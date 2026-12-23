@@ -120,7 +120,7 @@ that changes its flag changes this screen with it.
 
 - Create the first administrator account: username, email, password (12+
   characters), name and membership number
-- Optionally set this account's operational rank
+- This account's operational rank is set later, in step 5
 - Sets the authentication cookies — the administrator is signed in from here on
 
 > **This is why identity comes second.** Every step after it — modules,
@@ -158,8 +158,8 @@ separately from the server and its backups. Check the confirmation and choose
 > modules chosen here.
 
 > Modules the wizard does not ask about — Communications, Finance, Grants &
-> Fundraising, HR & Payroll, Incidents, Medical Screening and the Testing
-> Checklist — are turned on later under **Settings → Modules**. Public
+> Fundraising, History, HR & Payroll, Incidents, Links, Medical Screening and the
+> Testing Checklist — are turned on later under **Settings → Modules**. Public
 > Information is asked about in this step (since 2026-11-03).
 
 #### Step 5: Ranks & Positions
@@ -305,11 +305,10 @@ tap targets on a phone.
   (`/onboarding/file-storage-config`, not a step of its own). Skipping stores
   the choice without credentials rather than discarding the step
 
-> **The choice is recorded but not yet acted on** (2026-09-10): uploads write to
-> the server's own filesystem whatever is selected here — no code outside the
-> settings screen reads the stored credentials. A department that picks S3 or
-> Drive so its files sit somewhere the server is not should treat that as still
-> to do after setup, not done by it.
+> **Files stay on the server until the connection is tested.** After setup, run
+> the connection test under **Organization Settings → Storage**. Once it passes,
+> new files go to the S3 bucket or Google Shared Drive. OneDrive / SharePoint is
+> not connected yet: its details are saved, and every file stays on the server.
 
 #### Step 11: Sign-In Method
 
@@ -318,27 +317,17 @@ tap targets on a phone.
 
 - Choose how users will authenticate:
   - **Google OAuth** - Sign in with Google accounts (recommended for Google Workspace users)
-  - **Microsoft Azure AD** - Sign in with Microsoft accounts (recommended for Microsoft 365 users)
+  - **Microsoft Entra ID (Azure AD)** - Sign in with Microsoft accounts (recommended for Microsoft 365 users)
   - **Authentik SSO** - Self-hosted authentication platform, connected over
     OpenID Connect
   - **Local Passwords** - Secure password-based authentication with Argon2id hashing (no external services required)
 
-> **OAuth sign-in (2026-05-29):** "Sign in with Google" and "Sign in with
-> Microsoft" (Azure AD, single-tenant) are now fully implemented. They are
-> **link-existing-only** — the verified IdP email must match an active local
-> user; OAuth never auto-creates accounts. Configure via the `GOOGLE_*` /
-> `AZURE_AD_*` environment variables and optionally restrict by email domain.
-> See [Authentication > OAuth](Security-Authentication#oauth).
-
-> **Authentik (corrected 2026-12-14):** Authentik sign-in works; the old
-> "do not choose Authentik yet" warning here was out of date.
-> The Logbook connects to it over OpenID Connect, and since #5151 the card
-> says so instead of claiming "Support for LDAP, SAML, OAuth". Set the
-> `AUTHENTIK_*` settings on
-> the server and give the Authentik provider a signing key. See
-> [Authentication > OAuth](Security-Authentication#oauth). Until the server is
-> configured, members keep signing in with passwords and keep self-service
-> password reset.
+> **What each provider needs.** Google, Microsoft and Authentik sign-in work once
+> their settings (`GOOGLE_*`, `AZURE_AD_*` or `AUTHENTIK_*`) are on the server.
+> They sign in **existing** accounts only: the verified email must match an active
+> member, and no account is ever created. Until the server is configured, members
+> keep signing in with passwords and can still reset them. See
+> [Authentication > OAuth](Security-Authentication#oauth).
 >
 > **Google and Microsoft need their redirect address too.** The cards now
 > list `GOOGLE_REDIRECT_URI` and `AZURE_AD_REDIRECT_URI` beside the other
@@ -401,28 +390,17 @@ belong to (ONB2-27, ONB2-29).
 
 ### 4. Post-Onboarding Checklist
 
-After completing onboarding, a checklist is automatically created with critical tasks:
+Finishing setup hands over to the **Department Setup** checklist at `/setup`. It
+works each item out from what is in the database, so an item ticks itself once
+the data exists. Two items, **Review Organization Settings** and **Review
+Enabled Modules**, are ticked by hand.
 
-**Critical Priority:**
+Before going live, also work through these, which the application cannot check
+for you:
 
-- ✅ Set up TLS/HTTPS certificates
-- ✅ Configure automated backups
-- ✅ Review security checklist (HIPAA-aligned)
-- ✅ Configure firewall rules
-
-**High Priority:**
-
-- ✅ Configure email notifications
-- ✅ Enable multi-factor authentication for admins
-- ✅ Set up monitoring and alerting
-- ✅ Train staff on security policies
-- ✅ Test disaster recovery plan
-
-**Medium Priority:**
-
-- ✅ Review and customize user roles
-- ✅ Configure additional modules
-- ✅ Set up integrations (Microsoft 365, Google Workspace)
+- TLS/HTTPS certificates, firewall rules, and automated backups
+- A test restore of a backup
+- Two-step verification for every administrator
 
 ## API Endpoints
 
@@ -487,7 +465,7 @@ and has configured nothing.
    - Generate with: `python -c "import secrets; print(secrets.token_hex(16))"`
 
 4. **DB_PASSWORD**
-   - Cannot be "change_me_in_production"
+   - Cannot contain `change_me`
    - Should be strong, unique password
 
 ### Warnings (Should Fix)
@@ -614,25 +592,9 @@ Stores overall onboarding progress:
 - `setup_user_agent` - Browser/client info
 - `setup_notes` - Optional setup notes
 
-### onboarding_checklist Table
-
-Stores post-onboarding tasks:
-
-- `id` - UUID primary key
-- `title` - Task title
-- `description` - Task description
-- `category` - Category (security, configuration, deployment)
-- `priority` - Priority (critical, high, medium, low)
-- `is_completed` - Completion status
-- `completed_at` - When completed
-- `completed_by` - User ID who completed
-- `documentation_link` - Link to docs
-- `estimated_time_minutes` - Time estimate
-- `sort_order` - Display order
-
 ## Security Considerations
 
-1. **No Authentication Required** - Onboarding endpoints don't require authentication since no users exist yet
+1. **No Sign-In Until an Account Exists** - The wizard's endpoints work without signing in because no users exist yet. Once the System Owner account is created, resetting setup or resuming it needs that account
 2. **One-Time Use** - Once completed, can't be rerun without database changes
 3. **Audit Logging** - All onboarding actions are logged
 4. **IP Tracking** - Setup IP address is recorded
@@ -655,7 +617,7 @@ Stores post-onboarding tasks:
 1. Generate new SECRET_KEY: `python -c "import secrets; print(secrets.token_urlsafe(64))"`
 2. Generate new ENCRYPTION_KEY: `python -c "import secrets; print(secrets.token_hex(32))"`
 3. Update .env file with generated keys
-4. Restart backend: `docker-compose restart backend`
+4. Restart backend: `docker compose restart backend`
 
 ### "Organization must be created first" Error
 
@@ -698,10 +660,10 @@ that is both weak and breached reports the weakness first. Full contract: [`docs
 
 **Solution**:
 
-1. Check Docker: `docker-compose ps`
-2. Verify MySQL is healthy: `docker-compose logs mysql`
+1. Check Docker: `docker compose ps`
+2. Verify MySQL is healthy: `docker compose logs mysql`
 3. Check .env database settings
-4. Restart services: `docker-compose restart`
+4. Restart services: `docker compose restart`
 
 ### "Service health is degraded" on the first screen
 
@@ -769,11 +731,11 @@ The page clears both password fields after a failed attempt, so the banner's
 
 For issues with onboarding:
 
-- Check logs: `docker-compose logs backend`
+- Check logs: `docker compose logs backend`
 - Review SECURITY.md for requirements
 - Check .env.example for configuration reference
 - Open an issue on GitHub
 
 ---
 
-**Ready to get started?** Access the onboarding wizard at: `/api/v1/onboarding/status`
+**Ready to get started?** Open the application in a browser. A new installation starts on the Welcome page.

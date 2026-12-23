@@ -53,7 +53,7 @@ elsewhere (email, file storage, sign-in) until the end.
 - Create your fire department or organization
 - Set organization name, slug, and type (`fire_department`, `ems_only`, `fire_ems_combined`)
 - Configure timezone, contact info, mailing/physical addresses
-- Upload organization logo (optional)
+- Upload organization logo (optional): PNG or JPG, up to 5 MB
 - Set department identifiers (FDID, State ID, or Department ID)
 - Say whether members carry numbers, with a prefix and a starting number. Asked
   here because the counter only numbers members created after it is on — the
@@ -63,9 +63,8 @@ elsewhere (email, file storage, sign-in) until the end.
 #### Step 2: System Owner Creation
 
 - Create the first administrator account
-- Enforces strong password requirements (12+ characters with complexity rules,
-  no runs like 123 or abc, no character three times in a row — all listed on the
-  form since 2026-09-27)
+- Enforces strong password requirements (12+ characters with complexity rules, no runs like
+  123 or abc, no character three times in a row), all listed on the form
 - Membership Number is optional — all other fields are required
 - Automatically assigns Super Admin access
 
@@ -86,8 +85,8 @@ cannot be skipped.
   - **Advanced**: External Integrations
   - **Membership**: Prospective Members Pipeline
 - Modules the wizard does not ask about — Communications, Finance, Grants &
-  Fundraising, HR & Payroll, Incidents, Medical Screening and the Testing
-  Checklist — are turned on later under **Settings → Modules**
+  Fundraising, History, HR & Payroll, Incidents, Links, Medical Screening and the
+  Testing Checklist — are turned on later under **Settings → Modules**
 
 #### Step 5: Ranks & Positions
 
@@ -114,7 +113,7 @@ cannot be skipped.
 
 #### Step 8: IT & Backup Contacts
 
-- Optional — **Skip for now** saves an empty step _(2026-09-27)_
+- Optional: **Skip for now** saves an empty step
 - Configure IT team contacts and backup access information
 - Each contact may be given an operational rank, applied when their account is
   created at completion
@@ -126,24 +125,23 @@ cannot be skipped.
 
 #### Step 10: File Storage Choice
 
-- Select file storage: Local, Amazon S3, Google Drive, OneDrive / SharePoint, or Other
+- Select file storage: Local, Amazon S3, Google Drive, OneDrive / SharePoint, or
+  Configure Later
 
-> **The choice is recorded but not yet acted on** (2026-09-10). Uploads write to
-> the server's own filesystem whatever is selected here — no code outside the
-> settings screen reads the stored credentials. A department that picks S3 or
-> Drive so its files sit somewhere the server is not should treat that as still
-> to do after setup, not done by it.
+> **Files stay on the server until the connection is tested.** After setup, run
+> the connection test under **Organization Settings → Storage**. Once it passes,
+> new files go to the S3 bucket or Google Shared Drive. OneDrive / SharePoint is
+> not connected yet: its details are saved, and every file stays on the server.
 
 #### Step 11: Sign-In Method
 
-- Select authentication method: Local passwords, Google, Microsoft, or Authentik
+- Select a sign-in method: local passwords, Google, Microsoft Entra ID or
+  Authentik
 
-> **Do not choose Authentik yet** (2026-09-10). It is accepted and stored, but
-> no Authentik sign-in flow exists — the login page offers Google and Microsoft
-> only, so the SSO you selected is not there. Passwords still work, but the
-> setting switches the organization off self-service password resets: a member
-> who forgets theirs needs an administrator to reset it. Choose Local unless
-> you are setting up Google or Microsoft.
+> **A provider needs its settings on the server too** (`GOOGLE_*`, `AZURE_AD_*`
+> or `AUTHENTIK_*` in the `.env` file). Until they are there, members sign in
+> with passwords and can still reset them. See
+> [OAuth Sign-In Buttons](./docs/ONBOARDING_FLOW.md#oauth-sign-in-buttons).
 
 #### Step 12: Navigation Choice
 
@@ -157,48 +155,26 @@ cannot be skipped.
   department that turned on the Department Store is told it needs a catalog
   before anyone can order
 
-### 3. Post-Onboarding Checklist
+### 4. Post-Onboarding Checklist
 
-After completing onboarding, a checklist is automatically created with critical tasks:
+Finishing setup hands over to the **Department Setup** checklist at `/setup`. It
+works each item out from what is in the database, so an item ticks itself once
+the data exists. Two items, **Review Organization Settings** and **Review
+Enabled Modules**, are ticked by hand.
 
-**Critical Priority:**
+Before going live, also work through these, which the application cannot check
+for you:
 
-- ✅ Set up TLS/HTTPS certificates
-- ✅ Configure automated backups
-- ✅ Review security checklist (HIPAA-aligned)
-- ✅ Configure firewall rules
-
-**High Priority:**
-
-- ✅ Configure email notifications
-- ✅ Enable multi-factor authentication for admins
-- ✅ Set up monitoring and alerting
-- ✅ Train staff on security policies
-- ✅ Test disaster recovery plan
-
-**Medium Priority:**
-
-- ✅ Review and customize user roles
-- ✅ Configure additional modules
-- ✅ Set up integrations (Microsoft 365, Google Workspace)
+- TLS/HTTPS certificates, firewall rules, and automated backups
+- A test restore of a backup
+- Two-step verification for every administrator
+- The [security guide](./SECURITY.md)
 
 ## API Endpoints
 
 The request bodies, and a table naming the model behind each response, live in
 [`docs/ONBOARDING_FLOW.md`](./docs/ONBOARDING_FLOW.md#backend-api-endpoints),
 which is the reference this document defers to.
-
-They were written out in full here as well until 2026-09-10, in a third copy
-alongside this one and `wiki/Onboarding.md`. That file's header asks anyone
-editing it to change this one first and mirror the result — but nothing
-enforces it: `wiki/setup-wiki.sh` copies `wiki/*.md` verbatim and generates
-only Troubleshooting and Error-Codes from `docs/`, so the two pages are
-independently maintained and a hand-applied "mirror" is the only thing that
-would carry a stale section from here to there. The copies had already drifted:
-this one documented
-`POST /onboarding/organization` with a five-field body, which that route stopped
-accepting when it moved to the full `OrganizationSetupCreate` schema, so a
-caller following it gets a 422.
 
 The surface, so it is visible at a glance:
 
@@ -349,7 +325,7 @@ The API client stores the session identifier separately, in **`sessionStorage`**
 
 **The two stores have different lifetimes, and that is visible to installers.** The wizard's typed answers (`onboarding-storage`) outlive the tab; the session identifier does not. Reopening `/onboarding` after closing the browser therefore repaints the answers already entered while the server session is gone. Since 2026-11-03 the wizard says so on load rather than at the next mutating step (`401` / `ONBD_SESSION_INVALID`): when a step opens with typed answers and no session in this tab, a banner explains that the session has ended, that the answers are a draft kept on this device, and that the first step (`/onboarding/start`) starts a new one, asking the System Owner to sign in once that account exists. **Onboarding should still be completed in one tab, in one sitting**; the recovery from an expired run is to return to the first step, not to re-type into a dead session. A second tab does not inherit the wizard either (a _duplicated_ tab does, because Chrome and Firefox copy `sessionStorage` into duplicates — browser behavior, not a supported resume path).
 
-Server-side, the session row carries a **30-minute sliding expiry** (`SESSION_EXPIRY_HOURS = 0.5`), pushed forward on each authenticated activity.
+Server-side, the session row carries a **30-minute sliding expiry** (`SESSION_EXPIRY_HOURS = 0.5`), pushed forward on each authenticated activity, and never lasts more than 24 hours from when it was created.
 
 ## Database Schema
 
@@ -376,27 +352,11 @@ Stores overall onboarding progress:
 - `setup_user_agent` - Browser/client info
 - `setup_notes` - Optional setup notes
 
-### onboarding_checklist Table
-
-Stores post-onboarding tasks:
-
-- `id` - UUID primary key
-- `title` - Task title
-- `description` - Task description
-- `category` - Category (security, configuration, deployment)
-- `priority` - Priority (critical, high, medium, low)
-- `is_completed` - Completion status
-- `completed_at` - When completed
-- `completed_by` - User ID who completed
-- `documentation_link` - Link to docs
-- `estimated_time_minutes` - Time estimate
-- `sort_order` - Display order
-
 ## Security Considerations
 
 ### Access Control
 
-1. **No Authentication Required** - Onboarding endpoints don't require authentication since no users exist yet
+1. **No Sign-In Until an Account Exists** - The wizard's endpoints work without signing in because no users exist yet. Once the System Owner account is created, resetting setup or resuming it needs that account
 2. **GeoIP Bypass** - Onboarding endpoints are exempt from GeoIP country blocking, since first-time setup must be accessible before any configuration exists
 3. **One-Time Use** - Once completed, can't be rerun without database changes
 4. **Reset Protection** - The reset endpoint is blocked after onboarding completes; it only works while onboarding is still in progress
@@ -404,7 +364,7 @@ Stores post-onboarding tasks:
 
 ### Data Protection
 
-6. **Sensitive Data Encryption** - Email passwords, API keys, and file storage credentials entered during onboarding are encrypted (AES-256 via Fernet) before being stored in the session database. Only platform names are stored in plain text.
+6. **Sensitive Data Encryption** - Email passwords, API keys, and file storage credentials entered during onboarding are encrypted (AES-256-GCM) before being stored in the session database. Only platform names are stored in plain text.
 7. **No Passwords in Logs** - Temporary passwords are never written to application logs. Only the request for a welcome email is logged.
 8. **Sanitized Error Responses** - API error responses never expose internal exception details, database structure, or stack traces. Full error details are logged internally only.
 9. **Password Requirements** - Enforced at both API and client level (12+ chars, complexity, common password check)
@@ -436,7 +396,7 @@ Stores post-onboarding tasks:
 2. Generate new ENCRYPTION_KEY: `python -c "import secrets; print(secrets.token_hex(32))"`
 3. Generate new ENCRYPTION_SALT: `python -c "import secrets; print(secrets.token_hex(16))"`
 4. Update .env file with all generated keys
-5. Restart backend: `docker-compose restart backend`
+5. Restart backend: `docker compose restart backend`
 
 ### "Organization must be created first" Error
 
@@ -479,10 +439,10 @@ that is both weak and breached reports the weakness first. Full contract: [`docs
 
 **Solution**:
 
-1. Check Docker: `docker-compose ps`
-2. Verify MySQL is healthy: `docker-compose logs mysql`
+1. Check Docker: `docker compose ps`
+2. Verify MySQL is healthy: `docker compose logs mysql`
 3. Check .env database settings
-4. Restart services: `docker-compose restart`
+4. Restart services: `docker compose restart`
 
 ## Best Practices
 
@@ -499,11 +459,11 @@ that is both weak and breached reports the weakness first. Full contract: [`docs
 
 For issues with onboarding:
 
-- Check logs: `docker-compose logs backend`
+- Check logs: `docker compose logs backend`
 - Review SECURITY.md for requirements
 - Check .env.example for configuration reference
 - Open an issue on GitHub
 
 ---
 
-**Ready to get started?** Access the onboarding wizard at: `/api/v1/onboarding/status`
+**Ready to get started?** Open the application in a browser. A new installation starts on the Welcome page.

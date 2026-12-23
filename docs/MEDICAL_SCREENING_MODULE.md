@@ -236,7 +236,7 @@ requirement is ciphertext (MS-18), and a plaintext copy here would undo it.
 > read, and a save that links a record locks the requirement it links to, so a
 > link cannot be committed between the scan and the delete.
 
-> 🔒 **Encrypted at rest** _(2026-08-09, app-review MS-1)_. These four columns
+> 🔒 **Encrypted at rest** _(2026-08-09, app-review MS-1)_. The marked columns
 > carry the module's PHI and use the transparent `EncryptedText` /
 > `EncryptedJSON` column types from `app/core/encrypted_types.py` — AES-256-GCM,
 > decrypting on read and encrypting on write, so service and endpoint code did
@@ -408,12 +408,12 @@ Since 2026-12-07 it opens with `MyPhysicalsPanel` ("Your physicals"): each requi
 
 ### ComplianceDashboard
 
-Displays:
+The Compliance tab:
 
-- Compliance rate by screening type
-- Members with expiring screenings
-- Overdue screenings requiring attention
-- Drill-down to individual member compliance
+- `ComplianceRoster`: every member and open applicant, graded, with totals and a
+  filter (not compliant, expiring within 30 days, compliant)
+- `SubjectCompliancePanel`: one person's requirements, opened from their row
+- **Screenings Expiring Within 60 Days**
 
 ### ScreeningRequirementForm
 
@@ -463,17 +463,16 @@ Requirement Defined
 
 ### Prospect-to-Member Conversion
 
-When a prospective member is converted to a full member:
-
-- Existing screening records linked via `prospect_id` are preserved
-- Records can be re-linked to the new `user_id` for continuity
+Converting an applicant sets the new member's `user_id` on every record filed
+against them and keeps `prospect_id`, so the records count for the member at
+once (`_relink_screenings_to_member`). Nothing has to be linked by hand.
 
 ### Cross-Module Integration
 
 | Module              | Integration                                                                                                                                                                                   |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline                                                                                                           |
-| Compliance          | Medical screening compliance feeds into overall compliance calculations                                                                                                                       |
+| Compliance          | None: medical screening is graded on its own and does not change a member's compliance percentage                                                                                             |
 | Scheduling          | _(2026-12-14)_ Seats marked under Scheduling Settings → General → Medical clearance are gated on `duty_clearance` for the shift's date; see [Module-Scheduling](../wiki/Module-Scheduling.md) |
 | Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule; the scheduled-screening confirmation and the day-before reminder (see below)                                              |
 
@@ -808,15 +807,15 @@ Module availability is controlled per organization at runtime via the organizati
 
 ## Troubleshooting
 
-| Issue                                       | Cause                                          | Fix                                                                                   |
-| ------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Module not visible in navigation            | Module not enabled for the organization        | Enable Medical Screening in Organization/Admin Settings > Modules (`enabled_modules`) |
-| Compliance shows 0%                         | No requirements defined                        | Create at least one active screening requirement                                      |
-| Prospect screening missing after conversion | Records need re-linking                        | Verify `user_id` is set on the converted member's screening records                   |
-| Expiration dates not calculating            | Missing `frequency_months` or `completed_date` | Ensure both are set for recurring screenings                                          |
+| Issue                                       | Cause                                                | Fix                                                                                                |
+| ------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Module not visible in navigation            | Module not enabled for the organization              | Enable Medical Screening in Organization/Admin Settings > Modules (`enabled_modules`)              |
+| Compliance shows 0%                         | No requirements defined                              | Create at least one active screening requirement                                                   |
+| Prospect screening missing after conversion | The record was filed against a different application | Conversion links the applicant's own records to the member; check which applicant the record names |
+| Expiration dates not calculating            | Missing `frequency_months` or `completed_date`       | Ensure both are set for recurring screenings                                                       |
 
 ---
 
 **Document Version**: 1.1
-**Last Updated**: 2026-12-03
+**Last Updated**: 2026-12-23
 **Maintainer**: Development Team
