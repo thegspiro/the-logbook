@@ -4514,7 +4514,7 @@ the guides describe:
 | Night-time vehicle extrication drill             | Named, **Accepted**, internal note, a reviewer reply and her answer, one screenshot                                                            |
 | More hands-on SCBA time for probationary members | **Anonymous**, **Under review**, internal note, a reviewer question and the **Anonymous submitter**'s reply, **forwarded to Training Officer** |
 | Station 2 bay door sensor keeps sticking         | Always-anonymous box, **New**, untouched                                                                                                       |
-| A second thermal imaging camera for Ladder 1     | One-way box, named, **New**                                                                                                                    |
+| A second thermal imaging camera for Ladder 4     | One-way box, named, **New**                                                                                                                    |
 
 **Which account to shoot from.** The reviewer is the **Secretary** position, held
 by `okittredge` — the manifest's existing `auth: "secretary"` account — so item

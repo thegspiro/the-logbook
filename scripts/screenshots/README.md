@@ -89,11 +89,11 @@ schema on first start, so an empty database is the expected starting point.
 `scripts/screenshots/dev_env.sh` does all of that in one command and waits
 until the stack answers. Two things it supplies when nothing else does:
 
-- **Encryption keys.** Onboarding refuses to finish without `ENCRYPTION_KEY`
-  and `ENCRYPTION_SALT`, and it fails _after_ creating the organization and
-  administrator, which leaves a database that cannot be onboarded again. When
-  neither the environment nor `.env` sets them, the script generates a pair
-  once into `${XDG_STATE_HOME:-~/.local/state}/logbook-screenshots/demo-keys.env`
+- **Keys.** Onboarding refuses to finish without `ENCRYPTION_KEY` and
+  `ENCRYPTION_SALT`, and cannot sign the administrator in without
+  `SECRET_KEY`. Either way it fails _after_ creating the organization, which
+  leaves a database that cannot be onboarded again. When neither the
+  environment nor `.env` sets them, the script generates them once into `${XDG_STATE_HOME:-~/.local/state}/logbook-screenshots/demo-keys.env`
   (mode 600, outside the repository) and reuses it on every run, because data
   written under one key is unreadable under another. Delete that file only
   together with the database it seeded.

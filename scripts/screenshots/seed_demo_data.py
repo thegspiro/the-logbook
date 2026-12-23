@@ -105,11 +105,12 @@ ADMIN_RESET_THROTTLE = Throttle(max_calls=5, window_seconds=ADMIN_RESET_WINDOW_S
 # How many pass depends on how many attendance records earlier seeds and shots
 # have left behind, so the roll frozen at open moved from run to run (22, 8,
 # then 4) and a tally that fit one run was refused on the next as more ballots
-# than eligible voters. An explicit null means "no election-wide rules": every
-# current member on a voting tier is on the roll. A rule that differs from the
-# department's must say why, hence the reason.
+# than eligible voters. A version 2 rule set that lists no member type lets
+# every current member vote. Null does not: it hands the question back to the
+# membership tiers, whose own attendance rule then applies. A rule that differs
+# from the department's must say why, hence the reason.
 OPEN_ROLL = {
-    "eligibility_rules": None,
+    "eligibility_rules": {"version": 2, "types": {}},
     "eligibility_override_reason": (
         "Every current member votes on this, without the meeting-attendance "
         "requirement."
@@ -277,8 +278,12 @@ DRIVER_NOT_QUALIFIED = re.compile(r"LB-SCHED-001")
 # offers) and this matcher predated it, so a refusal the docstring below
 # already calls ordinary began failing the whole scheduling step again — the
 # fourth time this has happened by a different door.
+#
+# Naming a Shift Officer asks the same question in a third wording, "they are
+# not eligible for the X seat" (`_officer_move_refusal`).
 POSITION_NOT_ELIGIBLE = re.compile(
     r"no longer eligible for (?:this shift|the .+ position)"
+    r"|not eligible for the .+ seat"
 )
 
 # The seeder is single-threaded, but a re-run tops up crew on shifts an
@@ -369,6 +374,33 @@ NOW = datetime.now(timezone.utc)
 
 def iso(dt: datetime) -> str:
     return dt.replace(microsecond=0).isoformat()
+
+
+def stock_change_key() -> str:
+    """The key every stock change carries, so a resend is applied once.
+
+    New for each change. The seeder decides whether to make one at all by
+    looking at what is already on file, never by repeating a key.
+    """
+    return str(uuid.uuid4())
+
+
+def parse_iso(value: Any) -> datetime:
+    """A timestamp as the API returns it, whose UTC may be written ``Z``."""
+    return datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+
+
+def past_day_this_year(days_back: int, index: int) -> date:
+    """The day ``days_back`` ago, or a recent one when that was last year.
+
+    The hours screens open on the current calendar year, so an entry should
+    fall inside it. Early in January most of that year is still to come, and
+    the API refuses hours in the future, so ``index`` counts back from
+    yesterday instead: always past, a different day for each entry, and inside
+    the year as soon as enough of it has gone by.
+    """
+    day = TODAY - timedelta(days=days_back)
+    return day if day.year == TODAY.year else TODAY - timedelta(days=index + 1)
 
 
 TOTP_PERIOD_SECONDS = 30
@@ -2348,7 +2380,9 @@ class Seeder:
             "tower": 3,
             "rescue": 2,
             "tanker": 2,
+            # The search below reads names, and an ambulance here is a "Medic".
             "ambulance": 1,
+            "medic": 1,
             "brush": 1,
         }
         for rig in apparatus:
@@ -2412,14 +2446,16 @@ class Seeder:
                     2_450,
                     120,
                     "Annual Pump Test",
+                    "E-1",
                 ),
-                ("Oil and filter change", "In-house", 210, 75, "Oil Change"),
+                ("Oil and filter change", "In-house", 210, 75, "Oil Change", "E-2"),
                 (
                     "Brake inspection and pad replacement",
                     "Commonwealth Truck",
                     1_180,
                     40,
                     "Brake Inspection",
+                    "M-3",
                 ),
                 (
                     "Aerial ladder annual certification",
@@ -2427,6 +2463,7 @@ class Seeder:
                     3_600,
                     200,
                     "Aerial Device Test",
+                    "L-4",
                 ),
                 (
                     "Replace front tires",
@@ -2434,6 +2471,7 @@ class Seeder:
                     1_950,
                     None,
                     "Tire Replacement",
+                    "R-7",
                 ),
                 (
                     "Repair cab HVAC blower",
@@ -2441,6 +2479,7 @@ class Seeder:
                     640,
                     None,
                     "General Repair",
+                    "B-5",
                 ),
             ]
             # Named, not indexed. The type list is department-configurable and
@@ -2455,8 +2494,18 @@ class Seeder:
                         return by_name[name]
                 return pick(types[0], "id") if types else None
 
-            for index, (description, vendor, cost, days_ago, kind) in enumerate(work):
-                unit = apparatus[index % len(apparatus)]
+            by_unit = {pick(a, "unit_number", "unitNumber"): a for a in apparatus}
+            for index, (
+                description,
+                vendor,
+                cost,
+                days_ago,
+                kind,
+                unit_number,
+            ) in enumerate(work):
+                # Named for the same reason: a position in the list filed the
+                # aerial ladder's test on the ambulance.
+                unit = by_unit.get(unit_number) or apparatus[index % len(apparatus)]
                 payload = {
                     "apparatus_id": pick(unit, "id"),
                     "maintenance_type_id": type_id(kind),
@@ -2607,7 +2656,11 @@ class Seeder:
                         "title": title,
                         "description": f"{title} for all Oakville Fire Department personnel.",
                         "event_type": event_type,
-                        "location": "Station 1 - Headquarters",
+                        "location": (
+                            "Station 2 - Westside"
+                            if title.startswith("Station 2")
+                            else "Station 1 - Headquarters"
+                        ),
                         "start_datetime": iso(start),
                         "end_datetime": iso(start + timedelta(hours=hours)),
                         "requires_rsvp": True,
@@ -3118,9 +3171,8 @@ class Seeder:
             # to do it; the fixture has to survive it, because the seeder must
             # be re-runnable against a database a capture has already touched.
             #
-            # Read from the detail endpoint: the events *list* carries no
-            # finalized marker at all, so a guard reading one from `existing`
-            # can never fire, which is how the first attempt at this failed.
+            # Read from the detail endpoint rather than from `existing`, which
+            # was listed before this run's earlier steps touched any event.
             #
             # The member's check-in goes before the re-date, not after: the API
             # refuses to move an event a member is checked in at outside the
@@ -3779,7 +3831,6 @@ class Seeder:
                 },
             )
             event_id = str(pick(event, "id"))
-        # The list carries no finalized marker; only the detail does.
         detail = self.api.get(f"/events/{event_id}")
         if pick(detail, "attendance_finalized_at", "attendanceFinalizedAt"):
             return "already finalized"
@@ -4137,11 +4188,12 @@ class Seeder:
                 # Setting shift_officer_id mints an assignment of its own, so an
                 # officer picked independently could already be crewing another
                 # apparatus that day and the API rejects the double-booking.
-                officer_seated = pool_cursor < len(day_pool)
-                if officer_seated:
-                    payload["shift_officer_id"] = day_pool[pool_cursor]
-                    pool_cursor += 1
-                shift = self.api.post("/scheduling/shifts", payload)
+                shift, officer_id = self._post_shift_with_officer(
+                    payload, day_pool[pool_cursor:]
+                )
+                officer_seated = officer_id is not None
+                if officer_id is not None:
+                    day_pool.remove(officer_id)
                 shifts.append(shift)
 
                 # Most shifts are staffed one short so the Open Shifts tab has
@@ -4172,21 +4224,8 @@ class Seeder:
                     seats = []
                 elif not full:
                     seats = seats[:-1]
-                crew = day_pool[pool_cursor : pool_cursor + len(seats)]
-                pool_cursor += len(crew)
-                for slot, user_id in enumerate(crew):
-                    try:
-                        self.api.post(
-                            f"/scheduling/shifts/{shift_id}/assignments",
-                            {"user_id": user_id, "position": seats[slot]},
-                        )
-                    except ApiError as exc:
-                        # A double-booking or an EVOC refusal is the app's own
-                        # rule, not a seeder fault: the shift is simply short a
-                        # member, which the Open Shifts tab is meant to show
-                        # anyway. See is_expected_seat_refusal.
-                        if not is_expected_seat_refusal(exc):
-                            raise
+                for user_id in self._seat_crew(shift_id, seats, day_pool[pool_cursor:]):
+                    day_pool.remove(user_id)
 
                 # Put the demo administrator on today's first shift. Several
                 # member-facing screens — "My Shifts" and, in particular, "My
@@ -4215,6 +4254,57 @@ class Seeder:
             "apparatus": fleet,
             "shifts": shifts,
         }
+
+    def _post_shift_with_officer(
+        self, payload: dict, candidates: list[str]
+    ) -> tuple[dict, str | None]:
+        """Create a shift led by the first candidate the app accepts.
+
+        Only some ranks may hold the Officer seat, and the night crew is still
+        on duty the next morning. Both are the app's rules, so each candidate
+        is offered in turn rather than the rules being restated here. A refused
+        shift is not created. With nobody free to lead it, the shift is posted
+        with its Officer seat open.
+        """
+        for user_id in candidates:
+            try:
+                shift = self.api.post(
+                    "/scheduling/shifts", {**payload, "shift_officer_id": user_id}
+                )
+            except ApiError as exc:
+                if not is_expected_seat_refusal(exc):
+                    raise
+                continue
+            return shift, user_id
+        return self.api.post("/scheduling/shifts", payload), None
+
+    def _seat_crew(
+        self, shift_id: str, seats: list[str], candidates: list[str]
+    ) -> list[str]:
+        """Fill each seat with the first candidate the app accepts for it.
+
+        A double-booking, a rank or an EVOC refusal is the app's own rule (see
+        is_expected_seat_refusal), so the next candidate is tried. Offering a
+        seat to one member only left most rigs without a driver, because few
+        members are cleared to drive. A seat nobody may take stays open.
+        """
+        seated: list[str] = []
+        for seat in seats:
+            for user_id in candidates:
+                if user_id in seated:
+                    continue
+                try:
+                    self.api.post(
+                        f"/scheduling/shifts/{shift_id}/assignments",
+                        {"user_id": user_id, "position": seat},
+                    )
+                except ApiError as exc:
+                    if not is_expected_seat_refusal(exc):
+                        raise
+                    continue
+                seated.append(user_id)
+                break
+        return seated
 
     def _thin_part_staffed_shift(self, fleet: list[dict]) -> None:
         """Empty every seat but the officer's on the one part-staffed shift.
@@ -4627,9 +4717,7 @@ class Seeder:
             # preset — the one the guide's marker names — has every entry in
             # range. Started mid-morning, which keeps a 6-hour session inside
             # the same day in the organization's timezone.
-            day = TODAY - timedelta(days=21 * index + 4)
-            if day.year != TODAY.year:
-                day = date(TODAY.year, 1, 1) + timedelta(days=index)
+            day = past_day_this_year(21 * index + 4, index)
             start = datetime.combine(day, time(hour=9), tzinfo=ORG_TIMEZONE)
             finish = start + timedelta(hours=hours)
             try:
@@ -4770,10 +4858,15 @@ class Seeder:
             # leave two captions describing numbers no longer on screen.
             and str(pick(s, "notes") or "").strip() != CLOSEOUT_SHIFT_NOTE
             and not pick(s, "is_finalized", "isFinalized")
+            # The API takes a count for any open shift, so one still to come
+            # would put runs nobody has made in the call-volume report.
+            and parse_iso(pick(s, "end_time", "endTime")) <= NOW
         ]
         shifts.sort(key=lambda s: str(pick(s, "shift_date", "shiftDate") or ""))
         if not shifts:
-            self.blocked.append("count-only calls: no open shifts to record against")
+            self.blocked.append(
+                "count-only calls: no ended, open shifts to record against"
+            )
             return
 
         recorded = 0
@@ -4834,16 +4927,16 @@ class Seeder:
         created = []
         for index, shift in enumerate(past[:5]):
             incident_type, notes, hours = runs[index % len(runs)]
-            dispatched = datetime.combine(
-                date.fromisoformat(str(pick(shift, "shift_date", "shiftDate"))),
-                time(hour=9 + index),
-                tzinfo=ORG_TIMEZONE,
-            ).astimezone(timezone.utc)
+            # Counted from the shift's own start, so a night shift's runs come
+            # in at night rather than the next morning.
+            started = parse_iso(pick(shift, "start_time", "startTime"))
+            dispatched = started + timedelta(hours=2 + index)
+            year = str(pick(shift, "shift_date", "shiftDate"))[:4]
             created.append(
                 self.api.post(
                     f"/scheduling/shifts/{pick(shift, 'id')}/calls",
                     {
-                        "incident_number": f"2026-{1200 + index:04d}",
+                        "incident_number": f"{year}-{1200 + index:04d}",
                         "incident_type": incident_type,
                         "dispatched_at": iso(dispatched),
                         "on_scene_at": iso(dispatched + timedelta(minutes=6)),
@@ -5055,9 +5148,9 @@ class Seeder:
         if any(c.get("name") == self.RECRUIT_COHORT_NAME for c in cohorts):
             return {"course_id": parent_id, "classes": existing, "cohorts": cohorts}
 
-        # The recruits, so the roster is people rather than a count. Started
-        # three weeks back: the first classes have happened, which is what the
-        # timeline's signed-up/attended columns need.
+        # The recruits, so the roster is people rather than a count. The
+        # first classes have happened, which is what the timeline's
+        # signed-up/attended columns need.
         roster = [
             pick(m, "id")
             for m in members
@@ -5743,6 +5836,7 @@ class Seeder:
                 self.api.post(
                     f"/inventory/items/{item_id}/issue",
                     {
+                        "idempotency_key": stock_change_key(),
                         "user_id": member_id,
                         "quantity": 1,
                         "issue_reason": "Annual uniform issue",
@@ -6388,6 +6482,7 @@ class Seeder:
                 self.api.post(
                     f"/medical-supplies/items/{item_id}/lots",
                     {
+                        "idempotency_key": stock_change_key(),
                         "lot_number": lot_number,
                         "expiration_date": str(TODAY + timedelta(days=days)),
                         "quantity": quantity,
@@ -6404,7 +6499,7 @@ class Seeder:
                     if not pick(lot, "lot_number", "lotNumber") and not pick(
                         lot, "expiration_date", "expirationDate"
                     ):
-                        self.api.delete(f"/medical-supplies/lots/{pick(lot, 'id')}")
+                        self._drop_starter_lot(lot)
 
         templates = self._medical_checklists(apparatus, catalog)
         # Here, not in `seed_supply_tracking`: the Rescue 7 checklist that
@@ -6617,6 +6712,14 @@ class Seeder:
             self._seed_lots_for(name, pick(item, "id"))
         return catalog
 
+    def _drop_starter_lot(self, lot: dict) -> None:
+        """Delete a lot, emptying it first: the API keeps one that holds stock."""
+        path = f"/medical-supplies/lots/{pick(lot, 'id')}"
+        quantity = pick(lot, "quantity") or 0
+        if quantity:
+            self.api.patch(path, {"quantity": 0, "expected_quantity": quantity})
+        self.api.delete(path)
+
     def _seed_lots_for(self, name: str, item_id: str | None) -> None:
         if not item_id:
             return
@@ -6630,6 +6733,7 @@ class Seeder:
             self.api.post(
                 f"/inventory/items/{item_id}/lots",
                 {
+                    "idempotency_key": stock_change_key(),
                     "lot_number": lot_number,
                     "expiration_date": str(TODAY + timedelta(days=days)),
                     "quantity": quantity,
@@ -8442,17 +8546,16 @@ class Seeder:
             pick(pr, "name"): pr
             for pr in items(self.api.get("/evaluations/periods"), "periods")
         }
-        for name, year in (
-            (self.EVALUATION_LAST_PERIOD, TODAY.year - 1),
-            (self.EVALUATION_THIS_PERIOD, TODAY.year),
-        ):
+        for name in (self.EVALUATION_LAST_PERIOD, self.EVALUATION_THIS_PERIOD):
             if name not in periods:
                 periods[name] = self.api.post(
                     "/evaluations/periods",
                     {
                         "name": name,
-                        "start_date": f"{year}-01-01",
-                        "end_date": f"{year}-12-31",
+                        # From the name, which manifest.mjs also reads, not
+                        # from today: after New Year "2025" would cover 2026.
+                        "start_date": f"{name}-01-01",
+                        "end_date": f"{name}-12-31",
                     },
                 )
         admin_id = str(pick(self.api.get("/auth/me"), "id"))
@@ -8619,6 +8722,12 @@ class Seeder:
             start_at = datetime.combine(
                 day, time(hour=8), tzinfo=ORG_TIMEZONE
             ).astimezone(timezone.utc)
+            # A firefighter's rank does not open the Officer seat; the
+            # acting-officer clearance does.
+            self.api.put(
+                f"/users/{officer_id}/qualifications/officer_in_charge",
+                {"granted_on": str(TODAY - timedelta(days=400))},
+            )
             # Naming the Shift Officer seats them on the crew as well.
             shift = self.api.post(
                 "/scheduling/shifts",
@@ -8931,7 +9040,6 @@ class Seeder:
     def _name_on_run_log(
         self,
         shift_id: str,
-        shift_date: str,
         trainee_id: str,
         count: int = 1,
     ) -> list[dict]:
@@ -8967,13 +9075,11 @@ class Seeder:
             ("Motor Vehicle Collision", "Two vehicles, no extrication."),
         ]
         logged = list(mine)
+        shift = self.api.get(f"/scheduling/shifts/{shift_id}")
+        started = parse_iso(pick(shift, "start_time", "startTime"))
         for offset in range(count - len(mine)):
             incident_type, notes = runs[offset % len(runs)]
-            dispatched = datetime.combine(
-                date.fromisoformat(shift_date),
-                time(hour=10 + offset * 3),
-                tzinfo=ORG_TIMEZONE,
-            ).astimezone(timezone.utc)
+            dispatched = started + timedelta(hours=3 + offset * 3)
             logged.append(
                 self.api.post(
                     f"/scheduling/shifts/{shift_id}/calls",
@@ -9613,6 +9719,16 @@ class Seeder:
             "Daughter's recital is that evening; this keeps both crews whole.",
         )
         if approved and pick(approved, "id"):
+            # An exchange reaches an officer only once the member it names has
+            # accepted it.
+            target_id = str(pick(approved, "target_user_id", "targetUserId"))
+            target_username = next(
+                name for name, user_id in ids.items() if user_id == target_id
+            )
+            self.member_session(self.base_url, target_id, target_username).post(
+                f"/scheduling/swap-requests/{pick(approved, 'id')}/respond",
+                {"accept": True},
+            )
             self.api.post(
                 f"/scheduling/swap-requests/{pick(approved, 'id')}/review",
                 {"status": "approved", "reviewer_notes": "Both seats covered."},
@@ -10001,7 +10117,6 @@ class Seeder:
                 continue
             mine = self._name_on_run_log(
                 str(shift_id),
-                str(pick(report, "shift_date", "shiftDate")),
                 str(pick(report, "trainee_id", "traineeId")),
             )
             if mine:
@@ -10165,7 +10280,6 @@ class Seeder:
         for index, (shift, trainee_id) in enumerate(pairs):
             self._name_on_run_log(
                 str(pick(shift, "id")),
-                str(pick(shift, "shift_date", "shiftDate")),
                 trainee_id,
                 count=1 + (index % 3),
             )
@@ -10368,9 +10482,7 @@ class Seeder:
                 break
         if target is not None:
             shift_date = str(pick(target, "shift_date", "shiftDate"))
-            self._name_on_run_log(
-                str(pick(target, "id")), shift_date, demo_member_id, count=2
-            )
+            self._name_on_run_log(str(pick(target, "id")), demo_member_id, count=2)
             report = self.api.post(
                 "/training/shift-reports",
                 {
@@ -10976,9 +11088,9 @@ class Seeder:
         },
         {
             "box": "Apparatus wish list",
-            "title": "A second thermal imaging camera for Ladder 1",
+            "title": "A second thermal imaging camera for Ladder 4",
             "details": (
-                "Ladder 1 carries one TIC for a crew of four. A second would let "
+                "Ladder 4 carries one TIC for a crew of four. A second would let "
                 "the search team and the vent team each carry one."
             ),
             "anonymous": False,
@@ -12505,6 +12617,7 @@ class Seeder:
             )
 
     def _seed_multi_agency_exercises(self) -> None:
+        # Neighbouring departments are invented, as OUTSIDE_AGENCIES are.
         existing = {
             e.get("exercise_name")
             for e in items(self.api.get("/training/multi-agency"))
@@ -12520,22 +12633,22 @@ class Seeder:
                 ),
                 "participating_organizations": [
                     {
-                        "name": "Falls Church Volunteer Fire Department",
+                        "name": "Oakville Fire Department",
                         "role": "host",
                         "participant_count": 14,
                     },
                     {
-                        "name": "Arlington County Fire Department",
+                        "name": "Lakeside Volunteer Fire Department",
                         "role": "participant",
                         "participant_count": 9,
                     },
                     {
-                        "name": "City of Fairfax Fire Department",
+                        "name": "Brookfield Fire Department",
                         "role": "participant",
                         "participant_count": 6,
                     },
                 ],
-                "lead_agency": "Falls Church Volunteer Fire Department",
+                "lead_agency": "Oakville Fire Department",
                 "total_participants": 29,
                 "nims_compliant": True,
                 "exercise_date": str(TODAY - timedelta(days=24)),
@@ -12549,12 +12662,12 @@ class Seeder:
                 ),
                 "participating_organizations": [
                     {
-                        "name": "Fairfax County Fire and Rescue",
+                        "name": "Brookfield Fire Department",
                         "role": "host",
                         "participant_count": 12,
                     },
                     {
-                        "name": "Falls Church Volunteer Fire Department",
+                        "name": "Oakville Fire Department",
                         "role": "participant",
                         "participant_count": 8,
                     },
@@ -12564,7 +12677,7 @@ class Seeder:
                         "participant_count": 2,
                     },
                 ],
-                "lead_agency": "Fairfax County Fire and Rescue",
+                "lead_agency": "Brookfield Fire Department",
                 "total_participants": 22,
                 "nims_compliant": True,
                 "exercise_date": str(TODAY + timedelta(days=18)),
@@ -12580,27 +12693,24 @@ class Seeder:
             (a.get("period_year"), a.get("period_quarter"))
             for a in items(self.api.get("/compliance/attestations"))
         }
-        for quarter, percentage, note in [
-            (
-                1,
-                84.0,
-                "Two members short on drill hours; both scheduled for makeup.",
-            ),
-            (
-                2,
-                91.5,
-                "All operational personnel current. SCBA fit tests re-run in May.",
-            ),
+        # The two quarters that have most recently ended: the API refuses one
+        # that has not started, and an officer signs off on one once it is over.
+        # It also works out the percentage itself, so none is sent.
+        quarters = TODAY.year * 4 + (TODAY.month - 1) // 3
+        for back, note in [
+            (2, "Two members short on drill hours; both scheduled for makeup."),
+            (1, "All operational personnel current. SCBA fit tests re-run."),
         ]:
-            if (TODAY.year, quarter) in existing:
+            year, quarter = divmod(quarters - back, 4)
+            quarter += 1
+            if (year, quarter) in existing:
                 continue
             self.api.post(
                 "/compliance/attestations",
                 {
                     "period_type": "quarterly",
-                    "period_year": TODAY.year,
+                    "period_year": year,
                     "period_quarter": quarter,
-                    "compliance_percentage": percentage,
                     "notes": note,
                     "areas_reviewed": [
                         "Training hours",
@@ -12905,13 +13015,20 @@ class Seeder:
         for name, category, sections in blueprint:
             if name in names:
                 continue
+            # A pass mark needs a step that earns points, and the API refuses
+            # one on a sheet of pass/fail steps, where it could fail nobody.
+            weighted = any(
+                isinstance(entry, dict) and entry.get("type") == "score"
+                for _section, criteria in sections
+                for entry in criteria
+            )
             template = self.api.post(
                 "/training/skills-testing/templates",
                 {
                     "name": name,
                     "description": f"{name} skill sheet, NREMT-style scoring.",
                     "category": category,
-                    "passing_percentage": 70,
+                    "passing_percentage": 70 if weighted else None,
                     "require_all_critical": True,
                     # The list endpoint hides anything other than
                     # "all_members" from non-officer viewers; "organization"
@@ -14676,6 +14793,7 @@ class Seeder:
                         "is_public": name.startswith("Community"),
                         "require_authentication": not name.startswith("Community"),
                         "notify_on_submission": True,
+                        "notification_emails": [DEMO_ADMIN_EMAIL],
                         "fields": [
                             {
                                 "label": label,
@@ -17218,8 +17336,8 @@ class Seeder:
         def already_exists(email: str) -> bool:
             """Is this applicant on file?
 
-            The first page is enough on an ordinary seed, but the list caps at
-            200 and ``--bulk-prospects`` pushes the pipeline well past that —
+            The first page of 100 is enough on an ordinary seed, but
+            ``--bulk-prospects`` pushes the pipeline well past that —
             at which point the named applicants fall off the page and this
             re-created every one of them on each run. Falls back to a search
             when the page does not settle it.
@@ -17353,7 +17471,7 @@ class Seeder:
         body = "\n\n".join(
             [
                 "Annual hose testing runs the week of October 5. Every length on "
-                "Engine 1, Engine 2 and Ladder 1 comes off the apparatus and is "
+                "Engine 1, Engine 2 and Ladder 4 comes off the apparatus and is "
                 "tested to service pressure at the drill ground behind Station 1. "
                 "Plan on the rigs being out of service for about two hours each, "
                 "one at a time, so we keep two engines in quarters throughout.",
@@ -17850,6 +17968,7 @@ class Seeder:
                 issuance = self.api.post(
                     f"/inventory/items/{item_id}/issue",
                     {
+                        "idempotency_key": stock_change_key(),
                         "user_id": user_id,
                         "quantity": quantity,
                         "issue_reason": "Replacement pairs",
@@ -18030,8 +18149,8 @@ class Seeder:
                     "name": name,
                     "address": "75 Mill Lane",
                     "city": "Oakville",
-                    "state": "NY",
-                    "zip": "12345",
+                    "state": "VA",
+                    "zip": "22046",
                 },
             )
         room = "Eastside Day Room"
@@ -18251,7 +18370,7 @@ class Seeder:
                     "description": "County rescue squad's evening class.",
                     "completion_date": str(TODAY - timedelta(days=6)),
                     "hours_completed": 4.0,
-                    "instructor": "Fairfax County Rescue Squad",
+                    "instructor": "Lakeside Volunteer Rescue",
                 },
             )
             self.api.post(
@@ -18496,7 +18615,7 @@ class Seeder:
     BACKLOG02_NO_ACTIVE = "Hazmat Operations Refresher"
     BACKLOG02_RETIRED = "Rope Rescue Technician"
     BACKLOG02_HAND_REASON = (
-        "Completed the Fairfax County hazmat refresher in September; the "
+        "Completed the county hazmat refresher in September; the "
         "certificate is on file."
     )
 
@@ -19839,7 +19958,7 @@ class Seeder:
                 return
 
     def _link_prospect_events(self, prospects: list[dict]) -> None:
-        """Attach an upcoming event to the prospects past the first stage.
+        """Attach an upcoming event to every prospect that has none.
 
         The Linked Events panel is on the detail drawer, above the action bar,
         so every drawer screenshot carries "No events linked yet" across it
@@ -20580,12 +20699,21 @@ class Seeder:
     def _seed_grant_notes(self, applications: list[dict]) -> None:
         """Give one application a populated Activity Log.
 
-        Only the first: the tab is pictured once in the guides, and writing a
-        timeline onto every application would slow the seeder for no gain.
+        Only one, because the tab is pictured once in the guides and writing a
+        timeline onto every application would slow the seeder for no gain. The
+        awarded one, because the timeline ends in an award.
         """
         if not applications:
             return
-        app_id = pick(applications[0], "id")
+        awarded = next(
+            (
+                a
+                for a in applications
+                if pick(a, "applicationStatus", "application_status") == "awarded"
+            ),
+            applications[0],
+        )
+        app_id = pick(awarded, "id")
         if not app_id:
             return
         # The application already carries one auto-generated "created with
@@ -21767,9 +21895,7 @@ class Seeder:
             category_id = categories.get(name)
             if not category_id or description in logged:
                 continue
-            day = TODAY - timedelta(days=11 * index + 6)
-            if day.year != TODAY.year:
-                day = date(TODAY.year, 1, 1) + timedelta(days=index)
+            day = past_day_this_year(11 * index + 6, index)
             start = datetime.combine(day, time(hour=9), tzinfo=ORG_TIMEZONE)
             try:
                 session.post(
@@ -22199,6 +22325,7 @@ class Seeder:
             self.api.post(
                 f"/medical-supplies/items/{item_id}/lots",
                 {
+                    "idempotency_key": stock_change_key(),
                     "lot_number": lot_number,
                     "expiration_date": str(TODAY + timedelta(days=260)),
                     "quantity": quantity,
