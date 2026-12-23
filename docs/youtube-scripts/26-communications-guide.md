@@ -34,7 +34,7 @@
 >   demo department first.
 > - Use the invented demo department, members, addresses and phone numbers. Never
 >   show a real inbox, a working follow-up key or a QR code that scans.
-> - The timings come from the videos rendered on 2026-12-22 and include each
+> - The timings come from the videos rendered on 2026-12-22 and 23 and include each
 >   video's five-second end card.
 
 | Episode | Title                                                   | Length |
@@ -51,7 +51,7 @@
 | 10      | Communications: "I Never Got That Email"                | 1:06   |
 | 11      | Communications: Build a Form                            | 1:19   |
 | 12      | Communications: Get Your Form in Front of People        | 1:26   |
-| 13      | Communications: Read the Answers                        | 1:07   |
+| 13      | Communications: Read the Answers                        | 1:18   |
 | 14      | Communications: A Suggestion Box People Trust           | 1:27   |
 | 15      | Communications: Before You Post That Photo              | 1:19   |
 | 16      | Communications: Your Public Website                     | 1:25   |
@@ -579,44 +579,50 @@ A form has a daily limit of 500 public answers unless the server changes it.]**
 
 ---
 
-## EPISODE 13: Communications: Read the Answers (0:00 – 1:07)
+## EPISODE 13: Communications: Read the Answers (0:00 – 1:18)
 
-### HOOK (0:00 – 0:09)
+### HOOK (0:00 – 0:10)
 
 **[SCREEN: The Forms page: a form card reading "46 submissions".]**
 
 > "Sixteen people answered this one. One of them wanted to join, three weeks ago. A form is a promise that somebody's reading. Let's make it easy to keep."
 
-### ONE AT A TIME (0:09 – 0:21)
+### ONE AT A TIME (0:10 – 0:16)
 
 **[SCREEN: The card's Submissions button. The Responses list, newest first. Open one.]**
 
-> "On the form's card, choose Submissions. The newest is on top. Open one, and there's everything they wrote. The Forms page won't email you when an answer comes in, so put a day on your calendar to look."
+> "On the form's card, choose Submissions. The newest is on top. Open one, and there's everything they wrote."
 
-**[CALLOUT: "It won't email you. Pick a day to check."]**
+### LET IT TELL YOU (0:16 – 0:31)
 
-### ALL TOGETHER (0:21 – 0:34)
+**[SCREEN: Edit Fields on the same form. Tick Email someone about each response, type an address in Send to, Save email setting.]**
+
+> "Don't want to keep checking? Go back to the card, and choose Edit Fields. Tick Email someone about each response, type in who should hear about it, and save. The email says which form it was, but never what they wrote. So come back here to read it."
+
+**[CALLOUT: "It can email you when an answer comes in."]**
+
+### ALL TOGETHER (0:31 – 0:45)
 
 **[SCREEN: The Results tab: a bar chart for each list question, recent answers under a text question. Export Summary.]**
 
 > "For a survey, open Results. Every list question turns into a chart. That's why we used lists. Now you can tell the chief that nine people out of ten want the training on a weeknight, instead of saying 'some people mentioned it.'"
 
-### TAKE IT WITH YOU (0:34 – 0:43)
+### TAKE IT WITH YOU (0:45 – 0:53)
 
 **[SCREEN: Export CSV. The file open in a spreadsheet.]**
 
 > "Need it in a spreadsheet? Choose Export CSV. You get every answer, except the ones you marked sensitive. Those never leave The Logbook."
 
-### LET IT DO THE NEXT STEP (0:43 – 1:07)
+### LET IT DO THE NEXT STEP (0:53 – 1:18)
 
 **[SCREEN: The Integrations button. Membership → Membership Interest, with the fields matched. Then a submission marked Synced, and the new applicant in Prospective Members.]**
 
 > "Some forms can do more than collect. The Membership Interest starter hands every answer to your membership pipeline, so an applicant is waiting there without anybody typing it in. If a response says Failed, open it, and it tells you what went wrong. Fix that, and choose Reprocess."
 
-**[PRODUCTION NOTE — 2026-12-22. Film as the Secretary. A form can email
-someone about each response (FORM2-7): re-record that line to say so. Community event
-requests are the exception: Events emails its own coordinators (Script 20). **Reprocess**
-is unavailable on a successful Equipment Assignment (#5568). The numbers here are
+**[PRODUCTION NOTE — 2026-12-23. Film as the Secretary. The email goes to up to 20
+addresses and names the form and, when they signed in, who answered. Use an invented
+address on camera. Community event requests are the exception: Events emails its own
+coordinators (Script 20). **Reprocess** is unavailable on a successful Equipment Assignment (#5568). The numbers here are
 examples; use what the demo form shows.]**
 
 ---
@@ -911,7 +917,7 @@ Communications Officer does not have by default.]**
 | 26j | Sent, Failed, or Never Sent                  | Episode 10 |
 | 26k | Only Ask Who It Applies To                   | Episode 11 |
 | 26l | Why Nobody Can Send Your Form                | Episode 12 |
-| 26m | Your Form Won't Email You                    | Episode 13 |
+| 26m | Let Your Form Email You                      | Episode 13 |
 | 26n | A Suggestion Box That Can Keep a Secret      | Episode 14 |
 | 26o | No Answer Is a No                            | Episode 15 |
 | 26p | It Goes Public the Moment You Save It        | Episode 16 |

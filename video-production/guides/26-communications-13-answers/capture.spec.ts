@@ -4,7 +4,7 @@ import { SECRETARY, communicationsGuide } from '../../lib/communications';
 /**
  * The Communications Guide, Episode 13 — "Read the Answers".
  *
- * One answer opened, a survey read as charts and exported, and the applicant a membership form
+ * One answer opened, an email set up for the next one, a survey read as charts and exported, and the applicant a membership form
  * left in the pipeline.
  */
 
@@ -39,6 +39,29 @@ communicationsGuide(
         await top(answers.first(), 120);
       },
       async () => {
+        await open('/forms');
+        await interest.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+        await page.waitForTimeout(500);
+      }
+    );
+    await shot(
+      'notify',
+      async () => {
+        await beat(1.5);
+        await tap(page, interest.getByRole('button', { name: 'Edit Fields' }));
+        const emailSomeone = page.getByLabel('Email someone about each response');
+        await emailSomeone.waitFor();
+        await top(emailSomeone, 160);
+        await tap(page, emailSomeone);
+        await page.getByLabel(/^Send to/).pressSequentially('membership@oakvillefd.example.org', { delay: 45 });
+        await tap(page, page.getByRole('button', { name: 'Save email setting' }));
+        await page.getByRole('status').filter({ hasText: 'Saved' }).waitFor();
+        await ring(emailSomeone.locator('xpath=ancestor::*[contains(@class, "card-secondary")][1]'));
+      },
+      async () => {
+        await open('/forms');
+        await interest.getByRole('button', { name: 'Submissions' }).click();
+        await answers.first().waitFor();
         await page.getByLabel('Form:').selectOption({ label: 'Training Night Survey (30 submissions)' });
         await settle(page);
         await page.getByLabel('Form:').evaluate((el) => el.scrollIntoView({ block: 'start' }));

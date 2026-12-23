@@ -4,7 +4,7 @@
   "series": "The Communications Guide",
   "chapter": "Episode 13",
   "title": "Read the Answers",
-  "callout": "It won't email you. Pick a day to check.",
+  "callout": "It can email you when an answer comes in.",
   "endCard": {
     "headline": "Try The Logbook",
     "sub": "Free & Open Source",
@@ -22,7 +22,12 @@
     },
     {
       "id": "read",
-      "say": "On the form's card, choose Submissions. The newest is on top. Open one, and there's everything they wrote. The Forms page won't email you when an answer comes in, so put a day on your calendar to look."
+      "say": "On the form's card, choose Submissions. The newest is on top. Open one, and there's everything they wrote."
+    },
+    {
+      "id": "notify",
+      "section": "Let it tell you",
+      "say": "Don't want to keep checking? Go back to the card, and choose Edit Fields. Tick Email someone about each response, type in who should hear about it, and save. The email says which form it was, but never what they wrote. So come back here to read it."
     },
     {
       "id": "results",
