@@ -144,11 +144,12 @@ const EventCheckInMonitoringPage: React.FC = () => {
     return `${diffDays} days ago`;
   };
 
-  // This page never loads the event itself — `stats` carries its name — so
-  // until they arrive, or when they cannot, the middle crumb is a plain link
-  // back to the record. Every branch draws the header, so the strip and that
-  // way back never vanish.
-  const eventCrumb = { label: stats?.event_name || 'Event', path: `/events/${eventId ?? ''}` };
+  // The middle crumb is a plain "Event" link back to the record in every
+  // branch. This page never loads the event itself, only `stats`, and naming
+  // the crumb when they arrived wrapped the trail to a second line on a phone
+  // and pushed the page down; the name is under the title anyway. Every branch
+  // draws the header, so the strip and that way back never vanish.
+  const eventCrumb = { label: 'Event', path: `/events/${eventId ?? ''}` };
   const placeholderHeader = (
     <EventsPageHeader adminHeader icon={Activity} title="Check-In Monitoring" parentCrumbs={[eventCrumb]} />
   );
@@ -165,17 +166,25 @@ const EventCheckInMonitoringPage: React.FC = () => {
           title="Check-In Monitoring"
           parentCrumbs={[eventCrumb]}
           subtitle={
-            <p className="text-theme-text-secondary text-xl">
-              <SkeletonText className="w-48" />
-            </p>
+            <>
+              <p className="text-theme-text-secondary text-xl">
+                <SkeletonText className="w-48" />
+              </p>
+              {/* The "Organized by" line. */}
+              <p className="mt-1 text-sm">
+                <SkeletonText className="w-36" />
+              </p>
+            </>
           }
           actions={
             <div className="sm:text-right">
               <div className="text-sm">
                 <SkeletonText className="w-36" />
               </div>
-              <div className="mt-1 inline-flex px-3 py-1 text-sm">
-                <SkeletonText className="w-24" />
+              <div className="mt-1 flex sm:justify-end">
+                <div className="px-3 py-1 text-sm">
+                  <SkeletonText className="w-24" />
+                </div>
               </div>
             </div>
           }
@@ -231,7 +240,7 @@ const EventCheckInMonitoringPage: React.FC = () => {
         adminHeader
         icon={Activity}
         title="Check-In Monitoring"
-        parentCrumbs={[{ label: stats.event_name, path: `/events/${eventId ?? ''}` }]}
+        parentCrumbs={[eventCrumb]}
         subtitle={
           <>
             <p className="text-theme-text-secondary text-xl">{stats.event_name}</p>
@@ -252,7 +261,7 @@ const EventCheckInMonitoringPage: React.FC = () => {
               </p>
             )}
             <div className="text-theme-text-muted text-sm">Last updated: {formatTime(lastUpdated, tz)}</div>
-            <div className="mt-1">
+            <div className="mt-1 flex sm:justify-end">
               {stats.is_check_in_active ? (
                 <span className="inline-flex items-center rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-900 dark:bg-green-500/20 dark:text-green-300">
                   <span className="mr-2 h-2 w-2 animate-pulse rounded-full bg-green-600"></span>
