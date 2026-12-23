@@ -6,6 +6,7 @@ import {
   SCREEN,
   ZONE,
   centre,
+  choose,
   offCamera,
   prepare,
   recordShots,
@@ -19,9 +20,10 @@ import {
  * Short 8V — "Can't Delete This Member? Here's Why".
  *
  * On a phone, as a membership officer: Members → Filter by status → Dropped
- * (Voluntary) → Delete Chris Navarro → Permanently Delete, whose preview
- * lists what would go with him; the name typed and Permanently Delete sent
- * (`DELETE /users/{id}?hard=true`, asserted), refused with the backend's own
+ * (the roster opens on current members only) → Remove Chris Navarro →
+ * Permanently Delete, whose preview lists what would go with him; the name
+ * typed and Permanently Delete sent (`DELETE /users/{id}?hard=true`,
+ * asserted), refused with the backend's own
  * 409 wording. Then his profile → Anonymize member → the name typed →
  * Anonymize (`POST /users/{id}/anonymize`, asserted).
  *
@@ -161,9 +163,10 @@ test('capture 8v-cant-delete', async ({ page }) => {
   await prepare(page);
 
   await page.goto('/members');
+  await choose(page, seen(page.getByRole('combobox', { name: 'Filter by status' })), 'dropped');
   await seen(page.getByRole('link', { name: 'Chris Navarro' })).waitFor();
   await settle(page);
-  const remove = seen(page.getByRole('button', { name: 'Delete Chris Navarro' }));
+  const remove = seen(page.getByRole('button', { name: 'Remove Chris Navarro' }));
   await centre(page, remove);
 
   const dialog = page.getByRole('dialog');

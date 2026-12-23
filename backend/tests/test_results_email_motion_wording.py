@@ -89,19 +89,20 @@ class TestMotionWording:
         )
         assert "  Motion failed" in text_out.splitlines()
 
-    def test_undecided_tie_gives_no_verdict(self):
+    @pytest.mark.parametrize("policy", ["runoff", "revote", "chair_decides"])
+    def test_a_tied_motion_fails_whatever_the_tie_policy(self, policy):
         _html, text_out = _tables(
             _results(
                 [
                     _row("Approve", 5, 50.0, tied=True),
                     _row("Deny", 5, 50.0, tied=True),
                 ],
-                tie_policy="revote",
+                tie_policy=policy,
             )
         )
-        assert "Motion passed" not in text_out
-        assert "Motion failed" not in text_out
-        assert "revote" in text_out
+        assert "  Motion failed" in text_out.splitlines()
+        assert "Tie — the motion fails; a tied question does not carry" in text_out
+        assert "resolved by" not in text_out
 
     def test_candidate_race_still_reads_elected(self):
         _html, text_out = _tables(

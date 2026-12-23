@@ -134,6 +134,7 @@ from app.services.prospect_access import (
 )
 from app.services.prospect_assignment_service import ProspectAssignmentService
 from app.services.recruitment_pause_service import (
+    PauseStateChangedError,
     RecruitmentPauseService,
     release_held_in_background,
 )
@@ -448,7 +449,8 @@ async def pause_recruitment(
 
     While paused, a new application is kept on file (mode `hold`) or refused
     (mode `closed`). With `freeze_applicants`, applicants already in the
-    pipeline are put on hold until recruitment re-opens.
+    pipeline are put on hold until recruitment re-opens. A request that names
+    `expect_paused` is refused with 409 when that is no longer the state.
 
     **Requires permission: members.manage or prospective_members.manage**
     """
@@ -462,7 +464,10 @@ async def pause_recruitment(
             reopens_at=data.reopens_at,
             retention_days=data.retention_days,
             paused_by=str(current_user.id),
+            expect_paused=data.expect_paused,
         )
+    except PauseStateChangedError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
@@ -2066,6 +2071,9 @@ TRANSFER_WELCOME_EMAIL_UNAVAILABLE_DETAIL = (
 )
 
 
+NAME_MATCH_REASON = "name_match"
+
+
 @router.post(
     "/prospects/{prospect_id}/transfer", response_model=TransferProspectResponse
 )
@@ -2079,6 +2087,10 @@ async def transfer_prospect(
 ):
     """
     Transfer a prospect to full membership (creates a User record).
+
+    A member with the same email refuses the transfer (409). A member with
+    only the same name answers 409 with ``detail.reason`` ``name_match``;
+    send ``confirm_name_match`` to go ahead once checked.
 
     **Requires permission: members.manage or prospective_members.manage**
     """
@@ -2217,12 +2229,28 @@ async def transfer_prospect(
         member_class=data.member_class,
         member_status=data.member_status,
         notes=data.notes,
+        confirm_name_match=data.confirm_name_match,
     )
     if not result:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Prospect not found"
         )
     if not result.get("success"):
+        if result.get("name_match_only"):
+            # A warning, not a refusal: ``reason`` is what lets the screen ask
+            # and send again with confirm_name_match.
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "reason": NAME_MATCH_REASON,
+                    "message": (
+                        "A member with this applicant's name is already on "
+                        "file. Check the members list, including archived "
+                        "members, and convert again if this is a different "
+                        "person."
+                    ),
+                },
+            )
         if result.get("existing_member_match"):
             # The service needs the match internally to choose the duplicate
             # workflow, but the HTTP boundary must not echo its PII. This also
@@ -3274,6 +3302,7 @@ async def get_interview_requirement_progress(
     progress = await service.interview_requirement_progress(prospect, step)
     if not access.sees_all_interviews:
         progress["recommendation_met"] = None
+        progress["recommended_count"] = None
     return progress
 
 

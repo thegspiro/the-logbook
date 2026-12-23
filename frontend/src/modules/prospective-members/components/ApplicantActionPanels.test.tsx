@@ -344,6 +344,12 @@ describe('an applicant held by a recruitment pause', () => {
     expect(screen.getByRole('note')).toHaveTextContent('put applicants already in the pipeline on hold');
   });
 
+  it('says a released application whose first stage has not started is retried', () => {
+    renderPanels({ status: 'active', recruitment_hold: 'starting' });
+
+    expect(screen.getByRole('note')).toHaveTextContent('its first stage has not been started yet');
+  });
+
   it('says nothing of a pause for an applicant a coordinator put on hold', () => {
     renderPanels({ status: 'on_hold', recruitment_hold: undefined });
 

@@ -3448,7 +3448,8 @@ needs a second officer with the same permission to approve them.
 An action item's **Due** date shows the calendar day it was set for.
 
 **Correcting approved minutes.** Approved minutes are locked: their content,
-motions, action items and quorum settings cannot be changed. The record the
+motions, action items and quorum settings cannot be changed, and no action item
+can be added _(#5568)_. The record the
 department approved — including whether quorum was met — stays as it was.
 
 1. Open the minutes and select **Reopen for Correction**.
@@ -3479,8 +3480,10 @@ those minutes were taken from is approved at the same moment and in that
 officer's name, so the meeting card on the Minutes page stops reading _Draft_
 beside adopted minutes, and its delete button is no longer offered. A meeting
 that was already approved keeps its original approver and date. **Reopen for
-Correction** leaves the meeting approved: the correction is to the record of the
-meeting, and its attendance stays the settled record while you make it.
+Correction** returns the meeting to **Pending Approval** too _(#5568)_, so its
+attendance can be corrected; adopting the minutes again approves it in the new
+approver's name. While a meeting is approved its attendance is locked, and even
+while it is being corrected it cannot be deleted.
 
 On upgrading, every meeting that already has adopted minutes is approved the
 same way, taking the approver and date of the earliest adoption.

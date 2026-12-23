@@ -133,8 +133,9 @@ class SalesforceService:
                 )
 
             token_data = response.json()
-            self._access_token = token_data.get("access_token", "")
-            if not self._access_token:
+            access_token: str = token_data.get("access_token", "")
+            self._access_token = access_token
+            if not access_token:
                 raise Exception("Salesforce token response missing access_token")
 
             # Salesforce returns the canonical instance_url in the token
@@ -146,7 +147,7 @@ class SalesforceService:
                     raise Exception("Salesforce returned an invalid instance URL")
                 self.instance_url = canonical_url
 
-            return self._access_token
+            return access_token
 
     async def _ensure_access_token(self) -> str:
         """Return a cached access token or refresh one."""

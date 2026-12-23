@@ -1043,7 +1043,7 @@ class EventService:
             .group_by(EventRSVP.event_id)
             .subquery()
         )
-        query = (
+        listing_query = (
             select(
                 Event,
                 totals.c.rsvp_count,
@@ -1059,7 +1059,7 @@ class EventService:
 
         if user_id:
             caller_rsvp = aliased(EventRSVP)
-            query = query.outerjoin(
+            listing_query = listing_query.outerjoin(
                 caller_rsvp,
                 and_(
                     caller_rsvp.event_id == Event.id,
@@ -1074,7 +1074,7 @@ class EventService:
                 ).label("user_attended"),
             )
 
-        rows = (await self.db.execute(query)).all()
+        rows = (await self.db.execute(listing_query)).all()
         items: List[Dict[str, Any]] = []
         for row in rows:
             status = row.user_rsvp_status if user_id else None
