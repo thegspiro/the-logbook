@@ -17,7 +17,6 @@ import toast from 'react-hot-toast';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
-import toast from 'react-hot-toast';
 import { updateInBatches } from '../../../utils/bulkUpdate';
 import { InventoryNfcRegisterPage } from './InventoryNfcRegisterPage';
 import type { InventoryNfcRegisterTag } from '../types/nfc';
