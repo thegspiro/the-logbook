@@ -433,7 +433,7 @@ describe('member dues', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(screen.getByRole('button', { name: 'Mark Terry Heather exempt from these dues' }));
+    await user.click(screen.getByRole('button', { name: 'Mark exempt from these dues: Terry Heather' }));
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/^reason/i), 'Life member');
     await user.click(within(dialog).getByRole('button', { name: 'Mark exempt' }));
