@@ -78,6 +78,19 @@ MY_TRAINING_PATH = "/training/my-training"
 MAX_ESCALATION_EMAIL_RETRIES = 3
 
 
+def restart_expiry_alerts(record: TrainingRecord) -> None:
+    """Forget what was sent about a record's old expiry date.
+
+    Each reminder is stamped on the record once. A corrected date kept the old
+    date's stamps, so nobody was ever reminded about the new one.
+    """
+    for _days, field, _cc in ALERT_TIERS:
+        setattr(record, field, None)
+    record.escalation_sent_at = None
+    record.escalation_in_app_sent_at = None
+    record.escalation_email_attempts = 0
+
+
 def _expires_when(days_until: int) -> str:
     """How soon a certificate expires, as it reads in a sentence.
 

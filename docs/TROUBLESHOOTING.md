@@ -2822,7 +2822,7 @@ Only explicitly named users can evaluate.
 **Triggering Alerts**:
 
 - `POST /api/v1/training/certifications/process-alerts` — designed to be called by a daily cron job
-- Each tier is tracked per-record (`alert_90_sent_at`, etc.) — idempotent, won't re-send
+- Each tier is tracked per-record (`alert_90_sent_at`, etc.) — idempotent, won't re-send. Changing the record's expiration date clears the stamps, so the reminders start again for the new date
 
 **Common Issue**: No alerts being sent — verify that training records have an `expiration_date` set and that the email service is configured.
 
