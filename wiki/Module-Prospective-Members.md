@@ -103,7 +103,7 @@ others) that fill in a starting configuration.
 | Automated Email       | Nothing — sends the configured email on arrival                                     | Completes itself once the email is sent               |
 | Reference Check       | The configured number of references — **which nothing can record yet** (see below)  | Has no effect                                         |
 | Checklist             | Every item ticked in the applicant's drawer                                         | Auto-advance when checklist is completed              |
-| Interview Requirement | The required number of recorded interviews                                          | Auto-advance when interview requirement is met        |
+| Interview Requirement | Interviews by the required number of different members                              | Auto-advance when interview requirement is met        |
 | Multi-Signer Approval | A sign-off from each required position                                              | The last signature advances                           |
 | Medical Screening     | A Passed or Completed record for each **Required Screening Type**                   | Auto-advance when all screenings pass                 |
 | Follow-up Form        | The applicant submitting a form emailed to them, pre-filled with what is on file    | Advance the applicant when they submit the form       |
@@ -132,7 +132,10 @@ recorded, screenings not passed. Two are worth knowing in detail:
   event: it takes the coordinator's word and cannot auto-advance.
 - **Election / Vote stages** cannot be passed while the applicant's election
   package reads _Added to Ballot_ or _Not Elected_ — the vote is the
-  department's decision — nor when there is no package at all.
+  department's decision — nor when there is no package at all. After a _Not
+  Elected_ vote, a new package does not reopen the stage until it has been
+  voted on _(#5568, MP2-19)_. Withdrawing or rejecting an applicant takes them
+  off the ballot, or leaves them out of the results if voting has opened.
   _(2026-12-16, #5368)_ The stage's **Victory Condition** now reaches the
   ballot: when the package is added to an election, its Approve/Deny item
   takes the stage's rule (and the **Required Percentage** for
@@ -280,6 +283,13 @@ longer clears unsaved edits in one card when another card saves (MP2-44), and
 a failed pipeline list shows **Try again** rather than "No pipelines yet"
 (MP2-45).
 
+_(#5568)_ While the form is closed, a signed-in member's application is
+refused too, and one already being sent when the form closed is kept on file as
+an on-hold applicant (MP2-47). A held application whose start was interrupted is
+finished by the hourly check (MP2-46). If someone else re-opened or paused
+recruitment while your screen was open, saving is refused and the card reloads
+(MP2-48).
+
 _(2026-12-10, MP2-49)_ After the re-open date has passed but before the hourly
 check re-opens the pipeline, **Save Pause Settings** accepts the stored date
 sent back unchanged (compared to the minute), so the message or choice can
@@ -339,7 +349,9 @@ active tab. Click an applicant to open their detail, where you can:
 
 - **Advance** (on the last stage the button reads **Convert**), move back to
   the previous stage, **Skip** a non-required stage, hold, reject or withdraw.
-  Each action is recorded in the applicant's activity log.
+  Each action is recorded in the applicant's activity log. Moving back clears
+  the sign-offs and checklist ticks on that stage and every later one
+  _(#5568)_.
 - On the board, a drag forward off the final stage is refused ("_Name_ is
   ready to convert — open them to convert to a member.") _(2026-11-30,
   MP2-26)_. It used to convert on the pipeline's defaults, or move the
@@ -413,17 +425,11 @@ A coordinator can reactivate it like any other withdrawal.
   - MP2-32: a Required stage added ahead of existing applicants refuses their
     conversion.
   - MP2-33: a status-page view resets the inactivity clock.
-- **Open from app review B9 pass 8 (2026-12-05)**, also in Known Limitations
-  (owner decisions of 2026-12-16, not yet built: MP2-46, keep a "starting"
-  marker until the start commits; MP2-47, refuse signed-in applications while
-  recruitment is closed and keep a racing submission for a coordinator;
-  MP2-48, a stale save is a 409 and the screen reloads):
-  - MP2-46: a held application is released before it is started, so a failed
-    start leaves it Active on the form stage with no stage email.
-  - MP2-47: with the form closed, a signed-in submission, or a public one
-    that races the pause, is stored with no applicant.
-  - MP2-48: saving a stale pause screen after someone re-opened recruitment
-    pauses it again.
+- **Built in #5568** (owner decisions of 2026-12-16): MP2-46, an interrupted
+  start of a held application is finished by the hourly check; MP2-47,
+  signed-in applications are refused while the form is closed and a racing one
+  is kept on file; MP2-48, a stale pause screen is refused and reloads. Also
+  MP2-19, MP2-20 and MP2-23.
 - **Fixed in app review B9 pass 9 (2026-12-10):**
   - MP2-50: the applicant drawer decides **Back**, **Skip** and
     **Advance**/**Convert** by the applicant's own pipeline

@@ -53,6 +53,7 @@ from app.models.finance import (
     PurchaseRequestStatus,
 )
 from app.models.user import User
+from app.services.dues_terms import overdue_cutoff
 from app.services.expense_substantiation import incurred_day
 from app.services.finance_service import (
     charge_parts,
@@ -1378,7 +1379,7 @@ class FinanceReportService:
                         member.organization_id == org_id,
                     ),
                 )
-                .where(in_period, dues_overdue_clause(now))
+                .where(in_period, dues_overdue_clause(overdue_cutoff(now, tz)))
             )
         ).all()
         by_member: dict[str, dict[str, Any]] = {}
