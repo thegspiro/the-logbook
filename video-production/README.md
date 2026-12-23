@@ -365,6 +365,31 @@ seconds of music, words and app screens, wide and tall.
 drawn paper binder retires and the app takes over. Both reuse the overview's filmed
 screens and are listed beside it.
 
+## Recorded historian guides
+
+The Historian's Guide (`18-historian-*`) is filmed the same way as the testing
+guides above, from an invented archive that `demo/seed_history.py` builds.
+Uploads are checked by a virus scanner, so have ClamAV listening before you
+start. The photographs, the letter, the clipping and the minutes are drawn by
+`lib/history-art.cjs`, so no real person or department is in them; it also draws
+the desk they are shown on. Seed the stages in this order and dump the database
+after each:
+
+| Stage     | Guides filmed from that dump     |
+| --------- | -------------------------------- |
+| `people`  | `18-historian-02-lists`          |
+| `lists`   | `18-historian-03-person`         |
+| `papers`  | `18-historian-09-big-days`       |
+| `archive` | every other `18-historian` guide |
+
+Seed and record on the same day: the Mill Street fire is given today's date in
+1962, so it is on the dashboard in `18-historian-10-timeline`. Episode 9 types
+that date on camera, so change it there when you record again.
+
+`18-historian-13-share` also shows the website The Logbook makes. The capture
+asks for it at `WEBSITE` in `lib/replay.ts`, which sends the request to the
+backend.
+
 ## Thumbnails and playlist covers
 
 YouTube shows a thumbnail beside every guide and a cover on every playlist.

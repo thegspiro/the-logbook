@@ -61,6 +61,14 @@ export interface Department {
 }
 
 /**
+ * Where the department's own website appears to live. The backend writes its
+ * pages; the web server in front of it gives them their own address, which a
+ * capture does not have, so its requests are sent there from here.
+ */
+export const WEBSITE = "https://www.oakville-fire.invalid";
+const BACKEND = process.env.VITE_BACKEND_URL || "http://localhost:3001";
+
+/**
  * A privileged member without two-step sign-in gets a banner counting down the
  * days to set it up, on every page. The demo's officers have none, because a
  * recording signs in with a password alone, and the banner is not the subject.
@@ -79,7 +87,7 @@ function plainTokens(json: string): string {
     const tokens = [...new Set([...text.matchAll(field)].map((found) => found[1] ?? ""))];
     return tokens.reduce((renamed, token, n) => renamed.replaceAll(token, `${name}-${n + 1}`), text);
   };
-  const links = rename(json, /(?:status|confirm)_token\\*":\\*"([\w.-]{20,})/g, "demo-status-link");
+  const links = rename(json, /(?:(?:status|confirm)_)?token\\*":\\*"([\w.-]{20,})/g, "demo-status-link");
   return rename(links, /follow_?up_?key\\*":\\*"([\w-]{20,})/gi, "demo-follow-up-key");
 }
 
@@ -176,9 +184,10 @@ export async function department(
     });
   };
 
-  await page.route(/\/api\//, async (route: Route) => {
+  const answerFrom = async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
+    const website = url.origin === WEBSITE;
     if (BACKGROUND.test(url.pathname)) {
       await route.fulfill({
         status: 200,
@@ -188,10 +197,22 @@ export async function department(
       return;
     }
     const method = request.method();
-    const key = `${who} ${method} ${url.pathname}${url.search}`;
+    const key = `${website ? "website" : who} ${method} ${url.pathname}${url.search}`;
     const after = writes;
     if (RECORDING) {
-      const answer = await route.fetch();
+      const asked = url.pathname.startsWith("/api/")
+        ? url.pathname
+        : `/public-site${url.pathname}`;
+      const answer = await route.fetch(
+        website
+          ? {
+              url: `${BACKEND}${asked}${url.search}`,
+              // As the web server says it: the pages' own links then start at
+              // the root of the website's address.
+              headers: { ...request.headers(), "x-public-site-mapped": "1" },
+            }
+          : {},
+      );
       await keep(key, after, {
         status: () => answer.status(),
         headers: () => answer.headers(),
@@ -224,7 +245,9 @@ export async function department(
         ? Buffer.from(text.slice(7), "base64")
         : text,
     });
-  });
+  };
+  await page.route(/\/api\//, answerFrom);
+  await page.route(`${WEBSITE}/**`, answerFrom);
   // Live updates have nothing to say here, and an unanswered socket retries.
   await page.routeWebSocket(/\/api\//, () => undefined);
   await authenticate(username);

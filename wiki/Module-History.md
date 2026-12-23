@@ -1,5 +1,8 @@
 # History Module
 
+<!-- video: 18-historian-14-routine.mp4 -->
+<!-- /video -->
+
 _(Phase 1 2026-11-03; roster import and merge, photos and media 2026-11-13;
 documents 2026-11-14; events, apparatus, timelines and "Today in history"
 2026-11-21; articles with PDF and Word export 2026-11-23; the public website
@@ -57,6 +60,9 @@ outside the keepers.
 
 ## Past members
 
+<!-- video: 18-historian-03-person.mp4 -->
+<!-- /video -->
+
 A record for each person who served: name, badge number, an optional link to
 their member account, service periods with partial or approximate dates
 ("June 1952", "c. 1960", "1998–present"), the titles they held, a Markdown
@@ -95,6 +101,9 @@ their own **Timeline**.
 
 ## Publication levels
 
+<!-- video: 18-historian-01-job.mp4 -->
+<!-- /video -->
+
 People, photos, recordings, documents, events, apparatus, stations and
 articles share one model:
 
@@ -114,6 +123,9 @@ Clearance list**. A record sent through the list only for review still needs
 clearing for the public before it can be published there.
 
 ## Importing a roster _(2026-11-13)_
+
+<!-- video: 18-historian-04-import.mp4 -->
+<!-- /video -->
 
 **Past Members → Import**, or the **Import a roster** card (`history.manage`).
 
@@ -145,6 +157,9 @@ linked or reviewed since, and lists the ones it kept and why.
 
 ## Merging two records _(2026-11-13)_
 
+<!-- video: 18-historian-05-families.mp4 -->
+<!-- /video -->
+
 When one person was entered twice, open the record to keep and select
 **Merge with…**. Find the other under **The other record**, choose what to
 keep for each field that differs, and select **Merge**. Service periods,
@@ -153,6 +168,9 @@ old address forwards to it. Two records linked to different member accounts
 cannot be merged.
 
 ## Photos and media _(2026-11-13)_
+
+<!-- video: 18-historian-07-photos.mp4 -->
+<!-- /video -->
 
 **Photos and Media** lists photos, audio and video. Filter by type, decade
 and album.
@@ -178,6 +196,9 @@ either, and **Show to members** to share it.
 ## Documents _(2026-11-14)_
 
 <!-- video: 8fr-history-documents-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 18-historian-08-papers.mp4 -->
 <!-- /video -->
 
 **Documents** holds letters, minutes, clippings and other papers. Each has a
@@ -239,6 +260,9 @@ question.
 
 ## Events _(2026-11-21)_
 
+<!-- video: 18-historian-09-big-days.mp4 -->
+<!-- /video -->
+
 **Events** lists fires, openings, ceremonies and anything else worth keeping.
 Filter by **Type**, **Station**, **Decade** and, for the keepers,
 **Publication**.
@@ -267,6 +291,9 @@ links.
 <!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 18-historian-10-timeline.mp4 -->
+<!-- /video -->
+
 **Timeline** shows events and milestones by decade, newest decade open; open
 another to load it. Milestones are read from the records each time, so
 correcting a record corrects the timeline:
@@ -284,6 +311,9 @@ in your browser. The archive's keepers also see drafts, badged.
 
 ## Today in history _(2026-11-21)_
 
+<!-- video: 18-historian-10-timeline.mp4 -->
+<!-- /video -->
+
 A **Today in history** card lists entries dated to the exact day whose day and
 month are today's (on the department's calendar), from earlier years, oldest
 first: events, apparatus into and out of service, line-of-duty deaths and
@@ -299,6 +329,9 @@ load).
 ## Articles _(2026-11-23)_
 
 <!-- video: 8fq-articles-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 18-historian-11-article.mp4 -->
 <!-- /video -->
 
 **Articles** holds the archive's written pieces: a station's history, a past
@@ -410,6 +443,9 @@ without new clearance.
 <!-- video: 8el-public-history-pages-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 18-historian-13-share.mp4 -->
+<!-- /video -->
+
 The department's built-in website reads History directly
 (`app/services/public_site_history.py`), and any other website reads it
 through the **Public Portal** (`/api/public/v1/history`, with the portal's API
@@ -441,6 +477,9 @@ A self-managed nginx in front of The Logbook needs the new
 [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
 
 ## Settings
+
+<!-- video: 18-historian-02-lists.mp4 -->
+<!-- /video -->
 
 **Titles, lists and clearance** (the page itself is headed **Titles and
 Clearance**) holds the **Clearance list**, **Historical titles**, **Public
