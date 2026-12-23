@@ -64,16 +64,6 @@ describe('StockLotsPanel', () => {
     vi.useRealTimers();
   });
 
-  it('says the lots could not be loaded instead of that there are none', async () => {
-    mockGetItemLots.mockRejectedValueOnce(new Error('Server error'));
-    renderWithRouter(<StockLotsPanel itemId="item-1" canManage={false} />);
-    expect(await screen.findByText('The stock lots could not be loaded.')).toBeInTheDocument();
-    expect(screen.queryByText(/No ready stock yet/)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText(/ready unit/)).toBeInTheDocument();
-  });
-
   // An expired lot is not stock anyone can use: the server skips it when it
   // issues or swaps, and Medical Supplies reports 3 on hand for these lots.
   // The panel called all five "ready".
@@ -226,5 +216,15 @@ describe('StockLotsPanel adjusting a lot quantity', () => {
     await pressed;
 
     await waitFor(() => expect(mockUpdateItemLot).toHaveBeenCalledWith('a', { quantity: 4, expected_quantity: 5 }));
+  });
+
+  it('says the lots could not be loaded instead of that there are none', async () => {
+    mockGetItemLots.mockRejectedValueOnce(new Error('Server error'));
+    renderWithRouter(<StockLotsPanel itemId="item-1" canManage={false} />);
+    expect(await screen.findByText('The stock lots could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText(/No ready stock yet/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/ready unit/)).toBeInTheDocument();
   });
 });
