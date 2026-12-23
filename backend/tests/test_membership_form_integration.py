@@ -549,7 +549,9 @@ class TestMembershipInterestPipelineId:
 
         captured_data = {}
 
-        async def mock_create_prospect(self, organization_id, data, created_by=None):
+        async def mock_create_prospect(
+            self, organization_id, data, created_by=None, *, hold_when_closed=False
+        ):
             captured_data.update(data)
             return prospect
 
@@ -609,7 +611,9 @@ class TestMembershipInterestPipelineId:
 
         captured_data = {}
 
-        async def mock_create_prospect(self, organization_id, data, created_by=None):
+        async def mock_create_prospect(
+            self, organization_id, data, created_by=None, *, hold_when_closed=False
+        ):
             captured_data.update(data)
             return prospect
 
@@ -985,7 +989,9 @@ class TestMetadataPIIExclusion:
 
         captured_data = {}
 
-        async def mock_create_prospect(self, organization_id, data, created_by=None):
+        async def mock_create_prospect(
+            self, organization_id, data, created_by=None, *, hold_when_closed=False
+        ):
             captured_data.update(data)
             return prospect
 

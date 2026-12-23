@@ -157,7 +157,9 @@ _(2026-12-10)_ Once the re-opening date has passed but the hourly check has
 not yet run, the card reads "It was due to re-open on _date_ and re-opens at
 the next hourly check." instead of calling the date upcoming. You can still
 change the message or the choice and select **Save Pause Settings** in that
-window, leaving the date as it is. Before, every save was refused because the
+window, leaving the date as it is. If another officer paused or re-opened
+recruitment while your screen was open, saving is refused and the card reloads
+with the current state _(#5568)_. Before, every save was refused because the
 date was no longer in the future. Typing in a different date that has already
 passed is still refused.
 
@@ -173,7 +175,8 @@ passed is still refused.
   Received While Recruitment Is Paused** email: no stage email and no
   follow-up form. Applying twice with the same email address keeps the
   first application; no second one is made.
-- **A closed form** collects nothing. A guest who signs in at a recruitment
+- **A closed form** collects nothing, signed in or not. An application already
+  being sent when you closed it is kept on file as an **On Hold** applicant. A guest who signs in at a recruitment
   event is still signed in, but is not added to the pipeline.
 - **You can still add an applicant by hand** with **Add Applicant**. A pause
   does not stop an officer.
@@ -194,7 +197,8 @@ will be released; select **Re-open recruitment** (or **Stay paused**).
   **Recruitment Re-opened** email.
 - Applications kept on file then start properly at the first stage, as if
   they had just arrived. A stored application form completes its stage, which
-  sends the pipeline's next email.
+  sends the pipeline's next email. If that is interrupted, the hourly check
+  finishes it, and the drawer carries a note until then.
 - The release runs in the background, so the board may take a moment to
   catch up.
 - **An applicant you dealt with during the pause is left as you left them.**
@@ -563,7 +567,10 @@ again.
 1. Select **Back** in the applicant's drawer.
 2. The applicant returns to the previous stage.
 3. Progress on the stage they left is reset.
-4. You can add notes explaining why.
+4. Sign-offs and checklist ticks on the stage they return to, and on every
+   later stage, are cleared _(#5568)_. Each must be signed or ticked again.
+   Documents stay.
+5. You can add notes explaining why.
 
 The drawer shows only the stages the applicant has reached. A stage ahead of
 them never appears as in progress.
@@ -841,7 +848,7 @@ The interview is stamped with the time you submit it, so there is no date field.
 | Situation                         | What happens                                                                                                                                                                    |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Editing an interview              | Only the person who filed it can edit it                                                                                                                                        |
-| Several interviews                | Supported. Each interviewer files their own                                                                                                                                     |
+| Several interviews                | Supported. Each interviewer files their own. The stage counts different interviewers, so two by the same person count once _(#5568)_                                            |
 | The applicant cannot be loaded    | The page shows the reason, for example when you are no longer assigned to them. It never shows, or files an interview against, the applicant you had open before _(2026-11-28)_ |
 | The interviewer's account is gone | The interview stays on the applicant's record under the interviewer's name. Only a permanently deleted account makes it read **Unknown Interviewer**                            |
 
@@ -930,16 +937,22 @@ applicant is on the vote stage.
 > **The ballot holds the stage.** Once a package reaches **Added to Ballot**,
 > both **Advance** and **Convert** are refused until the election closes and the
 > result is recorded. A package that comes back **Not Elected** is refused
-> outright: reject or withdraw the application, or hold a new vote. This is what
+> outright: reject or withdraw the application, or hold a new vote. A new
+> package does not reopen the stage until that new vote has passed _(#5568)_.
+> This is what
 > stops an applicant the department voted down from becoming a member. It
 > applies whether the conversion is automatic or a coordinator selects
 > **Convert** by hand.
 >
 > A department that votes at a meeting and records the result by hand is not
 > affected as long as the package exists. A package still **Draft** or **Ready**
-> advances normally. Nothing about the _result_ is checked until a package is
+> advances normally, unless an earlier vote came back **Not Elected**. Nothing about the _result_ is checked until a package is
 > actually put on a ballot. (A stage with **no** package is refused — see
 > above.)
+>
+> **Withdrawing or rejecting an applicant calls off their vote** _(#5568)_.
+> Before voting opens they come off the ballot. Once it is open, their item
+> reads **Vote called off** and is left out of the results.
 
 ![An applicant's drawer after a losing vote — the Membership Vote stage, the red not elected package status, the banner and a link to the closed ballot, and an action row that offers Advance](./images/20-13-applicant-drawer-not-elected.png)
 
@@ -972,6 +985,9 @@ their own.
 4. When the last named role signs, the stage completes and the applicant
    advances.
 
+One member signs one role per stage _(#5568)_. Someone who holds two of the
+named roles signs as one of them, and another member must sign as the other.
+
 The page needs no pipeline permission — only the module switched on. It shows a
 signer the applicant's **name and stage only**, never their record: holding the
 Chief's position is not a reason to read an applicant's address or the
@@ -999,7 +1015,7 @@ When an applicant has completed the pipeline, convert them to a member.
 > first.** Convert is refused while the package reads **Added to Ballot**, and
 > refused outright when it reads **Not Elected**. See
 > [The ballot holds the stage](#election-vote-stage). A package still **Draft**
-> or **Ready** converts normally.
+> or **Ready** converts normally, unless an earlier vote was **Not Elected**.
 >
 > **Every Required stage must be complete.** Convert — and automatic conversion
 > after a final stage — is refused while any stage marked **Required** is not
@@ -1109,6 +1125,7 @@ already been transferred_.
 | Situation                                                                  | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The email already belongs to a member                                      | Conversion is blocked and shows that member's details. An email or username held by a **deactivated** member gets a plain explanation                                                                                                                                                                                                                                                                                                                                |
+| A member already has the applicant's name, with another email _(#5568)_    | A warning, **Same name as an existing member**, names them. Select **Different person, convert** once you have checked, or **Go back and check**                                                                                                                                                                                                                                                                                                                     |
 | The application is on hold, rejected, withdrawn or inactive _(2026-11-28)_ | Conversion refused, for example "This applicant is on hold and cannot be converted to a member. Reactivate the application first." Resume or reactivate it, then convert. Before, only an applicant who was already a member was refused                                                                                                                                                                                                                             |
 | A **Required** stage is unfinished or skipped                              | Conversion refused, naming the stage                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | The Target Role grants more than you hold                                  | Refused: "This applicant's target position grants permissions beyond your own. Choose positions you can grant, or ask someone who holds them to convert this applicant."                                                                                                                                                                                                                                                                                             |

@@ -109,6 +109,8 @@ describe('learning path content', () => {
       ['training.submit', 'Save Draft', 'pages/SubmitTrainingPage.tsx'],
       ['training.verify', 'Needs Edits', 'components/training/submit/SubmissionStatusBadge.tsx'],
       ['training.verify', 'Recent Submissions', 'pages/SubmitTrainingPage.tsx'],
+      ['training.knowledge-test', 'Continue', 'pages/training/MyKnowledgeTestsPage.tsx'],
+      ['training.knowledge-test', 'Submit answers', 'pages/training/KnowledgeTestAttemptPage.tsx'],
       ['scheduling.open-shifts', 'Confirm Sign Up', 'pages/scheduling/OpenShiftsTab.tsx'],
       ['scheduling.requests', 'Request Time Off', 'pages/scheduling/MyShiftsTab.tsx'],
       ['scheduling.requests', 'All Statuses', 'pages/scheduling/RequestsTab.tsx'],

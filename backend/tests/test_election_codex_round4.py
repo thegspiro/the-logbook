@@ -360,7 +360,9 @@ class TestSubmitBallotLegacyNullPositionDedup:
             election_id=data["election_id"],
             candidate_id=data["candidate_id"],
             voter_id=None,
-            voter_hash="legacy-voter-hash",
+            voter_hash=svc._generate_voter_hash(
+                data["user_id"], data["election_id"], data["salt"]
+            ),
             position=None,
             is_test=False,
         )
@@ -376,10 +378,6 @@ class TestSubmitBallotLegacyNullPositionDedup:
             election_end_date=datetime.now(timezone.utc) + timedelta(days=1),
             anonymity_salt=data["salt"],
         )
-        # Force the same voter_hash as the legacy vote so this reproduces
-        # "same voter, old NULL-position vote + new unused token" rather
-        # than a different voter's independent first vote.
-        token.voter_hash = "legacy-voter-hash"
         await db_session.flush()
 
         result, error = await svc.submit_ballot_with_token(

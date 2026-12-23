@@ -1279,6 +1279,16 @@ class FormsService:
                 if {"notify_on_submission", "notification_emails"} & set(update_data):
                     return None, NOTIFY_NEEDS_ADDRESS_ERROR
 
+            if (
+                update_data.get("status") == FormStatus.ARCHIVED.value
+                and form.status != FormStatus.ARCHIVED
+            ):
+                # An archived form takes no submissions, so the stage that
+                # sends applicants to it would stop working.
+                step_names = await self._pipeline_steps_using(form_id)
+                if step_names:
+                    return None, self._used_by_pipeline_error("archived", step_names)
+
             # Handle status changes
             if "status" in update_data:
                 new_status = update_data["status"]
@@ -1309,6 +1319,35 @@ class FormsService:
             await self.db.rollback()
             return None, safe_error_detail(e)
 
+    async def _pipeline_steps_using(self, form_id: UUID | str) -> List[str]:
+        """Names of the membership pipeline stages that use this form.
+
+        A Follow-up Form stage names its form under ``follow_up_form_id``;
+        missing it left every emailed link pointing at a deleted form.
+        """
+        from app.models.membership_pipeline import MembershipPipelineStep
+
+        config = MembershipPipelineStep.config
+        rows = await self.db.execute(
+            select(MembershipPipelineStep.id, MembershipPipelineStep.name).where(
+                or_(
+                    func.json_unquote(func.json_extract(config, "$.form_id"))
+                    == str(form_id),
+                    func.json_unquote(func.json_extract(config, "$.follow_up_form_id"))
+                    == str(form_id),
+                )
+            )
+        )
+        return [str(step.name or step.id) for step in rows.all()]
+
+    @staticmethod
+    def _used_by_pipeline_error(action: str, step_names: List[str]) -> str:
+        return (
+            f"This form cannot be {action} because it is used by "
+            f"pipeline step(s): {', '.join(step_names)}. Remove the form "
+            f"reference from those steps first."
+        )
+
     async def delete_form(
         self, form_id: UUID, organization_id: UUID | str
     ) -> Tuple[Optional[str], Optional[str]]:
@@ -1326,44 +1365,13 @@ class FormsService:
         ``(None, error_message)`` otherwise.
         """
         try:
-            from app.models.membership_pipeline import MembershipPipelineStep
-
             form = await self.get_form_by_id(form_id, organization_id)
             if not form:
                 return None, "Form not found"
 
-            # Check whether any pipeline step references this form.
-            # A Follow-up Form stage names its form under follow_up_form_id;
-            # missing it left every emailed link pointing at a deleted form.
-            step_result = await self.db.execute(
-                select(
-                    MembershipPipelineStep.id,
-                    MembershipPipelineStep.name,
-                ).where(
-                    or_(
-                        func.json_unquote(
-                            func.json_extract(
-                                MembershipPipelineStep.config, "$.form_id"
-                            )
-                        )
-                        == str(form_id),
-                        func.json_unquote(
-                            func.json_extract(
-                                MembershipPipelineStep.config, "$.follow_up_form_id"
-                            )
-                        )
-                        == str(form_id),
-                    )
-                )
-            )
-            referencing_steps = step_result.all()
-            if referencing_steps:
-                step_names = ", ".join(s.name or s.id for s in referencing_steps)
-                return None, (
-                    f"This form cannot be deleted because it is used by "
-                    f"pipeline step(s): {step_names}. Remove the form "
-                    f"reference from those steps first."
-                )
+            step_names = await self._pipeline_steps_using(form_id)
+            if step_names:
+                return None, self._used_by_pipeline_error("deleted", step_names)
 
             submission_count = await self.db.scalar(
                 select(func.count(FormSubmission.id)).where(
@@ -2402,6 +2410,11 @@ class FormsService:
         form_submission: Optional[FormSubmission] = result.scalar_one_or_none()
         return form_submission
 
+    ALREADY_ASSIGNED_ERROR = (
+        "This submission already assigned its item, so it cannot be "
+        "reprocessed. Assign the item from Inventory instead."
+    )
+
     async def reprocess_submission_integrations(
         self,
         submission_id: UUID,
@@ -2417,7 +2430,9 @@ class FormsService:
         ran, and running one again could assign returned gear a second time.
 
         *form_id*, when given, must be the submission's own form; see
-        ``get_submission_by_id``.
+        ``get_submission_by_id``. A submission that already assigned its item
+        is refused: once that item had been returned, running it again would
+        issue it a second time and email the member again (pitfall #36).
         """
         try:
             # Load the submission with its form and integrations
@@ -2432,7 +2447,11 @@ class FormsService:
             )
             if form_id is not None:
                 query = query.where(FormSubmission.form_id == str(form_id))
-            result = await self.db.execute(query)
+            # Locked and read afresh, so of two clicks on Reprocess the second
+            # sees the assignment the first one made.
+            result = await self.db.execute(
+                query.with_for_update().execution_options(populate_existing=True)
+            )
             submission = result.scalar_one_or_none()
             if not submission:
                 return None, "Submission not found"
@@ -2441,6 +2460,15 @@ class FormsService:
                 return None, "Associated form not found"
 
             if not override_phase_gate:
+                previous = submission.integration_result
+                assignment = (
+                    previous.get(IntegrationType.EQUIPMENT_ASSIGNMENT.value)
+                    if isinstance(previous, dict)
+                    else None
+                )
+                if isinstance(assignment, dict) and assignment.get("success"):
+                    return None, self.ALREADY_ASSIGNED_ERROR
+
                 # Reset integration state and re-process
                 submission.integration_processed = False
                 submission.integration_result = None
@@ -3351,6 +3379,8 @@ class FormsService:
                 organization_id=str(submission.organization_id),
                 data=prospect_data,
                 created_by=None,  # System-created
+                # The submission is stored and its sender thanked.
+                hold_when_closed=True,
             )
             prospect_id = str(prospect.id)
 

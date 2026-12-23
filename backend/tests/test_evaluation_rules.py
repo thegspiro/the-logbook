@@ -136,6 +136,51 @@ class TestCoverage:
             is None
         )
 
+    @pytest.mark.parametrize(
+        "stint",
+        [
+            # Joined mid-March, so first measured from April, and left on
+            # April 10: no calendar month served in full.
+            (date(2026, 3, 15), date(2026, 4, 10)),
+            # A long-standing member who left ten days into the period.
+            (date(2019, 3, 1), date(2026, 1, 10)),
+        ],
+    )
+    def test_a_member_who_served_no_full_month_has_no_coverage(self, stint):
+        assert (
+            compute_coverage(date(2026, 1, 1), date(2026, 12, 31), [stint], []) is None
+        )
+
+    def test_a_stint_that_ends_mid_month_after_a_full_one_is_covered_to_its_end(self):
+        coverage = compute_coverage(
+            date(2026, 1, 1),
+            date(2026, 12, 31),
+            [(date(2019, 3, 1), date(2026, 4, 10))],
+            [],
+        )
+        assert coverage is not None
+        assert (coverage.start, coverage.end) == (date(2026, 1, 1), date(2026, 4, 10))
+
+    def test_a_period_that_ends_mid_month_counts_the_month_as_far_as_it_runs(self):
+        # The period, not the member, cut December short: a member there for
+        # all of it that the period holds has served that month of the period.
+        coverage = compute_coverage(
+            date(2026, 1, 1), date(2026, 12, 15), [(date(2026, 12, 1), None)], []
+        )
+        assert coverage is not None
+        assert (coverage.start, coverage.end) == (date(2026, 12, 1), date(2026, 12, 15))
+
+    def test_a_short_stint_is_dropped_and_the_full_one_kept(self):
+        coverage = compute_coverage(
+            date(2026, 1, 1),
+            date(2026, 12, 31),
+            [(date(2026, 1, 1), date(2026, 1, 10)), (date(2026, 6, 1), None)],
+            [],
+        )
+        assert coverage is not None
+        assert (coverage.start, coverage.end) == (date(2026, 6, 1), date(2026, 12, 31))
+        assert coverage.excluded == ()
+
     def test_the_gap_between_stints_and_a_leave_are_excluded(self):
         leave = SimpleNamespace(start_date=date(2026, 8, 10), end_date=None)
         coverage = compute_coverage(
@@ -456,6 +501,39 @@ class TestCompleteness:
             "Set at least one goal in 'Goals'.",
             "'Gear' needs a comment.",
         ]
+
+    def test_a_required_comment_is_required_on_a_goals_item_too(self):
+        # The form draws "Comment (required)" under a Goals item as it does
+        # under a rated one; submitting must hold it to the same thing.
+        definition = TemplateDefinition.model_validate(
+            {
+                "overall_mode": "none",
+                "sections": [
+                    {
+                        "key": "s",
+                        "title": "S",
+                        "items": [
+                            {
+                                "key": "goals",
+                                "label": "Goals",
+                                "tool": "goals",
+                                "comment": "required",
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+        items = form_items(form_definition(definition, False), EVALUATOR)
+        goals = {"goals": [{"id": "goal-1", "text": "Lead a drill"}]}
+
+        def errors(answer: dict) -> list:
+            return completeness_errors(
+                _content(goals=answer), items, EVALUATOR, "none", {}
+            )
+
+        assert errors(goals) == ["'Goals' needs a comment."]
+        assert errors({**goals, "comment": "Agreed at the review."}) == []
 
     def test_departing_from_the_suggested_score_needs_a_reason(self):
         content = _content(

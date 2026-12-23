@@ -97,7 +97,10 @@ alone. Nobody reads, amends or deletes their own evaluation through an
 officer's grant. A manager runs the process but does not read personnel
 content on `manage` alone; reading needs `view_all`, being the evaluator, or
 being an approver at an open approval step. Approval steps are signed by
-holders of the step's position.
+holders of the step's position. Once an evaluation is finalized no step is open,
+so a `manage` holder with no other part in it reads the status and steps and
+nothing else _(2026-12-18; before, the record opened to them at
+finalization)_.
 
 **Separation of duties** _(owner decision 2026-11-16, ADV2-4)_. The evaluator
 never approves or calibrates their own evaluation, and nobody signs two
@@ -117,13 +120,14 @@ The member's supervisor today, by the dated Reports To assignments, also
 reads their evaluations, by relationship rather than by grant (owner decision
 2026-11-01, built 2026-11-04). `GET /crew` lists every evaluation of the
 members the caller supervises, and `GET /{id}` shows a supervisor what the
-member may read: the status and steps at once, the parts, figures and
-signatures once the evaluation is released to the member. The check is made
+member may read: the status and the steps the member sees (so not
+calibration) at once, the parts, figures and signatures once the evaluation
+is released to the member. The check is made
 on each read, so an assignment that has ended grants nothing. No write path
 reads it: a supervisor cannot draft, write, sign, calibrate, amend or delete
 on the relationship alone.
 
-Signing, deleting, naming who takes a step, handing over a person's open work
+Signing, amending, deleting, naming who takes a step, handing over a person's open work
 and downloading a period's signed PDFs require a recently re-verified session
 (step-up); `STEPUP_HANDLERS` in `tests/test_mfa_policy.py` is the list that is
 enforced.
@@ -147,7 +151,8 @@ item has a tool:
 | `goal_review`   | a result for each of the last review's goals       | no     |
 
 Items can allow N/A, require an example for given levels, require or forbid a
-comment, be left out of the self-evaluation, carry a weight, and carry a
+comment (a required comment is enforced on every tool that draws the box,
+goals included; a written answer and a goal review draw none), be left out of the self-evaluation, carry a weight, and carry a
 **data block**: a figure from the catalogue below, with optional score bands
 that turn the figure into a suggested rating. An evaluator whose rating
 departs from the suggestion must say why (`justification`).
@@ -183,7 +188,9 @@ shares of their section. Each rating is placed on a 1 to 5 scale, a section is
 the weighted average of its rated items, and the overall is the weighted
 average of the sections. Per-form `grade_bands` turn a score into a grade
 (defaults: Outstanding 4.5, Exceeds 3.5, Meets 2.5, Needs improvement 1.5),
-read from the score as shown to one decimal. The evaluator may regrade a
+read from the score as shown to one decimal, halves rounded up (2.45 reads
+2.5) at every level _(2026-12-18; Python's own rounding gave 2.4 or 2.5 by
+the float)_. The evaluator may regrade a
 section or the overall with a required reason; both grades are reported. The
 one definition is `services/evaluation_grading.py`, used by the detail
 response, the PDF and the stateless `POST /evaluations/grades` the screen and
@@ -285,8 +292,10 @@ one is audited as `evaluation_template_preview_pdf_downloaded`.
 computes each figure over the member's **coverage**, not the nominal period:
 coverage starts at the first full month after the member joined or rejoined,
 and gaps between stints of membership and approved leaves of absence are left
-out. A member who served no full month of the period cannot be evaluated for
-it. Where another screen already computes a figure, the data service calls
+out. Each stint of membership counts only once it holds one calendar month in
+full (to the period's end, where the period stops mid-month), so a member who
+joined and left inside a month is not covered by that stint _(2026-12-18)_. A
+member who served no full month of the period cannot be evaluated for it. Where another screen already computes a figure, the data service calls
 that code (pitfall #29).
 
 | Key                                | Figure                                                                              |
@@ -507,12 +516,14 @@ finish and submit as theirs), and approval and calibration steps not yet done
 that name the person. A step that goes to a position's holders follows the
 position and is not moved. An evaluation moves whole or not at all: it is
 skipped when the new person is its member, cannot conduct evaluations (for the
-evaluator's part), is named on its approval or calibration (for the
-evaluator's part), or is the evaluator or signed another approval (for an
+evaluator's part), is named on its approval or calibration or has already
+completed one (for the evaluator's part), or is the evaluator or signed another approval (for an
 approval). The new evaluator or assignee gets the usual "Evaluation waiting on
 you" email for a step already open; the member is not emailed and sees the new
 name. Each evaluation moved is audited as `evaluation_work_reassigned` at
-`warning` with both people and what moved.
+`warning` with both people and what moved. The manager's own evaluation is
+always skipped: nobody chooses who evaluates or approves them
+_(2026-12-18)_.
 
 **Deleted account** _(2026-12-07)_. A hard-deleted evaluator's account leaves
 `evaluator_id` NULL, and before this nothing could give such an evaluation a
@@ -640,7 +651,8 @@ evaluation and its PDF do. _(2026-12-18)_ On the form such an item is drawn in
 a dashed, shaded box with a "Not asked on this review" badge, so it does not
 read as an item left unanswered, and the preview PDF prints the same badge and
 sentence under the item ("Not asked on this review": "… so there is nothing to
-rate here."). Sample figures show one example goal. A form never
+rate here."). _(2026-12-22)_ An evaluation's own PDF prints them too, as the
+item's answer. Sample figures show one example goal. A form never
 saved has no `template_id` reviews to find, so every member shows the empty
 state.
 
@@ -722,7 +734,10 @@ Mail about the member's own evaluation is `EmailKind.PERFORMANCE_EVALUATIONS`
 `EmailKind.EVALUATION_DUTIES` (optional). The reminders and overdue notices
 come from the daily scheduled task `evaluation_due_notices`, which stamps each
 step after sending so a second run sends nothing; a step whose recipients all
-failed is left unstamped and retried the next day.
+failed is left unstamped and retried the next day. Mail the provider refused
+counts as failed, as a raised error does _(2026-12-18)_, so while email is
+switched off, or a template is disabled, steps stay unstamped and are tried
+again each day.
 
 ## Endpoints
 

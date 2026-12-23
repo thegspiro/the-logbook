@@ -41,7 +41,7 @@ import {
   formatTimeOfDay,
 } from '../../utils/dateFormatting';
 import { buildCsv, downloadCsv } from '../../utils/csv';
-import { getErrorMessage } from '../../utils/errorHandling';
+import { getErrorDetail, getErrorMessage } from '../../utils/errorHandling';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import toast from 'react-hot-toast';
 
@@ -50,6 +50,12 @@ const EXPORT_PAGE_SIZE = 500;
 
 /** "2026-12-05T14:30", as a datetime-local control submits it: no zone. */
 const WALL_CLOCK_DATETIME = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/;
+
+/** Whether this submission's equipment assignment went through. */
+const hasAssignedItem = (submission: FormSubmission): boolean => {
+  const result = submission.integration_result?.equipment_assignment as { success?: unknown } | null | undefined;
+  return result?.success === true;
+};
 
 /**
  * A Date & Time answer is the time the submitter picked, stored exactly as the
@@ -215,8 +221,8 @@ const SubmissionViewer = ({
         ? await formsService.reprocessSubmission(formId, submissionId, options)
         : await formsService.reprocessSubmission(formId, submissionId);
       setSubmissions((prev) => prev.map((s) => (s.id === submissionId ? updated : s)));
-    } catch {
-      setActionError('Failed to reprocess integrations.');
+    } catch (err: unknown) {
+      setActionError(getErrorDetail(err) || 'Failed to reprocess integrations.');
     } finally {
       setReprocessing(null);
     }
@@ -548,12 +554,15 @@ const SubmissionViewer = ({
                   <div className="mt-3 flex justify-end gap-2">
                     {allowDelete && formId && (
                       <>
+                        {/* The server refuses a second run of an assignment
+                            that worked: it would issue the item again. */}
                         <button
                           type="button"
                           onClick={() => {
                             void handleReprocess(sub.id);
                           }}
-                          disabled={reprocessing === sub.id}
+                          disabled={reprocessing === sub.id || hasAssignedItem(sub)}
+                          title={hasAssignedItem(sub) ? 'The item was already assigned' : undefined}
                           aria-label="Reprocess integrations for this submission"
                           className="flex items-center gap-1.5 rounded-lg bg-orange-500/10 px-3 py-1.5 text-xs text-orange-800 transition-colors hover:bg-orange-500/20 hover:text-orange-700 disabled:opacity-50 dark:text-orange-400 dark:hover:text-orange-300"
                         >

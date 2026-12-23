@@ -1163,6 +1163,21 @@ opens the RSVP form instead, with an **Ask to be excused** section, so one
 **Submit RSVP** saves your answer and sends the request _(2026-12-05)_. See
 [Training → Asking to be excused from a training session](./02-training.md#asking-to-be-excused-from-a-training-session-2026-11-11).
 
+### Taking a Knowledge Test
+
+Open **Training → Knowledge Tests** and select **Start**. The questions run
+down the screen in one column, and **Submit answers** stays at the bottom with
+the saving status beside it.
+
+- Answers save as you go. Wait for **Saved** before you close the page or lock
+  the phone.
+- A test needs a signal. If an answer cannot be saved, the page says so and
+  offers **Retry save**. Keep the page open until you have a signal, then
+  select it.
+- An upload question can take a photo or a video from your phone.
+
+See [Take a test](./02-knowledge-tests.md#take-a-test).
+
 ### Pull to Refresh
 
 Pull down from the top of a page to refresh it. Inside a dialog or panel that
