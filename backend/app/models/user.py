@@ -145,8 +145,9 @@ class UserStatus(str, enum.Enum):
 
 # Account statuses that may sign in and take part: be scheduled, receive
 # messages, file checks. A probationary member is a current member on
-# probation, not a former one, so leaving it out locked every probie out of
-# the app with "Account is inactive".
+# probation, not a former one. Admins set PROBATIONARY from the member's
+# "Change status" menu, and junior members derive to it, so leaving it out
+# locked every probie and junior out of the app with "Account is inactive".
 ACTIVE_ACCOUNT_STATUSES = (UserStatus.ACTIVE, UserStatus.PROBATIONARY)
 
 # Account statuses of somebody who is still in the department, whether or not
