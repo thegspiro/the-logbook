@@ -7,10 +7,10 @@ ties the act to a logged-in person who is at the keyboard now, not a session
 someone walked away from.
 
 Who may sign a slot is the department's rule (``minutes.signature_slots``): a
-slot names a position, and a member holding it may sign; a slot with none is
-signed by anyone who manages minutes. Nothing forbids the person who circulated
-or adopted the minutes from signing, since signing is a separate attestation
-from adopting.
+slot names a position, and a member holding it, or the rank of the same name,
+may sign; a slot with none is signed by anyone who manages minutes. Nothing
+forbids the person who circulated or adopted the minutes from signing, since
+signing is a separate attestation from adopting.
 
 A signature belongs to the revision current when it was given and records that
 revision's hash. Minutes reopened for a correction supersede the revision, so
