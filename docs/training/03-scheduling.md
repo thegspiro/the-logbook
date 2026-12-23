@@ -2146,6 +2146,9 @@ The banner shows the most recent pass-down left on the same apparatus. If that
 note is three or more days old, the banner says it is the most recent note on
 this apparatus, not one from the last crew on duty.
 
+If a shift is reopened, its note is still in the box when you close the shift
+out again. Change it, or clear the box to remove it _(2026-12-23)_.
+
 #### Training positions on the crew
 
 When assigning a seat, an officer can tick **Training position (supervised
@@ -4282,6 +4285,11 @@ typed. On the night the clocks change, a 07:00 end now stays 07:00
 _(2026-12-01)_. Before, the edit form added 24 hours, which saved it as 06:00
 when the clocks went back.
 
+**Shifts of more than one day.** _(2026-12-23)_ The edit form has an **Ends
+On** date under the two times. Move a 48 or 72 hour shift to another day and
+its last day moves with it. To shorten or lengthen the shift, change **Ends
+On**. Before, moving the shift cut it down to a single day.
+
 > **What if my department has no time zone set?** The screens use your own
 > device's time zone instead.
 
@@ -4495,7 +4503,8 @@ When a shift has fewer people than it needs:
   **red** (2 or more seats open). See
   [Bulk Actions and Staffing View](#bulk-actions-and-staffing-view).
 - **On the shift itself,** the **Readiness** line reads, for example, _"2 of
-  4 positions filled — running short"_.
+  4 positions filled — running short"_. An optional seat nobody took does not
+  make a shift short, here or at close-out _(2026-12-23)_.
 - **At close-out,** a shift that ran short gets a recorded warning. It does
   not block close-out.
 - **On Shift Planning → Staffing gaps,** every upcoming short shift is listed,
@@ -5534,7 +5543,8 @@ appears above them on **My Shifts**:
 
 1. Tick the shifts one by one, or tick **Select all N awaiting your
    confirmation**.
-2. Select **Confirm All** or **Decline All**.
+2. Select **Confirm All** or **Decline All**. Before it gives up your seats,
+   **Decline All** asks you to confirm.
 
 The Logbook works through them one at a time, then tells you, for example,
 _"4 shifts confirmed"_ and _"1 shift could not be confirmed"_.

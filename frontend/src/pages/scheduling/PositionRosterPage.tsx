@@ -25,6 +25,7 @@ import toast from 'react-hot-toast';
 import { AlertTriangle, BadgeCheck, GraduationCap, Loader2, Search, Shield, Truck, Unlock, Users } from 'lucide-react';
 import { schedulingService } from '../../modules/scheduling/services/api';
 import type { PositionRosterMember, PositionRosterResponse } from '../../modules/scheduling/types';
+import { ensureShiftSettingsLoaded, getCachedShiftSettings } from '../../modules/scheduling/services/shiftSettingsApi';
 import { isDrivingSeat, positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import { calendarDaysFromToday, formatCalendarDate, formatDate } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
@@ -33,7 +34,7 @@ import { EmptyState } from '../../components/ux/EmptyState';
 import DriverExceptionsPanel from './DriverExceptionsPanel';
 import { useTablist } from '../../hooks/useTablist';
 
-const POSITIONS = [
+const BUILT_IN_SEATS = [
   'driver',
   'officer',
   'firefighter',
@@ -43,6 +44,13 @@ const POSITIONS = [
   'lieutenant',
   'probationary',
 ] as const;
+
+/** The built-in seats, then the ones the department added under Position Names. */
+const seatChoices = (): string[] => {
+  const builtIn: readonly string[] = BUILT_IN_SEATS;
+  const custom = getCachedShiftSettings().customPositions.map((seat) => seat.value);
+  return [...builtIn, ...custom.filter((seat) => !builtIn.includes(seat))];
+};
 
 // A qualification inside this window still counts, but is close enough that an
 // officer staffing next month needs to see it now rather than discover it when
@@ -87,6 +95,18 @@ const PositionRosterPage: React.FC = () => {
   const [loadFailed, setLoadFailed] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [search, setSearch] = useState('');
+  const [seats, setSeats] = useState(seatChoices);
+  // The department's own seats arrive with its settings, which may land after
+  // this page is drawn.
+  useEffect(() => {
+    let mounted = true;
+    void ensureShiftSettingsLoaded().then(() => {
+      if (mounted) setSeats(seatChoices());
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Only the position picked last may write the roster: a slower answer for
   // an earlier pick landed last and listed its members under the new one.
@@ -209,7 +229,7 @@ const PositionRosterPage: React.FC = () => {
                   onChange={(e) => setPosition(e.target.value)}
                   className="form-input"
                 >
-                  {POSITIONS.map((value) => (
+                  {seats.map((value) => (
                     <option key={value} value={value}>
                       {positionLabel(value)}
                     </option>

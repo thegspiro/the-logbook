@@ -82,6 +82,18 @@ describe('SchedulingReportsPage shift compliance', () => {
     expect(held).toHaveTextContent('1/27 compliant');
   });
 
+  it('does not call everyone compliant when nobody is held to the requirement', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<SchedulingReportsPage />);
+    await user.click(screen.getByRole('tab', { name: /Shift Compliance/ }));
+    await user.click(await screen.findByRole('button', { name: 'Check Compliance' }));
+    await user.click(await screen.findByRole('button', { name: /Supervised Driving Hours/ }));
+    await user.click(screen.getByRole('button', { name: 'Non-Compliant Only' }));
+
+    expect(await screen.findByText('No member is held to this requirement.')).toBeInTheDocument();
+    expect(screen.queryByText(/All members are compliant/)).not.toBeInTheDocument();
+  });
+
   it('labels the summary totals as requirement checks, not members', async () => {
     // Each requirement grades its own cohort, so the totals sum
     // member-requirement pairs; a member under two requirements counts twice.

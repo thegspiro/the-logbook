@@ -667,6 +667,8 @@ class CloseoutStateResponse(UTCResponseBase):
     # are admitted as the shift's officer without scheduling.manage (owner
     # decision 2026-11-16, ADV2-8). None when the caller may record everyone.
     own_hours_locked_user_id: Optional[UUID] = None
+    # Kept through a reopening, so the officer must see it to correct it.
+    pass_down_notes: Optional[str] = None
 
 
 class ShiftCancelRequest(BaseModel):

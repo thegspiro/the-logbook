@@ -133,6 +133,41 @@ describe('RequestsTab', () => {
     });
   });
 
+  it('says the requests could not be loaded instead of showing an empty queue', async () => {
+    mockGetSwapRequests.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<RequestsTab />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/);
+    expect(screen.queryByText('No swap requests')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No swap requests')).toBeInTheDocument();
+  });
+
+  it('shows what the officer wrote when answering a request', async () => {
+    const answered = {
+      id: 'r-1',
+      user_id: 'user-1',
+      requesting_user_id: 'user-1',
+      user_name: 'John Smith',
+      offering_shift_id: 'shift-1',
+      start_date: '2026-03-01',
+      end_date: '2026-03-02',
+      status: 'denied',
+      reviewer_notes: 'We are two short that night.',
+      created_at: '2026-02-25T00:00:00Z',
+    };
+    mockGetSwapRequests.mockResolvedValue({ items: [answered], total: 1, skip: 0, limit: 20 });
+    mockGetTimeOffRequests.mockResolvedValue({ items: [answered], total: 1, skip: 0, limit: 20 });
+    const user = userEvent.setup();
+    renderWithRouter(<RequestsTab />);
+    expect(await screen.findByText('We are two short that night.')).toBeInTheDocument();
+
+    await user.click(screen.getByText(/Time Off/));
+    await waitFor(() => expect(mockGetTimeOffRequests).toHaveBeenCalled());
+    expect(await screen.findByText('We are two short that night.')).toBeInTheDocument();
+  });
+
   it('should render swap requests when loaded', async () => {
     mockGetSwapRequests.mockResolvedValue({
       items: [

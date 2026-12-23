@@ -175,6 +175,27 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe('ShiftBoard when the seat lookup fails', () => {
+  beforeEach(() => {
+    mockEligible.mockReset();
+    mockEligible.mockResolvedValue({ 'day-25': ['firefighter'] });
+  });
+
+  // The failure was kept as "no seats" for the rest of the visit.
+  it('says so, and offers the seat once the retry answers', async () => {
+    const user = userEvent.setup();
+    renderBoard();
+    await screen.findByText(/Nothing on the roster|1 shift\b/);
+    mockEligible.mockRejectedValueOnce(new Error('Server error'));
+    await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
+
+    const retry = await screen.findAllByRole('button', { name: 'Try again' });
+    expect(screen.queryByText(/You are not cleared for any seat/)).not.toBeInTheDocument();
+    await user.click(retry[0] as HTMLElement);
+    expect(await screen.findAllByRole('button', { name: /Take a seat on this shift/ })).not.toHaveLength(0);
+  });
+});
+
 describe('ShiftBoard', () => {
   it('loads the visible month once, roster included', async () => {
     renderBoard();

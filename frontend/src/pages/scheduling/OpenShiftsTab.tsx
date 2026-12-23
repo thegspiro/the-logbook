@@ -349,7 +349,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                               )}
                             </div>
                           </div>
-                          <div className="flex shrink-0 items-center gap-2">
+                          <div className="flex shrink-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
                             {/* This button had no gating at all — not even a
                               past-date check — so the open list offered a
                               signup on a shift that had already gone out. */}
@@ -367,7 +367,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                                   setSignupPosition('');
                                   setSignupShiftId(shift.id);
                                 }}
-                                className="touch:min-h-11 flex items-center gap-1.5 rounded-lg bg-violet-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-violet-800 sm:text-sm"
+                                className="touch:min-h-11 flex items-center justify-center gap-1.5 rounded-lg bg-violet-700 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-violet-800 sm:text-sm"
                                 aria-label={`Sign up for ${shiftNoun(shift)} on ${when}`}
                               >
                                 <UserPlus className="h-4 w-4" /> <span className="hidden sm:inline">Sign Up</span>
@@ -377,7 +377,7 @@ export const OpenShiftsTab: React.FC<OpenShiftsTabProps> = ({ onViewShift, refre
                             {onViewShift && (
                               <button
                                 onClick={() => onViewShift(shift)}
-                                className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover hidden rounded-lg border px-3 py-2 text-sm transition-colors sm:block"
+                                className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 rounded-lg border px-3 py-2 text-xs transition-colors sm:text-sm"
                                 aria-label={`Details for ${shiftNoun(shift)} on ${when}`}
                               >
                                 Details

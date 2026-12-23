@@ -83,6 +83,20 @@ beforeEach(() => {
 });
 
 describe('ShiftSeatList', () => {
+  it('gives no verdict on the member while their seats are being looked up', () => {
+    renderList({ eligiblePositions: [], eligibility: 'loading' });
+    expect(screen.getByText(/Checking which seats you can take/)).toBeInTheDocument();
+    expect(screen.queryByText(/not cleared/)).not.toBeInTheDocument();
+  });
+
+  it('offers to look again when the lookup failed', async () => {
+    const onRetryEligibility = vi.fn();
+    renderList({ eligiblePositions: [], eligibility: 'failed', onRetryEligibility });
+    expect(screen.queryByText(/not cleared/)).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetryEligibility).toHaveBeenCalledTimes(1);
+  });
+
   it('shows how short the crew is', () => {
     renderList({ shift: shift({ roster: [seat('u1', 'officer', 'Dana Ruiz')], attendee_count: 1 }) });
     expect(screen.getByText('3 of 4 seats open')).toBeInTheDocument();

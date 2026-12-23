@@ -32,6 +32,7 @@ vi.mock('../../modules/scheduling/services/api', () => ({
     getShift: vi.fn().mockResolvedValue(null),
     getShiftCalls: vi.fn().mockResolvedValue([]),
     getShiftHandoff: vi.fn().mockResolvedValue(null),
+    getCloseoutState: vi.fn().mockResolvedValue({ pass_down_notes: null }),
     getEligiblePositions: vi.fn().mockResolvedValue({ positions: ['firefighter'], is_excluded: false }),
     getUnavailableMembers: vi.fn().mockResolvedValue([]),
     getLeaveRequestedMembers: vi.fn().mockResolvedValue([]),
@@ -2025,7 +2026,7 @@ describe('ShiftDetailPanel — filling two open seats of the same position', () 
     expect(screen.getByRole('combobox', { name: 'Member for Driver/Operator' })).toHaveValue('');
     expect(screen.getByRole('combobox', { name: 'Member for Firefighter 1' })).toHaveValue('member-a');
 
-    await user.click(screen.getByRole('button', { name: 'Assign 1 Members' }));
+    await user.click(screen.getByRole('button', { name: 'Assign 1 Member' }));
     await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
     expect(mockCreate).toHaveBeenCalledWith('shift-1', { user_id: 'member-a', position: 'firefighter' });
   });

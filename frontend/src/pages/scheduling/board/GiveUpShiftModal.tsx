@@ -221,7 +221,7 @@ export const GiveUpShiftModal: React.FC<GiveUpShiftModalProps> = ({
             onSelect={() => setChoice('drop')}
             icon={<X className="h-[18px] w-[18px]" aria-hidden="true" />}
             title="Release it to the open list"
-            body="The seat goes back on the calendar right away and the duty officer is notified. You are off the roster as soon as you confirm."
+            body="The seat goes back on the calendar right away, open for others to take. You are off the roster as soon as you confirm."
           />
           <ChoiceCard
             selected={choice === 'trade'}
@@ -250,7 +250,7 @@ export const GiveUpShiftModal: React.FC<GiveUpShiftModalProps> = ({
                       leadDays === 0 ? 'today' : `${leadDays} day${leadDays === 1 ? '' : 's'} out`
                     }. `
                   : ''}
-                The duty officer will be notified so the seat can be filled.
+                The seat stays empty until someone takes it.
               </p>
             </div>
           </div>
@@ -356,8 +356,8 @@ export const GiveUpShiftModal: React.FC<GiveUpShiftModalProps> = ({
           </h4>
           <p className="text-theme-text-secondary mx-auto mt-1.5 max-w-[380px] text-sm">
             {choice === 'trade'
-              ? `You are still on the roster until ${target?.user_name ? `${target.user_name} accepts` : 'they accept'}. If nobody accepts, the ${shiftNoun(shift)} stays yours and the duty officer is notified.`
-              : 'The seat is back on the calendar and the duty officer has been notified. Anyone qualified can now claim it.'}
+              ? `You are still on the roster until ${target?.user_name ? `${target.user_name} accepts` : 'they accept'}. If nobody accepts, the ${shiftNoun(shift)} stays yours and you are told.`
+              : 'The seat is back on the calendar. Anyone qualified can now claim it.'}
           </p>
         </div>
       )}

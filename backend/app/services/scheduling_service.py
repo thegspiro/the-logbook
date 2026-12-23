@@ -11351,8 +11351,15 @@ class SchedulingService:
         members = {str(m["user_id"]): m for m in roster.get("members", [])}
         # An open-to-all shift is open to members the roster has no reason to
         # list — that is what open to all means — so every current member is a
-        # candidate there, and the per-shift filter below decides.
-        if getattr(shift, "open_to_all_members", False):
+        # candidate there, and the per-shift filter below decides. So is a
+        # seat opened to administrative members, whom the roster never lists.
+        opened_to_administrative = any(
+            isinstance(slot, dict)
+            and slot.get("allow_administrative_members") is True
+            and self._seat_in([str(slot.get("position") or "")], position)
+            for slot in (getattr(shift, "positions", None) or [])
+        )
+        if getattr(shift, "open_to_all_members", False) or opened_to_administrative:
             members.update(
                 {
                     uid: entry
@@ -13886,6 +13893,7 @@ class SchedulingService:
             ),
             "reported_call_types": reported_types,
             "attachable_calls": attachable,
+            "pass_down_notes": shift.pass_down_notes,
         }, None
 
     async def save_closeout_attendance(

@@ -728,6 +728,12 @@ class ShiftEligibilityService:
             member_type = getattr(user, "membership_type", None) or "active"
             if member_type in excluded:
                 continue
+            # Signup gives an administrative member only the seats a shift opens
+            # to them, whatever their rank, so none is cleared for a seat
+            # department-wide. The class is read, not the type: a department's
+            # own tier can be an administrative one.
+            if is_administrative(getattr(user, "member_class", None), member_type):
+                continue
 
             sources: List[Dict[str, Any]] = []
 

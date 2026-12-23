@@ -1195,7 +1195,9 @@ export const SchedulingReportsPage: React.FC = () => {
                         >
                           {filteredMembers.length === 0 ? (
                             <div className="text-theme-text-muted p-4 text-center text-sm">
-                              {complianceFilter === 'non-compliant' ? 'All members are compliant!' : 'No members found'}
+                              {req.total_members === 0 && req.members.length === 0
+                                ? 'No member is held to this requirement.'
+                                : 'No member is non-compliant.'}
                             </div>
                           ) : (
                             <table className="rwd-table rwd-table-wide w-full text-sm">

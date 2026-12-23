@@ -91,6 +91,7 @@ import { useEnabledModules } from '../../hooks/useEnabledModules';
 import { PromptDialog } from '../../components/ux/PromptDialog';
 import { POSITION_LABELS, ASSIGNMENT_STATUS_COLORS, AssignmentStatus, ShiftDutyType } from '../../constants/enums';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
+import { endsNextDay, extraTourDaysOf } from '../../modules/scheduling/utils/shiftSpan';
 import { NfcTagWriter } from '../../components/nfc/NfcTagWriter';
 import { PrintDocumentButton } from '../../components/PrintDocumentButton';
 import { StationDocument } from '../../services/stationDocumentService';
@@ -312,6 +313,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     shift_date: shift.shift_date,
     start_time: toTimeValue(shift.start_time),
     end_time: toTimeValue(shift.end_time),
+    extra_days: extraTourDaysOf(shift.start_time, shift.end_time, tz),
     apparatus_id: shift.apparatus_id || '',
     color: shift.color || '',
     notes: shift.notes || '',
@@ -360,6 +362,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
 
   // Close-out state — pass-down handoff and the incomplete-checks override.
   const [passDownNotes, setPassDownNotes] = useState('');
+  /** The notes a reopened shift already carries, shown so they can be edited. */
+  const [savedPassDown, setSavedPassDown] = useState('');
   const [overrideChecks, setOverrideChecks] = useState(false);
   const [overrideReason, setOverrideReason] = useState('');
   const [reportGate, setReportGate] = useState<TraineeReportGateState>({ blocked: false, override: false, reason: '' });
@@ -371,6 +375,24 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const { confirm } = useConfirm();
   const [showFinalizeChecklist, setShowFinalizeChecklist] = useState(false);
+  const showsCloseoutChecklist = showFinalizeChecklist && callTrackingMode !== 'count_only';
+  useEffect(() => {
+    if (!showsCloseoutChecklist) return;
+    let cancelled = false;
+    schedulingService
+      .getCloseoutState(shift.id)
+      .then((closeout) => {
+        const saved = closeout.pass_down_notes ?? '';
+        if (cancelled || !saved) return;
+        setSavedPassDown(saved);
+        setPassDownNotes((typed) => typed || saved);
+      })
+      // The box stays blank, and a blank is then not sent, so nothing is lost.
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [showsCloseoutChecklist, shift.id]);
   const [showAssignForm, setShowAssignForm] = useState(false);
   const [showBulkAssign, setShowBulkAssign] = useState(false);
 
@@ -867,6 +889,21 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   };
 
   const handleCheckOut = async () => {
+    // A check-out cannot be taken back, so before the scheduled end ask first,
+    // as the check-in page does.
+    if (
+      shift.end_time &&
+      new Date(shift.end_time).getTime() > Date.now() &&
+      !(await confirm({
+        title: 'Check out early?',
+        message: `Your ${noun} runs until ${formatTime(shift.end_time, tz)}. Checking out now records your hours up to now, and you cannot check back in to this ${noun}.`,
+        confirmLabel: 'Check out now',
+        cancelLabel: 'Stay checked in',
+        variant: 'warning',
+      }))
+    ) {
+      return;
+    }
     setCheckingOut(true);
     try {
       const result = await schedulingService.checkOut(shift.id);
@@ -1003,11 +1040,12 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     let successCount = 0;
     for (const [position, userId] of entries) {
       try {
-        await schedulingService.createAssignment(shift.id, {
+        const res = await schedulingService.createAssignment(shift.id, {
           user_id: userId,
           position,
         });
         successCount++;
+        surfaceAssignmentWarnings(res);
       } catch (err) {
         toast.error(`Failed to assign ${positionLabel(position)}: ${getErrorMessage(err, 'Unknown error')}`);
       }
@@ -1118,20 +1156,28 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     }
   };
 
+  // The day the edited shift ends: the next one when its end is on or before
+  // its start (19:00 to 07:00), later still by the days a 48 or 72 hour tour
+  // adds. Worked out in calendar days, so the clocks changing overnight does
+  // not move the end by an hour.
+  const editFirstEndDate = addCalendarDays(
+    editForm.shift_date,
+    endsNextDay(editForm.start_time, editForm.end_time) ? 1 : 0
+  );
+  const editEndDate = addCalendarDays(editFirstEndDate, editForm.extra_days);
+
   // Edit shift
   const handleSaveEdit = async () => {
     setPendingFlag('saving', true);
     try {
       const trimmedStaffing = editForm.min_staffing.trim();
       // The date and times are sent only when their controls were changed.
-      // The form holds a date and two clock times, which cannot say that a
-      // shift ends two days after it starts, so rebuilding an untouched end
-      // from them shortened a multi-day shift on a notes-only save. On a
-      // signup sheet the server refuses a time that leaves its event's.
+      // On a signup sheet the server refuses a time that leaves its event's.
       const whenChanged =
         editForm.shift_date !== shift.shift_date ||
         editForm.start_time !== toTimeValue(shift.start_time) ||
-        editForm.end_time !== toTimeValue(shift.end_time);
+        editForm.end_time !== toTimeValue(shift.end_time) ||
+        editForm.extra_days !== extraTourDaysOf(shift.start_time, shift.end_time, tz);
       const payload: Record<string, unknown> = {
         ...(whenChanged ? { shift_date: editForm.shift_date } : {}),
         notes: editForm.notes || null,
@@ -1141,18 +1187,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
         positions: editForm.positions.length > 0 ? editForm.positions : null,
         min_staffing: trimmedStaffing ? Number(trimmedStaffing) : null,
       };
-      if (whenChanged && editForm.start_time) {
+      if (whenChanged) {
         payload.start_time = localToUTC(`${editForm.shift_date}T${editForm.start_time}`, tz);
-      }
-      if (whenChanged && editForm.end_time) {
-        let end = localToUTC(`${editForm.shift_date}T${editForm.end_time}`, tz);
-        // Overnight guard: an end on/before the start (19:00 → 07:00) is on the
-        // next calendar day, at that day's own wall-clock time. Adding 24 UTC
-        // hours put it an hour off on the night the clocks change.
-        if (payload.start_time && new Date(end) <= new Date(payload.start_time as string)) {
-          end = localToUTC(`${addCalendarDays(editForm.shift_date, 1)}T${editForm.end_time}`, tz);
-        }
-        payload.end_time = end;
+        payload.end_time = editForm.end_time ? localToUTC(`${editEndDate}T${editForm.end_time}`, tz) : null;
       }
       const updated = await schedulingService.updateShift(shift.id, payload);
       setShift(updated);
@@ -1204,7 +1241,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
         opts.report_override_reason = reportGate.reason;
       }
 
-      if (passDownNotes.trim()) opts.pass_down_notes = passDownNotes.trim();
+      // Notes saved before a reopening are cleared by sending the blank.
+      if (passDownNotes.trim() || savedPassDown) opts.pass_down_notes = passDownNotes.trim();
       const updated = await schedulingService.finalizeShift(shift.id, entries.length > 0 ? entries : undefined, opts);
       setShift(updated);
       setManualHours({});
@@ -1429,6 +1467,13 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     return crewAssignments.filter((a) => !boardFilledIds.has(a.id));
   }, [hasApparatusPositions, apparatusPositions, crewAssignments]);
 
+  // Short means what the staffing report means by it: a required seat stands
+  // empty. An optional seat nobody took is not a shortage. Where no seat is
+  // named, or none is required, the headcount decides.
+  const isShortHanded = crewBoard?.some((s) => s.required)
+    ? crewBoard.some((s) => s.required && !s.assignment)
+    : crewAssignments.length < (shift.min_staffing ?? (hasApparatusPositions ? 1 : 0));
+
   const openPositions = useMemo(
     () => crewBoard?.filter((s) => !s.assignment).map((s) => s.position) || [],
     [crewBoard]
@@ -1460,6 +1505,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     !isOutreachSheet &&
     !eligibilityLoading &&
     eligibilityError === null &&
+    !viewerSignupClosed &&
     openPositions.length > 0 &&
     !openPositions.some((position) => canSignUpFor(position));
 
@@ -1726,6 +1772,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                             shift_date: shift.shift_date,
                             start_time: toTimeValue(shift.start_time),
                             end_time: toTimeValue(shift.end_time),
+                            extra_days: extraTourDaysOf(shift.start_time, shift.end_time, tz),
                             apparatus_id: shift.apparatus_id || '',
                             color: shift.color || '',
                             notes: shift.notes || '',
@@ -1843,7 +1890,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   const presentCount = activeAssignments.filter((a) => checkedInIds.has(a.user_id)).length;
                   const target = hasApparatusPositions ? apparatusPositions.length : (shift.min_staffing ?? 0);
                   // Crew only: a trainee rides beside the crew and fills none of its seats.
-                  const understaffed = target > 0 && crewAssignments.length < target;
+                  const understaffed = target > 0 && isShortHanded;
                   const outstandingStartChecks = equipmentCheckSummaries.filter(
                     (c) => c.checkTiming === 'start_of_shift' && !isShiftCheckCompleted(c)
                   ).length;
@@ -2202,7 +2249,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     {/* Staffing advisory — noted so an understaffed shift is on the record */}
                     {(() => {
                       const target = hasApparatusPositions ? apparatusPositions.length : (shift.min_staffing ?? 0);
-                      if (!(target > 0 && crewAssignments.length < target)) return null;
+                      if (!(target > 0 && isShortHanded)) return null;
                       return (
                         <div className="flex items-start gap-2 rounded-md border border-amber-500/20 bg-amber-500/10 p-2">
                           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-600" />
@@ -2429,6 +2476,27 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       />
                     </div>
                   </div>
+                  {editForm.end_time && (
+                    <div>
+                      <label
+                        htmlFor="edit-end-date"
+                        className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                      >
+                        Ends On
+                      </label>
+                      <input
+                        id="edit-end-date"
+                        type="date"
+                        min={editFirstEndDate}
+                        value={editEndDate}
+                        onChange={(e) => {
+                          const days = calendarDaysBetween(e.target.value, editFirstEndDate);
+                          setEditForm((p) => ({ ...p, extra_days: Math.max(days || 0, 0) }));
+                        }}
+                        className={inputCls}
+                      />
+                    </div>
+                  )}
                   {apparatusList.length > 0 && (
                     <div>
                       <label
@@ -2446,6 +2514,16 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                         className={inputCls}
                       >
                         <option value="">No specific apparatus</option>
+                        {/* A retired vehicle is not in the list. Without a row of its own the
+                        box read "No specific apparatus" while the shift kept it. */}
+                        {editForm.apparatus_id && !apparatusList.some((a) => a.id === editForm.apparatus_id) && (
+                          <option value={editForm.apparatus_id}>
+                            {(editForm.apparatus_id === shift.apparatus_id &&
+                              (shift.apparatus_unit_number || shift.apparatus_name)) ||
+                              'Current apparatus'}{' '}
+                            (no longer in service)
+                          </option>
+                        )}
                         {apparatusList.map((a) => (
                           <option key={a.id} value={a.id}>
                             {a.unit_number} — {a.name}
@@ -2530,6 +2608,12 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                       className={inputCls}
                     >
                       <option value="">No {officerLabel.toLowerCase()}</option>
+                      {editForm.shift_officer_id && !memberOptions.some((m) => m.id === editForm.shift_officer_id) && (
+                        <option value={editForm.shift_officer_id}>
+                          {(editForm.shift_officer_id === shift.shift_officer_id && shift.shift_officer_name) ||
+                            `Current ${officerLabel.toLowerCase()}`}
+                        </option>
+                      )}
                       {memberOptions.map((m) => (
                         <option key={m.id} value={m.id}>
                           {m.label}
@@ -2726,7 +2810,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                         isPast={isPast}
                         rosterLocked={isRosterLocked}
                         isUserAssigned={isUserAssigned}
-                        canSignUp={!isOutreachSheet && canSignUpFor(position)}
+                        canSignUp={!isOutreachSheet && !viewerSignupClosed && canSignUpFor(position)}
                         positionOptions={positionOptions}
                         attendanceRecord={assignment ? attendanceByUser.get(assignment.user_id) : undefined}
                         clearance={assignment ? clearanceOf(assignment.id) : undefined}
@@ -3128,7 +3212,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           disabled={pending.bulkAssigning || bulkSelections.length === 0}
                           className="rounded-lg bg-violet-700 px-3 py-1.5 text-sm text-white hover:bg-violet-800 disabled:opacity-50"
                         >
-                          {pending.bulkAssigning ? 'Assigning...' : `Assign ${bulkSelections.length} Members`}
+                          {pending.bulkAssigning
+                            ? 'Assigning...'
+                            : `Assign ${bulkSelections.length} ${bulkSelections.length === 1 ? 'Member' : 'Members'}`}
                         </button>
                       </div>
                     </div>
@@ -3211,7 +3297,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               {/* Signup closed and nothing this member can do about it. Named
               rather than left as a missing block — a panel that silently drops
               its only action reads as a broken page. */}
-              {!canAssign && !hasApparatusPositions && !isPast && !isUserAssigned && memberSignupClosed && (
+              {!canAssign && !isPast && !isUserAssigned && memberSignupClosed && (
                 <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-3 text-center text-[13px]">
                   {memberSignupClosed} Ask a duty officer to add you.
                 </p>
@@ -3675,10 +3761,10 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                                     {summary.checkedAt ? ` at ${formatTime(summary.checkedAt, tz)}` : ''}
                                   </p>
                                 )}
-                                {!summary.isCompleted && (
+                                {!isShiftCheckCompleted(summary) && (
                                   <p className="mt-1.5 text-xs font-medium text-violet-600 dark:text-violet-400">
                                     {summary.completedItems > 0
-                                      ? `Continue check \u2192 ${summary.totalItems - summary.completedItems} items remaining`
+                                      ? `Continue check \u2192 ${summary.totalItems - summary.completedItems} ${summary.totalItems - summary.completedItems === 1 ? 'item' : 'items'} remaining`
                                       : // Checklists live under Inventory, not on a tab of this panel; the
                                         // Complete Checklists button above is the way in.
                                         'Not started \u2014 use Complete Checklists above'}

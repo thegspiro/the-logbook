@@ -1303,6 +1303,17 @@ class TestRetiredTypesAtCloseout:
         await db_session.flush()
         return org
 
+    async def test_a_reopened_shift_shows_its_pass_down(self, db_session):
+        org = await self._org(db_session, [{"slug": "fire", "label": "Fire"}])
+        shift = await _make_shift(db_session, org, "e1")
+        shift.pass_down_notes = "Ladder 2 out of service"
+        await db_session.flush()
+        state, err = await SchedulingService(db_session).get_closeout_state(
+            shift.id, org.id
+        )
+        assert err is None
+        assert state["pass_down_notes"] == "Ladder 2 out of service"
+
     async def test_a_retired_type_is_not_offered(self, db_session):
         org = await self._org(
             db_session,

@@ -37,6 +37,9 @@ export interface ShiftSeatListProps {
   timezone: string;
   /** Positions the member is cleared for; empty disables claiming. */
   eligiblePositions: string[];
+  /** Whether that list is an answer yet. Until it is, no reason is given. */
+  eligibility?: 'known' | 'loading' | 'failed';
+  onRetryEligibility?: (() => void) | undefined;
   /**
    * Why the member cannot be seated on this shift even though they are
    * cleared for it — their own leave of absence or approved time off.
@@ -78,6 +81,8 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
   currentUserId,
   timezone,
   eligiblePositions,
+  eligibility = 'known',
+  onRetryEligibility,
   unavailableReason = null,
   offerBlockedReason = null,
   onLeave = false,
@@ -346,6 +351,19 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
                   ? `Join this ${noun}`
                   : `Take a seat on this ${noun}`}
           </button>
+        </div>
+      ) : eligibility === 'loading' ? (
+        <p role="status" className="text-theme-text-muted px-3 py-3 text-center text-[13px]">
+          Checking which seats you can take…
+        </p>
+      ) : eligibility === 'failed' ? (
+        <div className="alert-warning flex flex-wrap items-center justify-between gap-2 text-[13px]" role="alert">
+          <p>We could not check which seats you can take.</p>
+          {onRetryEligibility && (
+            <button type="button" className="btn-secondary btn-sm" onClick={onRetryEligibility}>
+              Try again
+            </button>
+          )}
         </div>
       ) : (
         // Naming the reason matters: a greyed-out button with no explanation
