@@ -64,7 +64,12 @@ def _unrecorded_sends():
     """``(path, function, line)`` of every send call that passes no ``db=``."""
     found = []
     for path in sorted(APP.rglob("*.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        source = path.read_text(encoding="utf-8")
+        # A file that names no send has none to find, and parsing every file
+        # came close to the time one test is allowed on GitHub.
+        if not any(name in source for name in SENDS):
+            continue
+        tree = ast.parse(source)
         functions = [
             node
             for node in ast.walk(tree)
@@ -124,7 +129,10 @@ def test_every_batch_send_is_recorded():
     for path in sorted(APP.rglob("*.py")):
         if path.name == "email_service.py":
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8"))
+        source = path.read_text(encoding="utf-8")
+        if "send_batch" not in source:
+            continue
+        tree = ast.parse(source)
         for fn in ast.walk(tree):
             if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
