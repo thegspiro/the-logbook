@@ -65,7 +65,8 @@ historianGuide('18-historian-11-article', 'write the story', '/history/events', 
       // The picker offers the latest photos until somebody types. Film can be
       // slower than the recording was, so let both ask for them.
       await page.waitForTimeout(1500);
-      await main.getByRole('searchbox', { name: /photo/i }).first().fill('Chief Raymond');
+      // Chosen from those rather than searched for: a click that beats the
+      // search leaves its answer out of the recording.
       await main.getByRole('button', { name: 'Choose Chief Raymond Hollis' }).click();
       await box('Caption').nth(1).fill('Raymond Hollis, two years later.');
       await top(main.getByRole('region', { name: 'In this article' }));
