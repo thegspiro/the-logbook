@@ -8779,38 +8779,28 @@ async def run_mark_overdue_dues(db: AsyncSession) -> Dict[str, Any]:
     Reads already report a past-due PENDING record as overdue (see
     ``effective_dues_status``); this persists that status so the stored column
     catches up. Recalculating a record from its payment ledger is the only
-    other writer of OVERDUE. Runs daily. Only PENDING (fully unpaid) records are moved — a partially
-    paid record keeps its PARTIAL status so the payment information is not lost,
-    and its balance still shows in the amount-based outstanding total.
+    other writer of OVERDUE. Runs daily. Only PENDING (fully unpaid) records are
+    moved — a partially paid record keeps its PARTIAL status so the payment
+    information is not lost, and its balance still shows in the amount-based
+    outstanding total.
     """
-    from datetime import timezone as dt_timezone
-
     from sqlalchemy import update as sa_update
 
     from app.models.finance import DuesStatus, MemberDues
-    from app.models.user import Organization
+    from app.services.dues_terms import dues_cutoff
     from app.services.finance_service import dues_past_due_unpaid_clause
-    from app.utils.org_timezone import timezone_named
 
-    now = datetime.now(dt_timezone.utc)
-    # A due day ends at each department's own midnight, so the update runs
-    # once per department with that department's zone.
-    orgs = (
-        await db.execute(
-            select(Organization.id, Organization.timezone).where(
-                Organization.id.in_(select(MemberDues.organization_id).distinct())
-            )
-        )
-    ).all()
     count = 0
-    for org_id, tz_name in orgs:
+    # One update per department: when a due day ends depends on its timezone.
+    org_ids = (await db.execute(select(Organization.id))).scalars().all()
+    for org_id in org_ids:
         # The same predicate the dues list and summary report through, so what
         # this persists is exactly what those screens already showed.
         result = await db.execute(
             sa_update(MemberDues)
             .where(
                 MemberDues.organization_id == org_id,
-                dues_past_due_unpaid_clause(now, timezone_named(tz_name)),
+                dues_past_due_unpaid_clause(await dues_cutoff(db, org_id)),
             )
             .values(status=DuesStatus.OVERDUE)
         )

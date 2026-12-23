@@ -9,7 +9,7 @@ from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -940,6 +940,36 @@ class FundraisingService:
         await self.db.refresh(pledge)
         return pledge
 
+    async def _refuse_donor_change_under_gifts(
+        self, pledge: Pledge, data: Dict[str, Any]
+    ) -> None:
+        """A pledge cannot move to a donor its linked gifts did not come from.
+
+        A gift and the pledge it pays must share a donor (`_check_pledge_link`),
+        so moving the pledge out from under its gifts left each of them refused
+        on any later edit, a corrected note included.
+        """
+        new_donor = str(data["donor_id"]) if data.get("donor_id") else None
+        if new_donor is None or new_donor == str(pledge.donor_id or ""):
+            return
+        # A locking read, behind the pledge's lock: a gift linked while this
+        # edit waited is not in the transaction's earlier snapshot.
+        other_donor_gift = await self.db.scalar(
+            select(Donation.id)
+            .where(
+                Donation.pledge_id == pledge.id,
+                Donation.organization_id == pledge.organization_id,
+                or_(Donation.donor_id.is_(None), Donation.donor_id != new_donor),
+            )
+            .limit(1)
+            .with_for_update()
+        )
+        if other_donor_gift is not None:
+            raise ValueError(
+                "Gifts from another donor are recorded against this pledge. "
+                "Unlink them before changing the pledge's donor."
+            )
+
     async def update_pledge(
         self, pledge_id: str, organization_id: str, data: Dict[str, Any]
     ) -> Optional[Pledge]:
@@ -959,6 +989,7 @@ class FundraisingService:
         if not pledge:
             return None
         await self._validate_pledge_fks(data, organization_id, pledge.campaign_id)
+        await self._refuse_donor_change_under_gifts(pledge, data)
         amounts_before = (pledge.pledged_amount, pledge.fulfilled_amount)
         apply_updates(pledge, data, skip={"organization_id", "id"})
         # A new amount re-settles the status the arithmetic owns: a paid-up

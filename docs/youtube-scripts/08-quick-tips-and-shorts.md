@@ -19912,7 +19912,7 @@ stand-in server applies `list_my_dues`: newest due date first; the status by
 `effective_dues_status` (unpaid Pending past its due date reads **Overdue**,
 Partial stays **Partly paid**); the balance only while owing; a coming fee
 only while owing, with no fee charged yet, on a schedule whose terms apply,
-at `late_fee_deadline` (due date plus grace period); a charged fee added to
+at `last_day_before_late_fee` (due date plus grace period); a charged fee added to
 the amount and named in `late_fee_applied`, as the daily `dues_late_fees`
 task stores it. Asserted: the menu has no **Dues** entry; the total, each
 card's badge, Due, Amount, Paid and Still owed, the late-fee sentences word
@@ -22147,7 +22147,7 @@ button.]**
 `DuesManagementPage`'s, from the status the list returns:
 `FinanceService.list_member_dues` reports each record through
 `effective_dues_status`, which turns a stored-Pending record with less paid
-than due into Overdue once its due date falls before `dues_overdue_from` —
+than due into Overdue once its due date falls before `overdue_cutoff` —
 the start of today on the department's calendar (owner decision FIN2-6). The
 **Overdue** tab is the same list filtered by `dues_overdue_clause`. Record
 payment and Waive are offered only on Pending, Partial and Overdue records.
@@ -22171,7 +22171,7 @@ department's midnight today while the UTC date is tomorrow, each row's status
 badge, due date, amount paid and buttons on screen, the Overdue tab's single
 row with Jordan absent, that the list was read unfiltered and then with
 `status=overdue`, no write of any kind and no GET left unmocked. The stand-in
-server applies `dues_overdue_from`, `effective_dues_status`, the list's
+server applies `overdue_cutoff`, `effective_dues_status`, the list's
 Overdue and Pending filters and its ordering. Names and amounts are invented.
 Narration scored 1.00 on five lines and 0.94 on the Waived line (heard
 "Waved"); the short runs 45 seconds with the end card.]**

@@ -7,6 +7,7 @@ the PENDING -> OVERDUE transition, and the past-due / unpaid predicates) and
 the count it returns, without a real database.
 """
 
+from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock
 
 from sqlalchemy.dialects import mysql
@@ -15,17 +16,24 @@ from sqlalchemy.engine import CursorResult
 from app.services.scheduled_tasks import run_mark_overdue_dues
 
 
-async def test_marks_overdue_and_returns_count():
+async def test_marks_overdue_and_returns_count(monkeypatch):
     captured = []
+    cutoffs = {
+        "east": datetime(2026, 3, 1, 5, tzinfo=timezone.utc),
+        "west": datetime(2026, 3, 1, 8, tzinfo=timezone.utc),
+    }
+
+    async def cutoff(_db, org_id):
+        return cutoffs[org_id]
+
+    monkeypatch.setattr("app.services.dues_terms.dues_cutoff", cutoff)
+    departments = MagicMock()
+    departments.scalars.return_value.all.return_value = list(cutoffs)
 
     async def cap(statement, *a, **k):
-        captured.append(statement)
-        if len(captured) == 1:
-            # The task first reads each department's zone: a due day ends at
-            # that department's midnight (FIN2-6).
-            departments = MagicMock()
-            departments.all.return_value = [("org-1", "America/New_York")]
+        if statement.is_select:
             return departments
+        captured.append(statement)
         return MagicMock(spec=CursorResult, rowcount=3)
 
     db = MagicMock()
@@ -34,11 +42,11 @@ async def test_marks_overdue_and_returns_count():
 
     out = await run_mark_overdue_dues(db)
 
-    assert out == {"task": "mark_overdue_dues", "marked_overdue": 3}
+    assert out == {"task": "mark_overdue_dues", "marked_overdue": 6}
     db.commit.assert_awaited_once()
 
     sql = str(
-        captured[1].compile(
+        captured[0].compile(
             dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
         )
     ).lower()
@@ -46,14 +54,14 @@ async def test_marks_overdue_and_returns_count():
     assert "overdue" in sql  # the value being set
     assert "pending" in sql  # only fully-unpaid records transition
     assert "amount_paid < member_dues.amount_due" in sql  # unpaid balance
-    assert "member_dues.organization_id = 'org-1'" in sql
+    # Each department is judged at the start of its own day.
+    assert "'east'" in sql
+    assert "due_date < '2026-03-01 05:00:00" in sql
 
 
 async def test_zero_when_nothing_overdue():
-    departments = MagicMock()
-    departments.all.return_value = []
     db = MagicMock()
-    db.execute = AsyncMock(return_value=departments)
+    db.execute = AsyncMock(return_value=MagicMock(spec=CursorResult, rowcount=0))
     db.commit = AsyncMock()
 
     out = await run_mark_overdue_dues(db)

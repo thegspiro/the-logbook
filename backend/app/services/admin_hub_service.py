@@ -115,6 +115,7 @@ from app.schemas.admin_hub import (
     AdminMetricSettingsUpdate,
 )
 from app.schemas.medical_screening import ComplianceRosterRow
+from app.services.dues_terms import overdue_cutoff
 from app.services.event_attendance_petition_service import (
     pending_petition_criteria,
 )
@@ -133,6 +134,7 @@ from app.services.scheduling_service import (
     open_ended_cushion_hours,
 )
 from app.services.skills_testing_service import pending_validation_criteria
+from app.services.storefront_service import cancelled_with_money_criteria
 from app.services.training_compliance import (
     compute_org_compliance_tally,
     count_active_requirements,
@@ -2113,6 +2115,41 @@ async def _storefront_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
             )
         )
 
+    # Cancelling an order leaves its recorded payment on it, and the order is
+    # in no collected or outstanding total from then on. This is the only place
+    # that says the member is still owed their money back.
+    refund_count, oldest_cancelled = await _count_and_oldest(
+        ctx.db,
+        StoreOrder,
+        StoreOrder.organization_id == ctx.organization_id,
+        *cancelled_with_money_criteria(),
+        date_column=StoreOrder.cancelled_at,
+    )
+    if refund_count:
+        age = _age_days(oldest_cancelled, ctx.today, ctx.timezone_name)
+        items.append(
+            AdminAttentionItem(
+                key="store_cancelled_with_money",
+                title=(
+                    f"{refund_count} cancelled {_plural(refund_count, 'order')} "
+                    "still holding money"
+                ),
+                detail=" · ".join(
+                    part
+                    for part in (
+                        _waiting_phrase(age),
+                        "record the refund once the money has gone back",
+                    )
+                    if part
+                ),
+                action_label="Review orders",
+                href="/inventory/admin/store?tab=orders&cancelled=with_money",
+                severity="warning",
+                count=refund_count,
+                oldest_age_days=age,
+            )
+        )
+
     # Money the provider reported that the matcher could not settle. Left
     # alone it is a member who has paid and is still being chased.
     unsettled_count, oldest_event = await _count_and_oldest(
@@ -2474,18 +2511,14 @@ async def _finance_overdue_dues(ctx: MetricContext) -> tuple[int, Decimal]:
     result = await ctx.db.execute(
         select(MemberDues).where(MemberDues.organization_id == ctx.organization_id)
     )
-    now = datetime.now(timezone.utc)
-    tz = timezone_named(ctx.timezone_name)
+    cutoff = overdue_cutoff(
+        datetime.now(timezone.utc), timezone_named(ctx.timezone_name)
+    )
     members: set[str] = set()
     owed = Decimal("0.00")
     for dues in result.scalars().all():
         status = effective_dues_status(
-            dues.status,
-            dues.due_date,
-            dues.amount_paid,
-            dues.amount_due,
-            now,
-            tz,
+            dues.status, dues.due_date, dues.amount_paid, dues.amount_due, cutoff
         )
         if status != DuesStatus.OVERDUE:
             continue

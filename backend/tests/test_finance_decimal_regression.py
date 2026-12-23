@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
-from zoneinfo import ZoneInfo
 
 import pytest
 from pydantic import ValidationError
@@ -47,7 +46,7 @@ def test_repeated_decimal_payments_add_without_binary_drift() -> None:
         status=DuesStatus.PENDING,
     )
 
-    _apply_payment_totals(dues, ZoneInfo("UTC"))
+    _apply_payment_totals(dues, datetime(2026, 1, 3, tzinfo=timezone.utc))
 
     assert dues.amount_paid == Decimal("0.30")
     assert dues.status == DuesStatus.PAID

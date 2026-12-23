@@ -26,6 +26,7 @@ from app.schemas.finance import (
     ApprovalActionRequest,
     ApprovalChainCreate,
     ApprovalChainStepCreate,
+    ApprovalChainStepOrder,
     ApprovalChainStepUpdate,
     ApprovalChainUpdate,
     ApprovalEmailResendRequest,
@@ -189,6 +190,7 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
     },
     ApprovalChainStepCreate: dict(_STEP),
     ApprovalChainStepUpdate: dict(_STEP),
+    ApprovalChainStepOrder: {"step_ids": ["step-2", "step-1"]},
     ApprovalChainCreate: {
         "name": "Large purchases",
         "description": "Over 500",

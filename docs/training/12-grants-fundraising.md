@@ -531,8 +531,8 @@ click no longer records it twice.
 <!-- video: 8hn-award-creates-tasks-vertical.mp4 -->
 <!-- /video -->
 
-The first time an application moves to **Awarded**, The Logbook creates its
-compliance tasks for you:
+When an application is **Awarded**, whether it moves to that status or is
+created in it, The Logbook creates its compliance tasks for you:
 
 - **Performance Report #1, #2…** — one per reporting period, if the application
   has a **Reporting Frequency** (monthly, quarterly, semi-annual or annual), a
@@ -542,22 +542,25 @@ compliance tasks for you:
   them due February 28, March 31, April 30 and so on. _(2026-11-27)_ Before,
   every report after a short month stayed on the 28th. Tasks already created
   keep their dates.
-- **Grant Closeout Report** — due 90 days after the grant end date, if one is
-  set.
+- **Grant Closeout Report** — due on the application's **Final Report Due**
+  date, if one is entered. Otherwise it is due 120 days after the grant end
+  date, the federal deadline (2 CFR 200.344). With neither date, it is not
+  created.
 - **Grant-Funded Equipment Inventory** — if the application is linked to an
   opportunity in the Equipment or Vehicles category. It is due on the grant end
   date. If no end date is set, it is still created, due on the day of the award
   (the department's date).
 
-The Activity Log notes how many tasks were created. This happens only once per
-application, even if it moves to Awarded again. Set the reporting frequency and
-the grant dates **before** you move the application to Awarded, or in the same
-save as the move; entering them afterwards creates nothing. An application
-**created** already in the Awarded status gets no tasks either, because it
-never moves to Awarded. For a grant you have already won, create the
-application as Submitted (only Submitted and Under Review can move to
-Awarded), enter the dates and frequency, then move it to Awarded, or add the
-tasks yourself with **Add Task**.
+The Activity Log notes how many tasks were created.
+
+_(2026-12-22)_ You can enter the dates later. When you add a **Reporting
+Frequency**, grant dates or **Final Report Due** to a grant that is already
+Awarded, Active or Reporting, The Logbook adds the tasks they call for that are
+not there yet. It does not duplicate a task or bring back one you deleted.
+Changing the grant end date or **Final Report Due** also moves an open Grant
+Closeout Report, unless you have set its due date yourself. Other tasks keep
+their dates. Before, tasks were created only on the move to Awarded, and the
+closeout report was due 90 days after the end date.
 
 ### Managing Tasks
 
@@ -1125,6 +1128,11 @@ reminders and the next gift can be recorded against it; one lowered to what
 has been received becomes Fulfilled. Before, the status stayed as it was. An
 edit that changes neither amount leaves the status alone.
 
+_(2026-12-22)_ A pledge's **Donor** cannot be changed while gifts from another
+donor are recorded against it: _"Gifts from another donor are recorded against
+this pledge. Unlink them before changing the pledge's donor."_ Open each
+donation and clear **Pays toward a pledge** first.
+
 ### Pledge Reminders
 
 When a pledge has a due date, **Send reminders** ticked and money still to
@@ -1396,15 +1404,11 @@ A dispute the department loses is treated like a full refund. A refund made
 more than seven days after the sale reaches The Logbook only if the Zeffy
 webhook is set up; ask your administrator if **Instant updates** reads _Off_.
 
-> **Check it yourself (GF2-27): Zeffy puts back a hand edit to its own
-> donations.** If you edit a donation that Zeffy created — marking it
-> **Refunded** for a refund made outside Zeffy or a bounced transfer, or
-> correcting its amount — the next webhook or hourly sync sets it back to
-> Zeffy's figure and **Completed**, for seven days after the sale. It then
-> counts again toward the campaign, the donor and any pledge. Make refunds in
-> Zeffy, and check the donation the next day after any hand correction. The
-> owner decided on 2026-12-16 that the sync will change a donation only when
-> Zeffy's own figure changed; that is not built yet.
+_(2026-12-22)_ **Your corrections to a Zeffy donation stay.** If you mark one
+**Refunded** for a refund made outside Zeffy, or correct its amount, the sync
+leaves it alone until Zeffy's own figure for that payment changes, for example
+when a refund is made in Zeffy. Then the donation takes Zeffy's new figure.
+Before, the next sync put Zeffy's figure back within the hour.
 
 ### What a Zeffy Payment Looks Like Elsewhere
 
@@ -1540,7 +1544,7 @@ tasks:
 - Performance Report #2 (due January 1, 2027)
 - Performance Report #3 (due April 1, 2027)
 - Grant-Funded Equipment Inventory (due June 30, 2027)
-- Grant Closeout Report (due September 28, 2027)
+- Grant Closeout Report (due October 28, 2027)
 
 He adds the quarterly **Financial Report** tasks FEMA also asks for with **Add
 Task**.
@@ -1576,7 +1580,7 @@ Lt. Walsh files the final closeout report:
 | An opportunity shows no deadline                      | Check its **Deadline** setting. A Rolling deadline has no date, and a Recurring one shows a date only when the next deadline was entered. **Not known** means no deadline type was chosen: edit the program and choose one.                                                                |
 | You cannot create an application                      | You need the **Manage fundraising** permission, and the module must be turned on.                                                                                                                                                                                                          |
 | Budget lines do not match the expenditures            | Link each expenditure to its budget item. Unlinked expenditures count toward the grant's total, but not toward any line.                                                                                                                                                                   |
-| No compliance tasks were created at the award         | They need a **Reporting Frequency** and grant dates, set **before** the move to Awarded. Tasks are created only once; add any missing ones with **Add Task**.                                                                                                                              |
+| No compliance tasks were created at the award         | They need a **Reporting Frequency** and grant dates. Enter them on the application and the missing tasks are added when you save.                                                                                                                                                          |
 | A campaign's progress does not change                 | Link the donation to the campaign, and make sure its **Payment status** is Completed. Unlinked or pending donations do not count.                                                                                                                                                          |
 | A donor appears twice                                 | The Logbook does not catch duplicates and cannot merge them. Search before adding a donor.                                                                                                                                                                                                 |
 | A pledge's status is wrong                            | A donation moves its pledge only when it names the pledge under **Pays toward a pledge** and is Completed. For money that arrived another way, edit the pledge, enter the **Amount received so far**, and set the status.                                                                  |

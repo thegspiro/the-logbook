@@ -43,13 +43,12 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.finance import DuesSchedule, DuesStatus, FiscalYear, MemberDues
-from app.models.user import Organization
 from app.utils.membership import member_holds_tier
 from app.utils.org_timezone import (
     local_date,
     local_day_start_utc,
+    resolve_scheduling_timezone,
     stored_calendar_day,
-    timezone_named,
 )
 from app.utils.sql_results import rows_affected
 
@@ -110,33 +109,34 @@ def bills_member(schedule: DuesSchedule, member: Any) -> bool:
     return member_holds_tier(member, types)
 
 
-def _last_safe_day(
-    due_date: datetime, grace_period_days: Optional[int], tz: ZoneInfo
-) -> date:
-    # Counted in calendar days on the department's calendar, so a daylight
-    # saving change inside the grace period cannot move it by a day.
-    days = max(int(grace_period_days or 0), 0)
-    return local_date(due_date, tz) + timedelta(days=days)
+def overdue_cutoff(now: datetime, tz: ZoneInfo) -> datetime:
+    """The start of the department's current day, in UTC.
 
-
-def late_fee_last_day_start(
-    due_date: datetime, grace_period_days: Optional[int], tz: ZoneInfo
-) -> datetime:
-    """The start of the last day members are told is still safe: the day
-    My Dues and the reminder email name in "still unpaid after …"."""
-    return local_day_start_utc(_last_safe_day(due_date, grace_period_days, tz), tz)
-
-
-def late_fee_deadline(
-    due_date: datetime, grace_period_days: Optional[int], tz: ZoneInfo
-) -> datetime:
-    """The instant from which unpaid dues are charged the late fee.
-
-    Owner decision 2026-12-22: the whole of the named last day is safe, so the
-    fee starts at the department's midnight after it, not at the start of it.
+    A due date is stored as the department's midnight, so a record is past due
+    once its due date is before this instant: when the whole due day has ended,
+    not at its first minute (FIN2-6, owner decision 2026-12-16). Bounded by the
+    calendar rather than by adding 24 hours, so a due day of 23 or 25 hours
+    ends when the department's clocks say it does.
     """
-    last_day = _last_safe_day(due_date, grace_period_days, tz)
-    return local_day_start_utc(last_day + timedelta(days=1), tz)
+    return local_day_start_utc(local_date(now, tz), tz)
+
+
+async def dues_cutoff(
+    db: AsyncSession, org_id: str, now: Optional[datetime] = None
+) -> datetime:
+    """``overdue_cutoff`` on the department's own calendar."""
+    tz = await resolve_scheduling_timezone(db, org_id)
+    return overdue_cutoff(now or datetime.now(timezone.utc), tz)
+
+
+def last_day_before_late_fee(
+    due_date: datetime, grace_period_days: Optional[int], tz: ZoneInfo
+) -> datetime:
+    """The start of the last day dues can be paid without the late fee: the
+    due day plus the grace period. The fee is charged once that day has ended,
+    so "after" this date is what a member is told."""
+    grace = max(int(grace_period_days or 0), 0)
+    return local_day_start_utc(local_date(due_date, tz) + timedelta(days=grace), tz)
 
 
 def due_date_outside_year(
@@ -177,14 +177,13 @@ async def apply_late_fees(db: AsyncSession, now: Optional[datetime] = None) -> i
         await db.execute(
             select(
                 MemberDues.id,
+                MemberDues.organization_id,
                 MemberDues.due_date,
                 DuesSchedule.grace_period_days,
                 DuesSchedule.late_fee_amount,
                 DuesSchedule.terms_effective_at,
-                Organization.timezone,
             )
             .join(DuesSchedule, DuesSchedule.id == MemberDues.dues_schedule_id)
-            .join(Organization, Organization.id == MemberDues.organization_id)
             .where(
                 DuesSchedule.organization_id == MemberDues.organization_id,
                 DuesSchedule.terms_effective_at.isnot(None),
@@ -198,12 +197,18 @@ async def apply_late_fees(db: AsyncSession, now: Optional[datetime] = None) -> i
     ).all()
 
     charged = 0
-    for dues_id, due_date, grace, fee, effective_at, tz_name in candidates:
+    zones: dict[str, ZoneInfo] = {}
+    for dues_id, org_id, due_date, grace, fee, effective_at in candidates:
         # The query already excludes both; narrowed here for the type checker.
         if effective_at is None or fee is None:
             continue
-        deadline = late_fee_deadline(due_date, grace, timezone_named(tz_name))
-        if deadline > now or deadline < _aware(effective_at):
+        if org_id not in zones:
+            zones[org_id] = await resolve_scheduling_timezone(db, org_id)
+        tz = zones[org_id]
+        last_day = last_day_before_late_fee(due_date, grace, tz)
+        if last_day >= overdue_cutoff(now, tz) or last_day < overdue_cutoff(
+            effective_at, tz
+        ):
             continue
         fee = Decimal(fee).quantize(Decimal("0.01"))
         # The guard columns are repeated here rather than trusted from the

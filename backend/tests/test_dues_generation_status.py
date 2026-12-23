@@ -10,13 +10,25 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
+from zoneinfo import ZoneInfo
 
 import pytest
 
 from app.models.finance import DuesStatus, MemberDues
+from app.services.dues_terms import overdue_cutoff
 from app.services.finance_service import FinanceService
 
 pytestmark = [pytest.mark.unit]
+
+
+@pytest.fixture(autouse=True)
+def _department_on_utc(monkeypatch):
+    """The scripted session below has no organization row to read a zone from."""
+
+    async def cutoff(_db, _org_id):
+        return overdue_cutoff(datetime.now(timezone.utc), ZoneInfo("UTC"))
+
+    monkeypatch.setattr("app.services.finance_service.dues_cutoff", cutoff)
 
 
 def _service(due_date: datetime, is_active: bool = True) -> tuple[FinanceService, list]:

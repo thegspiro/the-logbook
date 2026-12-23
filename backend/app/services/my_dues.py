@@ -7,7 +7,7 @@ payment history names who recorded each payment.
 
 The status and the late fee a member is shown come from the same rules the
 Treasurer's screen and the late-fee task use (``effective_dues_status``,
-``late_fee_last_day_start``), so the two screens cannot disagree about one record
+``last_day_before_late_fee``), so the two screens cannot disagree about one record
 (CLAUDE.md pitfall #29).
 """
 
@@ -25,7 +25,8 @@ from app.models.finance import DuesPayment, DuesSchedule, DuesStatus, MemberDues
 from app.models.user import User
 from app.services.dues_terms import (
     OWING_STATUSES,
-    late_fee_last_day_start,
+    last_day_before_late_fee,
+    overdue_cutoff,
     terms_apply,
 )
 from app.utils.member_names import format_display_name
@@ -66,8 +67,8 @@ async def list_my_dues(db: AsyncSession, org_id: str, user_id: str) -> list[dict
     """The caller's dues records, newest due date first, with their payments."""
     from app.services.finance_service import effective_dues_status
 
-    now = datetime.now(timezone.utc)
     tz = await resolve_scheduling_timezone(db, org_id)
+    cutoff = overdue_cutoff(datetime.now(timezone.utc), tz)
     result = await db.execute(
         select(MemberDues, DuesSchedule)
         .join(DuesSchedule, DuesSchedule.id == MemberDues.dues_schedule_id)
@@ -83,7 +84,7 @@ async def list_my_dues(db: AsyncSession, org_id: str, user_id: str) -> list[dict
     rows = []
     for dues, schedule in result.all():
         status = effective_dues_status(
-            dues.status, dues.due_date, dues.amount_paid, dues.amount_due, now, tz
+            dues.status, dues.due_date, dues.amount_paid, dues.amount_due, cutoff
         )
         owing = status in OWING_STATUSES
         balance = (
@@ -104,7 +105,7 @@ async def list_my_dues(db: AsyncSession, org_id: str, user_id: str) -> list[dict
             and Decimal(schedule.late_fee_amount) > 0
         ):
             pending_fee = schedule.late_fee_amount
-            fee_after = late_fee_last_day_start(
+            fee_after = last_day_before_late_fee(
                 dues.due_date, schedule.grace_period_days, tz
             )
         rows.append(

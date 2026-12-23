@@ -22,6 +22,7 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies import PaginationParams
 from app.models.audit import AuditLog
 from app.models.finance import (
     ApprovalChainStep,
@@ -321,12 +322,18 @@ async def _make_position(db, org_id, slug, name):
 
 
 async def _pending_pr(service, org_id, requester_id, steps, title="Radios"):
-    fy = await service.create_fiscal_year(
-        org_id=org_id,
-        created_by=requester_id,
-        name=f"FY-{uuid.uuid4().hex[:6]}",
-        start_date=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        end_date=datetime(2026, 12, 31, tzinfo=timezone.utc),
+    # One year per department: a second request belongs to the same one.
+    years = await service.list_fiscal_years(org_id, PaginationParams(skip=0, limit=1))
+    fy = (
+        years[0]
+        if years
+        else await service.create_fiscal_year(
+            org_id=org_id,
+            created_by=requester_id,
+            name="FY2026",
+            start_date=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            end_date=datetime(2026, 12, 31, tzinfo=timezone.utc),
+        )
     )
     pr = await service.create_purchase_request(
         org_id=org_id,

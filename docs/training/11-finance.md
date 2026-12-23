@@ -228,6 +228,11 @@ cannot be before the start date."). That order used to be accepted and stored
 as typed. _(2026-11-27)_ The server now refuses it too, on create and on edit:
 "A fiscal year's end date cannot be before its start date."
 
+_(2026-12-22)_ Two fiscal years cannot share a day, or its payments would
+count in both years' reports. Creating or editing a year whose dates overlap
+another's is refused with the other year's name and dates. A year may start the
+day after another ends.
+
 ![Fiscal year settings listing fiscal years with status badges](./images/11-02-fiscal-year-settings.png)
 
 ### Adopting and Starting a Fiscal Year
@@ -974,19 +979,11 @@ use the arrow buttons beside it to **Move up** or **Move down**, the pencil to
 step added applies only to requests submitted after it; editing, moving or
 deleting one also affects requests already waiting on the chain.
 
-> **Check it yourself (FIN2-34, FIN2-36):** deleting or moving a step renumbers
-> the others one at a time. If that fails part-way, two steps can end up with
-> the same place in the order, and nothing warns you. An **Email** step that
-> shares its place with a step still pending is sent a link that is refused
-> (_"An earlier approval step is still pending"_), and its 7 days are already
-> running. After an error while deleting or moving a step, reload the page and
-> check the steps' order. The owner decided on 2026-12-16 that reordering will
-> become one step that cannot fail part-way, and that steps sharing a place
-> will be refused on save; neither is built yet. _(2026-12-05)_ When the step was deleted and only
-> the renumbering after it failed, the message now says so: _"The step was
-> deleted, but the steps after it could not be renumbered. Check the order
-> below."_ Before, it read _"Could not delete the step."_ even though the step
-> was gone.
+_(2026-12-22)_ Moving a step saves the whole new order at once, and deleting a
+step closes the gap in the same save, so the order cannot be left half changed.
+If someone else added or removed a step meanwhile, the move is refused and
+nothing changes; reload the page and try again. Two steps cannot share a place
+in the order.
 
 What the dialog says about approvers is the rule The Logbook applies:
 
@@ -1381,7 +1378,7 @@ Purchase request numbers are made automatically in the form **PR-YYYY-0001**. YY
 | **Facility**         | No       | If the purchase is for a specific fire station or facility                                           |
 | **Notes**            | No       | Additional notes for approvers                                                                       |
 
-_(2026-12-05)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. Opening a saved request keeps its line. Before, the box read **No budget linked** after a year change but the request was still saved on the old year's line. If you changed the year on a purchase request before then, open it and check its **Budget**.
+_(2026-12-05)_ A budget line belongs to one fiscal year, so **changing Fiscal Year clears Budget**; choose the line again from the new year's list. _(2026-12-22)_ The Logbook also refuses a purchase request, check request or expense line that names another year's budget line, when it is saved and again when it is submitted, and says which year the line belongs to. Opening a saved request keeps its line. Before, the box read **No budget linked** after a year change but the request was still saved on the old year's line. If you changed the year on a purchase request before then, open it and check its **Budget**.
 
 4. The request is saved as a **Draft** on its own as you type, as soon as it has a title, a fiscal year and an amount above zero; the line under the form shows _"Draft saved at …"_. **Save draft** saves the latest entries and opens the request, where you submit it for approval. **Close** leaves the form with the draft kept, and asks first only when what you have entered cannot be saved yet. **Discard draft** withdraws a saved draft. A draft you reopen with **Edit** keeps saving as you type, and **Save Changes** saves it and opens the request _(corrected 2026-12-22)_. Once a request is submitted it can no longer be edited.
 
@@ -2399,7 +2396,7 @@ Once its check is issued, the advance's own page (open the check request) shows 
 
 The member who owes the advance cannot record their own return. A return entered by mistake can be removed with the bin icon until a QuickBooks export has included it.
 
-> **Check it yourself (FIN2-33):** a return removed while a QuickBooks export is being made still goes into that file, and nothing reverses it. Do not remove returns while someone is running an export; if it happened, check the file and reverse the entry in QuickBooks by hand. The owner decided on 2026-12-16 that removing a return will be refused while an export is running; that is not built yet.
+_(2026-12-22)_ A return cannot be removed while a QuickBooks export is being made, because the file may already include it. Wait for the export to finish, then try again; if the export included the return, it can no longer be removed.
 
 **Finance › Reports › Cash advances** lists every advance not yet fully accounted for, who has it, when it is due and which are overdue, with a CSV.
 
@@ -2488,25 +2485,19 @@ _(2026-11-06)_ Four more fields decide who is billed and what lateness costs:
 
 | Field                   | Description                                                                                                                 |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| **Grace period (days)** | How many days after the due date a member may still pay before the late fee is added. Default 30                            |
-| **Late fee**            | Added once to dues still owing when the grace period ends. Blank charges no fee                                             |
+| **Grace period (days)** | How many days after the due date a member may still pay without the late fee. Default 30                                    |
+| **Late fee**            | Added once to dues still owing when the last day of the grace period has ended. Blank charges no fee                        |
 | **Fiscal year**         | Optional. The due date must fall inside it, and dues cannot be generated once the year is closing or locked                 |
 | **Applies to**          | The membership types (the department's membership tiers) billed by **Generate dues**. Tick none to bill every active member |
 
-Dues with nothing paid show as Overdue **the day after the due date**, from
-midnight at the end of the due day (the department's time zone); members may
-still pay on the due date itself. Part-paid dues stay Partial. The overdue
-email goes out from that day too. _(2026-12-22: from 2026-11-27 until this
-date dues read Overdue on the due date itself.)_
-
-The late fee is different _(2026-12-22)_: it is added only once the last day
-members are shown has ended. With a 30-day grace period on dues due 1 March,
-My Dues and the reminder email say the fee is added if the balance is "still
-unpaid after" 31 March, and it is added from midnight at the start of 1 April
-(your department's time zone). A grace period of 0 names the due date itself,
-and the fee is added from the next midnight. The days are counted on your
-department's calendar, so a change to or from daylight saving time does not
-move the day.
+Members may pay **on the due date itself**. Dues with nothing paid show as
+Overdue from **the day after**, once the due day has ended in the department's
+time zone; part-paid dues stay Partial. The overdue email goes out that day or
+later. The grace period counts days after the due date: with 30 days, dues due
+September 1 can be paid through October 1 without the fee, and a grace period
+of 0 adds the fee from the day after the due date. _(2026-12-22)_ Before, dues
+read Overdue from the start of the due date, and the fee came a day earlier.
+If you set due dates a day late to allow for that, set them back.
 
 The late fee is added by a daily check: the member's amount due grows by the
 fee, the dues record notes it, and it is never added twice. Changing the fee

@@ -117,8 +117,8 @@ request).
    **closing** (in its year-end close, still taking late requests) or **closed**
    (locked); only one may be active at a time. The Create Fiscal Year dialog
    refuses an end date before the start date on the field _(2026-11-16)_, and
-   the API refuses it on create and update _(2026-11-27)_. Overlapping years
-   are still accepted.
+   the API refuses it on create and update _(2026-11-27)_. A year that shares a
+   day with another is refused too _(2026-12-22, FIN2-8)_.
 2. **Finance Settings → New Category.** Categories are the department's own
    (none are seeded) and may be nested. Each can name an owner position, a
    QuickBooks account, a functional class (below) and who may charge it.
@@ -221,7 +221,8 @@ will actually take before it is sent.
   Changing a check request's **Fiscal Year** clears its **Budget** _(2026-12-01;
   before, the old year's line was kept and charged)_. The purchase request
   form does the same since 2026-12-05 (FIN2-48); opening a saved request keeps
-  its line.
+  its line. The server refuses a request or expense line on another year's
+  budget line, on create, update and submit _(2026-12-22, FIN2-3)_.
 
 Uploaded receipts are filed as documents in a **Finance → Receipts** folder that
 only finance rights open.
@@ -290,9 +291,10 @@ second approval) whoever gave the first. Approvals lists these below the step ro
 
 If the chains fail to load, the page says so with **Try again** and hides
 **New Chain** _(2026-12-01; before, it read "No approval chains configured")_.
-Check yourself after deleting or moving a step that failed part-way: two steps
-can be left sharing one place in the order (FIN2-34, FIN2-36), and an email
-step tied with a pending one is sent a link that is refused.
+Moving a step sends the whole order in one request
+(`PUT /finance/approval-chains/{id}/step-order`), deleting one closes the gap in
+the same transaction, and two steps cannot share a place _(2026-12-22, FIN2-34,
+FIN2-36)_.
 
 ### Rules set by a settings administrator
 
@@ -681,13 +683,10 @@ and **Payment history**, which names who recorded each payment. A payment with
 a transaction reference cannot be recorded twice.
 
 - **Late fees** _(2026-11-06)_ are added once, by a daily task, to dues still
-  owing after the due date plus the grace period. _(2026-12-22)_ That last
-  day, the one My Dues and the reminder email name, is safe: the fee starts at
-  the department's midnight after it, and the grace days are counted on the
-  department's calendar.
-- **Overdue** _(2026-12-22)_ starts the day after the due date, at the
-  department's midnight: members may still pay on the due date itself, and
-  the overdue email waits until then too.
+  owing when the last day of the grace period (the due date plus its days) has
+  ended.
+- **Overdue** starts the day after the due date, when the due day has ended in
+  the department's timezone _(2026-12-22, FIN2-6; it was the due date itself)_.
 - **Summary totals** _(2026-11-27)_: **Total Waived** is the unpaid part of
   each waived record, so money paid before a waiver is not counted twice and
   **Total Outstanding** no longer drops below what is owed. The collection
@@ -804,8 +803,8 @@ Rules worth knowing:
 - If the **QuickBooks chart of accounts** cannot load it says _"Could not
   load the chart of accounts."_ with **Try again** _(2026-12-10, FIN2-54)_. A
   refused upload or removal shows its message without **Try again**.
-- An advance return deleted while an export is being made still goes into that
-  file (FIN2-33); reverse it in QuickBooks by hand.
+- An advance return cannot be deleted while an export is being made _(2026-12-22,
+  FIN2-33)_; the request is answered 409.
 - One export runs at a time per department.
 - In QuickBooks itself, turn off account numbers and the duplicate journal
   number warning before importing; the page lists QuickBooks' requirements.
@@ -849,7 +848,7 @@ until then the card says it is not configured and the export works as above.
 | Module turned off with data in it                                | Pages and API close; nothing is deleted                                                                                                                                               |
 | Two requests change lines on one draft expense report at once    | _(2026-12-10, FIN2-52)_ The report total is summed with a locking read, so it counts a line the other request committed while this one waited. Before, the stored total could miss it |
 | Editing or deleting an expense line another request just deleted | _(2026-12-10, FIN2-53)_ **404** "Expense line not found"; it was a 500. Pointing a deleted line at another line's receipt still gives the 500 (FIN2-56, open)                         |
-| A line added while a submit waits for the report                 | Submit can still validate the lines it read before its lock, so that line can skip the receipt, deadline and open-budget checks (FIN2-55, owner decision in Known Limitations)        |
+| A line added while a submit waits for the report                 | _(2026-12-22, FIN2-55)_ Submit, approve and pay re-read the lines under the report lock, so the new line gets the receipt, deadline and open-budget checks too                        |
 
 ## For developers
 

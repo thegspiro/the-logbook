@@ -52,7 +52,8 @@ from app.models.finance import DuesSchedule, MemberDues
 from app.models.user import Organization, User
 from app.services.dues_terms import (
     OWING_STATUSES,
-    late_fee_last_day_start,
+    last_day_before_late_fee,
+    overdue_cutoff,
     terms_apply,
 )
 from app.services.email_policy import (
@@ -89,21 +90,18 @@ def reminder_kind(dues: MemberDues, now: datetime, tz: ZoneInfo) -> Optional[str
 
     The rule the query below narrows to, stated once in Python so a test can
     pin it and the loop can re-check a row it already loaded. Dues are overdue
-    once their due day has ended (``dues_overdue_from``), so the overdue email
+    once their due day has ended (``overdue_cutoff``), so the overdue email
     goes out the day after the due date, never on it.
     """
-    from app.services.finance_service import dues_overdue_from
-
     if dues.status not in OWING_STATUSES or dues.amount_paid >= dues.amount_due:
         return None
     due = _aware(dues.due_date)
-    overdue_from = dues_overdue_from(now, tz)
-    if due >= overdue_from:
+    if due >= overdue_cutoff(now, tz):
         if due <= now + timedelta(days=DUE_SOON_DAYS) and not dues.due_reminder_sent_at:
             return DUE_SOON
         return None
     if (
-        due >= overdue_from - timedelta(days=OVERDUE_WINDOW_DAYS)
+        due >= now - timedelta(days=OVERDUE_WINDOW_DAYS)
         and not dues.overdue_reminder_sent_at
     ):
         return OVERDUE
@@ -120,7 +118,7 @@ def _late_fee_line(
         return None
     if Decimal(schedule.late_fee_amount) <= 0:
         return None
-    last_day = late_fee_last_day_start(
+    last_day = last_day_before_late_fee(
         dues.due_date, schedule.grace_period_days, scheduling_timezone(org)
     )
     return (
@@ -187,12 +185,10 @@ async def send_dues_reminders(
     db: AsyncSession, org: Organization, now: Optional[datetime] = None
 ) -> int:
     """Send this department's due dues reminders. Returns how many went out."""
-    from app.services.finance_service import dues_overdue_from
-
     now = now or datetime.now(timezone.utc)
     org_id = str(org.id)
     tz = scheduling_timezone(org)
-    overdue_from = dues_overdue_from(now, tz)
+    cutoff = overdue_cutoff(now, tz)
     result = await db.execute(
         select(MemberDues, DuesSchedule, User)
         .join(DuesSchedule, DuesSchedule.id == MemberDues.dues_schedule_id)
@@ -206,15 +202,12 @@ async def send_dues_reminders(
             MemberDues.amount_paid < MemberDues.amount_due,
             or_(
                 # Coming due within the window, not yet reminded.
-                (MemberDues.due_date >= overdue_from)
+                (MemberDues.due_date >= cutoff)
                 & (MemberDues.due_date <= now + timedelta(days=DUE_SOON_DAYS))
                 & MemberDues.due_reminder_sent_at.is_(None),
                 # Overdue within the window, not yet reminded.
-                (MemberDues.due_date < overdue_from)
-                & (
-                    MemberDues.due_date
-                    >= overdue_from - timedelta(days=OVERDUE_WINDOW_DAYS)
-                )
+                (MemberDues.due_date < cutoff)
+                & (MemberDues.due_date >= now - timedelta(days=OVERDUE_WINDOW_DAYS))
                 & MemberDues.overdue_reminder_sent_at.is_(None),
             ),
         )

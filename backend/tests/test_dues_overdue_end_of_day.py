@@ -19,6 +19,7 @@ from app.api.dependencies import PaginationParams
 from app.models.finance import DuesFrequency, DuesSchedule, DuesStatus, MemberDues
 from app.models.user import Organization
 from app.services.dues_reminders import DUE_SOON, OVERDUE, reminder_kind
+from app.services.dues_terms import overdue_cutoff
 from app.services.finance_service import FinanceService, effective_dues_status
 from app.services.scheduled_tasks import run_mark_overdue_dues
 from app.utils.org_timezone import local_day_start_utc, today_in
@@ -39,8 +40,7 @@ class TestTheRule:
             DUE.replace(tzinfo=None),
             Decimal("0"),
             Decimal("100"),
-            EVENING_OF_THE_DUE_DAY,
-            NY,
+            overdue_cutoff(EVENING_OF_THE_DUE_DAY, NY),
         )
         assert status == DuesStatus.PENDING
 
@@ -50,8 +50,7 @@ class TestTheRule:
             DUE,
             Decimal("0"),
             Decimal("100"),
-            JUST_AFTER_MIDNIGHT,
-            NY,
+            overdue_cutoff(JUST_AFTER_MIDNIGHT, NY),
         )
         assert status == DuesStatus.OVERDUE
 
