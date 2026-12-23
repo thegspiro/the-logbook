@@ -231,8 +231,11 @@ What it leaves open:
 - **Under "Determination only" a member cannot book or mark their own
   physicals**, because they are not shown the requirements those actions
   address. The medical officer does it for them.
-- **The email to the medical officer when a scheduled member's clearance
-  lapses before their shift has not shipped.** The scheduling seat check, the
+- ~~**The email to the medical officer when a scheduled member's clearance
+  lapses before their shift has not shipped.**~~ **Resolved:** the daily
+  clearance digest (`medical_clearance_digest_service.py`) emails everyone who
+  holds `medical_screening.view` the members seated over the next 14 days who
+  will not be cleared on the day of their shift. The scheduling seat check, the
   officer override and the badges shipped in #5246 (see the next entry).
 
 ## Scheduling — Seats That Need Medical Clearance (Owner Decisions, 2026-12-14)
@@ -404,9 +407,6 @@ What it leaves open:
   Drive conversion itself (text cells stay text, number and date cells stay
   typed) has not been confirmed on a real Shared Drive; an administrator
   setting it up should export a roster once and check it.
-- **The settings screenshot** in `docs/training/16-integrations.md`
-  (`16-30-google-workspace-settings.png`) predates the reports folder field
-  and should be recaptured.
 
 ## Send Log — A Member's Email Is Matched by an Unverified Address (Owner Decision, 2026-12-22)
 
@@ -6595,12 +6595,12 @@ What exists is two feeds. Each member's shifts come from `CalendarSubscribeCard`
 on the My Shifts tab (`/api/public/v1/calendar/{token}.ics`). The department's
 published events come from the **iCalendar (ICS)** integration card, which
 shows one URL with a copy button and a **Reset link** control
-(`/api/public/v1/calendar/org/{token}.ics`). The integration's stored
-`included_event_types` narrows that feed by event type, but no screen sets it,
-so in practice the card's link carries every published event. There is no
-training-only feed and no per-filter list of URLs. The department feed carries
-no shifts; an `include_shifts` setting that was accepted and stored but read by
-nothing was removed on 2026-10-23.
+(`/api/public/v1/calendar/org/{token}.ics`). The card's **Settings** choose
+which event types that feed carries (none ticked means all) and whether it
+includes duty shifts, which show times and platoon only (built 2026-11-01; see
+"Integrations — Connecting iCalendar (ICS) Does Nothing"). It is still one feed
+per department: there is no separate training-only feed and no per-filter list
+of URLs.
 
 The guide-03 subscribe card is deliberately not captured because expanding it
 exposes the calendar feed's bearer credential; the same applies to a connected
@@ -7047,10 +7047,11 @@ images will have to be taken by hand.
 
 ## Inventory — Scanning Has No Screen Of Its Own (2026-08-10)
 
-`inventoryService.lookupByCode` (`GET /inventory/lookup`) has exactly one
-consumer: `InventoryScanModal`, which is opened with `mode="checkout"` or
-`mode="return"` already decided and a member already chosen. There is no
-"scan an item, then pick what to do with it" screen anywhere — no Scan button
+Checking an item out or in by scan goes through `InventoryScanModal`, which is
+opened with `mode="checkout"` or `mode="return"` already decided and a member
+already chosen. The other screens that look up a scanned code (Put Away, the
+storage-area contents check and the label check) each do one fixed job. There
+is no "scan an item, then pick what to do with it" screen anywhere — no Scan button
 on `/inventory`, no route, no component. `docs/training/05-inventory.md`
 described one, including quick-action buttons (Check Out, Return, View
 Details) that exist nowhere; the section now documents the real flow.
@@ -7518,8 +7519,8 @@ Still open, each the owner's call:
 - A `training.view_all` holder without `training.manage` sees the member view
   rather than a read-only roster.
 
-**Deferred by the owner (2026-10-05):** the member's view of a cohort is not
-being built now; the cohort page stays officer-only until it is.
+An earlier answer (2026-10-05) had deferred the member's view; the 2026-11-01
+decision above replaced it.
 
 ## Elections — Manual Ballot Batch Listing Has No Bound (2026-09-02)
 
