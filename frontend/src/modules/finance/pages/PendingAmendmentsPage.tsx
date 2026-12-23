@@ -26,7 +26,7 @@ import { useConfirm } from '@/contexts/ConfirmContext';
 import { PromptDialog } from '@/components/ux/PromptDialog';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { formatDate, formatDateTime } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
@@ -103,8 +103,9 @@ const PendingAmendmentsPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
+      <FinancePageHeader
         title="Budget amendments awaiting confirmation"
+        keepDescription
         description="Amendments and reversals move a line's budget only once a second officer confirms them. Every one still waiting is listed here, oldest first."
       />
 

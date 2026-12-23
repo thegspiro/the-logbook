@@ -213,6 +213,13 @@ works.) A restore drill for such a department also opens a recently uploaded
 file from its bucket or drive. That checks the store is reachable and the
 keys are right.
 
+## On AWS (ECS on EC2)
+
+An installation built by `infrastructure/aws/` does not run the backup sidecar
+below. It relies on RDS automated backups and snapshots, AWS Backup for EFS and
+S3 versioning instead, and has no automatic restore drill: see
+[Backups and restore](deployment/aws-ecs.md#backups-and-restore) in that guide.
+
 ## Automated: the backup sidecar (production compose)
 
 Production deployments don't need the host cron: `docker-compose.prod.yml`

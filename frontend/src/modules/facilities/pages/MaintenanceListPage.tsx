@@ -7,18 +7,7 @@
 
 import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
-import {
-  Wrench,
-  Plus,
-  Search,
-  Loader2,
-  X,
-  CheckCircle2,
-  Clock,
-  AlertTriangle,
-  Calendar,
-  DollarSign,
-} from 'lucide-react';
+import { Wrench, Plus, Search, Loader2, X, CheckCircle2, Clock, AlertTriangle, Calendar } from 'lucide-react';
 import ListPager from '../components/ListPager';
 import { MAINTENANCE_DUE_WINDOW_DAYS, MAINTENANCE_STATUS_FILTERS, type MaintenanceStatusFilter } from '../constants';
 import { useMaintenanceForm } from '../hooks/useMaintenanceForm';
@@ -197,12 +186,7 @@ export default function MaintenanceListPage() {
                     </span>
                   )}
                   {record.vendor && <span>{record.vendor}</span>}
-                  {record.cost != null && Number(record.cost) > 0 && (
-                    <span className="flex items-center gap-1">
-                      <DollarSign className="h-3 w-3" aria-hidden="true" />
-                      {formatCurrency(record.cost)}
-                    </span>
-                  )}
+                  {record.cost != null && Number(record.cost) > 0 && <span>{formatCurrency(record.cost)}</span>}
                   {record.workOrderNumber && <span>WO# {record.workOrderNumber}</span>}
                 </div>
               </div>

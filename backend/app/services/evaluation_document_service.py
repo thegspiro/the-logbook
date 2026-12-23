@@ -224,13 +224,11 @@ _GOAL_RESULTS = {
 }
 
 
-# Worded for both ways a member comes to have none: a first review on the
-# form, and an earlier review that set no goals.
-_NO_EARLIER_GOALS = "There are no goals from an earlier review on this form."
-
-# The preview's wording for the same case, word for word what the form shows
-# (EvaluationForm): its badge as the label, its sentence as the text. A preview
-# is read beside the form, so the two must not describe the item differently.
+# A goal review with nothing to rate, word for word what the form shows
+# (EvaluationForm): its badge and its sentence. The record and the preview are
+# read beside the form, so none of them may describe the item differently. The
+# sentence covers both ways a member comes to have no goals: a first review on
+# the form, and an earlier review that set none.
 _NOT_ASKED = "Not asked on this review"
 _NOTHING_TO_RATE = (
     "There are no goals from an earlier review on this form, so there is "
@@ -244,7 +242,7 @@ def _goal_review_answer(
     """A goal-review item as printed: each goal the previous review set, in
     that review's words, with the result given and any comment."""
     if frozen is None:
-        return {"answer": _NO_EARLIER_GOALS, "notes": []}
+        return {"answer": f"{_NOT_ASKED}. {_NOTHING_TO_RATE}", "notes": []}
     period = frozen.get("period_name") or (
         f"{_iso_day(frozen.get('period_start'))} – {_iso_day(frozen.get('period_end'))}"
     )
@@ -974,7 +972,16 @@ class EvaluationDocumentService:
                 }
                 for a in await self.evaluations._amendments(evaluation)
             ],
-            "content_hash": content_hash(evaluation, parts),
+            # The fingerprint the signatures attested to, not one worked out
+            # at build time: a PDF may be built long after signing (the
+            # response's always is), and ``evaluator_id``, which the
+            # fingerprint covers, is set to NULL if that account is deleted.
+            # Only an interim check-in, which nobody signs, has none to copy.
+            "content_hash": (
+                signatures[-1].content_hash
+                if signatures
+                else content_hash(evaluation, parts)
+            ),
             "response": (
                 {
                     "text": PartContent.model_validate(

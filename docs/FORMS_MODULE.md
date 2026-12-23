@@ -81,8 +81,8 @@ Lookup before 2026-12-07.
 steps. `delete_form` checks a step's `config.form_id` (Form Submission stage)
 and, since 2026-12-01, `config.follow_up_form_id` (Follow-up Form stage);
 before, a Follow-up Form stage's form could be deleted and its emailed links
-answered 404. Archiving, or a PATCH of `status`, checks neither key, so a stage
-using an archived form stops taking submissions (FORM2-38, open).
+answered 404. Archiving, by the archive route or a PATCH of `status`, is refused
+the same way _(#5568, FORM2-38)_, since an archived form takes no submissions.
 
 ---
 
@@ -279,9 +279,9 @@ built-in label maps. Before, it rebuilt from the label maps alone, dropping
 mappings set by hand, and later submissions failed "missing required
 mapping(s)".
 
-Reprocessing a successful **Equipment Assignment** calls
-`assign_item_to_user` again: refused while the item is still assigned, and a
-new assignment and notice once it has been returned (FORM2-39, open).
+Reprocessing a submission whose **Equipment Assignment** succeeded is refused
+with a 400 _(#5568, FORM2-39)_. It used to assign the item again, with another
+notice, once the item had been returned.
 
 ---
 

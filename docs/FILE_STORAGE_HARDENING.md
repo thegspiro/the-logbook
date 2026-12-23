@@ -168,6 +168,17 @@ to local disk regardless (`docs/KNOWN_LIMITATIONS.md`, CI3-33-4).
       the operator listed in `S3_ALLOWED_ENDPOINTS`; the screen offers only
       those, and an unlisted one is refused on save and not used if stored
       earlier (`docs/KNOWN_LIMITATIONS.md`, SCH-10).
+    - 2026-12-21 (owner decision, for the AWS deployment): a department may
+      leave both key fields blank for a bucket the operator listed in
+      `S3_ROLE_BUCKETS`, and the server then uses its own AWS credentials
+      (on ECS, the task's IAM role) instead of a long-lived key typed into
+      the screen. Only with Amazon S3: a custom endpoint never receives the
+      server's credentials. Every request is checked against the list,
+      including one for a stored file in a bucket the department no longer
+      uses, so removing a bucket stops it being used at once; a department
+      still switched to it gets its uploads refused rather than sent to the
+      uploads volume. Switching between keys and the server's credentials
+      needs a new **Test and switch**.
 
 32. **Google Drive next, through one interface for every remote platform**
     (2026-10-23, owner decisions).

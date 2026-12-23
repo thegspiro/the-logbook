@@ -73,7 +73,9 @@ export const EvaluationSetupChecklist: React.FC<EvaluationSetupChecklistProps> =
   const previewKind = published.some((t) => t.kind === EvaluationTemplateKind.ANNUAL)
     ? EvaluationTemplateKind.ANNUAL
     : EvaluationTemplateKind.INTERIM;
-  const allDone = templateDone && periodDone && conductDone && draftedDone;
+  // Who may conduct is read from the drafting options, which only a manager
+  // can load, so nobody else is shown that step or held to it.
+  const allDone = templateDone && periodDone && (conductDone || !canManage) && draftedDone;
 
   useEffect(() => {
     if (!canManage) return;
@@ -122,7 +124,7 @@ export const EvaluationSetupChecklist: React.FC<EvaluationSetupChecklistProps> =
   }
   const unassigned = (preview?.rows ?? []).filter((row) => !row.skip_reason && !row.evaluator);
 
-  const steps: Step[] = [
+  const everyStep: Step[] = [
     {
       id: 'template',
       title: 'Publish an evaluation form',
@@ -149,7 +151,11 @@ export const EvaluationSetupChecklist: React.FC<EvaluationSetupChecklistProps> =
       done: conductDone,
       detail: conductDone
         ? `${evaluators?.length ?? 0} ${evaluators?.length === 1 ? 'member' : 'members'} can conduct evaluations.`
-        : 'Give the Conduct evaluations permission to the positions that evaluate, such as Captain or Lieutenant. Until then, every evaluation falls to you.',
+        : `Give the Conduct evaluations permission to the positions that evaluate, such as Captain or Lieutenant. ${
+            evaluators?.length === 0
+              ? 'Until then, nobody can be chosen as an evaluator.'
+              : 'Until then, every evaluation falls to you.'
+          }`,
       action:
         !conductDone && canManageRoles ? (
           <Link to="/settings/roles" className="btn-secondary btn-sm">
@@ -172,6 +178,7 @@ export const EvaluationSetupChecklist: React.FC<EvaluationSetupChecklistProps> =
         ) : undefined,
     },
   ];
+  const steps = everyStep.filter((step) => step.id !== 'conduct' || canManage);
 
   return (
     <section aria-labelledby="setup-checklist-heading" className="card mb-8 p-4 sm:p-6">
@@ -233,5 +240,3 @@ export const EvaluationSetupChecklist: React.FC<EvaluationSetupChecklistProps> =
     </section>
   );
 };
-
-export default EvaluationSetupChecklist;

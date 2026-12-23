@@ -6,12 +6,18 @@
  * approvals, approval chains, and QuickBooks export.
  */
 
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Route } from 'react-router';
 import { ProtectedRoute } from '../../components/ProtectedRoute';
 import { lazyWithRetry } from '../../utils/lazyWithRetry';
 
 // Dashboard
+// The header every page in `FINANCE_ADMIN_SHELL_PATHS` is drawn inside. The
+// routes below wrap their page in it, inside their ProtectedRoute so each
+// keeps exactly its own gate; the inner Suspense keeps the header on screen
+// while the page's own chunk loads.
+const FinanceAdminLayout = lazyWithRetry(() => import('./hub/FinanceAdminLayout'));
+
 const FinanceDashboardPage = lazyWithRetry(() => import('./pages/FinanceDashboardPage'));
 
 // Budgets
@@ -66,7 +72,11 @@ export const getFinanceRoutes = () => {
         path="/finance"
         element={
           <ProtectedRoute requiredPermission="finance.view" requiredModule="finance" moduleLabel="Finance">
-            <FinanceDashboardPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <FinanceDashboardPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />
@@ -76,7 +86,11 @@ export const getFinanceRoutes = () => {
         path="/finance/budgets"
         element={
           <ProtectedRoute requiredPermission="finance.view" requiredModule="finance" moduleLabel="Finance">
-            <BudgetsPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <BudgetsPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />
@@ -126,7 +140,11 @@ export const getFinanceRoutes = () => {
             requiredModule="finance"
             moduleLabel="Finance"
           >
-            <BudgetRequestReviewPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <BudgetRequestReviewPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />
@@ -143,7 +161,11 @@ export const getFinanceRoutes = () => {
             requiredModule="finance"
             moduleLabel="Finance"
           >
-            <PendingAmendmentsPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <PendingAmendmentsPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />
@@ -153,7 +175,11 @@ export const getFinanceRoutes = () => {
         path="/finance/settings"
         element={
           <ProtectedRoute requiredPermission="finance.manage" requiredModule="finance" moduleLabel="Finance">
-            <FiscalYearSettingsPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <FiscalYearSettingsPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />
@@ -165,7 +191,11 @@ export const getFinanceRoutes = () => {
             requiredModule="finance"
             moduleLabel="Finance"
           >
-            <ApprovalChainsSettingsPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <ApprovalChainsSettingsPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />
@@ -173,7 +203,11 @@ export const getFinanceRoutes = () => {
         path="/finance/settings/reimbursement-types"
         element={
           <ProtectedRoute requiredPermission="finance.manage" requiredModule="finance" moduleLabel="Finance">
-            <ReimbursementTypesSettingsPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <ReimbursementTypesSettingsPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />
@@ -181,7 +215,11 @@ export const getFinanceRoutes = () => {
         path="/finance/settings/quickbooks"
         element={
           <ProtectedRoute requiredPermission="finance.manage" requiredModule="finance" moduleLabel="Finance">
-            <QuickBooksExportSettingsPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <QuickBooksExportSettingsPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />
@@ -195,7 +233,11 @@ export const getFinanceRoutes = () => {
             requiredModule="finance"
             moduleLabel="Finance"
           >
-            <ApprovalsPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <ApprovalsPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />
@@ -393,7 +435,11 @@ export const getFinanceRoutes = () => {
         path="/finance/reports"
         element={
           <ProtectedRoute requiredPermission="finance.view" requiredModule="finance" moduleLabel="Finance">
-            <FinanceReportsPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <FinanceReportsPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />
@@ -412,7 +458,11 @@ export const getFinanceRoutes = () => {
         path="/finance/dues"
         element={
           <ProtectedRoute requiredPermission="finance.view" requiredModule="finance" moduleLabel="Finance">
-            <DuesManagementPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <DuesManagementPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />

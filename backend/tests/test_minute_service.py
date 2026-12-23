@@ -1433,19 +1433,19 @@ class TestAddActionItem:
         assert result is None
 
     @pytest.mark.unit
-    async def test_add_action_item_to_approved_minutes(self, service, mock_db, org_id):
-        """add_action_item works even on approved minutes (no status restriction)."""
+    async def test_add_action_item_to_approved_minutes_is_refused(
+        self, service, mock_db, org_id
+    ):
+        """MM6-18: the approved version includes its action items."""
         minutes = _make_minutes(status=MinutesStatus.APPROVED.value)
         service.get_minutes = AsyncMock(return_value=minutes)
 
-        data = ActionItemCreate(
-            description="Post-approval follow up",
-            priority="low",
-        )
+        with pytest.raises(ValueError, match="Reopen them to add an action item"):
+            await service.add_action_item(
+                minutes.id, org_id, ActionItemCreate(description="Follow up")
+            )
 
-        result = await service.add_action_item(minutes.id, org_id, data)
-
-        assert result is not None
+        mock_db.add.assert_not_called()
 
 
 class TestUpdateActionItem:

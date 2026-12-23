@@ -24,7 +24,7 @@ import { AlertTriangle, CheckCircle, Pencil, Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { SkeletonPage } from '@/components/ux/Skeleton';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { exportMappingService } from '../services/api';
@@ -157,7 +157,7 @@ const QuickBooksExportSettingsPage: React.FC = () => {
 
   // The trail's "Settings" crumb is the way back to Finance Settings.
   const header = (
-    <AdminPageHeader
+    <FinancePageHeader
       title="QuickBooks Export"
       description="Give each budget category the QuickBooks account it posts to and the account it is paid from"
       actions={

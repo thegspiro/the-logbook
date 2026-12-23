@@ -285,6 +285,39 @@ def examples(ems_id, apparatus_id):
     ]
 
 
+# The written exam a program asks for, taken online. Linked to the program's
+# requirement, which the 19-question demo test above is not.
+EXAM_NAME = "Firefighter I Written Exam"
+EXAM_QUESTIONS = [
+    (
+        "Which knot secures a hoseline for hoisting?",
+        options(("Clove hitch", True), ("Square knot", False), ("Slip knot", False)),
+    ),
+    (
+        "How many members enter a hazardous area together at the least?",
+        options(("Two", True), ("One", False), ("Four", False)),
+    ),
+    (
+        "What do you check first on an SCBA before a drill?",
+        options(
+            ("Cylinder pressure", True), ("Strap color", False), ("Mask size", False)
+        ),
+    ),
+    (
+        "Which extinguisher class covers ordinary combustibles?",
+        options(("Class A", True), ("Class C", False), ("Class D", False)),
+    ),
+    (
+        "Who do you tell before leaving your assigned area?",
+        options(
+            ("Your company officer", True),
+            ("Dispatch", False),
+            ("Nobody", False),
+        ),
+    ),
+]
+
+
 def ensure_named(api, path, name, **fields):
     for entry in api.get(path):
         if entry["name"] == name:
@@ -390,3 +423,61 @@ def seed_knowledge_tests(seeder, reviewer_id):
         attempt = member.post(path + "/submit")
         if attempt["status"] != "pending_review":
             raise RuntimeError("The demo handoff did not enter the grading queue")
+
+    seed_written_exam(admin, member)
+
+
+def seed_written_exam(admin, member):
+    """The program's written exam, with one graded attempt at 4 of 5 right."""
+    requirement = next(
+        r
+        for r in admin.get("/training/requirements")
+        if r["name"] == EXAM_NAME and r["requirement_type"] == "knowledge_test"
+    )
+    test = ensure_named(
+        admin,
+        TESTS,
+        EXAM_NAME,
+        description="The written exam for the Certification phase.",
+        instructions="Work alone and without notes. You have 20 minutes.",
+        passing_score=70,
+        time_limit_minutes=20,
+        requirement_ids=[requirement["id"]],
+        shuffle_questions=False,
+        show_correct_answers=True,
+    )
+    path = f"{TESTS}/{test['id']}"
+    test = admin.get(path)
+    for index, (prompt, choices) in enumerate(EXAM_QUESTIONS):
+        if not any(q["prompt"] == prompt for q in test["questions"]):
+            test = admin.post(
+                path + "/questions",
+                {
+                    "question_type": "single_choice",
+                    "prompt": prompt,
+                    "sort_order": index,
+                    "options": choices,
+                },
+            )
+    if test["status"] != "published":
+        admin.patch(path, {"status": "published"})
+
+    card = next(entry for entry in member.get(TESTS) if entry["id"] == test["id"])
+    if card.get("my_latest_attempt"):
+        return
+    attempt = member.post(path + "/attempts")
+    answers = {}
+    for index, question in enumerate(attempt["questions"]):
+        choices = next(
+            c for prompt, c in EXAM_QUESTIONS if prompt == question["prompt"]
+        )
+        wanted = index != 3
+        text = next(c["text"] for c in choices if c["correct"] is wanted)
+        answers[question["id"]] = [
+            o["id"] for o in question["options"] if o["text"] == text
+        ]
+    at = f"{TESTS}/attempts/{attempt['id']}"
+    member.put(at + "/answers", {"answers": answers})
+    graded = member.post(at + "/submit")
+    if graded["status"] != "submitted" or not graded["passed"]:
+        raise RuntimeError("The demo written exam did not come back passed")

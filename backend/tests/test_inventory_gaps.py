@@ -29,6 +29,8 @@ from app.models.inventory import (
     ItemCondition,
     ItemIssuance,
     ItemStatus,
+    MaintenanceRecord,
+    MaintenanceType,
     NFPAInspectionDetail,
     RequestStatus,
     RequestType,
@@ -949,6 +951,43 @@ class TestWriteOffReleasesHolders:
         assert err == "Item status or holder changed; refresh and review again"
         await db_session.refresh(item)
         assert item.status == ItemStatus.IN_MAINTENANCE
+
+    @pytest.mark.asyncio
+    async def test_open_maintenance_is_named_in_words(
+        self, db_session, setup_org_and_user
+    ):
+        org_id, user_id, _ = setup_org_and_user
+        svc = InventoryService(db_session)
+        item, _ = await svc.create_item(
+            organization_id=uuid.UUID(org_id),
+            item_data={"name": "Coat", "condition": "good", "status": "available"},
+            created_by=uuid.UUID(user_id),
+        )
+        db_session.add(
+            MaintenanceRecord(
+                organization_id=org_id,
+                item_id=item.id,
+                maintenance_type=MaintenanceType.ADVANCED_INSPECTION,
+                description="Annual NFPA check",
+                is_completed=False,
+            )
+        )
+        await db_session.flush()
+        _, err = await svc.create_write_off_request(
+            item_id=item.id,
+            organization_id=org_id,
+            requested_by=user_id,
+            reason="obsolete",
+            description="End of life",
+        )
+        assert err is None
+
+        review = (await svc.get_write_off_requests(org_id))[0]
+
+        assert (
+            review["open_maintenance_record"]
+            == "Advanced inspection — Annual NFPA check"
+        )
 
 
 # ── NFPA Inspection Write Path ─────────────────────────────────────
