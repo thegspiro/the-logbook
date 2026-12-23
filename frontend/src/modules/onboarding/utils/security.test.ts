@@ -164,13 +164,26 @@ describe('onboarding security utils', () => {
   });
 
   describe('isValidPhone', () => {
-    it.each(['+1 703 555 0100', '(703) 555-0100', '703-555-0100', '7035550100'])('accepts %s', (phone) => {
+    it.each([
+      '+1 703 555 0100',
+      '+1 (703) 555-0100',
+      '+1-703-555-0100',
+      '1.703.555.0100',
+      '(703) 555-0100',
+      '703-555-0100',
+      '7035550100',
+      '+44 20 7946 0958',
+    ])('accepts %s', (phone) => {
       expect(isValidPhone(phone)).toBe(true);
     });
 
     it.each([
       ['letters', '703-555-CALL'],
       ['empty', ''],
+      ['too few digits', '555-01'],
+      ['more digits than any number has', '1234567890123456'],
+      ['a plus sign inside it', '703+555+0100'],
+      ['only punctuation', '(---) --- ----'],
     ])('rejects a number with %s', (_label, phone) => {
       expect(isValidPhone(phone)).toBe(false);
     });

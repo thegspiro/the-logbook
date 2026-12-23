@@ -59,6 +59,7 @@ from app.mcp.principal import McpPrincipal
 from app.models.mcp_oauth import McpOAuthAuthorization, McpOAuthClient, McpOAuthGrant
 from app.models.user import User
 from app.utils.constant_time import text_equals
+from app.utils.org_locks import MCP_CLIENTS, lock_organization_scope
 from app.utils.sql_results import rows_affected
 
 # ---------------------------------------------------------------------------
@@ -579,6 +580,9 @@ class McpOAuthService:
         if not name:
             raise ValueError("A client needs a name")
         uris = normalize_redirect_uris(redirect_uris)
+        # Two registrations at the cap both see room unless one waits, and the
+        # count must be a locking read to see what the first one committed.
+        await lock_organization_scope(self.db, organization_id, MCP_CLIENTS)
         live = (
             await self.db.execute(
                 select(func.count())
@@ -587,6 +591,7 @@ class McpOAuthService:
                     McpOAuthClient.organization_id == organization_id,
                     McpOAuthClient.revoked_at.is_(None),
                 )
+                .with_for_update()
             )
         ).scalar_one()
         if live >= MAX_CLIENTS_PER_ORG:

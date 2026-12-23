@@ -524,15 +524,21 @@ class NfcCardAdminService:
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, str]]]:
         """Apply one status to many cards, card by card.
 
-        A card the rules refuse (a lost card being reactivated, an id that is
-        not this organization's) is reported and skipped; the rest still
-        change. ``update_tag`` raises before it modifies anything, so a refused
+        A card the rules refuse (a lost card being reactivated, one already in
+        that status, an id that is not this organization's) is reported and
+        skipped; the rest still change. ``update_tag`` raises before it modifies anything, so a refused
         card leaves nothing half-written in the shared transaction.
         """
         updated: List[Dict[str, Any]] = []
         failed: List[Dict[str, str]] = []
         updates: Dict[str, Any] = {"status": status, "revoked_reason": revoked_reason}
         for tag_id in dict.fromkeys(str(t) for t in tag_ids):
+            current = await self._cards.get_tag(tag_id, str(organization_id))
+            if current is not None and current.status == status:
+                failed.append(
+                    {"id": tag_id, "detail": f"This card is already {status.value}"}
+                )
+                continue
             try:
                 card = await self._cards.update_tag(
                     tag_id, str(organization_id), dict(updates)
