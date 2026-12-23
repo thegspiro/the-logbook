@@ -49,6 +49,7 @@ const FollowUpFormPage: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const dirty = useRef(false);
 
@@ -99,9 +100,11 @@ const FollowUpFormPage: React.FC = () => {
       const result = await publicFollowUpFormService.saveDraft(token, typed);
       dirty.current = false;
       setSavedAt(result.draft_saved_at);
+      setSaveFailed(false);
       return true;
     } catch (err: unknown) {
       if (toAppError(err).status === 409) setState('submitted');
+      else setSaveFailed(true);
       return false;
     } finally {
       setSaving(false);
@@ -246,9 +249,11 @@ const FollowUpFormPage: React.FC = () => {
           <p className="split-row-main text-theme-text-muted text-xs" aria-live="polite">
             {saving
               ? 'Saving...'
-              : savedAt
-                ? `Saved ${formatDateTime(savedAt, tz)}. You can come back to this link to finish.`
-                : 'Your answers save as you go.'}
+              : saveFailed
+                ? 'Your latest answers are not saved yet. Check your connection and keep this page open, then choose Save and finish later.'
+                : savedAt
+                  ? `Saved ${formatDateTime(savedAt, tz)}. You can come back to this link to finish.`
+                  : 'Your answers save as you go.'}
             {fileFieldIds.size > 0 && ' Files and signatures are sent only when you submit.'}
           </p>
           <div className="split-row-aside flex flex-col gap-2 sm:flex-row">

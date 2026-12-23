@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { ApplicantListItem } from '../types';
-import { APPLICANT_STATUS_COLORS, APPLICANT_STATUS_LABELS } from '../constants';
+import { APPLICANT_STATUS_COLORS, APPLICANT_STATUS_LABELS, INACTIVITY_ALERT_LABELS } from '../constants';
 import { getInitials, isConvertStage } from '../utils';
 import { useProspectiveMembersStore } from '../store/prospectiveMembersStore';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -340,13 +340,13 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
                           {applicant.inactivity_alert_level === 'critical' && (
                             <AlertTriangle
                               className="h-3 w-3 text-red-700 dark:text-red-400"
-                              aria-label="Approaching timeout"
+                              aria-label={INACTIVITY_ALERT_LABELS.critical}
                             />
                           )}
                           {applicant.inactivity_alert_level === 'warning' && (
                             <AlertTriangle
                               className="h-3 w-3 text-amber-700 dark:text-amber-400"
-                              aria-label="Activity slowing"
+                              aria-label={INACTIVITY_ALERT_LABELS.warning}
                             />
                           )}
                         </span>
@@ -546,6 +546,7 @@ export const PipelineTable: React.FC<PipelineTableProps> = ({
           <div className="border-theme-surface-border flex flex-wrap items-center justify-between gap-2 border-t p-3">
             <p className="text-theme-text-muted text-sm">
               Page {currentPage} of {totalPages} ({totalApplicants} total)
+              {sortField && '. Sorted within this page only.'}
             </p>
             <div className="flex items-center gap-0.5">
               <button

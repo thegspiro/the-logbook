@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { Applicant, Interview } from '../types';
 
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   deleteInterview: vi.fn(),
   fetchApplicant: vi.fn(),
   fetchInterviews: vi.fn(),
+  refreshApplicant: vi.fn(),
   getMyAccess: vi.fn(),
   getInterviewRequirement: vi.fn(),
   storeState: {},
@@ -100,6 +102,47 @@ describe('InterviewPage opened for a different applicant', () => {
     expect(await screen.findByText('You do not have access to this applicant')).toBeInTheDocument();
     expect(screen.queryByText(/Interview: Riley Bishop/)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /New Interview/ })).not.toBeInTheDocument();
-    await waitFor(() => expect(mocks.fetchApplicant).toHaveBeenCalledWith('app-2'));
+    await waitFor(() => expect(mocks.fetchApplicant).toHaveBeenCalledWith('app-2', { openDrawer: false }));
+  });
+});
+
+describe('InterviewPage after an interview changes', () => {
+  it('re-reads the interviews, the applicant and the requirement when one is deleted', async () => {
+    mocks.getMyAccess.mockReset();
+    mocks.getMyAccess.mockResolvedValue(coordinatorAccess);
+    mocks.getInterviewRequirement.mockReset();
+    mocks.getInterviewRequirement.mockResolvedValue(null);
+    mocks.deleteInterview.mockReset();
+    mocks.deleteInterview.mockResolvedValue(undefined);
+    mocks.refreshApplicant.mockReset();
+    mocks.storeState = {
+      currentApplicant: { ...previous, id: 'app-2' },
+      isLoadingApplicant: false,
+      interviews: [
+        {
+          id: 'iv-1',
+          prospect_id: 'app-2',
+          interviewer_id: 'user-1',
+          interviewer_name: 'Ira Viewer',
+          created_at: '2026-08-10T14:00:00Z',
+          updated_at: '2026-08-10T14:00:00Z',
+        } as Interview,
+      ],
+      isLoadingInterviews: false,
+      fetchApplicant: mocks.fetchApplicant,
+      fetchInterviews: mocks.fetchInterviews,
+      refreshApplicant: mocks.refreshApplicant,
+      deleteInterview: mocks.deleteInterview,
+      error: null,
+    };
+    const user = userEvent.setup();
+    renderWithRouter(<InterviewPage />);
+    await waitFor(() => expect(mocks.getInterviewRequirement).toHaveBeenCalledTimes(1));
+
+    await user.click(screen.getByTitle('Delete interview'));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+    await waitFor(() => expect(mocks.refreshApplicant).toHaveBeenCalledWith('app-2'));
+    await waitFor(() => expect(mocks.getInterviewRequirement).toHaveBeenCalledTimes(2));
   });
 });

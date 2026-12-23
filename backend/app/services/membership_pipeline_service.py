@@ -664,6 +664,27 @@ def _required_approver_roles(config: Optional[Dict[str, Any]]) -> List[str]:
     return [str(r).strip() for r in (config or {}).get("required_approvers") or []]
 
 
+def _signed_in_order(config: Optional[Dict[str, Any]]) -> bool:
+    return (config or {}).get("approval_order") == "sequential"
+
+
+def _roles_before(required: List[str], role: str, approved: Set[str]) -> List[str]:
+    """The roles listed ahead of ``role`` that have not signed yet."""
+    earlier: List[str] = []
+    for listed in required:
+        if listed.casefold() == role.casefold():
+            break
+        if listed.casefold() not in approved:
+            earlier.append(listed)
+    return earlier
+
+
+def _approval_note_missing(
+    config: Optional[Dict[str, Any]], notes: Optional[str]
+) -> bool:
+    return (config or {}).get("require_notes") is True and not (notes or "").strip()
+
+
 def _required_interviewer_positions(config: Optional[Dict[str, Any]]) -> List[str]:
     """An interview stage's required interviewer positions, as matched.
 
@@ -839,6 +860,10 @@ def _assert_vote_stage_config(step_type: Any, config: Any) -> None:
         _vote_stage_percentage(config.get("victory_percentage"))
 
 
+class ApplicantEmailInUseError(ValueError):
+    """Another active applicant in the organization already has this email."""
+
+
 def _stage_entry_time() -> datetime:
     """Now, to the whole second.
 
@@ -887,21 +912,48 @@ class MembershipPipelineService:
         # endpoint only ever calls len() on the collection. Materializing
         # every full ProspectiveMember row (all PII columns included) on
         # every GET /pipelines was an unbounded read with no caller benefit.
-        # `prospect_count` is a non-mapped attribute, same pattern as
-        # `pipeline_name` on ProspectiveMember (see get_prospect above).
+        await self._attach_applicant_counts(pipelines)
+        return pipelines
+
+    async def _attach_applicant_counts(
+        self, pipelines: List[MembershipPipeline]
+    ) -> None:
+        """Set how many applicants each pipeline has, and how many are open.
+
+        Non-mapped attributes, same pattern as ``pipeline_name`` on
+        ProspectiveMember (see get_prospect). Open is active or on hold: the
+        applications a change to the stages affects, and the ones that stop a
+        pipeline being deleted.
+        """
         for p in pipelines:
             p.prospect_count = 0
-        if pipelines:
-            counts_result = await self.db.execute(
-                select(ProspectiveMember.pipeline_id, func.count(ProspectiveMember.id))
-                .where(ProspectiveMember.pipeline_id.in_([p.id for p in pipelines]))
-                .group_by(ProspectiveMember.pipeline_id)
+            p.open_prospect_count = 0
+        if not pipelines:
+            return
+        rows = await self.db.execute(
+            select(
+                ProspectiveMember.pipeline_id,
+                ProspectiveMember.status,
+                func.count(ProspectiveMember.id),
             )
-            counts = dict(counts_result.all())
-            for p in pipelines:
-                p.prospect_count = counts.get(p.id, 0)
+            .where(ProspectiveMember.pipeline_id.in_([p.id for p in pipelines]))
+            .group_by(ProspectiveMember.pipeline_id, ProspectiveMember.status)
+        )
+        by_id = {str(p.id): p for p in pipelines}
+        for pipeline_id, status, count in rows.all():
+            pipeline = by_id[str(pipeline_id)]
+            pipeline.prospect_count += count
+            if status in (ProspectStatus.ACTIVE, ProspectStatus.ON_HOLD):
+                pipeline.open_prospect_count += count
 
-        return pipelines
+    async def get_pipeline_with_counts(
+        self, pipeline_id: str, organization_id: str
+    ) -> Optional[MembershipPipeline]:
+        """A pipeline as the settings screen shows it, applicants counted."""
+        pipeline = await self.get_pipeline(pipeline_id, organization_id)
+        if pipeline is not None:
+            await self._attach_applicant_counts([pipeline])
+        return pipeline
 
     async def get_pipeline(
         self,
@@ -951,6 +1003,8 @@ class MembershipPipelineService:
         steps: Optional[List[Dict[str, Any]]] = None,
         conversion_config: Optional[Dict[str, Any]] = None,
         created_by: Optional[str] = None,
+        public_status_enabled: bool = False,
+        public_show_future_stages: bool = True,
     ) -> MembershipPipeline:
         """Create a new pipeline with optional initial steps"""
         # If setting as default, unset other defaults first
@@ -969,6 +1023,8 @@ class MembershipPipelineService:
             inactivity_config=inactivity_config or {},
             conversion_config=conversion_config,
             created_by=created_by,
+            public_status_enabled=public_status_enabled,
+            public_show_future_stages=public_show_future_stages,
         )
         self.db.add(pipeline)
         await self.db.flush()
@@ -993,6 +1049,9 @@ class MembershipPipelineService:
                     step_data.get("email_template_id"), organization_id
                 )
                 await self._assert_form_in_org(step_data.get("config"), organization_id)
+                _assert_vote_stage_config(
+                    step_data.get("step_type"), step_data.get("config")
+                )
                 step = MembershipPipelineStep(
                     id=generate_uuid(),
                     pipeline_id=pipeline.id,
@@ -1005,16 +1064,46 @@ class MembershipPipelineService:
                     sort_order=sort_order,
                     email_template_id=step_data.get("email_template_id"),
                     required=step_data.get("required", True),
-                    config=step_data.get("config", {}),
+                    config=self._new_stage_config(
+                        step_data.get("step_type"), step_data.get("config")
+                    ),
                     inactivity_timeout_days=step_data.get("inactivity_timeout_days"),
+                    notify_prospect_on_completion=step_data.get(
+                        "notify_prospect_on_completion", False
+                    ),
+                    public_visible=step_data.get("public_visible", True),
                 )
                 self.db.add(step)
 
         await self.db.commit()
+
+        # As add_step does: a stage naming a form makes that form one that
+        # creates applicants.
+        for step_data in steps or []:
+            form_id = (step_data.get("config") or {}).get("form_id")
+            if form_id:
+                await self._ensure_membership_form_integration(form_id, organization_id)
+
         created = await self.get_pipeline(pipeline.id, organization_id)
         if created is None:
             raise RuntimeError(f"Pipeline {pipeline.id} not found after commit")
         return created
+
+    @staticmethod
+    def _new_stage_config(step_type: Any, config: Any) -> Dict[str, Any]:
+        """A new stage's own copy of its settings, with stored defaults filled.
+
+        A Follow-up Form stage advances on submission unless the department
+        unticks it. Stored rather than read as a default because
+        ``_try_auto_advance_step`` treats a missing key as off.
+        """
+        stored = copy.deepcopy(config) if isinstance(config, dict) else {}
+        if (
+            getattr(step_type, "value", step_type)
+            == PipelineStepType.FOLLOW_UP_FORM.value
+        ):
+            stored.setdefault("auto_advance", True)
+        return stored
 
     # Fields that may never be set via the generic update dict
     _PIPELINE_PROTECTED_FIELDS = frozenset(
@@ -1123,11 +1212,16 @@ class MembershipPipelineService:
                 "required": step.required,
                 "config": step.config or {},
                 "inactivity_timeout_days": step.inactivity_timeout_days,
+                "notify_prospect_on_completion": step.notify_prospect_on_completion,
+                "public_visible": step.public_visible,
             }
             for step in source.steps
         ]
 
-        return await self.create_pipeline(
+        source_step_ids = [str(step.id) for step in source.steps]
+        source_groups = copy.deepcopy(source.report_stage_groups or [])
+
+        created = await self.create_pipeline(
             organization_id=organization_id,
             name=new_name,
             description=source.description,
@@ -1135,11 +1229,32 @@ class MembershipPipelineService:
             is_default=False,
             is_active=bool(source.is_active),
             auto_transfer_on_approval=bool(source.auto_transfer_on_approval),
-            inactivity_config=source.inactivity_config,
+            inactivity_config=copy.deepcopy(source.inactivity_config),
             conversion_config=copy.deepcopy(source.conversion_config),
             steps=steps,
             created_by=created_by,
+            public_status_enabled=bool(source.public_status_enabled),
+            public_show_future_stages=bool(source.public_show_future_stages),
         )
+        if not source_groups:
+            return created
+
+        # The report's groups name stages by id, and the copy's stages have
+        # their own. Both lists are in stage order, so position matches them.
+        new_ids = dict(zip(source_step_ids, (str(step.id) for step in created.steps)))
+        created.report_stage_groups = [
+            {
+                **group,
+                "step_ids": [
+                    new_ids[str(sid)]
+                    for sid in group.get("step_ids", [])
+                    if str(sid) in new_ids
+                ],
+            }
+            for group in source_groups
+        ]
+        await self.db.commit()
+        return await self.get_pipeline(created.id, organization_id)
 
     async def _unset_default_pipeline(self, organization_id: str):
         """Unset the current default pipeline for an organization"""
@@ -1267,17 +1382,9 @@ class MembershipPipelineService:
             max_order = max(taken, default=-1)
             data["sort_order"] = max_order + 1
 
-        config = dict(data.get("config") or {})
-        if (
-            getattr(data.get("step_type"), "value", data.get("step_type"))
-            == PipelineStepType.FOLLOW_UP_FORM.value
-            and "auto_advance" not in config
-        ):
-            # A Follow-up Form stage advances on submission unless the
-            # department unticks it. Stored rather than read as a default
-            # because _try_auto_advance_step treats a missing key as off.
-            config["auto_advance"] = True
-        data["config"] = config
+        data["config"] = self._new_stage_config(
+            data.get("step_type"), data.get("config")
+        )
 
         step = MembershipPipelineStep(
             id=generate_uuid(),
@@ -1524,6 +1631,7 @@ class MembershipPipelineService:
         # Capture form_id before deleting so we can clean up the integration.
         config = step.config if isinstance(step.config, dict) else {}
         form_id = config.get("form_id")
+        was_final = bool(step.is_final_step)
 
         await self.db.delete(step)
         await self.db.flush()
@@ -1535,6 +1643,12 @@ class MembershipPipelineService:
         # is what keeps that from ever arising; relative order is preserved.
         survivors = [s for s in locked_steps if str(s.id) != str(step_id)]
         await self._renumber_steps_densely(survivors)
+
+        # The final mark goes to the new last stage, as reorder_steps moves
+        # it. Lost with the deleted stage, "convert on approval" would stay
+        # switched on with no stage left to trigger it.
+        if was_final and survivors and not any(s.is_final_step for s in survivors):
+            survivors[-1].is_final_step = True
 
         await self.db.commit()
 
@@ -1917,19 +2031,12 @@ class MembershipPipelineService:
         days_in_stage = (now - stage_entered_at).days if stage_entered_at else 0
         days_in_pipeline = (now - p_created_at).days if p_created_at else 0
         last_activity = p_updated_at or p_created_at
-        days_since_activity = (now - last_activity).days if last_activity else 0
-
-        timeout_days = (
-            prospect.current_step.inactivity_timeout_days
-            if prospect.current_step and prospect.current_step.inactivity_timeout_days
-            else None
+        days_since_activity, timeout_days, inactivity_alert_level = (
+            MembershipPipelineService.inactivity_standing(prospect, now)
         )
-        inactivity_alert_level = "normal"
-        if timeout_days and days_in_stage > 0:
-            if days_in_stage >= timeout_days:
-                inactivity_alert_level = "critical"
-            elif days_in_stage >= timeout_days * 0.75:
-                inactivity_alert_level = "warning"
+        # Only an active application is swept, so only one is near a timeout.
+        if prospect.status != ProspectStatus.ACTIVE:
+            inactivity_alert_level = "normal"
 
         return {
             "stage_entered_at": stage_entered_at,
@@ -2014,6 +2121,26 @@ class MembershipPipelineService:
                 else None
             )
         return prospect
+
+    async def attach_completer_names(self, prospect: ProspectiveMember) -> None:
+        """Name who completed each stage, for the drawer's stage history.
+
+        A query of its own, not a loader option on ``get_prospect``: that read
+        refreshes every row it touches, and the member who completed a stage
+        is often the signed-in one, whose loaded positions it would discard.
+        """
+        ids = {str(p.completed_by) for p in prospect.step_progress if p.completed_by}
+        if not ids:
+            return
+        rows = await self.db.execute(
+            select(User).where(
+                User.id.in_(ids),
+                User.organization_id == prospect.organization_id,
+            )
+        )
+        names = {str(user.id): user.display_name for user in rows.scalars()}
+        for progress in prospect.step_progress:
+            progress.completed_by_name = names.get(str(progress.completed_by))
 
     async def check_existing_members(
         self,
@@ -2430,6 +2557,23 @@ class MembershipPipelineService:
                     "member and cannot be set or cleared through this update."
                 )
 
+        if data.get("email"):
+            # As create_prospect stores it.
+            data["email"] = data["email"].strip().lower()
+        if data.get("email") or data.get("status") is not None:
+            final_status = (
+                self._parse_status(data["status"])
+                if data.get("status") is not None
+                else prospect.status
+            )
+            if final_status == ProspectStatus.ACTIVE and (
+                prospect.status != ProspectStatus.ACTIVE
+                or data.get("email") not in (None, prospect.email)
+            ):
+                await self._assert_email_not_in_use(
+                    prospect, data.get("email") or prospect.email
+                )
+
         # Old values captured before the write, for the activity-log diff
         # below. exclude_unset upstream means every key here was explicitly
         # sent by the caller, so apply_updates must not drop an explicit
@@ -2546,6 +2690,7 @@ class MembershipPipelineService:
         action_result: Optional[Dict[str, Any]] = None,
         *,
         automated: bool = False,
+        notes: Optional[str] = None,
     ) -> None:
         """
         Validate that stage-specific requirements are met before allowing
@@ -2624,6 +2769,12 @@ class MembershipPipelineService:
                         f"completed; only {done} done."
                     )
 
+        elif step_type == PipelineStepType.MANUAL_APPROVAL:
+            if _approval_note_missing(config, notes):
+                raise ValueError(
+                    "Add a note: this stage requires one with the approval."
+                )
+
         elif step_type == PipelineStepType.MULTI_APPROVAL:
             required_approvers = _required_approver_roles(config)
             if required_approvers:
@@ -2667,7 +2818,13 @@ class MembershipPipelineService:
                 )
 
         elif step_type == PipelineStepType.DOCUMENT_UPLOAD:
-            required_document_types = config.get("required_document_types", [])
+            # The stage editor starts with one empty row, and one saved that way
+            # names a document nobody can upload.
+            required_document_types = [
+                document_type
+                for document_type in config.get("required_document_types") or []
+                if str(document_type).strip()
+            ]
             if required_document_types:
                 result = await self.db.execute(
                     select(ProspectDocument).where(
@@ -2684,9 +2841,7 @@ class MembershipPipelineService:
                 missing = [
                     str(document_type)
                     for document_type in required_document_types
-                    # A row left blank in the editor names nothing to upload.
-                    if normalize_document_type(document_type)
-                    and normalize_document_type(document_type) not in uploaded_types
+                    if normalize_document_type(document_type) not in uploaded_types
                 ]
                 if missing:
                     raise ValueError(
@@ -3016,6 +3171,26 @@ class MembershipPipelineService:
 
         return {**action_result, "approvals": authorized}
 
+    @staticmethod
+    def _signed_roles(
+        prospect: ProspectiveMember, step: MembershipPipelineStep
+    ) -> Set[str]:
+        """The roles, casefolded, whose approval this stage already holds."""
+        progress = next(
+            (p for p in prospect.step_progress if str(p.step_id) == str(step.id)),
+            None,
+        )
+        stored = (
+            progress.action_result
+            if progress and isinstance(progress.action_result, dict)
+            else {}
+        )
+        return {
+            str(a.get("role", "")).casefold()
+            for a in stored.get("approvals") or []
+            if isinstance(a, dict)
+        }
+
     def _accumulate_approvals(
         self,
         prospect: ProspectiveMember,
@@ -3175,11 +3350,6 @@ class MembershipPipelineService:
                 if progress and isinstance(progress.action_result, dict)
                 else {}
             )
-            signed = {
-                str(a.get("role", "")).casefold()
-                for a in stored.get("approvals") or []
-                if isinstance(a, dict)
-            }
             # Having signed one position here, the member may not sign another
             # (see _accumulate_approvals), so nothing is waiting on them.
             if any(
@@ -3187,10 +3357,14 @@ class MembershipPipelineService:
                 for a in stored.get("approvals") or []
             ):
                 continue
+            signed = self._signed_roles(prospect, step)
+            in_order = _signed_in_order(step.config)
             to_sign = [
                 r
                 for r in required
-                if r.casefold() in held and r.casefold() not in signed
+                if r.casefold() in held
+                and r.casefold() not in signed
+                and not (in_order and _roles_before(required, r, signed))
             ]
             if not to_sign:
                 continue
@@ -3205,6 +3379,7 @@ class MembershipPipelineService:
                     "step_id": str(step.id),
                     "step_name": step.name,
                     "step_description": step.description,
+                    "requires_note": (step.config or {}).get("require_notes") is True,
                     "roles_to_sign": [
                         {"role": r, "label": office_label(r)} for r in to_sign
                     ],
@@ -3347,6 +3522,23 @@ class MembershipPipelineService:
                             raise ValueError(
                                 "This step does not require approval from that role"
                             )
+                if _approval_note_missing(step.config, notes):
+                    raise ValueError(
+                        "Add a note: this stage requires one with each approval."
+                    )
+                if _signed_in_order(step.config):
+                    signed = self._signed_roles(prospect, step)
+                    for approval in action_result["approvals"]:
+                        waiting_for = _roles_before(required, approval["role"], signed)
+                        if waiting_for:
+                            raise ValueError(
+                                list_within_detail_limit(
+                                    "This stage is signed in order. Still to sign "
+                                    "first: ",
+                                    [office_label(r) for r in waiting_for],
+                                    ".",
+                                )
+                            )
                 # Each request carries exactly one authenticated approval;
                 # merge it over the stored list so separately signed
                 # approvals accumulate instead of replacing each other.
@@ -3380,7 +3572,7 @@ class MembershipPipelineService:
         # ``skipped`` flag on the ordinary completion endpoint.
         if not skip_requirements:
             await self._validate_step_completion(
-                prospect, step, action_result, automated=automated
+                prospect, step, action_result, automated=automated, notes=notes
             )
 
         # A skip is a coordinator bypass, not an approval — it must never
@@ -4412,6 +4604,8 @@ class MembershipPipelineService:
         )
         if previous == target.value:
             raise ValueError(f"Prospect is already {target.value}")
+        if target == ProspectStatus.ACTIVE:
+            await self._assert_email_not_in_use(prospect, prospect.email)
         prospect.status = target
         # A status somebody chose supersedes the pause's hold: re-opening
         # must not reactivate an applicant a coordinator has since rejected,
@@ -4974,7 +5168,9 @@ class MembershipPipelineService:
             )
             if current is not None and current.required:
                 try:
-                    await self._validate_step_completion(prospect, current, None)
+                    await self._validate_step_completion(
+                        prospect, current, None, notes=notes
+                    )
                 except ValueError as exc:
                     return {
                         "success": False,
@@ -5998,9 +6194,9 @@ class MembershipPipelineService:
                     appendix_text="\n\n".join(t for _, t in sections) or None,
                 )
             else:
-                subject = config.get(
-                    "email_subject",
-                    "Update on Your Membership Application",
+                subject = (
+                    str(config.get("email_subject") or "").strip()
+                    or "Update on Your Membership Application"
                 ).replace("{{organization_name}}", org.name or "The Logbook")
                 body_html = (
                     "\n".join(h for h, _ in sections)
@@ -6615,130 +6811,6 @@ class MembershipPipelineService:
         )
 
     # =========================================================================
-    # Template Seeding
-    # =========================================================================
-
-    async def seed_default_templates(
-        self, organization_id: str, created_by: Optional[str] = None
-    ):
-        """Create default pipeline templates for an organization"""
-        templates: List[Dict[str, Any]] = [
-            {
-                "name": "Standard Membership Pipeline",
-                "description": "A standard pipeline for processing new membership applications with bookended steps.",
-                "steps": [
-                    {
-                        "name": "Interest Form Received",
-                        "step_type": "form_submission",
-                        "is_first_step": True,
-                        "required": True,
-                    },
-                    {
-                        "name": "Send Welcome Email",
-                        "step_type": "automated_email",
-                        "required": True,
-                        "config": {
-                            "email_subject": "Welcome to {{organization_name}}!",
-                            "include_welcome": True,
-                            "welcome_message": (
-                                "Thank you for your interest in joining our department. "
-                                "We look forward to meeting you!"
-                            ),
-                            "include_next_meeting": True,
-                            "next_meeting_details": (
-                                "Please contact the department for the next meeting date and location."
-                            ),
-                            "include_faq_link": False,
-                        },
-                    },
-                    {
-                        "name": "Interest Meeting Attended",
-                        "step_type": "checkbox",
-                        "required": True,
-                    },
-                    {
-                        "name": "Application Sent",
-                        "step_type": "automated_email",
-                        "required": True,
-                        "config": {
-                            "email_subject": "Membership Application — Next Steps",
-                            "include_welcome": True,
-                            "welcome_message": (
-                                "Please find the attached membership application. "
-                                "Complete and return it at your earliest convenience."
-                            ),
-                            "include_faq_link": False,
-                        },
-                    },
-                    {
-                        "name": "Application Received",
-                        "step_type": "checkbox",
-                        "required": True,
-                    },
-                    {
-                        "name": "Background Check",
-                        "step_type": "checkbox",
-                        "required": True,
-                    },
-                    {
-                        "name": "Interview Completed",
-                        "step_type": "note",
-                        "required": True,
-                    },
-                    {
-                        "name": "Membership Vote",
-                        "step_type": "checkbox",
-                        "required": True,
-                    },
-                    {
-                        "name": "Approved / Elected",
-                        "step_type": "checkbox",
-                        "is_final_step": True,
-                        "required": True,
-                    },
-                ],
-            },
-            {
-                "name": "Expedited Membership Pipeline",
-                "description": "A shorter pipeline for lateral transfers or expedited membership approvals.",
-                "steps": [
-                    {
-                        "name": "Application Received",
-                        "step_type": "checkbox",
-                        "is_first_step": True,
-                        "required": True,
-                    },
-                    {
-                        "name": "Credentials Verified",
-                        "step_type": "checkbox",
-                        "required": True,
-                    },
-                    {
-                        "name": "Interview Completed",
-                        "step_type": "note",
-                        "required": True,
-                    },
-                    {
-                        "name": "Approved / Elected",
-                        "step_type": "checkbox",
-                        "is_final_step": True,
-                        "required": True,
-                    },
-                ],
-            },
-        ]
-
-        for template_data in templates:
-            await self.create_pipeline(
-                organization_id=organization_id,
-                name=template_data["name"],
-                description=template_data["description"],
-                is_template=True,
-                steps=template_data["steps"],
-                created_by=created_by,
-            )
-
-    # =========================================================================
     # Helpers
     # =========================================================================
 
@@ -6886,6 +6958,32 @@ class MembershipPipelineService:
         who merely walked into a second interest meeting.
         """
         return await self._find_active_prospect_by_email(organization_id, email)
+
+    async def _assert_email_not_in_use(
+        self, prospect: ProspectiveMember, email: Optional[str]
+    ) -> None:
+        """Refuse to make ``prospect`` a second active applicant with ``email``.
+
+        The unique index refuses it too, but only as a database error at the
+        commit, which reaches the coordinator as "an unexpected error".
+        """
+        if not email:
+            return
+        holder = await self._find_active_prospect_by_email(
+            str(prospect.organization_id), email, current_read=True
+        )
+        if holder is None or str(holder.id) == str(prospect.id):
+            return
+        summary = describe_existing_applicant(holder)
+        where = (
+            f" in the {summary['pipeline_name']} pipeline"
+            if summary["pipeline_name"]
+            else ""
+        )
+        raise ApplicantEmailInUseError(
+            f"{summary['name']} is already an active applicant{where} with this "
+            "email, and two active applications can't share one."
+        )
 
     async def _find_active_prospect_by_email(
         self,
@@ -7079,9 +7177,8 @@ class MembershipPipelineService:
                     bulk=True,
                 )
                 await self.db.flush()
-        except IntegrityError:
-            # The active-email unique index: somebody added this person by
-            # hand during the pause.
+        except (IntegrityError, ApplicantEmailInUseError):
+            # Somebody added this person by hand during the pause.
             prospect = await self.get_prospect(
                 prospect_id, organization_id, lock_for_update=True
             )
@@ -7647,6 +7744,37 @@ class MembershipPipelineService:
             for step in sorted(pipeline.steps, key=lambda s: s.sort_order)
         ]
 
+        activity_rows = (
+            await self.db.execute(
+                self._apply_prospect_exclusions(
+                    select(
+                        ProspectiveMember.current_step_id,
+                        ProspectiveMember.updated_at,
+                        ProspectiveMember.created_at,
+                    ).where(
+                        and_(
+                            base_scope,
+                            ProspectiveMember.status == ProspectStatus.ACTIVE,
+                        )
+                    ),
+                    exclude_prospect_ids,
+                    only_prospect_ids,
+                )
+            )
+        ).all()
+        stage_timeouts = {str(s.id): s.inactivity_timeout_days for s in pipeline.steps}
+        now = datetime.now(timezone.utc)
+        warning_count = sum(
+            self._standing(
+                pipeline.inactivity_config,
+                stage_timeouts.get(str(step_id)),
+                updated_at or created_at,
+                now,
+            )[2]
+            != "normal"
+            for step_id, updated_at, created_at in activity_rows
+        )
+
         # Calculate avg days to transfer
         avg_days = None
         transferred_count = status_counts.get("transferred", 0)
@@ -7677,7 +7805,9 @@ class MembershipPipelineService:
         # positive/negative hiring decision and must not depress the rate.
         decided_count = transferred_count + status_counts.get("rejected", 0)
         conversion_rate = (
-            transferred_count / decided_count * 100 if decided_count > 0 else 0
+            round(transferred_count / decided_count * 100, 1)
+            if decided_count > 0
+            else None
         )
 
         return {
@@ -7690,9 +7820,10 @@ class MembershipPipelineService:
             "rejected_count": status_counts.get("rejected", 0),
             "withdrawn_count": status_counts.get("withdrawn", 0),
             "transferred_count": transferred_count,
+            "warning_count": warning_count,
             "by_step": by_step,
-            "avg_days_to_transfer": float(avg_days) if avg_days else None,
-            "conversion_rate": round(conversion_rate, 1),
+            "avg_days_to_transfer": (float(avg_days) if avg_days is not None else None),
+            "conversion_rate": conversion_rate,
         }
 
     # =========================================================================
@@ -8085,7 +8216,7 @@ class MembershipPipelineService:
         count = len(due)
         subject = (
             f"{count} inactive application{'s' if count != 1 else ''} will be "
-            f"deleted in {AUTO_PURGE_WARNING_DAYS} days"
+            f"deleted within {AUTO_PURGE_WARNING_DAYS} days"
         )
         items_html = "".join(
             f"<li>{_html.escape(name)} ({_html.escape(pipeline)}) — deleted on "
@@ -8182,6 +8313,25 @@ class MembershipPipelineService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def _assert_document_slot_free(
+        self,
+        prospect: ProspectiveMember,
+        step: MembershipPipelineStep,
+        document_type: str,
+    ) -> None:
+        """Refuse a second file of one type where the stage allows only one."""
+        if (
+            step.step_type != PipelineStepType.DOCUMENT_UPLOAD
+            or (step.config or {}).get("allow_multiple") is not False
+        ):
+            return
+        filed = await self._filed_document_types(prospect, step)
+        if normalize_document_type(document_type) in filed:
+            raise ValueError(
+                f"{document_type} is already on file, and this stage takes one file "
+                "of each type. Remove it first to replace it."
+            )
+
     async def add_prospect_document(
         self,
         prospect_id: str,
@@ -8209,8 +8359,10 @@ class MembershipPipelineService:
         # auto-advance below off a step that isn't the prospect's).
         if step_id:
             steps = prospect.pipeline.steps if prospect.pipeline else []
-            if not any(str(s.id) == str(step_id) for s in steps):
+            step = next((s for s in steps if str(s.id) == str(step_id)), None)
+            if step is None:
                 raise ValueError("Step does not belong to this prospect's pipeline")
+            await self._assert_document_slot_free(prospect, step, document_type)
 
         # Validate file_path: must resolve inside this organization's own
         # applicant-document subtree. The whole uploads volume is not a safe
@@ -9244,8 +9396,9 @@ class MembershipPipelineService:
 
         if pkg.status != "ready":
             raise ValueError(
-                f"Package must be in 'ready' status to assign "
-                f"(current: '{pkg.status}')"
+                "Mark this election package as ready before adding it to a ballot."
+                if pkg.status == "draft"
+                else "This election package has already been added to a ballot."
             )
 
         # Also lock the election row: two different packages assigned to the
@@ -9283,10 +9436,9 @@ class MembershipPipelineService:
             )
             eligible_voter_types = ["all"]
         else:
-            title = f"Approve {full_name} for Regular Membership"
+            title = f"Approve {full_name} for Membership"
             description = (
-                f"Vote to approve the transition of {full_name} "
-                f"from probationary to regular member status."
+                f"Vote to accept {full_name} into the organization as a new member."
             )
             eligible_voter_types = ["regular", "life"]
 
@@ -10071,6 +10223,66 @@ class MembershipPipelineService:
     # Inactivity Detection
     # =========================================================================
 
+    @staticmethod
+    def _standing(
+        config: Optional[Dict[str, Any]],
+        stage_timeout_days: Optional[int],
+        last_activity: Optional[datetime],
+        now: datetime,
+    ) -> Tuple[int, Optional[int], str]:
+        """``(days since activity, timeout in days, alert level)``.
+
+        The one place the timeout is worked out, so the board and its count
+        warn about the applications the daily sweep is about to act on. The
+        level is ``critical`` once the timeout has passed, ``warning`` from
+        the pipeline's threshold, else ``normal``. No timeout means never.
+        """
+        config = config or {}
+        timeout_days: Optional[int] = None
+        if stage_timeout_days:
+            timeout_days = stage_timeout_days
+        elif config:
+            preset = config.get("timeout_preset", "3_months")
+            if preset == "custom":
+                # The settings box opens on 90, and a coordinator who leaves it
+                # there may have saved no number at all.
+                timeout_days = config.get("custom_timeout_days") or 90
+            else:
+                timeout_days = {"3_months": 90, "6_months": 180, "1_year": 365}.get(
+                    preset
+                )
+
+        if last_activity is None:
+            return 0, timeout_days, "normal"
+        if last_activity.tzinfo is None:
+            last_activity = last_activity.replace(tzinfo=timezone.utc)
+        days_inactive = max((now - last_activity).days, 0)
+        if not timeout_days or timeout_days < 0:
+            return days_inactive, None, "normal"
+
+        if days_inactive >= timeout_days:
+            return days_inactive, timeout_days, "critical"
+        warning_pct = config.get("warning_threshold_percent", 80)
+        if days_inactive >= int(timeout_days * warning_pct / 100):
+            return days_inactive, timeout_days, "warning"
+        return days_inactive, timeout_days, "normal"
+
+    @staticmethod
+    def inactivity_standing(
+        prospect: ProspectiveMember, now: datetime
+    ) -> Tuple[int, Optional[int], str]:
+        """:meth:`_standing` for an applicant with its stage and pipeline loaded."""
+        return MembershipPipelineService._standing(
+            prospect.pipeline.inactivity_config if prospect.pipeline else None,
+            (
+                prospect.current_step.inactivity_timeout_days
+                if prospect.current_step
+                else None
+            ),
+            prospect.updated_at or prospect.created_at,
+            now,
+        )
+
     async def check_inactivity(self, organization_id: str) -> List[Dict[str, Any]]:
         """
         Find all active prospects that have exceeded their pipeline or step
@@ -10098,44 +10310,11 @@ class MembershipPipelineService:
         now = datetime.now(timezone.utc)
 
         for prospect in prospects:
-            # Determine effective timeout
-            timeout_days = None
-
-            # Step-level override takes precedence
-            if prospect.current_step and prospect.current_step.inactivity_timeout_days:
-                timeout_days = prospect.current_step.inactivity_timeout_days
-            elif prospect.pipeline and prospect.pipeline.inactivity_config:
-                config = prospect.pipeline.inactivity_config
-                preset = config.get("timeout_preset", "3_months")
-                if preset == "never":
-                    continue
-                elif preset == "custom":
-                    timeout_days = config.get("custom_timeout_days")
-                else:
-                    preset_map = {"3_months": 90, "6_months": 180, "1_year": 365}
-                    timeout_days = preset_map.get(preset)
-
-            if not timeout_days:
+            days_inactive, timeout_days, alert_level = self.inactivity_standing(
+                prospect, now
+            )
+            if alert_level == "normal":
                 continue
-
-            last_activity = prospect.updated_at or prospect.created_at
-            if last_activity is None:
-                continue
-            days_inactive = (now - last_activity).days
-            warning_pct = 80  # default warning at 80%
-            if prospect.pipeline and prospect.pipeline.inactivity_config:
-                warning_pct = prospect.pipeline.inactivity_config.get(
-                    "warning_threshold_percent", 80
-                )
-
-            warning_threshold = int(timeout_days * warning_pct / 100)
-
-            if days_inactive >= timeout_days:
-                alert_level = "critical"
-            elif days_inactive >= warning_threshold:
-                alert_level = "warning"
-            else:
-                continue  # Not yet at warning level
 
             warnings.append(
                 {
@@ -10932,7 +11111,9 @@ class MembershipPipelineService:
         events_by_id: Dict[str, Event] = {}
         if event_ids:
             events_result = await self.db.execute(
-                select(Event).where(Event.id.in_(event_ids))
+                select(Event)
+                .where(Event.id.in_(event_ids))
+                .options(selectinload(Event.location_obj))
             )
             events_by_id = {e.id: e for e in events_result.scalars().all()}
 
@@ -10966,7 +11147,11 @@ class MembershipPipelineService:
                     "custom_category": (event.custom_category if event else None),
                     "event_start": event.start_datetime if event else None,
                     "event_end": event.end_datetime if event else None,
-                    "event_location": event.location if event else None,
+                    "event_location": (
+                        self._format_event_location(event, organization_id) or None
+                        if event
+                        else None
+                    ),
                     "is_cancelled": event.is_cancelled if event else False,
                     "notes": link.notes,
                     "linked_by": link.linked_by,
@@ -10991,12 +11176,14 @@ class MembershipPipelineService:
 
         # Verify event exists and belongs to same org
         event_result = await self.db.execute(
-            select(Event).where(
+            select(Event)
+            .where(
                 and_(
                     Event.id == event_id,
                     Event.organization_id == organization_id,
                 )
             )
+            .options(selectinload(Event.location_obj))
         )
         event = event_result.scalar_one_or_none()
         if not event:
@@ -11080,7 +11267,9 @@ class MembershipPipelineService:
             "custom_category": event.custom_category,
             "event_start": event.start_datetime,
             "event_end": event.end_datetime,
-            "event_location": event.location,
+            "event_location": (
+                self._format_event_location(event, organization_id) or None
+            ),
             "is_cancelled": event.is_cancelled,
             "notes": link.notes,
             "linked_by": link.linked_by,

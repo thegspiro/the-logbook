@@ -161,11 +161,11 @@ interface ProspectiveMembersState {
   duplicatePipeline: (id: string, name: string) => Promise<Pipeline>;
   setDefaultPipeline: (id: string) => Promise<void>;
   saveAsTemplate: (id: string, name: string) => Promise<void>;
-  fetchTemplates: () => Promise<PipelineListItem[]>;
 
   // Applicant actions
   fetchApplicants: (page?: number) => Promise<void>;
-  fetchApplicant: (id: string) => Promise<void>;
+  /** Loads one applicant, and opens the pipeline page's drawer on them unless told not to. */
+  fetchApplicant: (id: string, options?: { openDrawer?: boolean }) => Promise<void>;
   refreshApplicant: (id: string) => Promise<void>;
   setCurrentApplicant: (applicant: Applicant | null) => void;
   advanceApplicant: (id: string, notes?: string, completedItems?: string[]) => Promise<void>;
@@ -243,7 +243,16 @@ const isPastLastPage = (requested: number, response: PaginatedApplicantList): bo
  * longer describing.
  */
 type FetchKey =
-  'applicants' | 'applicant' | 'inactive' | 'withdrawn' | 'rejected' | 'converted' | 'stats' | 'electionPackage';
+  | 'applicants'
+  | 'applicant'
+  | 'inactive'
+  | 'withdrawn'
+  | 'rejected'
+  | 'converted'
+  | 'stats'
+  | 'electionPackage'
+  | 'pipeline'
+  | 'interviews';
 const requestTokens: Record<FetchKey, number> = {
   applicants: 0,
   applicant: 0,
@@ -253,6 +262,8 @@ const requestTokens: Record<FetchKey, number> = {
   converted: 0,
   stats: 0,
   electionPackage: 0,
+  pipeline: 0,
+  interviews: 0,
 };
 const beginFetch = (key: FetchKey): number => {
   requestTokens[key] += 1;
@@ -358,12 +369,15 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
   },
 
   fetchPipeline: async (id: string) => {
+    const token = beginFetch('pipeline');
     set({ isLoadingPipeline: true, error: null });
     try {
       const pipeline = await pipelineService.getPipeline(id);
+      if (!isCurrentFetch('pipeline', token)) return;
       writePreference(PIPELINE_STORAGE_KEY, pipeline.id);
       set({ currentPipeline: pipeline, preferredPipelineId: pipeline.id, isLoadingPipeline: false });
     } catch (error) {
+      if (!isCurrentFetch('pipeline', token)) return;
       set({
         error: handleStoreError(error, 'Failed to load pipeline'),
         isLoadingPipeline: false,
@@ -460,15 +474,6 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
     }
   },
 
-  fetchTemplates: async () => {
-    try {
-      return await pipelineService.getTemplates();
-    } catch (error) {
-      set({ error: handleStoreError(error, 'Failed to load templates') });
-      return [];
-    }
-  },
-
   // Applicant actions
   fetchApplicants: async (page?: number) => {
     if (!canReadPipelineList()) return;
@@ -536,7 +541,7 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
   // Opens the drawer on an applicant. The token drops a slow answer for an
   // applicant the coordinator has since moved off, which would otherwise
   // replace the one they opened next.
-  fetchApplicant: async (id: string) => {
+  fetchApplicant: async (id: string, { openDrawer = true } = {}) => {
     const token = beginFetch('applicant');
     set({ isLoadingApplicant: true, error: null });
     try {
@@ -545,7 +550,9 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
       set({
         currentApplicant: applicant,
         isLoadingApplicant: false,
-        detailDrawerOpen: true,
+        // Other pages read an applicant through here too. Opening the drawer for
+        // them left it waiting on the pipeline page for the next visit.
+        ...(openDrawer ? { detailDrawerOpen: true } : {}),
       });
     } catch (error) {
       if (!isCurrentFetch('applicant', token)) return;
@@ -1056,11 +1063,17 @@ export const useProspectiveMembersStore = create<ProspectiveMembersState>((set, 
 
   // Interview actions
   fetchInterviews: async (applicantId: string) => {
-    set({ isLoadingInterviews: true, error: null });
+    const token = beginFetch('interviews');
+    // Another applicant's interviews, with their recommendations, must not
+    // stand on this one's page while the read runs or after it fails.
+    const sameApplicant = get().interviews.every((interview) => interview.prospect_id === applicantId);
+    set({ isLoadingInterviews: true, error: null, ...(sameApplicant ? {} : { interviews: [] }) });
     try {
       const interviews = await interviewService.getInterviews(applicantId);
+      if (!isCurrentFetch('interviews', token)) return;
       set({ interviews, isLoadingInterviews: false });
     } catch (error) {
+      if (!isCurrentFetch('interviews', token)) return;
       set({
         error: handleStoreError(error, 'Failed to load interviews'),
         isLoadingInterviews: false,

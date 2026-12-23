@@ -463,6 +463,7 @@ const AutomatedEmailConfig: React.FC<AutomatedEmailConfigProps> = ({
                       />
                       Membership FAQ Link
                     </label>
+                    {errors.faq_url && <p className="text-sm text-red-700 dark:text-red-400">{errors.faq_url}</p>}
                     {emailConfig.include_faq_link && (
                       <input
                         type="url"
@@ -491,6 +492,9 @@ const AutomatedEmailConfig: React.FC<AutomatedEmailConfigProps> = ({
                       />
                       Next Meeting Details
                     </label>
+                    {errors.next_meeting && (
+                      <p className="text-sm text-red-700 dark:text-red-400">{errors.next_meeting}</p>
+                    )}
                     {emailConfig.include_next_meeting && (
                       <div className="space-y-3">
                         <div>

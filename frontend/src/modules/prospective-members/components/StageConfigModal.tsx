@@ -69,8 +69,11 @@ import MeetingConfig from './stage-config/MeetingConfig';
 import AutomatedEmailConfig from './stage-config/AutomatedEmailConfig';
 import ReferenceCheckStageConfig from './stage-config/ReferenceCheckConfig';
 import FollowUpFormConfig from './stage-config/FollowUpFormConfig';
+import ApproverPositionsConfig from './stage-config/ApproverPositionsConfig';
 import InterviewerPositionsConfig from './stage-config/InterviewerPositionsConfig';
 
+/** The longest a stage may hold an applicant before the sweep; the server's own limit. */
+const MAX_TIMEOUT_OVERRIDE_DAYS = 730;
 /** The server files a document under this name, and refuses a longer one. */
 const DOCUMENT_NAME_MAX_LENGTH = 100;
 
@@ -660,6 +663,18 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
       if (c.include_welcome && !c.welcome_message?.trim()) {
         newErrors.welcome_message = 'Welcome message cannot be empty when enabled';
       }
+      // The email leaves out a section with nothing in it, without a word.
+      if (c.include_faq_link && !c.faq_url?.trim()) {
+        newErrors.faq_url = 'Enter the FAQ link, or untick it';
+      }
+      if (
+        c.include_next_meeting &&
+        !c.next_meeting_event_type &&
+        !c.next_meeting_event_id &&
+        !c.next_meeting_details?.trim()
+      ) {
+        newErrors.next_meeting = 'Choose an event or enter the meeting details, or untick the next meeting';
+      }
     }
 
     if (stageType === StageTypeConst.REFERENCE_CHECK) {
@@ -688,9 +703,9 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
       const c = config as MultiApprovalConfig;
       const roles = (c.required_approvers ?? []).map((role) => role.trim()).filter(Boolean);
       if (roles.length === 0) {
-        newErrors.required_approvers = 'At least one approver role is required';
-      } else if (new Set(roles).size !== roles.length) {
-        newErrors.required_approvers = 'Approver roles must be unique';
+        newErrors.required_approvers = 'At least one approver position is required';
+      } else if (new Set(roles.map((role) => role.toLowerCase())).size !== roles.length) {
+        newErrors.required_approvers = 'Each approver position can be listed once';
       }
     }
 
@@ -710,6 +725,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
     if (hasTimeoutOverride) {
       if (!Number.isFinite(timeoutOverrideDays) || timeoutOverrideDays < 1) {
         newErrors.timeout_override = 'Timeout override must be at least 1 day';
+      } else if (timeoutOverrideDays > MAX_TIMEOUT_OVERRIDE_DAYS || !Number.isInteger(timeoutOverrideDays)) {
+        newErrors.timeout_override = `Timeout override must be a whole number of days, up to ${MAX_TIMEOUT_OVERRIDE_DAYS}`;
       }
     }
 
@@ -750,6 +767,11 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
       }
       const validIds = new Set(allIds);
       finalConfig = { ...emailCfg, section_order: order.filter((id) => validIds.has(id)) };
+    }
+    if (stageType === StageTypeConst.CHECKLIST) {
+      // A row left blank is an item nobody can tick knowingly.
+      const checklist = config as ChecklistConfig;
+      finalConfig = { ...checklist, items: checklist.items.filter((item) => item.label.trim()) };
     }
     if (stageType === StageTypeConst.MULTI_APPROVAL) {
       // Save what validate() graded: a padded role matches no holder, and a
@@ -1416,51 +1438,14 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
               {stageType === StageTypeConst.MULTI_APPROVAL && (
                 <div className="space-y-4">
                   <div>
-                    <label className="text-theme-text-muted mb-2 block text-sm">Required Approver Roles</label>
+                    <label className="text-theme-text-muted mb-2 block text-sm">Required Approver Positions</label>
                     <p className="text-theme-text-muted mb-2 text-xs">
-                      All listed roles must sign off before this stage advances.
+                      Someone holding each listed position must sign off before this stage advances.
                     </p>
-                    {multiApprovalConfig.required_approvers.map((role, idx) => (
-                      <div key={idx} className="mb-2 flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={role}
-                          onChange={(e) => {
-                            const updated = [...multiApprovalConfig.required_approvers];
-                            updated[idx] = e.target.value;
-                            setConfig({ ...multiApprovalConfig, required_approvers: updated });
-                          }}
-                          placeholder="e.g., chief, president, safety_officer"
-                          aria-label={`Approver role ${idx + 1}`}
-                          className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring flex-1 rounded-lg border px-4 py-2 focus:ring-2 focus:outline-hidden"
-                        />
-                        {multiApprovalConfig.required_approvers.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const updated = multiApprovalConfig.required_approvers.filter((_, i) => i !== idx);
-                              setConfig({ ...multiApprovalConfig, required_approvers: updated });
-                            }}
-                            className="text-theme-text-muted transition-colors hover:text-red-700 dark:hover:text-red-400"
-                            aria-label={`Remove approver role ${idx + 1}`}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          </button>
-                        )}
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setConfig({
-                          ...multiApprovalConfig,
-                          required_approvers: [...multiApprovalConfig.required_approvers, ''],
-                        })
-                      }
-                      className="flex items-center gap-1 text-sm text-red-700 transition-colors hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
-                    >
-                      <Plus className="h-3 w-3" aria-hidden="true" /> Add approver role
-                    </button>
+                    <ApproverPositionsConfig
+                      value={multiApprovalConfig.required_approvers}
+                      onChange={(required_approvers) => setConfig({ ...multiApprovalConfig, required_approvers })}
+                    />
                     {errors.required_approvers && (
                       <p className="mt-1 text-sm text-red-700 dark:text-red-400">{errors.required_approvers}</p>
                     )}
@@ -1618,7 +1603,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                   <input
                     type="number"
                     min={1}
-                    max={730}
+                    max={MAX_TIMEOUT_OVERRIDE_DAYS}
                     value={timeoutOverrideDays}
                     onChange={(e) => setTimeoutOverrideDays(Math.max(1, Number(e.target.value)))}
                     aria-label="Timeout override days"
@@ -1626,6 +1611,9 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                   />
                   <span className="text-theme-text-muted text-sm">days before marked inactive</span>
                 </div>
+              )}
+              {errors.timeout_override && (
+                <p className="mt-1 ml-6 text-sm text-red-700 dark:text-red-400">{errors.timeout_override}</p>
               )}
             </div>
 

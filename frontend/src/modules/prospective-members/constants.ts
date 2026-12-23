@@ -13,7 +13,7 @@ import {
   Stethoscope,
   ClipboardPen,
 } from 'lucide-react';
-import type { StageType, ApplicantStatus, AssignmentRole } from './types';
+import type { StageType, ApplicantStatus, AssignmentRole, InactivityAlertLevel } from './types';
 
 export const STAGE_TYPE_ICONS: Record<StageType, React.ElementType> = {
   form_submission: FileText,
@@ -89,6 +89,15 @@ export const APPLICANT_STATUS_COLORS: Record<ApplicantStatus, string> = {
   converted: 'bg-blue-500/20 text-blue-700 dark:text-blue-400',
   rejected: 'bg-red-500/20 text-red-800 dark:text-red-400',
   inactive: 'bg-theme-surface-hover text-theme-text-muted',
+};
+
+/**
+ * What an inactivity alert means, as the server grades it: `warning` once the
+ * pipeline's warning threshold has passed, `critical` once the limit itself has.
+ */
+export const INACTIVITY_ALERT_LABELS: Record<Exclude<InactivityAlertLevel, 'normal'>, string> = {
+  warning: 'Approaching the inactivity limit',
+  critical: 'Past the inactivity limit',
 };
 
 export const APPLICANT_STATUS_LABELS: Record<ApplicantStatus, string> = {

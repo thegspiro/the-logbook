@@ -161,7 +161,7 @@ class TestWarnUpcomingAutoPurges:
         kwargs = sender.send_email.await_args.kwargs
         assert kwargs["to_emails"] == ["coord@fd.test"]
         assert kwargs["subject"] == (
-            "3 inactive applications will be deleted in 7 days"
+            "3 inactive applications will be deleted within 7 days"
         )
         body = kwargs["text_body"]
         for name in ("Due Applicant", "Edge Applicant", "Again Applicant"):

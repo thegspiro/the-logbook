@@ -4139,7 +4139,7 @@ docker compose logs backend 2>&1 | grep -i "reactivat"
 
 - Statistics include **active applicants only**
 - Inactive, rejected, and withdrawn applicants are **excluded** from conversion rate and averages
-- The "Approaching Timeout" count shows applicants in warning state
+- The "Near or Past Timeout" count shows applicants past the warning threshold, including those past the limit
 - The "Inactive" count shows deactivated applicants
 
 ---

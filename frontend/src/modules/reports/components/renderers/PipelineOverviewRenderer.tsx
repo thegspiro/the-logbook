@@ -8,6 +8,17 @@ import { toDisplayString } from '../../../../utils/displayValue';
 import { ReportTable } from '../ReportTable';
 import { StatCard } from '../StatCard';
 
+/** The server's status words, as the applicant screens name them. */
+const PROSPECT_STATUS_LABELS: Record<string, string> = {
+  active: 'Active',
+  on_hold: 'On Hold',
+  approved: 'Approved',
+  rejected: 'Rejected',
+  withdrawn: 'Withdrawn',
+  inactive: 'Inactive',
+  transferred: 'Converted',
+};
+
 interface Props {
   data: PipelineOverviewReport;
 }
@@ -40,7 +51,7 @@ export const PipelineOverviewRenderer: React.FC<Props> = ({ data }) => {
     {
       key: 'status',
       header: 'Status',
-      render: (v: unknown) => <span className="capitalize">{v != null ? toDisplayString(v) : '—'}</span>,
+      render: (v: unknown) => PROSPECT_STATUS_LABELS[toDisplayString(v)] ?? toDisplayString(v),
     },
     { key: 'current_group', header: 'Current Group' },
     { key: 'current_stage', header: 'Current Stage' },
@@ -60,9 +71,13 @@ export const PipelineOverviewRenderer: React.FC<Props> = ({ data }) => {
     {
       key: 'conversion_rate',
       header: 'Decision Conversion',
-      render: (v: unknown) => `${toDisplayString(v)}%`,
+      render: (v: unknown) => (v != null ? `${toDisplayString(v)}%` : '—'),
     },
-    { key: 'avg_days_to_convert', header: 'Avg Days' },
+    {
+      key: 'avg_days_to_convert',
+      header: 'Avg Days',
+      render: (v: unknown) => (v != null ? toDisplayString(v) : '—'),
+    },
   ];
 
   const referralColumns = [
@@ -93,8 +108,11 @@ export const PipelineOverviewRenderer: React.FC<Props> = ({ data }) => {
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <StatCard label="Withdrawn" value={data.withdrawn_count} />
         <StatCard label="On Hold" value={data.on_hold_count} />
-        <StatCard label="Avg Days to Convert" value={data.avg_days_to_convert} />
-        <StatCard label="Decision Conversion" value={`${data.conversion_rate}%`} />
+        <StatCard label="Avg Days to Convert" value={data.avg_days_to_convert ?? '—'} />
+        <StatCard
+          label="Decision Conversion"
+          value={data.conversion_rate === null ? '—' : `${data.conversion_rate}%`}
+        />
       </div>
 
       {data.yearly_trends.length > 0 && (

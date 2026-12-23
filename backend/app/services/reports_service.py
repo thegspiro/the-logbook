@@ -2634,8 +2634,8 @@ class ReportsService:
                 "rejected_count": 0,
                 "withdrawn_count": 0,
                 "on_hold_count": 0,
-                "avg_days_to_convert": 0,
-                "conversion_rate": 0,
+                "avg_days_to_convert": None,
+                "conversion_rate": None,
                 "yearly_trends": [],
                 "referral_sources": [],
                 "groups": [],
@@ -2712,10 +2712,10 @@ class ReportsService:
             )
             avg_days = round(total_days / len(transferred_prospects), 1)
         else:
-            avg_days = 0
+            avg_days = None
 
         decided = converted + rejected
-        conversion_rate = round(converted / decided * 100, 1) if decided else 0
+        conversion_rate = round(converted / decided * 100, 1) if decided else None
 
         # Cohort applicants by the year they entered this pipeline. Outcomes
         # stay attached to their application year, which makes year-over-year
@@ -2780,12 +2780,12 @@ class ReportsService:
             cohort["conversion_rate"] = (
                 round(cohort["converted"] / cohort_decided * 100, 1)
                 if cohort_decided
-                else 0
+                else None
             )
             cohort["avg_days_to_convert"] = (
                 round(sum(conversion_days) / len(conversion_days), 1)
                 if conversion_days
-                else 0
+                else None
             )
             cohort["applicant_growth_percent"] = growth
             yearly_trends.append(cohort)

@@ -85,6 +85,18 @@ describe('ApplicantAssignmentsSection', () => {
     expect(await screen.findByText('Casey Chief', { selector: 'li span' })).toBeInTheDocument();
   });
 
+  it('says the read failed rather than that nobody is assigned', async () => {
+    mocks.list.mockReset();
+    mocks.list.mockRejectedValue(new Error('down'));
+    mocks.getUsers.mockReset();
+    mocks.getUsers.mockRejectedValue(new Error('down'));
+    renderWithRouter(<ApplicantAssignmentsSection applicant={applicant} />);
+
+    expect(await screen.findByText(/Who is assigned could not be loaded/)).toBeInTheDocument();
+    expect(await screen.findByText(/The member list could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText(/nobody is assigned/i)).not.toBeInTheDocument();
+  });
+
   it('offers only current members', async () => {
     renderWithRouter(<ApplicantAssignmentsSection applicant={applicant} />);
 

@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Applicant, ChecklistConfig, MultiApprovalConfig, StageHistoryEntry } from '../types';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { StepProgressStatus } from '../types';
 import { approverRoleLabel, isSafeUrl, getInitials } from '../utils';
 import { APPLICANT_STATUS_LABELS, STAGE_TYPE_ICONS } from '../constants';
@@ -166,6 +167,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
     last_name: '',
     email: '',
     phone: '',
+    mobile: '',
     date_of_birth: '',
     address_street: '',
     address_city: '',
@@ -210,6 +212,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
       last_name: applicant.last_name,
       email: applicant.email,
       phone: applicant.phone || '',
+      mobile: applicant.mobile || '',
       date_of_birth: applicant.date_of_birth || '',
       address_street: applicant.address?.street || '',
       address_city: applicant.address?.city || '',
@@ -233,6 +236,7 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
         // or the old value survives behind a success toast (CLAUDE.md
         // pitfall #1). Name and email stay as typed: they are NOT NULL.
         phone: blankToNull(editFields.phone),
+        mobile: blankToNull(editFields.mobile),
         date_of_birth: blankToNull(editFields.date_of_birth),
         address: {
           street: blankToNull(editFields.address_street),
@@ -246,8 +250,8 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
       setIsEditingContact(false);
       // Refresh the applicant data
       void useProspectiveMembersStore.getState().refreshApplicant(applicant.id);
-    } catch {
-      toast.error('Failed to update contact info');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to update contact info'));
     } finally {
       setIsSavingContact(false);
     }
@@ -381,10 +385,12 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                     </div>
                     <p className="text-theme-text-muted text-xs">
                       This application was marked inactive
-                      {applicant.deactivated_at && <> on {formatDate(applicant.deactivated_at, tz)}</>} after a period
-                      with no activity. A coordinator can reactivate it, or the applicant can submit a new interest
-                      form.
+                      {applicant.deactivated_at && <> on {formatDate(applicant.deactivated_at, tz)}</>}. A coordinator
+                      can reactivate it, or the applicant can submit a new interest form.
                     </p>
+                    {applicant.deactivated_reason && (
+                      <p className="text-theme-text-muted mt-1 text-xs">Reason: {applicant.deactivated_reason}</p>
+                    )}
                     {applicant.reactivated_at && (
                       <p className="text-theme-text-muted mt-1 text-xs">
                         Previously reactivated on {formatDate(applicant.reactivated_at, tz)}
@@ -491,6 +497,15 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                             className="form-input-sm"
                           />
                           <input
+                            type="text"
+                            value={editFields.mobile}
+                            onChange={(e) => setEditFields((f) => ({ ...f, mobile: e.target.value }))}
+                            placeholder="Mobile"
+                            aria-label="Mobile number"
+                            maxLength={20}
+                            className="form-input-sm"
+                          />
+                          <input
                             type="date"
                             value={editFields.date_of_birth}
                             onChange={(e) => setEditFields((f) => ({ ...f, date_of_birth: e.target.value }))}
@@ -550,6 +565,12 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                               <span className="text-theme-text-secondary">{maskValue(applicant.phone)}</span>
                             </div>
                           )}
+                          {applicant.mobile && (
+                            <div className="flex items-center gap-2 text-sm">
+                              <Phone className="text-theme-text-muted h-4 w-4" />
+                              <span className="text-theme-text-secondary">Mobile: {maskValue(applicant.mobile)}</span>
+                            </div>
+                          )}
                           {applicant.date_of_birth && (
                             <div className="flex items-center gap-2 text-sm">
                               <Calendar className="text-theme-text-muted h-4 w-4" />
@@ -606,8 +627,8 @@ export const ApplicantDetailDialog: React.FC<ApplicantDetailDialogProps> = ({
                                     toast.success(`Membership type changed to ${label.toLowerCase()}`);
                                     void useProspectiveMembersStore.getState().refreshApplicant(applicant.id);
                                   })
-                                  .catch(() => {
-                                    toast.error('Failed to update membership type');
+                                  .catch((err: unknown) => {
+                                    toast.error(getErrorMessage(err, 'Failed to update membership type'));
                                   });
                               }}
                               className={`flex-1 rounded-lg border p-2.5 text-left transition-all ${

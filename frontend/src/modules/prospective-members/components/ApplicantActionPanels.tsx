@@ -52,6 +52,8 @@ const getStageRequirementHint = (applicant: Applicant): string | null => {
 
   switch (applicant.current_stage_type) {
     case StageType.CHECKLIST: {
+      const requireAll = 'require_all' in config ? config.require_all !== false : true;
+      if (!requireAll) return null;
       const count = 'items' in config ? config.items.length : 0;
       return count > 0 ? `Complete all ${count} checklist item${count === 1 ? '' : 's'} before advancing.` : null;
     }
@@ -71,6 +73,7 @@ const getStageRequirementHint = (applicant: Applicant): string | null => {
         : null;
     }
     case StageType.REFERENCE_CHECK: {
+      if ('require_all_before_advance' in config && config.require_all_before_advance === false) return null;
       const count = 'required_count' in config ? config.required_count : 1;
       const required = 'require_all_before_advance' in config ? config.require_all_before_advance : true;
       return required
@@ -78,6 +81,7 @@ const getStageRequirementHint = (applicant: Applicant): string | null => {
         : null;
     }
     case StageType.MEDICAL_SCREENING: {
+      if ('require_all_passed' in config && config.require_all_passed === false) return null;
       const screenings = 'required_screenings' in config ? config.required_screenings : [];
       return screenings.length > 0
         ? `Required screenings: ${screenings.map((screening) => screening.replace(/_/g, ' ')).join(', ')}.`
@@ -90,6 +94,10 @@ const getStageRequirementHint = (applicant: Applicant): string | null => {
         ? `Upload ${named.length} required document${named.length === 1 ? '' : 's'} before advancing: ${named.join(', ')}.`
         : null;
     }
+    case StageType.MANUAL_APPROVAL:
+      return 'require_notes' in config && config.require_notes
+        ? 'Add a note saying why you approve; this stage does not advance without one.'
+        : null;
     case StageType.ELECTION_VOTE:
       // Config-derived like the rest, so it states the rule rather than this
       // applicant's ballot position — ElectionPackageSection, one panel up,
@@ -169,6 +177,11 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
 
   const [actionNotes, setActionNotes] = useState('');
   const [showNotesInput, setShowNotesInput] = useState(false);
+  const needsNote =
+    applicant.current_stage_type === StageType.MANUAL_APPROVAL &&
+    applicant.current_stage_config !== undefined &&
+    'require_notes' in applicant.current_stage_config &&
+    applicant.current_stage_config.require_notes;
   const [showRejectConfirm, setShowRejectConfirm] = useState(false);
   const [showWithdrawConfirm, setShowWithdrawConfirm] = useState(false);
   const [showSkipConfirm, setShowSkipConfirm] = useState(false);
@@ -180,6 +193,11 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
   const handleAdvance = async () => {
     if (isLastStage) {
       onConvert(applicant);
+      return;
+    }
+    if (needsNote && !actionNotes.trim()) {
+      setShowNotesInput(true);
+      toast.error('This stage needs a note with the approval. Add one, then advance.');
       return;
     }
 
