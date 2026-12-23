@@ -125,6 +125,22 @@ describe('EquipmentCheckForm tamper seals', () => {
 
   const render = () => renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={sealedTemplate() as never} />);
 
+  // The builder says a seal clears "every presence and quantity check", and
+  // Present lines were left out when that type was added.
+  it('clears Present lines along with the counts', async () => {
+    const user = userEvent.setup();
+    const template = sealedTemplate();
+    const count = template.compartments[0]?.items[0];
+    if (!count) throw new Error('fixture has no item');
+    template.compartments[0]?.items.push({ ...count, id: 'ti-2', name: 'Drug log', checkType: 'presence' });
+    renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={template as never} />);
+
+    await user.click(await screen.findByRole('button', { name: /Seal intact — clear 2 checks/ }));
+    await user.click(screen.getByRole('button', { name: 'Submit Report' }));
+    await waitFor(() => expect(mockSubmitCheck).toHaveBeenCalledOnce());
+    expect(submittedItem().items.find((line) => line.template_item_id === 'ti-2')?.status).toBe('pass');
+  });
+
   // The regression this file exists for. Writing each quantity up to par put
   // stock on the record nobody had seen: the backend treats quantity_found as
   // a recount and writes it into the truck's running total, so a bag three
