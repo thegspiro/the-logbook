@@ -97,6 +97,7 @@ from sqlalchemy import (
     Table,
     Text,
     event,
+    select,
 )
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.hybrid import hybrid_property
@@ -126,7 +127,9 @@ from app.utils.membership import (
     DEFAULT_STATUS,
     MemberStatus,
     canonical_member_status,
+    configured_tiers,
     derive_membership_type,
+    ranks_as_from_tiers,
     split_membership_type,
     status_for_tier,
 )
@@ -778,7 +781,25 @@ class User(Base):
         return f"<User(id={self.id}, username={self.username})>"
 
 
-def _reconcile_membership(_mapper, _connection, target: "User") -> None:
+def _ranks_as_for(connection: Any, target: "User") -> dict[str, str]:
+    """The department's ``ranks_as`` map, read only for a member on its own tier.
+
+    A tier the department set to count as Probationary drives the account status
+    like the built-in one. Read here rather than passed in, because the profile
+    save, the member import and the applicant conversion all write a tier
+    without knowing the setting exists.
+    """
+    if connection is None or not target.member_status:
+        return {}
+    if canonical_member_status(target.member_status) in MemberStatus.ALL:
+        return {}
+    settings = connection.execute(
+        select(Organization.settings).where(Organization.id == target.organization_id)
+    ).scalar_one_or_none()
+    return ranks_as_from_tiers(configured_tiers(settings))
+
+
+def _reconcile_membership(_mapper, connection, target: "User") -> None:
     """Keep ``member_class``/``member_status`` and ``membership_type`` agreeing.
 
     Reconciled at flush rather than on attribute assignment, because the three
@@ -852,7 +873,9 @@ def _reconcile_membership(_mapper, _connection, target: "User") -> None:
     # "probationary" (set from the profile on an active-type member) survive
     # every later save of an unrelated field.
     if class_written or legacy_written:
-        sync_account_status_with_membership(target)
+        sync_account_status_with_membership(
+            target, ranks_as_by_tier=_ranks_as_for(connection, target)
+        )
 
     _stamp_membership_since(state, target)
 

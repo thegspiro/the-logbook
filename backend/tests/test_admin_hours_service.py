@@ -1537,7 +1537,11 @@ def _compliance_category():
 
 def _compliance_user():
     return SimpleNamespace(
-        id="user-1", organization_id="org-1", membership_type="active", positions=[]
+        id="user-1",
+        organization_id="org-1",
+        membership_type="active",
+        positions=[],
+        compliance_exempt=False,
     )
 
 

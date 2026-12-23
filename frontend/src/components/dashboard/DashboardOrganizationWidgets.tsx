@@ -86,14 +86,13 @@ function availableCards(
       to: canViewFinance ? `/finance?period=${period}#cash-flow` : undefined,
     };
     cards.budget_threshold = {
-      value: `${budgeted > 0 ? Math.round(((spent + encumbered) / budgeted) * 100) : 0}%`,
-      detail: `${formatCurrencyWhole(f.spent)} spent · ${formatCurrencyWhole(f.encumbered)} committed`,
+      value: budgeted > 0 ? `${Math.round(((spent + encumbered) / budgeted) * 100)}%` : '—',
+      detail: `${budgeted > 0 ? '' : 'No budget set · '}${formatCurrencyWhole(f.spent)} spent · ${formatCurrencyWhole(f.encumbered)} committed`,
       to: canViewFinance ? `/finance?period=${period}#budget-health` : undefined,
     };
   }
   if (g) {
-    const campaignPct =
-      Number(g.campaign_goal) > 0 ? Math.round((Number(g.campaign_raised) / Number(g.campaign_goal)) * 100) : 0;
+    const goal = Number(g.campaign_goal);
     const activeApps = Object.values(g.application_stages).reduce((sum, count) => sum + count, 0);
     cards.grant_deadlines = {
       value: String(g.grant_deadlines_30_days),
@@ -106,8 +105,11 @@ function availableCards(
       to: `/grants?period=${period}#pipeline`,
     };
     cards.campaign_progress = {
-      value: `${campaignPct}%`,
-      detail: `${formatCurrencyWhole(g.campaign_raised)} of ${formatCurrencyWhole(g.campaign_goal)}`,
+      value: goal > 0 ? `${Math.round((Number(g.campaign_raised) / goal) * 100)}%` : '—',
+      detail:
+        goal > 0
+          ? `${formatCurrencyWhole(g.campaign_raised)} of ${formatCurrencyWhole(g.campaign_goal)}`
+          : `No goal set · ${formatCurrencyWhole(g.campaign_raised)} raised`,
       to: `/grants?period=${period}#campaigns`,
     };
   }
@@ -135,6 +137,11 @@ export default function DashboardOrganizationWidgets() {
   );
   const [period, setPeriod] = useState<WidgetPeriod>('month');
   const [data, setData] = useState<MainDashboardWidgets | null>(null);
+  // The period `data` could not be replaced for. The last answer decides only
+  // whether the member has this section at all; its figures are for another
+  // period, so they are not shown.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [pulse, setPulse] = useState<DashboardPulseResponse | null>(null);
   // The widgets wait for the layout so a saved period is the first one fetched
   // rather than a second request after a Month one.
@@ -173,12 +180,16 @@ export default function DashboardOrganizationWidgets() {
       };
     dashboardService
       .getWidgets(period)
-      .then((v) => live && setData(v))
-      .catch(() => live && setData(null));
+      .then((v) => {
+        if (!live) return;
+        setData(v);
+        setFailed(false);
+      })
+      .catch(() => live && setFailed(true));
     return () => {
       live = false;
     };
-  }, [period, layoutSettled]);
+  }, [period, layoutSettled, attempt]);
 
   if (!data || (!data.finance && !data.fundraising && !data.community)) return null;
 
@@ -264,7 +275,9 @@ export default function DashboardOrganizationWidgets() {
           <h2 id="dashboard-widgets-title" className="text-theme-text-primary font-bold">
             Department pulse
           </h2>
-          <p className="text-theme-text-muted text-sm">Summaries for the areas you can access · {data.period_label}</p>
+          <p className="text-theme-text-muted text-sm">
+            Summaries for the areas you can access{failed ? '' : ` · ${data.period_label}`}
+          </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="text-theme-text-secondary text-sm">
@@ -306,7 +319,18 @@ export default function DashboardOrganizationWidgets() {
           onClose={() => setCustomizing(false)}
         />
       )}
-      {visibleCards.length === 0 ? (
+      {failed ? (
+        <div className="alert-warning flex flex-wrap items-center gap-2 text-sm" role="alert">
+          <span className="min-w-0 flex-1">The figures for this period did not load.</span>
+          <button
+            type="button"
+            className="mobile-touch-target px-2 font-semibold underline"
+            onClick={() => setAttempt((n) => n + 1)}
+          >
+            Try again
+          </button>
+        </div>
+      ) : visibleCards.length === 0 ? (
         <p className="text-theme-text-muted text-sm">All cards are hidden. Choose Customize to show some.</p>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">

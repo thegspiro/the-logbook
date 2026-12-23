@@ -396,7 +396,7 @@ export interface UserProfileUpdate {
   // explicit null, which `exclude_unset` then writes through as a clear.
   date_of_birth?: string | null | undefined;
   hire_date?: string | null | undefined;
-  rank?: string | undefined;
+  rank?: string | null | undefined;
   station?: string | null | undefined;
   platoon?: string | null | undefined;
   /**
@@ -815,6 +815,8 @@ export interface MemberStatusChangeResponse {
   };
   document_id?: string;
   email_sent?: boolean;
+  /** Set when the change was saved but its property return letter was not. */
+  property_return_error?: string | null;
 }
 
 export interface ConsentItem {

@@ -883,6 +883,40 @@ class TestAdministratorControls:
             await admin_list_passkeys(uuid.UUID(member.id), db_session, outsider)
         assert exc.value.status_code == 404
 
+    async def test_a_member_is_told_their_password_was_reset(
+        self, db_session, site, quiet, monkeypatch
+    ):
+        """Resetting MFA and removing a passkey both tell the member; a
+        password set by somebody else did not."""
+        from app.api.v1.endpoints import users as users_endpoint
+        from app.schemas.user import AdminPasswordReset
+
+        notice = AsyncMock()
+        monkeypatch.setattr(users_endpoint, "notify_security_event", notice)
+        monkeypatch.setattr(
+            "app.core.breached_password.check_password_not_breached",
+            AsyncMock(return_value=(True, None)),
+        )
+        member = await _member(db_session)
+        admin = await self._admin(db_session, member)
+        with patch(
+            "app.api.v1.endpoints.users._enforce_account_reset_ceiling",
+            new=AsyncMock(),
+        ):
+            await users_endpoint.admin_reset_password(
+                user_id=uuid.UUID(member.id),
+                reset_data=AdminPasswordReset(new_password="Correct-Horse-47-Battery"),
+                background_tasks=MagicMock(),
+                db=db_session,
+                current_user=admin,
+                _stepup=admin,
+                request=fake_request(),
+            )
+
+        assert notice.await_args is not None
+        assert notice.await_args.args[1].id == member.id
+        assert notice.await_args.kwargs["subject"] == "Your password was reset"
+
     async def test_resetting_mfa_removes_every_passkey(self, db_session, site, quiet):
         from app.api.v1.endpoints.users import admin_reset_mfa
 

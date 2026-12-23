@@ -381,6 +381,52 @@ describe('ImportMembers', () => {
     expect(mockCreateMember).not.toHaveBeenCalled();
   });
 
+  it('reports a contact with no name instead of importing the member without it', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,emergencyName1,emergencyRelationship1,emergencyPhone1,emergencyEmail2\n' +
+        'John,Doe,john@example.com,,Spouse,555-0100,kin@example.com'
+    );
+
+    expect(await screen.findByText(/Emergency contact 1 is missing emergencyName1/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Emergency contact 2 is missing emergencyName2 and emergencyRelationship2 and emergencyPhone2/)
+    ).toBeInTheDocument();
+  });
+
+  it('reads a two-digit year as the past when the date cannot be in the future', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,dateOfBirth,joinDate\nJohn,Doe,john@example.com,3/15/65,6/1/20');
+
+    await clickImport();
+
+    await waitFor(() => {
+      expect(mockCreateMember).toHaveBeenCalledWith(
+        expect.objectContaining({ date_of_birth: '1965-03-15', hire_date: '2020-06-01' })
+      );
+    });
+  });
+
+  it('checks the same file again once it has been corrected in place', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email\nJohn,Doe,john@example.com');
+    await screen.findByText(IMPORT_BUTTON);
+
+    // A browser fires a change event for the same path only when the input is empty.
+    expect(screen.getByTestId<HTMLInputElement>('csv-file-input').value).toBe('');
+    expect(screen.getByTestId<HTMLInputElement>('csv-file-input').files).toHaveLength(0);
+  });
+
+  it('accepts a file whose extension is in capitals', async () => {
+    renderWithRouter(<ImportMembers />);
+    const file = new File(['firstName,lastName,email\nJohn,Doe,john@example.com'], 'MEMBERS.CSV', {
+      type: 'text/csv',
+    });
+    await userEvent.setup({ applyAccept: false }).upload(screen.getByTestId<HTMLInputElement>('csv-file-input'), file);
+
+    expect(await screen.findByText(IMPORT_BUTTON)).toBeInTheDocument();
+  });
+
   it('matches headers exported with spaces, underscores or mixed case', async () => {
     renderWithRouter(<ImportMembers />);
     await uploadCsv('First Name,LAST_NAME,E-Mail,Membership Number\nJohn,Doe,john@example.com,FF-001');

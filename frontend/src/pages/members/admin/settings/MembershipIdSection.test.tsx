@@ -165,4 +165,12 @@ describe('MembershipIdSection', () => {
     expect(await screen.findByLabelText('Number pattern')).toHaveValue('{PREFIX}{SEQ}');
     expect(screen.getByLabelText('Minimum digits')).toHaveValue(4);
   });
+
+  it('says when the next number could not be worked out instead of checking forever', async () => {
+    mockPreview.mockRejectedValue(new Error('down'));
+    renderSection();
+
+    expect(await screen.findByText(/could not be checked/i)).toBeInTheDocument();
+    expect(screen.queryByText('Checking the next number…')).not.toBeInTheDocument();
+  });
 });

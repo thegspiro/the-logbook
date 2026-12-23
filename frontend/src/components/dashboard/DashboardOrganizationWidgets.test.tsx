@@ -327,4 +327,51 @@ describe('DashboardOrganizationWidgets', () => {
       expect(screen.getByRole('button', { name: 'Customize' })).toBeInTheDocument();
     });
   });
+
+  it('keeps the period control when a period fails to load, and tries again', async () => {
+    const user = userEvent.setup();
+    savePulseLayout.mockResolvedValue(pulse());
+    renderWithRouter(<DashboardOrganizationWidgets />);
+    await screen.findByText('Community engagement');
+
+    getWidgets.mockRejectedValueOnce(new Error('down'));
+    await user.selectOptions(screen.getByLabelText('Reporting period'), 'year');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/did not load/i);
+    expect(screen.queryByText('Community engagement')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Reporting period')).toHaveValue('year');
+
+    await user.click(screen.getByRole('button', { name: /try again/i }));
+    expect(await screen.findByText('Community engagement')).toBeInTheDocument();
+  });
+
+  it('does not show 0% where there is no budget or goal to measure against', async () => {
+    signIn(['finance.view']);
+    getWidgets.mockResolvedValue(
+      widgets({
+        finance: {
+          dues_paid: '0',
+          dues_due: '0',
+          overdue_dues: 0,
+          net_cash_flow: '0',
+          cash_in: '0',
+          cash_out: '0',
+          budgeted: '0',
+          spent: '500',
+          encumbered: '0',
+        } as unknown as NonNullable<MainDashboardWidgets['finance']>,
+        fundraising: {
+          campaign_goal: '0',
+          campaign_raised: '250',
+          application_stages: {},
+          grant_deadlines_30_days: 0,
+        } as unknown as NonNullable<MainDashboardWidgets['fundraising']>,
+      })
+    );
+    renderWithRouter(<DashboardOrganizationWidgets />);
+
+    expect(await screen.findByText(/No budget set/)).toBeInTheDocument();
+    expect(screen.getByText(/No goal set/)).toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+  });
 });

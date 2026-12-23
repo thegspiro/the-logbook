@@ -28,6 +28,7 @@ import type { AdminHoursComplianceItem } from '../modules/admin-hours/types';
 import type { AdminHoursSummary } from '../modules/admin-hours/types';
 import type { LeaveOfAbsenceResponse } from '../services/api';
 import { CreditCard, EyeOff, Pencil } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useAuthStore } from '../stores/authStore';
 import { getErrorMessage } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
@@ -58,7 +59,13 @@ import type { TrainingRecord, ComplianceSummary } from '../types/training';
 import { useMemberRequirements } from '../hooks/useMemberRequirements';
 import { useEnabledModules } from '../hooks/useEnabledModules';
 import { MAX_AVATAR_SIZE } from '../constants/config';
-import { ANONYMIZABLE_STATUSES, SEPARATED_STATUSES, UserStatus, userStatusLabel } from '../constants/enums';
+import {
+  ANONYMIZABLE_STATUSES,
+  ITEM_CONDITION_OPTIONS,
+  SEPARATED_STATUSES,
+  UserStatus,
+  userStatusLabel,
+} from '../constants/enums';
 import TrainingSection from '../components/member-profile/TrainingSection';
 import AdminHoursSection from '../components/member-profile/AdminHoursSection';
 import EventAttendanceRequirementsSection from '../components/member-profile/EventAttendanceRequirementsSection';
@@ -99,9 +106,15 @@ interface InventoryItem {
   name: string;
   item_number: string;
   category: string;
-  condition: string;
-  assigned_date: string;
+  /** Null for issued stock and loans, whose response carries no condition. */
+  condition: string | null;
+  held: string;
+  quantity: number;
+  since: string;
 }
+
+const itemConditionLabel = (condition: string): string =>
+  ITEM_CONDITION_OPTIONS.find((option) => option.value === condition)?.label ?? condition;
 
 /**
  * The profile's write endpoints answer with the plain profile, which does not
@@ -125,8 +138,17 @@ function isExpired(record: TrainingRecord, tz: string): boolean {
   return isCertificationExpired(record.expiration_date, tz);
 }
 
+/**
+ * Keyed by member: going from one profile to another (search, back/forward)
+ * starts a fresh page, so neither an open editor holding one member's details
+ * nor an answer that arrives late can reach the next member's record.
+ */
 export const MemberProfilePage: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
+  return <MemberProfile key={userId} userId={userId} />;
+};
+
+const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => {
   const navigate = useNavigate();
   const { user: currentUser, checkPermission } = useAuthStore();
   const tz = useTimezone();
@@ -179,6 +201,7 @@ export const MemberProfilePage: React.FC = () => {
   // Emergency contacts edit state
   const [editingContacts, setEditingContacts] = useState(false);
   const [savingContacts, setSavingContacts] = useState(false);
+  const [contactsError, setContactsError] = useState<string | null>(null);
   const [contactsForm, setContactsForm] = useState<EmergencyContact[]>([]);
 
   // Module data states
@@ -187,6 +210,11 @@ export const MemberProfilePage: React.FC = () => {
   const [complianceSummary, setComplianceSummary] = useState<ComplianceSummary | null>(null);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
   const [inventoryLoading, setInventoryLoading] = useState(false);
+  // A failed read is kept apart from an empty one: "nothing on file" about a
+  // member whose record could not be read is a false statement about them.
+  const [inventoryFailed, setInventoryFailed] = useState(false);
+  const [trainingsFailed, setTrainingsFailed] = useState(false);
+  const [leavesFailed, setLeavesFailed] = useState(false);
   const [activeLeaves, setActiveLeaves] = useState<LeaveOfAbsenceResponse[]>([]);
   // Whether the department takes leave requests, read only on one's own
   // profile: the link to ask for leave is offered there and nowhere else.
@@ -200,6 +228,7 @@ export const MemberProfilePage: React.FC = () => {
   const [reactivateModalOpen, setReactivateModalOpen] = useState(false);
   const [anonymizeModalOpen, setAnonymizeModalOpen] = useState(false);
   const [statusChanging, setStatusChanging] = useState(false);
+  const [statusError, setStatusError] = useState<string | null>(null);
   // Escape stays off mid-save so the dialog cannot vanish while the request
   // it started is still deciding the member's status.
   const statusDialogRef = useDialog<HTMLDivElement>({
@@ -228,31 +257,48 @@ export const MemberProfilePage: React.FC = () => {
   // eligibility card beside it (their own profile) reads the result again.
   const [eligibilityRefreshKey, setEligibilityRefreshKey] = useState(0);
 
-  // Going from one member's profile to another (search, back/forward) keeps
-  // this page mounted, so an answer for the member just left can land after
-  // the next member's: each fetch drops an answer for a member no longer
-  // shown, or it would fill this member's page with that member's record.
-  const shownUserId = useRef(userId);
-
   const fetchInventoryItems = React.useCallback(async (uid: string) => {
     try {
       setInventoryLoading(true);
       const response = await inventoryService.getUserInventory(uid);
-      // Transform the inventory response to match our InventoryItem interface
-      const items: InventoryItem[] = (response?.permanent_assignments ?? []).map((item) => ({
-        id: item.assignment_id,
-        name: item.item_name,
-        item_number: item.serial_number || item.asset_tag || '',
-        category: 'Equipment', // Category not in response, using default
-        condition: item.condition,
-        assigned_date: item.assigned_date,
-      }));
-      if (uid !== shownUserId.current) return;
+      const items: InventoryItem[] = [
+        ...(response?.permanent_assignments ?? []).map((item) => ({
+          id: item.assignment_id,
+          name: item.item_name,
+          item_number: item.serial_number || item.asset_tag || '',
+          category: item.category_name || '',
+          condition: item.condition,
+          held: 'Assigned',
+          quantity: 1,
+          since: item.assigned_date,
+        })),
+        ...(response?.issued_items ?? []).map((item) => ({
+          id: item.issuance_id,
+          name: item.quantity_issued > 1 ? `${item.item_name} × ${item.quantity_issued}` : item.item_name,
+          item_number: '',
+          category: item.category_name || '',
+          condition: null,
+          held: 'Issued',
+          quantity: item.quantity_issued,
+          since: item.issued_at,
+        })),
+        ...(response?.active_checkouts ?? []).map((item) => ({
+          id: item.checkout_id,
+          name: item.item_name,
+          item_number: '',
+          category: '',
+          condition: null,
+          held: item.is_overdue ? 'Checked out, overdue' : 'Checked out',
+          quantity: 1,
+          since: item.checked_out_at,
+        })),
+      ];
       setInventoryItems(items);
+      setInventoryFailed(false);
     } catch (_err) {
-      // Don't set error - show empty state
+      setInventoryFailed(true);
     } finally {
-      if (uid === shownUserId.current) setInventoryLoading(false);
+      setInventoryLoading(false);
     }
   }, []);
 
@@ -271,13 +317,11 @@ export const MemberProfilePage: React.FC = () => {
       setLoading(true);
       setError(null);
       const userData = await userService.getUserWithRoles(uid);
-      if (uid !== shownUserId.current) return;
       setUser(userData);
     } catch (_err) {
-      if (uid !== shownUserId.current) return;
       setError('Unable to load member information. The member may not exist or you may not have access.');
     } finally {
-      if (uid === shownUserId.current) setLoading(false);
+      setLoading(false);
     }
   }, []);
 
@@ -285,19 +329,18 @@ export const MemberProfilePage: React.FC = () => {
     try {
       setTrainingsLoading(true);
       const records = await trainingService.getRecords({ user_id: uid });
-      if (uid !== shownUserId.current) return;
       setTrainings(records);
+      setTrainingsFailed(false);
     } catch (_err) {
-      // Don't set error - show empty state
+      setTrainingsFailed(true);
     } finally {
-      if (uid === shownUserId.current) setTrainingsLoading(false);
+      setTrainingsLoading(false);
     }
   }, []);
 
   const fetchComplianceSummary = React.useCallback(async (uid: string) => {
     try {
       const summary = await trainingService.getComplianceSummary(uid);
-      if (uid !== shownUserId.current) return;
       setComplianceSummary(summary);
     } catch (_err) {
       // Don't set error - compliance summary is optional
@@ -307,10 +350,10 @@ export const MemberProfilePage: React.FC = () => {
   const fetchLeaves = React.useCallback(async (uid: string) => {
     try {
       const data = await memberStatusService.getMemberLeaves(uid);
-      if (uid !== shownUserId.current) return;
       setActiveLeaves(data);
+      setLeavesFailed(false);
     } catch {
-      // Don't set error - show empty state
+      setLeavesFailed(true);
     }
   }, []);
 
@@ -321,13 +364,12 @@ export const MemberProfilePage: React.FC = () => {
         adminHoursEntryService.getSummary({ userId: uid }),
         adminHoursComplianceService.getUserCompliance(uid).catch(() => [] as AdminHoursComplianceItem[]),
       ]);
-      if (uid !== shownUserId.current) return;
       setAdminHoursSummary(summary);
       setAdminHoursCompliance(compliance);
     } catch {
       // Don't set error - admin hours section is optional
     } finally {
-      if (uid === shownUserId.current) setAdminHoursLoading(false);
+      setAdminHoursLoading(false);
     }
   }, []);
 
@@ -358,18 +400,6 @@ export const MemberProfilePage: React.FC = () => {
   // members.manage, and refused the rest with a 403 on every colleague's
   // profile a member opened (workflow review W10).
   const canViewTargetLeaves = isSelf || checkPermission('members.manage');
-
-  // Declared before the fetching effects so it runs first: the previous
-  // member's records go before the next member's are asked for, and a load
-  // that then fails shows nothing rather than the member just left.
-  useEffect(() => {
-    shownUserId.current = userId;
-    setTrainings([]);
-    setComplianceSummary(null);
-    setActiveLeaves([]);
-    setAdminHoursSummary(null);
-    setAdminHoursCompliance([]);
-  }, [userId]);
 
   useEffect(() => {
     if (userId) {
@@ -411,10 +441,6 @@ export const MemberProfilePage: React.FC = () => {
   useEffect(() => {
     if (userId && inventoryModuleEnabled && canViewTargetInventory) {
       void fetchInventoryItems(userId);
-    } else {
-      // Navigating from a profile we could see gear on to one we cannot must
-      // not leave the previous member's items in state.
-      setInventoryItems([]);
     }
   }, [userId, inventoryModuleEnabled, canViewTargetInventory, fetchInventoryItems]);
 
@@ -481,6 +507,7 @@ export const MemberProfilePage: React.FC = () => {
     }
     setNewStatus(user.status);
     setStatusReason('');
+    setStatusError(null);
     setSeparationDate(getTodayLocalDate(tz));
     setAllowedNextStatuses(null);
     setStatusModalOpen(true);
@@ -512,18 +539,19 @@ export const MemberProfilePage: React.FC = () => {
 
     try {
       setStatusChanging(true);
-      setError(null);
-      await memberStatusService.changeStatus(userId, {
+      setStatusError(null);
+      const result = await memberStatusService.changeStatus(userId, {
         new_status: newStatus,
         reason: statusReason.trim() || undefined,
         ...(isRejoining ? rejoin.options : {}),
         ...(isLeaving ? { separation_date: separationDate || undefined } : {}),
       });
+      if (result.property_return_error) toast.error(result.property_return_error);
       // Re-fetch user to get the updated status
       await fetchUserData(userId);
       setStatusModalOpen(false);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Unable to change member status. Try again.'));
+      setStatusError(getErrorMessage(err, 'Unable to change member status. Try again.'));
     } finally {
       setStatusChanging(false);
     }
@@ -557,6 +585,7 @@ export const MemberProfilePage: React.FC = () => {
         training_reminders: true,
       },
     });
+    setError(null);
     setIsEditing(true);
   };
 
@@ -728,6 +757,7 @@ export const MemberProfilePage: React.FC = () => {
             },
           ]
     );
+    setContactsError(null);
     setEditingContacts(true);
   };
 
@@ -740,7 +770,13 @@ export const MemberProfilePage: React.FC = () => {
   };
 
   const handleContactChange = (index: number, field: keyof EmergencyContact, value: string | boolean) => {
-    setContactsForm((prev) => prev.map((c, i) => (i === index ? { ...c, [field]: value } : c)));
+    setContactsForm((prev) =>
+      prev.map((c, i) => {
+        if (i === index) return { ...c, [field]: value };
+        // One primary contact: a crew reading this in an emergency calls one person first.
+        return field === 'is_primary' && value ? { ...c, is_primary: false } : c;
+      })
+    );
   };
 
   const handleSaveEmergencyContacts = async () => {
@@ -758,19 +794,19 @@ export const MemberProfilePage: React.FC = () => {
     }));
     const incomplete = contacts.findIndex((c) => !c.name || !c.relationship || !c.phone);
     if (incomplete >= 0) {
-      setError(`Emergency contact ${incomplete + 1} needs a name, a relationship and a phone number.`);
+      setContactsError(`Emergency contact ${incomplete + 1} needs a name, a relationship and a phone number.`);
       return;
     }
     try {
       setSavingContacts(true);
-      setError(null);
+      setContactsError(null);
       const updated = await userService.updateUserProfile(userId, {
         emergency_contacts: contacts,
       });
       setUser((prev) => keepServiceSince(updated, prev));
       setEditingContacts(false);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Unable to update emergency contacts.'));
+      setContactsError(getErrorMessage(err, 'Unable to update emergency contacts.'));
     } finally {
       setSavingContacts(false);
     }
@@ -847,8 +883,8 @@ export const MemberProfilePage: React.FC = () => {
     showGoogleAccount ||
     (inventoryModuleEnabled && canViewTargetInventory);
   const hasQuickStats =
-    (trainingEnabled && canViewTargetTraining) ||
-    (inventoryModuleEnabled && canViewTargetInventory) ||
+    (trainingEnabled && canViewTargetTraining && !trainingsFailed) ||
+    (inventoryModuleEnabled && canViewTargetInventory && !inventoryFailed) ||
     Boolean(adminHoursSummary && adminHoursSummary.totalEntries > 0);
 
   const heldPositions = groupPositionsByKind(user?.roles || []);
@@ -1094,6 +1130,7 @@ export const MemberProfilePage: React.FC = () => {
                   userId={userId ?? ''}
                   trainings={trainings}
                   trainingsLoading={trainingsLoading}
+                  trainingsFailed={trainingsFailed}
                   complianceSummary={complianceSummary}
                   requirements={memberRequirements}
                   tz={tz}
@@ -1155,6 +1192,10 @@ export const MemberProfilePage: React.FC = () => {
                   <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Assigned Inventory</h2>
                   {inventoryLoading ? (
                     <div className="text-theme-text-muted py-4 text-center">Loading inventory...</div>
+                  ) : inventoryFailed ? (
+                    <p role="alert" className="text-theme-text-secondary text-sm">
+                      Couldn&apos;t load {isSelf ? 'your' : "this member's"} equipment.
+                    </p>
                   ) : inventoryItems.length === 0 ? (
                     <p className="text-theme-text-muted text-sm">No equipment is assigned to this member.</p>
                   ) : (
@@ -1190,7 +1231,7 @@ export const MemberProfilePage: React.FC = () => {
                               scope="col"
                               className="text-theme-text-muted px-4 py-3 text-left text-xs font-medium uppercase"
                             >
-                              Assigned
+                              Since
                             </th>
                           </tr>
                         </thead>
@@ -1201,29 +1242,36 @@ export const MemberProfilePage: React.FC = () => {
                                 data-label="Item"
                                 className="rwd-table-lead text-theme-text-primary px-4 py-3 text-sm font-medium"
                               >
-                                {item.name}
+                                <div className="min-w-0">
+                                  <div>{item.name}</div>
+                                  <div className="text-theme-text-secondary text-xs font-normal">{item.held}</div>
+                                </div>
                               </td>
                               <td data-label="Item #" className="text-theme-text-secondary px-4 py-3 text-sm break-all">
-                                {item.item_number}
+                                {item.item_number || '—'}
                               </td>
                               <td data-label="Category" className="text-theme-text-secondary px-4 py-3 text-sm">
-                                {item.category}
+                                {item.category || '—'}
                               </td>
-                              <td data-label="Condition" className="px-4 py-3">
-                                <span
-                                  className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${
-                                    item.condition === 'Excellent'
-                                      ? 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400'
-                                      : item.condition === 'Good'
-                                        ? 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400'
-                                        : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400'
-                                  }`}
-                                >
-                                  {item.condition}
-                                </span>
+                              <td data-label="Condition" className="text-theme-text-secondary px-4 py-3 text-sm">
+                                {item.condition === null ? (
+                                  '—'
+                                ) : (
+                                  <span
+                                    className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${
+                                      item.condition === 'excellent'
+                                        ? 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400'
+                                        : item.condition === 'good'
+                                          ? 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400'
+                                          : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400'
+                                    }`}
+                                  >
+                                    {itemConditionLabel(item.condition)}
+                                  </span>
+                                )}
                               </td>
-                              <td data-label="Assigned" className="text-theme-text-secondary px-4 py-3 text-sm">
-                                {formatDate(item.assigned_date, tz)}
+                              <td data-label="Since" className="text-theme-text-secondary px-4 py-3 text-sm">
+                                {formatDate(item.since, tz)}
                               </td>
                             </tr>
                           ))}
@@ -1464,7 +1512,7 @@ export const MemberProfilePage: React.FC = () => {
                 canEdit={canEdit}
                 editingContacts={editingContacts}
                 savingContacts={savingContacts}
-                error={error}
+                error={contactsError}
                 contactsForm={contactsForm}
                 onEditEmergencyContacts={handleEditEmergencyContacts}
                 onSaveEmergencyContacts={handleSaveEmergencyContacts}
@@ -1497,7 +1545,9 @@ export const MemberProfilePage: React.FC = () => {
                 {!classLabel && user.member_status && (
                   <div>
                     <p className="text-theme-text-muted text-xs font-medium uppercase">Member class</p>
-                    <p className="text-theme-accent-red mt-1 text-sm">Not set — edit the member to choose one</p>
+                    <p className="text-theme-accent-red mt-1 text-sm">
+                      {canManageMembers ? 'Not set — edit the member to choose one' : 'Not set'}
+                    </p>
                   </div>
                 )}
                 {memberTypeLabel && (
@@ -1638,7 +1688,7 @@ export const MemberProfilePage: React.FC = () => {
               <div className="card p-6">
                 <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Quick Stats</h2>
                 <div className="space-y-3">
-                  {trainingEnabled && canViewTargetTraining && (
+                  {trainingEnabled && canViewTargetTraining && !trainingsFailed && (
                     <>
                       <div className="flex items-center justify-between">
                         <span className="text-theme-text-secondary text-sm">Active Training</span>
@@ -1655,15 +1705,22 @@ export const MemberProfilePage: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <span className="text-theme-text-secondary text-sm">Total Hours</span>
                         <span className="text-theme-text-primary text-sm font-semibold">
-                          {formatHours(sumHoursToQuarter(trainings.map((t) => t.hours_completed)))} hrs
+                          {formatHours(
+                            sumHoursToQuarter(
+                              trainings.filter((t) => t.status === 'completed').map((t) => t.hours_completed)
+                            )
+                          )}{' '}
+                          hrs
                         </span>
                       </div>
                     </>
                   )}
-                  {inventoryModuleEnabled && canViewTargetInventory && (
+                  {inventoryModuleEnabled && canViewTargetInventory && !inventoryFailed && (
                     <div className="flex items-center justify-between">
                       <span className="text-theme-text-secondary text-sm">Assigned Equipment</span>
-                      <span className="text-theme-text-primary text-sm font-semibold">{inventoryItems.length}</span>
+                      <span className="text-theme-text-primary text-sm font-semibold">
+                        {inventoryItems.reduce((sum, item) => sum + item.quantity, 0)}
+                      </span>
                     </div>
                   )}
                   {adminHoursSummary && adminHoursSummary.totalEntries > 0 && (
@@ -1680,7 +1737,7 @@ export const MemberProfilePage: React.FC = () => {
 
             {/* Active Leaves of Absence, and on one's own profile the way to
                 ask for one when the department takes requests. */}
-            {(activeLeaves.length > 0 || (isSelf && leaveRequestsEnabled)) && (
+            {(activeLeaves.length > 0 || leavesFailed || (isSelf && leaveRequestsEnabled)) && (
               <div className="card p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-theme-text-primary text-lg font-semibold">Leave of Absence</h2>
@@ -1693,7 +1750,13 @@ export const MemberProfilePage: React.FC = () => {
                     </Link>
                   )}
                 </div>
-                {activeLeaves.length === 0 && <p className="text-theme-text-muted text-sm">You are not on leave.</p>}
+                {leavesFailed ? (
+                  <p role="alert" className="text-theme-text-secondary text-sm">
+                    Couldn&apos;t load {isSelf ? 'your' : "this member's"} leaves.
+                  </p>
+                ) : (
+                  activeLeaves.length === 0 && <p className="text-theme-text-muted text-sm">You are not on leave.</p>
+                )}
                 <div className="space-y-3">
                   {activeLeaves.map((leave) => {
                     // "active" from the API means not cancelled; whether the
@@ -1823,7 +1886,11 @@ export const MemberProfilePage: React.FC = () => {
                     Dropping a member creates a property return report and may send an email notification.
                   </p>
                 )}
-                {error && <p className="text-sm text-red-500">{error}</p>}
+                {statusError && (
+                  <p role="alert" className="text-sm text-red-800 dark:text-red-300">
+                    {statusError}
+                  </p>
+                )}
               </div>
               <div className="mt-6 flex gap-3">
                 <button
