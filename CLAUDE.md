@@ -1408,7 +1408,7 @@ Full text, including the Python-side `matched_field` corollary, in
 
 ### 26. A Migration Must Tolerate a Table Only `create_all` Builds _(2026-08-25)_
 
-**Rule:** 65 of this schema's 306 tables are never created by any migration —
+**Rule:** 194 of this schema's 470 tables are never created by any migration —
 they come into being when `main.py`'s `_fast_path_init()` calls `create_all()`.
 CI runs `alembic upgrade head` against an **empty** database, so reflecting or
 altering such a table raises `NoSuchTableError` and kills the whole upgrade,

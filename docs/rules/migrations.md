@@ -38,18 +38,19 @@ Three mechanisms build a database in this repository:
 
 1. `alembic upgrade head` replays the migration chain.
 2. `main.py`'s `_fast_path_init()` calls `Base.metadata.create_all()` and stamps
-   Alembic at head — the path a fresh install takes instead of replaying 400+
+   Alembic at head — the path a fresh install takes instead of replaying 900+
    migrations.
 3. `backend/scripts/repair_schema.py` adds columns the models declare and no
-   migration creates, and runs on startup.
+   migration creates. CI runs it after the chain; a running installation gets
+   the same repair from startup itself.
 
 Two consequences follow, and both have taken CI red:
 
-- **65 of the schema's 306 tables are created by `create_all` and by no
-  migration at all.** A migration that alters one of them must tolerate its
+- **194 of the schema's 470 tables (counted 2026-12-23) are created by
+  `create_all` and by no migration at all.** A migration that alters one of them must tolerate its
   absence — see the `create_all` rule below.
 - **`alembic upgrade head` alone does not produce a working schema.** On a
-  freshly migrated database `repair_schema.py` still adds a dozen columns. A
+  freshly migrated database `repair_schema.py` still adds columns. A
   migration that assumes otherwise is testing a database no deployment has.
 
 CI runs `alembic upgrade head` against an **empty** database in the integration
@@ -205,7 +206,8 @@ the same file.
 
 _CLAUDE.md pitfall #26, 2026-08-25._
 
-**65 of this schema's 306 tables are never created by any migration.**
+**194 of this schema's 470 tables are never created by any migration** (counted
+2026-12-23; it was 65 of 306 when this rule was written).
 `event_requests`, `prospects`, the whole finance-approval set (`budgets`,
 `budget_categories`, `check_requests`, `expense_reports`, ...) and more come
 into being when `main.py`'s `_fast_path_init()` calls `create_all()` and

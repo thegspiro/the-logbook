@@ -219,7 +219,7 @@ cc_roles = config.get("cc_roles", ["admin", "quartermaster", "chief"])
 
 | Constant                      | Roles                                | Used For                       |
 | ----------------------------- | ------------------------------------ | ------------------------------ |
-| `ADMIN_NOTIFY_ROLE_SLUGS`     | it_manager, quartermaster, chief*    | Drop/archive CC notifications  |
+| `ADMIN_NOTIFY_ROLE_SLUGS`     | quartermaster, chief*                | Drop/archive CC notifications  |
 | `LEADERSHIP_ROLE_SLUGS`       | chief*, president, VP, secretary     | Critical event alerts          |
 | `TRAINING_OFFICER_ROLE_SLUGS` | it_manager, training_officer, chief* | Training module officer checks |
 
@@ -295,7 +295,7 @@ The application automatically validates enums on startup:
 If there's a mismatch, you'll see:
 
 ```
-2026-02-07 10:00:00 | WARNING  | ⚠️  Enum consistency check failed
+2026-02-07 10:00:00 | WARNING  | ⚠️  Enum consistency check failed with 1 warning(s)
 2026-02-07 10:00:00 | WARNING  | OrganizationType: Database enum values don't match model!
 2026-02-07 10:00:00 | WARNING  | Expected: ['fire_department', 'ems_only', 'fire_ems_combined']
 2026-02-07 10:00:00 | WARNING  | Got: ['FIRE_DEPARTMENT', 'EMS_ONLY', 'FIRE_EMS_COMBINED']
@@ -449,7 +449,7 @@ pytest tests/test_enum_consistency.py::TestEnumConsistency::test_mynew_enum_cons
 python scripts/verify_database_enums.py
 
 # 4. Start application and check logs for startup validation
-docker-compose up backend
+docker compose up backend
 # Look for: "✅ Enum consistency check passed"
 ```
 
@@ -518,7 +518,7 @@ Backend:  ['fire_department', 'ems_only', 'fire_ems_combined']
 **Warning:**
 
 ```
-WARNING  | ⚠️  Enum consistency check failed
+WARNING  | ⚠️  Enum consistency check failed with 1 warning(s)
 WARNING  | OrganizationType: Database enum values don't match model!
 ```
 
@@ -568,32 +568,8 @@ def upgrade() -> None:
 
 ## CI/CD Integration
 
-### Pre-Commit Hooks
-
-Add to `.git/hooks/pre-commit`:
-
-```bash
-#!/bin/bash
-# Run enum consistency tests before allowing commit
-cd backend
-pytest tests/test_enum_consistency.py -q
-
-if [ $? -ne 0 ]; then
-    echo "❌ Enum consistency tests failed. Fix before committing."
-    exit 1
-fi
-```
-
-### GitHub Actions
-
-Add to `.github/workflows/ci.yml`:
-
-```yaml
-- name: Test Enum Consistency
-  run: |
-    cd backend
-    pytest tests/test_enum_consistency.py -v
-```
+Nothing needs adding. `tests/test_enum_consistency.py` runs in CI's **Backend
+Unit Tests** job on every pull request.
 
 ---
 
@@ -623,7 +599,5 @@ When working with enums, always:
 
 ---
 
-**Document Version**: 1.0
-**Last Updated**: 2026-02-07
-**Author**: Claude (Sonnet 4.5)
+**Last Updated**: 2026-12-23
 **Status**: Official Convention

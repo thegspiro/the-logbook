@@ -29,13 +29,15 @@ does not cover it.**
 That is deliberate, and it is the most important thing on this page. Pitfall
 #14 is the dominant finding class in the 2026-07 module audit — cross-tenant
 reads and writes — and it is the one rule in this domain with **no repo-wide
-machine check**. `backend/tests/test_org_scoping.py` tests the _helper_ below;
+machine check** for the whole of it. `backend/tests/test_org_scoping_ratchet.py`
+fails a new unscoped by-id query, but only for bare-name ids on models that
+carry `organization_id`. `backend/tests/test_org_scoping.py` tests the _helper_ below;
 per-feature suites (`test_scheduling_org_scoping.py`,
 `test_audit_org_scoping.py`, `test_event_attachment_org_scoping.py` and
-others) cover the features they name. Nothing scans for a by-id query that
-forgot its `organization_id` filter.
+others) cover the features they name. Everything outside the ratchet's narrow
+shape is unscanned.
 
-So a missed trigger on this rule ships a cross-tenant leak rather than failing
+So a missed trigger on this rule can ship a cross-tenant leak rather than failing
 a build, which is exactly the case the always-on/on-demand split exists to keep
 out of a skill. It stays in `CLAUDE.md`, where it is in context whether or not
 anything triggers.
@@ -106,7 +108,8 @@ cd backend && python3 -m pytest \
   tests/test_cron_org_loop_isolation.py \
   tests/test_like_escaping.py \
   tests/test_capacity_locking.py \
-  tests/test_csv_writer_sweep.py
+  tests/test_csv_writer_sweep.py \
+  tests/test_org_scoping_ratchet.py
 ```
 
 ---

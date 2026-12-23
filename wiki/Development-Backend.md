@@ -6,7 +6,7 @@
 
 ## Overview
 
-The backend uses **Python 3.13+ with FastAPI** - a modern, high-performance framework with excellent type safety and automatic API documentation.
+The backend uses **Python 3.13+ with FastAPI**.
 
 ---
 
@@ -273,7 +273,7 @@ alembic current
 # Show migration history
 alembic history
 
-# Show pending migrations
+# Show the newest migration, to compare with `alembic current`
 alembic show head
 ```
 
@@ -320,8 +320,8 @@ and `asyncio`. CI splits on them:
 | `docker-build`             | `-m docker`, after verifying a daemon is reachable                 |
 
 The daemon check in `docker-build` is deliberate: every test in that module
-skips itself when Docker is absent, and 19 skips would otherwise report as a
-passing job.
+skips itself when Docker is absent, and a file of skips would otherwise report
+as a passing job.
 
 ### Test Structure
 
@@ -394,6 +394,7 @@ COPY alembic/ ./alembic/
 COPY alembic.ini .
 COPY scripts/ ./scripts/
 RUN rm -f scripts/seed_test_users.py
+RUN chown -R appuser:appuser /app
 
 USER appuser
 EXPOSE 3001
@@ -461,11 +462,19 @@ curl http://localhost:3001/health/detailed
 
 ```python
 # app/schemas/task.py
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 class TaskCreate(BaseModel):
     title: str
     description: str | None = None
+
+
+class TaskResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    title: str
+    description: str | None
 ```
 
 2. **Create model** in `app/models/`:
@@ -500,11 +509,11 @@ from app.api.dependencies import require_permission
 from app.core.database import get_db
 from app.models.task import Task
 from app.models.user import User
-from app.schemas.task import TaskCreate
+from app.schemas.task import TaskCreate, TaskResponse
 
 router = APIRouter()
 
-@router.post("")
+@router.post("", response_model=TaskResponse, status_code=201)
 async def create_task(
     task: TaskCreate,
     db: AsyncSession = Depends(get_db),
@@ -524,6 +533,13 @@ from app.api.v1.endpoints import tasks
 
 api_router.include_router(tasks.router, prefix="/tasks", tags=["tasks"])
 ```
+
+5. **Add the permission** (`tasks.manage` here) to `app/core/permissions.py`.
+   A gate naming only unregistered permissions fails
+   `tests/test_require_permission_registry.py`.
+
+6. **Create a migration** for the table, then regenerate the schema reference
+   with `python scripts/generate_schema_docs.py`. CI fails when it is stale.
 
 ---
 
@@ -555,9 +571,14 @@ mysql -u root -p -e "SHOW DATABASES;"
 # Show migration heads
 alembic heads
 
-# Merge conflicting heads
-alembic merge heads -m "Merge migrations"
+# From the repository root: rejoin every head in one merge revision
+python3 scripts/rejoin_migration_heads.py --write
 ```
+
+Use the script rather than `alembic merge`: it derives the revision id from the
+heads, so two people fixing the same fork write the same file. If your own
+migration has not reached `main`, re-point its `down_revision` instead. See
+[Migration Rules](https://github.com/thegspiro/the-logbook/blob/main/docs/rules/migrations.md#parallel-branches-and-a-single-head).
 
 ### Redis Connection Issues
 
