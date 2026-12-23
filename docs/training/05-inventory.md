@@ -3748,6 +3748,8 @@ item picker and **Catalog Links** allow for this:
   carry both. An expected check is one per shift per checklist that applies to
   the unit, the same count the fleet board and check log use. A day the rig was
   out of service, or a check not yet due, is not expected.
+- **Not checked in this period** beside a unit means no check was filed in the
+  date range you picked. The unit may have been checked before it.
 - **An unfinished check reads Incomplete, not Fail** _(2026-11-26)_. On the
   **Compliance** tab of Equipment Check Reports, under **Apparatus**, a unit
   whose last check was filed part-way shows a

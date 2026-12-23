@@ -103,4 +103,29 @@ describe('EquipmentCheckReportsPage compliance tab', () => {
     expect(await unit.findByText('Incomplete')).toBeInTheDocument();
     expect(unit.queryByText('Fail')).not.toBeInTheDocument();
   });
+
+  it('rates only the finished checks, and gives no rate when there are none', async () => {
+    mockGetReport.mockResolvedValue(
+      report({
+        totalChecks: 3,
+        passRate: null,
+        members: [
+          { userId: 'a', userName: 'Ada', checksCompleted: 2, passCount: 1, failCount: 0 },
+          { userId: 'b', userName: 'Ben', checksCompleted: 1, passCount: 0, failCount: 0 },
+        ],
+      })
+    );
+    renderWithRouter(<EquipmentCheckReportsPage />);
+
+    expect(await screen.findByTestId('compliance-summary')).toHaveTextContent(/^No finished checks/);
+    const members = within(screen.getByRole('region', { name: 'Members' })).getAllByRole('listitem');
+    expect(members[0]).toHaveTextContent(/100%$/);
+    expect(members[1]).toHaveTextContent(/—$/);
+  });
+
+  it('does not call a unit never checked because this period holds no check', async () => {
+    renderWithRouter(<EquipmentCheckReportsPage />);
+
+    expect(await screen.findByText('Not checked in this period')).toBeInTheDocument();
+  });
 });

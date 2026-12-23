@@ -269,7 +269,7 @@ class TestPresenceAnswers:
             "Spare bottle (absent)"
         )
         assert _item_with_count({**record, "status": "out_of_service"}) == (
-            "Spare bottle"
+            "Spare bottle (out of service)"
         )
 
 

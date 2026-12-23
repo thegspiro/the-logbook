@@ -3663,6 +3663,10 @@ number. Finishing the check sends the failure notice and sets or clears the
 rig's **Deficiency** badge like any other check, and until you finish it you
 still get the end-of-shift reminder.
 
+Only the member who started a check, or an officer who manages checks, can
+finish it. Everyone else on the crew sees **Started by** _member_ on the card
+and no **Continue checklist** button.
+
 _(2026-12-22)_ **If an officer edits the checklist while you are part-way
 through**, you finish the version you started. It opens with the same questions
 you were answering, and it can be filed even though the checklist is off the
@@ -4176,11 +4180,16 @@ date range at the top. It applies to all three tabs.
 | Tab             | What it shows                                                                                                                                      |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Compliance**  | Total checks, pass rate, overdue checks and average items per check. Then each truck — with its **Deficiency** badge if flagged — and each member's checks, passes and failures |
-| **Failures**    | Every failed item in the date range, a page at a time. Search by item name                                                                         |
+| **Failures**    | Every failed item in the date range, a page at a time. Search by item name. An item marked out of service says **Out of service**                 |
 | **Item Trends** | Pick a checklist and an item to see its pass/fail history over the date range                                                                      |
 
 **Compliance** and **Failures** export as **CSV** or **PDF**. **Item Trends**
-exports as CSV. Standalone checks are included.
+exports as CSV. Standalone checks are included. An export of **Failures** holds
+only the items your search matches.
+
+The pass rate, for the department and for each member, counts finished checks
+only: one filed part-way is neither a pass nor a failure. With none finished in
+the date range there is no rate to show.
 
 ![Equipment Check Reports page with the compliance dashboard](./images/03-24-equipment-check-reports.png)
 

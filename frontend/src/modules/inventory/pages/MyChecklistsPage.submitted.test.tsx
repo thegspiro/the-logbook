@@ -62,4 +62,14 @@ describe('MyChecklistsPage — a shift check already filed', () => {
     expect(screen.getByRole('button', { name: 'Continue checklist' })).toBeInTheDocument();
     expect(screen.queryByText('Submitted for this shift')).not.toBeInTheDocument();
   });
+
+  it('says who started a check only they can finish, and offers no way in', async () => {
+    mockGetMyChecklists.mockResolvedValue([
+      makeChecklist({ status: 'in_progress', completedItems: 2, canContinue: false, startedByName: 'Dana Hill' }),
+    ]);
+    renderWithRouter(<MyChecklistsPage />);
+
+    expect(await screen.findByText(/Started by Dana Hill/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /open checklist|continue checklist/i })).not.toBeInTheDocument();
+  });
 });

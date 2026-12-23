@@ -832,6 +832,13 @@ export const MyChecklistsPage: React.FC = () => {
                                 </span>
                               </div>
                             )}
+                            {/* The server refuses anybody else, after they have filled it in. */}
+                            {checklist.canContinue === false && (
+                              <p className="text-theme-text-secondary mt-1 text-xs">
+                                Started by {checklist.startedByName || 'another member'}. Only they, or an officer who
+                                manages checks, can finish it.
+                              </p>
+                            )}
                             {isSubmitted && (
                               <p className="text-theme-text-muted mt-0.5 text-xs">Submitted for this shift</p>
                             )}
@@ -841,7 +848,7 @@ export const MyChecklistsPage: React.FC = () => {
                               dressed as the urgent one. */}
                           {isSubmitted ? (
                             statusBadge(checklist.status)
-                          ) : (
+                          ) : checklist.canContinue === false ? null : (
                             <button
                               onClick={() => void handleStartCheck(checklist)}
                               className={`touch:min-h-11 shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors ${
@@ -1101,7 +1108,15 @@ export const MyChecklistsPage: React.FC = () => {
                               </span>
                             )}
                             <span>
-                              {tmpl.compartments?.reduce((sum, c) => sum + (c.items?.length ?? 0), 0) ?? 0} items
+                              {/* Headers and statements are captions, not questions. */}
+                              {tmpl.compartments?.reduce(
+                                (sum, c) =>
+                                  sum +
+                                  (c.items ?? []).filter((i) => i.checkType !== 'header' && i.checkType !== 'text')
+                                    .length,
+                                0
+                              ) ?? 0}{' '}
+                              items
                             </span>
                             <span
                               className={`rounded-full border px-1.5 py-0.5 text-[10px] font-medium ${

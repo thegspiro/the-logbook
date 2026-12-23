@@ -1565,11 +1565,12 @@ class EquipmentCheckService:
 
     async def clone_compartment(
         self, compartment_id: str, organization_id: str, sort_order: int
-    ) -> Optional[CheckTemplateCompartment]:
-        """Clone a saved compartment and all of its items in one transaction."""
+    ) -> Tuple[Optional[CheckTemplateCompartment], List[CheckTemplateCompartment]]:
+        """Clone a saved compartment, its items and the locations inside it, in
+        one transaction. Returns the clone, then the copies of those locations."""
         source = await self._get_compartment(compartment_id, organization_id)
         if not source:
-            return None
+            return None, []
 
         # Make room in the same transaction as the clone. Committing the clone
         # and repairing sibling positions in a second request can leave two
@@ -1627,6 +1628,7 @@ class EquipmentCheckService:
                     expiration_warning_days=item.expiration_warning_days,
                 )
             )
+        nested_ids = await self._clone_nested_compartments(source, str(clone.id))
         try:
             await self._advance_content_revision(str(source.template_id))
             await self.db.commit()
@@ -1637,10 +1639,49 @@ class EquipmentCheckService:
         result = await self.db.execute(
             select(CheckTemplateCompartment)
             .options(selectinload(CheckTemplateCompartment.items))
-            .where(CheckTemplateCompartment.id == clone.id)
+            .where(CheckTemplateCompartment.id.in_([clone.id, *nested_ids]))
         )
-        reloaded: Optional[CheckTemplateCompartment] = result.scalars().first()
-        return reloaded
+        by_id = {str(c.id): c for c in result.scalars().all()}
+        reloaded: Optional[CheckTemplateCompartment] = by_id.get(str(clone.id))
+        return reloaded, [by_id[nested_id] for nested_id in nested_ids]
+
+    async def _clone_nested_compartments(
+        self, source: CheckTemplateCompartment, clone_id: str
+    ) -> List[str]:
+        """Copy every location inside ``source`` under its clone.
+
+        Returns the new ids, each parent before its children. Without this, a
+        cabinet holding three bags was duplicated as an empty cabinet.
+        """
+        result = await self.db.execute(
+            select(CheckTemplateCompartment)
+            .options(selectinload(CheckTemplateCompartment.items))
+            .where(
+                CheckTemplateCompartment.template_id == source.template_id,
+                CheckTemplateCompartment.parent_compartment_id.isnot(None),
+                CheckTemplateCompartment.id != clone_id,
+            )
+            .order_by(CheckTemplateCompartment.sort_order)
+        )
+        children: Dict[str, List[CheckTemplateCompartment]] = {}
+        for compartment in result.scalars().all():
+            children.setdefault(str(compartment.parent_compartment_id), []).append(
+                compartment
+            )
+
+        new_ids: List[str] = []
+        pending = [(str(source.id), clone_id)]
+        # Taken off the map as they are copied, so a legacy row that is its own
+        # ancestor is copied once rather than forever.
+        while pending:
+            source_id, parent_id = pending.pop(0)
+            for child in children.pop(source_id, []):
+                copy = await self._clone_compartment(
+                    str(source.template_id), child, parent_id
+                )
+                new_ids.append(str(copy.id))
+                pending.append((str(child.id), str(copy.id)))
+        return new_ids
 
     async def reorder_compartments(
         self,
@@ -2140,6 +2181,29 @@ class EquipmentCheckService:
             for c in result.scalars().all()
             if c.template_id is not None
         }
+
+        # A check already filed stays on the shift whatever has happened to its
+        # checklist since. Editing one takes it back to a draft, and reading
+        # only the published ones dropped the crew's own check from the shift.
+        listed = {str(tmpl.id) for tmpl in templates}
+        filed_elsewhere = [tid for tid in checks if str(tid) not in listed]
+        if filed_elsewhere:
+            filed_result = await self.db.execute(
+                select(EquipmentCheckTemplate)
+                .where(
+                    EquipmentCheckTemplate.id.in_(filed_elsewhere),
+                    EquipmentCheckTemplate.organization_id == organization_id,
+                )
+                .options(
+                    selectinload(EquipmentCheckTemplate.compartments).selectinload(
+                        CheckTemplateCompartment.items
+                    )
+                )
+                .order_by(
+                    EquipmentCheckTemplate.sort_order, EquipmentCheckTemplate.name
+                )
+            )
+            templates = [*templates, *filed_result.scalars().all()]
 
         # Build user name map
         user_ids = [c.checked_by for c in checks.values() if c.checked_by]
@@ -2770,8 +2834,13 @@ class EquipmentCheckService:
             elif minimum is not None:
                 observation_passes = True
         elif check_type == EXPIRY:
+            # The soonest date aboard, which is the one the line is judged by
+            # (_resolve_expiration): the item's own column can still hold an
+            # older unit's date, and refused a pass on a truck in date.
             expiration = item.get(_REPLACEMENT_DATE) or (
-                template_item.expiration_date if template_item.has_expiration else None
+                EquipmentCheckService._soonest_expiration(template_item)
+                if template_item.has_expiration
+                else None
             )
             if expiration is not None:
                 observation_passes = expiration >= today
@@ -2794,9 +2863,13 @@ class EquipmentCheckService:
         # payload is retried to the queue ceiling and then discarded — the
         # finding is lost rather than filed.
         if status == "pass" and observation_passes is False:
+            reason = {
+                COUNT: "the number found is below the minimum",
+                LEVEL: "the reading is below the minimum",
+            }.get(check_type, "its expiration date has passed")
             raise ValueError(
-                f"Status 'pass' contradicts the authoritative "
-                f"{check_type} observation"
+                f'"{template_item.name}" is marked as passing, which contradicts '
+                f"the record: {reason}."
             )
 
     @staticmethod
@@ -4102,12 +4175,12 @@ class EquipmentCheckService:
         not late yet. A shift with no recorded end falls back to its date, so it
         turns overdue once its day has passed, as it did before.
         """
-        if shift.end_time is None:
+        end = getattr(shift, "end_time", None)
+        if end is None:
             return shift.shift_date < today
-        end = shift.end_time
         if end.tzinfo is None:
             end = end.replace(tzinfo=timezone.utc)
-        return end <= now
+        return bool(end <= now)
 
     async def get_my_checklist_history(
         self,
@@ -4131,20 +4204,20 @@ class EquipmentCheckService:
             .offset(offset)
         )
 
-        if start_date:
-            query = query.where(
-                ShiftEquipmentCheck.checked_at
-                >= datetime.combine(start_date, datetime.min.time()).replace(
-                    tzinfo=timezone.utc
+        # The dates are days on the department's calendar, as in the reports: a
+        # UTC day files a check made in the evening under the next one.
+        if start_date or end_date:
+            org_tz = await resolve_scheduling_timezone(self.db, organization_id)
+            if start_date:
+                query = query.where(
+                    ShiftEquipmentCheck.checked_at
+                    >= local_day_start_utc(start_date, org_tz)
                 )
-            )
-        if end_date:
-            query = query.where(
-                ShiftEquipmentCheck.checked_at
-                <= datetime.combine(end_date, datetime.max.time()).replace(
-                    tzinfo=timezone.utc
+            if end_date:
+                query = query.where(
+                    ShiftEquipmentCheck.checked_at
+                    < local_day_start_utc(end_date + timedelta(days=1), org_tz)
                 )
-            )
 
         result = await self.db.execute(query)
         return list(result.scalars().all())
@@ -8180,6 +8253,8 @@ class EquipmentCheckService:
 
         # Per-apparatus stats
         app_stats: Dict[str, Dict[str, Any]] = {}
+        # A retired rig is listed only for a range it was still working in.
+        archived = {str(a.id) for a in all_apparatus if a.is_archived}
         for a in all_apparatus:
             aid = str(a.id)
             app_stats[aid] = _row(aid, a.unit_number, aid in with_checklists)
@@ -8254,10 +8329,12 @@ class EquipmentCheckService:
                 member_stats[uid]["fail_count"] += 1
 
         total_checks = len(checks)
+        # An unfinished check is neither a pass nor a failure (EC2-12), so the
+        # rate is taken over the finished ones. None when there are none: a
+        # range with nothing to judge has no rate, not a rate of zero.
         pass_count = sum(1 for c in checks if c.overall_status == "pass")
-        pass_rate = (
-            round(pass_count / total_checks * 100, 1) if total_checks > 0 else 0.0
-        )
+        finished = sum(1 for c in checks if c.overall_status in ("pass", "fail"))
+        pass_rate = round(pass_count / finished * 100, 1) if finished > 0 else None
         avg_items = (
             round(total_items_sum / total_checks, 1) if total_checks > 0 else 0.0
         )
@@ -8267,7 +8344,13 @@ class EquipmentCheckService:
             "pass_rate": pass_rate,
             "overdue_count": overdue_count,
             "avg_items_per_check": avg_items,
-            "apparatus": list(app_stats.values()),
+            "apparatus": [
+                stats
+                for key, stats in app_stats.items()
+                if key not in archived
+                or stats["checks_completed"]
+                or stats["checks_expected"]
+            ],
             "members": list(member_stats.values()),
         }
 
@@ -8516,7 +8599,9 @@ class EquipmentCheckService:
             history.append(
                 {
                     "check_id": str(item.check_id),
-                    "shift_id": (str(check.shift_id) if check else ""),
+                    "shift_id": (
+                        str(check.shift_id) if check and check.shift_id else None
+                    ),
                     "shift_date": shift_date_val,
                     "status": item.status,
                     "check_type": item.check_type,

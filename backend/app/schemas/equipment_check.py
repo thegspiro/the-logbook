@@ -418,6 +418,12 @@ class CheckTemplateCompartmentResponse(UTCResponseBase):
         return bool(v)
 
 
+class CompartmentCloneResponse(CheckTemplateCompartmentResponse):
+    """A cloned location, with the copies made of the locations inside it."""
+
+    nested: List[CheckTemplateCompartmentResponse] = []
+
+
 # ============================================
 # Equipment Check Template Schemas
 # ============================================
@@ -693,7 +699,8 @@ class CheckItemHistory(UTCResponseBase):
     )
 
     check_id: str
-    shift_id: str
+    # None for a standalone check, which is not part of a shift.
+    shift_id: Optional[str] = None
     shift_date: Optional[date] = None
     status: str
     # The type the line had when it was answered, so a Present line's
@@ -783,7 +790,8 @@ class ComplianceReportResponse(BaseModel):
     )
 
     total_checks: int = 0
-    pass_rate: float = 0.0
+    # Over finished checks; None when the range holds none.
+    pass_rate: Optional[float] = None
     overdue_count: int = 0
     avg_items_per_check: float = 0.0
     apparatus: List[ApparatusComplianceRecord] = []
