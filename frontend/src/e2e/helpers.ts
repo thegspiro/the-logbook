@@ -7387,7 +7387,9 @@ const emptyReport = (type: string): unknown => {
         total_apparatus: 0,
         in_service_count: 0,
         out_of_service_count: 0,
+        other_status_count: 0,
         maintenance_due_count: 0,
+        inspections_due_count: 0,
         entries: [],
       } satisfies ApparatusStatusReport;
     case 'inventory_status':

@@ -82,7 +82,7 @@ class RunningHeader:
         self.reference = (reference or "").strip()
 
 
-def _clip_to(text: str, font: str, size: float, width: float) -> str:
+def clip_to(text: str, font: str, size: float, width: float) -> str:
     if stringWidth(text, font, size) <= width:
         return text
     ellipsis = "…"
@@ -123,14 +123,14 @@ def header_painter(
             )
             x += logo_w + _LOGO_GAP
         room = right - x
-        name = _clip_to(header.org_name, BOLD_FONT, _NAME_SIZE, room)
+        name = clip_to(header.org_name, BOLD_FONT, _NAME_SIZE, room)
         canvas.setFillColor(INK)
         canvas.setFont(BOLD_FONT, _NAME_SIZE)
         canvas.drawString(x, baseline, name)
         used = stringWidth(name, BOLD_FONT, _NAME_SIZE)
         if rest:
             tail = (_SEPARATOR if name else "") + rest
-            tail = _clip_to(tail, BODY_FONT, _DETAIL_SIZE, room - used)
+            tail = clip_to(tail, BODY_FONT, _DETAIL_SIZE, room - used)
             canvas.setFillColor(MUTED)
             canvas.setFont(BODY_FONT, _DETAIL_SIZE)
             canvas.drawString(x + used, baseline, tail)
@@ -156,7 +156,7 @@ def banner_painter(banner: str) -> Callable[[Any, Any], None]:
         left = doc.leftMargin + _FRAME_PAD
         right = page_w - doc.rightMargin - _FRAME_PAD
         baseline = page_h - doc.topMargin - _FRAME_PAD - _BANNER_SIZE
-        text = _clip_to(banner, BOLD_FONT, _BANNER_SIZE, right - left)
+        text = clip_to(banner, BOLD_FONT, _BANNER_SIZE, right - left)
         canvas.saveState()
         canvas.setFillColor(INK)
         canvas.setFont(BOLD_FONT, _BANNER_SIZE)

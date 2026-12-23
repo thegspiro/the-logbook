@@ -2,7 +2,7 @@
  * Reports Page
  *
  * Central hub for viewing and generating departmental reports.
- * Supports 12 report types across 6 categories with export,
+ * Report types are listed in REPORT_CARDS, with export,
  * period comparison, and saved report functionality.
  */
 
@@ -281,6 +281,16 @@ const DATE_PRESETS: Array<{ id: DatePreset; label: string }> = [
 // Component
 // ============================================================================
 
+/** "Jan 1, 2026 — Mar 31, 2026", or the half of it the report was run with. */
+const periodLabel = (start: string, end: string): string => {
+  if (start && end) return `${formatCalendarDate(start)} — ${formatCalendarDate(end)}`;
+  if (start) return `From ${formatCalendarDate(start)}`;
+  if (end) return `Through ${formatCalendarDate(end)}`;
+  return 'All dates';
+};
+
+const BACKWARDS_PERIOD = 'The end date is before the start date.';
+
 // ---- Export data resolver ----
 function getExportData(data: ReportData, reportType: string) {
   const exportMap: Record<
@@ -384,6 +394,15 @@ export const ReportsPage: React.FC = () => {
   useEffect(() => {
     void fetchAvailableReports();
   }, [fetchAvailableReports]);
+  // The store's first dates are worked out before the department's time zone is
+  // known; near midnight, or New Year, they can be a day or a year out.
+  useEffect(() => {
+    if (datePreset !== 'custom') setDatePreset(datePreset, tz);
+  }, [datePreset, setDatePreset, tz]);
+
+  // Calendar dates as YYYY-MM-DD sort as text.
+  const periodIsBackwards = Boolean(startDate && endDate && endDate < startDate);
+
   const offered = useMemo(
     () => (availableReports.length > 0 ? new Set(availableReports.map((r) => r.id)) : null),
     [availableReports]
@@ -408,6 +427,11 @@ export const ReportsPage: React.FC = () => {
   const handleGenerateReport = async (card: ReportCardDefinition) => {
     const reportType = REPORT_TYPE_MAP[card.id];
     if (!reportType) return;
+    if (card.usesDateRange && periodIsBackwards) {
+      // Nothing falls in it: the empty report would read as no activity.
+      setError(`${BACKWARDS_PERIOD} Correct the reporting period and try again.`);
+      return;
+    }
 
     const params: { report_type: string; start_date?: string; end_date?: string } = {
       report_type: reportType,
@@ -606,6 +630,11 @@ export const ReportsPage: React.FC = () => {
               />
             </div>
           </div>
+          {periodIsBackwards && (
+            <p className="text-theme-alert-danger-text mt-2 text-sm" role="alert">
+              {BACKWARDS_PERIOD}
+            </p>
+          )}
         </div>
 
         {/* Error Banner */}
@@ -736,11 +765,9 @@ export const ReportsPage: React.FC = () => {
                         {activeReportLabel ? (
                           <p className="text-theme-text-muted mt-0.5 text-xs">Saved report: {activeReportLabel}</p>
                         ) : (
-                          activeCard.usesDateRange &&
-                          startDate &&
-                          endDate && (
+                          activeCard.usesDateRange && (
                             <p className="text-theme-text-muted mt-0.5 text-xs">
-                              {formatCalendarDate(startDate)} — {formatCalendarDate(endDate)}
+                              {periodLabel(reportStart, reportEnd)}
                             </p>
                           )
                         )}

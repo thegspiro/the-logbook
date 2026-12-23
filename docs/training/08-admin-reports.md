@@ -1096,6 +1096,14 @@ now.
 | **Incident / Call Volume**              | Operations | ✓          | Call volume trends, incident type breakdown, and peak activity. Calls taken from shift reports count once the report is approved                            |
 | **Pipeline Overview**                   | Member     | ✓          | Applicants in the prospective member pipeline, by stage, year, and referral source                                                                          |
 
+**Fleet / Apparatus Status counts as the Apparatus pages do.** **Out of
+Service** is the apparatus that are out of service or in maintenance; reserve,
+on-order and other statuses are counted under **Other Status**. **Maintenance
+Due** is the open maintenance overdue or due within 30 days, and
+**Inspections Due** the vehicle inspections expired or expiring within 30 days.
+**Last Inspection** is the newest completed maintenance record of an
+inspection type.
+
 **Event Attendance grades attendance as the events dashboard does**
 _(2026-12-15)_. Each event's **Attendance Rate** is the members checked in ÷
 the members who answered **Going**, the same rule as **Avg Attendance Rate**
@@ -1504,7 +1512,8 @@ reports yet", as if they were gone.
   reports you can run are offered) and a **Reporting period** — _Last 30 days_,
   _Previous month_, _Previous quarter_, _Year to date_ or _Previous year_. The
   period is worked out on the day the report runs, so a monthly email always
-  covers the month just ended.
+  covers the month just ended. A report that shows things as they are now, such
+  as Member Roster or Inventory Status, has no reporting period to choose.
 - Tick **Email this report on a schedule** and choose:
   - **Daily**;
   - **Weekly**, and the day;
@@ -1723,10 +1732,10 @@ event only. It shows:
 - **Total Scans**, **Successful Check-Ins**, **Success Rate** and **Avg Time to
   Check-In**;
 - **Device Breakdown** — the kinds of device used to scan;
-- **Error Breakdown** — why scans failed ("No scan errors recorded" when none
+- **Error Breakdown** — why check-ins were refused ("No scan errors recorded" when none
   did);
-- **Activity by Hour** — scans by hour of the day;
-- **Check-In Trends (Last 24 Hours)**.
+- **Activity by Hour** — scans and check-ins by hour of the day, in the
+  department's time zone.
 
 **Export Data** downloads the figures as a file, named with the department's
 date. If the export fails, a message says so and nothing is saved
