@@ -45,8 +45,8 @@ pytestmark = [pytest.mark.integration]
 
 # What an admin looking at the members hub actually holds. Two of the members
 # metrics are permission-gated on medical_screening.view — the screenings
-# metric itself, and the attention queue via the module's
-# attention_permission — and the gate is applied on the way in (save_settings
+# metric itself, and the screening rows of the attention queue
+# — and the gate is applied on the way in (save_settings
 # refuses a metric the caller may not see), on the way out (_sanitize drops
 # one the *reader* may not see, so a second admin reading a colleague's choice
 # needs it too) and around the queue. A member holding nothing would never
@@ -213,7 +213,12 @@ async def _queue(db_session, org, user, module_key: str = "members") -> dict:
     behaviour that would turn a failing test green.
     """
     ctx = await AdminHubService(db_session)._context(user)
-    items = await MODULE_REGISTRY[module_key].attention(ctx)
+    spec = MODULE_REGISTRY[module_key]
+    items = await spec.attention(ctx)
+    # What each row counts, whoever is reading: TestSummaryShape covers which
+    # permission shows which rows.
+    for _, resolve in spec.extra_attention:
+        items.extend(await resolve(ctx))
     return {item.key: item for item in items}
 
 
@@ -963,6 +968,37 @@ class TestSummaryShape:
 
         assert summary.metrics[-1].value == str(len(summary.attention))
         assert summary.attention
+
+    async def test_stalled_applications_reach_an_officer_without_medical_access(
+        self, db_session
+    ):
+        org = await _org(
+            db_session,
+            settings={
+                "modules": {
+                    "medical_screening": True,
+                    "prospective_members": True,
+                    "_user_configured": True,
+                }
+            },
+        )
+        officer = await _member(db_session, org, permissions=["members.manage"])
+        await _requirement(db_session, org, ScreeningType.PHYSICAL_EXAM, 12)
+        prospect = await _prospect(db_session, org)
+        prospect.created_at = datetime.now(timezone.utc) - timedelta(days=200)
+        await db_session.flush()
+
+        summary = await AdminHubService(db_session).get_summary("members", officer)
+
+        # The screening rows stay hidden: their counts are medical data.
+        assert [item.key for item in summary.attention] == ["stalled_prospects"]
+
+        medical = await _member(db_session, org, permissions=HUB_ADMIN_PERMISSIONS)
+        summary = await AdminHubService(db_session).get_summary("members", medical)
+        assert {item.key for item in summary.attention} == {
+            "screenings_not_compliant",
+            "stalled_prospects",
+        }
 
     # Critical rows come first, so a member not cleared by their medical
     # screening is not pushed under a larger count of softer exceptions.

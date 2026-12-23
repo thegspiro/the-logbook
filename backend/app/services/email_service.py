@@ -1068,7 +1068,12 @@ class EmailService:
                 message,
             )
         finally:
-            server.quit()
+            # The server has already accepted or refused the message. A
+            # connection dropped on the goodbye changes neither answer.
+            try:
+                server.quit()
+            except (smtplib.SMTPException, OSError) as exc:
+                logger.debug("SMTP connection dropped on quit: {}", exc)
         self._note_copy_outcomes(recipients, refused)
         if recipients and recipients[0] in (refused or {}):
             raise smtplib.SMTPRecipientsRefused(refused)
