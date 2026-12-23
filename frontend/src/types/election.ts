@@ -39,6 +39,8 @@ export interface BallotItem {
   victory_percentage?: number | undefined;
   voting_method?: VotingMethod | undefined;
   prospect_package_id?: string | undefined;
+  /** Set by the server when the applicant's application closed during voting. */
+  withdrawn_at?: string | null | undefined;
   /**
    * The carve-out: voter rules this item follows instead of the election's.
    * `eligibility_kind` names the kind whose defaults they came from (the

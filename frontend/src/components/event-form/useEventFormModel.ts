@@ -718,6 +718,11 @@ export const useEventFormModel = ({
     // another officer attached or removed while the form was open.
     if (editingEventId) delete submitData.attachments;
 
+    // Likewise the custom fields, which no input here changes (EV2-41). The
+    // training step removes old copies of its settings from them, and adds
+    // them back to its own save when it does.
+    if (editingEventId) delete submitData.custom_fields;
+
     // What a blank or inapplicable field becomes. A create omits it; an edit
     // sends null, because the update path reads an omitted key as "leave
     // alone" and the old value came back behind a success toast (CLAUDE.md

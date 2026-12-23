@@ -109,7 +109,7 @@ async def preview_labels(
     current_user: User = Depends(get_current_user),
     hidden_prospect_ids: set[str] = Depends(get_hidden_prospect_ids),
 ):
-    """Read-only preview data (name, barcode value, subtitle) for *module*."""
+    """Read-only preview data (id, name, barcode value, subtitle) for *module*."""
     _authorize_module(current_user, data.module)
     try:
         items = await LabelService(db).preview(

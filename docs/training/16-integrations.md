@@ -107,7 +107,7 @@ search", as if none existed.
 | Category           | Integration        | What it does today                                                                               |
 | ------------------ | ------------------ | ------------------------------------------------------------------------------------------------ |
 | **Calendar**       | iCalendar (ICS)    | A subscribe link to the department's published events — see [below](#icalendar-ics-feed)         |
-| **Messaging**      | Slack              | Posts new events, shifts and training records to a channel                                       |
+| **Messaging**      | Slack              | Posts new events and shifts to a channel                                                         |
 | **Messaging**      | Discord            | The same, to a Discord channel                                                                   |
 | **Messaging**      | Microsoft Teams    | The same, to a Teams channel                                                                     |
 | **CRM**            | Salesforce         | Sends members, events and training to Salesforce; brings contacts edited there back to members   |
@@ -115,7 +115,7 @@ search", as if none existed.
 | **Scheduling**     | Cal.com            | Shows bookings and moves applicants on after a meeting                                           |
 | **Payments**       | PayPal             | Matches incoming store payments to Department Store orders                                       |
 | **Payments**       | Zeffy              | Reads donations, event tickets and memberships sold through Zeffy into fundraising and dues      |
-| **Automation**     | Generic Webhooks   | Sends a signed message to a web address when an event, shift or training record is created       |
+| **Automation**     | Generic Webhooks   | Sends a signed message to a web address when an event or shift is created                        |
 | **Safety**         | NWS Weather Alerts | Shows severe weather alerts for your zone on the dashboard, in the bell or by email              |
 | **Access Control** | NFC ID Cards       | ID cards with a tap-in chip, and a check-in station that reads them                              |
 | **Access Control** | Google Workspace   | Creates a Google account for each applicant converted to a member; suspends it when they leave   |
@@ -610,16 +610,12 @@ REST app. Without it the daily check cannot see your payments, and your error
 monitoring reports it. PayPal's search runs a few hours behind, so a missed
 payment appears the next day.
 
-> **Check it yourself (INT2-25): a payment message that failed once may
-> wait for the daily check.** If The Logbook hit an error while recording a
-> PayPal payment, PayPal sends it again, and a resend within 10 minutes is
-> taken as a duplicate and dropped. The payment then appears only through the
-> daily check — so without **Transaction Search** it never appears. A payment
-> recorded but not applied to its order also stays unapplied. If a member says
-> they paid and the order still reads unpaid, look for the payment on the
-> store console's **Payments** tab (below) and select **Apply to order**.
-> The owner decided on 2026-12-16 that a resend will no longer be dropped,
-> and will apply a payment recorded but not applied; that is not built yet.
+_(2026-12-22)_ If The Logbook hit an error while recording a PayPal payment,
+PayPal sends it again, and the resend finishes the job: a payment not yet
+recorded is recorded, and one recorded but not applied to its order is applied.
+If the order was settled another way in the meantime, the payment waits on the
+store console's **Payments** tab under **Needs a decision**. Before, a resend
+within 10 minutes was dropped as a duplicate.
 
 ### Getting the Order Number onto the Payment
 
@@ -888,22 +884,19 @@ the sign-in — the password changed, access was removed in the Google account,
 or the grant expired. Select **Reconnect with Google**; publishing continues
 into the same calendar if it still exists.
 
-> **Known problems after an outage** _(recorded 2026-11-26, open)_. If Google
-> or Microsoft cannot be reached for a few hours, the events due soonest use
-> up their attempts and stay off the calendar. They are not published when the
-> service comes back, when you reconnect, or with **Retry**. After an outage,
-> compare the calendar with the next few days' events. This applies to
-> Microsoft Outlook too. (INT2-13 in `docs/KNOWN_LIMITATIONS.md`.) The owner
-> decided on 2026-12-16 that such events will keep being retried, at most six
-> hours apart, and that **Retry** and reconnecting will publish them; that is
-> not built yet.
+> **After an outage** _(#5573)_. If Google or Microsoft cannot be reached,
+> each event that could not be published is tried again, first after a few
+> minutes and then less often, but never more than six hours apart. It is
+> published once the service is back. To publish the waiting events straight
+> away, select **Retry**, or reconnect to the same calendar. The card reads as
+> failed while any event is still waiting. This applies to Microsoft Outlook
+> too.
 >
 > _(2026-12-06)_ The health page now shows such a sync as failed, naming how
 > many events could not be published. Before, it could read **Healthy** with
 > no errors while they were missing. An event that could not be removed from
-> the calendar is not counted yet; the owner decided on 2026-12-16 that it
-> will stay out of that count and the card will show "N removals pending"
-> instead (INT2-41, not built yet).
+> the calendar does not mark the card as failing _(2026-12-22)_: the card shows
+> **N removals pending** instead. Reconnect the calendar to clear any that stay.
 >
 > _(2026-12-06)_ Disconnecting, or saving the calendar's settings, while a
 > sync is running now sticks. Before, the sync could write its older copy
@@ -1081,25 +1074,15 @@ A connected chat integration posts when someone:
   until it is published _(2026-11-26; before, the draft was posted when it was
   created and nothing was posted when it was published)_
 - creates a shift (making shifts from a pattern posts one summary)
-- adds a **completed** training record. The post reads "_member_ completed
-  _course_", so a record added on its own as scheduled, cancelled or failed is
-  not posted _(2026-11-26; before, every new record was posted as a
-  completion)_. Adding several at once posts one summary to the chat channel,
-  "_N_ completed training record(s) were added.", which counts the completed
-  ones, and nothing when none is completed _(2026-12-05; before, it counted
-  every record added, whatever its status)_
+  _(2026-12-10)_ **Event and shift times read in your department's time zone**,
+  written the way emailed times are, for example "January 15, 2026 at 07:00 PM
+  CST". Before, a post's **When** showed the stored UTC time as raw text, such
+  as `2026-01-16T01:00:00+00:00`, hours off for most departments. The generic
+  webhook is unchanged: it still sends `start_time` and `end_time` in ISO 8601,
+  for a program to read.
 
-_(2026-12-10)_ **Event and shift times read in your department's time zone**,
-written the way emailed times are, for example "January 15, 2026 at 07:00 PM
-CST". Before, a post's **When** showed the stored UTC time as raw text, such
-as `2026-01-16T01:00:00+00:00`, hours off for most departments. The generic
-webhook is unchanged: it still sends `start_time` and `end_time` in ISO 8601,
-for a program to read.
-
-The training post names a member and a course in a service outside The
-Logbook. The owner decided on 2026-12-16 that training will no longer be
-posted to chat or webhooks (INT2-15 in `docs/KNOWN_LIMITATIONS.md`); until
-that is built, it still is.
+**Training is not posted** _(2026-12-22; before, a completed record was)_. The
+post named a member and a course in a service outside The Logbook.
 
 **You cannot choose which of these post.** A chat integration has one setting,
 the webhook address. Nothing else is posted: not new members, not equipment
@@ -1472,26 +1455,22 @@ A generic webhook sends signed messages to a web address that you choose.
 | **Secret**            | Optional. Lets the receiving system check a message is genuine |
 | **Send these events** | Which events to send. Leave all unticked to send every one     |
 
-> **Check it yourself (INT2-43): the Webhook URL is shown
-> back in full.** Unlike a Slack, Discord or Teams address, which is stored
-> encrypted and never shown again, a generic webhook's **Webhook URL** is shown
-> to everyone who can manage integrations. If your receiving system puts a
-> token in the address, treat everyone with that permission as holding it.
-> The owner decided on 2026-12-16 that it will be stored encrypted, and
-> that leaving the box blank on save will keep the saved address; that is not
-> built yet.
+> **The Webhook URL is never shown back** _(2026-12-22)_. It is stored
+> encrypted, like a Slack, Discord or Teams address, because it often carries
+> the receiving system's token. In **Settings** the box is empty: leave it
+> blank to keep the saved address, or type a new one to replace it.
 
 The Logbook sends a message when one of these happens. They are the same
 events Slack, Discord and Teams are told about:
 
-| Event                      | Event name          | Sent when                                                                          |
-| -------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
-| An event is created        | `event.created`     | Someone creates a calendar event, or publishes a draft _(2026-11-26)_              |
-| A shift is created         | `shift.created`     | Someone creates a shift                                                            |
-| A training record is added | `training.recorded` | A completed training record is added _(2026-11-26; scheduled ones no longer send)_ |
+| Event               | Event name      | Sent when                                                             |
+| ------------------- | --------------- | --------------------------------------------------------------------- |
+| An event is created | `event.created` | Someone creates a calendar event, or publishes a draft _(2026-11-26)_ |
+| A shift is created  | `shift.created` | Someone creates a shift                                               |
 
 **Test** sends one `test.ping` message, so you can check your system receives
-it before anything real happens. A webhook connected before 2026-10-29 has no
+it before anything real happens. To change the events later, choose
+**Settings** on the card _(2026-12-22)_; you no longer have to disconnect. A webhook connected before 2026-10-29 has no
 events ticked, so it is sent all of them.
 
 ### When delivery fails
@@ -1547,11 +1526,10 @@ The body of the test message:
 
 The other events carry the same three keys, with these fields in `data`:
 
-| Event name          | `data` fields                                              |
-| ------------------- | ---------------------------------------------------------- |
-| `event.created`     | `title`, `event_type`, `start_time` (ISO 8601), `location` |
-| `shift.created`     | `type`, `start_time`, `end_time` (ISO 8601), `crew`        |
-| `training.recorded` | `member_name`, `course_name`, `hours`                      |
+| Event name      | `data` fields                                              |
+| --------------- | ---------------------------------------------------------- |
+| `event.created` | `title`, `event_type`, `start_time` (ISO 8601), `location` |
+| `shift.created` | `type`, `start_time`, `end_time` (ISO 8601), `crew`        |
 
 Answer with any 2xx status, such as 200 or 204.
 

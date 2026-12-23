@@ -59,6 +59,7 @@ from app.models.membership_pipeline import (
     ProspectStepProgress,
 )
 from app.services import file_storage_service as file_storage
+from app.services import form_files
 from app.services.file_storage_service import StorageArea
 from app.utils.sql_results import rows_affected
 
@@ -552,8 +553,13 @@ async def delete_transferred_applications(
         )
     ).scalars()
     for action_result in progress:
-        if isinstance(action_result, dict) and action_result.get("form_submission_id"):
-            submission_ids.add(str(action_result["form_submission_id"]))
+        if not isinstance(action_result, dict):
+            continue
+        # An applicant who sent the form more than once has an earlier set of
+        # answers for each, and each names its own submission.
+        for answers in (action_result, *(action_result.get("earlier_answers") or [])):
+            if answers.get("form_submission_id"):
+                submission_ids.add(str(answers["form_submission_id"]))
     follow_ups = (
         await db.execute(
             select(ProspectFormRequest.submission_id).where(
@@ -573,6 +579,7 @@ async def delete_transferred_applications(
         )
     )
     if submission_ids:
+        await form_files.delete_for_submissions(db, submission_ids, organization_id)
         await db.execute(
             delete(FormSubmission).where(
                 FormSubmission.id.in_(submission_ids),

@@ -22,6 +22,13 @@ from app.utils.minutes_settings import quorum_counting_in
 QUORUM_NOT_CHECKED = "Quorum checking not enabled"
 
 
+# Recorded at approval when no roll was ever taken, so there was nothing to count.
+QUORUM_NO_ROLL = "No attendance recorded"
+
+# (met, present, required, how the bar was reached)
+QuorumResult = Tuple[bool, int, int, Optional[str]]
+
+
 class QuorumService:
     """Service for quorum calculation and enforcement."""
 
@@ -110,16 +117,102 @@ class QuorumService:
         # have changed since, and a bar rebuilt from today's figures can
         # contradict the "met" it sits beside.
         if minutes.status == MinutesStatus.APPROVED.value:
-            if minutes.quorum_met is not None and minutes.quorum_required is not None:
-                return (
-                    minutes.quorum_met,
-                    minutes.quorum_count or 0,
-                    minutes.quorum_required,
-                    minutes.quorum_basis,
-                )
-            if minutes.quorum_basis == QUORUM_NOT_CHECKED:
-                return True, 0, 0, QUORUM_NOT_CHECKED
+            return await self._approved_result(minutes, organization_id)
 
+        result_now = await self.settle(minutes, organization_id)
+        await self.db.commit()
+
+        met, present_count, required, _description = result_now
+        logger.info(
+            f"Quorum calculated | meeting={minutes_id} present={present_count} "
+            f"required={required} met={met}"
+        )
+        return result_now
+
+    async def _approved_result(
+        self, minutes: MeetingMinutes, organization_id: UUID | str
+    ) -> QuorumResult:
+        """The result approved minutes were settled with; nothing is written.
+
+        MM-17: they are the ratified record, so a correction reopens them.
+        """
+        if minutes.quorum_basis in (QUORUM_NOT_CHECKED, QUORUM_NO_ROLL):
+            fallback = minutes.quorum_basis == QUORUM_NOT_CHECKED
+            return (
+                fallback if minutes.quorum_met is None else minutes.quorum_met,
+                minutes.quorum_count or 0,
+                minutes.quorum_required or 0,
+                minutes.quorum_basis,
+            )
+        if minutes.quorum_met is not None and minutes.quorum_required is not None:
+            return (
+                minutes.quorum_met,
+                minutes.quorum_count or 0,
+                minutes.quorum_required,
+                minutes.quorum_basis,
+            )
+        # Reached only for minutes approved before the bar was recorded; the
+        # bar shown for those is today's, the best figure left.
+        measured = await self._measure(minutes, organization_id)
+        if measured is None:
+            return True, 0, 0, QUORUM_NOT_CHECKED
+        met, present_count, required, description = measured
+        if minutes.quorum_met is not None:
+            met = minutes.quorum_met
+        if minutes.quorum_count is not None:
+            present_count = minutes.quorum_count
+        return met, present_count, required, description
+
+    async def settle(
+        self,
+        minutes: MeetingMinutes,
+        organization_id: UUID | str,
+        *,
+        approving: bool = False,
+    ) -> QuorumResult:
+        """Calculate the quorum and write it to ``minutes``, without committing.
+
+        The caller holds the row's lock. A result set by hand stands
+        (MM6-20): only the count and the bar beside it are refreshed.
+        ``approving`` is the last calculation these minutes get, so one with
+        no roll to count records no result rather than "not met".
+        """
+        overridden = minutes.quorum_override_reason is not None
+        measured = await self._measure(minutes, organization_id)
+        if measured is None:
+            # Recorded, so an earlier calculation made while the rule was on is
+            # not what these minutes report once approved, but as "not checked"
+            # rather than a pass: the minutes page and the printed minutes
+            # state any stored result as fact, and no rule was evaluated.
+            if not overridden:
+                minutes.quorum_met = None
+            minutes.quorum_count = None
+            minutes.quorum_required = None
+            minutes.quorum_basis = QUORUM_NOT_CHECKED
+            met = minutes.quorum_met if overridden else True
+            return bool(met), 0, 0, QUORUM_NOT_CHECKED
+
+        met, present_count, required, description = measured
+        if approving and not minutes.attendees:
+            if not overridden:
+                minutes.quorum_met = None
+            minutes.quorum_count = None
+            minutes.quorum_required = required
+            minutes.quorum_basis = QUORUM_NO_ROLL
+            return bool(minutes.quorum_met), 0, required, QUORUM_NO_ROLL
+
+        if overridden:
+            met = bool(minutes.quorum_met)
+        minutes.quorum_met = met
+        minutes.quorum_count = present_count
+        minutes.quorum_required = required
+        minutes.quorum_basis = description
+        return met, present_count, required, description
+
+    async def _measure(
+        self, minutes: MeetingMinutes, organization_id: UUID | str
+    ) -> Optional[QuorumResult]:
+        """The roll against today's rule; None when no rule is switched on."""
         # One read of the department's settings serves both the default
         # quorum rule and who counts toward it.
         org_settings = await self._org_settings(organization_id)
@@ -131,19 +224,7 @@ class QuorumService:
         else:
             config = self._quorum_config_in(org_settings)
             if not config.get("enabled"):
-                # Recorded, so an earlier calculation made while the rule was
-                # on is not what these minutes report once approved, but as
-                # "not checked" rather than a pass: the minutes page and the
-                # printed minutes state any stored result as fact, and no
-                # rule was evaluated. The /quorum answer stays as it was.
-                # Approved minutes are never rewritten here.
-                if minutes.status != MinutesStatus.APPROVED.value:
-                    minutes.quorum_met = None
-                    minutes.quorum_count = None
-                    minutes.quorum_required = None
-                    minutes.quorum_basis = QUORUM_NOT_CHECKED
-                    await self.db.commit()
-                return True, 0, 0, QUORUM_NOT_CHECKED
+                return None
             q_type = config.get("type", "percentage")
             q_threshold = config.get("threshold", 50.0)
 
@@ -178,34 +259,7 @@ class QuorumService:
         if counting.note():
             description = f"{description} ({counting.note()})"
 
-        quorum_met = present_count >= required
-
-        # MM-17: approved minutes are the ratified record. Recalculating here
-        # would rewrite whether quorum was met from today's active-member
-        # count and today's org default, not the meeting's, so their stored
-        # result is reported as it stands. A correction reopens them first.
-        # Reached only for minutes approved before the bar was recorded; the
-        # bar shown for those is today's, the best figure left.
-        if minutes.status == MinutesStatus.APPROVED.value:
-            if minutes.quorum_met is not None:
-                quorum_met = minutes.quorum_met
-            if minutes.quorum_count is not None:
-                present_count = minutes.quorum_count
-            return quorum_met, present_count, required, description
-
-        # Update the meeting record
-        minutes.quorum_met = quorum_met
-        minutes.quorum_count = present_count
-        minutes.quorum_required = required
-        minutes.quorum_basis = description
-        await self.db.commit()
-
-        logger.info(
-            f"Quorum calculated | meeting={minutes_id} present={present_count} "
-            f"required={required} met={quorum_met}"
-        )
-
-        return quorum_met, present_count, required, description
+        return present_count >= required, present_count, required, description
 
     async def update_quorum_on_checkin(
         self,

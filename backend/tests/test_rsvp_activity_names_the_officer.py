@@ -17,7 +17,7 @@ import pytest
 from app.api.v1.endpoints import events as endpoints
 from app.models.event import Event, EventRSVP, EventType, RSVPHistory, RSVPStatus
 from app.models.user import Organization, User
-from app.schemas.event import RSVPCreate
+from app.schemas.event import RSVPCreate, RSVPOverride
 from app.services.event_service import EventService
 
 pytestmark = pytest.mark.integration
@@ -125,6 +125,28 @@ class TestAnOfficersChange:
 
         assert error is None
         assert rsvp is not None
+        assert await _activity(db_session, scene, event) == [
+            (None, "going", scene["officer"].id)
+        ]
+
+    async def test_recording_a_member_who_was_there(
+        self, db_session: Any, scene: Any
+    ) -> None:
+        # "Add a member" with the times they were there, after the event.
+        event = await _event(db_session, scene["org"], timedelta(hours=-4))
+        _, error = await EventService(db_session).override_rsvp_attendance(
+            event.id,
+            scene["member"].id,
+            scene["org"].id,
+            scene["officer"].id,
+            RSVPOverride(
+                add_member=True,
+                override_check_in_at=event.start_datetime,
+                override_check_out_at=event.end_datetime,
+            ),
+        )
+
+        assert error is None
         assert await _activity(db_session, scene, event) == [
             (None, "going", scene["officer"].id)
         ]

@@ -378,11 +378,16 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                           {effectiveCheckIn && <span>In: {formatTime(effectiveCheckIn, timezone)}</span>}
                           {effectiveCheckOut && <span>Out: {formatTime(effectiveCheckOut, timezone)}</span>}
                           {effectiveDuration != null && <span>Duration: {effectiveDuration} min</span>}
+                          {rsvp.present_without_seat && (
+                            <span title="The event was full when they checked in. They are credited, and take no seat.">
+                              No seat
+                            </span>
+                          )}
                           {rsvp.override_check_in_at && (
                             <span className="text-[10px] text-amber-500">(times edited)</span>
                           )}
-                          {/* Their credited time already starts at the event's
-                              scheduled start, so this is not a correction to
+                          {/* Their credited time already starts when the event
+                              did, so this is not a correction to
                               make — it is here so an organizer can spot the
                               member who really was working beforehand and edit
                               their times to credit it. */}
@@ -391,7 +396,7 @@ export const EventRSVPSection: React.FC<EventRSVPSectionProps> = ({
                             rsvp.early_check_in_minutes > 0 && (
                               <span
                                 className="text-[10px] text-yellow-700 dark:text-yellow-400"
-                                title="Credited from the event's scheduled start. Edit times if this member was working before then."
+                                title="Credited from when the event started. Edit times if this member was working before then."
                               >
                                 (tapped in {rsvp.early_check_in_minutes} min early)
                               </span>

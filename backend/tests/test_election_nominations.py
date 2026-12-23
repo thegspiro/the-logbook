@@ -19,7 +19,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.election import Candidate, Election, ElectionStatus, Vote
@@ -836,6 +836,170 @@ class TestManualBallots(TestNominationSetup):
             uuid.UUID(election_id), uuid.UUID(org_id)
         )
         assert integrity["integrity_status"] == "PASS", integrity
+
+    async def _record_stack(
+        self,
+        db_session,
+        org_id,
+        user_id,
+        election_id,
+        counts,
+        key,
+        ranked=None,
+        ballots_cast=None,
+    ):
+        return await ElectionService(db_session).record_manual_ballots(
+            election_id=uuid.UUID(election_id),
+            organization_id=uuid.UUID(org_id),
+            recorded_by=user_id,
+            entries=[{"candidate_id": c, "count": n} for c, n in counts.items()],
+            ranked_ballots=ranked,
+            ballots_cast=ballots_cast,
+            allow_over_count=True,
+            client_batch_key=key,
+        )
+
+    async def _paper_votes(self, db_session, election_id):
+        return (
+            await db_session.execute(
+                select(func.count(Vote.id)).where(Vote.election_id == election_id)
+            )
+        ).scalar_one()
+
+    async def test_a_resent_paper_stack_is_counted_once(
+        self, db_session: AsyncSession, setup_org_and_users
+    ):
+        """ELEC2-31: the answer to the first send was lost."""
+        org_id, user1_id, _ = setup_org_and_users
+        election_id, (casey, dana) = await self._open_election_with_candidates(
+            db_session, org_id, user1_id
+        )
+        args = (db_session, org_id, user1_id, election_id)
+        first = await self._record_stack(*args, {casey: 3, dana: 2}, "stack-key-1")
+        # The polls closed before the resend arrived.
+        await db_session.execute(
+            text("UPDATE elections SET status = 'closed' WHERE id = :id"),
+            {"id": election_id},
+        )
+        db_session.expire_all()
+
+        again = await self._record_stack(*args, {casey: 3, dana: 2}, "stack-key-1")
+
+        assert first[2] is None
+        assert again == first
+        assert again[0] == 5
+        assert await self._paper_votes(db_session, election_id) == 5
+
+    async def test_a_reused_key_with_other_counts_is_refused(
+        self, db_session: AsyncSession, setup_org_and_users
+    ):
+        org_id, user1_id, _ = setup_org_and_users
+        election_id, (casey, dana) = await self._open_election_with_candidates(
+            db_session, org_id, user1_id
+        )
+        args = (db_session, org_id, user1_id, election_id)
+        await self._record_stack(*args, {casey: 3, dana: 2}, "stack-key-1")
+
+        recorded, _batch, err = await self._record_stack(
+            *args, {casey: 2, dana: 3}, "stack-key-1"
+        )
+
+        assert recorded == 0
+        assert "different counts" in err
+        assert await self._paper_votes(db_session, election_id) == 5
+
+    async def test_a_reused_key_with_another_ballot_count_is_refused(
+        self, db_session: AsyncSession, setup_org_and_users
+    ):
+        """The sheet count is what turnout and quorum read."""
+        org_id, user1_id, _ = setup_org_and_users
+        election_id, (casey, dana) = await self._open_election_with_candidates(
+            db_session, org_id, user1_id
+        )
+        args = (db_session, org_id, user1_id, election_id, {casey: 3, dana: 2}, "k-1")
+        await self._record_stack(*args, ballots_cast=5)
+
+        assert (await self._record_stack(*args, ballots_cast=5))[2] is None
+        recorded, _batch, err = await self._record_stack(*args, ballots_cast=6)
+
+        assert recorded == 0
+        assert "different counts" in err
+
+    async def test_a_reused_key_with_other_rankings_is_refused(
+        self, db_session: AsyncSession, setup_org_and_users
+    ):
+        """Each candidate holds the same places in both stacks; only which
+        choices share a sheet differs."""
+        org_id, user1_id, _ = setup_org_and_users
+        election_id, (a, b) = await self._open_election_with_candidates(
+            db_session, org_id, user1_id
+        )
+        position = (
+            await db_session.execute(
+                text("SELECT position FROM candidates WHERE id = :id"), {"id": a}
+            )
+        ).scalar_one()
+        c, d = str(uuid.uuid4()), str(uuid.uuid4())
+        for candidate_id in (c, d):
+            db_session.add(
+                Candidate(
+                    id=candidate_id,
+                    election_id=election_id,
+                    name=f"Candidate {candidate_id[:4]}",
+                    position=position,
+                    accepted=True,
+                )
+            )
+        await db_session.execute(
+            text("UPDATE elections SET voting_method = 'ranked_choice' WHERE id = :id"),
+            {"id": election_id},
+        )
+        await db_session.flush()
+        db_session.expire_all()
+        args = (db_session, org_id, user1_id, election_id, {}, "k-1")
+
+        def sheets(*rankings):
+            return [{"rankings": list(r), "count": 1} for r in rankings]
+
+        first = await self._record_stack(*args, ranked=sheets((a, b, c), (b, a, d)))
+        assert first[2] is None
+        # The same sheets in another order are the same stack.
+        assert (
+            await self._record_stack(*args, ranked=sheets((b, a, d), (a, b, c)))
+            == first
+        )
+
+        recorded, _batch, err = await self._record_stack(
+            *args, ranked=sheets((a, b, d), (b, a, c))
+        )
+
+        assert recorded == 0
+        assert "different counts" in err
+
+    async def test_a_voided_stack_is_recorded_again_only_under_a_new_key(
+        self, db_session: AsyncSession, setup_org_and_users
+    ):
+        org_id, user1_id, _ = setup_org_and_users
+        election_id, (casey, _dana) = await self._open_election_with_candidates(
+            db_session, org_id, user1_id
+        )
+        args = (db_session, org_id, user1_id, election_id)
+        _n, batch, _err = await self._record_stack(*args, {casey: 3}, "stack-key-1")
+        _voided, err = await ElectionService(db_session).void_manual_ballot_batch(
+            uuid.UUID(election_id), org_id, batch, user1_id, "Miscounted the stack"
+        )
+        assert err is None
+
+        recorded, _batch, err = await self._record_stack(
+            *args, {casey: 3}, "stack-key-1"
+        )
+        assert recorded == 0
+        assert "voided" in err
+
+        recorded, _batch, err = await self._record_stack(
+            *args, {casey: 3}, "stack-key-2"
+        )
+        assert (recorded, err) == (3, None)
 
     async def test_manual_ballots_require_open_election(
         self, db_session: AsyncSession, setup_org_and_users

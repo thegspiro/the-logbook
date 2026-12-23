@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { ConfirmProvider } from '../contexts/ConfirmContext';
+import { PAST_EVENTS_PAGE_SIZE } from '../constants/config';
 import { renderWithRouter } from '../test/utils';
 import { EventsPage } from './EventsPage';
 import * as apiModule from '../services/api';
@@ -535,6 +536,37 @@ describe('EventsPage', () => {
 
       const createLink = await screen.findByRole('link', { name: /create event/i });
       expect(createLink).toHaveAttribute('href', '/events/admin?tab=create');
+    });
+
+    it('loads past events newest first, a page at a time', async () => {
+      const user = userEvent.setup();
+      mockAuthState.checkPermission = vi.fn().mockReturnValue(true);
+      const [template] = mockEvents;
+      const page = Array.from({ length: PAST_EVENTS_PAGE_SIZE }, (_, i) => ({
+        ...template,
+        id: `past-${i}`,
+        title: `Past ${i}`,
+      })) as typeof mockEvents;
+      vi.mocked(eventService.getEvents).mockReset();
+      vi.mocked(eventService.getEvents).mockImplementation((params) => {
+        if (!params?.newest_first) return Promise.resolve([]);
+        return Promise.resolve(params.skip ? page.slice(0, 1).map((e) => ({ ...e, id: 'oldest' })) : page);
+      });
+      renderWithRouter(<EventsPage />);
+
+      await user.click(await screen.findByRole('button', { name: /^Past/ }));
+      await user.click(await screen.findByRole('button', { name: 'Load older events' }));
+
+      await waitFor(() => expect(screen.queryByRole('button', { name: 'Load older events' })).not.toBeInTheDocument());
+      const past = vi
+        .mocked(eventService.getEvents)
+        .mock.calls.map((call) => call[0])
+        .filter((params) => params?.newest_first);
+      expect(past[0]).toMatchObject({ limit: PAST_EVENTS_PAGE_SIZE });
+      expect(past[past.length - 1]).toMatchObject({
+        skip: PAST_EVENTS_PAGE_SIZE,
+        end_before: past[past.length - 2]?.end_before,
+      });
     });
 
     it('should link managers directly to event module settings', async () => {

@@ -604,9 +604,19 @@ class TestProductionMysqlDurability:
                     flag in self.flags
                 ), f"docker-compose.prod.yml mysql command dropped base flag {flag}"
 
-    def test_minimal_override_preserves_durability_and_binlogs(self):
-        minimal_mysql = _load_compose("docker-compose.minimal.yml")["services"]["mysql"]
-        command = minimal_mysql["command"]
+    @pytest.mark.parametrize(
+        ("compose_file", "service"),
+        [
+            ("docker-compose.minimal.yml", "mysql"),
+            ("docker-compose.arm.yml", "mysql"),
+            ("unraid/docker-compose-unraid.yml", "db"),
+            ("unraid/docker-compose-build-from-source.yml", "db"),
+        ],
+    )
+    def test_every_other_production_file_keeps_durability_and_binlogs(
+        self, compose_file, service
+    ):
+        command = _load_compose(compose_file)["services"][service]["command"]
         flags = command.split() if isinstance(command, str) else list(command)
         assert "--innodb_flush_log_at_trx_commit=1" in flags
         assert "--innodb_flush_log_at_trx_commit=2" not in flags
@@ -615,7 +625,13 @@ class TestProductionMysqlDurability:
         assert "--sync_binlog=1" in flags
         assert any(
             f.startswith("--binlog_expire_logs_seconds=") for f in flags
-        ), f"Expected binlog retention flag in docker-compose.minimal.yml: {flags}"
+        ), f"Expected binlog retention flag in {compose_file}: {flags}"
+
+    def test_mariadb_is_asked_for_a_binary_log(self):
+        # MySQL 8 keeps one by default; MariaDB does not.
+        arm = _load_compose("docker-compose.arm.yml")["services"]["mysql"]
+        assert arm["image"].startswith("mariadb:")
+        assert "--log-bin=mysql-bin" in arm["command"].split()
 
 
 class _ComposeTag:
@@ -845,6 +861,12 @@ class TestDockerComposeMinimal:
 
     def test_file_exists(self):
         assert self.path.exists(), "docker-compose.minimal.yml is missing"
+
+    def test_redis_keeps_its_data_across_a_restart(self):
+        """The day each scheduled task last ran is kept in Redis (CI2-11)."""
+        command = self.path.read_text().split("redis-server", 1)[1]
+        saved = command.split("--save", 1)[1].split("--", 1)[0].strip()
+        assert saved not in ("", '""')
 
     def test_parses_as_valid_yaml(self):
         assert isinstance(self.config, dict)

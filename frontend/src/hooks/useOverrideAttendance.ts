@@ -9,6 +9,7 @@ import toast from 'react-hot-toast';
 import { eventService } from '../services/api';
 import { formatForDateTimeInput, localToUTC } from '../utils/dateFormatting';
 import type { RSVP, RSVPOverride } from '../types/event';
+import { useConfirmedCorrection } from './useConfirmedCorrection';
 import { getErrorDetail } from '../utils/errorHandling';
 
 interface UseOverrideAttendanceOptions {
@@ -31,6 +32,7 @@ export const useOverrideAttendance = ({
   scheduledEndTime,
   onSuccess,
 }: UseOverrideAttendanceOptions) => {
+  const { saveCorrection } = useConfirmedCorrection();
   const [showOverrideModal, setShowOverrideModal] = useState(false);
   const [editingRsvp, setEditingRsvp] = useState<RSVP | null>(null);
   const [overrideCheckIn, setOverrideCheckIn] = useState('');
@@ -54,7 +56,7 @@ export const useOverrideAttendance = ({
     (rsvp: RSVP) => {
       setEditingRsvp(rsvp);
       // The credited check-in, not the raw tap: an override is never clamped
-      // to the scheduled start, so pre-filling an early tap made an unchanged
+      // to the event's start, so pre-filling an early tap made an unchanged
       // save credit the minutes before the event began.
       const creditedIn = rsvp.override_check_in_at || rsvp.credited_check_in_at || rsvp.checked_in_at;
       const checkIn = creditedIn
@@ -128,7 +130,15 @@ export const useOverrideAttendance = ({
         }
 
         if (Object.keys(data).length > 0) {
-          await eventService.overrideAttendance(eventId, editingRsvp.user_id, data);
+          const outcome = await saveCorrection((confirmed) =>
+            eventService.overrideAttendance(
+              eventId,
+              editingRsvp.user_id,
+              confirmed ? { ...data, confirm_outside_event: true } : data
+            )
+          );
+          // Going back leaves the dialog open on the times as typed.
+          if (outcome === null) return;
         }
         setShowOverrideModal(false);
         setEditingRsvp(null);
@@ -142,7 +152,17 @@ export const useOverrideAttendance = ({
         setSubmitting(false);
       }
     },
-    [eventId, editingRsvp, overrideCheckIn, overrideCheckOut, creditedCheckIn, creditedCheckOut, timezone, onSuccess]
+    [
+      eventId,
+      editingRsvp,
+      overrideCheckIn,
+      overrideCheckOut,
+      creditedCheckIn,
+      creditedCheckOut,
+      timezone,
+      onSuccess,
+      saveCorrection,
+    ]
   );
 
   return {

@@ -45,6 +45,7 @@ from app.services.scheduling_service import (
     WAITLIST_SEAT_SUBJECT,
     SchedulingService,
 )
+from app.utils.db_retry import DEADLOCK_ATTEMPTS
 from tests.test_event_staffing import _dept, _event
 from tests.test_event_staffing import _member as _plain_member
 from tests.test_event_staffing import _open, _sheet
@@ -406,6 +407,40 @@ class TestTheLineComesFirst:
         assert await _seat(db_session, shift, riley) is not None
         assert await _seat(db_session, shift, casey) is None
         assert await _waiting(db_session, shift) == [casey.id]
+
+    @pytest.mark.parametrize("collisions", [1, DEADLOCK_ATTEMPTS])
+    async def test_a_deadlock_does_not_pass_the_first_in_line_over(
+        self, db_session, monkeypatch, collisions
+    ):
+        """It is tried again; when it keeps happening nobody jumps the line."""
+        org, officer, event, shift = await _sheet_with(db_session, ("educator", 1))
+        jordan = await _member(db_session, org, "jordan")
+        riley = await _member(db_session, org, "riley")
+        sam = await _member(db_session, org, "sam")
+        await _sign_up(db_session, shift, jordan)
+        await _wait(db_session, shift, riley)
+        await _wait(db_session, shift, sam)
+        real = SchedulingService.create_assignment
+        asked = []
+
+        async def colliding(self, organization_id, shift_id, data, *args, **kw):
+            asked.append(data["user_id"])
+            if len(asked) <= collisions:
+                self.last_assignment_deadlocked = True
+                return None, self.SEATING_COLLISION
+            return await real(self, organization_id, shift_id, data, *args, **kw)
+
+        monkeypatch.setattr(SchedulingService, "create_assignment", colliding)
+
+        await _give_up(db_session, shift, jordan)
+
+        assert set(asked) == {riley.id}
+        assert await _seat(db_session, shift, sam) is None
+        if collisions < DEADLOCK_ATTEMPTS:
+            assert await _seat(db_session, shift, riley) is not None
+            assert await _waiting(db_session, shift) == [sam.id]
+        else:
+            assert await _waiting(db_session, shift) == [riley.id, sam.id]
 
     async def test_a_member_who_cannot_be_seated_keeps_their_place(
         self, db_session, monkeypatch

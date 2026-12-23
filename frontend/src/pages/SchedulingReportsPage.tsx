@@ -29,7 +29,7 @@ import type { RequirementComplianceSummary } from '../modules/scheduling/service
 import type {
   MemberHoursReport,
   CoverageReportEntry,
-  CallVolumeReportEntry,
+  CallVolumeReport,
   AvailabilityRecord,
 } from '../modules/scheduling/types';
 import { useTimezone } from '../hooks/useTimezone';
@@ -171,7 +171,8 @@ export const SchedulingReportsPage: React.FC = () => {
   const [coverageData, setCoverageData] = useState<CoverageReportEntry[]>([]);
 
   // Call Volume state
-  const [callVolumeData, setCallVolumeData] = useState<CallVolumeReportEntry[]>([]);
+  const [callVolume, setCallVolume] = useState<CallVolumeReport | null>(null);
+  const callVolumeData = callVolume?.periods ?? [];
   const [groupBy, setGroupBy] = useState('day');
 
   // Availability state
@@ -189,7 +190,7 @@ export const SchedulingReportsPage: React.FC = () => {
     setHasSearched(false);
     setMemberHoursReport(null);
     setCoverageData([]);
-    setCallVolumeData([]);
+    setCallVolume(null);
     setAvailabilityData([]);
     setComplianceData([]);
     setExpandedRequirements(new Set());
@@ -249,7 +250,7 @@ export const SchedulingReportsPage: React.FC = () => {
         end_date: endDate,
         group_by: groupBy,
       });
-      setCallVolumeData(data);
+      setCallVolume(data);
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to load call volume report'));
     } finally {
@@ -330,7 +331,7 @@ export const SchedulingReportsPage: React.FC = () => {
     handleSearch();
   }, [startDate, endDate, hasSearched, loading, handleSearch]);
 
-  const formatResponseTime = (seconds?: number) => {
+  const formatResponseTime = (seconds?: number | null) => {
     if (!seconds) return '-';
     if (seconds < 60) return `${Math.round(seconds)}s`;
     const m = Math.floor(seconds / 60);
@@ -787,12 +788,7 @@ export const SchedulingReportsPage: React.FC = () => {
                 />
                 <StatCard
                   label="Avg Response"
-                  value={formatResponseTime(
-                    callVolumeData.filter((d) => d.avg_response_seconds).length > 0
-                      ? callVolumeData.reduce((sum, d) => sum + (d.avg_response_seconds || 0), 0) /
-                          callVolumeData.filter((d) => d.avg_response_seconds).length
-                      : undefined
-                  )}
+                  value={formatResponseTime(callVolume?.avg_response_seconds)}
                   icon={<Clock className="text-theme-text-muted h-5 w-5" aria-hidden="true" />}
                 />
               </div>

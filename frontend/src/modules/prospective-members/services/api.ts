@@ -74,6 +74,9 @@ import type {
   FollowUpAnswers,
   FollowUpFormRequest,
   InterviewRequirementProgress,
+  ApplicantReference,
+  ApplicantReferences,
+  ReferenceInput,
   ProspectAccess,
   ProspectAssignment,
   PublicFollowUpForm,
@@ -297,6 +300,13 @@ function mapStageUpdateToBackend(stage: PipelineStageUpdate): BackendStepUpdateP
 const BACKEND_STATUS_TO_FRONTEND: Record<string, string> = { transferred: 'converted' };
 const FRONTEND_STATUS_TO_BACKEND: Record<string, string> = { converted: 'transferred' };
 
+/** One set of form answers a later submission replaced (merge_form_answers). */
+interface EarlierAnswers {
+  form_submission_id?: string | undefined;
+  mapped_data?: Record<string, unknown> | null | undefined;
+  answers_submitted_at?: string | null | undefined;
+}
+
 /** Extract a plain string status from a backend status value that may be a string or object. */
 function extractStatus(status: string | { value: string }): string {
   const raw = typeof status === 'object' && status !== null ? (status.value ?? JSON.stringify(status)) : status;
@@ -337,6 +347,19 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
             data: mappedData,
             created_at: sp.completed_at ?? sp.created_at,
           });
+          // Anyone who knows an applicant's email can send the form again, so
+          // the sets the newest one replaced stay readable, newest first.
+          const earlier = (actionResult['earlier_answers'] as EarlierAnswers[] | undefined) ?? [];
+          [...earlier].reverse().forEach((set, index) => {
+            if (!set.mapped_data) return;
+            artifacts.push({
+              id: `${sp.id}-form-earlier-${set.form_submission_id ?? index}`,
+              type: StageTypeConst.FORM_SUBMISSION,
+              name: 'Earlier answers',
+              data: set.mapped_data,
+              created_at: set.answers_submitted_at ?? sp.created_at,
+            });
+          });
         }
       }
 
@@ -346,7 +369,7 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
         stage_name: sp.step?.name ?? '',
         stage_type: stageType,
         status: sp.status,
-        entered_at: sp.created_at,
+        entered_at: sp.entered_at || undefined,
         completed_at: sp.completed_at || undefined,
         completed_by: sp.completed_by || undefined,
         notes: sp.notes || undefined,
@@ -387,7 +410,7 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
     total_stages: (data.step_progress || []).length,
     stage_entered_at:
       (data.step_progress || []).find((sp: BackendStepProgressResponse) => sp.step_id === data.current_step_id)
-        ?.created_at ?? data.created_at,
+        ?.entered_at || undefined,
     target_membership_type: mapDesiredMembershipType(data.desired_membership_type),
     form_submission_id: data.form_submission_id || undefined,
     status: extractStatus(data.status) as Applicant['status'],
@@ -527,6 +550,7 @@ function mapDocumentResponse(doc: BackendDocumentResponse, applicantId: string):
     file_size: doc.file_size,
     mime_type: doc.mime_type ?? '',
     uploaded_by: doc.uploaded_by ?? '',
+    uploaded_by_applicant: doc.uploaded_by_applicant ?? false,
     uploaded_at: doc.created_at,
   };
 }
@@ -738,6 +762,31 @@ export const applicantService = {
    * The applicant's current Interview Requirement stage as the server grades
    * it, or null when they are not on one.
    */
+  async getReferences(applicantId: string): Promise<ApplicantReferences> {
+    const response = await api.get<ApplicantReferences>(`/prospective-members/prospects/${applicantId}/references`);
+    return { ...response.data, references: asArray(response.data.references) };
+  },
+
+  async addReference(applicantId: string, data: ReferenceInput): Promise<ApplicantReference> {
+    const response = await api.post<ApplicantReference>(
+      `/prospective-members/prospects/${applicantId}/references`,
+      data
+    );
+    return response.data;
+  },
+
+  async updateReference(applicantId: string, referenceId: string, data: ReferenceInput): Promise<ApplicantReference> {
+    const response = await api.put<ApplicantReference>(
+      `/prospective-members/prospects/${applicantId}/references/${referenceId}`,
+      data
+    );
+    return response.data;
+  },
+
+  async deleteReference(applicantId: string, referenceId: string): Promise<void> {
+    await api.delete(`/prospective-members/prospects/${applicantId}/references/${referenceId}`);
+  },
+
   async getInterviewRequirement(applicantId: string): Promise<InterviewRequirementProgress | null> {
     const response = await api.get<InterviewRequirementProgress | null>(
       `/prospective-members/prospects/${applicantId}/interview-requirement`
@@ -1156,6 +1205,7 @@ export const applicantService = {
     if (data.password) payload.password = data.password;
     const notes = data.notes?.trim() || undefined;
     if (notes) payload.notes = notes;
+    if (data.confirm_name_match) payload.confirm_name_match = true;
     const response = await api.post<{
       user_id: string;
       message?: string;
@@ -1315,6 +1365,24 @@ export const publicStatusService = {
     return `/api/public/v1/application-status/${encodeURIComponent(token)}/next-meeting.ics`;
   },
 
+  /** Upload a document the status page is asking the applicant for. */
+  async uploadDocument(
+    token: string,
+    stageId: string,
+    documentType: string,
+    file: File
+  ): Promise<{ status: string; message: string }> {
+    const body = new FormData();
+    body.append('stage_id', stageId);
+    body.append('document_type', documentType);
+    body.append('file', file);
+    const response = await axios.post<{ status: string; message: string }>(
+      `/api/public/v1/application-status/${encodeURIComponent(token)}/documents`,
+      body
+    );
+    return response.data;
+  },
+
   async withdrawApplication(token: string, reason?: string): Promise<{ status: string; message: string }> {
     const response = await axios.post<{ status: string; message: string }>(
       `/api/public/v1/application-status/${token}/withdraw`,
@@ -1415,6 +1483,15 @@ export const followUpFormService = {
       `/prospective-members/prospects/${applicantId}/interview/follow-up-forms/${requestId}/answers`
     );
     return { ...response.data, answers: asArray(response.data.answers) };
+  },
+
+  /** A file or signature given on a follow-up form, by the same rules. */
+  async getInterviewAnswerFile(applicantId: string, requestId: string, fieldId: string): Promise<Blob> {
+    const response = await api.get<Blob>(
+      `/prospective-members/prospects/${applicantId}/interview/follow-up-forms/${requestId}/answers/${fieldId}/file`,
+      { responseType: 'blob', timeout: 0 }
+    );
+    return response.data;
   },
 };
 

@@ -79,7 +79,7 @@ class TestCreateRecordCourseScoping:
         )
 
         with pytest.raises(HTTPException) as exc:
-            await create_record(record, MagicMock(), db, _user())
+            await create_record(record, db, _user())
 
         assert exc.value.status_code == 404
         assert "course" in exc.value.detail.lower()
@@ -106,7 +106,7 @@ class TestCreateRecordsBulkCourseScoping:
         )
         payload = BulkTrainingRecordCreate(records=[entry])
 
-        result = await create_records_bulk(payload, MagicMock(), db, _user())
+        result = await create_records_bulk(payload, db, _user())
 
         assert result.created == 0
         assert result.failed == 1

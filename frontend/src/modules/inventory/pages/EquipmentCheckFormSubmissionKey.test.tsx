@@ -129,6 +129,8 @@ describe('standalone check submission key across a reopen', () => {
     await waitFor(() => expect(submitStandaloneCheck).toHaveBeenCalledTimes(2));
     expect(keyOf(0)).toEqual(expect.any(String));
     expect(keyOf(1)).toBe(keyOf(0));
+    // EC2-24: filed against the version of the checklist it was shown.
+    expect(submitStandaloneCheck.mock.calls[0]?.[0]).toMatchObject({ content_revision: 1 });
     // Confirmed: the draft, and the key stored with it, are gone.
     await waitFor(() => expect(drafts.has(DRAFT_KEY)).toBe(false));
   });

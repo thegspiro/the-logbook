@@ -366,21 +366,20 @@ class TestReconcile:
 
 @pytest.mark.integration
 class TestFailures:
-    async def test_backoff_progression_then_failed(self, db_session):
+    async def test_backoff_grows_to_six_hours_and_never_ends(self, db_session):
+        """INT2-13: an outage must not leave the soonest events unpublished."""
         org = await _org(db_session)
         integ = await _integration(db_session, org)
         ev = await _event(db_session, org)
         fake = FakeCalendar()
-        fake.errors[ev.id] = [CalendarError("Outlook refused the request (400)")] * 7
+        fake.errors[ev.id] = [CalendarError("Outlook refused the request (400)")] * 10
 
         now = NOW
         waits = []
-        for _ in range(6):
+        for _ in range(10):
             counts = await _sync(db_session, integ, fake, now=now)
             assert counts["failed"] == 1
             mapping = (await _mappings(db_session, integ))[ev.id]
-            if mapping.next_attempt_at is None:
-                break
             due = svc._aware(mapping.next_attempt_at)
             waits.append(round((due - now).total_seconds() / 60))
             # Not due yet: a pass in between does nothing.
@@ -390,25 +389,58 @@ class TestFailures:
             assert counts["waiting"] == 1
             now = due
 
-        assert waits == [5, 10, 20, 40, 80]
+        assert waits == [5, 10, 20, 40, 80, 160, 320, 360, 360, 360]
         assert mapping.status == CALENDAR_SYNC_FAILED
-        assert mapping.attempt_count == 6
         assert mapping.last_error == "Outlook refused the request (400)"
 
-        # Spent: left alone until the event changes.
-        fake.calls.clear()
-        await _sync(db_session, integ, fake, now=now + timedelta(days=1))
-        assert fake.calls == []
-
-        ev.title = "Drill (fixed)"
-        await db_session.flush()
-        fake.errors.clear()
-        counts = await _sync(db_session, integ, fake, now=now + timedelta(days=1))
+        # The provider is back: the next retry publishes it, unchanged.
+        counts = await _sync(db_session, integ, fake, now=now)
         assert counts["created"] == 1
         mapping = (await _mappings(db_session, integ))[ev.id]
         assert mapping.status == CALENDAR_SYNC_SYNCED
         assert mapping.attempt_count == 0
         assert mapping.last_error is None
+
+    async def test_a_change_to_a_waiting_event_is_tried_at_once(self, db_session):
+        org = await _org(db_session)
+        integ = await _integration(db_session, org)
+        ev = await _event(db_session, org)
+        fake = FakeCalendar()
+        fake.errors[ev.id] = [CalendarError("Outlook refused the request (400)")]
+        await _sync(db_session, integ, fake)
+
+        ev.title = "Drill (fixed)"
+        await db_session.flush()
+        counts = await _sync(db_session, integ, fake, now=NOW + timedelta(minutes=1))
+        assert counts["created"] == 1
+
+    async def test_an_event_left_spent_before_is_tried_again(self, db_session):
+        """Rows given up on under the old five-attempt limit recover too."""
+        org = await _org(db_session)
+        integ = await _integration(db_session, org)
+        ev = await _event(db_session, org)
+        fake = FakeCalendar()
+        fake.errors[ev.id] = [CalendarError("Outlook refused the request (400)")]
+        await _sync(db_session, integ, fake)
+        mapping = (await _mappings(db_session, integ))[ev.id]
+        mapping.attempt_count = 6
+        mapping.next_attempt_at = None
+        await db_session.flush()
+
+        counts = await _sync(db_session, integ, fake, now=NOW + timedelta(minutes=1))
+        assert counts["created"] == 1
+
+    async def test_retry_failed_now_makes_a_backed_off_event_due(self, db_session):
+        org = await _org(db_session)
+        integ = await _integration(db_session, org)
+        ev = await _event(db_session, org)
+        fake = FakeCalendar()
+        fake.errors[ev.id] = [CalendarError("Outlook refused the request (400)")]
+        await _sync(db_session, integ, fake)
+
+        await svc.retry_failed_now(db_session, integ)
+        counts = await _sync(db_session, integ, fake, now=NOW + timedelta(minutes=1))
+        assert counts["created"] == 1
 
     async def test_a_failed_delete_backs_off_as_pending_delete(self, db_session):
         org = await _org(db_session)
@@ -821,42 +853,62 @@ class TestChangesMadeWhileAPassRuns:
 
 
 @pytest.mark.integration
-class TestStrandedEventsKeepTheIntegrationUnhealthy:
-    async def test_a_pass_with_spent_events_is_not_a_success(self, db_session):
-        org = await _org(db_session)
-        integ = await _integration(db_session, org)
-        ev = await _event(db_session, org)
-        fake = FakeCalendar()
-        fake.errors[ev.id] = [CalendarError("Outlook refused the request (400)")] * 7
+class TestUnpublishedEventsKeepTheIntegrationUnhealthy:
+    """INT2-14: healthy means the calendar matches, not that nothing new failed."""
 
-        now = NOW
-        for _ in range(len(svc.RETRY_DELAYS) + 1):
-            await _sync(db_session, integ, fake, now=now)
-            mapping = (await _mappings(db_session, integ))[ev.id]
-            if mapping.next_attempt_at is None:
-                break
-            now = svc._aware(mapping.next_attempt_at)
-        assert mapping.next_attempt_at is None
+    async def _assert_waiting_is_a_failure(self, db_session, integ, fake):
         errors_before = integ.consecutive_error_count
-
+        # started_at holds whole seconds and ids are random, so ordering cannot
+        # tell this pass's run from the ones just before it.
+        earlier_runs = (
+            (
+                await db_session.execute(
+                    select(IntegrationSyncLog.id).where(
+                        IntegrationSyncLog.integration_id == integ.id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
         fake.calls.clear()
-        await _sync(db_session, integ, fake, now=now + timedelta(hours=1))
+        await _sync(db_session, integ, fake, now=NOW + timedelta(minutes=1))
 
         assert fake.calls == []
         latest = (
             await db_session.execute(
-                select(IntegrationSyncLog)
-                .where(IntegrationSyncLog.integration_id == integ.id)
-                .order_by(
-                    IntegrationSyncLog.started_at.desc(),
-                    IntegrationSyncLog.id.desc(),
+                select(IntegrationSyncLog).where(
+                    IntegrationSyncLog.integration_id == integ.id,
+                    IntegrationSyncLog.id.not_in(earlier_runs),
                 )
-                .limit(1)
             )
         ).scalar_one()
         assert latest.status == "failure"
         assert "1 event(s)" in (latest.error_message or "")
         assert integ.consecutive_error_count == errors_before + 1
+
+    async def test_a_pass_with_an_event_waiting_is_not_a_success(self, db_session):
+        org = await _org(db_session)
+        integ = await _integration(db_session, org)
+        ev = await _event(db_session, org)
+        fake = FakeCalendar()
+        fake.errors[ev.id] = [CalendarError("Outlook refused the request (400)")]
+        await _sync(db_session, integ, fake)
+
+        await self._assert_waiting_is_a_failure(db_session, integ, fake)
+
+    async def test_nor_is_one_with_a_removal_waiting(self, db_session):
+        org = await _org(db_session)
+        integ = await _integration(db_session, org)
+        ev = await _event(db_session, org)
+        fake = FakeCalendar()
+        await _sync(db_session, integ, fake)
+        fake.errors[f"ext-{ev.id}"] = [CalendarError("Outlook refused (400)")]
+        await db_session.delete(ev)
+        await db_session.flush()
+        await _sync(db_session, integ, fake)
+
+        await self._assert_waiting_is_a_failure(db_session, integ, fake)
 
     async def test_a_clean_pass_is_still_a_success(self, db_session):
         org = await _org(db_session)

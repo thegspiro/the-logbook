@@ -218,19 +218,28 @@ const EventSelfCheckInPage: React.FC = () => {
             )}
 
             <div className="space-y-3">
-              <button
-                onClick={() => {
-                  void handleCheckOut();
-                }}
-                disabled={checkingIn}
-                className="btn-primary w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {checkingIn ? 'Checking Out...' : 'Check Out of This Event'}
-              </button>
+              {qrData?.has_ended ? (
+                <p className="text-theme-text-secondary text-center" role="status">
+                  This event has ended, so there is no need to check out. Your attendance counts to the end of the
+                  event.
+                </p>
+              ) : (
+                <>
+                  <button
+                    onClick={() => {
+                      void handleCheckOut();
+                    }}
+                    disabled={checkingIn}
+                    className="btn-primary w-full px-8 py-4 text-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {checkingIn ? 'Checking Out...' : 'Check Out of This Event'}
+                  </button>
 
-              <p className="text-theme-text-muted text-center text-sm">
-                By checking out, you confirm you are leaving this event
-              </p>
+                  <p className="text-theme-text-muted text-center text-sm">
+                    By checking out, you confirm you are leaving this event
+                  </p>
+                </>
+              )}
 
               <Link
                 to={`/events/${eventId}`}
