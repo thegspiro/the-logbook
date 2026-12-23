@@ -1,0 +1,68 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/27-knowledge-and-skills-tests-guide.md — EPISODE 4",
+  "series": "Knowledge and Skills Tests",
+  "chapter": "Episode 4",
+  "title": "Run a Skills Test on Your Phone",
+  "callout": "Any member can examine. An officer accepts the result.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 390,
+    "height": 760
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Start the test",
+      "say": "The ladder's on the ground, the recruit's ready, and the clipboard is nowhere. That's fine. You've got a phone."
+    },
+    {
+      "id": "open",
+      "say": "This is Walt Brennan's phone. Walt's an engineer, not a training officer, and that's okay. Open Training, then Skills Testing, and tap the test."
+    },
+    {
+      "id": "who",
+      "say": "Choose Official Evaluation. It starts with your own name, in case you want to practice, so remove that. Type the recruit's name, tap it, and begin."
+    },
+    {
+      "id": "read",
+      "section": "Score as they go",
+      "say": "The first card is for you to read out loud. Then watch. Theo looks up for wires, so that's a pass. Big buttons, so gloves are fine. And check off each part of the ladder as Theo does."
+    },
+    {
+      "id": "raise",
+      "say": "Now the raise. When the ladder leaves the ground, start the stopwatch."
+    },
+    {
+      "id": "stop",
+      "say": "It's in the window, so stop it. Fifty-two seconds, and the limit is ninety. Then give the points while it's fresh. Four for control. Five for commands. And the fly is locked."
+    },
+    {
+      "id": "note",
+      "say": "Took a point off? Say why. Add a note right on the step, because next month nobody will remember."
+    },
+    {
+      "id": "signal",
+      "section": "No signal",
+      "say": "Behind the building with no signal? Keep going. The marks are saved on the phone, and they go in when you're back."
+    },
+    {
+      "id": "finish",
+      "section": "Finish and hand it over",
+      "say": "Tap Finish and Review. Everything's on one page, and anything you missed is listed at the top. If it looks right, submit it."
+    },
+    {
+      "id": "accept",
+      "say": "Now, Walt isn't an officer, so it doesn't count just yet. Captain Renee Castillo gets it, on a phone too. Read it over, and tap Accept result.",
+      "speak": "Now, Walt isn't an officer, so it doesn't count just yet. Captain Renay Castillo gets it, on a phone too. Read it over, and tap Accept result."
+    },
+    {
+      "id": "done",
+      "say": "And on Theo's phone, the ladder raise is checked off. No clipboard, and nobody typing it in later."
+    }
+  ]
+}

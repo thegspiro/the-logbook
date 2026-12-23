@@ -84,6 +84,11 @@
       "name": "Inventory Manager Guide",
       "tag": "Inventory Manager",
       "description": "Know what you own, and where it is"
+    },
+    "27": {
+      "name": "Knowledge & Skills Tests",
+      "tag": "Testing",
+      "description": "Make a test, give it, and prove it later"
     }
   },
   "thumbnails": {
@@ -222,6 +227,27 @@
     },
     "23-inventory-16-phone": {
       "shot": "away"
+    },
+    "27-testing-01-make-knowledge-test": {
+      "shot": "more"
+    },
+    "27-testing-02-knowledge-test": {
+      "title": "Take It, Grade It, Done",
+      "shot": "result"
+    },
+    "27-testing-03-make-skills-test": {
+      "shot": "timed"
+    },
+    "27-testing-04-skills-test-phone": {
+      "title": "Run a Skills Test on Your Phone",
+      "shot": "stop"
+    },
+    "27-testing-05-test-day": {
+      "shot": "done"
+    },
+    "27-testing-06-audit-day": {
+      "title": "Prove They're Qualified",
+      "shot": "matrix"
     }
   }
 }

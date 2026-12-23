@@ -1586,6 +1586,9 @@ See [Online Knowledge Tests](#online-knowledge-tests).
 <!-- video: 16-training-07-knowledge-tests.mp4 -->
 <!-- /video -->
 
+<!-- video: 27-testing-02-knowledge-test.mp4 -->
+<!-- /video -->
+
 Training officers build and publish written tests under **Training Administration →
 Evaluations → Knowledge Tests**. Members take published tests from **Training →
 Knowledge Tests**. See the [Online Knowledge Tests guide](./02-knowledge-tests.md)
@@ -3095,6 +3098,9 @@ narrower or wider than the member types shown.
 ## Compliance Matrix
 
 <!-- video: 16-training-00-cold-open.mp4 -->
+<!-- /video -->
+
+<!-- video: 27-testing-06-audit-day.mp4 -->
 <!-- /video -->
 
 **Who can do this:** training officers.
@@ -5656,6 +5662,9 @@ Officers can export training records for state reporting, yearly reviews or
 one member, as CSV or PDF files.
 
 ### Exporting a Single Member's Records
+
+<!-- video: 27-testing-06-audit-day.mp4 -->
+<!-- /video -->
 
 1. Open the member's **Training History** page (from their profile or the
    member list).

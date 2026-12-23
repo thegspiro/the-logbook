@@ -858,7 +858,8 @@ async def _training_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
                 key="expiring_certifications",
                 title=(
                     f"{expiring_count} "
-                    f"{_plural(expiring_count, 'certification')} expire within "
+                    f"{_plural(expiring_count, 'certification')} "
+                    f"{_plural(expiring_count, 'expires', 'expire')} within "
                     f"{EXPIRY_HORIZON_DAYS} days"
                 ),
                 detail=(

@@ -51,6 +51,11 @@ const BACKGROUND =
 export interface Department {
   /** Sign in as somebody else, or as nobody. Call off camera, then navigate. */
   signInAs: (username: string | null) => Promise<void>;
+  /**
+   * Say that something changed on the server without the page asking for it, so
+   * what a list answered before and what it answers after are told apart.
+   */
+  changed: () => void;
   /** Save the recording, or fail on a call it did not hold. Call last. */
   done: () => void;
 }
@@ -221,6 +226,9 @@ export async function department(
 
   return {
     signInAs: authenticate,
+    changed: () => {
+      writes += 1;
+    },
     done: () => {
       if (RECORDING) {
         mkdirSync(dirname(file), { recursive: true });

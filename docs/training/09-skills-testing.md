@@ -110,6 +110,9 @@ buttons along the bottom of the card.
 <!-- video: 15-skills-01-sheet.mp4 -->
 <!-- /video -->
 
+<!-- video: 27-testing-03-make-skills-test.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers with the **Manage training records** permission.
 
 Go to **Training Administration > Evaluations > Skills Test Templates** and select
@@ -286,6 +289,9 @@ requirements and phases fit into a program.
 
 ## Publishing Templates
 
+<!-- video: 27-testing-03-make-skills-test.mp4 -->
+<!-- /video -->
+
 When a template is ready:
 
 1. Open the template in the builder: the **Edit** (pencil) icon on its row.
@@ -341,6 +347,9 @@ and the **Archived** filter still finds it.
 ### Who can run a test
 
 <!-- video: 15i-any-member-examines-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 27-testing-04-skills-test-phone.mp4 -->
 <!-- /video -->
 
 **Any member can run an official skills test.** In most departments a senior
@@ -476,6 +485,9 @@ officer who opens a live test to look at it changes nothing.
 ### Scoring with no signal
 
 <!-- video: 15-skills-11-no-signal.mp4 -->
+<!-- /video -->
+
+<!-- video: 27-testing-04-skills-test-phone.mp4 -->
 <!-- /video -->
 
 A test you have opened on your phone keeps working when the signal drops. Your
@@ -827,6 +839,9 @@ mark and any note — for example "Hood not deployed before entry."
 
 ### Effect on Training Pipeline Progress
 
+<!-- video: 27-testing-05-test-day.mp4 -->
+<!-- /video -->
+
 When an **official** test linked to a training requirement ends in a **PASS**,
 The Logbook **completes that requirement on the candidate's active program
 enrollment**. The link can come from the template or from an officer's choice
@@ -871,6 +886,9 @@ has decided.
 ![A member's own skills tests, one awaiting an officer's validation with its outcome withheld](./images/09-10-member-awaiting-validation.png)
 
 ### If you are a training officer
+
+<!-- video: 27-testing-04-skills-test-phone.mp4 -->
+<!-- /video -->
 
 **A test you complete yourself is validated in the same step.** You are the
 authority validation exists to get, so there is no queue of your own tests.
@@ -962,6 +980,9 @@ completed test to see:
 ### Test History
 
 <!-- video: 16-training-08-test-records.mp4 -->
+<!-- /video -->
+
+<!-- video: 27-testing-06-audit-day.mp4 -->
 <!-- /video -->
 
 **Skills Test Records** can be filtered by:

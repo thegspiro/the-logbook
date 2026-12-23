@@ -12,6 +12,9 @@ import { RECORDING, department, type Department } from './replay';
 
 const SCREEN = { width: 1180, height: 820 };
 
+/** The phone a guide is filmed on when it says so. Name it under "screen" in shots.json too. */
+export const PHONE = { width: 390, height: 760 };
+
 /** One API call as the signed-in member; answers with the parsed body. */
 export type Call = <T = unknown>(method: string, path: string, data?: unknown) => Promise<T>;
 
@@ -67,6 +70,17 @@ export interface Recorded extends Department {
    * department; the inbox around them is a plain stand-in. Off camera.
    */
   inbox: (whose: string, ...mail: Email[]) => Promise<void>;
+  /**
+   * Do work through the API that the video skips over, such as adding the
+   * questions nobody wants to watch being typed. Runs only when recording.
+   * Off camera; load the page again to show it.
+   */
+  behind: (work: (call: Call) => Promise<unknown>) => Promise<void>;
+  /**
+   * Let the page's own stopwatches run on by `seconds` without the viewer
+   * waiting for them. Off camera.
+   */
+  later: (seconds: number) => Promise<void>;
   /** Draw a ring around what is being named, until the next ring or `clear`. */
   ring: (target: Locator | null) => Promise<void>;
 }
@@ -80,10 +94,13 @@ export function recordedGuide(
   start: string,
   film: (on: Recorded) => Promise<void>,
   /** Puts the department in the state the episode opens on. Runs only when recording. */
-  before?: (call: Call) => Promise<unknown>
+  before?: (call: Call) => Promise<unknown>,
+  screen: { width: number; height: number } = SCREEN
 ): void {
   test.use({
-    viewport: SCREEN,
+    viewport: screen,
+    // A phone draws its scrollbars over the page and has a finger for a pointer.
+    ...(screen.width < 600 ? { isMobile: true, hasTouch: true } : {}),
     deviceScaleFactor: SCALE,
     timezoneId: 'America/New_York',
     locale: 'en-US',
@@ -157,18 +174,17 @@ export function recordedGuide(
       await page.waitForTimeout(300);
     };
 
-    if (before && RECORDING) {
-      await before(async <T,>(method: string, path: string, data?: unknown) => {
-        const csrf = (await page.context().cookies()).find((c) => c.name === 'csrf_token')?.value ?? '';
-        const answer = await page.request.fetch(`${DEV_SERVER}/api/v1${path}`, {
-          method,
-          headers: { 'X-CSRF-Token': csrf },
-          ...(data === undefined ? {} : { data }),
-        });
-        if (!answer.ok()) throw new Error(`${method} ${path}: ${answer.status()} ${await answer.text()}`);
-        return (answer.status() === 204 ? undefined : await answer.json()) as T;
+    const call: Call = async <T,>(method: string, path: string, data?: unknown) => {
+      const csrf = (await page.context().cookies()).find((c) => c.name === 'csrf_token')?.value ?? '';
+      const answer = await page.request.fetch(`${DEV_SERVER}/api/v1${path}`, {
+        method,
+        headers: { 'X-CSRF-Token': csrf },
+        ...(data === undefined ? {} : { data }),
       });
-    }
+      if (!answer.ok()) throw new Error(`${method} ${path}: ${answer.status()} ${await answer.text()}`);
+      return (answer.status() === 204 ? undefined : await answer.json()) as T;
+    };
+    if (before && RECORDING) await before(call);
     await open(start);
     await recordShots(page, id, (shot) =>
       film({
@@ -178,6 +194,11 @@ export function recordedGuide(
         inbox,
         top,
         ring,
+        behind: async (work) => {
+          if (RECORDING) await work(call);
+          answers.changed();
+        },
+        later: (seconds) => page.clock.runFor(seconds * 1000),
         beat: (seconds) => page.waitForTimeout(process.env.VIDEO_DRY_RUN === '1' ? 50 : seconds * 1000),
         type: async (target, text) => {
           await target.click();

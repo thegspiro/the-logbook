@@ -1,0 +1,68 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/27-knowledge-and-skills-tests-guide.md — EPISODE 2",
+  "series": "Knowledge and Skills Tests",
+  "chapter": "Episode 2",
+  "title": "A Knowledge Test, Start to Finish",
+  "callout": "The computer grades what it can. You grade the rest.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Taking the test",
+      "say": "Theo Marsh is a recruit, and today is the written test on ladders. Here's the whole thing, from the first question to the check mark at the end."
+    },
+    {
+      "id": "start",
+      "say": "Theo goes to Training, and opens Knowledge Tests. The card says what's coming. Five questions, twenty minutes, pass at eighty percent. Press Start, and the clock is running."
+    },
+    {
+      "id": "answers",
+      "say": "These five were picked for Theo when the test started. Answer them in any order. Each answer saves by itself, so if the tablet dies, the answers don't."
+    },
+    {
+      "id": "written",
+      "say": "This one has to be typed. No choices to pick from, just explain it."
+    },
+    {
+      "id": "submit",
+      "say": "Then submit. Most of it is already graded, but that typed answer needs a person. So the result waits."
+    },
+    {
+      "id": "queue",
+      "section": "Grading it",
+      "say": "Over to Captain Renee Castillo. In Knowledge Tests, the Grading Queue shows what's waiting. Open the one from Theo.",
+      "speak": "Over to Captain Renay Castillo. In Knowledge Tests, the Grading Queue shows what's waiting. Open the one from Theo."
+    },
+    {
+      "id": "grade",
+      "say": "The answer is here, next to the notes on what a good one has. Theo got both parts. Give it four out of four, add a word about why, and finalize it."
+    },
+    {
+      "id": "result",
+      "section": "The result",
+      "say": "Back to Theo, who passed. And under the score is every question, what Theo answered, and what the right answer was."
+    },
+    {
+      "id": "program",
+      "say": "And here's the part you don't have to do. The program already knows. The written test is checked off, with the score beside it."
+    },
+    {
+      "id": "retake",
+      "section": "If somebody doesn't pass",
+      "say": "What if Theo hadn't passed? They'd wait out the cooldown you set, and try again with a new set of questions. If you want to let somebody go sooner, open the Grading Queue, pick the test, and choose Unlock retake."
+    },
+    {
+      "id": "records",
+      "say": "And when you want to know how everybody did, open the test. Results lists who took it, their score, and whether it counted."
+    }
+  ]
+}
