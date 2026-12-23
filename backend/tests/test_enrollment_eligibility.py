@@ -73,7 +73,7 @@ class TestEnrollmentEligibility:
         u1, u2 = _user("Al"), _user("Bo")
         program = _program(concurrent=True, prereqs=None)
         # queries: select(User), enrolled-in-this
-        svc = _svc([_scalars([u1, u2]), _rows([(u1.id,)])], program)
+        svc = _svc([_scalars([u1, u2]), _rows([(u1.id, "active")])], program)
 
         results = await svc.get_enrollment_eligibility(uuid4(), uuid4())
 
@@ -143,7 +143,7 @@ class TestEnrollmentEligibility:
         u1 = _user("Al")
         program = _program(concurrent=False, prereqs=None)
         svc = _svc(
-            [_scalars([u1]), _rows([(u1.id,)]), _rows([(u1.id,)])],
+            [_scalars([u1]), _rows([(u1.id, "active")]), _rows([(u1.id,)])],
             program,
         )
 

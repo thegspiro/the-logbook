@@ -225,6 +225,71 @@ describe('MyProgramProgressPage', () => {
   });
 });
 
+describe('MyProgramProgressPage — where the enrollment stands', () => {
+  const standing = (status: string, extra: Record<string, unknown> = {}) => {
+    mockGetEnrollmentProgress.mockReset();
+    mockGetEnrollmentProgress.mockResolvedValue({
+      enrollment: {
+        id: 'enr-1',
+        current_phase_id: null,
+        progress_percentage: 40,
+        enrolled_at: '2026-02-01T00:00:00Z',
+        status,
+      },
+      program: { id: 'prog-1', name: 'Recruit School' },
+      current_phase: null,
+      requirement_progress: [],
+      completed_requirements: 0,
+      total_requirements: 1,
+      next_milestones: [],
+      is_behind_schedule: true,
+      ...extra,
+    });
+    mockGetProgramPhases.mockReset();
+    mockGetProgramPhases.mockResolvedValue([]);
+    mockGetProgramRequirements.mockReset();
+    mockGetProgramRequirements.mockResolvedValue([]);
+    renderWithRouter(<MyProgramProgressPage />);
+  };
+
+  it.each([
+    ['on_hold', 'On Hold'],
+    ['expired', 'Expired'],
+    ['withdrawn', 'Withdrawn'],
+    ['completed', 'Completed'],
+    ['active', 'Active'],
+  ])('names a %s enrollment', async (status, label) => {
+    standing(status);
+    expect(await screen.findByText(`Status: ${label}`)).toBeInTheDocument();
+  });
+
+  it('calls only a running enrollment behind schedule', async () => {
+    standing('expired', { time_remaining_days: -3 });
+    expect(await screen.findByText('Status: Expired')).toBeInTheDocument();
+    expect(screen.queryByText('Behind schedule')).not.toBeInTheDocument();
+  });
+
+  it('says a running enrollment is behind schedule', async () => {
+    standing('active');
+    expect(await screen.findByText('Behind schedule')).toBeInTheDocument();
+  });
+
+  it.each([
+    [1, '1 day left'],
+    [-1, '1 day overdue'],
+    [2, '2 days left'],
+  ])('counts %i days in words that fit', async (days, text) => {
+    standing('active', { time_remaining_days: days });
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('counts no days once the enrollment has ended', async () => {
+    standing('completed', { time_remaining_days: -20 });
+    expect(await screen.findByText('Status: Completed')).toBeInTheDocument();
+    expect(screen.queryByText(/overdue/)).not.toBeInTheDocument();
+  });
+});
+
 describe('MyProgramProgressPage — checklist steps', () => {
   const checklistRecord = {
     id: 'rp-check',

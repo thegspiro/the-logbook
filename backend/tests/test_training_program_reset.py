@@ -104,6 +104,8 @@ class TestResetEnrollment:
             progress_percentage=100.0,
             completed_at="x",
             current_phase_id="last",
+            target_completion_date=None,
+            organization_id=str(uuid4()),
         )
         program = SimpleNamespace(recert_enabled=False)
         r1, r2 = _progress(), _progress()

@@ -21,6 +21,11 @@ def _one(obj):
     return MagicMock(scalar_one_or_none=MagicMock(return_value=obj))
 
 
+def _no_cycle():
+    """The read of when the enrollment's cycle started: it was never reset."""
+    return MagicMock(first=MagicMock(return_value=None))
+
+
 class RecordingSession:
     def __init__(self, results=None, flush_error=None):
         self._results = list(results or [])
@@ -289,7 +294,9 @@ class TestRevokeCredit:
             source_id="submission-1",
             units=0.0,
         )
-        db = RecordingSession([_one(progress), _one(credit), MagicMock(), _one(None)])
+        db = RecordingSession(
+            [_one(progress), _one(credit), _no_cycle(), MagicMock(), _one(None)]
+        )
         svc = _svc(db)
 
         await svc.revoke_requirement_credit(
@@ -311,7 +318,13 @@ class TestRevokeCredit:
             units=0.0,
         )
         db = RecordingSession(
-            [_one(progress), _one(credit), MagicMock(), _one("other-credit")]
+            [
+                _one(progress),
+                _one(credit),
+                _no_cycle(),
+                MagicMock(),
+                _one("other-credit"),
+            ]
         )
         svc = _svc(db)
 
@@ -334,7 +347,9 @@ class TestRevokeCredit:
             units=0.0,
             previous_status="in_progress",
         )
-        db = RecordingSession([_one(progress), _one(credit), MagicMock(), _one(None)])
+        db = RecordingSession(
+            [_one(progress), _one(credit), _no_cycle(), MagicMock(), _one(None)]
+        )
         svc = _svc(db)
 
         await svc.revoke_requirement_credit(
@@ -364,6 +379,7 @@ class TestRevokeCredit:
             [
                 _one(progress),
                 _one(credit),
+                _no_cycle(),
                 MagicMock(),
                 _one(None),
                 _one(enrollment),
@@ -402,6 +418,7 @@ class TestRevokeCredit:
             [
                 _one(progress),
                 _one(credit),
+                _no_cycle(),
                 MagicMock(),
                 _one(None),
                 _one(enrollment),

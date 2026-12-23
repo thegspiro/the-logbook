@@ -177,6 +177,7 @@ class TestAutoResetIfDue:
             current_phase_id="last",
             next_recert_reset_at=date(2000, 1, 1),
             last_recert_reset_at=None,
+            target_completion_date=None,
         )
         row = _progress()
         first_phase = str(uuid4())
@@ -214,6 +215,7 @@ class TestRunDueRecertResets:
             current_phase_id="last",
             next_recert_reset_at=date(2000, 1, 1),
             last_recert_reset_at=None,
+            target_completion_date=None,
         )
         e2 = SimpleNamespace(
             id=str(uuid4()),
@@ -224,6 +226,7 @@ class TestRunDueRecertResets:
             current_phase_id="mid",
             next_recert_reset_at=date(2001, 1, 1),
             last_recert_reset_at=None,
+            target_completion_date=None,
         )
         prog = _program()
         # The sweep now selects (enrollment, program) rows in one query, then
@@ -263,6 +266,7 @@ class TestRunDueRecertResets:
             current_phase_id=None,
             next_recert_reset_at=date(2000, 1, 1),
             last_recert_reset_at=None,
+            target_completion_date=None,
         )
         db = RecordingSession([_rows([(withdrawn, _program())])])
         svc = TrainingProgramService(db)

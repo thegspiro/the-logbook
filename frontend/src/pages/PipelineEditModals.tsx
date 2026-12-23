@@ -209,6 +209,11 @@ export const EditProgramModal: React.FC<{
       toast.error('Set both the reset month and day, or leave both blank');
       return;
     }
+    // A cycle that ends on one calendar date can only run whole years.
+    if (recertEnabled && recertAnchorMonth && Number(recertInterval || 12) % 12 !== 0) {
+      toast.error('A cycle that ends on a fixed date must be whole years, such as 12 or 24 months');
+      return;
+    }
     // "30, 14, 7" -> [30, 14, 7]. A non-numeric entry is a typo worth naming
     // rather than silently dropping a reminder the department expects.
     const parsedWarnDays = extraWarnDays

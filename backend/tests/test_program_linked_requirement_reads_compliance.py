@@ -307,7 +307,8 @@ class TestNobodyMarksALinkedRequirementOffInTheProgram:
         await d.progress()
         rows = await d.rows()
         service = TrainingProgramService(db_session)
-        officer = uuid.uuid4()
+        # A real account: the waiver records who granted it.
+        officer = uuid.UUID((await _member(db_session, d.org, "Riley")).id)
         progress_id = uuid.UUID(rows[d.hazmat.id].id)
 
         waived, error = await service.update_requirement_progress(

@@ -237,8 +237,26 @@ class TrainingProgramBase(BaseModel):
     shift_evaluation_template_id: Optional[UUID] = None
 
 
+def _require_whole_years_on_a_fixed_date(program: Any) -> None:
+    """A cycle that ends on one calendar date can only run whole years."""
+    if (
+        program.recert_anchor_month
+        and program.recert_anchor_day
+        and (program.recert_interval_months or 12) % 12
+    ):
+        raise ValueError(
+            "A recertification cycle that ends on a fixed date must be whole "
+            "years: 12, 24, 36 months and so on."
+        )
+
+
 class TrainingProgramCreate(TrainingProgramBase):
     """Schema for creating a training program"""
+
+    @model_validator(mode="after")
+    def _fixed_date_needs_whole_years(self) -> "TrainingProgramCreate":
+        _require_whole_years_on_a_fixed_date(self)
+        return self
 
     # Programs a member must have completed before enrolling in this one.
     # Validated in-org, acyclic and not self-referencing by the service.
@@ -283,6 +301,11 @@ class TrainingProgramUpdate(RefusesNull):
             "warning_days_before",
         }
     )
+
+    @model_validator(mode="after")
+    def _fixed_date_needs_whole_years(self) -> "TrainingProgramUpdate":
+        _require_whole_years_on_a_fixed_date(self)
+        return self
 
 
 class PrerequisiteProgramSummary(BaseModel):

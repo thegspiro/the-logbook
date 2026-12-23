@@ -410,6 +410,7 @@ async def import_registry_requirements(
 
     (
         imported_count,
+        skipped_count,
         categories_created,
         errors,
         last_updated,
@@ -426,7 +427,7 @@ async def import_registry_requirements(
         registry_name=registry_name,
         imported_count=imported_count,
         categories_created=categories_created,
-        skipped_count=0,  # Could be calculated if needed
+        skipped_count=skipped_count,
         errors=errors,
         last_updated=last_updated,
         source_url=source_url,
@@ -966,8 +967,25 @@ async def create_program_phase(
         organization_id=current_user.organization_id,
     )
 
-    if error:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+    if error or phase is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error or "An unexpected error occurred",
+        )
+
+    await log_audit_event(
+        db=db,
+        event_type="training_program_updated",
+        event_category="training",
+        severity="info",
+        event_data={
+            "program_id": str(program_id),
+            "phase_id": str(phase.id),
+            "action": "phase_created",
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
 
     return phase
 
@@ -1414,7 +1432,22 @@ async def create_program_milestone(
             detail=error or "Milestone not created",
         )
 
-    return await _milestone_payload(db, current_user, str(milestone.id))
+    milestone_id = str(milestone.id)
+    await log_audit_event(
+        db=db,
+        event_type="training_program_updated",
+        event_category="training",
+        severity="info",
+        event_data={
+            "program_id": str(program_id),
+            "milestone_id": milestone_id,
+            "action": "milestone_created",
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+    return await _milestone_payload(db, current_user, milestone_id)
 
 
 @router.patch(
@@ -1535,8 +1568,25 @@ async def enroll_member_in_program(
         enrolled_by=current_user.id,
     )
 
-    if error:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+    if error or enrollment is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=error or "An unexpected error occurred",
+        )
+
+    await log_audit_event(
+        db=db,
+        event_type="training_enrollment_created",
+        event_category="training",
+        severity="info",
+        event_data={
+            "enrollment_id": str(enrollment.id),
+            "program_id": str(enrollment.program_id),
+            "target_user_id": str(enrollment.user_id),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
 
     return enrollment
 
@@ -2466,6 +2516,21 @@ async def bulk_enroll_members(
         target_completion_date=enrollment_request.target_completion_date,
         enrolled_by=current_user.id,
     )
+
+    if enrollments:
+        await log_audit_event(
+            db=db,
+            event_type="training_enrollment_created",
+            event_category="training",
+            severity="info",
+            event_data={
+                "program_id": str(program_id),
+                "enrolled_user_ids": [str(e.user_id) for e in enrollments],
+                "action": "bulk_enrolled",
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
 
     return BulkEnrollmentResponse(
         success_count=len(enrollments),

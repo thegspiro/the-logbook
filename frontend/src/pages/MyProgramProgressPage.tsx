@@ -32,6 +32,7 @@ import { NoActiveRequirementsNotice } from '../components/training/NoActiveRequi
 import { getErrorMessage } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatDate } from '../utils/dateFormatting';
+import { enumLabel } from '../utils/displayValue';
 import { describeTrigger } from '../utils/milestoneSummary';
 import {
   STATUS_META,
@@ -297,6 +298,10 @@ const MyProgramProgressPage: React.FC = () => {
   const noActiveRequirements =
     data.no_active_requirements === true &&
     (data.enrollment.status === 'active' || data.enrollment.status === 'on_hold');
+  // A closed enrollment has no days left to count and cannot fall behind; an
+  // expired one still says by how much it was missed.
+  const countsDays = ['active', 'on_hold', 'expired'].includes(data.enrollment.status);
+  const daysLeft = data.time_remaining_days;
   const phasesWithoutActive = new Set(data.phases_without_active_requirements ?? []);
   // ``milestones`` carries every milestone with the member's standing. A
   // response without it (a backend from before it existed) still lists the
@@ -366,19 +371,18 @@ const MyProgramProgressPage: React.FC = () => {
               </>
             )}
             <div className="text-theme-text-muted mt-3 flex flex-wrap items-center gap-3 text-xs">
+              <span className="text-theme-text-secondary font-medium">Status: {enumLabel(data.enrollment.status)}</span>
               <span>Enrolled: {formatDate(data.enrollment.enrolled_at, tz)}</span>
               {data.enrollment.target_completion_date && (
                 <span>Target: {formatDate(data.enrollment.target_completion_date, tz)}</span>
               )}
-              {typeof data.time_remaining_days === 'number' && (
+              {countsDays && typeof daysLeft === 'number' && (
                 <span className="flex items-center gap-1">
                   <Clock className="h-3.5 w-3.5" />
-                  {data.time_remaining_days >= 0
-                    ? `${data.time_remaining_days} days left`
-                    : `${Math.abs(data.time_remaining_days)} days overdue`}
+                  {Math.abs(daysLeft)} {Math.abs(daysLeft) === 1 ? 'day' : 'days'} {daysLeft >= 0 ? 'left' : 'overdue'}
                 </span>
               )}
-              {data.is_behind_schedule && !noActiveRequirements && (
+              {data.is_behind_schedule && data.enrollment.status === 'active' && !noActiveRequirements && (
                 <span className="flex items-center gap-1 text-yellow-700 dark:text-yellow-400">
                   <AlertTriangle className="h-3.5 w-3.5" /> Behind schedule
                 </span>

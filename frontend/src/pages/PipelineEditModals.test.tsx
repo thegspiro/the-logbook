@@ -814,6 +814,30 @@ describe('clearing a field on an edit sends null', () => {
     });
   });
 
+  it('refuses a cycle on a fixed date that is not whole years', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <EditProgramModal
+        program={{
+          ...program,
+          recert_enabled: true,
+          recert_interval_months: 18,
+          recert_anchor_month: 3,
+          recert_anchor_day: 30,
+        }}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(mockToastError).toHaveBeenCalledWith(
+      'A cycle that ends on a fixed date must be whole years, such as 12 or 24 months'
+    );
+    expect(mockUpdateProgram).not.toHaveBeenCalled();
+  });
+
   it('refuses a blank first warning instead of sending a null the server cannot store', async () => {
     const user = userEvent.setup();
     renderWithRouter(

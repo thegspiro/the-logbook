@@ -12,6 +12,7 @@ import { useSearchParams } from 'react-router';
 import { trainingProgramService } from '../../services/api';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate, formatDateCustom } from '../../utils/dateFormatting';
+import { enumLabel } from '../../utils/displayValue';
 import type { ProgramWithDetails, ProgramEnrollmentWithUser, ProgramRequirement } from '../../types/training';
 import PrintPageStyles from '../../components/print/PrintPageStyles';
 import { departmentSeatLabel, useDepartmentSeats } from '../../components/training/targetPositions';
@@ -23,7 +24,8 @@ const ProgramPrintPage: React.FC = () => {
   const departmentSeats = useDepartmentSeats();
 
   const [program, setProgram] = useState<ProgramWithDetails | null>(null);
-  const [programRequirements, setProgramRequirements] = useState<ProgramRequirement[]>([]);
+  // null, like the roster below: they could not be read, not that there are none.
+  const [programRequirements, setProgramRequirements] = useState<ProgramRequirement[] | null>([]);
   // null means the roster could not be read, which is not the same as nobody
   // being enrolled — see the fetch below.
   const [enrollments, setEnrollments] = useState<ProgramEnrollmentWithUser[] | null>(null);
@@ -38,7 +40,7 @@ const ProgramPrintPage: React.FC = () => {
     }
     Promise.all([
       trainingProgramService.getProgram(programId),
-      trainingProgramService.getProgramRequirements(programId).catch(() => []),
+      trainingProgramService.getProgramRequirements(programId).catch(() => null),
       // The programme response carries phases, requirements and milestones but
       // no enrollments, so the roster is a separate call. It needs
       // training.view_all/training.manage while this route is gated on the
@@ -82,7 +84,8 @@ const ProgramPrintPage: React.FC = () => {
     d ? formatDateCustom(d, { month: 'short', day: 'numeric', year: 'numeric' }, tz) : '—';
 
   const phases = program.phases || [];
-  const requirements = programRequirements;
+  const requirements = programRequirements ?? [];
+  const inProgram = enrollments?.filter((e) => e.status === 'active' || e.status === 'on_hold').length;
 
   const sectionHeading: React.CSSProperties = {
     fontSize: '11pt',
@@ -146,17 +149,20 @@ const ProgramPrintPage: React.FC = () => {
             <tbody>
               <tr>
                 <td style={cellStyle}>
-                  <strong>Structure:</strong> {program.structure_type?.replace(/_/g, ' ') || '—'}
+                  <strong>Structure:</strong> {enumLabel(program.structure_type) || '—'}
                 </td>
                 <td style={cellStyle}>
                   <strong>Target Position:</strong>{' '}
                   {departmentSeatLabel(program.target_position, departmentSeats) || program.target_position || 'All'}
                 </td>
                 <td style={cellStyle}>
-                  <strong>Time Limit:</strong> {program.time_limit_days ? `${program.time_limit_days} days` : 'None'}
+                  <strong>Time Limit:</strong>{' '}
+                  {program.time_limit_days
+                    ? `${program.time_limit_days} ${program.time_limit_days === 1 ? 'day' : 'days'}`
+                    : 'None'}
                 </td>
                 <td style={cellStyle}>
-                  <strong>Enrolled:</strong> {enrollments === null ? '—' : enrollments.length}
+                  <strong>Enrolled:</strong> {inProgram ?? '—'}
                 </td>
               </tr>
             </tbody>
@@ -189,7 +195,9 @@ const ProgramPrintPage: React.FC = () => {
                           <td style={{ ...cellStyle, textAlign: 'center' }}>
                             {phase.time_limit_days ? `${phase.time_limit_days}d` : '—'}
                           </td>
-                          <td style={{ ...cellStyle, textAlign: 'center' }}>{phaseReqs.length}</td>
+                          <td style={{ ...cellStyle, textAlign: 'center' }}>
+                            {programRequirements === null ? '—' : phaseReqs.length}
+                          </td>
                         </tr>
                       );
                     })}
@@ -199,6 +207,12 @@ const ProgramPrintPage: React.FC = () => {
           )}
 
           {/* Requirements */}
+          {programRequirements === null && (
+            <p style={{ border: '1px solid #111', padding: '6pt', marginTop: '16pt' }}>
+              The program&rsquo;s requirements could not be loaded, so this sheet leaves them out. Reload the page
+              before printing.
+            </p>
+          )}
           {requirements.length > 0 && (
             <div>
               <h2 style={sectionHeading}>Program Requirements</h2>
@@ -220,7 +234,13 @@ const ProgramPrintPage: React.FC = () => {
                         <tr key={req.id}>
                           <td style={cellStyle}>{req.requirement?.name || '—'}</td>
                           <td style={cellStyle}>{phase?.name || '—'}</td>
-                          <td style={{ ...cellStyle, textAlign: 'center' }}>{req.is_required ? 'Yes' : 'Optional'}</td>
+                          <td style={{ ...cellStyle, textAlign: 'center' }}>
+                            {req.requirement?.active === false
+                              ? 'Not currently required'
+                              : req.is_required
+                                ? 'Yes'
+                                : 'Optional'}
+                          </td>
                           <td style={cellStyle}>
                             {req.program_specific_description || req.requirement?.description || '—'}
                           </td>
@@ -251,7 +271,7 @@ const ProgramPrintPage: React.FC = () => {
                   {enrollments.map((e) => (
                     <tr key={e.id}>
                       <td style={cellStyle}>{e.user_name || e.user_id}</td>
-                      <td style={{ ...cellStyle, textTransform: 'capitalize' }}>{e.status}</td>
+                      <td style={cellStyle}>{enumLabel(e.status)}</td>
                       <td style={{ ...cellStyle, textAlign: 'center' }}>{Math.round(e.progress_percentage)}%</td>
                       <td style={cellStyle}>{fmtDate(e.enrolled_at)}</td>
                       <td style={cellStyle}>{fmtDate(e.target_completion_date)}</td>

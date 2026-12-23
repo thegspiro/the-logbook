@@ -290,7 +290,7 @@ class TestReorderPhases:
 class TestDeletePhase:
     async def test_cleans_up_and_reanchors(self):
         phase_id = str(uuid4())
-        phase = SimpleNamespace(id=phase_id)
+        phase = SimpleNamespace(id=phase_id, phase_number=1)
         req_id = str(uuid4())
         e1, e2 = str(uuid4()), str(uuid4())
         remaining = SimpleNamespace(
