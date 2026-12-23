@@ -358,6 +358,12 @@ export const learningPaths: LearningPath[] = [
           'A Driver seat may need the apparatus’s EVOC level. If you are not eligible the seat says so; ask the coordinator.',
           'Plans changed? Press Give up my spot before the night. Once you have checked in, the coordinator corrects attendance instead.',
         ],
+        screenshots: [
+          {
+            file: 'apparatus-events-take-seat.png',
+            alt: 'The Apparatus & Crew card on a Santamobile night: two members hold the Driver seat and an Elf seat, and each open Spotter and Elf seat has a Sign myself up button.',
+          },
+        ],
         success:
           'Your name is on a seat and the event shows you as going — or, where sign-ups need approval, your request is waiting.',
       },
@@ -385,6 +391,12 @@ export const learningPaths: LearningPath[] = [
           'Pick the apparatus and list its seats. Mark the seat that drives as Driver · EVOC; give the others a count where you need several.',
           'Choose the Driver EVOC rule: Enforce, Warn only or Don’t check. Then press Save template.',
           'Need a smaller or larger version? Press Duplicate on the template, set a count per seat (0 leaves it off) and create the copy.',
+        ],
+        screenshots: [
+          {
+            file: 'apparatus-events-template.png',
+            alt: 'The seats of Engine 1 in the template editor: one Driver seat of type Driver · EVOC, two Spotters and three Elves, each with a count, a type, a note and an Essential box. The Elves are not ticked as essential.',
+          },
         ],
         success: 'The template is listed with its apparatus, its seat count and its hours category.',
       },
@@ -446,7 +458,7 @@ export const learningPaths: LearningPath[] = [
     title: 'Training: Submission to Credit',
     audience: 'Members and training officers',
     duration: '15–30 minutes',
-    outcome: 'Submit a record, follow it through review, and confirm the credit actually landed.',
+    outcome: 'Submit a record, confirm the credit actually landed, and take an online test.',
     guideUrl: `${GUIDE_BASE}/02-training.md#my-training-dashboard`,
     steps: [
       {
@@ -505,6 +517,25 @@ export const learningPaths: LearningPath[] = [
           },
         ],
         success: 'You can tell the difference between a submitted record and a credited one.',
+      },
+      {
+        id: 'knowledge-test',
+        label: 'Find and take a knowledge test',
+        path: '/training/knowledge-tests',
+        why: 'When an online test is linked to a requirement in your program, passing it records the score for you. Nobody has to type it in, so there is nothing to submit afterwards.',
+        how: [
+          'Open Knowledge Tests. Each test shows its passing score, its time limit if it has one, and your last result once you have taken it.',
+          'Press Start when you have time to finish: a timed test keeps counting down if you leave it. Answers save as you go, and Continue takes you back in.',
+          'Answer each question, then press Submit answers.',
+          'Read your result. Some written answers wait for an officer to grade them, so the score can come later.',
+        ],
+        screenshots: [
+          {
+            file: 'training-knowledge-test.png',
+            alt: 'Knowledge Tests: two published tests, each with its number of questions and passing score. One is in progress with a Continue button; the other has a 20-minute limit, the requirement it counts toward and a Start button.',
+          },
+        ],
+        success: 'You can say which tests you still have to take and where your last result is.',
       },
     ],
   },

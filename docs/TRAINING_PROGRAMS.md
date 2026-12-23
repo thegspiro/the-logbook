@@ -46,7 +46,7 @@ Training requirements are individual training items that members must complete. 
 - **Checklist**: Require completing a checklist of tasks
 - **Session attendance**: Require attending sessions linked to the requirement
 - **Shift evaluations**: Require evaluated shifts, evaluated calls, transports or refusals (see [Shift-Evaluation Requirements](#9-shift-evaluation-requirements))
-- **Knowledge test**: Require a passing score on a knowledge test (officer-entered score)
+- **Knowledge test**: Require a passing score on a knowledge test (taken online, or a paper exam's score entered by an officer)
 
 **Existing members can be grandfathered** _(2026-10-03)_. A requirement may set
 `new_member_cutoff_date`: members whose join date (hire date, else account
@@ -335,7 +335,7 @@ is locked.
 - Completion percentage tracking (any completed/verified/waived requirement counts as 100%, including non-numeric types)
 - Requirement-level progress with officer verification
 - Enrollment rollup = average of required requirements' percentages, auto-completing at 100% (and re-opening if it later drops below 100%, except after a correction to credit already given — see below)
-- Officer-entered knowledge-test scoring with pass/fail and attempt limits
+- Knowledge-test scores with pass/fail and attempt limits, recorded by the online test or entered by an officer for a paper exam
 - Automatic feeds from shift reports, approved training sessions, and skills tests
 - Progress notes and history
 - **Officer-gated completion:** members can mark a requirement in-progress, but
@@ -528,7 +528,7 @@ A milestone needs at least one of the two. What counts as complete:
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | Course         | A training record for that course is completed, not voided and not failed. A self-report counts once an officer approves it. |
 | Skills test    | An official (non-practice) test of that skill passed and was validated by an officer — the rule that credits a requirement.  |
-| Knowledge test | An attempt is submitted and passed. These grade automatically, so there is nothing to wait for.                              |
+| Knowledge test | An attempt is submitted, graded and passed. One with an answer an officer grades waits until the officer finalizes it.       |
 
 By default only completions **since the member's current enrollment or cycle**
 count, so a re-enrolled or reset member earns the milestone again. A milestone
@@ -1245,10 +1245,15 @@ Progress is recorded by `PATCH /progress/{progress_id}` with
 
 #### 8. Knowledge Test Requirements
 
-Require a passing score on a knowledge test. Scoring is lightweight and
-**officer-entered** — an officer records a `test_score` (0-100) via the progress
-endpoint; the system derives pass/fail from `passing_score` (default 70) and
-enforces `max_attempts`.
+Require a passing score on a knowledge test. The score arrives one of two ways,
+and both share the requirement's `max_attempts`:
+
+- **Online.** A test built under Training Administration > Evaluations >
+  Knowledge Tests and linked to the requirement (**Counts toward
+  requirements**) records its score here on its own once grading is final.
+  Nobody types it.
+- **On paper.** An officer records a `test_score` (0-100) via the progress
+  endpoint; pass/fail comes from `passing_score` (default 70).
 
 ```json
 {
@@ -1258,9 +1263,11 @@ enforces `max_attempts`.
 }
 ```
 
-> There is no built-in test-taking engine (question bank, delivery, auto-grading)
-> yet — see [Remaining Planned Features](#remaining-planned-features). The current
-> support records officer-entered scores and attempt history only.
+> Building, taking and grading online tests is covered in the
+> [Online Knowledge Tests guide](./training/02-knowledge-tests.md). Its
+> endpoints are in the wiki's
+> [Training (Developer)](../wiki/Module-Training-Developer.md#knowledge-tests)
+> page.
 
 > **`max_attempts` is enforced by skills testing too** _(2026-08-08)_. It used to
 > be honoured only on the officer-entered knowledge-test path, so a candidate
@@ -1554,7 +1561,8 @@ const progress = {
 
 #### Knowledge-Test Scoring
 
-For `knowledge_test` requirements, an officer submits a `test_score` (0-100):
+A linked online test records its final score through this same path. For a
+paper exam, an officer submits a `test_score` (0-100):
 
 - Pass/fail is derived from the requirement's `passing_score` (default **70**).
 - The raw score plus attempt history are recorded in `progress_notes`
@@ -2888,7 +2896,8 @@ record** (matched by `course_name` and `scheduled_date == event_date` OR
   `completed / len(required_courses) × 100`, auto-completing at 100%.
 - **Knowledge-test scoring (lightweight)** — officer-entered `test_score` (0-100)
   with pass/fail from `passing_score` (default 70), attempt history in
-  `progress_notes`, and `max_attempts` enforcement. Not a full test engine.
+  `progress_notes`, and `max_attempts` enforcement. Online tests were added
+  later (2026-10, expanded 2026-12) and record through the same path.
 - **Phase advancement** — auto-advance through consecutive complete phases,
   stopping at `requires_manual_advancement`; manual
   `POST /enrollments/{enrollment_id}/advance-phase?force=<bool>`; the
@@ -2907,9 +2916,6 @@ record** (matched by `course_name` and `scheduled_date == event_date` OR
 
 ### Remaining Planned Features
 
-- **Knowledge-Test Engine**: A full test-taking experience (question bank,
-  delivery, and auto-grading). Current knowledge-test support is officer-entered
-  scores only.
 - **Skill Videos**: Embed training videos for skill requirements
 - **Digital Signatures**: Sign off on checklist items digitally
 - **Offline Test Administration**: Full offline support for skills testing via PWA IndexedDB
