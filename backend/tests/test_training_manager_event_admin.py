@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.orm import selectinload
 
@@ -186,6 +186,7 @@ async def _edit(db, dept, event_key, actor_key, **change):
     return await events.update_event(
         event_id=uuid.UUID(dept[event_key]),
         event_data=EventUpdate(**change),
+        background_tasks=BackgroundTasks(),
         db=db,
         current_user=await _load(db, dept[actor_key]),
     )
@@ -270,6 +271,7 @@ class TestEditingATrainingEvent:
             events.update_event(
                 event_id=uuid.UUID(foreign),
                 event_data=EventUpdate(title="Mine now"),
+                background_tasks=BackgroundTasks(),
                 db=db_session,
                 current_user=await _load(db_session, dept["training_manager"]),
             )
