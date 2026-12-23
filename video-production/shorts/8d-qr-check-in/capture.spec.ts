@@ -118,6 +118,17 @@ async function mockEvents(page: Page) {
       }
       if (path === '/api/v1/events') return json(route, created ? [eventRecord(), ...upcoming()] : upcoming());
       if (path === `/api/v1/events/${EVENT_ID}`) return json(route, eventRecord());
+      // The event was created a moment ago, so nobody has answered yet.
+      if (path === `/api/v1/events/${EVENT_ID}/stats`)
+        return json(route, {
+          event_id: EVENT_ID,
+          total_rsvps: 0,
+          going_count: 0,
+          not_going_count: 0,
+          maybe_count: 0,
+          checked_in_count: 0,
+          total_guests: 0,
+        });
       if (path === `/api/v1/events/${EVENT_ID}/qr-check-in-data`) return json(route, qrData());
       if (path === `/api/v1/events/${EVENT_ID}/self-check-in` && req.method() === 'POST') {
         const now = NOW.toISOString();
@@ -185,8 +196,7 @@ test('capture 8d-qr-check-in', async ({ page }) => {
       await settle(page);
     });
     await shot('qr', async () => {
-      // An organizer holding events.manage finds the code under More.
-      await tap(page, page.getByRole('button', { name: 'More', exact: true }));
+      await tap(page, page.getByRole('button', { name: 'More', exact: true }).locator('visible=true').first());
       await tap(page, page.getByRole('button', { name: 'View QR Code' }));
       await page.waitForURL(`**/events/${EVENT_ID}/qr-code`);
       await settle(page);

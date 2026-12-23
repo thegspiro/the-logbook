@@ -36,7 +36,8 @@
     {
       "id": "warn",
       "section": "When it costs more than the grant",
-      "say": "Watch this one. If a request goes over what's left on the grant, The Logbook warns you, but it doesn't stop you. A department budget line is a hard limit. A grant line is a caution sign."
+      "say": "Watch this one. If a request goes over what's left on the grant, The Logbook warns you, but it doesn't stop you. A department budget line is a hard limit. A grant line is a caution sign.",
+      "speak": "Watch this one. If a request goes over what's left on the grant, The [[lˈɒɡ bˌʊk]] warns you, but it doesn't stop you. A department budget line is a hard limit. A grant line is a caution sign."
     },
     {
       "id": "cover",

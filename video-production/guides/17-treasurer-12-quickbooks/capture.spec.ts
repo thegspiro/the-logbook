@@ -10,7 +10,7 @@ import type {
   QuickBooksChart,
 } from '../../../frontend/src/modules/finance/types';
 import { SCALE, centre, recordShots, tap } from '../../lib/recorder';
-import { TREASURER, VIEW, category, nameOf, oakville, open, openFinance, ring, type } from '../../lib/treasurer';
+import { TREASURER, VIEW, category, nameOf, oakville, open, openFinance, ring, type, goTo } from '../../lib/treasurer';
 
 /**
  * Treasurer guide, Episode 12 — "Send It All to QuickBooks", on a landscape tablet.
@@ -187,7 +187,7 @@ test('capture 17-treasurer-12-quickbooks', async ({ page }) => {
   const section = (heading: string) =>
     main.locator('section').filter({ has: page.getByRole('heading', { name: heading, exact: true }) });
   const addTraining = button('Add a mapping for Training');
-  await open(page, '/finance/settings/quickbooks', addTraining);
+  await open(page, '/finance', main.getByRole('heading', { name: 'Budget Health' }), 'header');
 
   await recordShots(page, '17-treasurer-12-quickbooks', async (shot) => {
     await shot('hook', async () => {
@@ -195,6 +195,7 @@ test('capture 17-treasurer-12-quickbooks', async ({ page }) => {
     });
 
     await shot('chart', async () => {
+      await goTo(page, 'Settings', 'QuickBooks Export');
       const upload = section('QuickBooks chart of accounts');
       await centre(page, upload);
       await ring(page, upload.locator('label', { hasText: 'Upload chart of accounts' }), 3000);

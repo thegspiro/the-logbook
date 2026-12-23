@@ -1,7 +1,19 @@
 import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn, TEST_USER } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle, tap, zoneDay } from '../../lib/recorder';
+import {
+  SCALE,
+  SCREEN,
+  ZONE,
+  centre,
+  choose,
+  offCamera,
+  prepare,
+  recordShots,
+  settle,
+  tap,
+  zoneDay,
+} from '../../lib/recorder';
 
 /**
  * Short 12A — "Why Can't This Member Vote?".
@@ -239,8 +251,7 @@ test('capture 12a-why-cant-vote', async ({ page }) => {
       await tap(page, seen(page.getByRole('button', { name: '+ Add Override' })));
       const pick = seen(page.locator('#voter-override-member'));
       await centre(page, pick);
-      await tap(page, pick);
-      await pick.selectOption(JORDAN);
+      await choose(page, pick, JORDAN);
       const reason = seen(page.locator('#voter-override-reason'));
       await tap(page, reason);
       await reason.pressSequentially(REASON, { delay: 18 });

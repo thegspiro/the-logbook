@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import type { ApprovalChain, ApprovalChainStep } from '../../../frontend/src/modules/finance/types';
 import { SCALE, centre, choose, recordShots, tap } from '../../lib/recorder';
-import { VIEW, oakville, open, openFinance, purchase, ring, step, type } from '../../lib/treasurer';
+import { VIEW, oakville, open, openFinance, purchase, ring, step, type, goTo } from '../../lib/treasurer';
 
 /**
  * Treasurer guide, Episode 4 — "Decide Who Approves What", on a landscape tablet.
@@ -129,11 +129,12 @@ test('capture 17-treasurer-04-approval-chains', async ({ page }) => {
         await centre(page, main.getByText('President approval'));
       },
       async () => {
-        await open(page, '/finance/settings/approval-chains', main.getByRole('button', { name: 'New Chain' }));
+        await open(page, '/finance', main.getByRole('heading', { name: 'Budget Health' }), 'header');
       }
     );
 
     await shot('chain', async () => {
+      await goTo(page, 'Settings', 'Approval Chains');
       await tap(page, main.getByRole('button', { name: 'New Chain' }));
       await expect(main.getByRole('heading', { name: 'New Approval Chain' })).toBeVisible();
       await type(page, main.locator('#new-chain-name'), 'Everyday purchases', 50);
@@ -187,10 +188,7 @@ test('capture 17-treasurer-04-approval-chains', async ({ page }) => {
         .filter({ has: page.getByRole('heading', { name: heading }) })
         .first();
     await shot('rails', async () => {
-      await main
-        .getByRole('heading', { name: 'Approval Chains' })
-        .evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
-      await page.waitForTimeout(1200);
+      await centre(page, card(/second/i));
       await expect(main.getByRole('button', { name: 'Save' })).toHaveCount(0);
       await expect(card(/second/i)).toBeVisible();
     });

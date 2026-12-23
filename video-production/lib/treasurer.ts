@@ -8,6 +8,7 @@ import type {
   Budget,
   BudgetAmendment,
   BudgetCategory,
+  BudgetRequest,
   BudgetSummary,
   CheckRequest,
   ExpenseReport,
@@ -20,7 +21,8 @@ import type {
   QuickBooksConnection,
   UnroutedApproval,
 } from '../../frontend/src/modules/finance/types';
-import { ZONE, prepare, settle, tap } from './recorder';
+import type { AdminAttentionItem, AdminHubSummary } from '../../frontend/src/types/adminHub';
+import { ZONE, centre, prepare, settle, tap } from './recorder';
 
 /**
  * The invented department behind the Treasurer guide (series 17).
@@ -409,6 +411,8 @@ export interface Department {
   unrouted: UnroutedApproval[];
   chains: ApprovalChain[];
   dues: MemberDues[];
+  /** What the officers asked for next year, read by the hub's queue. */
+  budgetRequests: BudgetRequest[];
   settings: FinanceSettings;
 }
 
@@ -436,6 +440,7 @@ export function oakville(): Department {
     unrouted: [],
     chains: [],
     dues: [],
+    budgetRequests: [],
     settings: {
       dualApprovalThreshold: '5000.00',
       secondApproverPosition: null,
@@ -489,6 +494,149 @@ export const budgetSummary = (budgets: Budget[]): BudgetSummary => {
     categoryBreakdown: [],
   };
 };
+
+// --- The Finance Administration header -----------------------------------------------
+
+const DAY = 86_400_000;
+const plural = (n: number, noun: string) => `${String(n)} ${noun}${n === 1 ? '' : 's'}`;
+const dollars = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const waitingFor = (days: number | null) =>
+  days === null ? '' : days === 0 ? 'all opened today' : `oldest waiting ${plural(days, 'day')}`;
+
+/** Whole days since the earliest of `stamps`, or null when there are none. */
+const oldestAge = (stamps: (string | null | undefined)[], today: string): number | null => {
+  const times = stamps.filter((s): s is string => Boolean(s)).map((s) => Date.parse(s.slice(0, 10)));
+  return times.length ? Math.max(0, Math.round((Date.parse(today.slice(0, 10)) - Math.min(...times)) / DAY)) : null;
+};
+
+/**
+ * `GET /admin-hub/finance/summary`: the metrics row and the attention queue
+ * every officer page draws, worked out from the same rows the page beneath it
+ * lists, in the words of backend/app/services/admin_hub_service.py.
+ */
+export function hubSummary(dept: Department, today: string): AdminHubSummary {
+  const year = dept.years.find((y) => y.status === 'active');
+  const totals = budgetSummary(dept.budgets.filter((b) => b.fiscalYearId === year?.id));
+  const budgeted = Number(totals.totalBudgeted);
+  const spent = Number(totals.totalSpent);
+
+  // An approvals admin, as the Treasurer position is, sees every waiting step,
+  // so the queue and the department-wide figure are the same count.
+  const awaiting = new Map<string, string | null | undefined>();
+  for (const row of [...dept.purchases, ...dept.checks]) {
+    if (row.status === 'pending_approval') awaiting.set(row.id, row.createdAt);
+  }
+  for (const row of dept.expenses) {
+    if (row.status === 'pending_approval') awaiting.set(row.id, row.submittedAt);
+  }
+  for (const row of [...dept.pending, ...dept.unrouted]) awaiting.set(row.entityId, row.submittedAt);
+  const amendments = dept.amendments.filter((a) => a.status === 'pending');
+  const asking = dept.budgetRequests.filter((r) => {
+    const target = dept.years.find((y) => y.id === r.fiscalYearId);
+    const deciding = !target?.planningStage || target.planningStage === 'requests';
+    return r.status === 'submitted' && target?.status === 'draft' && !target.isLocked && deciding;
+  });
+  const late = dept.dues.filter((d) => d.status === 'overdue' || (d.status === 'pending' && d.dueDate < today));
+  const owing = new Set(late.map((d) => d.userId)).size;
+  const owed = late.reduce((t, d) => t + Number(d.amountDue) - Number(d.amountPaid), 0);
+
+  const item = (
+    key: string,
+    count: number,
+    age: number | null,
+    title: string,
+    detail: string,
+    actionLabel: string,
+    href: string
+  ): AdminAttentionItem => ({
+    key,
+    title,
+    detail: [waitingFor(age), detail].filter(Boolean).join(' · '),
+    actionLabel,
+    href,
+    severity: 'warning',
+    count,
+    oldestAgeDays: age,
+  });
+  const attention = [
+    item(
+      'finance_pending_approvals',
+      awaiting.size,
+      oldestAge([...awaiting.values()], today),
+      `${plural(awaiting.size, 'request')} awaiting approval`,
+      'purchases, expenses, checks and reimbursements',
+      'Review approvals',
+      '/finance/approvals'
+    ),
+    item(
+      'finance_amendments_pending',
+      amendments.length,
+      oldestAge(
+        amendments.map((a) => a.createdAt),
+        today
+      ),
+      `${plural(amendments.length, 'budget amendment')} awaiting confirmation`,
+      "the line's budget does not change until confirmed",
+      'Confirm amendments',
+      '/finance/budget-amendments'
+    ),
+    item(
+      'finance_budget_requests_submitted',
+      asking.length,
+      oldestAge(
+        asking.map((r) => r.submittedAt),
+        today
+      ),
+      `${plural(asking.length, 'budget request')} awaiting a decision`,
+      'line owners asking for next year',
+      'Review requests',
+      '/finance/budget-requests/review'
+    ),
+    item(
+      'finance_dues_overdue',
+      owing,
+      null,
+      `${plural(owing, 'member')} overdue on dues`,
+      `${dollars(owed)} overdue`,
+      'Open dues',
+      '/finance/dues'
+    ),
+  ].filter((i) => i.count > 0);
+
+  const ages = attention.map((a) => a.oldestAgeDays ?? 0).filter((days) => days > 0);
+  const queueContext = ages.length ? waitingFor(Math.max(...ages)) : plural(attention.length, 'exception');
+  const inYear = (context: string) => (year ? `${year.name} · ${context}` : 'no active fiscal year');
+  const share = budgeted > 0 ? Math.round((spent / budgeted) * 100) : 0;
+  const metric = (key: string, label: string, value: string, context: string) => ({
+    key,
+    label,
+    value,
+    context,
+    fixed: key === 'needs_attention',
+  });
+  return {
+    moduleKey: 'finance',
+    generatedAt: today,
+    timezone: ZONE,
+    metrics: [
+      metric('total_budgeted', 'Total budgeted', dollars(budgeted), inYear('all lines')),
+      metric('total_spent', 'Total spent', dollars(spent), inYear(`${String(share)}% of budgeted`)),
+      metric(
+        'pending_approvals',
+        'Pending approvals',
+        String(awaiting.size),
+        awaiting.size ? waitingFor(oldestAge([...awaiting.values()], today)) : 'nothing waiting'
+      ),
+      metric(
+        'needs_attention',
+        'Needs attention',
+        String(attention.length),
+        attention.length ? queueContext : 'nothing waiting'
+      ),
+    ],
+    attention,
+  };
+}
 
 const DISCONNECTED: QuickBooksConnection = {
   configured: false,
@@ -693,6 +841,7 @@ export async function openFinance(page: Page, dept: Department, today: string, e
   });
   await serve(page, 'finance', reads(dept));
   await serve(page, 'finance', extra);
+  await serve(page, 'admin-hub', { 'GET finance/summary': () => hubSummary(dept, today) });
 }
 
 /** A one-page PDF to attach on camera, so no real document is ever uploaded. */
@@ -711,7 +860,14 @@ export const VIEW = { viewport: SCREEN, timezoneId: ZONE };
  */
 export async function ring(page: Page, target: Locator, ms = 1800): Promise<void> {
   await target.waitFor({ state: 'visible', timeout: 8000 });
-  const box = await target.boundingBox();
+  // A smooth scroll can still be running, and the ring stays where it is drawn.
+  let box = await target.boundingBox();
+  for (let still = 0; still < 2;) {
+    await page.waitForTimeout(100);
+    const now = await target.boundingBox();
+    still = now && box && now.x === box.x && now.y === box.y ? still + 1 : 0;
+    box = now;
+  }
   if (!box) throw new Error('nothing to ring: the target has no bounding box');
   await page.evaluate(
     ({ x, y, width, height, hold }) => {
@@ -744,9 +900,40 @@ export async function pickDate(page: Page, field: Locator, day: string): Promise
   await page.waitForTimeout(300);
 }
 
-/** Load a page and wait until `ready` is showing and nothing is moving. */
-export async function open(page: Page, path: string, ready: Locator): Promise<void> {
+/**
+ * Load a page and wait until `ready` is showing and nothing is moving.
+ *
+ * An officer page draws the Finance Administration header above its own
+ * content and fills this screen with it, so by default the page is left
+ * scrolled to the strip that names it. Pass `'header'` to start at the top.
+ */
+export async function open(page: Page, path: string, ready: Locator, from: 'page' | 'header' = 'page'): Promise<void> {
   await page.goto(path);
   await expect(ready).toBeVisible({ timeout: 15_000 });
   await settle(page);
+  const strip = page.getByRole('navigation', { name: / pages$/ });
+  if (from === 'header' || (await strip.count()) === 0) return;
+  await strip.evaluate((el) => {
+    el.style.scrollMarginTop = '24px';
+    el.scrollIntoView({ block: 'start' });
+  });
+  await settle(page);
+}
+
+type Area = 'Overview' | 'Budgets' | 'Approvals' | 'Dues' | 'Reports' | 'Settings';
+
+/** An area card in the Finance Administration header. */
+export const areaCard = (page: Page, area: Area): Locator =>
+  page.getByRole('tablist', { name: 'Finance admin areas' }).getByRole('tab', { name: new RegExp(`^${area}`) });
+
+/** Press an area card in the header, then one of the area's pages. */
+export async function goTo(page: Page, area: Area, name?: string): Promise<void> {
+  await tap(page, areaCard(page, area));
+  await expect(areaCard(page, area)).toHaveAttribute('aria-selected', 'true');
+  await page.waitForTimeout(500);
+  if (!name) return;
+  const link = page.getByRole('navigation', { name: `${area} pages` }).getByRole('link', { name, exact: true });
+  await tap(page, link);
+  await expect(link).toHaveAttribute('aria-current', 'page');
+  await centre(page, link);
 }

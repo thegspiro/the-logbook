@@ -44,7 +44,8 @@
     },
     {
       "id": "email",
-      "say": "When a request reaches somebody's step, The Logbook emails them once, unless they've turned those emails off. It also sits on their Approvals page. But email gets buried, so if something's been waiting, a quick text to the captain usually fixes it."
+      "say": "When a request reaches somebody's step, The Logbook emails them once, unless they've turned those emails off. It also sits on their Approvals page. But email gets buried, so if something's been waiting, a quick text to the captain usually fixes it.",
+      "speak": "When a request reaches somebody's step, The [[lˈɒɡ bˌʊk]] emails them once, unless they've turned those emails off. It also sits on their Approvals page. But email gets buried, so if something's been waiting, a quick text to the captain usually fixes it."
     },
     {
       "id": "resend",

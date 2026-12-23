@@ -52,7 +52,8 @@
     },
     {
       "id": "number",
-      "say": "The Logbook doesn't print the check or move any money. You still write it. And it won't warn you if you type a check number twice, so read it back before you save."
+      "say": "The Logbook doesn't print the check or move any money. You still write it. And it won't warn you if you type a check number twice, so read it back before you save.",
+      "speak": "The [[lˈɒɡ bˌʊk]] doesn't print the check or move any money. You still write it. And it won't warn you if you type a check number twice, so read it back before you save."
     },
     {
       "id": "void",

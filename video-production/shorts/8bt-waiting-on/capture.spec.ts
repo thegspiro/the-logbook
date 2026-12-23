@@ -2,6 +2,8 @@ import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, SCREEN, centre, prepare, recordShots, settle, tap, zoneDay } from '../../lib/recorder';
+import { hubSummary, oakville } from '../../lib/treasurer';
+import type { PendingApproval } from '../../../frontend/src/modules/finance/types';
 
 /**
  * Short 8BT — "Who Is This Approval Waiting On?".
@@ -205,6 +207,9 @@ const coverage = () => [
 ];
 
 async function mockFinance(page: Page) {
+  await page.route('**/api/v1/admin-hub/finance/summary**', (route) =>
+    json(route, hubSummary({ ...oakville(), pending: pendingRows() as PendingApproval[] }, submitted(0)))
+  );
   await page.route('**/api/v1/finance/approvals/pending**', (route) => json(route, pendingRows()));
   await page.route('**/api/v1/finance/approvals/unrouted**', (route) => json(route, []));
   await page.route('**/api/v1/finance/approvals/sr-fpw/approve', (route) => {

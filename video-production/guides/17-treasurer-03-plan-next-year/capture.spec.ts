@@ -90,7 +90,7 @@ const request = (
 });
 
 const TRAINING = 'Training · Department-wide';
-const requests: BudgetRequest[] = [];
+const requests = dept.budgetRequests;
 const others = () => [
   request(
     'req-apparatus',
@@ -180,7 +180,7 @@ test('capture 17-treasurer-03-plan-next-year', async ({ page }) => {
   });
   const main = page.getByRole('main');
   const dialog = page.getByRole('dialog');
-  const settings = () => open(page, '/finance/settings', main.getByRole('heading', { name: 'Finance Settings' }));
+  const settings = () => open(page, '/finance/settings', main.getByRole('heading', { name: 'Finance Administration' }));
   await settings();
 
   await recordShots(page, '17-treasurer-03-plan-next-year', async (shot) => {

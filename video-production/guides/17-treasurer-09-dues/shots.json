@@ -22,8 +22,8 @@
     },
     {
       "id": "schedule",
-      "say": "From the dashboard, open Dues, and choose New schedule. Set the amount, the due date, the grace period, and a late fee if you charge one. You can also choose which members it applies to.",
-      "speak": "From the dashboard, open Dues, and choose New sked-yool. Set the amount, the due date, the grace period, and a late fee if you charge one. You can also choose which members it applies to."
+      "say": "In Finance, open Dues, and choose New schedule. Set the amount, the due date, the grace period, and a late fee if you charge one. You can also choose which members it applies to.",
+      "speak": "In Finance, open Dues, and choose New sked-yool. Set the amount, the due date, the grace period, and a late fee if you charge one. You can also choose which members it applies to."
     },
     {
       "id": "generate",

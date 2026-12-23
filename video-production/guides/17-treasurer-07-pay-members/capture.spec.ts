@@ -380,15 +380,15 @@ test('capture 17-treasurer-07-pay-members', async ({ page }) => {
       'plan',
       async () => {
         await tap(page, dialog.getByRole('button', { name: 'Add a cost line' }));
-        await type(page, dialog.getByLabel('Cost line 1', { exact: true }), 'Tuition', 40);
+        await dialog.getByLabel('Cost line 1', { exact: true }).fill('Tuition');
         await tap(page, dialog.getByRole('button', { name: 'Add a document' }));
-        await type(page, dialog.getByLabel('Document 1', { exact: true }), 'Course outline', 30);
+        await dialog.getByLabel('Document 1', { exact: true }).fill('Course outline');
         await tap(page, dialog.getByRole('button', { name: 'Add a stage' }));
-        await type(page, dialog.getByLabel('Stage 1', { exact: true }), 'On approval', 30);
+        await dialog.getByLabel('Stage 1', { exact: true }).fill('On approval');
         await type(page, dialog.getByLabel(/^Share of the total for stage 1/), '50', 60);
         await choose(page, dialog.getByLabel('When stage 1 is paid'), 'approval');
         await tap(page, dialog.getByRole('button', { name: 'Add a stage' }));
-        await type(page, dialog.getByLabel('Stage 2', { exact: true }), 'After passing', 30);
+        await dialog.getByLabel('Stage 2', { exact: true }).fill('After passing');
         await type(page, dialog.getByLabel(/^Share of the total for stage 2/), '50', 60);
       },
       async () => {

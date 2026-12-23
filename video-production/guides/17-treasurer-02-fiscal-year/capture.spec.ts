@@ -15,6 +15,7 @@ import {
   type,
   LINE_APPARATUS,
   LINE_GEAR,
+  goTo,
 } from '../../lib/treasurer';
 
 /**
@@ -78,7 +79,7 @@ test('capture 17-treasurer-02-fiscal-year', async ({ page }) => {
   });
   const main = page.getByRole('main');
   const dialog = page.getByRole('dialog');
-  await open(page, '/finance/settings', main.getByRole('heading', { name: 'Finance Settings' }));
+  await open(page, '/finance', main.getByRole('heading', { name: 'Budget Health' }), 'header');
 
   await recordShots(page, '17-treasurer-02-fiscal-year', async (shot) => {
     await shot('needs', async () => {
@@ -86,7 +87,7 @@ test('capture 17-treasurer-02-fiscal-year', async ({ page }) => {
     });
 
     await shot('year', async () => {
-      await page.waitForTimeout(1500);
+      await goTo(page, 'Settings');
       await tap(page, main.getByRole('button', { name: 'New Fiscal Year' }));
       await expect(dialog.getByRole('heading', { name: 'Create Fiscal Year' })).toBeVisible();
       await type(page, dialog.locator('#create-fy-name'), 'FY 2026', 90);

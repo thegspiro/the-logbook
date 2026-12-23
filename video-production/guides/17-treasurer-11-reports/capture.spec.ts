@@ -13,7 +13,9 @@ import {
   openFinance,
   pickDate,
   ring,
+  usd,
   LINE_GEAR,
+  goTo,
 } from '../../lib/treasurer';
 import { reports } from '../../lib/treasurer-reports';
 
@@ -61,6 +63,26 @@ dept.amendments = [
     decidedAt: '2026-07-10T21:00:00Z',
   },
 ];
+// The same three members the dues report lists, for the header's queue.
+dept.dues = (
+  [
+    ['m-1', 'Avery Collins', 85],
+    ['m-2', 'Morgan Hayes', 85],
+    ['m-3', 'Drew Santos', 45],
+  ] as const
+).map(([userId, memberName, amount]) => ({
+  id: `dues-${userId}`,
+  organizationId: 'org-oakville',
+  duesScheduleId: 'schedule-2026',
+  userId,
+  memberName,
+  amountDue: usd(amount),
+  amountPaid: '0.00',
+  status: 'overdue',
+  dueDate: '2026-03-31T17:00:00Z',
+  createdAt: '2026-01-06T16:00:00Z',
+  updatedAt: '2026-01-06T16:00:00Z',
+}));
 applyAmendments(dept);
 
 test.use({ ...VIEW, deviceScaleFactor: SCALE });
@@ -70,15 +92,14 @@ test('capture 17-treasurer-11-reports', async ({ page }) => {
   await openFinance(page, dept, '2026-10-14T22:50:00Z', reports(dept, '2026-10-14'));
   const main = page.getByRole('main');
   const tab = (name: string) => main.getByRole('tab', { name, exact: true });
-  await open(page, '/finance', main.getByRole('heading', { name: 'Finance', exact: true }));
+  await open(page, '/finance', main.getByRole('heading', { name: 'Budget Health' }), 'header');
 
   await recordShots(page, '17-treasurer-11-reports', async (shot) => {
     await shot('hook', async () => {
-      const link = main.getByRole('link', { name: /^Reports/ });
-      await centre(page, link);
-      await page.waitForTimeout(1200);
-      await tap(page, link);
+      await page.waitForTimeout(3200);
+      await goTo(page, 'Reports');
       await expect(tab('Budget vs actual')).toBeVisible();
+      await centre(page, main.locator('#report-fiscal-year'));
     });
 
     await shot('actual', async () => {

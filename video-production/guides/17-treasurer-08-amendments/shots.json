@@ -18,7 +18,8 @@
     {
       "id": "hook",
       "section": "Out of money in October",
-      "say": "It's October. The engine needs a pump repair, and the apparatus line has four hundred dollars left. The Logbook won't let the request through. Here's how to fix that the right way."
+      "say": "It's October. The engine needs a pump repair, and the apparatus line has four hundred dollars left. The Logbook won't let the request through. Here's how to fix that the right way.",
+      "speak": "It's October. The engine needs a pump repair, and the apparatus line has four hundred dollars left. The [[lˈɒɡ bˌʊk]] won't let the request through. Here's how to fix that the right way."
     },
     {
       "id": "amend",

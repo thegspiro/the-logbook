@@ -22,7 +22,8 @@
     },
     {
       "id": "chart",
-      "say": "From the dashboard, open QuickBooks Export. Start by uploading your chart of accounts from QuickBooks. After that, The Logbook checks every account you name against that list, so a typo gets caught here."
+      "say": "In Finance, open Settings, then QuickBooks Export. Start by uploading your chart of accounts from QuickBooks. After that, The Logbook checks every account you name against that list, so a typo gets caught here.",
+      "speak": "In Finance, open Settings, then QuickBooks Export. Start by uploading your chart of accounts from QuickBooks. After that, The [[lˈɒɡ bˌʊk]] checks every account you name against that list, so a typo gets caught here."
     },
     {
       "id": "categories",

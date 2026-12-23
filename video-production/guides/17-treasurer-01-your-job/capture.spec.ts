@@ -7,8 +7,10 @@ import {
   SAM,
   TREASURER,
   VIEW,
+  areaCard,
   check,
   expense,
+  goTo,
   nameOf,
   oakville,
   openFinance,
@@ -22,9 +24,10 @@ import {
 /**
  * Treasurer guide, Episode 1 — "Your Job in Finance", on a landscape tablet.
  *
- * The Finance dashboard: the four tiles, Budget Health, the Finance menu and
- * the Quick Links. The two budget figures cover the active fiscal year only
- * and the other two count every year (`FinanceService.get_dashboard`).
+ * Finance Administration: the four figures and the queue under them, Budget
+ * Health, the Finance menu and the area cards. The two budget figures cover
+ * the active fiscal year only and the approvals count every year
+ * (`_finance_pending_requests` in admin_hub_service.py).
  *
  * Then the Treasurer's own expense report, with no approve button although
  * its step waits on somebody, and the same report opened by the chief, who
@@ -105,10 +108,12 @@ test('capture 17-treasurer-01-your-job', async ({ page }) => {
   });
   await page.goto('/finance');
   const main = page.getByRole('main');
-  await expect(main.getByText('Budget Health')).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Budget Health' })).toBeVisible();
   await settle(page);
 
-  const tile = (label: string) => main.locator('a.card, a').filter({ hasText: label }).first();
+  const metrics = main.getByRole('region', { name: 'Headline metrics' });
+  const tile = (label: string) => metrics.getByLabel(label, { exact: true });
+  const queue = main.locator('section').filter({ hasText: 'Review approvals' });
   const bar = (label: string) =>
     main.locator('.card').filter({ hasText: 'Budget Health' }).getByText(label, { exact: true }).locator('xpath=../..');
 
@@ -118,18 +123,23 @@ test('capture 17-treasurer-01-your-job', async ({ page }) => {
     });
 
     await shot('tiles', async () => {
-      for (const label of ['Total Budgeted', 'Total Spent', 'Pending Approvals', 'Dues Collection']) {
+      for (const label of ['Total budgeted', 'Total spent', 'Pending approvals', 'Needs attention']) {
         await ring(page, tile(label), 1500);
       }
     });
 
     await shot('years', async () => {
-      await ring(page, tile('Total Spent'), 2200);
-      await ring(page, tile('Pending Approvals'), 2200);
+      await ring(page, tile('Total spent'), 2200);
+      await ring(page, tile('Pending approvals'), 2200);
+    });
+
+    await shot('queue', async () => {
+      await ring(page, queue, 3200);
     });
 
     for (const label of ['Spent', 'Encumbered', 'Remaining'] as const) {
       await shot(label.toLowerCase(), async () => {
+        if (label === 'Spent') await centre(page, bar('Encumbered'));
         await ring(page, bar(label), 3000);
       });
     }
@@ -151,10 +161,13 @@ test('capture 17-treasurer-01-your-job', async ({ page }) => {
     await shot(
       'links',
       async () => {
-        await centre(page, main.getByRole('link', { name: /^Settings/ }));
-        for (const label of [/^Budgets/, /^Dues/, /^Reports/, /^Approval Chains/, /^Settings/, /^QuickBooks/]) {
-          await ring(page, main.getByRole('link', { name: label }).last(), 1000);
+        await centre(page, areaCard(page, 'Reports'));
+        // The card is the tab's parent: the tab itself stops above the description.
+        for (const label of ['Budgets', 'Dues', 'Reports'] as const) {
+          await ring(page, areaCard(page, label).locator('..'), 1000);
         }
+        await goTo(page, 'Settings');
+        await ring(page, main.getByRole('navigation', { name: 'Settings pages' }), 3200);
       },
       async () => {
         await page.goto(`/finance/expenses/${ER}`);
@@ -201,7 +214,7 @@ test('capture 17-treasurer-01-your-job', async ({ page }) => {
       async () => {
         signedInAs(TREASURER);
         await page.goto('/finance');
-        await expect(main.getByText('Budget Health')).toBeVisible();
+        await expect(main.getByRole('heading', { name: 'Budget Health' })).toBeVisible();
         await settle(page);
       }
     );

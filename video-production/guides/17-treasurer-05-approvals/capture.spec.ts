@@ -20,6 +20,7 @@ import {
   type,
   usd,
   LINE_GEAR,
+  goTo,
 } from '../../lib/treasurer';
 
 /**
@@ -148,14 +149,15 @@ test('capture 17-treasurer-05-approvals', async ({ page }) => {
   });
   const main = page.getByRole('main');
   const dialog = page.getByRole('dialog');
-  const heading = main.getByRole('heading', { name: 'Approvals', exact: true });
   const row = (title: string) => main.getByRole('row').filter({ hasText: title });
-  await open(page, '/finance/approvals', row(PURCHASE));
+  await open(page, '/finance', main.getByRole('heading', { name: 'Budget Health' }), 'header');
 
   await recordShots(page, '17-treasurer-05-approvals', async (shot) => {
     await shot('hook', async () => {
-      await expect(heading).toBeVisible();
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(1600);
+      await goTo(page, 'Approvals');
+      await expect(row(PURCHASE)).toBeVisible();
+      await centre(page, row(PURCHASE));
     });
 
     await shot('row', async () => {

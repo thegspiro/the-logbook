@@ -2,20 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import type { CheckRequest, FiscalYearOpenItem } from '../../../frontend/src/modules/finance/types';
 import { SCALE, centre, recordShots, tap } from '../../lib/recorder';
-import {
-  FY26,
-  SAM,
-  TAYLOR,
-  VIEW,
-  check,
-  nameOf,
-  oakville,
-  open,
-  openFinance,
-  pickDate,
-  ring,
-  type,
-} from '../../lib/treasurer';
+import { FY26, SAM, TAYLOR, VIEW, check, nameOf, oakville, open, openFinance, ring, type } from '../../lib/treasurer';
 import { PAYMENTS, reports } from '../../lib/treasurer-reports';
 
 /**
@@ -186,14 +173,19 @@ test('capture 17-treasurer-13-close', async ({ page }) => {
       },
       async () => {
         await open(page, '/finance/reports?report=payments-register', main.locator('#register-start'));
+        // Off camera, because whichever date goes first the pair is briefly
+        // invalid and the report says so in red.
+        await main.locator('#register-start').fill('2026-01-01');
+        await main.locator('#register-end').fill('2026-12-31');
+        await expect(main.getByText('CR-2026-0090')).toBeVisible();
       }
     );
 
     await shot(
       'register',
       async () => {
-        await pickDate(page, main.locator('#register-start'), '2026-01-01');
-        await pickDate(page, main.locator('#register-end'), '2026-12-31');
+        await ring(page, main.locator('#register-start'), 1000);
+        await ring(page, main.locator('#register-end'), 1000);
         await centre(page, main.getByText('CR-2026-0090'));
       },
       async () => {

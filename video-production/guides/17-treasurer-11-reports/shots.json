@@ -18,7 +18,7 @@
     {
       "id": "hook",
       "section": "Budget versus actual",
-      "say": "The meeting starts in ten minutes, and you owe them a treasurer's report. From the dashboard, open Reports. Here are the three to print."
+      "say": "The meeting starts in ten minutes, and you owe them a treasurer's report. In Finance, open Reports. Here are the three to print."
     },
     {
       "id": "actual",

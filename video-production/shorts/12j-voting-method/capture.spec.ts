@@ -23,7 +23,7 @@ const RULES = {
   majority: 'simple_majority|majority',
   ranked: 'ranked_choice|majority',
   approval: 'approval|most_votes',
-  supermajority: 'simple_majority|two_thirds',
+  twoThirds: 'simple_majority|two_thirds',
 } as const;
 
 const HELP = {
@@ -31,7 +31,7 @@ const HELP = {
   majority: 'Winner must receive more than 50% of the votes.',
   ranked: 'Lowest-ranked candidates are eliminated until one has a majority.',
   approval: 'The candidate with the most approvals wins.',
-  supermajority: 'Winner must receive at least two-thirds of the votes cast',
+  twoThirds: 'Winner must receive at least two-thirds of the votes cast',
 } as const;
 
 async function mockElections(page: Page) {
@@ -82,6 +82,6 @@ test('capture 12j-voting-method', async ({ page }) => {
     await shot('majority', async () => pick('majority', 1500));
     await shot('ranked', async () => pick('ranked', 3000));
     await shot('approval', async () => pick('approval', 2000));
-    await shot('supermajority', async () => pick('supermajority', 2000));
+    await shot('two-thirds', async () => pick('twoThirds', 2000));
   });
 });

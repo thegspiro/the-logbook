@@ -18,19 +18,24 @@
     {
       "id": "hook",
       "section": "The dashboard",
-      "say": "You're the treasurer. Maybe you ran for it, maybe you missed the meeting where they voted. Either way, the department's money is now your job. Here's where all of it lives in The Logbook, and which parts are yours."
+      "say": "You're the treasurer. Maybe you ran for it, maybe you missed the meeting where they voted. Either way, the department's money is now your job. Here's where all of it lives in The Logbook, and which parts are yours.",
+      "speak": "You're the treasurer. Maybe you ran for it, maybe you missed the meeting where they voted. Either way, the department's money is now your job. Here's where all of it lives in The [[lˈɒɡ bˌʊk, ]]and which parts are yours."
     },
     {
       "id": "tiles",
-      "say": "Open Finance and you land on the dashboard. Four numbers run across the top: what's budgeted, what's been spent, how many approvals are pending, and how dues collection is going."
+      "say": "Open Finance and you land on the dashboard. Four numbers run across the top: what's budgeted, what's been spent, how many approvals are pending, and how many things need your attention."
     },
     {
       "id": "years",
-      "say": "The two budget numbers are for the fiscal year that's active right now. Approvals and dues count everything on the books, older years included."
+      "say": "The two budget numbers are for the fiscal year that's active right now. Pending approvals counts everything on the books, older years included."
+    },
+    {
+      "id": "queue",
+      "say": "That last one is the list right below. Each line says what's waiting, and the button takes you straight to it."
     },
     {
       "id": "spent",
-      "say": "Under that is Budget Health, with three bars. Spent is money that's gone."
+      "say": "Scroll down to Budget Health, and there are three bars. Spent is money that's gone."
     },
     {
       "id": "encumbered",
@@ -47,7 +52,7 @@
     },
     {
       "id": "links",
-      "say": "The setup screens and the paperwork are down here, in Quick Links on the dashboard. That's budgets, dues, reports, approval chains, settings and the QuickBooks export."
+      "say": "Everything else is on these cards: budgets, dues, reports. Open Settings, and there are the setup screens: fiscal years, approval chains, reimbursement types and the QuickBooks export."
     },
     {
       "id": "own",

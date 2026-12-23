@@ -18,12 +18,13 @@
     {
       "id": "needs",
       "section": "What the year needs",
-      "say": "Before The Logbook can track a dollar, it needs three things from you: a fiscal year, the categories you spend in, and an amount for each one. All of it can be done in an evening, with last year's budget open next to you."
+      "say": "Before The Logbook can track a dollar, it needs three things from you: a fiscal year, the categories you spend in, and an amount for each one. All of it can be done in an evening, with last year's budget open next to you.",
+      "speak": "Before The [[lˈɒɡ bˌʊk]] can track a dollar, it needs three things from you: a fiscal year, the categories you spend in, and an amount for each one. All of it can be done in an evening, with last year's budget open next to you."
     },
     {
       "id": "year",
       "section": "Create the year",
-      "say": "From the dashboard, open Settings, and choose New Fiscal Year. Give it a name, a start date and an end date. It doesn't have to match the calendar. If your year starts in July, start it in July."
+      "say": "In Finance, open Settings, and choose New Fiscal Year. Give it a name, a start date and an end date. It doesn't have to match the calendar. If your year starts in July, start it in July."
     },
     {
       "id": "draft",
@@ -57,7 +58,8 @@
     },
     {
       "id": "limit",
-      "say": "That amount is a hard limit. If a request is bigger than what remains, The Logbook refuses it. There's no button to push it through. The way to spend more is to change the budget, on the record, and that's its own video."
+      "say": "That amount is a hard limit. If a request is bigger than what remains, The Logbook refuses it. There's no button to push it through. The way to spend more is to change the budget, on the record, and that's its own video.",
+      "speak": "That amount is a hard limit. If a request is bigger than what remains, The [[lˈɒɡ bˌʊk]] refuses it. There's no button to push it through. The way to spend more is to change the budget, on the record, and that's its own video."
     }
   ]
 }

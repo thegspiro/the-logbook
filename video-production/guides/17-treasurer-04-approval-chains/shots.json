@@ -27,7 +27,7 @@
     {
       "id": "chain",
       "section": "Build a chain",
-      "say": "From the dashboard, open Approval Chains, and choose New Chain. Say what it applies to, like purchase requests. You can limit it to one budget category, or to a range of amounts. So big purchases can take a longer road than small ones."
+      "say": "In Finance, open Settings, then Approval Chains, and choose New Chain. Say what it applies to, like purchase requests. You can limit it to one budget category, or to a range of amounts. So big purchases can take a longer road than small ones."
     },
     {
       "id": "add",

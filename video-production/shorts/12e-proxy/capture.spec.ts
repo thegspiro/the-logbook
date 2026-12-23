@@ -1,7 +1,19 @@
 import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { signIn, TEST_USER } from '../../../frontend/src/e2e/helpers';
-import { SCALE, SCREEN, ZONE, centre, offCamera, prepare, recordShots, settle, tap, zoneDay } from '../../lib/recorder';
+import {
+  SCALE,
+  SCREEN,
+  ZONE,
+  centre,
+  choose,
+  offCamera,
+  prepare,
+  recordShots,
+  settle,
+  tap,
+  zoneDay,
+} from '../../lib/recorder';
 
 /**
  * Short 12E — "Proxy Voting in Under a Minute".
@@ -345,11 +357,9 @@ test('capture 12e-proxy', async ({ page }) => {
       const absent = seen(page.getByRole('combobox', { name: 'Delegating Member (Absent) *' }));
       await centre(page, absent);
       await absent.locator('option', { hasText: 'Jordan Lee' }).waitFor({ state: 'attached' });
-      await tap(page, absent);
-      await absent.selectOption(JORDAN);
+      await choose(page, absent, JORDAN);
       const holder = seen(page.getByRole('combobox', { name: 'Proxy Member (Voting on behalf) *' }));
-      await tap(page, holder);
-      await holder.selectOption(ME);
+      await choose(page, holder, ME);
       const reason = seen(page.getByRole('textbox', { name: 'Reason *' }));
       await tap(page, reason);
       await reason.pressSequentially(REASON, { delay: 20 });
@@ -373,8 +383,7 @@ test('capture 12e-proxy', async ({ page }) => {
     await shot('vote', async () => {
       await page.waitForTimeout(400);
       const votingFor = seen(page.locator('#ballot-voting-for'));
-      await tap(page, votingFor);
-      await votingFor.selectOption(AUTH);
+      await choose(page, votingFor, AUTH);
       const banner = seen(page.getByText('Voting as proxy for: Jordan Lee'));
       await banner.waitFor();
       await centre(page, banner);

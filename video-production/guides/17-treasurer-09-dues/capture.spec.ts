@@ -17,6 +17,7 @@ import {
   serve,
   type,
   usd,
+  goTo,
 } from '../../lib/treasurer';
 
 /**
@@ -223,7 +224,7 @@ test('capture 17-treasurer-09-dues', async ({ page }) => {
   const dialog = page.getByRole('dialog');
   const rowOf = (name: string) => main.locator('tbody tr').filter({ hasText: name });
   const generate = main.getByRole('button', { name: 'Generate dues' });
-  await open(page, '/finance/dues', main.getByText('No dues schedules yet'));
+  await open(page, '/finance', main.getByRole('heading', { name: 'Budget Health' }), 'header');
 
   await recordShots(page, '17-treasurer-09-dues', async (shot) => {
     await shot('hook', async () => {
@@ -231,14 +232,15 @@ test('capture 17-treasurer-09-dues', async ({ page }) => {
     });
 
     await shot('schedule', async () => {
+      await goTo(page, 'Dues');
       await tap(page, main.getByRole('button', { name: 'New schedule' }).first());
-      await type(page, dialog.locator('#dues-schedule-name'), '2026 Annual Dues', 45);
-      await type(page, dialog.locator('#dues-schedule-amount'), '85', 90);
+      await type(page, dialog.locator('#dues-schedule-name'), '2026 Annual Dues', 20);
+      await type(page, dialog.locator('#dues-schedule-amount'), '85', 40);
       await pickDate(page, dialog.locator('#dues-schedule-due-date'), '2026-03-31');
-      await type(page, dialog.locator('#dues-schedule-grace'), '30', 90);
-      await type(page, dialog.locator('#dues-schedule-late-fee'), '10', 90);
+      await type(page, dialog.locator('#dues-schedule-grace'), '30', 40);
+      await type(page, dialog.locator('#dues-schedule-late-fee'), '10', 40);
       await centre(page, dialog.getByText('Associate', { exact: true }));
-      await page.waitForTimeout(1600);
+      await page.waitForTimeout(800);
       await tap(page, dialog.getByRole('button', { name: 'Create schedule' }));
       await expect(dialog).toBeHidden();
     });

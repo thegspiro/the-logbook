@@ -177,10 +177,10 @@ test('capture 17-treasurer-14-routine', async ({ page }) => {
   });
   const main = page.getByRole('main');
   const dialog = page.getByRole('dialog');
-  const dashboard = main.getByRole('heading', { name: 'Finance', exact: true });
+  const dashboard = main.getByRole('heading', { name: 'Budget Health' });
   const report = (key: string, ready: string) =>
     open(page, `/finance/reports?report=${key}`, main.getByText(ready).first());
-  await open(page, '/finance', dashboard);
+  await open(page, '/finance', dashboard, 'header');
 
   await recordShots(page, '17-treasurer-14-routine', async (shot) => {
     await shot(
@@ -308,7 +308,7 @@ test('capture 17-treasurer-14-routine', async ({ page }) => {
       async () => {
         await ring(page, main.getByRole('row').filter({ hasText: 'Board vote 5/6' }), 3400);
       },
-      () => open(page, '/finance', dashboard)
+      () => open(page, '/finance', dashboard, 'header')
     );
 
     await shot('done', async () => {

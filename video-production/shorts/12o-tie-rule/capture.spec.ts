@@ -6,6 +6,7 @@ import {
   SCREEN,
   ZONE,
   centre,
+  choose,
   offCamera,
   prepare,
   recordShots,
@@ -160,8 +161,7 @@ test('capture 12o-tie-rule', async ({ page }) => {
     await shot('policy', async () => {
       const policy = seen(page.locator('#election-tie-policy'));
       await page.waitForTimeout(900);
-      await tap(page, policy);
-      await policy.selectOption('revote');
+      await choose(page, policy, 'revote');
       await seen(page.getByText('With any option other than co-winners')).waitFor();
       await page.waitForTimeout(2500);
       await offCamera(async () => {
