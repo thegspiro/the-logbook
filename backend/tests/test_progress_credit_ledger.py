@@ -75,8 +75,8 @@ def _svc(db):
 class TestApplyCredit:
     async def test_unprivileged_actor_cannot_credit_another_member(self):
         progress = _progress()
-        progress.enrollment = SimpleNamespace(user_id="member-1")
         db = RecordingSession([_one(progress)])
+        db.scalar = AsyncMock(return_value="member-1")
         svc = _svc(db)
 
         result, error = await svc.apply_requirement_credit(
