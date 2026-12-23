@@ -33,6 +33,14 @@ const report = (
   ],
 });
 
+describe('CertExpirationRenderer totals', () => {
+  it('counts certificates that never expire, so the figures add up to the total', () => {
+    render(<CertExpirationRenderer data={{ ...report(200, 'valid'), total_certifications: 8, no_expiry_count: 7 }} />);
+    expect(screen.getByText('No Expiry')).toBeInTheDocument();
+    expect(screen.getByText('7')).toBeInTheDocument();
+  });
+});
+
 describe('CertExpirationRenderer days left', () => {
   it('marks a certificate the server calls expiring soon, 60 days out', () => {
     render(<CertExpirationRenderer data={report(60, 'expiring_soon')} />);
