@@ -79,7 +79,16 @@ const formatBytes = (bytes: number | null): string => {
 
 // The incident's own bookkeeping, shown elsewhere on the card or not useful to
 // an officer. `current_ip` is the source IP again.
-const HIDDEN_DETAILS = new Set(['incident_key', 'reasons', 'occurrences', 'last_seen_at', 'current_ip']);
+const HIDDEN_DETAILS = new Set([
+  'incident_key',
+  'reasons',
+  'occurrences',
+  'last_seen_at',
+  'current_ip',
+  'notified_at',
+  'notice_attempts',
+  'notice_attempted_at',
+]);
 
 const DETAIL_LABEL: Record<string, string> = {
   session_id: 'Sign-in reference',
@@ -99,6 +108,7 @@ const describeDetail = (value: unknown): string => {
   if (typeof value === 'string') return value;
   if (typeof value === 'number' || typeof value === 'boolean') return String(value);
   if (value === null || value === undefined) return '—';
+  if (Array.isArray(value) && value.every((item) => typeof item === 'string')) return value.join(', ');
   return JSON.stringify(value);
 };
 

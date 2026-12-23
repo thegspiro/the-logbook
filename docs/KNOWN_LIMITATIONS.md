@@ -13786,6 +13786,18 @@ kind of browser is only logged if the member has stopped using the app, or if
 they use it only briefly. A different browser at the _same_ address, for
 example on the station's own network, is not flagged either.
 
+### Sign-in and permission alerts — what is only logged (owner decision 2026-12-22)
+
+✅ **Built 2026-12-23.** A mistyped password and a single refused permission
+change are audited and raise no alert. The limits are in
+`AnomalyThresholds` (`wiki/Security-Overview.md` lists them). **Accepted:** up
+to 14 guesses an hour at one account from one or two addresses, up to 7 wrong
+two-factor codes an hour, and two
+different refused changes a day by one member, are only in the audit log. The
+account lockout and the refusal itself apply as before. Failed sign-ins are
+counted per server worker, so with several workers an attack can go further
+before it alerts; the address block after 50 failures is shared between them.
+
 ### SEC2-12 — Audit-log paging repeats a row
 
 Viewing the audit log records that read (a HIPAA requirement), and that row is

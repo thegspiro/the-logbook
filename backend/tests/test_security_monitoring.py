@@ -86,10 +86,14 @@ class TestRateLimit:
 class TestBruteForce:
     async def test_success_clears_and_returns_none(self):
         svc = _svc()
-        svc._login_attempts["1.2.3.4"] = ["x", "y"]
+        now = datetime.now(timezone.utc)
+        svc._login_attempts["1.2.3.4"] = [("u1", now), ("u2", now), (None, now)]
+        svc._login_attempts["user:u1"] = [("1.2.3.4", now)]
         out = await svc.detect_brute_force(_db(), "1.2.3.4", "u1", success=True)
         assert out is None
-        assert svc._login_attempts["1.2.3.4"] == []
+        # Only u1's own: signing in must not wipe tries at anyone else.
+        assert svc._login_attempts["1.2.3.4"] == [("u2", now), (None, now)]
+        assert svc._login_attempts["user:u1"] == []
 
     async def test_under_threshold_is_none(self):
         svc = _svc()
@@ -123,7 +127,7 @@ class TestBruteForce:
         alert = await svc.detect_brute_force(db, "192.0.2.2", member, success=False)
         assert alert is not None
         assert alert.user_id == member
-        assert alert.description == "Brute force attack targeting one member's account"
+        assert alert.description == "One member's account keeps failing to sign in"
 
 
 class TestTrackerCaps:
@@ -143,7 +147,7 @@ class TestTrackerCaps:
         svc = _svc()
         svc._MAX_TRACKING_KEYS = 100
         for i in range(101):
-            svc._login_attempts[f"ip-{i}"] = [datetime.now(timezone.utc)]
+            svc._login_attempts[f"ip-{i}"] = [(None, datetime.now(timezone.utc))]
 
         svc._enforce_key_caps()
 
@@ -173,7 +177,7 @@ class TestTrackerCaps:
         total_calls = 500
         with mock.patch("app.services.security_monitoring.sorted", counting_sorted):
             for i in range(total_calls):
-                svc._login_attempts[f"ip-{i}"] = [datetime.now(timezone.utc)]
+                svc._login_attempts[f"ip-{i}"] = [(None, datetime.now(timezone.utc))]
                 svc._enforce_key_caps()
                 assert len(svc._login_attempts) <= svc._MAX_TRACKING_KEYS
 
@@ -265,12 +269,12 @@ class TestReadBeforeEvictOrdering:
         # Two prior failed attempts, both within the last hour, the most
         # recent of which is still older than every filler IP below.
         svc._login_attempts[attacker_ip] = [
-            now - timedelta(minutes=5),
-            now - timedelta(minutes=3),
+            (None, now - timedelta(minutes=5)),
+            (None, now - timedelta(minutes=3)),
         ]
 
         for i in range(20):
-            svc._login_attempts[f"filler-ip-{i}"] = [now]
+            svc._login_attempts[f"filler-ip-{i}"] = [(None, now)]
 
         assert len(svc._login_attempts) > svc._MAX_TRACKING_KEYS
 
@@ -415,12 +419,12 @@ class TestWriteAfterEvictOrdering:
         attacker_ip = "203.0.113.9"
         now = datetime.now(timezone.utc)
         svc._login_attempts[attacker_ip] = [
-            now - timedelta(minutes=5),
-            now - timedelta(minutes=3),
+            (None, now - timedelta(minutes=5)),
+            (None, now - timedelta(minutes=3)),
         ]
 
         for i in range(20):
-            svc._login_attempts[f"filler-ip-{i}"] = [now]
+            svc._login_attempts[f"filler-ip-{i}"] = [(None, now)]
 
         assert len(svc._login_attempts) > svc._MAX_TRACKING_KEYS
 
@@ -640,12 +644,16 @@ class TestReportPrivilegeEscalation:
 
         db = _db()
         db.commit = AsyncMock()
+        db.execute = AsyncMock(
+            return_value=MagicMock(
+                scalar_one_or_none=MagicMock(return_value=None),
+                scalars=MagicMock(return_value=[]),
+            )
+        )
         await security_monitoring.report_privilege_escalation_attempt(
             db, "user-1", "role:abc", "1.2.3.4"
         )
-        # detect_privilege_escalation fires (action "modify_permissions" is
-        # suspicious), so the flushed alert is committed to survive the caller's
-        # subsequent 403 rollback.
+        # The audit row is committed to survive the caller's 403 rollback.
         db.commit.assert_awaited()
 
     async def test_never_raises_when_monitoring_fails(self):

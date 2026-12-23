@@ -559,7 +559,7 @@ async def create_member(
         )
 
     # Resolve and ceiling-check the requested roles BEFORE the user row is
-    # created. A denied ceiling check reports a CRITICAL alert via
+    # created. A denied ceiling check is recorded via
     # report_privilege_escalation_attempt, which commits the transaction so
     # the alert survives the 403 about to be raised — if that ran after
     # db.add(new_user)/flush() below, the commit would also persist the
@@ -1276,9 +1276,9 @@ async def _enforce_role_grant_ceiling(
     ``settings.*`` may grant ``settings.edit``, and only a holder of ``*`` may
     grant a role that itself contains ``*``.
 
-    A blocked attempt is reported to security monitoring (a CRITICAL alert), so
-    a user probing for an escalation path is visible even though it's denied.
-    ``report=False`` refuses without the alert, for a role the caller did not
+    A blocked attempt is audited, and repeated ones raise a CRITICAL alert, so a
+    user probing for an escalation path is visible even though it's denied.
+    ``report=False`` refuses without the report, for a role the caller did not
     choose -- one someone else stored on the record they are acting on.
     """
     caller_perms = _collect_user_permissions(current_user)

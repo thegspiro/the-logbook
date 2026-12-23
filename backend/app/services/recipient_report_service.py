@@ -105,6 +105,7 @@ SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
         "campaign_public_names_waiting",
         "compliance_deadline_reminder",
         "compliance_noncompliant_notice",
+        "critical_security_alert",
         "directory_accounts",
         "equipment_check",
         "external_shift_approval",

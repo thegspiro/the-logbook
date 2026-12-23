@@ -365,6 +365,10 @@ writes (`security_alert`, `brute_force_detected`, `session_hijack_suspected`,
 `data_exfiltration_alert`). Attempts blocked before the upgrade are in the
 application log only and cannot be recovered into the audit trail.
 
+_(2026-12-23)_ One blocked attempt is audited (severity `warning`) and raises no
+alert. Three different refused changes, or five in all, by one member within 24
+hours raise one CRITICAL alert. Resolving it starts the count again.
+
 ---
 
 ## Public Portal API Keys

@@ -105,6 +105,27 @@ describe('SecurityAlertsPage', () => {
     expect(screen.queryByText(/b2c4e6a8/)).not.toBeInTheDocument();
   });
 
+  it('lists refused changes in words and leaves out the email bookkeeping', async () => {
+    mockGetAlerts.mockResolvedValue({
+      alerts: [
+        alert({
+          alert_type: 'privilege_escalation',
+          details: {
+            refused_changes: ['rank:chief', 'role:a'],
+            notified_at: '2026-10-05T12:01:00.000000+00:00',
+            notice_attempts: 1,
+            notice_attempted_at: '2026-10-05T12:01:00.000000+00:00',
+          },
+        }),
+      ],
+      total: 1,
+      counts,
+    });
+    renderWithRouter(<SecurityAlertsPage />);
+    expect(await screen.findByText('rank:chief, role:a')).toBeInTheDocument();
+    expect(screen.queryByText(/notice|notified/i)).not.toBeInTheDocument();
+  });
+
   it('acknowledges an alert and reloads', async () => {
     const user = userEvent.setup();
     renderWithRouter(<SecurityAlertsPage />);

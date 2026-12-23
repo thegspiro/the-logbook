@@ -157,6 +157,17 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Critical security alerts are emailed as they are raised (2026-12-23)
+
+Nothing blocks a restart. No migration.
+
+- **A new task, `critical_security_alerts` (every minute).** It emails the IT
+  Manager, or the administrators if nobody holds the position. A host that runs
+  the tasks from cron rather than the built-in scheduler needs the new line
+  from `app/services/scheduled_tasks.py`; without it, a critical alert is only
+  on the Security Alerts screen and in the weekly report.
+- **Alerts already open are not emailed.**
+
 ### Waiver requests: the last-day escalation waits five minutes (2026-12-20)
 
 Nothing blocks a restart. No migration.

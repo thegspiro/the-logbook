@@ -3627,8 +3627,8 @@ in.
 
 On **Security Alerts**, an alert about one member's account (for example
 repeated failed sign-ins) now shows **Member:** with their username. The
-description no longer carries an internal id; it reads, for example, _"Brute
-force attack targeting one member's account"_.
+description no longer carries an internal id; it reads, for example, _"One
+member's account keeps failing to sign in"_.
 
 _(2026-12-22)_ A repeated problem is now one alert with a **Seen:** count
 instead of a new alert each time. When several open alerts share a type, member
@@ -3637,6 +3637,14 @@ note, which is optional. A **Session hijack** alert shows the **Address in
 question**, the **Earlier address** and, when they differ, the two browsers. A
 member only changing network (Wi-Fi to cellular, or a VPN) no longer raises
 one; the change is in the **Audit Log**.
+
+_(2026-12-23)_ Everyday mistakes no longer raise alerts. A member who mistypes
+their password, even until the account locks, is only in the **Audit Log**, and
+so is an officer refused one permission change above their own access. An alert
+means a pattern: one address failing on several members' accounts, one account
+failing on through its lockouts, or one member refused again and again. A
+**Critical** alert is also emailed, usually within a minute, to whoever holds the **IT
+Manager** position (the administrators if nobody does), with a bell entry.
 
 ![A brute-force sign-in alert showing the targeted demo member's username on its Member line](./images/08-191-security-alert-member.png)
 

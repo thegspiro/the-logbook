@@ -56,6 +56,9 @@ ALERT_STORED_NEW = "new"
 ALERT_STORED_ESCALATED = "escalated"
 ALERT_STORED_REPEAT = "repeat"
 
+PRIVILEGE_REFUSED_EVENT = "privilege_escalation_attempt"
+MAX_REFUSALS_READ = 100
+
 _HIJACK_REASON_TEXT = {
     REASON_DIFFERENT_BROWSER: (
         "it is being used from another address by a different browser or device"
@@ -131,9 +134,19 @@ class SecurityAlert:
 class AnomalyThresholds:
     """Configurable thresholds for anomaly detection"""
 
-    # Login anomalies
-    failed_logins_per_hour: int = 10
-    failed_logins_per_user: int = 5
+    # Login anomalies, each within one hour. A single account locks for 15
+    # minutes at MAX_LOGIN_ATTEMPTS, so a member who mistypes stops well short
+    # of failed_logins_per_user; reaching it means somebody carried on through
+    # the lockouts.
+    failed_logins_per_hour: int = 20
+    failed_logins_per_user: int = 15
+    # Lower: whoever reaches the second factor already has the password.
+    failed_second_factors_per_user: int = 8
+    accounts_failing_per_address: int = 5
+    addresses_failing_per_account: int = 3
+    # Below this many failures, tries from several addresses are one member
+    # moving between networks.
+    failed_logins_from_several_addresses: int = 6
     logins_from_new_locations: int = 3
 
     # Data transfer anomalies
@@ -147,6 +160,10 @@ class AnomalyThresholds:
     # Access anomalies
     permission_denied_per_hour: int = 20
     admin_actions_per_hour: int = 50
+    # Refused privilege changes by one member within a day: this many different
+    # ones, or this many in all.
+    distinct_refused_escalations: int = 3
+    refused_escalations: int = 5
 
 
 def _incident_key(*parts: Optional[str]) -> str:
@@ -186,7 +203,11 @@ class SecurityMonitoringService:
     def __init__(self):
         self.thresholds = AnomalyThresholds()
         self.alerts: List[SecurityAlert] = []
-        self._login_attempts: Dict[str, List[datetime]] = defaultdict(list)
+        # Failed sign-ins, twice: by address as (account id or None, when),
+        # and by "user:<id>" as (address, when).
+        self._login_attempts: Dict[str, List[Tuple[Optional[str], datetime]]] = (
+            defaultdict(list)
+        )
         self._sign_ins: Dict[str, SignInTracker] = {}
         self._data_transfers: Dict[str, List[Tuple[int, datetime]]] = defaultdict(list)
         self._api_calls: Dict[str, List[datetime]] = defaultdict(list)
@@ -317,8 +338,8 @@ class SecurityMonitoringService:
 
         # Evict _login_attempts keys with no recent entries
         for key in list(self._login_attempts):
-            entries = self._login_attempts[key]
-            if not entries or entries[-1] < cutoff:
+            attempts = self._login_attempts[key]
+            if not attempts or attempts[-1][1] < cutoff:
                 del self._login_attempts[key]
 
         # Evict sign-ins nobody has used recently
@@ -691,94 +712,81 @@ class SecurityMonitoringService:
         user_id: Optional[str] = None,
         success: bool = False,
         organization_id: Optional[str] = None,
+        second_factor: bool = False,
     ) -> Optional[SecurityAlert]:
         """
-        Detect brute force login attempts
+        Tell somebody guessing passwords from members mistyping their own.
 
+        A mistyped password is audited by the sign-in endpoint and nothing
+        more (owner decision 2026-12-22). An alert needs a pattern: one address
+        failing on several accounts, one address failing many times across
+        names, or one account failing on after its lockouts or from several
+        addresses. Repeats are counted on the open alert.
+
+        ``user_id`` is None when the name matched no account. ``second_factor``
+        says the password was right and the code was not.
         ``organization_id`` attributes the alert to the department whose
-        account was targeted when the failed sign-in matched one, so the alert
-        reaches that department's alert screen even though no user was
-        authenticated (SEC2-28-7).
+        account was targeted, so it reaches that department's alert screen
+        even though no user was authenticated (SEC2-28-7).
+
+        Returns the alert, new or repeated, so the caller knows to commit.
         """
         if success:
-            # Clear attempts on successful login. This branch only overwrites
-            # (never reads prior entries to decide anything), so it carries
-            # none of the read-after-evict risk below -- cap enforcement can
-            # run here in any position.
-            self._login_attempts[ip] = []
+            # Only this member's own failures. Clearing the address would let
+            # anyone with an account of their own reset it between guesses at
+            # other people's.
+            self._login_attempts[ip] = [
+                (who, ts) for who, ts in self._login_attempts[ip] if who != user_id
+            ]
             if user_id:
                 self._login_attempts[f"user:{user_id}"] = []
+                self._login_attempts[f"second_factor:{user_id}"] = []
             self._enforce_key_caps()
             return None
 
         now = datetime.now(timezone.utc)
         hour_ago = now - timedelta(hours=1)
 
-        # Track by IP
-        self._login_attempts[ip].append(now)
-        ip_attempts = [ts for ts in self._login_attempts[ip] if ts > hour_ago]
-
-        # Track by user if provided
-        user_attempts: List[datetime] = []
-        user_key: Optional[str] = None
+        # The windows are read before the caps are enforced and written back
+        # after: a wide credential-stuffing burst fills this tracker, and
+        # eviction must neither hide this key's history from this call nor
+        # drop it before the next (PR #2128, #2132).
+        ip_attempts = [
+            *((who, ts) for who, ts in self._login_attempts[ip] if ts > hour_ago),
+            (user_id, now),
+        ]
+        by_account: Dict[str, List[Tuple[Optional[str], datetime]]] = {}
+        user_key, code_key = f"user:{user_id}", f"second_factor:{user_id}"
         if user_id:
-            user_key = f"user:{user_id}"
-            self._login_attempts[user_key].append(now)
-            user_attempts = [
-                ts for ts in self._login_attempts[user_key] if ts > hour_ago
-            ]
-
-        # Cap enforcement runs after the reads above, captured into
-        # ip_attempts/user_attempts, rather than before them. Brute-force /
-        # credential-stuffing is exactly the burst that fills _login_attempts
-        # (keyed by attacker-controlled ip + user id), so bound it here too —
-        # _check_rate_limit isn't always on this path. But enforcing the cap
-        # BEFORE this call's own read can evict the exact ip/user key just
-        # appended to, and every lookup below reads straight from the dict —
-        # so an evicted key would silently come back empty and never reach
-        # the threshold. That is the same read-after-evict shape Codex found
-        # in detect_session_hijack (PR #2128, round 3), and this method is
-        # the one most likely to hit it: a wide credential-stuffing burst
-        # across many attacker IPs is exactly the traffic that fills the
-        # tracker to its cap. Only the hard cap (not the time-based sweep) so
-        # this stays cheap on the hot login path.
+            for key in (user_key, code_key) if second_factor else (user_key,):
+                by_account[key] = [
+                    *((a, ts) for a, ts in self._login_attempts[key] if ts > hour_ago),
+                    (ip, now),
+                ]
         self._enforce_key_caps()
-
-        # Write the filtered windows back AFTER cap enforcement, not before
-        # it. Reading before eviction (above) protects this call's own
-        # threshold decision, but eviction can still delete ip's (and/or
-        # user_key's) entry from the dict as part of its batch -- writing
-        # before eviction ran (as this did through PR #2132 round 4) lets
-        # that delete stand, so the *next* attempt from the same ip/user
-        # finds no history at all and is scored as attempt #1, not a
-        # continuation. Writing here guarantees the tracker ends this call
-        # holding a live, current entry for every key this call touched
-        # (round-5 fix, Codex, PR #2132).
         self._login_attempts[ip] = ip_attempts
-        if user_key is not None:
-            self._login_attempts[user_key] = user_attempts
+        self._login_attempts.update(by_account)
 
-        # Check IP threshold
-        if len(ip_attempts) >= self.thresholds.failed_logins_per_hour:
-            alert = SecurityAlert(
-                id=secrets.token_hex(16),
-                alert_type=AlertType.BRUTE_FORCE,
-                threat_level=ThreatLevel.HIGH,
-                timestamp=now,
-                description=f"Brute force attack detected from {ip}",
-                source_ip=ip,
-                user_id=user_id,
-                organization_id=organization_id,
-                details={
-                    "failed_attempts": len(ip_attempts),
-                    "time_window": "1 hour",
-                    "threshold": self.thresholds.failed_logins_per_hour,
-                },
-                incident_key=_incident_key(
-                    "brute_force_address", ip, user_id, organization_id
+        # Both are filed when both hold: an address already under an open alert
+        # must not hide that one member is being singled out.
+        found = [
+            alert
+            for alert in (
+                await self._address_attack(db, ip, ip_attempts, organization_id, now),
+                self._account_attack(
+                    ip,
+                    user_id,
+                    by_account.get(user_key, []),
+                    len(by_account.get(code_key, [])),
+                    organization_id,
+                    now,
                 ),
             )
-
+            if alert is not None
+        ]
+        for alert in found:
+            if await self._add_alert(db, alert) == ALERT_STORED_REPEAT:
+                continue
             await log_audit_event(
                 db=db,
                 event_type="brute_force_detected",
@@ -786,50 +794,139 @@ class SecurityMonitoringService:
                 severity="critical",
                 event_data=alert.to_audit_data(),
                 ip_address=ip,
-                user_id=user_id,
+                user_id=alert.user_id,
                 organization_id=organization_id,
             )
+        return found[0] if found else None
 
-            await self._add_alert(db, alert)
-            return alert
+    async def _address_attack(
+        self,
+        db: AsyncSession,
+        ip: str,
+        attempts: List[Tuple[Optional[str], datetime]],
+        organization_id: Optional[str],
+        now: datetime,
+    ) -> Optional[SecurityAlert]:
+        """One address failing across accounts, or None.
 
-        # Check per-user threshold
-        if user_id:
-            if len(user_attempts) >= self.thresholds.failed_logins_per_user:
-                alert = SecurityAlert(
-                    id=secrets.token_hex(16),
-                    alert_type=AlertType.BRUTE_FORCE,
-                    threat_level=ThreatLevel.HIGH,
-                    timestamp=now,
-                    # The member is named on the alerts screen from user_id; the raw
-                    # id in this text told an officer nothing.
-                    description="Brute force attack targeting one member's account",
-                    source_ip=ip,
-                    user_id=user_id,
-                    organization_id=organization_id,
-                    details={
-                        "failed_attempts": len(user_attempts),
-                        "time_window": "1 hour",
-                        "threshold": self.thresholds.failed_logins_per_user,
-                    },
-                    incident_key=_incident_key("brute_force_member", user_id),
-                )
+        A station shares one address, so what counts is accounts nobody then
+        signed in to, not the number of typing mistakes behind it.
+        """
+        accounts = {who for who, _ts in attempts if who}
+        if len(accounts) >= self.thresholds.accounts_failing_per_address:
+            accounts -= await self._signed_in_since(db, attempts, accounts)
+        many_accounts = len(accounts) >= self.thresholds.accounts_failing_per_address
+        # One account alone is judged by _account_attack.
+        many_failures = len(attempts) >= self.thresholds.failed_logins_per_hour and (
+            len(accounts) > 1 or any(who is None for who, _ts in attempts)
+        )
+        if not many_accounts and not many_failures:
+            return None
+        return SecurityAlert(
+            id=secrets.token_hex(16),
+            alert_type=AlertType.BRUTE_FORCE,
+            threat_level=ThreatLevel.HIGH,
+            timestamp=now,
+            description=(
+                "One address is failing to sign in to several members' accounts"
+                if many_accounts
+                else "One address is failing to sign in again and again"
+            ),
+            source_ip=ip,
+            organization_id=organization_id,
+            details={
+                "failed_attempts": len(attempts),
+                "accounts_tried": len(accounts),
+                "unknown_names_tried": sum(who is None for who, _ts in attempts),
+                "time_window": "1 hour",
+            },
+            incident_key=_incident_key("brute_force_address", ip),
+        )
 
-                await log_audit_event(
-                    db=db,
-                    event_type="brute_force_detected",
-                    event_category="security",
-                    severity="critical",
-                    event_data=alert.to_audit_data(),
-                    ip_address=ip,
-                    user_id=user_id,
-                    organization_id=organization_id,
-                )
+    async def _signed_in_since(
+        self,
+        db: AsyncSession,
+        attempts: List[Tuple[Optional[str], datetime]],
+        accounts: set[str],
+    ) -> set[str]:
+        """The accounts whose own member got in after their last failure.
 
-                await self._add_alert(db, alert)
-                return alert
+        Asked of the database because each worker holds its own tracker, and
+        the sign-in that followed a mistake may have reached another one.
+        """
+        last_failure = {who: ts for who, ts in attempts if who in accounts}
+        rows = (
+            await db.execute(
+                select(User.id, User.last_login_at).where(User.id.in_(accounts))
+            )
+        ).all()
+        return {
+            str(member_id)
+            for member_id, signed_in in rows
+            if signed_in is not None
+            and (
+                signed_in
+                if signed_in.tzinfo
+                else signed_in.replace(tzinfo=timezone.utc)
+            )
+            >= last_failure[str(member_id)].replace(microsecond=0)
+        }
 
-        return None
+    def _account_attack(
+        self,
+        ip: str,
+        user_id: Optional[str],
+        attempts: List[Tuple[Optional[str], datetime]],
+        wrong_codes: int,
+        organization_id: Optional[str],
+        now: datetime,
+    ) -> Optional[SecurityAlert]:
+        """One account failing beyond what its own member would do, or None."""
+        limits = self.thresholds
+        addresses = {network_key(str(address)) for address, _ts in attempts}
+        spread = (
+            len(addresses) >= limits.addresses_failing_per_account
+            and len(attempts) >= limits.failed_logins_from_several_addresses
+        )
+        guessing_codes = wrong_codes >= limits.failed_second_factors_per_user
+        if (
+            not spread
+            and not guessing_codes
+            and len(attempts) < limits.failed_logins_per_user
+        ):
+            return None
+        details: Dict[str, Any] = {
+            "failed_attempts": len(attempts),
+            "addresses_used": len(addresses),
+            "time_window": "1 hour",
+        }
+        if wrong_codes:
+            details["wrong_two_factor_codes"] = wrong_codes
+        if guessing_codes:
+            description = (
+                "Someone with one member's password keeps entering wrong "
+                "two-factor codes"
+            )
+        elif spread:
+            description = (
+                "One member's account is failing to sign in from several addresses"
+            )
+        else:
+            description = "One member's account keeps failing to sign in"
+        return SecurityAlert(
+            id=secrets.token_hex(16),
+            alert_type=AlertType.BRUTE_FORCE,
+            threat_level=ThreatLevel.HIGH,
+            timestamp=now,
+            # The member is named on the alerts screen from user_id; the raw
+            # id in this text told an officer nothing.
+            description=description,
+            source_ip=ip,
+            user_id=user_id,
+            organization_id=organization_id,
+            details=details,
+            incident_key=_incident_key("brute_force_member", user_id),
+        )
 
     async def detect_session_hijack(
         self,
@@ -1206,7 +1303,12 @@ class SecurityMonitoringService:
         ip_address: Optional[str] = None,
     ) -> Optional[SecurityAlert]:
         """
-        Detect unauthorized privilege escalation attempts
+        Audit a refused privilege change; alert when a member keeps trying.
+
+        One refusal is an officer finding the limit of their own access, and
+        the refusal already protected it (owner decision 2026-12-22).
+
+        Returns the alert, new or repeated, or None below the limits.
         """
         suspicious_actions = [
             "assign_admin_role",
@@ -1217,38 +1319,86 @@ class SecurityMonitoringService:
             "bypass_authentication",
         ]
 
-        if action in suspicious_actions:
-            alert = SecurityAlert(
-                id=secrets.token_hex(16),
-                alert_type=AlertType.PRIVILEGE_ESCALATION,
-                threat_level=ThreatLevel.CRITICAL,
-                timestamp=datetime.now(timezone.utc),
-                description=f"Privilege escalation attempt: {action}",
-                source_ip=ip_address,
-                user_id=user_id,
-                details={
-                    "action": action,
-                    "target_resource": target_resource,
-                },
-                incident_key=_incident_key(
-                    "privilege_escalation", user_id, action, target_resource
-                ),
+        if action not in suspicious_actions:
+            return None
+
+        # Every refusal is audited; the count below reads these rows, so it
+        # holds across workers and restarts.
+        await log_audit_event(
+            db=db,
+            event_type=PRIVILEGE_REFUSED_EVENT,
+            event_category="security",
+            severity="warning",
+            event_data={"action": action, "target_resource": target_resource},
+            ip_address=ip_address,
+            user_id=user_id,
+        )
+        incident_key = _incident_key("privilege_escalation", user_id)
+        targets = await self._recent_refusals(db, user_id, incident_key)
+        if (
+            len(set(targets)) < self.thresholds.distinct_refused_escalations
+            and len(targets) < self.thresholds.refused_escalations
+        ):
+            return None
+
+        alert = SecurityAlert(
+            id=secrets.token_hex(16),
+            alert_type=AlertType.PRIVILEGE_ESCALATION,
+            threat_level=ThreatLevel.CRITICAL,
+            timestamp=datetime.now(timezone.utc),
+            description=(
+                "One member keeps trying to grant or change access above their "
+                "own. Every attempt was refused."
+            ),
+            source_ip=ip_address,
+            user_id=user_id,
+            details={
+                "refused_attempts": len(targets),
+                "refused_changes": sorted(set(targets)),
+                "time_window": "24 hours",
+            },
+            incident_key=incident_key,
+        )
+        await self._add_alert(db, alert)
+        return alert
+
+    async def _recent_refusals(
+        self, db: AsyncSession, user_id: str, incident_key: str
+    ) -> List[str]:
+        """What this member was refused in the last day.
+
+        Refusals an officer has already dealt with, by resolving the alert
+        they raised, are left out; otherwise the next single mistake would
+        reopen it.
+        """
+        since = datetime.now(timezone.utc) - timedelta(days=1)
+        resolved_at = (
+            await db.execute(
+                select(func.max(SecurityAlertRecord.resolved_at)).where(
+                    SecurityAlertRecord.user_id == user_id,
+                    SecurityAlertRecord.resolved.is_(True),
+                    SecurityAlertRecord.details["incident_key"].as_string()
+                    == incident_key,
+                )
             )
-
-            await log_audit_event(
-                db=db,
-                event_type="privilege_escalation_attempt",
-                event_category="security",
-                severity="critical",
-                event_data=alert.to_audit_data(),
-                ip_address=ip_address,
-                user_id=user_id,
+        ).scalar_one_or_none()
+        if resolved_at is not None:
+            if resolved_at.tzinfo is None:
+                resolved_at = resolved_at.replace(tzinfo=timezone.utc)
+            since = max(since, resolved_at)
+        rows = (
+            await db.execute(
+                select(AuditLog.event_data)
+                .where(
+                    AuditLog.user_id == user_id,
+                    AuditLog.event_type == PRIVILEGE_REFUSED_EVENT,
+                    AuditLog.timestamp > since,
+                )
+                .order_by(AuditLog.id.desc())
+                .limit(MAX_REFUSALS_READ)
             )
-
-            await self._add_alert(db, alert)
-            return alert
-
-        return None
+        ).scalars()
+        return [str((data or {}).get("target_resource")) for data in rows]
 
     async def get_security_status(
         self,
@@ -1676,21 +1826,20 @@ async def report_privilege_escalation_attempt(
     """Record a BLOCKED privilege-escalation attempt (best-effort).
 
     Called from the role/permission-grant ceiling checks when a caller is denied
-    for trying to grant permissions beyond their own authority. Fires a CRITICAL
-    alert and commits it so the record survives the 403 the caller is about to
-    raise — ``_add_alert`` only flushes, and the raise would otherwise roll the
-    session back. Never propagates: security monitoring must not break the
+    for trying to grant permissions beyond their own authority. Audits it, files
+    a CRITICAL alert if the member keeps trying, and commits so the record
+    survives the 403 the caller is about to raise — the writes only flush, and
+    the raise would otherwise roll the session back. Never propagates: security monitoring must not break the
     request it observes.
     """
     try:
-        alert = await security_monitor.detect_privilege_escalation(
+        await security_monitor.detect_privilege_escalation(
             db,
             user_id=user_id,
             action="modify_permissions",
             target_resource=target_resource,
             ip_address=ip_address,
         )
-        if alert is not None:
-            await db.commit()
+        await db.commit()
     except Exception as exc:
         logger.warning("Privilege-escalation reporting failed: {}", exc)

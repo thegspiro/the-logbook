@@ -867,6 +867,26 @@ async def _audit_refused_sign_in(
     await db.commit()
 
 
+async def _count_wrong_second_factor(
+    db: AsyncSession, request: Request, user: User
+) -> None:
+    """Feed a wrong second factor to brute-force detection; never raises.
+
+    The caller's own audit write commits any alert row this stages.
+    """
+    try:
+        await security_monitor.detect_brute_force(
+            db,
+            ip=get_client_ip(request),
+            user_id=str(user.id),
+            organization_id=str(user.organization_id),
+            success=False,
+            second_factor=True,
+        )
+    except Exception:
+        logger.debug("brute-force detection failed on MFA failure")
+
+
 async def _json_field(request: Request, name: str) -> str | None:
     """A string field of the JSON body, or None. FastAPI has already read and
     cached the body by the time a dependency runs; a malformed one is left for
@@ -956,8 +976,8 @@ async def login(
     login_ip = get_client_ip(request)
 
     if not user:
-        # Feed the failed attempt to brute-force detection. It fires a HIGH
-        # alert once the per-IP/per-user hourly threshold is crossed. Best-effort
+        # Feed the failed attempt to brute-force detection, which files a HIGH
+        # alert when the failures form a pattern. Best-effort
         # and must never break the login response. Because the alert row is only
         # flushed (not committed) and this handler then raises (rolling back the
         # session), commit when an alert actually fired so it persists — mirroring
@@ -1313,6 +1333,9 @@ async def mfa_login(
     if locked_until and locked_until.tzinfo is None:
         locked_until = locked_until.replace(tzinfo=timezone.utc)
     if locked_until and locked_until > now:
+        # Tries made during the lockout count too, as they do for a password:
+        # carrying on through it is what tells an attacker from the member.
+        await _count_wrong_second_factor(db, request, user)
         await _audit_refused_sign_in(
             db,
             request,
@@ -1357,22 +1380,7 @@ async def mfa_login(
             user.locked_until = now + timedelta(
                 minutes=settings.ACCOUNT_LOCKOUT_DURATION_MINUTES
             )
-        # Feed the failed MFA-code attempt to the same short-window,
-        # per-IP/per-user brute-force detector `login` feeds on a failed
-        # password. Without this, a wrong code never reached
-        # `detect_brute_force` at all, so guessing the second factor could
-        # not trigger this alert — only the (separate, still-enforced)
-        # per-account lockout and suspicious-IP throttle below covered it.
-        # Best-effort and must never break the login response; the
-        # unconditional `db.commit()` right after persists any alert row
-        # `detect_brute_force` staged, same as the failed_login_attempts
-        # change above.
-        try:
-            await security_monitor.detect_brute_force(
-                db, ip=get_client_ip(request), user_id=str(user.id), success=False
-            )
-        except Exception:
-            logger.debug("brute-force detection failed on MFA failure")
+        await _count_wrong_second_factor(db, request, user)
         # Commits the counter above along with the audit rows.
         await _audit_refused_sign_in(
             db,

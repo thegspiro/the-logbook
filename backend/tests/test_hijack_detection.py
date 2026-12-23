@@ -413,7 +413,7 @@ class TestOneAlertPerIncident:
         for member in (first, second):
             (row,) = await _alerts(db_session, member.organization_id)
             assert row.details["failed_attempts"] == 12
-            assert row.details["occurrences"] == 8
+            assert row.details["occurrences"] == 7  # from the sixth: several addresses
 
     async def test_a_broken_chain_is_one_alert_that_shows_the_latest_errors(
         self, db_session
