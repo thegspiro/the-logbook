@@ -255,10 +255,16 @@ its room and apparatus; conflict messages name it "Private meeting" to anyone
 without `events.manage`, its own organizer included. Admin-hours entries
 (list, CSV, review and edit), cohort classes, missed-class lists, event-count
 requirement detail and the per-member list on Meeting Attendance show
-"Private meeting" to a reader outside the audience. Attendance credit, voting
-attendance, the Secretary's attendance dashboard, evaluation snapshots and
+"Private meeting" to a reader outside the audience. Attendance credit and
 session-attendance requirements read every meeting, so figures do not change
 with who is reading.
+
+**Left out of voting attendance.** A meeting record linked to a restricted
+event counts neither as held nor as attended in any voting-attendance figure:
+the tier rule, an election's attendance rules, the Secretary's attendance
+dashboard, the Meeting Attendance page and the evaluation's general meeting
+figure. A department with only board meetings in the period has held none, so
+nobody loses a vote over them. The same holds for every reader.
 
 **Busy blocks on the calendar.** A member outside the audience sees, on the
 Events calendar, a "Private meeting" entry on each day a restricted meeting

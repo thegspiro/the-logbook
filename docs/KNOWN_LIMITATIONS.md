@@ -1197,9 +1197,11 @@ guides describe each as it is. Each was read from the code, not run.
   the restriction, audience, attendance mode and meeting link, and the calendar
   marks a restricted event.** Built: the form controls in #5524, the
   calendar's lock and **Restricted** badge in #5562 (2026-12-22).
-- **Restricted meetings still count toward voting attendance** (#5478). The
-  PR's notes record the owner's wish to leave them out, but
-  `membership_tier_service._load_attendance` still counts them. **Fix needed.**
+- ✅ **Resolved 2026-12-23. Restricted meetings still counted toward voting
+  attendance** (#5478). `membership_tier_service._load_attendance`, the
+  attendance dashboard, the Meeting Attendance page and the evaluation's
+  meeting figure now leave out a meeting record linked to a restricted event
+  (`not_from_restricted_event`), held and attended alike.
 - **Minutes of a restricted meeting cannot be published** at all
   (`MINUTES_PUBLISH_REFUSAL`, `backend/app/services/event_audience_service.py`),
   and restricting an event after it was announced does not take back chat

@@ -34,7 +34,7 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.event_audience import INCLUDE_RESTRICTED
+from app.core.event_audience import INCLUDE_RESTRICTED, not_from_restricted_event
 from app.models.attendance_waiver import (
     AttendanceWaiverAction,
     AttendanceWaiverAttachment,
@@ -871,6 +871,9 @@ class EvaluationDataService:
             Meeting.meeting_date >= coverage.start,
             Meeting.meeting_date <= coverage.end,
             Meeting.meeting_type == MeetingType.BUSINESS,
+            # Restricted meetings are left out of the general figure, as the
+            # voting check leaves them out (owner decision, 2026-12-19).
+            not_from_restricted_event(Meeting.event_id),
         ]
         meetings = [
             (row[0], row[1])
