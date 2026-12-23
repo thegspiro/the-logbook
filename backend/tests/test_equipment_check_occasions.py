@@ -181,7 +181,9 @@ class TestPastShiftsKeepTheirChecklist:
 
     async def test_a_deleted_checklist_keeps_its_checks(self, db_session, fleet):
         done = await _shift(db_session, fleet, hours_ago=30)
-        await _shift(db_session, fleet, hours_ago=54)
+        # Deleting a checklist records shifts dated up to EDIT_LOOKBACK_DAYS (two)
+        # before the department's today, and 48 hours or more can be a third date.
+        await _shift(db_session, fleet, hours_ago=44)
         await _file(db_session, fleet, done, fleet.checklist)
         before = await _log(db_session, fleet)
         assert [status for _, status in before] == ["missed", "passed"]
