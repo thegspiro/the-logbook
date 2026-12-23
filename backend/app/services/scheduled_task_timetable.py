@@ -10,9 +10,11 @@ tomorrow after a mid-afternoon run went unreminded.
 
 At startup a set-time task whose time has already passed today runs once, in
 case the backend was down when it was due; one whose time is still to come
-waits for it, so a restart at 03:00 sends no reminders at 03:00. Nothing is
-persisted: a second worker taking over the claim starts its own timetable the
-same way, as it did when every task ran at startup.
+waits for it, so a restart at 03:00 sends no reminders at 03:00. The day each
+one last covered is recorded in Redis (``app.core.background_claim``), and a
+worker that starts or takes over the claim applies it with
+``apply_recorded_days``, so a task that did run today is not run again (owner
+decision, CI2-11). Without Redis the startup rule alone applies.
 """
 
 from __future__ import annotations
@@ -186,6 +188,18 @@ def rebase_timetable(entries: List[TimetableEntry], now_local: datetime) -> None
         # last slot as done and wait for the next one.
         if entry.last_slot_day is None or slot.date() > entry.last_slot_day:
             entry.last_slot_day = slot.date()
+
+
+def apply_recorded_days(
+    entries: List[TimetableEntry], recorded: Mapping[str, date]
+) -> None:
+    """Count the slots another worker, or this one before a restart, has run."""
+    for entry in entries:
+        day = recorded.get(entry.name)
+        if entry.set_time is None or day is None:
+            continue
+        if entry.last_slot_day is None or day > entry.last_slot_day:
+            entry.last_slot_day = day
 
 
 def _set_time_for(

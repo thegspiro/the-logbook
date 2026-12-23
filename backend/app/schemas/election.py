@@ -1515,6 +1515,16 @@ class ManualBallotsRequest(BaseModel):
             "The override is recorded in the audit log."
         ),
     )
+    client_batch_key: Optional[str] = Field(
+        None,
+        min_length=8,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9_-]+$",
+        description=(
+            "Chosen by the client for one stack of ballots and repeated on "
+            "every resend, so a retried request records the stack once."
+        ),
+    )
 
     @model_validator(mode="after")
     def has_something_to_record(self) -> "ManualBallotsRequest":

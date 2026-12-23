@@ -93,16 +93,17 @@ export default function MaintenanceRecordDialog({ form, titleId, facilities }: P
                 {formError}
               </p>
             )}
-            {/* A record's facility is chosen when it is created. The update schema has
-                no facility_id, so a picker here changed nothing on save (FAC2-8). */}
-            {facilities && editingRecord && (
-              <p className="text-theme-text-secondary text-sm">
-                <span className="font-medium">Facility:</span>{' '}
-                {facilities.find((f) => f.id === editingRecord.facilityId)?.name ?? 'Unknown facility'}
-              </p>
-            )}
-            {facilities && !editingRecord && (
-              <FormField {...field('facility_id')} label="Facility" required>
+            {facilities && (
+              <FormField
+                {...field('facility_id')}
+                label="Facility"
+                required
+                hint={
+                  editingRecord?.systemId && formData.facility_id !== editingRecord.facilityId
+                    ? 'This record is linked to a system at its current facility. Moving it removes that link.'
+                    : undefined
+                }
+              >
                 {(control) => (
                   <select
                     {...control}
@@ -112,7 +113,9 @@ export default function MaintenanceRecordDialog({ form, titleId, facilities }: P
                   >
                     <option value="">Select facility...</option>
                     {facilities
-                      .filter((f) => !f.isArchived)
+                      // An archived facility takes no new records, but one already
+                      // there keeps it as its current value.
+                      .filter((f) => !f.isArchived || f.id === editingRecord?.facilityId)
                       .map((f) => (
                         <option key={f.id} value={f.id}>
                           {f.name}

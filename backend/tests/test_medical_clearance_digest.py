@@ -312,6 +312,19 @@ class TestWhoIsListed:
         assert f"- Uncleared Crew, {day}, Firefighter" in kwargs["text_body"]
         assert "Uncleared Crew" in kwargs["html_body"]
 
+    async def test_a_trainee_in_a_gated_seats_training_seat(
+        self, db_session, mailer, viewers
+    ):
+        scene = await _department(db_session, viewers)
+        await _seat(
+            db_session, scene.org, scene.uncleared, 3, position=f"training:{GATED}"
+        )
+        await db_session.commit()
+
+        assert (await _run(db_session, scene.org))["members_listed"] == 1
+        text_body = mailer.await_args.kwargs["text_body"]
+        assert "Firefighter (training)" in text_body
+
     async def test_a_clearance_that_lapses_before_the_shift(
         self, db_session, mailer, viewers
     ):

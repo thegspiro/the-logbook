@@ -611,6 +611,9 @@ class TestLotReceivedAgainstReorder:
 
     async def test_unreceived_lot_is_still_deleted(self, db_session, org):
         lot_id = await self._lot(db_session, org, received=False)
+        lot = await db_session.get(InventoryLot, lot_id)
+        lot.quantity = 0
+        await db_session.flush()
 
         assert await InventoryService(db_session).delete_lot(lot_id, org.id)
 
@@ -672,10 +675,10 @@ class TestDeletedEquipmentKit:
         deleted, _ = await service.delete_equipment_kit(kit_id, org.id)
         assert deleted
 
-        issuances, error = await service.issue_kit_to_member(
+        issued, error = await service.issue_kit_to_member(
             kit_id, uuid.UUID(actor), org.id, uuid.UUID(actor)
         )
-        assert issuances is None
+        assert issued == 0
         assert error == "Equipment kit not found"
         # Still readable by id: that is how a deleted kit is inspected.
         assert await service.get_equipment_kit_by_id(kit_id, org.id) is not None
@@ -708,6 +711,26 @@ class TestStorageAreaDeleteRefusesWhileInUse:
 
         db_session.expire_all()
         assert (await db_session.get(StorageArea, area_id)).is_active is True
+
+    async def test_area_a_missing_item_would_come_back_to_is_refused(
+        self, db_session, org
+    ):
+        area_id = await self._area(db_session, org)
+        for status, active in (("lost", False), ("retired", False)):
+            db_session.add(
+                InventoryItem(
+                    id=_id(),
+                    organization_id=org.id,
+                    name="Radio",
+                    storage_area_id=area_id,
+                    status=status,
+                    active=active,
+                )
+            )
+        await db_session.flush()
+
+        with pytest.raises(StorageAreaNotEmptyError, match="1 lost or stolen item"):
+            await InventoryService(db_session).deactivate_storage_area(area_id, org.id)
 
     async def test_area_with_nested_areas_is_refused(self, db_session, org):
         area_id = await self._area(db_session, org)

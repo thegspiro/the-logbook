@@ -571,6 +571,31 @@ async def daily_cap_exceeded(scope: str, limit: int) -> bool:
         return False
 
 
+async def daily_cap_reached(scope: str, limit: int) -> bool:
+    """Whether *scope*'s next call to :func:`daily_cap_exceeded` would be refused.
+
+    Reads the day's count and spends nothing, for a caller that must answer as
+    the counted path would without using up the allowance. Fails open like the
+    counted check.
+    """
+    from datetime import datetime, timezone
+
+    from loguru import logger
+
+    from app.core.cache import cache_manager
+
+    if limit <= 0 or not (cache_manager.is_connected and cache_manager.redis_client):
+        return False
+
+    day = datetime.now(timezone.utc).strftime("%Y%m%d")
+    try:
+        count = await cache_manager.redis_client.get(f"daily_cap:{scope}:{day}")
+        return int(count or 0) >= limit
+    except Exception as exc:
+        logger.warning("Daily-cap read failed (allowing): {}", exc)
+        return False
+
+
 # ============================================
 # CSRF Protection
 # ============================================

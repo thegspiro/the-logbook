@@ -8,7 +8,12 @@
 
 import api from './apiClient';
 import { asArray } from '../utils/asArray';
-import type { SkillEvaluation, SkillEvaluationCreate, SkillEvaluationUpdate } from '../types/skillEvaluation';
+import type {
+  PendingSkillSignoff,
+  SkillEvaluation,
+  SkillEvaluationCreate,
+  SkillEvaluationUpdate,
+} from '../types/skillEvaluation';
 
 export const skillEvaluationService = {
   async list(includeInactive = false): Promise<SkillEvaluation[]> {
@@ -26,6 +31,15 @@ export const skillEvaluationService = {
   async update(id: string, data: SkillEvaluationUpdate): Promise<SkillEvaluation> {
     const response = await api.patch<SkillEvaluation>(`/training/skill-evaluations/${id}`, data);
     return response.data;
+  },
+
+  async listPendingSignoffs(): Promise<PendingSkillSignoff[]> {
+    const response = await api.get<PendingSkillSignoff[]>('/training/skill-evaluations/pending-signoffs');
+    return asArray(response.data);
+  },
+
+  async decideSignoff(id: string, passed: boolean): Promise<void> {
+    await api.post(`/training/skill-evaluations/pending-signoffs/${id}`, { passed });
   },
 
   async remove(id: string): Promise<void> {

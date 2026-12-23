@@ -90,7 +90,11 @@ export const MyScreeningDoneDialog: React.FC<MyScreeningDoneDialogProps> = ({
         hours_start: withHours ? localToUTC(`${date}T${start}`, tz) || undefined : undefined,
         hours_end: withHours ? localToUTC(`${date}T${end}`, tz) || undefined : undefined,
       });
-      toast.success(result.hours_claimed ? 'Marked done. Your hours are waiting for approval.' : 'Marked done.');
+      toast.success(
+        result.hours_claimed
+          ? 'Marked done, waiting on the doctor. Your hours are waiting for approval.'
+          : 'Marked done, waiting on the doctor.'
+      );
       onSaved(result);
     } catch (err: unknown) {
       setFromApiError(err, 'This could not be marked done. Try again.');
@@ -121,7 +125,8 @@ export const MyScreeningDoneDialog: React.FC<MyScreeningDoneDialogProps> = ({
     >
       <div className="space-y-4">
         <p className="text-theme-text-secondary text-sm">
-          {item?.requirement_name}. It counts right away, and your officers can see you recorded it.
+          {item?.requirement_name}. It then waits on the doctor. If you went before it was due, you stay up to date
+          while you wait.
         </p>
         <ErrorSummary items={summary} formError={formError} focusKey={focusKey} />
         <FormField

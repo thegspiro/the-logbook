@@ -29,7 +29,7 @@ _response_config = ConfigDict(
 
 # Request config for the sub-resource write schemas (operators, equipment,
 # maintenance, fuel logs, types, statuses, custom fields, photos, documents,
-# report configs, service providers, components, component notes). The apparatus
+# service providers, components, component notes). The apparatus
 # pages build these bodies from the camelCase response types, and without an
 # alias a create 422'd on "missing" required fields while an update silently
 # dropped every multi-word key. populate_by_name keeps snake_case callers
@@ -501,6 +501,14 @@ class ApparatusUpdate(BaseModel):
     # Usage Tracking
     current_mileage: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     current_hours: Optional[Decimal] = Field(None, ge=0, le=MONEY_MAX)
+    # Required by the service when either reading is lowered or cleared, and
+    # kept in the audit log. Not a column.
+    reading_correction_reason: Optional[str] = Field(None, max_length=500)
+
+    @field_validator("reading_correction_reason")
+    @classmethod
+    def strip_reading_reason(cls, reason: Optional[str]) -> Optional[str]:
+        return (reason or "").strip() or None
 
     # Purchase Information
     purchase_date: Optional[date] = None
@@ -1647,132 +1655,6 @@ class ApparatusNFPASettingsResponse(BaseModel):
     default_for_organization_type: bool
     # None until the department chooses; then the choice overrides the default.
     explicit_choice: Optional[bool] = None
-
-    model_config = _response_config
-
-
-# =============================================================================
-# Report Config Schemas
-# =============================================================================
-
-
-class ScheduleFrequencyEnum(str, Enum):
-    DAILY = "daily"
-    WEEKLY = "weekly"
-    MONTHLY = "monthly"
-    QUARTERLY = "quarterly"
-    YEARLY = "yearly"
-
-
-class ReportTypeEnum(str, Enum):
-    FLEET_STATUS = "fleet_status"
-    MAINTENANCE = "maintenance"
-    COST_ANALYSIS = "cost_analysis"
-    CUSTOM = "custom"
-
-
-class OutputFormatEnum(str, Enum):
-    PDF = "pdf"
-    CSV = "csv"
-    EXCEL = "excel"
-
-
-class ApparatusReportConfigBase(BaseModel):
-    """Base report config schema"""
-
-    name: str = Field(..., min_length=1, max_length=200, description="Report name")
-    description: Optional[str] = None
-    report_type: ReportTypeEnum = Field(..., description="Report type")
-
-    # Schedule
-    is_scheduled: bool = Field(default=False)
-    schedule_frequency: Optional[ScheduleFrequencyEnum] = None
-    schedule_day: Optional[int] = Field(
-        None,
-        ge=1,
-        le=31,
-        description="For weekly: day of week (1=Mon..7=Sun); for monthly: day of month (1-31)",
-    )
-
-    # Data Range
-    data_range_type: Optional[str] = Field(None, max_length=50)
-    data_range_days: Optional[int] = Field(None, ge=1, le=INT32_MAX)
-
-    # Filters
-    include_apparatus_ids: Optional[List[str]] = None
-    include_type_ids: Optional[List[str]] = None
-    include_status_ids: Optional[List[str]] = None
-    include_archived: bool = Field(default=False)
-
-    # Report Fields
-    fields_to_include: Optional[List[str]] = None
-    group_by: Optional[str] = Field(None, max_length=100)
-    sort_by: Optional[str] = Field(None, max_length=100)
-    sort_direction: Optional[str] = Field("asc", pattern="^(asc|desc)$")
-
-    # Output
-    output_format: OutputFormatEnum = Field(default=OutputFormatEnum.PDF)
-
-    # Recipients
-    email_recipients: Optional[List[str]] = None
-
-    is_active: bool = Field(default=True)
-
-
-class ApparatusReportConfigCreate(ApparatusReportConfigBase):
-    """Schema for creating report config"""
-
-    model_config = _REQUEST_CONFIG
-
-
-class ApparatusReportConfigUpdate(BaseModel):
-    """Schema for updating report config"""
-
-    model_config = _REQUEST_CONFIG
-
-    name: Optional[str] = Field(None, min_length=1, max_length=200)
-    description: Optional[str] = None
-    report_type: Optional[ReportTypeEnum] = None
-
-    is_scheduled: Optional[bool] = None
-    schedule_frequency: Optional[ScheduleFrequencyEnum] = None
-    schedule_day: Optional[int] = Field(
-        None,
-        ge=1,
-        le=31,
-        description="For weekly: day of week (1=Mon..7=Sun); for monthly: day of month (1-31)",
-    )
-
-    data_range_type: Optional[str] = Field(None, max_length=50)
-    data_range_days: Optional[int] = Field(None, ge=1, le=INT32_MAX)
-
-    include_apparatus_ids: Optional[List[str]] = None
-    include_type_ids: Optional[List[str]] = None
-    include_status_ids: Optional[List[str]] = None
-    include_archived: Optional[bool] = None
-
-    fields_to_include: Optional[List[str]] = None
-    group_by: Optional[str] = Field(None, max_length=100)
-    sort_by: Optional[str] = Field(None, max_length=100)
-    sort_direction: Optional[str] = Field(None, pattern="^(asc|desc)$")
-
-    output_format: Optional[OutputFormatEnum] = None
-
-    email_recipients: Optional[List[str]] = None
-
-    is_active: Optional[bool] = None
-
-
-class ApparatusReportConfigResponse(ApparatusReportConfigBase):
-    """Schema for report config response"""
-
-    id: str
-    organization_id: str
-    next_run_date: Optional[datetime] = None
-    last_run_date: Optional[datetime] = None
-    created_by: Optional[str] = None
-    created_at: datetime
-    updated_at: datetime
 
     model_config = _response_config
 

@@ -86,6 +86,14 @@ describe('MyPhysicalsPanel', () => {
     it.each([
       [{ is_compliant: false }, 'Not up to date'],
       [{ is_compliant: true, due_date: '2027-11-30' }, 'Up to date until Nov 30, 2027'],
+      [
+        { is_compliant: true, awaiting_result_since: '2026-12-01' },
+        'Up to date. Visit on Dec 1, 2026, waiting on the doctor',
+      ],
+      [
+        { is_compliant: false, awaiting_result_since: '2026-12-01' },
+        'Not up to date yet. Visit on Dec 1, 2026, waiting on the doctor',
+      ],
       [{ is_compliant: true, expiring_soon: true, due_date: '2026-12-20' }, 'Due by Dec 20, 2026'],
       [
         { is_compliant: true, expiring_soon: true, in_grace_period: true, due_date: '2026-12-01' },

@@ -225,6 +225,8 @@ class HistoricalMemberSummary(BaseModel):
     is_memorial: bool
     is_line_of_duty_death: bool
     publication_level: PublicationLevel
+    #: Started automatically when the member left, and untouched since.
+    added_on_departure: bool = False
 
 
 class HistoricalMemberList(BaseModel):
@@ -340,6 +342,8 @@ class HistoricalMemberFullView(BaseModel):
     updated_at: datetime
     #: Set when the record was created by an import.
     import_id: Optional[str] = None
+    #: Started automatically when the member left, and untouched since.
+    added_on_departure: bool = False
     #: The merged-away id this request named, when it was forwarded here.
     redirected_from: Optional[str] = None
 

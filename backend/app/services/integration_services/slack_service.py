@@ -133,22 +133,3 @@ def format_shift_notification(shift: dict[str, Any]) -> dict[str, Any]:
         )
 
     return {"text": f"{shift_type} update", "blocks": blocks}
-
-
-def format_training_notification(record: dict[str, Any]) -> dict[str, Any]:
-    """Format a training completion as Slack Block Kit message."""
-    member = record.get("member_name", "A member")
-    course = record.get("course_name", "training")
-    hours = record.get("hours", 0)
-
-    blocks = [
-        {
-            "type": "section",
-            "text": {
-                "type": "mrkdwn",
-                "text": f"📋 *{member}* completed *{course}* ({hours} hours)",
-            },
-        }
-    ]
-
-    return {"text": f"{member} completed {course}", "blocks": blocks}

@@ -63,6 +63,7 @@ from app.services.saved_report_schedule import (
 )
 from app.services.saved_report_schedule import (
     REPORT_PERIODS,
+    clear_retry,
     disallowed_pii_recipients,
     next_run_on_or_after,
     report_dates,
@@ -530,6 +531,9 @@ async def _settle_schedule(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    # A saved change starts the schedule afresh; an earlier send's unreached
+    # recipients may no longer be on it.
+    clear_retry(report)
     if not report.is_scheduled:
         report.next_run_date = None
         return

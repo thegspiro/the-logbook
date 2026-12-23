@@ -21,6 +21,7 @@ import { useFootersStore } from '../store/footersStore';
 import DepartmentContactCard from './DepartmentContactCard';
 import type { EmailFooter, EmailFooterContactDetails } from '../types';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
+import { toAppError } from '../../../utils/errorHandling';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 
 /** Mirrors the backend's key pattern, so a bad key is caught before the save. */
@@ -350,6 +351,7 @@ const FootersPanel: React.FC = () => {
     contactDetails,
     isLoading,
     isSaving,
+    isConflicted,
     error,
     hasLoaded,
     fetchFooters,
@@ -416,6 +418,8 @@ const FootersPanel: React.FC = () => {
       setCardErrors([]);
       toast.success('Footers saved');
     } catch (err: unknown) {
+      // The conflict notice explains itself and offers the way on.
+      if (toAppError(err).status === 409) return;
       const mapped = mapServerFieldErrors(err, footerServerFields(draft.length));
       const placed = mapped ? Object.keys(mapped.fieldErrors) : [];
       if (mapped && placed.length > 0) {
@@ -434,6 +438,18 @@ const FootersPanel: React.FC = () => {
         toast.error('Failed to save footers');
       }
     }
+  };
+
+  const handleLoadLatest = async () => {
+    const ok = await confirm({
+      title: 'Load the latest footers?',
+      message: 'The changes you have not saved will be replaced by the footers as they are saved now.',
+      confirmLabel: 'Load the latest',
+      cancelLabel: 'Keep my changes on screen',
+    });
+    if (!ok) return;
+    setCardErrors([]);
+    await fetchFooters({ fresh: true });
   };
 
   const handleDelete = async (index: number) => {
@@ -503,7 +519,7 @@ const FootersPanel: React.FC = () => {
             onClick={() => {
               void handleSave();
             }}
-            disabled={!isDirty || isSaving}
+            disabled={!isDirty || isSaving || isConflicted}
             className="btn-primary flex items-center gap-2 disabled:cursor-not-allowed"
           >
             {isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -518,6 +534,25 @@ const FootersPanel: React.FC = () => {
           <p className="flex-1 text-sm">{error}</p>
           <button onClick={clearError} aria-label="Dismiss error">
             <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {isConflicted && (
+        <div className="alert-warning flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p className="min-w-0 flex-1 text-sm">
+            Someone else saved the footers after you opened them, so your changes were not saved. They are still on this
+            screen: copy any wording you want to keep, then load the latest footers and make your changes again.
+          </p>
+          <button
+            type="button"
+            className="btn-secondary btn-sm"
+            disabled={isLoading}
+            onClick={() => {
+              void handleLoadLatest();
+            }}
+          >
+            Load the latest
           </button>
         </div>
       )}

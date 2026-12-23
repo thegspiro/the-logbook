@@ -2213,6 +2213,7 @@ async def _record_in_app(
                 action_url=notice.get("action_path"),
                 expires_at=expires_at,
                 delivered=True,
+                sends_own_push=True,
             )
         )
     try:
