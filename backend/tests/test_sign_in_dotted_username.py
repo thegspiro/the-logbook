@@ -27,6 +27,15 @@ class TestSignInUsername:
         login = UserLogin(username="John.Doe@Example.com", password=PASSWORD)
         assert login.username == "john.doe@example.com"
 
+    @pytest.mark.parametrize("typed", [" john.doe", "john.doe ", "john.doe\t"])
+    def test_spaces_around_a_username_are_ignored(self, typed):
+        """A phone keyboard adds a space after a suggested word."""
+        assert UserLogin(username=typed, password=PASSWORD).username == "john.doe"
+
+    def test_spaces_do_not_count_towards_the_minimum_length(self):
+        with pytest.raises(ValidationError, match="at least 3 characters"):
+            UserLogin(username="  a  ", password=PASSWORD)
+
     @pytest.mark.parametrize("username", ["john doe", "a;b", "x'--", "bob<b>"])
     def test_other_characters_are_still_refused(self, username):
         with pytest.raises(ValidationError, match="Username can only contain"):

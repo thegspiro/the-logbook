@@ -18,6 +18,7 @@ import pytest
 
 from app.models.finance import Budget
 from app.models.storefront import StoreSettings
+from app.models.user import User
 from app.utils.model_updates import apply_updates, reject_null_for_required
 
 
@@ -48,6 +49,17 @@ class TestClearingFields:
 
         assert settings.check_payable_to == "Falls Church FD"
         assert settings.store_name == "Department Store"
+
+    def test_a_model_with_a_computed_property_can_be_updated(self):
+        """``User`` carries one filled by a query, which has no NULL rule to
+        read; looking for one failed every update made through here."""
+        user = User(first_name="Alex", middle_name="Lee")
+
+        apply_updates(user, {"middle_name": None})
+
+        assert user.middle_name is None
+        with pytest.raises(ValueError, match="cannot be cleared"):
+            apply_updates(user, {"organization_id": None})
 
     def test_omitted_fields_are_untouched(self):
         """exclude_unset already dropped them; absence means "leave alone"."""

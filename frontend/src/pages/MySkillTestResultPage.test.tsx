@@ -162,6 +162,7 @@ describe('MySkillTestResultPage', () => {
     currentMockTest = {
       ...baseTest,
       status: 'voided',
+      validated_at: '2026-01-15T12:00:00Z',
       void_reason: 'Scored against the wrong candidate',
       voided_by_name: 'Chief Adams',
       voided_at: '2026-01-16T09:00:00Z',
@@ -171,6 +172,27 @@ describe('MySkillTestResultPage', () => {
     expect(screen.getByText(/no longer counts/i)).toBeInTheDocument();
     expect(screen.getByText(/Scored against the wrong candidate/)).toBeInTheDocument();
     expect(screen.getByText(/Chief Adams/)).toBeInTheDocument();
+  });
+
+  // SKT17-1: the API withholds the outcome of a test voided before an officer
+  // accepted it and reports it as incomplete, which must not read as a failure
+  // or as a test still going on.
+  it('says a test voided before acceptance was voided, and shows no verdict', () => {
+    currentMockTest = {
+      ...baseTest,
+      status: 'voided',
+      result: 'incomplete',
+      overall_score: undefined,
+      validated_at: undefined,
+      voided_at: '2026-01-16T09:00:00Z',
+    };
+    renderWithRouter(<MySkillTestResultPage />);
+
+    expect(screen.getByText(/A training officer did not accept this test/)).toBeInTheDocument();
+    expect(screen.queryByText(/still in progress/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/awaiting validation/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/not passed|failed/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Print' })).not.toBeInTheDocument();
   });
 
   // A resumed evaluation's clock carried on from the last save, so the

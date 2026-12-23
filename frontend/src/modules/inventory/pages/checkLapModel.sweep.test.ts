@@ -9,6 +9,7 @@ import {
   shownQuantity,
   stopMapState,
   stopRestocks,
+  stopAnswered,
   sweepSummary,
   unreadGauges,
   type AnswerMap,
@@ -111,6 +112,25 @@ describe('unreadGauges', () => {
     expect(unreadGauges(s, {}).map((i) => i.id)).toEqual(['g1', 'g2']);
     expect(unreadGauges(s, { g1: { levelReading: 120 } }).map((i) => i.id)).toEqual(['g2']);
     expect(unreadGauges(s, { g1: { levelReading: 120 }, g2: { levelReading: 0 } })).toEqual([]);
+  });
+});
+
+describe('stopAnswered', () => {
+  it('counts only what the sweep still asks once a seal has cleared the rest', () => {
+    const sealed: LapStop = {
+      id: 'box',
+      name: 'Box',
+      isSealed: true,
+      seal: { status: 'intact', cleared: true },
+      items: [
+        { id: 'tape', name: 'tape', checkType: 'count', expectedQuantity: 2 },
+        { id: 'o2', name: 'o2', checkType: 'level', minLevel: 100 },
+      ],
+    };
+    // The form files a pass for what the tag cleared; the jump sheet's total
+    // leaves that line out, so counting it here read "2/1".
+    const answers: AnswerMap = { tape: { status: 'pass' }, o2: { status: 'pass', levelReading: 200 } };
+    expect(stopAnswered(sealed, answers)).toBe(1);
   });
 });
 

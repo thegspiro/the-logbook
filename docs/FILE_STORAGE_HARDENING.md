@@ -3,7 +3,7 @@
 How uploaded files are stored, named and protected, and the phased plan for
 making that consistent across modules. Opened 2026-10-08.
 
-## Where things stood
+## Where things stood before this work
 
 A survey on 2026-10-08 found every upload path written independently:
 
@@ -212,7 +212,7 @@ to local disk regardless (`docs/KNOWN_LIMITATIONS.md`, CI3-33-4).
 | 8     | Decision 31, step 3 of 3: moving existing files into a bucket, rewrap on S3, backup notice                                                      | done (#3567) |
 | 9     | Decision 32, step 1 of 3: the connection test, status, migration and rewrap made platform-neutral (S3 unchanged)                                | done (#3611) |
 | 10    | Decision 32, step 2 of 3: the Google Drive backend (service account, Shared Drive) and its settings                                             | done (#3623) |
-| 11    | Decision 32, step 3 of 3: the migration command renamed for every platform, and the Shared Drive backup documentation                           | this change  |
+| 11    | Decision 32, step 3 of 3: the migration command renamed for every platform, and the Shared Drive backup documentation                           | done         |
 
 ### Phase 1 — what changed
 
@@ -264,7 +264,10 @@ folds it into the storage service.
   certificates, applicant files and suggestion screenshots; emailed template
   attachments keep their uploaded name.
 - **`scripts/relocate_uploads.py`** moves existing files
-  (`app/services/upload_relocation.py`).
+  (`app/services/upload_relocation.py`). Finalize and rollback, here and in
+  the remote migration, go by the rows as they are then: a copy some record
+  still points at is kept, and the copies of a record deleted since are
+  removed.
 
 Found and fixed while there: a training-history CSV that was not UTF-8 was
 reported as "exceeds the 10MB limit" (an `except ValueError` caught the
@@ -312,8 +315,9 @@ keeps the earlier file, since it may be what an approver saw.
 document, serve back with a descriptive name, delete with the file.
 
 Not done here: a screen for setting a custom folder's rights (decision 22, since built: decision 27);
-facility files still upload through `/documents/upload`, which needs
-`documents.manage` on top of the facility grant.
+facility files still uploaded through `/documents/upload`, which needs
+`documents.manage` on top of the facility grant (since built, 2026-10-16:
+`POST /facilities/{id}/photos/upload` and `/facilities/{id}/documents/upload`).
 
 ### Phase 4 — what changed
 
@@ -344,11 +348,14 @@ attachments are read the same way. `test_file_encryption.py` fails on any
 
 1. `--apply` writes the ciphertext beside each file and decrypts it back to
    compare. Only then does it swap the ciphertext in, keep the original as
-   `.<name>.plaintext` and record both in a manifest under
-   `/app/uploads/.encryption/`.
+   `.<name>.plaintext`. A manifest under `/app/uploads/.encryption/` names
+   every file before the first is touched, so an interrupted run can still be
+   finalized or rolled back; the next run prints its path.
 2. `--rollback` puts the originals back.
-3. `--finalize` re-verifies each file against its recorded checksum before
-   deleting its original.
+3. `--finalize` re-verifies each file before deleting its original. While any
+   original fails the check it is kept, and the run can be finalized again.
+
+Deleting a stored file deletes its kept original with it.
 
 Modification times are kept, because anonymous suggestion screenshots rely
 on a coarse one. `--rewrap` moves files written under a key now only in
@@ -406,16 +413,16 @@ This revision also joins the two Alembic heads `3f3bd6f3c7e4` and
 
 ### Phase 7 — a department's own bucket (2026-10-22)
 
-| Piece                 | Where                                                                                                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Talking to a bucket   | `app/services/s3_storage.py`, the only module that imports boto3 (`tests/test_storage_operations.py`)                                                                           |
-| A stored reference    | `s3://<bucket>/<org>/<area>/<record>/<uuid><ext>`; `resolve()` confines it by its leading key segments, as it confines a path by directory                                      |
-| Where a new file goes | `file_storage.write_file`: the bucket when the platform is S3 **and** the saved settings' keyed fingerprint matches the last passed test; otherwise the volume                  |
-| The connection test   | `POST /organization/settings/file-storage/s3/activate` (write, read back, delete a probe; re-checked under the row lock); `.../s3/deactivate` goes back to disk                 |
-| What the screen shows | `GET /organization/settings/file-storage/status`, rendered by `StorageLocationPanel`                                                                                            |
-| Bucket down           | 503 `LB-UPLD-006` on upload, download and existence checks; a delete reports failure as on disk                                                                                 |
-| Endpoint check        | Must be listed in `S3_ALLOWED_ENDPOINTS` (on save and whenever a client is built), then `assert_outbound_url_safe`; private or plain HTTP only with `S3_ALLOW_PRIVATE_ENDPOINT` |
-| Settings cache        | Per worker, 30 s, 256 departments; cleared in the worker that saves. Another worker follows within 30 s                                                                         |
+| Piece                 | Where                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Talking to a bucket   | `app/services/s3_storage.py`, the only module that imports boto3 (`tests/test_storage_operations.py`)                                                                                                                                                                                                                                                                            |
+| A stored reference    | `s3://<bucket>/<org>/<area>/<record>/<uuid><ext>`; `resolve()` confines it by its leading key segments, as it confines a path by directory                                                                                                                                                                                                                                       |
+| Where a new file goes | `file_storage.write_file`: the bucket when the platform is S3 **and** the saved settings' keyed fingerprint matches the last passed test; otherwise the volume                                                                                                                                                                                                                   |
+| The connection test   | `POST /organization/settings/file-storage/s3/activate` (write, read back, delete a probe, ask whether it is gone; re-checked under the row lock). The keys need `s3:PutObject`, `s3:GetObject` and `s3:DeleteObject` on the objects and `s3:ListBucket` on the bucket: without the last, S3 answers 403 instead of 404 for a missing file; `.../s3/deactivate` goes back to disk |
+| What the screen shows | `GET /organization/settings/file-storage/status`, rendered by `StorageLocationPanel`                                                                                                                                                                                                                                                                                             |
+| Bucket down           | 503 `LB-UPLD-006` on upload, download and existence checks; a delete reports failure as on disk                                                                                                                                                                                                                                                                                  |
+| Endpoint check        | Must be listed in `S3_ALLOWED_ENDPOINTS` (on save and whenever a client is built), then `assert_outbound_url_safe`; private or plain HTTP only with `S3_ALLOW_PRIVATE_ENDPOINT`                                                                                                                                                                                                  |
+| Settings cache        | Per worker, 30 s, 256 departments; cleared in the worker that saves. Another worker follows within 30 s                                                                                                                                                                                                                                                                          |
 
 Encrypted before upload with the same format and key as the volume, so the
 bucket's operator never holds plaintext. Step 3 (phase 8, below) covers
@@ -510,9 +517,8 @@ table above).
 
 ### Found in passing, not in this change
 
-- `GET /events?include_drafts=true` returns draft events to any member. The
-  flag is honoured without a permission check. Belongs with the events
-  module, not file storage.
+- `GET /events?include_drafts=true` returned draft events to any member. Fixed
+  since in the events module: only an officer who may see drafts gets them.
 - Two found by the 2026-10-11 audit for Phase 5, recorded in
   `docs/KNOWN_LIMITATIONS.md` ("File Storage — Folder Rights Phase 3 Left
   Open"): files in the `documents` area were stored flat under

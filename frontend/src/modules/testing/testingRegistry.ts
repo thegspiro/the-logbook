@@ -30,6 +30,7 @@ import {
   MEMBERS_SETTINGS_IDS_GATE,
   MEMBERS_SETTINGS_RANKS_GATE,
   MEMBERS_SETTINGS_TIERS_GATE,
+  MEMBERS_SETTINGS_DEPARTURE_GATE,
   MEMBERS_SETTINGS_LEAVE_GATE,
   MEMBERS_SETTINGS_SUSPENSION_GATE,
   MEMBERS_SETTINGS_VISIBILITY_GATE,
@@ -322,6 +323,11 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         anyPermission: MEMBERS_SETTINGS_SUSPENSION_GATE,
       },
       {
+        path: '/members/admin/settings/leaving',
+        label: 'Members settings — leaving members',
+        anyPermission: MEMBERS_SETTINGS_DEPARTURE_GATE,
+      },
+      {
         path: '/members/admin/settings/hours-board',
         label: 'Members settings — hours board',
         anyPermission: MEMBERS_SETTINGS_HOURS_BOARD_GATE,
@@ -464,7 +470,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/training/compliance-config',
         label: 'Compliance settings',
-        anyPermission: ['settings.manage', 'compliance.manage'],
+        permission: 'compliance.manage',
         module: 'training',
       },
       { path: '/training/skills-testing', label: 'Skills testing', module: 'training' },
@@ -605,7 +611,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/scheduling/admin/reports',
         label: 'Scheduling reports',
-        permission: 'scheduling.manage',
+        permission: 'scheduling.report',
         module: 'scheduling',
       },
       {
@@ -1694,7 +1700,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       },
       { path: '/admin/audit-log', label: 'Audit log', permission: 'audit.view' },
       { path: '/admin/security-alerts', label: 'Security alerts', permission: 'audit.view' },
-      { path: '/admin/errors', label: 'Error monitoring', permission: 'settings.manage' },
+      { path: '/admin/errors', label: 'Error monitoring', permission: 'audit.view' },
       {
         path: '/ip-security',
         label: 'IP security',

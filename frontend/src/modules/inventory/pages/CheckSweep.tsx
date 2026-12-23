@@ -29,7 +29,7 @@ import { CheckType, normalizeCheckType } from '@/modules/inventory/types/equipme
 
 import {
   answerableItems,
-  isStopComplete,
+  pocketSwept,
   stillAsked,
   bulkClaim,
   stopAnswered,
@@ -75,16 +75,16 @@ export const TruckMap: React.FC<{
   answers: AnswerMap;
   current: number;
   onJump: (index: number) => void;
-}> = ({ stops, answers, current, onJump }) => (
-  <div className="flex gap-[3px]" role="list" aria-label="Truck map">
+  today?: Date | undefined;
+}> = ({ stops, answers, current, onJump, today }) => (
+  <div className="flex gap-[3px]" role="group" aria-label="Truck map">
     {stops.map((stop, index) => {
-      const state = stopMapState(stop, answers);
+      const state = stopMapState(stop, answers, today);
       const isCurrent = index === current;
       return (
         <button
           key={stop.id}
           type="button"
-          role="listitem"
           onClick={() => onJump(index)}
           // The current segment is wider so the name fits; the rest share the
           // remaining width evenly however many stops there are.
@@ -117,20 +117,21 @@ export const TruckMap: React.FC<{
  * proportional to it. This is a short ordered list, so it reads as one.
  */
 const PocketChips: React.FC<{
+  stop: LapStop;
   pockets: LapStop[];
+  today?: Date | undefined;
   answers: AnswerMap;
   current: number;
   onOpen: (index: number) => void;
-}> = ({ pockets, answers, current, onOpen }) => (
-  <div className="hscroll flex gap-1.5" role="list" aria-label="Pockets">
+}> = ({ stop, pockets, today, answers, current, onOpen }) => (
+  <div className="hscroll flex gap-1.5" role="group" aria-label="Pockets">
     {pockets.map((pocket, index) => {
-      const done = isStopComplete(pocket, answers);
+      const done = pocketSwept(stop, pocket, answers, today);
       const isCurrent = index === current;
       return (
         <button
           key={pocket.id}
           type="button"
-          role="listitem"
           onClick={() => onOpen(index)}
           aria-current={isCurrent ? 'step' : undefined}
           aria-label={`Pocket ${index + 1}, ${pocket.name}${done ? ', done' : ''}${isCurrent ? ', open' : ''}`}
@@ -223,6 +224,8 @@ export interface CheckSweepProps {
   /** Renders the stop's items. Kept out of here so the frame stays readable. */
   renderStop: (stop: LapStop, openPocketIndex: number) => React.ReactNode;
   disabled?: boolean;
+  /** The department's calendar day, which decides what has expired. */
+  today?: Date | undefined;
 }
 
 export const CheckSweep: React.FC<CheckSweepProps> = ({
@@ -241,6 +244,7 @@ export const CheckSweep: React.FC<CheckSweepProps> = ({
   saveState,
   renderStop,
   disabled,
+  today,
 }) => {
   const index = Math.min(Math.max(stopIndex, 0), Math.max(stops.length - 1, 0));
   const stop = stops[index];
@@ -249,7 +253,7 @@ export const CheckSweep: React.FC<CheckSweepProps> = ({
     let answered = 0;
     let total = 0;
     stops.forEach((s) => {
-      total += answerableItems(s).length;
+      total += stillAsked(s).length;
       answered += stopAnswered(s, answers);
     });
     return { answered, total };
@@ -266,7 +270,7 @@ export const CheckSweep: React.FC<CheckSweepProps> = ({
   // the way out of pocket 2 is a dead end with no visible cause.
   const scope = pocket ?? stop;
   const items = answerableItems(scope);
-  const claim = bulkClaim(stillAsked(scope));
+  const claim = bulkClaim(stillAsked(scope, today));
   const gaugesLeft = unreadGauges(scope, answers);
   const restocks = stopRestocks(scope, answers);
   const isLast = index === stops.length - 1;
@@ -343,6 +347,7 @@ export const CheckSweep: React.FC<CheckSweepProps> = ({
           stops={stops}
           answers={answers}
           current={index}
+          today={today}
           onJump={(next) => {
             onPocketIndexChange?.(0);
             onStopIndexChange(next);
@@ -382,13 +387,15 @@ export const CheckSweep: React.FC<CheckSweepProps> = ({
           {!stop.isInline && <h2 className="text-theme-text-primary text-[20px] leading-7 font-bold">{stop.name}</h2>}
           <p className="text-theme-text-muted text-[13px]">
             {pockets.length > 0
-              ? `${pockets.length} pockets, in the order you unzip them`
+              ? `${pockets.length} ${pockets.length === 1 ? 'pocket' : 'pockets, in the order you unzip them'}`
               : `${items.length} item${items.length === 1 ? '' : 's'}${summary.length > 0 ? ` · ${summary.join(', ')}` : ''}`}
           </p>
         </div>
 
         {pockets.length > 0 && (
           <PocketChips
+            stop={stop}
+            today={today}
             pockets={pockets}
             answers={answers}
             current={pocketIndex}
@@ -408,7 +415,7 @@ export const CheckSweep: React.FC<CheckSweepProps> = ({
           </div>
         )}
 
-        {claim && !stopSwept(scope, answers) && (
+        {claim && !stopSwept(scope, answers, today) && (
           <button
             type="button"
             disabled={disabled}
@@ -429,7 +436,7 @@ export const CheckSweep: React.FC<CheckSweepProps> = ({
         )}
         {gauges > 0 && (
           <p className="text-theme-text-muted text-[13px]">
-            A reading is stored, not ticked — nothing here can be bulk-confirmed.
+            A reading is stored, not ticked, so each gauge here has to be read.
           </p>
         )}
       </div>

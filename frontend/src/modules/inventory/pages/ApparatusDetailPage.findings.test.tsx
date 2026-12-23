@@ -156,4 +156,51 @@ describe('ApparatusDetailPage findings', () => {
     expect(screen.queryByText('Narcan')).not.toBeInTheDocument();
     expect(screen.getByText(/supply list could not be loaded/)).toBeInTheDocument();
   });
+
+  it('does not report a failed load to a member who may not open the supply list', async () => {
+    useAuthStore.setState({ user: { permissions: ['scheduling.manage'] } as never });
+    mockGetSupply.mockRejectedValue(new Error('Forbidden'));
+    renderFindings();
+
+    expect(await screen.findByText(/cannot open the supply list/)).toBeInTheDocument();
+    expect(screen.queryByText(/could not be loaded/)).not.toBeInTheDocument();
+    expect(mockGetSupply).not.toHaveBeenCalled();
+  });
+
+  it('says how far short a position is when nobody has reported it', async () => {
+    mockGetSupply.mockResolvedValue({
+      items: [
+        {
+          templateItemId: 't-2',
+          itemName: 'Tourniquet',
+          apparatusId: 'a-1',
+          isExpired: false,
+          restockNeeded: false,
+          isShort: true,
+          quantityOnTruck: 2,
+          targetQuantity: 4,
+        },
+      ],
+    });
+    renderFindings();
+
+    expect(await screen.findByText('Tourniquet')).toBeInTheDocument();
+    expect(screen.getByText('2 of 4 aboard')).toBeInTheDocument();
+  });
+
+  it('says what the number on the Findings tab counts', async () => {
+    mockGetFleetReadiness.mockResolvedValue({
+      apparatus: [
+        { ...unit, apparatusType: 'atv', failedItemCount: 2, outOfServiceItemCount: 1, expiringItemCount: 3 },
+      ],
+    });
+    mockGetSupply.mockResolvedValue({ items: [] });
+    renderFindings();
+
+    expect(await screen.findByRole('tab', { name: 'Findings6' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Open now: 2 failed on the latest checks, 1 out of service, 3 expired or expiring/)
+    ).toBeInTheDocument();
+    expect(screen.getByText('ATV / UTV')).toBeInTheDocument();
+  });
 });

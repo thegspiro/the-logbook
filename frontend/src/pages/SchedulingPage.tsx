@@ -26,6 +26,8 @@ import { enumLabel } from '../utils/displayValue';
 import { schedulingService, useSchedulingStore } from '../modules/scheduling';
 import type { ShiftRecord, ShiftTemplateRecord } from '../modules/scheduling';
 import { resolveTemplatePositions } from '../modules/scheduling/services/api';
+import { FilteredToChip } from '../modules/scheduling/components/FilteredToChip';
+import { useStaffingTileFilter } from '../modules/scheduling/hooks/useStaffingTileFilter';
 import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 import { trainingModuleConfigService } from '../services/api';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
@@ -35,6 +37,7 @@ import { SchedulingPageHeader } from '../components/scheduling/SchedulingPageHea
 import ShiftBoard from './scheduling/board/ShiftBoard';
 import { StatGrid } from '../components/ux/StatGrid';
 import { getCachedShiftSettings } from '../modules/scheduling/services/shiftSettingsApi';
+import { newShiftCrew } from '../modules/scheduling/utils/newShiftCrew';
 
 // Lazy-loaded tab components
 const MyShiftsTab = lazyWithRetry(() => import('./scheduling/MyShiftsTab'));
@@ -98,10 +101,10 @@ const formatDateISO = (date: Date): string => {
   return `${year}-${month}-${day}`;
 };
 
-/** The calendar day after a YYYY-MM-DD date. */
-const nextCalendarDay = (isoDate: string): string => {
+/** The calendar day `days` after a YYYY-MM-DD date. */
+const nextCalendarDay = (isoDate: string, days = 1): string => {
   const nextDay = new Date(isoDate + 'T12:00:00'); // noon to avoid DST edge cases
-  nextDay.setDate(nextDay.getDate() + 1);
+  nextDay.setDate(nextDay.getDate() + days);
   return formatDateISO(nextDay);
 };
 
@@ -109,6 +112,22 @@ const minutesOfDay = (time: string): number => {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);
   return hours * 60 + minutes;
 };
+
+/**
+ * Whole days a template's stated length runs past its clock times: 07:00 to
+ * 07:00 stated as 48 hours is one day longer than the times alone say. Mirrors
+ * `_extra_tour_days` in the server's scheduling service, so a shift made here
+ * is as long as one a pattern makes from the same template.
+ */
+const extraTourDays = (template: ShiftTemplateRecord): number => {
+  const minutes = minutesOfDay(template.end_time_of_day) - minutesOfDay(template.start_time_of_day);
+  const span = (minutes > 0 ? minutes : minutes + 24 * 60) / 60;
+  const days = (template.duration_hours - span) / 24;
+  return days >= 1 && Math.abs(days - Math.round(days)) < 0.01 ? Math.round(days) : 0;
+};
+
+const calendarDaysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 
 /**
  * The end date for a shift, from the times it will actually be sent with: a
@@ -126,11 +145,8 @@ const computeEndDate = (
   const startTime = customStartTime || template.start_time_of_day;
   const endTime = customEndTime || template.end_time_of_day;
   const custom = Boolean(customStartTime || customEndTime);
-  const fullDay = !custom && template.duration_hours >= 24;
-  if (minutesOfDay(endTime) > minutesOfDay(startTime) && !fullDay) {
-    return startDate;
-  }
-  return nextCalendarDay(startDate);
+  const overnight = minutesOfDay(endTime) > minutesOfDay(startTime) ? 0 : 1;
+  return nextCalendarDay(startDate, overnight + (custom ? 0 : extraTourDays(template)));
 };
 
 const TAB_CONFIG: {
@@ -180,12 +196,18 @@ const SchedulingPage: React.FC = () => {
     [shiftReportsEnabled]
   );
   const [searchParams, setSearchParams] = useSearchParams();
+  // Read here for the calendar; the other tabs a dashboard tile opens read it
+  // themselves, beside the list each one filters.
+  const { filter: tileFilter, clear: clearTileFilter } = useStaffingTileFilter();
 
   // Shared store — members, templates, apparatus loaded once and cached
   const {
     members: membersList,
     templates: backendTemplates,
     templatesLoaded,
+    templatesError,
+    loadTemplates,
+    invalidateTemplates,
     shiftApparatus: apparatusList,
     summary,
     summaryError,
@@ -375,7 +397,12 @@ const SchedulingPage: React.FC = () => {
     return FALLBACK_TEMPLATES.map((t) => ({ ...t, min_staffing: staffing > 0 ? staffing : t.min_staffing }));
   }, [backendTemplates]);
 
-  const usingFallbackTemplates = backendTemplates.filter((t) => t.is_active).length === 0 && templatesLoaded;
+  const usingFallbackTemplates =
+    backendTemplates.filter((t) => t.is_active).length === 0 && templatesLoaded && !templatesError;
+  // Until the department's templates have loaded, the built-in ones stand in for
+  // them on screen only: a shift made from one has no seats and no checklists,
+  // so none is created (SCH2-8, owner decision 2026-12-15).
+  const templatesReady = templatesLoaded && !templatesError;
 
   const defaultTemplate = useMemo(() => {
     return effectiveTemplates.find((t) => t.is_default) || effectiveTemplates[0];
@@ -384,7 +411,9 @@ const SchedulingPage: React.FC = () => {
   const [shiftForm, setShiftForm] = useState({
     shiftTemplate: '',
     startDate: '',
-    endDate: '',
+    // Null until the scheduler picks one: the end date then follows the start,
+    // the template and any custom times.
+    endDate: null as string | null,
     notes: '',
     apparatus_id: '',
     shift_officer_id: '',
@@ -392,16 +421,24 @@ const SchedulingPage: React.FC = () => {
     customEndTime: '',
   });
 
+  // The template the form is on: the one picked, or the default while none is.
+  // The select shows this one too. Showing its first option instead would name
+  // one template and create the shift from another.
+  const selectedTemplate = effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
+  // An event's crew stands at the event; it need not ride a vehicle.
+  const needsApparatus = apparatusList.length > 0 && selectedTemplate?.category !== 'event';
+
+  // Worked out as it is shown, not stored: templates can load after the start
+  // date is entered, and the built-in ones that stand in until then have other
+  // hours. Unknown until the department's own have loaded.
+  const automaticEndDate = templatesReady
+    ? computeEndDate(shiftForm.startDate, selectedTemplate, shiftForm.customStartTime, shiftForm.customEndTime)
+    : '';
+  const shownEndDate = shiftForm.endDate ?? automaticEndDate;
+
   // A custom time can move the end across midnight, so the end date follows it.
   const setCustomTimes = (times: { customStartTime?: string; customEndTime?: string }) => {
-    setShiftForm((prev) => {
-      const next = { ...prev, ...times };
-      const tmpl = effectiveTemplates.find((t) => t.id === next.shiftTemplate) || defaultTemplate;
-      return {
-        ...next,
-        endDate: computeEndDate(next.startDate, tmpl, next.customStartTime, next.customEndTime) || next.endDate,
-      };
-    });
+    setShiftForm((prev) => ({ ...prev, ...times, endDate: null }));
   };
 
   // Load shared reference data once via the Zustand store
@@ -444,7 +481,7 @@ const SchedulingPage: React.FC = () => {
     // pressing it says what is missing, on the field, and moves focus there.
     const missing: FieldErrors<CreateShiftField> = {};
     if (!shiftForm.startDate) missing.start_date = 'Choose the date the shift starts.';
-    if (apparatusList.length > 0 && !shiftForm.apparatus_id) {
+    if (needsApparatus && !shiftForm.apparatus_id) {
       missing.apparatus = 'Choose the apparatus for this shift.';
     }
     createErrors.setFormError(null);
@@ -457,6 +494,8 @@ const SchedulingPage: React.FC = () => {
       focusCreateError(merged);
       return;
     }
+
+    if (!templatesReady) return;
 
     setCreating(true);
 
@@ -471,7 +510,7 @@ const SchedulingPage: React.FC = () => {
       const endTime = shiftForm.customEndTime || template.end_time_of_day;
 
       // Use the form's end date (auto-computed or user-overridden)
-      const endDate = shiftForm.endDate || computeEndDate(shiftForm.startDate, template) || shiftForm.startDate;
+      const endDate = shiftForm.endDate || automaticEndDate || shiftForm.startDate;
 
       // Convert local times to UTC so the backend stores correct values
       const startDateTime = localToUTC(`${shiftForm.startDate}T${startTime}`, tz);
@@ -485,9 +524,7 @@ const SchedulingPage: React.FC = () => {
       }
 
       const selectedApparatus = apparatusList.find((a) => a.id === shiftForm.apparatus_id);
-      const apparatusPositions = selectedApparatus?.positions;
-      const templatePositions = resolveTemplatePositions(template.positions);
-      const shiftPositions = apparatusPositions?.length ? apparatusPositions : templatePositions;
+      const crew = newShiftCrew(template, selectedApparatus);
 
       // The fallback templates exist only in this file, so their ids name no
       // row the backend could resolve; only a stored template carries the
@@ -503,10 +540,8 @@ const SchedulingPage: React.FC = () => {
         ...(shiftForm.apparatus_id ? { apparatus_id: shiftForm.apparatus_id } : {}),
         ...(shiftForm.shift_officer_id ? { shift_officer_id: shiftForm.shift_officer_id } : {}),
         ...(template.color ? { color: template.color } : {}),
-        ...(shiftPositions.length > 0 ? { positions: shiftPositions } : {}),
-        ...(selectedApparatus?.min_staffing || template.min_staffing
-          ? { min_staffing: selectedApparatus?.min_staffing || template.min_staffing }
-          : {}),
+        ...(crew.seats.length > 0 ? { positions: crew.seats } : {}),
+        ...(crew.minStaffing ? { min_staffing: crew.minStaffing } : {}),
       });
 
       // Tell the board to re-read the range it is showing, and refresh the
@@ -521,7 +556,7 @@ const SchedulingPage: React.FC = () => {
       setShiftForm({
         shiftTemplate: defaultTemplate?.id || '',
         startDate: '',
-        endDate: '',
+        endDate: null,
         notes: '',
         apparatus_id: '',
         shift_officer_id: '',
@@ -680,7 +715,13 @@ const SchedulingPage: React.FC = () => {
                 the old month/week grid of ShiftCards — a card told you a shift
                 existed; the board tells you whether it still needs somebody
                 and lets you be that somebody without leaving the page. */}
+            {tileFilter && (
+              <div className="mb-3">
+                <FilteredToChip filter={tileFilter} onClear={clearTileFilter} />
+              </div>
+            )}
             <ShiftBoard
+              tileFilter={tileFilter}
               view={viewMode === 'week' ? 'week' : 'month'}
               visibleDate={currentDate}
               onVisibleDateChange={setCurrentDate}
@@ -766,7 +807,28 @@ const SchedulingPage: React.FC = () => {
                         <label htmlFor="create-shift-template" className="form-label">
                           Shift Template
                         </label>
-                        {effectiveTemplates.length > 5 && (
+                        {templatesError && (
+                          <div
+                            role="alert"
+                            className="alert-danger mb-2 flex flex-wrap items-center justify-between gap-2 text-sm"
+                          >
+                            <span>
+                              Your shift templates could not be loaded, so a shift cannot be created yet.{' '}
+                              {templatesError}
+                            </span>
+                            <button
+                              type="button"
+                              className="btn-secondary text-sm"
+                              onClick={() => {
+                                invalidateTemplates();
+                                void loadTemplates();
+                              }}
+                            >
+                              Try again
+                            </button>
+                          </div>
+                        )}
+                        {templatesReady && effectiveTemplates.length > 5 && (
                           <input
                             autoCapitalize="none"
                             autoCorrect="off"
@@ -781,13 +843,14 @@ const SchedulingPage: React.FC = () => {
                         )}
                         <select
                           id="create-shift-template"
-                          value={shiftForm.shiftTemplate}
+                          disabled={!templatesReady}
+                          value={templatesReady ? (selectedTemplate?.id ?? '') : ''}
                           onChange={(e) => {
                             const tmpl = effectiveTemplates.find((t) => t.id === e.target.value);
                             setShiftForm((prev) => ({
                               ...prev,
                               shiftTemplate: e.target.value,
-                              endDate: computeEndDate(prev.startDate, tmpl, prev.customStartTime, prev.customEndTime),
+                              endDate: null,
                               apparatus_id:
                                 tmpl?.apparatus_id && apparatusList.some((a) => a.id === tmpl.apparatus_id)
                                   ? tmpl.apparatus_id
@@ -795,9 +858,20 @@ const SchedulingPage: React.FC = () => {
                             }));
                           }}
                           className="form-input focus:ring-violet-500"
-                          size={effectiveTemplates.length > 5 ? Math.min(8, effectiveTemplates.length) : undefined}
+                          size={
+                            templatesReady && effectiveTemplates.length > 5
+                              ? Math.min(8, effectiveTemplates.length)
+                              : undefined
+                          }
                         >
                           {(() => {
+                            if (!templatesReady) {
+                              return (
+                                <option value="">
+                                  {templatesError ? 'Templates not loaded' : 'Loading templates…'}
+                                </option>
+                              );
+                            }
                             const q = templateSearch.toLowerCase();
                             const filtered = q
                               ? effectiveTemplates.filter(
@@ -865,6 +939,7 @@ const SchedulingPage: React.FC = () => {
                         </select>
                         {/* Template info preview */}
                         {(() => {
+                          if (!templatesReady) return null;
                           const tmpl =
                             effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
                           if (!tmpl) return null;
@@ -894,7 +969,14 @@ const SchedulingPage: React.FC = () => {
                                 </div>
                                 <span className="text-theme-text-muted">
                                   Min staffing:{' '}
-                                  <span className="text-theme-text-primary font-medium">{tmpl.min_staffing}</span>
+                                  <span className="text-theme-text-primary font-medium">
+                                    {
+                                      newShiftCrew(
+                                        tmpl,
+                                        apparatusList.find((a) => a.id === shiftForm.apparatus_id)
+                                      ).minStaffing
+                                    }
+                                  </span>
                                 </span>
                               </div>
                               {tmpl.apparatus_type && (
@@ -958,13 +1040,7 @@ const SchedulingPage: React.FC = () => {
                               onChange={(e) => {
                                 const newStart = e.target.value;
                                 if (newStart) createErrors.setError('start_date', null);
-                                const tmpl =
-                                  effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
-                                setShiftForm((prev) => ({
-                                  ...prev,
-                                  startDate: newStart,
-                                  endDate: computeEndDate(newStart, tmpl, prev.customStartTime, prev.customEndTime),
-                                }));
+                                setShiftForm((prev) => ({ ...prev, startDate: newStart, endDate: null }));
                               }}
                               className="form-input focus:ring-violet-500"
                             />
@@ -980,7 +1056,7 @@ const SchedulingPage: React.FC = () => {
                               <input
                                 {...field}
                                 type="date"
-                                value={shiftForm.endDate}
+                                value={shownEndDate}
                                 onChange={(e) => {
                                   createErrors.setError('end_date', null);
                                   setShiftForm({
@@ -992,18 +1068,19 @@ const SchedulingPage: React.FC = () => {
                               />
                             )}
                           </FormField>
-                          {shiftForm.startDate &&
-                            shiftForm.endDate &&
+                          {templatesReady &&
+                            shiftForm.startDate &&
+                            shownEndDate &&
                             (() => {
                               const tmpl =
                                 effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
                               if (!tmpl) return null;
-                              const sameDay = shiftForm.startDate === shiftForm.endDate;
+                              const days = calendarDaysBetween(shiftForm.startDate, shownEndDate);
                               return (
                                 <p className="text-theme-text-muted mt-1 text-xs">
                                   {formatTimeOfDay(shiftForm.customStartTime || tmpl.start_time_of_day)} &rarr;{' '}
                                   {formatTimeOfDay(shiftForm.customEndTime || tmpl.end_time_of_day)} (
-                                  {sameDay ? 'same day' : 'next day'})
+                                  {days === 0 ? 'same day' : days === 1 ? 'next day' : `${days} days later`})
                                 </p>
                               );
                             })()}
@@ -1020,7 +1097,7 @@ const SchedulingPage: React.FC = () => {
                                 <Truck className="h-4 w-4" aria-hidden="true" /> Apparatus
                               </span>
                             }
-                            required
+                            required={needsApparatus}
                             error={createErrors.errors.apparatus}
                           >
                             {(field) => (
@@ -1036,7 +1113,7 @@ const SchedulingPage: React.FC = () => {
                                 }}
                                 className="form-input focus:ring-violet-500"
                               >
-                                <option value="">Select apparatus...</option>
+                                <option value="">{needsApparatus ? 'Select apparatus...' : 'No apparatus'}</option>
                                 {apparatusList.map((a) => (
                                   <option key={a.id} value={a.id}>
                                     {a.unit_number} — {a.name}
@@ -1047,7 +1124,8 @@ const SchedulingPage: React.FC = () => {
                           </FormField>
                           {(() => {
                             const selected = apparatusList.find((a) => a.id === shiftForm.apparatus_id);
-                            if (selected?.positions && selected.positions.length > 0) {
+                            const crew = newShiftCrew(selectedTemplate, selected);
+                            if (crew.from === 'apparatus' && selected?.positions) {
                               return (
                                 <div className="mt-2 rounded-lg border border-violet-500/20 bg-violet-500/5 p-2.5">
                                   <p className="mb-1.5 text-xs font-medium text-violet-700 dark:text-violet-400">
@@ -1069,7 +1147,7 @@ const SchedulingPage: React.FC = () => {
                                 </div>
                               );
                             }
-                            if (shiftForm.apparatus_id) {
+                            if (shiftForm.apparatus_id && crew.from === null) {
                               return (
                                 <p className="text-theme-text-muted mt-1 text-xs">
                                   No positions defined — members can sign up with any position.
@@ -1080,29 +1158,6 @@ const SchedulingPage: React.FC = () => {
                           })()}
                         </div>
                       )}
-
-                      {/* Auto-generated shift label preview */}
-                      {(() => {
-                        const tmpl =
-                          effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
-                        const apparatus = apparatusList.find((a) => a.id === shiftForm.apparatus_id);
-                        if (!tmpl) return null;
-                        const suffix =
-                          tmpl.duration_hours >= 24
-                            ? '24'
-                            : tmpl.start_time_of_day < tmpl.end_time_of_day
-                              ? 'DS'
-                              : 'NS';
-                        const label = apparatus
-                          ? `${apparatus.unit_number ?? apparatus.name} ${suffix}`
-                          : `${tmpl.name}`;
-                        return (
-                          <div className="bg-theme-surface-hover/50 border-theme-surface-border flex items-center gap-2 rounded-lg border p-2.5">
-                            <span className="text-theme-text-muted text-xs">Shift label:</span>
-                            <span className="text-theme-text-primary text-sm font-semibold">{label}</span>
-                          </div>
-                        );
-                      })()}
 
                       {/* Collapsible additional options */}
                       <div className="border-theme-surface-border overflow-hidden rounded-lg border">
@@ -1261,9 +1316,9 @@ const SchedulingPage: React.FC = () => {
                     </button>
                     <button
                       type="submit"
-                      disabled={creating}
+                      disabled={creating || !templatesReady}
                       className={`inline-flex items-center space-x-2 rounded-lg px-4 py-2 transition-colors ${
-                        creating
+                        creating || !templatesReady
                           ? 'cursor-not-allowed bg-violet-700 text-white opacity-50'
                           : 'bg-violet-700 text-white hover:bg-violet-800'
                       }`}

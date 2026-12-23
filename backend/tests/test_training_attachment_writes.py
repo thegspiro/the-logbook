@@ -164,7 +164,16 @@ class TestStoredEntriesSurviveAnEdit:
             last_name="Member",
             status=UserStatus.ACTIVE,
         )
-        db_session.add(member)
+        officer = User(
+            id=str(uuid.uuid4()),
+            organization_id=org.id,
+            username=f"o-{suffix}",
+            email=f"o-{suffix}@example.org",
+            first_name="Sam",
+            last_name="Officer",
+            status=UserStatus.ACTIVE,
+        )
+        db_session.add_all([member, officer])
         await db_session.flush()
         entry = {
             "file_name": "card.pdf",
@@ -193,7 +202,7 @@ class TestStoredEntriesSurviveAnEdit:
             BackgroundTasks(),
             reason=None,
             db=db_session,
-            current_user=member,
+            current_user=officer,
         )
 
         fresh = (

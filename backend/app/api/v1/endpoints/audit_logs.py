@@ -165,6 +165,14 @@ async def list_audit_logs(
             "YYYY-MM-DD is the last department-calendar day to include"
         ),
     ),
+    up_to_id: int | None = Query(
+        None,
+        ge=0,
+        description=(
+            "Leave out entries newer than this id. Send the first page's "
+            "anchor_id with every later page so the list holds still"
+        ),
+    ),
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=500),
     db: AsyncSession = Depends(get_db),
@@ -174,12 +182,24 @@ async def list_audit_logs(
 
     Filters: event_type, event_category, severity, user_id, search,
     start_date, end_date. Pagination via skip/limit.
+
+    Reading the log adds a row to it, so pages counted from the live top
+    repeat a row. ``anchor_id`` in the answer is the newest entry this list
+    covers; a caller paging on passes it back as ``up_to_id``.
     """
     org_id = str(current_user.organization_id)
     filters: list[Any] = [
         AuditLog.organization_id == org_id,
         audit_rows_visible_to(current_user),
     ]
+    anchor_id = up_to_id
+    if anchor_id is None:
+        anchor_id = (
+            await db.execute(
+                select(func.max(AuditLog.id)).where(AuditLog.organization_id == org_id)
+            )
+        ).scalar() or 0
+    filters.append(AuditLog.id <= anchor_id)
     if event_type:
         filters.append(AuditLog.event_type == event_type)
     if event_category:
@@ -230,7 +250,7 @@ async def list_audit_logs(
     result = await db.execute(
         _actor_join(select(AuditLog, User.username), org_id)
         .where(where_clause)
-        .order_by(AuditLog.timestamp.desc())
+        .order_by(AuditLog.timestamp.desc(), AuditLog.id.desc())
         .offset(skip)
         .limit(limit)
     )
@@ -258,6 +278,7 @@ async def list_audit_logs(
         "total": total,
         "skip": skip,
         "limit": limit,
+        "anchor_id": anchor_id,
     }
 
 

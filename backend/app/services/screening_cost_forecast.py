@@ -36,6 +36,7 @@ from app.utils.finance_settings import (
     SCREENING_COST_CATEGORY_KEY,
     screening_cost_category_in,
 )
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_timezone import resolve_org_today, stored_calendar_day
 
 ZERO = Decimal("0.00")
@@ -119,11 +120,7 @@ async def set_chosen_category(
             await load_category_tree(db, org_id)
         ).is_effectively_active(str(category.id)):
             raise ValueError("Choose one of the department's active budget categories.")
-    org = (
-        await db.execute(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
-    ).scalar_one_or_none()
+    org = await lock_organization_row(db, org_id)
     if org is None:
         raise ValueError("Organization not found")
     org_settings = copy.deepcopy(org.settings or {})

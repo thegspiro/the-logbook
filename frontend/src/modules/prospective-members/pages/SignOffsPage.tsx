@@ -153,7 +153,7 @@ const SignOffsPage: React.FC = () => {
             : undefined
         }
         label="Note"
-        required={false}
+        required={signing?.item.requires_note ?? false}
         multiline
         confirmLabel="Sign"
         cancelLabel="Not now"

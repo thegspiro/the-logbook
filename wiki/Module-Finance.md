@@ -21,11 +21,11 @@ is deleted.
 
 Once on, a **Finance** group appears in the navigation. Its entries follow what
 the viewer may open, so a member with no finance role sees only **My Purchase
-Requests**, **My Expense Reports** and **My Check Requests**. The Treasurer's
-pages (Budgets, Reports, Dues, Settings, Approval Chains, QuickBooks Export) are
-reached from the **Quick Links** on the Finance dashboard (`/finance`).
-_(2026-11-27)_ Settings and QuickBooks Export show there only with
-`finance.manage`, and Approval Chains only with `finance.configure_approvals`.
+Requests**, **My Expense Reports** and **My Check Requests**. Finance
+officers' pages are drawn inside **Finance Administration** _(2026-12-22)_,
+whose area cards (Overview, Budgets, Approvals, Dues, Reports, Settings) open
+each page and show only what the viewer's permissions allow. They replaced the
+**Quick Links** on the Finance dashboard (`/finance`).
 
 ## Permissions
 
@@ -346,8 +346,8 @@ audit-logged.
 Approval asked for **before** a member spends, to be paid back later — EMT
 school tuition, say. Numbered `RR-2026-0001`.
 
-- **Types** (**Reimbursement Types**, `finance.manage`, from the dashboard's
-  Quick Links): each has a budget category, an optional approval chain
+- **Types** (**Reimbursement Types**, `finance.manage`, under **Settings**
+  in Finance Administration): each has a budget category, an optional approval chain
   (**Default** uses the reimbursement-request chain at the amount), cost lines
   (some **Required**), preferred vendors, documents to attach (optionally
   **Only for other vendors**) and up to five eligibility limits — allowed
@@ -468,11 +468,9 @@ or closes anything.
    active.
 2. **Lock** opens a dialog listing every **open item** — requests submitted,
    pending, approved, ordered or received, reimbursement requests awaiting a
-   decision, and pending amendments — each linked. The lock stays disabled
-   until there are none, and needs reconciliation notes. An **approved**
-   reimbursement request is not an open item, but once the year is locked it
-   cannot be paid, and one holding budget cannot be cancelled, so pay or
-   cancel it first.
+   decision or approved and not fully paid _(2026-12-22)_, and pending
+   amendments — each linked. The lock stays disabled until there are none,
+   and needs reconciliation notes.
 3. A locked year reads **Closed** and nothing in it changes.
 
 ## Dues
@@ -540,7 +538,10 @@ payment takes its grant line's class, and is unclassified if the line has none.
 **Screening costs** prices booked screenings and every current member's due
 screenings and renewals from the screening requirements' prices (see
 [Medical Screening](Module-Medical-Screening)), placing each in the month the
-clinic bills it (per visit, monthly, or the month after the quarter). The
+clinic bills it (per visit, monthly, or the month after the quarter).
+_(2026-12-21, #5511)_ The by-requirement table has one row per requirement
+**and** billing cadence: a held visit keeps the cadence it was charged under, so
+a requirement that changed cadence shows two rows. The totals are the same. The
 budget category it compares with is set on **Finance Settings → Medical
 screening costs**. No member's name or result reaches Finance.
 
@@ -605,7 +606,8 @@ until then the card says it is not configured and the export works as above.
 - Each is posted once, and shows **Accepted by QuickBooks** with QuickBooks'
   record number on the card and on its detail page. A posted payment never
   goes in a file.
-- The paid-from account must be a QuickBooks **Bank** account. A payment
+- The paid-from account must be a QuickBooks **Bank** or **Credit Card**
+  account; an issued check must be paid from a Bank account. A payment
   QuickBooks refuses shows the reason and **Send again**; it may instead go in
   the next file.
 - Cash advances, dues, advance returns and voided checks still go in the file.
@@ -644,7 +646,9 @@ until then the card says it is not configured and the export works as above.
   `app/utils/finance_settings.py`.
 - **Frontend:** `frontend/src/modules/finance/`; navigation in
   `components/layout/financeNavigation.ts`.
-- **Scheduled task:** `budget_request_reminders`, daily.
+- **Scheduled tasks:** `budget_request_reminders`, `fiscal_year_due_reminders`,
+  `dues_late_fees` and `dues_reminders`, daily; `quickbooks_sync`, every five
+  minutes.
 - **Notable migrations:** `7db20aa49329` (`finance.request` to members),
   `1be4fbbc235d` (owners and stations), `ca564ba5a9ad` / `c62a98b47406` /
   `0a55dae43a0a` / `0961ffc2cdf1` (amendments, reversals, second-officer

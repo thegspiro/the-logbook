@@ -175,7 +175,7 @@ class MemberIdCardService:
     async def _organization(self, organization_id, for_update: bool = False):
         query = select(Organization).where(Organization.id == str(organization_id))
         if for_update:
-            query = query.with_for_update()
+            query = query.with_for_update().execution_options(populate_existing=True)
         org = await self.db.scalar(query)
         if org is None:
             raise ValueError("Organization not found")
@@ -294,12 +294,15 @@ class MemberIdCardService:
         sides: Optional[str] = None,
         symbology: Optional[str] = None,
         certifications: Optional[bool] = None,
+        test_card: bool = False,
     ) -> Tuple[BytesIO, int]:
         """Render cards for *user_ids* in the caller's organization.
 
         Options left as ``None`` take the department's saved layout. Ids from
         another organization, or that do not exist, are skipped — the same
         as the label path — and only the cards actually rendered are counted.
+        With ``test_card`` only the first member found is rendered: the screen
+        cannot tell which of the selected ids no longer exist.
         """
         if not user_ids:
             raise ValueError("Select at least one member")
@@ -328,6 +331,8 @@ class MemberIdCardService:
         users = rows.all()
         if not users:
             raise ValueError("No members found to print ID cards for")
+        if test_card:
+            users = users[:1]
         await MemberBadgeService(self.db).ensure_codes(users)
 
         ranks = await self._rank_names(organization_id)

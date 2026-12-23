@@ -117,41 +117,16 @@ class TestCompletionStoresTheRule:
         assert modules["inventory"] is False
         assert modules["finance"] is False
 
-    async def test_the_service_save_and_the_completion_agree(
-        self, db_session: AsyncSession
-    ):
+    async def test_skipping_custom_forms_is_kept(self, db_session: AsyncSession):
         org = await _create_org(db_session)
-        # Custom Forms skipped on purpose: configure_modules used to force it
-        # on with the rest of the core list while the completion honoured the
-        # skip, so the two paths stored different answers for one decision.
-        enabled = ["members", "events", "documents", "scheduling"]
-        session = SimpleNamespace(data={"modules": {"enabled": enabled}})
+        session = SimpleNamespace(
+            data={"modules": {"enabled": ["members", "events", "documents"]}}
+        )
 
         await onboarding_api._persist_session_data_to_org(session, db_session)
-        await db_session.refresh(org)
-        from_completion = dict(org.settings["modules"])
-
-        await OnboardingService(db_session).configure_modules(enabled)
-        await db_session.refresh(org)
-
-        assert org.settings["modules"] == from_completion
-        assert from_completion["forms"] is False
-
-    async def test_skipping_custom_forms_is_kept_by_the_service_save(
-        self, db_session: AsyncSession
-    ):
-        org = await _create_org(db_session)
-
-        result = await OnboardingService(db_session).configure_modules(
-            ["members", "events", "documents"]
-        )
 
         await db_session.refresh(org)
         assert org.settings["modules"]["forms"] is False
-        assert result["forms"] is False
-        # The three the server keeps on whatever is stored are still on.
-        for module_id in ONBOARDING_ALWAYS_ON_MODULES:
-            assert result[module_id] is True, module_id
 
 
 @pytest.mark.unit

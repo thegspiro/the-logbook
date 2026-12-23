@@ -207,7 +207,7 @@ Remove it then, in the same change that first treats existing data as real.
 
 ### Backend (`/backend`)
 
-- **Framework:** FastAPI 0.167 (starlette 1.x) + Uvicorn
+- **Framework:** FastAPI 0.168 (starlette 1.x) + Uvicorn
 - **Language:** Python 3.13
 - **ORM:** SQLAlchemy 2.1 (async via aiomysql)
 - **Database:** MySQL 8.0
@@ -1415,7 +1415,7 @@ Full text, including the Python-side `matched_field` corollary, in
 
 ### 26. A Migration Must Tolerate a Table Only `create_all` Builds _(2026-08-25)_
 
-**Rule:** 65 of this schema's 306 tables are never created by any migration —
+**Rule:** 194 of this schema's 470 tables are never created by any migration —
 they come into being when `main.py`'s `_fast_path_init()` calls `create_all()`.
 CI runs `alembic upgrade head` against an **empty** database, so reflecting or
 altering such a table raises `NoSuchTableError` and kills the whole upgrade,
@@ -1689,8 +1689,8 @@ than shipping.
 ### 32. A Gate on Account Status Asks "Is This a Current Member", Never `== ACTIVE` _(2026-10-20)_
 
 **Rule:** `UserStatus.PROBATIONARY` is a current account status. The member
-signs in, is scheduled, trains and holds property; an officer sets it from the
-profile and junior members derive to it. A query that means "the members on the
+signs in, is scheduled, trains and holds property; it follows from a
+probationary membership (`account_status_for_membership`). A query that means "the members on the
 roster today" filters `User.status.in_(ACTIVE_ACCOUNT_STATUSES)` (from
 `app/models/user.py`), and an instance check is `status in
 ACTIVE_ACCOUNT_STATUSES`. The frontend mirror is `isActiveAccount()` in
@@ -2099,7 +2099,9 @@ plus an offset that can cross a date boundary: a record "made now" for a shift
 **Rule:** no test module reads the clock at module level.
 `tests/test_import_time_clock_sweep.py` fails on a new module-level
 `date.today()`, `datetime.now()` or `datetime.utcnow()` under `backend/tests/`,
-and on a parameter default that names one of a module's `_clock()` values.
+on a parameter default that names one of a module's `_clock()` values, and on
+a decorator argument that reads the clock (`parametrize("at", [_later(-1)])`;
+pass a lambda and call it in the test).
 
 **The nightly Clock Shift workflow** (`.github/workflows/clock-shift.yml`) runs
 the clock-sensitive tests with the clock moved to the hours this class fails at:
@@ -2189,7 +2191,7 @@ Enabling `CAPTCHA_ENABLED` also widens the CSP in `SecurityHeadersMiddleware` fo
 
 ### Module Enablement
 
-Module availability is controlled **per organization** at runtime via the organization settings (`enabled_modules`), which the frontend navigation consumes. There are no deployment-level `MODULE_*_ENABLED` environment flags — they were removed because they gated nothing (all routers register unconditionally) and merely duplicated the per-org mechanism.
+Module availability is controlled **per organization** at runtime via the organization settings (`enabled_modules`), which the frontend navigation consumes. There are no deployment-level `MODULE_*_ENABLED` environment flags — they were removed because they gated nothing and merely duplicated the per-org mechanism. A switched-off module is enforced on both sides: the navigation hides it, and `module_gate(...)` in `api/v1/api.py` answers its API requests with a 403. Its docstring lists the routers left ungated on purpose.
 
 ## AWS Rules Apply Only to New-Experience AWS Projects
 

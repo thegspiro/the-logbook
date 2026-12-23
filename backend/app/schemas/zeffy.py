@@ -98,6 +98,8 @@ class ZeffyPaymentResponse(UTCResponseBase):
     paid_at: Optional[UTCDateTime] = None
     payer_name: Optional[str] = None
     receipt_url: Optional[str] = None
+    # The payer and receipt were withheld: the gift is anonymous.
+    payer_hidden: bool = False
     state: ZeffyPaymentState
     state_detail: Optional[str] = None
     applied_target_type: Optional[ZeffyLinkTarget] = None

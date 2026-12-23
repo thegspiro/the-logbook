@@ -542,6 +542,7 @@ async def list_documents(
         skip=pagination.skip,
         limit=pagination.limit,
         accessible_folder_ids=accessible,
+        include_unfiled=service.reads_unfiled_documents(current_user),
     )
     # Fill in the uploader/folder names the response declares (else the
     # "Uploaded by …" attribution never renders).

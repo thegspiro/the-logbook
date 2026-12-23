@@ -11,7 +11,7 @@
  * above it also opens.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, act } from '@testing-library/react';
+import { screen, act, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 
@@ -89,6 +89,34 @@ describe('Integrations navigation', () => {
     expect(trigger).toBeDefined();
     await user.click(trigger as HTMLElement);
     expect(Boolean(screen.queryByRole('link', { name: 'Integrations' }))).toBe(visible);
+  });
+});
+
+describe('Testing Home is offered to every member while its module is on (FE2-10)', () => {
+  it.each([
+    ['no administrative access', [], [], []],
+    ['only the member directory', ['users.view'], ['Organization Settings'], ['Admin']],
+    ['settings access', ['settings.manage'], ['Organization Settings'], ['Admin']],
+  ] as const)('lists it once in both menus for a member with %s', async (_label, grants, sideSections, topMenus) => {
+    mockCheckPermission.mockImplementation((permission: string) => (grants as readonly string[]).includes(permission));
+    const user = userEvent.setup();
+    const { unmount } = renderWithRouter(
+      <SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />
+    );
+    // One Administration heading beside each section to open, and none for a
+    // member with no section, whose Testing Home stands alone.
+    expect(screen.queryAllByText('Administration')).toHaveLength(sideSections.length);
+    for (const name of sideSections) await user.click(screen.getByRole('button', { name }));
+    expect(screen.getAllByText('Testing Home')).toHaveLength(1);
+    unmount();
+
+    renderWithRouter(<TopNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />);
+    act(() => {
+      window.dispatchEvent(new CustomEvent(OPEN_MOBILE_NAV_EVENT));
+    });
+    const menu = within(screen.getByRole('navigation', { name: 'Mobile navigation' }));
+    for (const name of topMenus) await user.click(menu.getByRole('button', { name }));
+    expect(menu.getAllByRole('link', { name: 'Testing Home' })).toHaveLength(1);
   });
 });
 

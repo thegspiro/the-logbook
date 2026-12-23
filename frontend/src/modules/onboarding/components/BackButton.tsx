@@ -2,7 +2,7 @@
  * BackButton Component
  *
  * Reusable back button for onboarding flow
- * Used in steps 2-9 (not step 1 which is the entry point)
+ * Used on every step; the first step's returns to the welcome screen
  */
 
 import React from 'react';

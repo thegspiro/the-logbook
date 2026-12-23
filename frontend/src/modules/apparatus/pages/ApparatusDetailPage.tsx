@@ -5,7 +5,7 @@
  * and renders the header, tab bar, and active tab component.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { Truck, Wrench, Fuel, Users, Package, FileText, AlertTriangle, Info, Shield } from 'lucide-react';
 import { useApparatusStore } from '../store/apparatusStore';
@@ -27,14 +27,17 @@ import {
 } from '../services/api';
 import { useTimezone } from '../../../hooks/useTimezone';
 
-type TabType = 'overview' | 'maintenance' | 'fuel' | 'operators' | 'equipment' | 'documents' | 'nfpa';
+const TAB_IDS = ['overview', 'maintenance', 'fuel', 'operators', 'equipment', 'documents', 'nfpa'] as const;
+type TabType = (typeof TAB_IDS)[number];
+
+// The most one request may ask for. At the server's default of 100 a busy
+// rig's older fuel and service records dropped off with nothing to say so.
+const TAB_RECORD_LIMIT = 1000;
 
 export const ApparatusDetailPage: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const initialTab = (searchParams.get('tab') as TabType) || 'overview';
-  const [activeTab, setActiveTab] = useState<TabType>(initialTab);
   const [maintenanceRecords, setMaintenanceRecords] = useState<ApparatusMaintenance[]>([]);
   const [fuelLogs, setFuelLogs] = useState<ApparatusFuelLog[]>([]);
   const [operators, setOperators] = useState<ApparatusOperator[]>([]);
@@ -46,9 +49,20 @@ export const ApparatusDetailPage: React.FC = () => {
 
   const tz = useTimezone();
   const { enabled: nfpaEnabled } = useApparatusNfpaSettings();
+  // Only the newest tab's request may write: a slow one answering after the
+  // member moved on would clear the new tab's spinner over an empty list.
+  const tabRequest = useRef(0);
 
   const { currentApparatus, types, statuses, isLoading, error, fetchApparatus, fetchTypes, fetchStatuses, clearError } =
     useApparatusStore();
+
+  // Only for a department that tracks NFPA compliance, on an apparatus with
+  // tracking turned on.
+  const showNfpa = Boolean(nfpaEnabled && currentApparatus?.nfpaTrackingEnabled);
+  // Read from the address, so Back returns to the last tab. One this page does
+  // not have, or no longer shows, opens the Overview rather than nothing.
+  const requestedTab = TAB_IDS.find((tab) => tab === searchParams.get('tab')) ?? 'overview';
+  const activeTab: TabType = requestedTab === 'nfpa' && !showNfpa ? 'overview' : requestedTab;
 
   useEffect(() => {
     if (!id) return;
@@ -60,6 +74,7 @@ export const ApparatusDetailPage: React.FC = () => {
 
   const loadTabData = useCallback(
     async (tab: TabType) => {
+      const request = ++tabRequest.current;
       if (!id || !currentApparatus) return;
       // Overview, Documents and NFPA load their own data.
       if (tab === 'overview' || tab === 'documents' || tab === 'nfpa') return;
@@ -69,30 +84,43 @@ export const ApparatusDetailPage: React.FC = () => {
       try {
         switch (tab) {
           case 'maintenance': {
-            const maint = await apparatusMaintenanceService.getMaintenanceRecords({ apparatusId: id });
+            const maint = await apparatusMaintenanceService.getMaintenanceRecords({
+              apparatusId: id,
+              limit: TAB_RECORD_LIMIT,
+            });
+            if (request !== tabRequest.current) return;
             setMaintenanceRecords(maint);
             break;
           }
           case 'fuel': {
-            const fuel = await apparatusFuelLogService.getFuelLogs({ apparatusId: id });
+            const fuel = await apparatusFuelLogService.getFuelLogs({ apparatusId: id, limit: TAB_RECORD_LIMIT });
+            if (request !== tabRequest.current) return;
             setFuelLogs(fuel);
             break;
           }
           case 'operators': {
-            const ops = await apparatusOperatorService.getOperators({ apparatusId: id });
+            const ops = await apparatusOperatorService.getOperators({
+              apparatusId: id,
+              // One made inactive stays on the list, badged: it still holds the
+              // member's place, and Add Operator refuses them a second one.
+              includeInactive: true,
+              limit: TAB_RECORD_LIMIT,
+            });
+            if (request !== tabRequest.current) return;
             setOperators(ops);
             break;
           }
           case 'equipment': {
-            const equip = await apparatusEquipmentService.getEquipment({ apparatusId: id });
+            const equip = await apparatusEquipmentService.getEquipment({ apparatusId: id, limit: TAB_RECORD_LIMIT });
+            if (request !== tabRequest.current) return;
             setEquipment(equip);
             break;
           }
         }
       } catch {
-        setFailedTab(tab);
+        if (request === tabRequest.current) setFailedTab(tab);
       } finally {
-        setLoadingTab(false);
+        if (request === tabRequest.current) setLoadingTab(false);
       }
     },
     [id, currentApparatus]
@@ -108,7 +136,6 @@ export const ApparatusDetailPage: React.FC = () => {
   }, [activeTab, loadTabData]);
 
   const handleTabChange = (tab: TabType) => {
-    setActiveTab(tab);
     if (tab === 'overview') {
       setSearchParams({});
     } else {
@@ -160,9 +187,6 @@ export const ApparatusDetailPage: React.FC = () => {
     { id: 'equipment', label: 'Equipment', icon: <Package className="h-4 w-4" /> },
     { id: 'documents', label: 'Documents', icon: <FileText className="h-4 w-4" /> },
   ];
-  // Only for a department that tracks NFPA compliance, on an apparatus with
-  // tracking turned on.
-  const showNfpa = nfpaEnabled && currentApparatus.nfpaTrackingEnabled;
   if (showNfpa) {
     tabs.push({ id: 'nfpa', label: 'NFPA', icon: <Shield className="h-4 w-4" /> });
   }

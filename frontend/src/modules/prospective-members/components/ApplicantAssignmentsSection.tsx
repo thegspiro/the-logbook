@@ -38,17 +38,22 @@ const ApplicantAssignmentsSection: React.FC<ApplicantAssignmentsSectionProps> = 
   const [memberId, setMemberId] = useState('');
   const [role, setRole] = useState<AssignmentRole>(AssignmentRole.CASE_MANAGER);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [membersFailed, setMembersFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadFailed(false);
     assignmentService
       .list(applicant.id)
       .then((rows) => {
         if (!cancelled) setAssignments(rows);
       })
       .catch(() => {
-        if (!cancelled) setAssignments([]);
+        if (cancelled) return;
+        setAssignments([]);
+        setLoadFailed(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -67,7 +72,9 @@ const ApplicantAssignmentsSection: React.FC<ApplicantAssignmentsSectionProps> = 
         if (!cancelled) setMembers(rows.filter((m) => isActiveAccount(m.status)));
       })
       .catch(() => {
-        if (!cancelled) setMembers([]);
+        if (cancelled) return;
+        setMembers([]);
+        setMembersFailed(true);
       });
     return () => {
       cancelled = true;
@@ -117,7 +124,7 @@ const ApplicantAssignmentsSection: React.FC<ApplicantAssignmentsSectionProps> = 
     }
   };
 
-  if (!loading && assignments.length === 0 && !access.can_manage) return null;
+  if (!loading && !loadFailed && assignments.length === 0 && !access.can_manage) return null;
 
   return (
     <div className="border-theme-surface-border border-b p-4">
@@ -131,6 +138,10 @@ const ApplicantAssignmentsSection: React.FC<ApplicantAssignmentsSectionProps> = 
           <Loader2 className="text-theme-text-muted h-4 w-4 animate-spin" aria-hidden="true" />
           <span className="sr-only">Loading assignments</span>
         </div>
+      ) : loadFailed ? (
+        <p className="text-xs text-red-700 dark:text-red-400" role="alert">
+          Who is assigned could not be loaded. Reopen the applicant to try again.
+        </p>
       ) : assignments.length === 0 ? (
         <p className="text-theme-text-muted text-xs">Nobody is assigned to this applicant.</p>
       ) : (
@@ -197,6 +208,11 @@ const ApplicantAssignmentsSection: React.FC<ApplicantAssignmentsSectionProps> = 
             Assign
           </button>
         </form>
+      )}
+      {membersFailed && (
+        <p className="mt-2 text-xs text-red-700 dark:text-red-400" role="alert">
+          The member list could not be loaded. Reopen the applicant to try again.
+        </p>
       )}
     </div>
   );

@@ -51,14 +51,17 @@ Image` workflow publishes when a `v*.*.*` release tag is pushed. **Until the
   If they are not writable, the container exits at once and its log names the
   folder.
 
+- **An HTTPS reverse proxy** (SWAG, Nginx Proxy Manager or a Cloudflare
+  Tunnel): production will not start without HTTPS declared, and members
+  cannot sign in over plain HTTP
 - **8GB RAM minimum** (16GB recommended for production)
 - **20GB free disk space** (50GB+ recommended), including a week of
   [database logs](#disk-used-by-the-database)
 
 ### Recommended (Optional)
 
-- **Reverse proxy** (nginx, Swag, or npm for HTTPS)
-- **Backup destination** (for automated backups)
+- **Backup destination** (a share for database dumps; see
+  [Backup Configuration](#backup-configuration))
 
 ---
 
@@ -112,6 +115,9 @@ openssl rand -hex 32
 
 # Generate Encryption Key
 openssl rand -hex 32
+
+# Generate Encryption Salt
+openssl rand -hex 16
 ```
 
 Copy these values into the template fields.
@@ -122,7 +128,9 @@ Unraid will download and start The Logbook!
 
 ### Step 6: Access The Logbook
 
-Open: `http://YOUR-UNRAID-IP:7880`
+Open your reverse proxy's address, e.g. `https://logbook.yourdomain.com`. The
+plain `http://YOUR-UNRAID-IP:7880` address shows the page, but signing in there
+fails.
 
 Complete the onboarding wizard to set up your organization.
 
@@ -174,8 +182,6 @@ If you want a dedicated database for The Logbook:
 1. Create `/mnt/user/appdata/the-logbook/docker-compose.yml`:
 
 ```yaml
-version: "3.8"
-
 services:
   db:
     image: mysql:8.0
@@ -254,7 +260,7 @@ Alternative ports you can use:
 1. Stop The Logbook container
 2. Edit container
 3. Change port mappings
-4. Update `ALLOWED_ORIGINS` to match new port
+4. Point your reverse proxy at the new port
 5. Start container
 
 ### Path Configuration
@@ -306,19 +312,24 @@ DB_PASSWORD=strong_password_here
 # Security Keys (REQUIRED - generate unique keys!)
 SECRET_KEY=generate_with_openssl_rand_hex_32
 ENCRYPTION_KEY=generate_with_openssl_rand_hex_32
+ENCRYPTION_SALT=generate_with_openssl_rand_hex_16
 
-# CORS (match your WebUI port)
-ALLOWED_ORIGINS=http://192.168.1.10:7880
+# Redis (REQUIRED)
+REDIS_HOST=192.168.1.10
+REDIS_PORT=6379
+REDIS_PASSWORD=your_redis_password
+
+# HTTPS (REQUIRED; true once your reverse proxy is in place)
+SECURITY_ENFORCE_HTTPS=true
+
+# The address members open the site at
+ALLOWED_ORIGINS=https://logbook.yourdomain.com
+FRONTEND_URL=https://logbook.yourdomain.com
 ```
 
 **Optional Settings:**
 
 ```bash
-# Redis (Recommended for performance)
-REDIS_HOST=192.168.1.10
-REDIS_PORT=6379
-REDIS_PASSWORD=redis_password_if_set
-
 # Email Notifications
 EMAIL_ENABLED=true
 SMTP_HOST=smtp.gmail.com
@@ -379,12 +390,26 @@ production until you set it back to `false`.
 
 ### Reverse proxy and client IP (`TRUSTED_PROXY_IPS`)
 
-The Unraid compose **publishes the backend port directly** — there is no bundled
-reverse proxy — so the connecting peer IS the real client. **Leave
-`TRUSTED_PROXY_IPS` empty.** Only set it (to your proxy's IP or CIDR, e.g.
-`172.16.0.0/12`) if you place a reverse proxy in front of the app. If you set it
-without a real proxy, clients could spoof the `X-Forwarded-For` header to bypass
-geo-blocking and rate limiting.
+Members' browsers reach the API through the web container, which passes on each
+member's address. The Unraid compose trusts Docker's own range,
+`172.16.0.0/12`, by default, so sign-in history, rate limits and country rules
+see the member and not the container. A blank value in `.env` means the same
+default.
+
+- **Reverse proxy on this machine** (SWAG, Nginx Proxy Manager in a container):
+  nothing to change.
+- **Reverse proxy on another machine:** add its address, for example
+  `TRUSTED_PROXY_IPS=172.16.0.0/12,192.168.1.20`. Without it every member is
+  recorded under the proxy's address.
+- **Docker networks outside `172.16.0.0/12`:** Docker can hand out
+  `192.168.x.x` networks once its first range is used up. If sign-in history
+  shows one container address for everyone, add that network's range
+  (`docker network inspect` shows it).
+
+Never list your whole LAN. Anyone connecting from a listed address can claim to
+be any address, and so avoid country rules and rate limits. For the same reason
+set `BIND_ADDRESS` once your HTTPS proxy works, so nobody reaches the published
+ports directly.
 
 **Community Applications container:** set `TRUSTED_PROXY_IPS` (the template's
 **Trusted Proxy IPs**) to your reverse proxy's address when one is in front of
@@ -447,7 +472,7 @@ These hardening changes are on by default and require no configuration:
 
 - Cross-tenant foreign-key validation
 - Host-header hardening
-- The inventory WebSocket now honors session revocation
+- The inventory WebSocket honors session revocation
 - CSV exports are formula-injection-safe
 
 ---
@@ -672,17 +697,13 @@ docker logs TheLogbook
 
 **Slow Loading:**
 
-1. **Enable Redis** (if not already):
-   - Install Redis from Community Apps
-   - Add REDIS_HOST and REDIS_PORT to template
-
-2. **Check Resource Usage:**
+1. **Check Resource Usage:**
 
    ```bash
    docker stats TheLogbook
    ```
 
-3. **Increase Container Resources:**
+2. **Increase Container Resources:**
    - Stop container
    - Edit template
    - Add: `--memory=4g --cpus=2` to Extra Parameters
@@ -709,11 +730,11 @@ ORDER BY (data_length + index_length) DESC;
    - Settings → Network Settings
    - Ensure network bridge is properly configured
 
-2. **Update ALLOWED_ORIGINS:**
+2. **Check ALLOWED_ORIGINS** names every `https://` address members use:
 
    ```bash
    # In container template, set:
-   ALLOWED_ORIGINS=http://192.168.1.10:7880,http://unraid.local:7880
+   ALLOWED_ORIGINS=https://logbook.yourdomain.com
    ```
 
 3. **Check Router/Firewall:**
@@ -754,15 +775,6 @@ server {
         set $upstream_proto http;
         proxy_pass $upstream_proto://$upstream_app:$upstream_port;
     }
-
-    location /api {
-        include /config/nginx/proxy.conf;
-        resolver 127.0.0.11 valid=30s;
-        set $upstream_app TheLogbook;
-        set $upstream_port 3001;
-        set $upstream_proto http;
-        proxy_pass $upstream_proto://$upstream_app:$upstream_port;
-    }
 }
 ```
 
@@ -789,6 +801,12 @@ nginx configuration, or turn access logging off for this host.
 ## Backup Configuration
 
 ### Automated Backups
+
+> **The Community Applications container does not back itself up.** It has no
+> backup service, and nothing writes to its `/backups` folder. On that install,
+> schedule a `mysqldump` of your MySQL container (User Scripts plugin) and copy
+> the uploads folder yourself. The rest of this section describes the Docker
+> Compose stack.
 
 Backups run automatically at `BACKUP_TIME` (default: 02:00 daily, in the backup container's `TZ` — `America/New_York` unless you change it).
 
@@ -832,27 +850,6 @@ cd /mnt/user/appdata/the-logbook && \
   ./scripts/backup.sh --restore /mnt/user/backups/the-logbook/logbook_backup_20260120_020000.tar.gz
 ```
 
-### Cloud Backup Integration
-
-**AWS S3:**
-
-```bash
-# Add to template environment:
-BACKUP_DESTINATION=s3
-AWS_S3_BUCKET=your-bucket-name
-AWS_ACCESS_KEY_ID=your-key
-AWS_SECRET_ACCESS_KEY=your-secret
-```
-
-**Azure Blob:**
-
-```bash
-BACKUP_DESTINATION=azure
-AZURE_STORAGE_ACCOUNT=your-account
-AZURE_STORAGE_KEY=your-key
-AZURE_STORAGE_CONTAINER=logbook-backups
-```
-
 ### Unraid Backup Best Practices
 
 1. **Use Array for Backups:**
@@ -863,13 +860,10 @@ AZURE_STORAGE_CONTAINER=logbook-backups
    - Backs up entire appdata folder
    - Includes The Logbook configuration
 
-3. **Test Restores:**
-   ```bash
-   # Test restore monthly (host-side, from the repository clone)
-   cd /mnt/user/appdata/the-logbook
-   ./scripts/backup.sh --list
-   ./scripts/backup.sh --restore /mnt/user/backups/the-logbook/logbook_backup_TIMESTAMP.tar.gz
-   ```
+3. **Test Restores:** read the drill result in `docker compose logs backup`, and
+   once in a while restore a backup on a spare install. Do not try
+   `backup.sh --restore` on the live server: it replaces the current database
+   and uploads with the backup's.
 
 ---
 
@@ -877,17 +871,25 @@ AZURE_STORAGE_CONTAINER=logbook-backups
 
 ### Updating The Logbook
 
-**Installed with Docker Compose (`unraid-setup.sh`) — every install today.**
-No pre-built image is published yet, so an update pulls the latest code and
-rebuilds the images on your server. From the Unraid terminal:
+**Installed with Docker Compose — every install today.** No pre-built image is
+published yet, so an update pulls the latest code and rebuilds the images on
+your server. From the Unraid terminal, on an install made by
+`unraid-setup.sh`, run it again and choose **2** (update):
+
+```bash
+cd /mnt/user/appdata/the-logbook/unraid && ./unraid-setup.sh
+```
+
+On a [build-from-source](./BUILD-FROM-SOURCE-ON-UNRAID.md) install, run the
+update script, which refuses any other layout:
 
 ```bash
 cd /mnt/user/appdata/the-logbook && ./unraid/update.sh
 ```
 
-It takes a verified database dump first, rebuilds, recreates the containers
-and waits for the backend to report healthy; on a failure it prints the exact
-rollback steps. See [QUICK-START.md](./QUICK-START.md#updating-the-logbook)
+`update.sh` takes a verified database dump first, rebuilds, recreates the
+containers and waits for the backend to report healthy; on a failure it prints
+the exact rollback steps. See [QUICK-START.md](./QUICK-START.md#updating-the-logbook)
 for the manual equivalent.
 
 ### Stacks run by the Compose Manager plugin
@@ -987,8 +989,9 @@ docker rm TheLogbook
 
 ```bash
 # From Unraid terminal
-docker pull ghcr.io/thegspiro/the-logbook:latest --no-cache
-docker restart TheLogbook
+docker pull ghcr.io/thegspiro/the-logbook:latest
+# then Docker tab > TheLogbook > Edit > Apply, to recreate the container.
+# `docker restart` alone keeps running the old image.
 ```
 
 ### Update Best Practices
@@ -1031,11 +1034,9 @@ update fails. The steps below are for the Community Applications image.
 # Stop container
 docker stop TheLogbook
 
-# Pull specific version
-docker pull ghcr.io/thegspiro/the-logbook:v1.0.0
-
-# Restart container
-docker start TheLogbook
+# In Docker > TheLogbook > Edit, set Repository to the exact version, e.g.
+#   ghcr.io/thegspiro/the-logbook:v1.0.0
+# and click Apply. Unraid pulls that version and recreates the container.
 ```
 
 ### Running maintenance commands
@@ -1133,8 +1134,6 @@ print(f'RAM: {psutil.virtual_memory().percent}%')
 print(f'Disk: {psutil.disk_usage(\"/\").percent}%')
 "
 
-# Export configuration (sanitized)
-docker exec TheLogbook cat /app/.env | sed 's/=.*/=***/' > logbook-config.txt
 ```
 
 ---
@@ -1165,7 +1164,7 @@ docker exec TheLogbook cat /app/.env | sed 's/=.*/=***/' > logbook-config.txt
 6. **Limit Access:**
    - Use Unraid VPN for remote access
    - Don't expose ports to internet directly
-   - Use reverse proxy with authentication
+   - Reach the site only through your HTTPS reverse proxy
 
 7. **Monitor Logs:**
    ```bash
@@ -1202,12 +1201,12 @@ if [[ "$HEALTH" != *"healthy"* ]]; then
 fi
 ```
 
-### Integration with Other Unraid Apps
+### Working With Other Unraid Apps
 
-- **Paperless-ngx:** Document management integration
-- **Nextcloud:** File sharing and collaboration
-- **Authentik:** SSO/LDAP authentication
-- **Uptime Kuma:** Monitoring and alerts
+- **Authentik:** members can sign in with it; see the `AUTHENTIK_*` settings in
+  [Environment Variables](../wiki/Configuration-Environment.md#oauth-sign-in).
+  LDAP sign-in is not available.
+- **Uptime Kuma:** monitor `http://YOUR-UNRAID-IP:7880/health`.
 
 ---
 
@@ -1226,10 +1225,10 @@ A: Yes, stop container, edit template, change ports, restart.
 A: The stack as a whole needs about 3 GB at minimum (ClamAV alone uses 1.5–3 GB) and 4 GB or more is recommended; the per-container figures are in [Memory Profiles](../wiki/Deployment-Docker.md#memory-profiles). There is no 2 GB-per-container requirement.
 
 **Q: Can I run multiple instances?**
-A: Yes, use different ports and database names for each instance.
+A: Yes, one per department. Give each its own port, database, Redis and data folders.
 
 **Q: Is there a mobile app?**
-A: Not yet, but the web interface is mobile-responsive.
+A: Members can install the site to their phone's home screen, where it works like an app. There is no app store version.
 
 **Q: Does it support ARM (Raspberry Pi)?**
 A: ARM/Raspberry Pi deployments are supported using the `docker-compose.arm.yml` override, which uses MariaDB instead of MySQL 8.0 as a lightweight alternative. Unraid itself is x86_64 and uses MySQL 8.0.
@@ -1272,9 +1271,8 @@ After installation, validate your deployment:
 1. Install The Logbook from Community Apps
 2. Complete initial setup wizard
 3. Configure automated backups
-4. Set up reverse proxy for HTTPS (optional)
-5. Invite team members
-6. Customize organization settings
-7. Explore modules and features
+4. Invite team members
+5. Customize organization settings
+6. Explore modules and features
 
 **Welcome to The Logbook!**

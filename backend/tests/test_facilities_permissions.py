@@ -487,7 +487,12 @@ async def test_shared_file_reference_files_an_unfiled_document_into_the_facility
     facility folder, which carries required_permissions, is what closes that."""
     org_id = str(uuid4())
     facility_id = str(uuid4())
-    user = SimpleNamespace(organization_id=org_id)
+    user = SimpleNamespace(
+        id="admin-1",
+        organization_id=org_id,
+        rank=None,
+        roles=[SimpleNamespace(id="p-1", slug="admin", permissions=["*"])],
+    )
     document = SimpleNamespace(id=str(uuid4()), folder_id=None)
     facility = SimpleNamespace(
         id=facility_id, name="Station 1", display_name="Station 1"

@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.models.user import Organization
+from app.utils.org_locks import lock_organization_row
 
 SETTINGS_KEY = "email_link_domain"
 
@@ -80,7 +81,10 @@ async def _writable_primary(db: AsyncSession, organization_id: str) -> Organizat
             "The email link address can only be changed by the organization "
             "this server is set up for."
         )
-    return org
+    locked = await lock_organization_row(db, org.id)
+    if locked is None:
+        raise ValueError("Organization not found")
+    return locked
 
 
 async def set_link_domain(

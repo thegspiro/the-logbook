@@ -8,8 +8,17 @@ import * as apiModule from '../services/api';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import type { MemberEmailChoices } from '../types/user';
 import toast from 'react-hot-toast';
+import { readSignedOutNotice } from '../utils/signedOutReload';
 
-const { mockGetEnabledModules } = vi.hoisted(() => ({ mockGetEnabledModules: vi.fn() }));
+const { mockGetEnabledModules, mockLoadPage } = vi.hoisted(() => ({
+  mockGetEnabledModules: vi.fn(),
+  mockLoadPage: vi.fn(),
+}));
+
+vi.mock('../utils/browserNavigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/browserNavigation')>()),
+  loadPage: (path: string) => mockLoadPage(path) as unknown,
+}));
 
 // Mock the API module
 vi.mock('../services/api', () => ({
@@ -99,6 +108,7 @@ vi.mock('../stores/authStore', () => {
       must_change_password: false,
     },
     loadUser: mockLoadUser,
+    signOutUnconfirmed: false,
     endSessionLocally: () => mockEndSessionLocally() as unknown,
     checkPermission: () => false,
   });
@@ -118,7 +128,7 @@ vi.mock('../contexts/ThemeContext', () => ({
 // Mock useRanks hook
 vi.mock('../hooks/useRanks', () => ({
   useRanks: () => ({
-    rankOptions: [{ value: 'firefighter', label: 'Firefighter' }],
+    formatRank: (code: string | null | undefined) => (code === 'firefighter' ? 'Firefighter' : (code ?? '')),
   }),
 }));
 
@@ -217,7 +227,7 @@ describe('UserSettingsPage', () => {
       await openPasswordTab(user);
 
       expect(screen.getByText('At least 12 characters')).toBeInTheDocument();
-      expect(screen.getByText('No runs like 123 or abc')).toBeInTheDocument();
+      expect(screen.getByText('No runs like 123, abc or qwerty')).toBeInTheDocument();
     });
 
     it('says which rules are met in text, not only by icon', async () => {
@@ -229,7 +239,7 @@ describe('UserSettingsPage', () => {
 
       const rule = (name: string) => screen.getAllByRole('listitem').find((li) => li.textContent?.endsWith(name));
       expect(rule('One number')).toHaveTextContent('Met: One number');
-      expect(rule('No runs like 123 or abc')).toHaveTextContent('Not met: No runs like 123 or abc');
+      expect(rule('No runs like 123, abc or qwerty')).toHaveTextContent('Not met: No runs like 123, abc or qwerty');
     });
 
     it('signs out and says why after a successful change', async () => {
@@ -243,9 +253,9 @@ describe('UserSettingsPage', () => {
       await user.type(screen.getByLabelText(/^confirm new password/i), 'Tanker$Green583');
       await user.click(screen.getByRole('button', { name: /^change password$/i }));
 
-      await waitFor(() => expect(window.location.pathname).toBe('/login'));
+      await waitFor(() => expect(mockLoadPage).toHaveBeenCalledWith('/login'));
       expect(mockEndSessionLocally).toHaveBeenCalled();
-      expect((window.history.state as { usr?: { reason?: string } } | null)?.usr?.reason).toBe('password_changed');
+      expect(readSignedOutNotice().reason).toBe('password_changed');
     });
   });
 
@@ -756,6 +766,20 @@ describe('UserSettingsPage', () => {
     });
   });
 
+  it('does not offer an empty profile form when the profile could not be loaded', async () => {
+    const user = userEvent.setup();
+    vi.mocked(userService.getUserWithRoles).mockRejectedValue(new Error('offline'));
+    renderWithRouter(<UserSettingsPage />);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save Profile' })).not.toBeInTheDocument();
+
+    vi.mocked(userService.getUserWithRoles).mockResolvedValue(defaultProfile as never);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByDisplayValue('John')).toBeInTheDocument();
+  });
+
   it('should default to the Account tab', () => {
     renderWithRouter(<UserSettingsPage />);
 
@@ -1132,6 +1156,71 @@ describe('UserSettingsPage', () => {
         'Each emergency contact needs a name, relationship and phone number.'
       );
       expect(userService.updateUserProfile).not.toHaveBeenCalled();
+    });
+
+    const storedContact = {
+      name: 'Jane Doe',
+      relationship: 'Spouse',
+      phone: '555-0101',
+      email: null,
+      is_primary: true,
+    };
+
+    it('saves the removal of the last contact', async () => {
+      const user = userEvent.setup();
+      vi.mocked(userService.getUserWithRoles).mockResolvedValue({
+        ...defaultProfile,
+        emergency_contacts: [storedContact],
+      } as never);
+      vi.mocked(userService.updateUserProfile).mockResolvedValue(defaultProfile as never);
+      window.history.pushState({}, '', '/account?tab=emergency');
+      renderWithRouter(<UserSettingsPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'Remove contact 1' }));
+      expect(screen.getByText(/removed when you save/)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Save Emergency Contacts' }));
+
+      await waitFor(() =>
+        expect(userService.updateUserProfile).toHaveBeenCalledWith('user-123', { emergency_contacts: [] })
+      );
+      expect(await screen.findByText('No emergency contacts on file.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save Emergency Contacts' })).not.toBeInTheDocument();
+    });
+
+    it('keeps one primary contact: ticking another moves it', async () => {
+      const user = userEvent.setup();
+      vi.mocked(userService.getUserWithRoles).mockResolvedValue({
+        ...defaultProfile,
+        emergency_contacts: [storedContact, { ...storedContact, name: 'Sam Doe', is_primary: false }],
+      } as never);
+      window.history.pushState({}, '', '/account?tab=emergency');
+      renderWithRouter(<UserSettingsPage />);
+
+      await screen.findByDisplayValue('Sam Doe');
+      const [first, second] = screen.getAllByRole('checkbox', { name: 'Primary' });
+      await user.click(second as HTMLElement);
+
+      expect(second).toBeChecked();
+      expect(first).not.toBeChecked();
+    });
+
+    it('offers nothing to edit when the stored contacts could not be loaded', async () => {
+      const user = userEvent.setup();
+      vi.mocked(userService.getUserWithRoles).mockRejectedValue(new Error('offline'));
+      window.history.pushState({}, '', '/account?tab=emergency');
+      renderWithRouter(<UserSettingsPage />);
+
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(screen.queryByText('No emergency contacts on file.')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /add emergency contact/i })).not.toBeInTheDocument();
+
+      vi.mocked(userService.getUserWithRoles).mockResolvedValue({
+        ...defaultProfile,
+        emergency_contacts: [storedContact],
+      } as never);
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+      expect(await screen.findByDisplayValue('Jane Doe')).toBeInTheDocument();
     });
 
     it('should show description text on the emergency tab', async () => {

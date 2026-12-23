@@ -19,6 +19,7 @@ Two decisions, both the reviewer's, both suggested first:
 Pure functions only; the service loads the vocabulary and stores decisions.
 """
 
+import copy
 import html
 import re
 from collections import Counter, defaultdict
@@ -326,13 +327,9 @@ def merge(
         if value not in allowed:
             raise ValueError(f"'{value}' is not one of the department's choices.")
         current[key] = value
-    merged = Decisions(
-        activity_kinds=dict(decisions.activity_kinds),
-        seat_titles=dict(decisions.seat_titles),
-        event_titles=dict(decisions.event_titles),
-        seat_members=dict(decisions.seat_members),
-        include_unstaffed=decisions.include_unstaffed,
-    )
+    # Copied whole: naming each field here once dropped the hand-made pairings
+    # and reviewed marks every time an activity or title was decided.
+    merged = copy.deepcopy(decisions)
     if list_name == ACTIVITIES:
         merged.activity_kinds = current
     elif list_name == SEAT_TITLES:

@@ -8,7 +8,7 @@
 
 import React, { useState, useMemo, useCallback } from 'react';
 import { Link } from 'react-router';
-import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar, Lock } from 'lucide-react';
 import type { EventListItem } from '../types/event';
 import { getEventTypeLabel, getEventTypeBadgeColor } from '../utils/eventHelpers';
 import { formatCalendarDate, formatTime } from '../utils/dateFormatting';
@@ -206,13 +206,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone }) 
             const isSelected = dateKey === selectedDate;
             const dayEvents = eventsByDate.get(dateKey);
             const hasEvents = !!dayEvents && dayEvents.length > 0;
+            const restrictedCount = dayEvents?.filter((evt) => evt.is_restricted).length ?? 0;
 
             return (
               <button
                 key={`${dateKey}-${index}`}
                 onClick={() => setSelectedDate(isSelected ? null : dateKey)}
                 className={`border-theme-surface-border focus:ring-theme-focus-ring relative min-h-[72px] border-r border-b p-1.5 text-left transition-colors focus:ring-2 focus:outline-none focus:ring-inset sm:min-h-[88px] sm:p-2 ${isCurrentMonth ? 'bg-theme-surface' : 'bg-theme-surface-secondary'} ${isSelected ? 'bg-red-50 ring-2 ring-red-500/50 ring-inset dark:bg-red-500/10' : ''} ${!isSelected ? 'hover:bg-theme-surface-hover' : ''} `}
-                aria-label={`${formatCalendarDate(dateKey, { month: 'long', day: 'numeric', year: 'numeric' })}${hasEvents ? `, ${dayEvents.length} event${dayEvents.length !== 1 ? 's' : ''}` : ''}`}
+                aria-label={`${formatCalendarDate(dateKey, { month: 'long', day: 'numeric', year: 'numeric' })}${hasEvents ? `, ${dayEvents.length} event${dayEvents.length !== 1 ? 's' : ''}` : ''}${restrictedCount > 0 ? `, ${restrictedCount} restricted` : ''}`}
               >
                 <span
                   className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-sm font-medium ${isToday ? 'bg-red-800 text-white' : ''} ${!isToday && isCurrentMonth ? 'text-theme-text-primary' : ''} ${!isToday && !isCurrentMonth ? 'text-theme-text-muted' : ''} `}
@@ -228,8 +229,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone }) 
                         key={evt.id}
                         className={`truncate rounded px-1 py-0.5 text-[10px] leading-tight font-medium sm:text-xs ${getEventTypeBadgeColor(evt.event_type)}`}
                       >
+                        {evt.is_restricted && (
+                          <Lock
+                            className="mr-0.5 inline h-3 w-3 align-[-2px]"
+                            aria-hidden="true"
+                            data-testid={`restricted-${evt.id}`}
+                          />
+                        )}
                         <span className="hidden sm:inline">{evt.title}</span>
-                        <span className="sm:hidden">&bull;</span>
+                        {!evt.is_restricted && <span className="sm:hidden">&bull;</span>}
                       </div>
                     ))}
                     {dayEvents.length > 3 && (
@@ -271,8 +279,14 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone }) 
                   className="border-theme-surface-border hover:bg-theme-surface-hover flex items-center gap-3 rounded-lg border p-3 transition-colors hover:border-red-300"
                 >
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h4 className="text-theme-text-primary truncate text-sm font-medium">{event.title}</h4>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <h4 className="text-theme-text-primary max-w-full truncate text-sm font-medium">{event.title}</h4>
+                      {event.is_restricted && (
+                        <span className="bg-theme-alert-purple-bg text-theme-alert-purple-title inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium">
+                          <Lock className="h-3 w-3" aria-hidden="true" />
+                          Restricted
+                        </span>
+                      )}
                       {event.is_cancelled && (
                         <span className="inline-flex shrink-0 items-center rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:bg-red-500/20 dark:text-red-300">
                           Cancelled

@@ -19,6 +19,7 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 interface RankForm {
   rank_code: string;
   display_name: string;
+  retired?: boolean;
 }
 
 interface RanksSettingsSectionProps {
@@ -52,6 +53,11 @@ interface RanksSettingsSectionProps {
    * unchanged.
    */
   allowCodeEdit?: boolean;
+  /**
+   * Whether a rank can be retired here. The setup wizard withholds it: nobody
+   * holds a rank yet, so a rank the department does not use is deleted.
+   */
+  allowRetire?: boolean;
   onSetEditingRank: (rank: OperationalRankResponse | null) => void;
   onSetAddingRank: (adding: boolean) => void;
   onSetRankForm: React.Dispatch<React.SetStateAction<RankForm>>;
@@ -105,6 +111,7 @@ const RanksSettingsSection: React.FC<RanksSettingsSectionProps> = ({
   rankValidationIssues,
   seatOptions,
   allowCodeEdit = true,
+  allowRetire = true,
   onSetEditingRank,
   onSetAddingRank,
   onSetRankForm,
@@ -224,6 +231,30 @@ const RanksSettingsSection: React.FC<RanksSettingsSectionProps> = ({
               </div>
             )}
           </div>
+          {editingRank && allowRetire && (
+            <div className="mt-3 flex items-start justify-between gap-4">
+              <div>
+                <p id="rank-retired-label" className="text-theme-text-primary text-sm font-medium">
+                  Retired
+                </p>
+                <p id="rank-retired-hint" className="text-theme-text-muted mt-0.5 text-xs">
+                  A retired rank can no longer be given to a member. Members who already hold it keep it, along with its
+                  permissions and shift positions.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={rankForm.retired === true}
+                aria-labelledby="rank-retired-label"
+                aria-describedby="rank-retired-hint"
+                onClick={() => onSetRankForm((prev) => ({ ...prev, retired: !prev.retired }))}
+                className={`toggle-track-sm ${rankForm.retired ? 'bg-theme-accent-blue' : 'bg-theme-surface-hover'}`}
+              >
+                <span className={`toggle-knob-sm ${rankForm.retired ? 'translate-x-6' : 'translate-x-1'}`} />
+              </button>
+            </div>
+          )}
           <div className="mt-3 flex justify-end gap-2">
             <button
               type="button"
@@ -304,6 +335,14 @@ const RanksSettingsSection: React.FC<RanksSettingsSectionProps> = ({
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-theme-text-primary text-sm font-medium">{rank.display_name}</p>
                   <p className="text-theme-text-muted text-xs">({rank.rank_code})</p>
+                  {!rank.is_active && (
+                    <span
+                      title="Members who hold this rank keep it. It cannot be given to anyone else."
+                      className="bg-theme-surface border-theme-surface-border text-theme-text-muted rounded border px-1.5 py-0.5 text-[10px] font-medium"
+                    >
+                      Retired
+                    </span>
+                  )}
                   {/* Rank defaults resolve from a code-level registry keyed by
                       rank_code, so a rank a department adds itself confers no
                       permissions. That is the intended design — positions are
@@ -329,7 +368,7 @@ const RanksSettingsSection: React.FC<RanksSettingsSectionProps> = ({
                             key={pos}
                             className="bg-theme-accent-blue-muted text-theme-accent-blue rounded px-1.5 py-0.5 text-[10px] font-medium"
                           >
-                            {positionLabel(pos)}
+                            {seatOptions.find((seat) => seat.value === pos)?.label ?? positionLabel(pos)}
                           </span>
                         ))}
                         <button
@@ -397,7 +436,11 @@ const RanksSettingsSection: React.FC<RanksSettingsSectionProps> = ({
                   onClick={() => {
                     onSetEditingRank(rank);
                     onSetAddingRank(false);
-                    onSetRankForm({ rank_code: rank.rank_code, display_name: rank.display_name });
+                    onSetRankForm({
+                      rank_code: rank.rank_code,
+                      display_name: rank.display_name,
+                      retired: !rank.is_active,
+                    });
                   }}
                   className="text-theme-text-muted hover:text-theme-accent-blue hover:bg-theme-accent-blue-muted touch-target-phone rounded-sm p-1.5"
                   aria-label={`Edit ${rank.display_name}`}

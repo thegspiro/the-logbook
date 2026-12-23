@@ -61,20 +61,20 @@ describe('scheduling admin areas', () => {
     ]);
   });
 
-  it('drops an area left with no page, but never Overview', () => {
-    const areas = schedulingAdminAreasFor([], false);
-    expect(areas.map((area) => area.id)).toEqual(['overview']);
-    expect(areas[0]?.destinations.map((destination) => destination.id)).toEqual(['dashboard']);
+  it('drops an area left with no page', () => {
+    expect(schedulingAdminAreasFor([], true).map((area) => area.id)).toEqual(['overview']);
+    expect(schedulingAdminAreasFor([], false)).toEqual([]);
   });
 
-  it('offers Headline Metrics only to the grant that can read and save it', () => {
+  // Every page of the Overview is refused without scheduling.manage.
+  it('offers the Overview only to the grant that opens it', () => {
     const overview = (canManage: boolean) =>
       schedulingAdminAreasFor(SCHEDULING_HUB_CARDS, canManage)
         .find((area) => area.id === 'overview')
         ?.destinations.map((destination) => destination.id);
 
     expect(overview(true)).toEqual(['dashboard', 'metrics']);
-    expect(overview(false)).toEqual(['dashboard']);
+    expect(overview(false)).toBeUndefined();
   });
 
   it('marks the Inventory checklist pages as opening their own page, and nothing else', () => {
@@ -123,13 +123,6 @@ describe('resolveSchedulingAdminLocation', () => {
   it('reads ?tab=settings as Headline Metrics, the address it had before the areas', () => {
     expect(SCHEDULING_HEADLINE_METRICS_PATH).toBe('/scheduling/admin?tab=settings');
     expect(resolve('/scheduling/admin', '?tab=settings')).toEqual({ areaId: 'overview', destinationId: 'metrics' });
-  });
-
-  it('reads ?tab=settings as the dashboard for a viewer the metrics page refuses', () => {
-    expect(resolve('/scheduling/admin', '?tab=settings', false)).toEqual({
-      areaId: 'overview',
-      destinationId: 'dashboard',
-    });
   });
 
   it('finds a page in its own area', () => {

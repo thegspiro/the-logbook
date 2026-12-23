@@ -21,13 +21,14 @@ from typing import Any, Dict, List, Optional, Sequence
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.constants import ADMIN_NOTIFY_ROLE_SLUGS
 from app.models.inventory import CheckOutRecord, ItemAssignment, PropertyReturnReminder
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User, UserStatus
+from app.services.departure_clearance_service import settled_clearance_sources
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -37,6 +38,7 @@ from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     effective_separation_at,
 )
+from app.utils.held_positions import holds_any_position
 from app.utils.org_timezone import scheduling_timezone
 
 # Reminder thresholds in days
@@ -174,9 +176,10 @@ class PropertyReturnReminderService:
             if existing.scalar_one_or_none():
                 continue  # Already sent
 
-            # Check if member still has outstanding items
+            # Not what a clearance wrote off or waived: the department has
+            # already said it does not want those back.
             items_info = await self._get_outstanding_items(
-                str(member.id), organization_id
+                str(member.id), organization_id, include_settled=False
             )
             if items_info["count"] == 0:
                 continue  # Nothing to remind about
@@ -283,8 +286,28 @@ class PropertyReturnReminderService:
         self,
         user_id: str,
         organization_id: str,
+        *,
+        include_settled: bool = True,
     ) -> Dict[str, Any]:
-        """Get count and value of items still assigned/checked out to a member."""
+        """Get count and value of items still assigned/checked out to a member.
+
+        The staff list keeps items a clearance settled, because the item itself
+        still has to be updated; the member's own reminders leave them out.
+        """
+        assignment_filter: list[ColumnElement[bool]] = []
+        checkout_filter: list[ColumnElement[bool]] = []
+        if not include_settled:
+            assignment_filter.append(
+                ItemAssignment.id.not_in(
+                    settled_clearance_sources(user_id, organization_id, "assignment")
+                )
+            )
+            checkout_filter.append(
+                CheckOutRecord.id.not_in(
+                    settled_clearance_sources(user_id, organization_id, "checkout")
+                )
+            )
+
         # Active assignments
         assign_result = await self.db.execute(
             select(ItemAssignment)
@@ -292,6 +315,7 @@ class PropertyReturnReminderService:
                 ItemAssignment.organization_id == organization_id,
                 ItemAssignment.user_id == user_id,
                 ItemAssignment.is_active == True,  # noqa: E712
+                *assignment_filter,
             )
             .options(selectinload(ItemAssignment.item))
         )
@@ -304,6 +328,7 @@ class PropertyReturnReminderService:
                 CheckOutRecord.organization_id == organization_id,
                 CheckOutRecord.user_id == user_id,
                 CheckOutRecord.is_returned == False,  # noqa: E712
+                *checkout_filter,
             )
             .options(selectinload(CheckOutRecord.item))
         )
@@ -490,11 +515,7 @@ class PropertyReturnReminderService:
             .options(selectinload(User.roles))
         )
         admins = admin_result.scalars().all()
-        notified = [
-            u
-            for u in admins
-            if any(r.slug in ADMIN_NOTIFY_ROLE_SLUGS for r in (u.roles or []))
-        ]
+        notified = [u for u in admins if holds_any_position(u, ADMIN_NOTIFY_ROLE_SLUGS)]
         admin_emails = [
             u.email
             for u in notified

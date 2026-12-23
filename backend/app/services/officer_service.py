@@ -37,6 +37,7 @@ from app.core.constants import (
 )
 from app.models.organization_officer import OrganizationOfficer
 from app.models.user import Organization, Position, User
+from app.utils.held_positions import held_position_slugs, member_holds_position
 
 # Source of a resolved office holder, surfaced to the admin UI so it can show
 # whether a name is pinned or merely inferred from position assignments.
@@ -142,6 +143,15 @@ def resolve_office(
     override_title = record.title if record else None
     override_email = record.email if record else None
     override_phone = record.phone if record else None
+    # The title, email and phone were typed for the member the row names. Once
+    # that member has left, they must not be signed under the name of whoever
+    # auto-detection finds in their place.
+    holder_left = (
+        record is not None and bool(record.user_id) and source != SOURCE_ASSIGNED
+    )
+    signed_title = None if holder_left else override_title
+    signed_email = None if holder_left else override_email
+    signed_phone = None if holder_left else override_phone
 
     return {
         "office_key": key,
@@ -151,11 +161,9 @@ def resolve_office(
         "position_slugs": slugs,
         "user_id": str(record.user_id) if record and record.user_id else None,
         "name": override_name or (_member_name(member) if member else ""),
-        "title": override_title or str(office["default_title"]),
-        "email": override_email
-        or (getattr(member, "email", "") or "" if member else ""),
-        "phone": override_phone
-        or (getattr(member, "phone", "") or "" if member else ""),
+        "title": signed_title or str(office["default_title"]),
+        "email": signed_email or (getattr(member, "email", "") or "" if member else ""),
+        "phone": signed_phone or (getattr(member, "phone", "") or "" if member else ""),
         "source": source,
         # The raw overrides are echoed back separately from the resolved
         # values so the admin form can round-trip an edit: without them it
@@ -193,10 +201,11 @@ class OfficerService:
         wanted = {slug for office in OFFICE_CATALOG for slug in _office_slugs(office)}
         result = await self.db.execute(
             select(User)
-            .join(User.positions)
+            .join(Position, member_holds_position())
             .where(
                 User.organization_id == organization_id,
                 User.is_active,
+                Position.organization_id == organization_id,
                 Position.slug.in_(wanted),
             )
             .options(selectinload(User.positions))
@@ -204,9 +213,8 @@ class OfficerService:
         )
         by_slug: Dict[str, List[User]] = {slug: [] for slug in wanted}
         for user in result.scalars().unique().all():
-            for position in user.positions:
-                if position.slug in by_slug:
-                    by_slug[position.slug].append(user)
+            for slug in held_position_slugs(user) & wanted:
+                by_slug[slug].append(user)
         for users in by_slug.values():
             users.sort(key=_sort_key)
         return by_slug

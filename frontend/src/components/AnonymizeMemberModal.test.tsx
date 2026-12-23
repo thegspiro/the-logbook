@@ -63,6 +63,9 @@ describe('AnonymizeMemberModal', () => {
     renderModal();
 
     expect(screen.getByText('Certificates uploaded with their training reports')).toBeInTheDocument();
+    expect(screen.getByText('Name, contact details and notes on their store orders')).toBeInTheDocument();
+    expect(screen.getByText('Email address in the log of sent emails')).toBeInTheDocument();
+    expect(screen.getByText('Store order items, amounts and payment references')).toBeInTheDocument();
     expect(screen.getByText('Documents attached to their training records')).toBeInTheDocument();
   });
 

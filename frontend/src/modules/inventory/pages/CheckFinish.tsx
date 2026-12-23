@@ -22,6 +22,8 @@ export interface CheckFinishProps {
   stops: LapStop[];
   answers: AnswerMap;
   onJump: (index: number) => void;
+  /** The department's calendar day, which decides what has expired. */
+  today?: Date | undefined;
   onSubmit: () => void;
   onBack: () => void;
   /** Who is submitting, and who it reaches. Named, because a check is a record. */
@@ -46,6 +48,7 @@ export const CheckFinish: React.FC<CheckFinishProps> = ({
   stops,
   answers,
   onJump,
+  today,
   onSubmit,
   onBack,
   submittingAs,
@@ -55,15 +58,15 @@ export const CheckFinish: React.FC<CheckFinishProps> = ({
   overallNotes,
   onOverallNotesChange,
 }) => {
-  const summary = sweepSummary(stops, answers);
-  const { faults, unanswered, restocks, goodCount, answeredCount, totalCount } = summary;
+  const summary = sweepSummary(stops, answers, today);
+  const { faults, unanswered, restocks, notAboard, goodCount, answeredCount, totalCount } = summary;
   const stopsNeedingALook = new Set([...faults, ...unanswered].map((e) => e.stopNumber)).size;
   const blocked = blockOnUnanswered === true && unanswered.length > 0;
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-white dark:bg-slate-950">
       <div className="flex flex-col gap-2.5 bg-slate-900 px-3.5 pt-3 pb-3 text-white">
-        <TruckMap stops={stops} answers={answers} current={-1} onJump={onJump} />
+        <TruckMap stops={stops} answers={answers} current={-1} onJump={onJump} today={today} />
         <p data-testid="finish-tally" className="text-[12px] text-slate-300">
           <span className="font-mono tabular-nums">
             {answeredCount} of {totalCount}
@@ -76,7 +79,9 @@ export const CheckFinish: React.FC<CheckFinishProps> = ({
 
       <div className="flex min-h-0 flex-1 scrollbar-thin flex-col gap-2.5 overflow-y-auto p-3.5">
         <p className="text-theme-text-muted text-[11px] font-bold tracking-[.06em] uppercase">
-          {faults.length + unanswered.length + restocks.length > 0 ? 'Exceptions only' : 'Nothing to report'}
+          {faults.length + unanswered.length + restocks.length + notAboard.length > 0
+            ? 'Exceptions only'
+            : 'Nothing to report'}
         </p>
 
         {faults.map((e) => (
@@ -141,13 +146,25 @@ export const CheckFinish: React.FC<CheckFinishProps> = ({
           </div>
         )}
 
+        {notAboard.length > 0 && (
+          <div data-testid="finish-not-aboard" className="card-secondary p-3">
+            <p className="text-theme-text-primary text-[15px] font-bold">
+              {notAboard.length} item{notAboard.length === 1 ? '' : 's'} not on this truck
+            </p>
+            <p className="text-theme-text-secondary mt-0.5 text-[13px]">
+              {notAboard.map((e) => e.item.name).join(', ')}
+            </p>
+          </div>
+        )}
+
         {goodCount > 0 && (
           <div className="alert-success p-3">
             <p className="text-theme-alert-success-title flex items-start gap-1.5 text-[14px]">
               <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <span>
-                The other <strong>{goodCount}</strong> item{goodCount === 1 ? ' was' : 's were'} good. They are on the
-                record — you do not have to read them again.
+                {goodCount === totalCount ? 'All' : 'The other'} <strong>{goodCount}</strong>{' '}
+                {goodCount === 1 ? 'item was good. It is' : 'items were good. They are'} on the record, so you do not
+                have to read {goodCount === 1 ? 'it' : 'them'} again.
               </span>
             </p>
           </div>

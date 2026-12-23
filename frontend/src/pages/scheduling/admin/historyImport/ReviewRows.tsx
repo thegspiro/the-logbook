@@ -26,6 +26,7 @@ import type {
   MatchDecision,
 } from '../../../../modules/scheduling/types/historyImport';
 import { ExistingShiftStatus, HISTORY_IMPORT_FIELD_LABELS } from '../../../../modules/scheduling/types/historyImport';
+import { useDiscardGuard } from '../../../../hooks/useDiscardGuard';
 import { issueLabel } from './historyImportLabels';
 
 /** A set of rows the reviewer was sent to, from an issue. */
@@ -343,6 +344,7 @@ const RowEditModal: React.FC<
     return out;
   };
 
+  const requestClose = useDiscardGuard({ isDirty: Object.keys(edits()).length > 0, onClose });
   const grouped = new Set(FIELD_GROUPS.flatMap((g) => g.fields));
   const sections = [
     ...FIELD_GROUPS.map((g) => ({ title: g.title, fields: g.fields.filter((f) => fields.includes(f)) })),
@@ -354,7 +356,7 @@ const RowEditModal: React.FC<
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={requestClose}
       title={`Edit line ${row.line_number}`}
       size="lg"
       onSubmit={(e) => {
@@ -363,7 +365,7 @@ const RowEditModal: React.FC<
       }}
       footer={
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn-secondary" onClick={onClose}>
+          <button type="button" className="btn-secondary" onClick={requestClose}>
             Cancel
           </button>
           <button type="submit" className="btn-primary" disabled={busy || Object.keys(edits()).length === 0}>

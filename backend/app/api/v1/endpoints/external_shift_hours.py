@@ -512,6 +512,7 @@ async def delete_my_external_shift(
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    await _reload_caller_if_expired(db, current_user)
     entry = ensure_found(entry, _ENTRY)
     await _audit(db, "external_shift_hours_deleted", current_user, entry)
 

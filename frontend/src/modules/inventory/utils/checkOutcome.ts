@@ -30,10 +30,21 @@ export const OUTCOME_PILL: Record<CheckOutcome, string> = {
   passed: 'bg-green-500/10 text-green-900 dark:text-green-300 border-green-500/25',
   failed: 'bg-red-500/10 text-red-900 dark:text-red-300 border-red-500/25',
   partial: 'bg-amber-500/10 text-amber-900 dark:text-amber-300 border-amber-500/25',
-  missed: 'bg-red-500/10 text-red-900 dark:text-red-300 border-red-500/25',
+  missed: 'bg-amber-500/10 text-amber-900 dark:text-amber-300 border-amber-500/25',
   due: 'bg-blue-500/10 text-blue-900 dark:text-blue-300 border-blue-500/25',
   scheduled: 'bg-theme-surface-hover text-theme-text-muted border-theme-surface-border',
   out_of_service: 'bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/25',
+};
+
+/** Left accent stripe on a log entry, matching its swatch. */
+export const OUTCOME_STRIPE: Record<CheckOutcome, string> = {
+  passed: 'border-l-green-500',
+  failed: 'border-l-red-500',
+  partial: 'border-l-amber-500',
+  missed: 'border-l-amber-500',
+  due: 'border-l-blue-500',
+  scheduled: 'border-l-theme-surface-border',
+  out_of_service: 'border-l-slate-400 dark:border-l-slate-600',
 };
 
 export const READINESS_PILL: Record<Readiness, string> = {
@@ -60,6 +71,8 @@ export const OUTCOME_LEGEND: { status: CheckOutcome; label: string }[] = [
   { status: CheckOutcome.FAILED, label: 'Found a problem' },
   { status: CheckOutcome.PARTIAL, label: 'Started, not finished' },
   { status: CheckOutcome.MISSED, label: 'Missed' },
+  { status: CheckOutcome.DUE, label: 'Due today' },
+  { status: CheckOutcome.SCHEDULED, label: 'Scheduled' },
   { status: CheckOutcome.OUT_OF_SERVICE, label: 'Out of service' },
 ];
 

@@ -44,7 +44,13 @@ from app.services.history_article_service import HistoryArticleService
 from app.services.history_document_service import HistoryDocumentService
 from app.services.history_event_service import HistoryEventService
 from app.services.history_media_service import HistoryMediaService
-from app.services.history_public_service import HistoryPublicService
+from app.services.history_public_service import (
+    TIMELINE_KINDS,
+    TYPE_ARTICLES,
+    TYPE_DOCUMENTS,
+    TYPE_PHOTOS,
+    HistoryPublicService,
+)
 from app.services.history_service import HistoryService
 from tests.test_history_articles import _article, _landscape, _photo, _text
 from tests.test_history_documents import _upload as _upload_document
@@ -56,6 +62,7 @@ from tests.test_history_module import _org, _position, _user
 pytestmark = pytest.mark.integration
 
 PUBLIC = PublicationLevel.PUBLIC
+EVERY_KIND = (*TIMELINE_KINDS, TYPE_PHOTOS, TYPE_DOCUMENTS, TYPE_ARTICLES)
 EVERYTHING = {
     "people": True,
     "honor_roll": True,
@@ -507,7 +514,7 @@ class TestFeedAndTimeline:
 class TestToday:
     async def _records(self, db, site):
         service = HistoryPublicService(db)
-        return service, await service.records(site.dept.org_id)
+        return service, await service.records(site.dept.org_id, EVERY_KIND)
 
     async def test_today_then_this_week_then_nothing(self, db_session, site):
         dept = site.dept

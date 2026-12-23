@@ -6,6 +6,7 @@
  */
 
 import type { AssignmentStatus, RequestStatus } from '../../../constants/enums';
+import type { StaffingTileParams } from '../utils/staffingTileFilter';
 
 // ============================================================================
 // Shift Create/Update
@@ -207,7 +208,7 @@ export interface StandingShiftPreviewParams {
  * including the ones that cannot be taken — a preview that dropped them would
  * understate the commitment the member is about to make.
  */
-export type StandingShiftDateStatus = 'available' | 'conflict' | 'already_yours' | 'no_shift';
+export type StandingShiftDateStatus = 'available' | 'conflict' | 'already_yours' | 'full' | 'no_shift';
 
 export interface StandingShiftPreviewDate {
   date: string;
@@ -428,14 +429,14 @@ export interface BasicApparatusUpdate {
 // Query Filters
 // ============================================================================
 
-export interface SwapRequestFilters {
+export interface SwapRequestFilters extends StaffingTileParams {
   status?: RequestStatus;
   user_id?: string;
   skip?: number;
   limit?: number;
 }
 
-export interface TimeOffFilters {
+export interface TimeOffFilters extends StaffingTileParams {
   status?: RequestStatus;
   user_id?: string;
   skip?: number;
@@ -641,6 +642,8 @@ export interface CloseoutState {
    * record everyone.
    */
   own_hours_locked_user_id?: string | null | undefined;
+  /** What the shift already hands to the next crew, on one that was reopened. */
+  pass_down_notes?: string | null | undefined;
 }
 
 /** What close-out still needs in trainee reports (GET /shifts/{id}/trainee-reports). */

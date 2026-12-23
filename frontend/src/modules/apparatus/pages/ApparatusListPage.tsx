@@ -107,6 +107,7 @@ export const ApparatusListPage: React.FC = () => {
     isLoadingStatuses,
     isLoadingSummary,
     error,
+    listFailed,
     fetchApparatusList,
     fetchTypes,
     fetchStatuses,
@@ -160,6 +161,9 @@ export const ApparatusListPage: React.FC = () => {
     setSearchParams(next, { replace: true });
   };
 
+  // A summary that did not load is not a fleet of nothing.
+  const summaryFigure = (count: number | undefined) => (isLoadingSummary ? '...' : (count ?? '—'));
+
   const handlePageChange = (page: number) => {
     void fetchApparatusList(page);
   };
@@ -201,31 +205,31 @@ export const ApparatusListPage: React.FC = () => {
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Total Fleet</p>
               <p className="text-theme-text-primary mt-1 text-2xl font-bold">
-                {isLoadingSummary ? '...' : (fleetSummary?.totalApparatus ?? 0)}
+                {summaryFigure(fleetSummary?.totalApparatus)}
               </p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">In Service</p>
               <p className="mt-1 text-2xl font-bold text-green-700 dark:text-green-400">
-                {isLoadingSummary ? '...' : (fleetSummary?.inServiceCount ?? 0)}
+                {summaryFigure(fleetSummary?.inServiceCount)}
               </p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Out of Service</p>
               <p className="mt-1 text-2xl font-bold text-red-700 dark:text-red-400">
-                {isLoadingSummary ? '...' : (fleetSummary?.outOfServiceCount ?? 0)}
+                {summaryFigure(fleetSummary?.outOfServiceCount)}
               </p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">In Maintenance</p>
               <p className="mt-1 text-2xl font-bold text-yellow-700 dark:text-yellow-400">
-                {isLoadingSummary ? '...' : (fleetSummary?.inMaintenanceCount ?? 0)}
+                {summaryFigure(fleetSummary?.inMaintenanceCount)}
               </p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Reserve</p>
               <p className="mt-1 text-2xl font-bold text-blue-700 dark:text-blue-400">
-                {isLoadingSummary ? '...' : (fleetSummary?.reserveCount ?? 0)}
+                {summaryFigure(fleetSummary?.reserveCount)}
               </p>
             </div>
             {/* The dashboard's "Maintenance due" tile shows this same figure.
@@ -240,7 +244,7 @@ export const ApparatusListPage: React.FC = () => {
             >
               <p className="text-theme-text-muted text-xs font-medium uppercase">Maintenance Due</p>
               <p className="mt-1 text-2xl font-bold text-orange-700 dark:text-orange-400">
-                {isLoadingSummary ? '...' : (fleetSummary?.maintenanceDueSoon ?? 0)}
+                {summaryFigure(fleetSummary?.maintenanceDueSoon)}
               </p>
               <p className="text-theme-text-muted mt-1 text-xs">{APPARATUS_MAINTENANCE_DUE_DAYS} days, incl. overdue</p>
               <span className="sr-only">Show the maintenance due</span>
@@ -335,7 +339,7 @@ export const ApparatusListPage: React.FC = () => {
                 </select>
               </div>
 
-              {/* Show Archived */}
+              {/* Archived, which are listed in place of the fleet */}
               {canManage && (
                 <div className="flex items-end">
                   <label className="flex cursor-pointer items-center space-x-2">
@@ -345,7 +349,7 @@ export const ApparatusListPage: React.FC = () => {
                       onChange={(e) => setShowArchived(e.target.checked)}
                       className="form-checkbox"
                     />
-                    <span className="text-theme-text-secondary">Show Archived</span>
+                    <span className="text-theme-text-secondary">Archived Only</span>
                   </label>
                 </div>
               )}
@@ -395,6 +399,14 @@ export const ApparatusListPage: React.FC = () => {
           <div className="card p-12 text-center" role="status" aria-live="polite">
             <div className="border-theme-text-primary mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2"></div>
             <p className="text-theme-text-secondary">Loading apparatus...</p>
+          </div>
+        ) : listFailed ? (
+          <div className="card p-12 text-center">
+            <Truck className="text-theme-text-muted mx-auto mb-4 h-16 w-16" aria-hidden="true" />
+            <h3 className="text-theme-text-primary mb-2 text-xl font-bold">The apparatus list could not be loaded</h3>
+            <button type="button" onClick={() => void fetchApparatusList()} className="btn-primary mt-4 px-6 py-3">
+              Try again
+            </button>
           </div>
         ) : apparatusList.length === 0 ? (
           <div className="card p-12 text-center">
@@ -522,11 +534,7 @@ export const ApparatusListPage: React.FC = () => {
                           </td>
                           <td data-label="Vehicle" className="table-col-secondary px-3 py-4 sm:px-6">
                             <div className="text-theme-text-primary text-sm">
-                              {apparatus.year && apparatus.make && apparatus.model
-                                ? `${apparatus.year} ${apparatus.make} ${apparatus.model}`
-                                : apparatus.make && apparatus.model
-                                  ? `${apparatus.make} ${apparatus.model}`
-                                  : '-'}
+                              {[apparatus.year, apparatus.make, apparatus.model].filter(Boolean).join(' ') || '-'}
                             </div>
                           </td>
                           <td data-label="Status" className="px-3 py-4 sm:px-6">
@@ -548,12 +556,12 @@ export const ApparatusListPage: React.FC = () => {
                           </td>
                           <td data-label="Mileage" className="table-col-tertiary px-3 py-4 whitespace-nowrap sm:px-6">
                             <div className="text-theme-text-secondary text-sm">
-                              {apparatus.currentMileage ? formatNumber(apparatus.currentMileage) : '-'}
+                              {apparatus.currentMileage != null ? formatNumber(apparatus.currentMileage) : '-'}
                             </div>
                           </td>
                           <td data-label="Hours" className="table-col-tertiary px-3 py-4 whitespace-nowrap sm:px-6">
                             <div className="text-theme-text-secondary text-sm">
-                              {apparatus.currentHours ? formatNumber(apparatus.currentHours) : '-'}
+                              {apparatus.currentHours != null ? formatNumber(apparatus.currentHours) : '-'}
                             </div>
                           </td>
                           <td data-label="Expirations" className="px-3 py-4">

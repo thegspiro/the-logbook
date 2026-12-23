@@ -45,7 +45,7 @@ import type { EventCategoryOption } from '../components/training/EventCountRequi
 import { describeEventCount, eventCountRequirementProblem } from '../utils/eventCountRequirements';
 import type { AdminHoursCategory } from '../modules/admin-hours/types';
 import { useConfirm } from '../contexts/ConfirmContext';
-import { LeaveMonthRule } from '../constants/enums';
+import { LeaveMonthRule, REQUIREMENT_TYPE_LABELS } from '../constants/enums';
 import type {
   AdminHoursRequirementItem,
   EventCountRequirementItem,
@@ -138,10 +138,9 @@ export default function ComplianceRequirementsConfigPage() {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const checkPermission = useAuthStore((state) => state.checkPermission);
-  // The route admits compliance.manage holders (VP, Secretary, compliance
-  // officers), but the report-generation endpoint requires training.manage —
-  // without this gate they see an enabled form whose every submit 403s.
-  const canGenerateReports = checkPermission('training.manage');
+  // Previewing the emails that list members by name also needs
+  // training.manage, which not every compliance.manage holder has.
+  const canPreviewNamedReports = checkPermission('training.manage');
   // All four tabs are addressable. They were plain state, so the report
   // history and the profile list — the two an officer has cause to send a
   // colleague — could not be linked to, and the Back button did nothing after
@@ -1109,7 +1108,7 @@ export default function ComplianceRequirementsConfigPage() {
               value={monthlyEmails}
               onChange={setMonthlyEmails}
               canEditRequired={canEditRequiredEmails}
-              canPreviewNamedReports={canGenerateReports}
+              canPreviewNamedReports={canPreviewNamedReports}
               requiredKinds={requiredEmailKinds}
               onRequiredChange={handleRequiredEmailChange}
               positions={positions
@@ -1354,7 +1353,7 @@ export default function ComplianceRequirementsConfigPage() {
                           />
                           <span className="text-theme-text-primary text-sm">{req.name}</span>
                           <span className="text-theme-text-secondary mt-0.5 text-xs">
-                            ({req.requirement_type}
+                            ({REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type}
                             {req.source ? ` · ${req.source}` : ''})
                           </span>
                         </label>
@@ -1386,7 +1385,9 @@ export default function ComplianceRequirementsConfigPage() {
                               onChange={() => toggleRequirement(req.id, profileOptionalReqs, setProfileOptionalReqs)}
                             />
                             <span className="text-theme-text-primary text-sm">{req.name}</span>
-                            <span className="text-theme-text-secondary text-xs">({req.requirement_type})</span>
+                            <span className="text-theme-text-secondary text-xs">
+                              ({REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type})
+                            </span>
                           </label>
                         ))}
                     </div>
@@ -1786,123 +1787,112 @@ export default function ComplianceRequirementsConfigPage() {
               <h2 className="text-theme-text-primary text-lg font-semibold">Generate Report</h2>
             </div>
 
-            {!canGenerateReports && (
-              <p className="text-theme-text-secondary mt-4 text-sm">
-                Generating reports requires the training management permission. Ask a training officer or an
-                administrator to generate one — it will appear in the report history below.
-              </p>
-            )}
-
-            {canGenerateReports && (
-              <>
-                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
-                  <div>
-                    <label className={labelClass} htmlFor="compliance-report-type">
-                      Report Type
-                    </label>
-                    <select
-                      id="compliance-report-type"
-                      className={selectClass}
-                      value={reportType}
-                      onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportType(e.target.value)}
-                    >
-                      <option value="monthly">Monthly</option>
-                      <option value="quarterly">Quarterly</option>
-                      <option value="yearly">Yearly</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className={labelClass} htmlFor="compliance-year">
-                      Year
-                    </label>
-                    <input
-                      id="compliance-year"
-                      type="number"
-                      className={inputClass}
-                      value={reportYear}
-                      onChange={(e: ChangeEvent<HTMLInputElement>) => setReportYear(Number(e.target.value))}
-                      min={2020}
-                      max={2100}
-                    />
-                  </div>
-                  {reportType === 'quarterly' && (
-                    <div>
-                      <label className={labelClass} htmlFor="compliance-quarter">
-                        Quarter
-                      </label>
-                      <select
-                        id="compliance-quarter"
-                        className={selectClass}
-                        value={reportQuarter}
-                        onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportQuarter(Number(e.target.value))}
-                      >
-                        <option value={1}>Q1 (January to March)</option>
-                        <option value={2}>Q2 (April to June)</option>
-                        <option value={3}>Q3 (July to September)</option>
-                        <option value={4}>Q4 (October to December)</option>
-                      </select>
-                    </div>
-                  )}
-                  {reportType === 'monthly' && (
-                    <div>
-                      <label className={labelClass} htmlFor="compliance-month">
-                        Month
-                      </label>
-                      <select
-                        id="compliance-month"
-                        className={selectClass}
-                        value={reportMonth}
-                        onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportMonth(Number(e.target.value))}
-                      >
-                        {Array.from({ length: 12 }, (_: unknown, i: number) => (
-                          <option key={i + 1} value={i + 1}>
-                            {formatDateCustom(new Date(2024, i), { month: 'long' })}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                  <div>
-                    <label className="mobile-touch-target flex items-center justify-start gap-2 pt-7">
-                      <input
-                        type="checkbox"
-                        className={checkboxClass}
-                        checked={reportSendEmail}
-                        onChange={(e: ChangeEvent<HTMLInputElement>) => setReportSendEmail(e.target.checked)}
-                      />
-                      <span className="text-theme-text-primary text-sm">Email report</span>
-                    </label>
-                  </div>
-                </div>
-
-                {reportSendEmail && (
-                  <div className="mt-3">
-                    <label className={labelClass} htmlFor="compliance-additional-recipients-optional">
-                      Additional Recipients (optional)
-                    </label>
-                    <input
-                      id="compliance-additional-recipients-optional"
-                      type="text"
-                      className={inputClass}
-                      value={reportAdditionalRecipients}
-                      onChange={(e: ChangeEvent<HTMLInputElement>) => setReportAdditionalRecipients(e.target.value)}
-                      placeholder="extra@dept.com"
-                    />
-                  </div>
-                )}
-
-                <div className="mt-4 flex justify-end">
-                  <button
-                    onClick={() => void handleGenerateReport()}
-                    disabled={isGenerating}
-                    className="flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
+            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
+              <div>
+                <label className={labelClass} htmlFor="compliance-report-type">
+                  Report Type
+                </label>
+                <select
+                  id="compliance-report-type"
+                  className={selectClass}
+                  value={reportType}
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportType(e.target.value)}
+                >
+                  <option value="monthly">Monthly</option>
+                  <option value="quarterly">Quarterly</option>
+                  <option value="yearly">Yearly</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelClass} htmlFor="compliance-year">
+                  Year
+                </label>
+                <input
+                  id="compliance-year"
+                  type="number"
+                  className={inputClass}
+                  value={reportYear}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setReportYear(Number(e.target.value))}
+                  min={2020}
+                  max={2100}
+                />
+              </div>
+              {reportType === 'quarterly' && (
+                <div>
+                  <label className={labelClass} htmlFor="compliance-quarter">
+                    Quarter
+                  </label>
+                  <select
+                    id="compliance-quarter"
+                    className={selectClass}
+                    value={reportQuarter}
+                    onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportQuarter(Number(e.target.value))}
                   >
-                    {isGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <BarChart3 className="h-4 w-4" />}
-                    {isGenerating ? 'Generating...' : 'Generate Report'}
-                  </button>
+                    <option value={1}>Q1 (January to March)</option>
+                    <option value={2}>Q2 (April to June)</option>
+                    <option value={3}>Q3 (July to September)</option>
+                    <option value={4}>Q4 (October to December)</option>
+                  </select>
                 </div>
-              </>
+              )}
+              {reportType === 'monthly' && (
+                <div>
+                  <label className={labelClass} htmlFor="compliance-month">
+                    Month
+                  </label>
+                  <select
+                    id="compliance-month"
+                    className={selectClass}
+                    value={reportMonth}
+                    onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportMonth(Number(e.target.value))}
+                  >
+                    {Array.from({ length: 12 }, (_: unknown, i: number) => (
+                      <option key={i + 1} value={i + 1}>
+                        {formatDateCustom(new Date(2024, i), { month: 'long' })}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div>
+                <label className="mobile-touch-target flex items-center justify-start gap-2 pt-7">
+                  <input
+                    type="checkbox"
+                    className={checkboxClass}
+                    checked={reportSendEmail}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => setReportSendEmail(e.target.checked)}
+                  />
+                  <span className="text-theme-text-primary text-sm">Email report</span>
+                </label>
+              </div>
+            </div>
+
+            {reportSendEmail && (
+              <div className="mt-3">
+                <label className={labelClass} htmlFor="compliance-additional-recipients-optional">
+                  Additional Recipients (optional)
+                </label>
+                <input
+                  id="compliance-additional-recipients-optional"
+                  type="text"
+                  className={inputClass}
+                  value={reportAdditionalRecipients}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setReportAdditionalRecipients(e.target.value)}
+                  placeholder="extra@dept.com"
+                />
+              </div>
             )}
+
+            <div className="mt-4 flex justify-end">
+              <button
+                onClick={() => void handleGenerateReport()}
+                disabled={isGenerating}
+                className="flex min-h-11 items-center gap-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
+              >
+                {isGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <BarChart3 className="h-4 w-4" />}
+                {isGenerating ? 'Generating...' : 'Generate Report'}
+              </button>
+            </div>
           </div>
 
           {/* Report History */}

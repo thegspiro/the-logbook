@@ -61,6 +61,7 @@
 - [Meeting Minutes](Module-Meeting-Minutes)
 - [Prospective Members](Module-Prospective-Members)
 - [Medical Screening](Module-Medical-Screening)
+- [Medical Supplies](Module-Medical-Supplies)
 - [Performance Evaluations](Module-Evaluations)
 - [History](Module-History)
 - [Compliance](Module-Compliance)

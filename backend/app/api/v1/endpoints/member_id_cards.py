@@ -48,6 +48,8 @@ class IdCardPrintBody(BaseModel):
     sides: Optional[Option] = None
     symbology: Optional[Option] = None
     certifications: Optional[bool] = None
+    # One card, for checking the printer: the first of the members found.
+    test_card: bool = False
 
 
 @router.get("/layout", response_model=IdCardLayout)
@@ -134,6 +136,7 @@ async def print_id_cards(
             data.sides,
             data.symbology,
             with_certifications,
+            test_card=data.test_card,
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))

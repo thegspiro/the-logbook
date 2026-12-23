@@ -17,6 +17,7 @@ import { MemoryRouter } from 'react-router';
 
 const navigate = vi.fn();
 const getStatus = vi.fn();
+const createSystemOwner = vi.fn();
 vi.mock('react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router')>()),
   useNavigate: () => navigate,
@@ -24,7 +25,7 @@ vi.mock('react-router', async (importOriginal) => ({
 vi.mock('../services/api-client', () => ({
   apiClient: {
     getStatus: (...args: unknown[]) => getStatus(...args) as unknown,
-    createSystemOwner: vi.fn(),
+    createSystemOwner: (...args: unknown[]) => createSystemOwner(...args) as unknown,
   },
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
@@ -67,6 +68,8 @@ const createButton = () => screen.getByRole('button', { name: 'Create Account & 
 beforeEach(() => {
   navigate.mockReset();
   getStatus.mockReset();
+  createSystemOwner.mockReset();
+  createSystemOwner.mockResolvedValue({ data: { authenticated: true } });
   getStatus.mockResolvedValue({ data: { steps_completed: { organization: { completed: true } } } });
   useOnboardingStore.setState({ departmentName: 'Falls Church VFD' });
 });
@@ -101,6 +104,34 @@ describe('the administrator password', { timeout: 20_000 }, () => {
     await fillAccount(user, 'Hydrant$Blue947');
 
     expect(createButton()).toBeEnabled();
+  });
+});
+
+// ONB2-25: both password fields used to be emptied, so Retry could only report
+// "Password is required".
+describe('Retry after a failed creation', { timeout: 20_000 }, () => {
+  it('keeps the passwords and sends the same account again', async () => {
+    createSystemOwner.mockResolvedValueOnce({ error: 'Service unavailable', statusCode: 503 });
+    const user = userEvent.setup();
+    renderStep();
+    await fillAccount(user, 'Hydrant$Blue947');
+
+    await user.click(createButton());
+    const retry = await screen.findByRole('button', { name: /retry/i });
+    expect(screen.getByLabelText(/^password \*/i)).toHaveValue('Hydrant$Blue947');
+    expect(screen.getByLabelText(/^confirm password/i)).toHaveValue('Hydrant$Blue947');
+
+    await user.click(retry);
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(nextStepPath('system_owner')));
+    expect(createSystemOwner).toHaveBeenCalledTimes(2);
+    expect(createSystemOwner).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        username: 'riley_owner',
+        password: 'Hydrant$Blue947',
+        password_confirm: 'Hydrant$Blue947',
+      })
+    );
   });
 });
 

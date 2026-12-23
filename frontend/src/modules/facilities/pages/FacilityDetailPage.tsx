@@ -274,7 +274,7 @@ export default function FacilityDetailPage() {
             <ContactsSection facilityId={facility.id} canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} />
           )}
           {section === 'access-keys' && (
-            <AccessKeysSection facilityId={facility.id} canDelete={canDelete} canCreate={canCreate} canEdit={canEdit} />
+            <AccessKeysSection facilityId={facility.id} canDelete={canDelete} canCreate={canEdit} canEdit={canEdit} />
           )}
           {section === 'shutoffs' && (
             <ShutoffsSection facilityId={facility.id} canDelete={canDelete} canCreate={canCreate} canEdit={canEdit} />

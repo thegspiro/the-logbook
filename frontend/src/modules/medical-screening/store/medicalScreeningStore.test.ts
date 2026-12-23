@@ -144,11 +144,12 @@ describe('medicalScreeningStore', () => {
   describe('fetchRecords', () => {
     it('loads records into state', async () => {
       const mockData = [{ id: 'rec-1', screening_type: 'physical_exam', status: 'passed' }];
-      mockListRecords.mockResolvedValue(mockData);
+      mockListRecords.mockResolvedValue({ records: mockData, total: 41 });
 
       await useMedicalScreeningStore.getState().fetchRecords();
 
       expect(useMedicalScreeningStore.getState().records).toEqual(mockData);
+      expect(useMedicalScreeningStore.getState().recordsTotal).toBe(41);
       expect(useMedicalScreeningStore.getState().recordsLoading).toBe(false);
     });
 
@@ -162,7 +163,8 @@ describe('medicalScreeningStore', () => {
   });
 
   describe('createRecord', () => {
-    it('adds new record to state', async () => {
+    it('returns the record and marks the open page out of date', async () => {
+      const version = useMedicalScreeningStore.getState().recordsVersion;
       const newRec = { id: 'rec-new', screening_type: 'drug_screening', status: 'scheduled' };
       mockCreateRecord.mockResolvedValue(newRec);
 
@@ -172,7 +174,7 @@ describe('medicalScreeningStore', () => {
       });
 
       expect(result).toEqual(newRec);
-      expect(useMedicalScreeningStore.getState().records).toContainEqual(newRec);
+      expect(useMedicalScreeningStore.getState().recordsVersion).toBe(version + 1);
     });
   });
 

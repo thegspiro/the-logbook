@@ -11,6 +11,11 @@ from fastapi import HTTPException
 from sqlalchemy import insert, select
 
 from app.api.v1.endpoints import users as users_endpoint
+from app.models.directory_account import (
+    DirectoryAccountProvision,
+    DirectoryAccountStatus,
+    DirectoryProvider,
+)
 from app.models.forms import Form, FormSubmission
 from app.models.inventory import MemberSizePreferences
 from app.models.medical_screening import ScreeningRecord, ScreeningType
@@ -694,6 +699,75 @@ class TestAnonymizeMember:
         assert (
             await service.get_user_for_anonymization(user_b.id, org_b.id)
         ) is not None
+
+
+class TestDirectoryAccount:
+    """The department address the member's account was created with is their
+    name, so it goes with the rest."""
+
+    ADDRESS = "pat.firefighter@example.org"
+
+    async def _anonymized(self, db, **overrides):
+        org = await _make_org(db)
+        user = await _make_departed_member(db, org)
+        fields = {
+            "status": DirectoryAccountStatus.CREATED.value,
+            "external_user_id": "1234567890",
+            "suspension_wanted": True,
+            "suspension_settled": True,
+            **overrides,
+        }
+        row = DirectoryAccountProvision(
+            organization_id=org.id,
+            user_id=user.id,
+            provider=DirectoryProvider.GOOGLE.value,
+            primary_email=self.ADDRESS,
+            last_error=f"{self.ADDRESS} could not be licensed",
+            **fields,
+        )
+        db.add(row)
+        await db.flush()
+        summary = await MemberAnonymizationService(db).anonymize_member(user)
+        await db.refresh(row)
+        return user, row, summary
+
+    @pytest.mark.parametrize("settled", [True, False])
+    async def test_the_address_goes_and_the_providers_id_stays(
+        self, db_session, settled
+    ):
+        user, row, summary = await self._anonymized(
+            db_session, suspension_settled=settled
+        )
+        assert row.primary_email == user.email
+        assert row.last_error is None
+        assert row.external_user_id == "1234567890"
+        assert row.suspension_settled is settled
+        assert summary["directory_addresses_scrubbed"] == 1
+        assert summary["directory_addresses_kept"] == 0
+
+    async def test_an_account_reachable_only_by_address_keeps_it_until_suspended(
+        self, db_session
+    ):
+        _, row, summary = await self._anonymized(
+            db_session, external_user_id=None, suspension_settled=False
+        )
+        assert row.primary_email == self.ADDRESS
+        assert summary["directory_addresses_scrubbed"] == 0
+        assert summary["directory_addresses_kept"] == 1
+
+    async def test_another_members_address_stays(self, db_session):
+        org = await _make_org(db_session)
+        other = await _make_departed_member(db_session, org)
+        row = DirectoryAccountProvision(
+            organization_id=org.id,
+            user_id=other.id,
+            provider=DirectoryProvider.GOOGLE.value,
+            primary_email="other@example.org",
+        )
+        db_session.add(row)
+        await self._anonymized(db_session)
+        await db_session.refresh(row)
+        assert row.primary_email == "other@example.org"
 
 
 class TestPushSubscriptions:

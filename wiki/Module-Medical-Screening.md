@@ -154,10 +154,10 @@ could not be checked." with **Check again**, instead of showing no banner.
 in each person's history.
 
 **Prices feed the Finance forecast and each visit's recorded cost.** The form
-says _"Finance uses these prices to forecast screening costs. Nothing is
-charged from them yet."_ Nothing is billed from The Logbook, but since
-2026-12-18 a visit that takes place copies its price onto its own **Visit
-cost** (see [2](#2-record-a-screening)).
+says _"Each visit takes its price from here when it is recorded, and
+Finance uses the prices to forecast screening costs. No one is billed from
+them."_ Since 2026-12-18 a visit that takes place copies its price onto
+its own **Visit cost** (see [2](#2-record-a-screening)).
 **Finance → Reports → Screening costs** prices booked screenings and every
 current member's due screenings and renewals, by the month the clinic bills
 them (see [Finance](Module-Finance#reports)). Prices sit on the requirement,
@@ -263,8 +263,9 @@ Expired.
   booking a screening.
 - **Editing a record to Passed, Failed or Waived records you as the
   reviewer**, with the time.
-- **Renew by adding a new record**, not by editing the old one. Grading uses the
-  person's most recent satisfying record of each type, so history stays intact.
+- **Renew by adding a new record**, not by editing the old one. The latest
+  result linked to a requirement decides it, so a newer **Failed** record leaves
+  the requirement unmet until a later one satisfies it, and history stays intact.
 - **Self-recorded.** A record whose status was last set by the person it is
   about carries a **Self-recorded** badge. It tells you nobody
   else has saved its result. Anyone else saving the record with its status
@@ -282,8 +283,8 @@ Expired.
 took place — any status but Scheduled or Waived, with a **Completed Date** of
 today or earlier — editing it shows a **Visit cost** box. It reads "Priced at
 $150.00 when the visit was recorded." (or "Nothing priced this visit when it
-was recorded."), then "Finance sees the member, the date and the cost, never
-the result."
+was recorded."), then "Finance counts this cost in its
+screening forecast. It never sees the result."
 
 - **This visit's cost** (optional, "Leave blank to use the price.") sets a
   different figure for this one visit. **Who paid the clinic** is **The
@@ -576,21 +577,21 @@ this page**, and its forms downloadable by the same token.
   **One-time requirement (not recurring)** unticked.
 - **Medical screening does not feed the Training/[Compliance](Module-Compliance)
   module's figures.** It is graded on its own.
-- **When an applicant becomes a member, their screening records stay filed
-  against the applicant**; conversion does not move them, and a record's
-  subject cannot be changed by editing it. Record anything the member needs
-  going forward against the new member.
+- **When an applicant becomes a member, their screening records come with
+  them.** Conversion links each record to the new member as well as the
+  application, so it counts toward the member's compliance at once.
 - **A record with neither an expiration date nor a frequency to derive one
   never lapses.** Nor does one dated past the end of the calendar (an
   expiration date of 9999-12-31, or a frequency or grace period in the
-  millions): it reads as never falling due. Nothing bounds those fields yet,
-  so a typo is stored and means "never due" (MS2-20 in
-  `docs/KNOWN_LIMITATIONS.md`). Owner decision 2026-12-15, not yet built:
-  bound a frequency at 1,200 months, a grace period at 3,650 days and dates
-  before 2200.
-- **The Records tab shows the newest 100 records**, with no pager (MS2-19).
-  Owner decision 2026-12-15, not yet built: paging with a count, and a person
-  and screening-type filter.
+  millions): it reads as never falling due. Since
+  2026-12-22 new values are bounded (MS2-20): a frequency at 1,200 months, a
+  grace period at 3,650 days, and dates before 2200.
+- **The Records tab is paged, with a count** _(2026-12-22)_, newest first, and
+  filtered by screening type and, for managers, by person (MS2-19).
+- **Resend** _(2026-12-22)_ on a scheduled record sends its confirmation again
+  (`POST /medical-screening/records/{id}/resend-notice`,
+  `medical_screening.manage`, audited). Saving the record again also retries a
+  confirmation that failed.
 - **The expiring list leaves out a position-scoped requirement the member no
   longer holds**, as the roster does, but still names people who have left or
   prospects who were rejected or withdrew (MS2-18). Owner decision

@@ -35,6 +35,8 @@ export interface CheckJumpSheetProps {
   current: number;
   onJump: (index: number) => void;
   onShowFlatList: () => void;
+  /** The department's calendar day, which decides what has expired. */
+  today?: Date | undefined;
   onClose: () => void;
 }
 
@@ -44,6 +46,7 @@ export const CheckJumpSheet: React.FC<CheckJumpSheetProps> = ({
   current,
   onJump,
   onShowFlatList,
+  today,
   onClose,
 }) => (
   <DialogPortal>
@@ -82,13 +85,13 @@ export const CheckJumpSheet: React.FC<CheckJumpSheetProps> = ({
         <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-4">
           <ul className="border-theme-surface-border overflow-hidden rounded-lg border">
             {stops.map((stop, index) => {
-              const state = stopMapState(stop, answers);
+              const state = stopMapState(stop, answers, today);
               const answered = stopAnswered(stop, answers);
               // What the crew is actually being asked for, not every item in
               // the container: an intact seal clears the counting inside, and
               // a sealed box reading "0/1" beside a green tick asks a question
               // it has already answered.
-              const total = stillAsked(stop).length;
+              const total = stillAsked(stop, today).length;
               const isCurrent = index === current;
               const faults = stopFailures(stop, answers);
               const restocks = stopRestocks(stop, answers);
@@ -184,8 +187,9 @@ export const CheckFlatList: React.FC<{
   stops: LapStop[];
   answers: AnswerMap;
   onJump: (index: number) => void;
+  today?: Date | undefined;
   onClose: () => void;
-}> = ({ stops, answers, onJump, onClose }) => (
+}> = ({ stops, answers, onJump, today, onClose }) => (
   <DialogPortal>
     <div
       className="modal-overlay z-50 flex items-end justify-center"
@@ -217,7 +221,7 @@ export const CheckFlatList: React.FC<{
 
         <div className="min-h-0 flex-1 scrollbar-thin overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {stops.map((stop, index) => {
-            const asked = new Set(stillAsked(stop).map((i) => i.id));
+            const asked = new Set(stillAsked(stop, today).map((i) => i.id));
             const cleared = new Set(
               answerableItems(stop)
                 .filter((i) => !asked.has(i.id))

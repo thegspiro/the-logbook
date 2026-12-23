@@ -44,7 +44,8 @@ from app.models.history import (
     HistoryStation,
     RevisionKind,
 )
-from app.models.user import Position, User, UserStatus, user_positions
+from app.models.user import Position, User, UserStatus
+from app.utils.held_positions import member_holds_position
 
 RECORD_PATHS = {
     "member": "/history/people/{id}",
@@ -153,11 +154,11 @@ class HistoryClearanceService:
         meanwhile (app/services/suspension_policy.py).
         """
         result = await self.db.execute(
-            select(user_positions.c.position_id)
-            .join(Position, Position.id == user_positions.c.position_id)
-            .join(User, User.id == user_positions.c.user_id)
+            select(Position.id)
+            .select_from(Position)
+            .join(User, member_holds_position())
             .where(
-                user_positions.c.user_id == str(user_id),
+                User.id == str(user_id),
                 Position.organization_id == str(organization_id),
                 User.organization_id == str(organization_id),
                 User.status != UserStatus.SUSPENDED,

@@ -51,6 +51,8 @@ export interface SeatDraft {
 export interface UnitDraft {
   key: string;
   apparatus_id: string;
+  /** As the template named it, for one that has since left the fleet. */
+  unit_number?: string | undefined;
   seats: SeatDraft[];
 }
 
@@ -62,6 +64,8 @@ export interface TemplateDraft {
   duration_minutes: string;
   location: string;
   admin_hours_category_id: string;
+  /** As the template named it, for one that has since been retired. */
+  admin_hours_category_name?: string | undefined;
   evoc_mode: ApparatusEventEvocMode;
   allow_self_signup: boolean;
   require_signup_approval: boolean;
@@ -111,6 +115,7 @@ export const draftFromTemplate = (template: ApparatusEventTemplate): TemplateDra
   duration_minutes: String(template.duration_minutes),
   location: template.location ?? '',
   admin_hours_category_id: template.admin_hours_category_id ?? '',
+  admin_hours_category_name: template.admin_hours_category_name ?? undefined,
   evoc_mode: template.evoc_mode,
   allow_self_signup: template.allow_self_signup,
   require_signup_approval: template.require_signup_approval,
@@ -118,6 +123,7 @@ export const draftFromTemplate = (template: ApparatusEventTemplate): TemplateDra
   units: template.units.map((unit) => ({
     key: nextKey(),
     apparatus_id: unit.apparatus_id,
+    unit_number: unit.unit_number,
     seats: unit.seats.map((seat) => ({
       key: nextKey(),
       name: seat.name,
@@ -147,9 +153,10 @@ export const totalSeats = (draft: TemplateDraft): number =>
 
 /**
  * Everything wrong with the draft, in reading order. Empty means it can be
- * sent; the server checks the same rules again.
+ * sent; the server checks the same rules again. `options` is the fleet as it
+ * stands: a unit archived since the template was saved cannot be kept on it.
  */
-export const validateDraft = (draft: TemplateDraft): string[] => {
+export const validateDraft = (draft: TemplateDraft, options: Pick<EditorOptions, 'apparatus'>): string[] => {
   const errors: string[] = [];
   if (!draft.name.trim()) errors.push('Give the template a name.');
   const minutes = Number.parseInt(draft.duration_minutes, 10);
@@ -159,6 +166,11 @@ export const validateDraft = (draft: TemplateDraft): string[] => {
   if (draft.units.length === 0) errors.push('Add at least one apparatus.');
   const chosen = draft.units.map((u) => u.apparatus_id).filter(Boolean);
   if (chosen.length !== draft.units.length) errors.push('Choose an apparatus for every row.');
+  const fleet = new Set(options.apparatus.map((a) => a.id));
+  draft.units.forEach((unit) => {
+    if (unit.apparatus_id && !fleet.has(unit.apparatus_id))
+      errors.push(`${unit.unit_number ?? 'An apparatus'} has left the fleet. Choose another apparatus.`);
+  });
   if (new Set(chosen).size !== chosen.length) errors.push('Each apparatus can appear only once.');
   draft.units.forEach((unit) => {
     if (unit.seats.length === 0) errors.push('Every apparatus needs at least one seat.');

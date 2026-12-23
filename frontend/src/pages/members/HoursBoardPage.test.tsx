@@ -111,6 +111,9 @@ describe('HoursBoardPage', () => {
         .find((item) => item.textContent?.startsWith(label));
     expect(tile('Total hours')).toHaveTextContent('Total hours500.5');
     expect(tile('Calls run')).toHaveTextContent('Calls run24');
+    // Two members on one call add two: a sum of members, not a call count.
+    expect(tile('Calls run')).toHaveTextContent("Every member's added together");
+    expect(tile('Total hours')).not.toHaveTextContent('added together');
   });
 
   it('switches lists with the tabs and marks a leadership list', async () => {

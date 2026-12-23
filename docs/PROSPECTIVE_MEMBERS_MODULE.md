@@ -8,7 +8,7 @@ The Prospective Members module provides a complete applicant tracking system for
 
 ### Key Capabilities
 
-- **Configurable Pipeline**: Drag-and-drop stage builder with twelve stage types (form submission, document upload, election/vote, manual approval, meeting, status-page toggle, automated email, reference check, checklist, interview requirement, multi-signer approval, and medical screening)
+- **Configurable Pipeline**: Drag-and-drop stage builder with thirteen stage types (form submission, document upload, election/vote, manual approval, meeting, status-page toggle, automated email, reference check, checklist, interview requirement, multi-signer approval, medical screening, and follow-up form)
 - **Dual View Modes**: Kanban board with drag-and-drop or sortable paginated table
 - **Inactivity Timeout System**: Automatic deactivation with configurable timeouts, per-stage overrides and two-phase warnings, and an optional daily auto-purge of applications inactive past a grace period (see [Auto-Purge](#auto-purge))
 - **Applicant Lifecycle**: Six statuses (active, on_hold, withdrawn, converted, rejected, inactive) with full audit trail
@@ -49,7 +49,7 @@ frontend/src/modules/prospective-members/
 │   ├── ConversionModal.tsx     # Convert applicant to member modal
 │   └── StageConfigModal.tsx    # Stage configuration with timeout overrides
 └── pages/
-    ├── ProspectiveMembersPage.tsx   # Main page (active/inactive/withdrawn tabs, stats, views)
+    ├── ProspectiveMembersPage.tsx   # Main page (active, inactive, rejected, withdrawn and converted tabs)
     └── PipelineSettingsPage.tsx     # Pipeline builder + inactivity configuration
 ```
 
@@ -58,7 +58,7 @@ frontend/src/modules/prospective-members/
 | Type                      | Description                                                                       |
 | ------------------------- | --------------------------------------------------------------------------------- |
 | `ApplicantStatus`         | `'active' \| 'on_hold' \| 'withdrawn' \| 'converted' \| 'rejected' \| 'inactive'` |
-| `PipelineStageType`       | One of the twelve workflow stage types described in [Stage Types](#stage-types)   |
+| `StageType`               | One of the twelve workflow stage types described in [Stage Types](#stage-types)   |
 | `InactivityTimeoutPreset` | `'3_months' \| '6_months' \| '1_year' \| 'never' \| 'custom'`                     |
 | `InactivityAlertLevel`    | `'normal' \| 'warning' \| 'critical'`                                             |
 | `PipelineTab`             | `'active' \| 'inactive' \| 'withdrawn'`                                           |
@@ -86,7 +86,7 @@ frontend/src/modules/prospective-members/
 | `TIMEOUT_PRESET_LABELS`           | Human-readable labels for timeout presets                                                                  |
 | `DEFAULT_INACTIVITY_CONFIG`       | Default config: 3_months, 80% warning, coordinator notifications on                                        |
 | `DEFAULT_ELECTION_PACKAGE_FIELDS` | Default included fields: email, documents, stage history on; phone, address, DOB off                       |
-| `STAGE_COLORS`                    | _(2026-04-11)_ Centralized stage color map for consistent rendering across Kanban, table, and drawer views |
+| `STAGE_TYPE_COLORS`               | _(2026-04-11)_ Centralized stage color map for consistent rendering across Kanban, table, and drawer views |
 
 ### Extracted Sub-Components _(2026-04-11)_
 
@@ -241,7 +241,7 @@ Each stage can be configured with:
 
 - **Name**: Display name for the stage
 - **Description**: Optional description explaining the stage's purpose
-- **Type**: One of the twelve stage types above
+- **Type**: One of the thirteen stage types above
 - **Inactivity timeout override**: Optional custom timeout (in days) for this specific stage
 - **Auto-advance** (form_submission and document_upload only): When enabled, the prospect is automatically advanced to the next stage when the form is submitted or all required documents are uploaded. Toggled via checkbox: "Auto-advance when form is submitted" / "Auto-advance when documents are uploaded". Default: off
 - **Election package fields** (election_vote only): Choose which applicant data to include in election packages (email, phone, address, DOB, documents, stage history, custom coordinator prompt)
@@ -393,7 +393,8 @@ are still paused:
 - **Seven days before the limit**, the membership coordinators (or, when nobody
   holds that position, everyone who can manage prospective members) get one
   email and a bell entry listing the applications about to reach it. Each
-  application is listed once, recorded as `recruitment_hold_expiry_warning_sent`
+  application is listed once for each limit, so lengthening the limit brings a
+  new warning before the new date. It is recorded as `recruitment_hold_expiry_warning_sent`
   only when the email was accepted, so a failed send is retried on the next run.
   The applicant is not written to.
 - **At the limit**, the application becomes `inactive`, with
@@ -475,11 +476,11 @@ Helper function: `getEffectiveTimeoutDays(config)` returns the computed timeout 
 
 ### Visual Indicators
 
-| Alert Level | Color | Where Shown                          | Description                               |
-| ----------- | ----- | ------------------------------------ | ----------------------------------------- |
-| Normal      | —     | —                                    | No indicator                              |
-| Warning     | Amber | Card border, card banner, table icon | "Activity slowing" — approaching timeout  |
-| Critical    | Red   | Card border, card banner, table icon | "Approaching timeout" — near deactivation |
+| Alert Level | Color | Where Shown                          | Description                        |
+| ----------- | ----- | ------------------------------------ | ---------------------------------- |
+| Normal      | —     | —                                    | No indicator                       |
+| Warning     | Amber | Card border, card banner, table icon | "Approaching the inactivity limit" |
+| Critical    | Red   | Card border, card banner, table icon | "Past the inactivity limit"        |
 
 ### Reactivation
 
@@ -488,12 +489,11 @@ Helper function: `getEffectiveTimeoutDays(config)` returns the computed timeout 
 1. Navigate to the Inactive tab on the main page
 2. Click "Reactivate" on an individual applicant, or
 3. Select multiple applicants and use bulk reactivate
-4. Alternatively, open the applicant detail drawer and click "Reactivate"
+4. Alternatively, open the applicant's details and click "Reactivate"
 
-**Self-service reactivation:**
-
-- An applicant can resubmit an interest form (via the Forms module)
-- The system recognizes the existing application and reactivates it
+**A new submission does not reactivate an application.** An applicant who sends
+the interest form again after going inactive gets a new application; a
+coordinator decides whether to reactivate the old one instead.
 
 ### Auto-Purge
 
@@ -520,6 +520,14 @@ when the send succeeded. An entry dated on or after the current
 `inactive_since` suppresses a repeat, so each inactive spell is warned once. A
 failed warning is reported through the task's error log after the purge has
 run; it never holds the purge up (owner decision 2026-10-08).
+
+Turning Auto-Purge on, or shortening its period, can put applications already
+past the limit at once. `update_pipeline` therefore writes
+`auto_purge_not_before` (the time of the save plus 7 days) into
+`inactivity_config`; the purge skips the pipeline until then and the warning
+lists those applications with that date. The key is the server's: a value in the
+request is ignored, and a save that brings no deletion forward keeps the stored
+one.
 
 `inactive_since` is the purge clock, distinct from the historical
 `deactivated_at` the drawer shows: it is set on every entry into `inactive`
@@ -702,7 +710,7 @@ When an applicant reaches the final pipeline stage and is approved, the coordina
 
 **Identifier collisions** _(2026-09-29, #2845 / #2823)_. The username, email and department-email checks count deactivated rows, as the unique indexes do; generated usernames and department emails step past a deactivated one. A typed `membership_id` that belonged to a former member is refused unless it goes back to that member.
 
-On success the system creates the member record, applies class/status/role, sets the applicant to `converted`, links `converted_to_member_id`, and records the conversion.
+On success the system creates the member record, applies class/status/role, sets the applicant to `converted`, links `transferred_user_id`, and records the conversion.
 
 **Automatic Transfer to Membership** _(2026-10-05)_. `MembershipPipeline.auto_transfer_on_approval` decides whether completing the final stage converts the applicant without a coordinator clicking Convert. The backend always accepted and returned it, but the frontend `Pipeline` type dropped it and nothing sent it, so a department could neither turn it on nor see which way it was set (CLAUDE.md pitfall #19, mirrored). It is now carried on `Pipeline`, `PipelineCreate` and `PipelineUpdate`, mapped from the response, and sent only when given, so an update that does not mention it leaves it alone. **Pipeline Settings** has an **Automatic Transfer to Membership** card with the checkbox "Make applicants members automatically when they complete the final stage". When on: a recorded vote or sign-off on the final stage creates the member (account created and, where email is set up, a welcome email sent, as if Convert had been used); **skipping the final stage never converts anyone**; every Required stage must be complete first. When off, applicants who finish wait for a coordinator.
 
@@ -790,15 +798,15 @@ applicants. Permissions are in [Election Package Endpoints](#election-package-en
 
 The stats bar on the main page shows up to seven metrics:
 
-| Metric              | Description                                                             |
-| ------------------- | ----------------------------------------------------------------------- |
-| Total Active        | Count of applicants with `status = 'active'`                            |
-| Converted           | Count of applicants with `status = 'converted'`                         |
-| Avg Days to Convert | Average days from application to conversion (converted applicants only) |
-| Conversion Rate     | Converted / (Converted + Rejected), measuring decided applications      |
-| Approaching Timeout | Active applicants in warning or critical alert state                    |
-| Inactive            | Count of applicants with `status = 'inactive'`                          |
-| Withdrawn           | Count of applicants with `status = 'withdrawn'` (shown when > 0)        |
+| Metric               | Description                                                             |
+| -------------------- | ----------------------------------------------------------------------- |
+| Total Active         | Count of applicants with `status = 'active'`                            |
+| Converted            | Count of applicants with `status = 'converted'`                         |
+| Avg Days to Convert  | Average days from application to conversion (converted applicants only) |
+| Conversion Rate      | Converted / (Converted + Rejected), measuring decided applications      |
+| Near or Past Timeout | Active applicants in warning or critical alert state                    |
+| Inactive             | Count of applicants with `status = 'inactive'`                          |
+| Withdrawn            | Count of applicants with `status = 'withdrawn'` (shown when > 0)        |
 
 **The stats bar and the applicant list agree** _(2026-09-16)_. They are two
 requests, and three things let them drift: mutations that refreshed only the
@@ -1035,7 +1043,6 @@ reaches the routes their role allows without the permission listed.
 | `PUT`    | `/pipelines/{pipeline_id}`                    | `members.manage` \| `prospective_members.manage` | Update pipeline (including inactivity config, `conversion_config`) |
 | `DELETE` | `/pipelines/{pipeline_id}`                    | `members.manage` \| `prospective_members.manage` | Delete pipeline                                                    |
 | `POST`   | `/pipelines/{pipeline_id}/duplicate`          | `members.manage` \| `prospective_members.manage` | Copy a pipeline                                                    |
-| `POST`   | `/pipelines/{pipeline_id}/seed-templates`     | `members.manage` \| `prospective_members.manage` | Seed the default steps                                             |
 | `PATCH`  | `/pipelines/{pipeline_id}/report-settings`    | `members.manage` \| `prospective_members.manage` | Report stage groups                                                |
 | `GET`    | `/pipelines/{pipeline_id}/steps`              | view                                             | List steps                                                         |
 | `POST`   | `/pipelines/{pipeline_id}/steps`              | `members.manage` \| `prospective_members.manage` | Add step                                                           |
@@ -1250,14 +1257,14 @@ can name who was skipped and why.
 #### One bulk bar for both views _(2026-09-24)_
 
 The page (`ProspectiveMembersPage`) owns the selection and draws the only bulk
-bar: **Print Badges**, **Advance All**, **Hold All** and **Reject All**. It
+bar: **Print Badges**, **Advance Selected**, **Hold Selected** and **Reject Selected**. It
 serves the kanban board and the table alike.
 
 `PipelineTable` used to draw a second bar of its own whenever rows were
 selected, so Table view stacked two "N selected" bars. Its **Advance** matched
-the page's **Advance All** but reached it by a different path: one
+the page's own but reached it by a different path: one
 `advance` request per applicant, reporting only a count of failures. Its
-**Hold** existed nowhere else. The table's bar has been removed. **Hold All**
+**Hold** existed nowhere else. The table's bar has been removed. **Hold Selected**
 is now on the page's bar and goes through `bulk-status` with `on_hold`. The
 table's selection props are now required, so it cannot draw a bar of its own
 again unnoticed.
@@ -1523,12 +1530,13 @@ window, and they are gated differently on purpose.
   unfavorable reference refuses an automated completion (auto-advance, bulk
   advance), never a coordinator's own click. `contact_info` and `notes` are
   encrypted, and erasing the member clears them and the name.
-- **`medical_screening`'s drawer panel reads keys nothing writes (MP2-21,
-  open).** The gate grades `ScreeningRecord` rows; the panel always shows "No
-  screening data recorded yet."
-- **Arrival effects run only from `_advance_current_step` (MP2-22, open).**
-  The stage email, status-page link and meeting auto-link do not run on
-  `create_prospect`, `assign_stage` or `regress_prospect`.
+- **`medical_screening`'s drawer panel shows the gate's grading** _(2026-12-22)_.
+  `medical_requirement_progress` grades `ScreeningRecord` rows once; stage
+  completion and `GET /prospects/{id}/medical-requirement` both read it
+  (MP2-21).
+- **Arrival effects run through `_run_stage_entry`** _(2026-12-22)_ on every forward
+  move, on `create_prospect` and on `assign_stage`. `regress_prospect` does not
+  send the stage's email again (MP2-22).
 - **`transfer_to_membership` calls `_assert_movable` (MP2-13).** It refused
   only an already-transferred applicant; an on-hold, rejected, withdrawn or
   inactive one now gets "This applicant is … and cannot be converted to a
@@ -1753,7 +1761,7 @@ Document upload was metadata-only and is now backed by real file storage
 
 ### March 13, 2026
 
-- **SMTP provider compatibility**: Fixed sending for Gmail (STARTTLS/587), Office 365 (STARTTLS/587), and self-hosted SMTP servers (SSL/465, plain/25). New `EMAIL_USE_SSL` env var
+- **SMTP provider compatibility**: Fixed sending for Gmail (STARTTLS/587), Office 365 (STARTTLS/587), and self-hosted SMTP servers (SSL/465, plain/25). The `SMTP_ENCRYPTION` setting picks the method
 - **SMTP credential decryption**: Encrypted SMTP passwords are now decrypted before connection
 - **Email config from onboarding**: SMTP settings configured during onboarding are persisted to organization settings
 - **IntegrityError fix**: Automated actions use `None` instead of `'system'` for `performed_by` FK
@@ -1786,16 +1794,3 @@ Document upload was metadata-only and is now backed by real file storage
 **Document Version**: 1.6
 **Last Updated**: 2026-05-29
 **Maintainer**: Development Team
-
-## August 12–14, 2026 data integrity update
-
-Active prospect email uniqueness is enforced on the normalized email within an
-organization and applies only to active rows. The upgrade reconciliation keeps
-one canonical active record while allowing inactive historical duplicates; it
-was intentionally moved out of a previously released migration. Stage progress
-uses authenticated multi-approval signers, eagerly loaded interviews, and
-skip/advance guards around gated and final stages. Deleted interviewers remain
-available for historical display. Transfer/anonymization paths scrub applicant
-PII without crossing organization boundaries. Operators must review the
-reconciliation migration log around upgrade; see
-[the Alembic route](./CHANGE_AUDIT_2026-08.md#alembic-route-upgrade-data-path-7).

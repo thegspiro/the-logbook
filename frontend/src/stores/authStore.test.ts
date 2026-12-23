@@ -443,6 +443,25 @@ describe('authStore', () => {
       expect(getState().isAuthenticated).toBe(false);
     });
 
+    it('releases this device’s push subscription (NOTIF2-16)', async () => {
+      mockReleaseDevicePush.mockClear();
+      useAuthStore.setState({ user: fakeUser, isAuthenticated: true });
+
+      await act(async () => {
+        await getState().endSessionLocally();
+      });
+
+      expect(mockReleaseDevicePush).toHaveBeenCalledExactlyOnceWith();
+    });
+
+    it('answers with what it discarded, and with null when that was nothing', async () => {
+      const purge = { drafts: 0, queuedChecks: 2, queuedReports: 0, unsyncedDiscarded: 2 };
+      mockPurgeLocalMemberData.mockResolvedValueOnce(purge as never);
+
+      await expect(getState().endSessionLocally()).resolves.toEqual(purge);
+      await expect(getState().endSessionLocally()).resolves.toBeNull();
+    });
+
     it('removes open notices, which can name other members, before the next member signs in', async () => {
       // An error notice stays until it is closed, and the toaster outlives the
       // session: a failed election package's recipients would otherwise be on

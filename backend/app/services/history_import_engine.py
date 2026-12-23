@@ -22,6 +22,7 @@ from datetime import date
 from typing import Iterable, Mapping, Optional, Sequence
 
 from app.models.history import DatePrecision
+from app.utils.csv_reading import readable_csv
 
 #: Owner decision (2026-11-03): one file holds at most this many people.
 MAX_IMPORT_ROWS = 5000
@@ -150,6 +151,11 @@ def read_csv(text: str) -> tuple[list[str], list[tuple[int, dict[str, str]]]]:
     Refuses what cannot be imported faithfully: an empty file, a repeated
     column name, too many rows, or no column naming the person.
     """
+    with readable_csv():
+        return _read_csv_rows(text)
+
+
+def _read_csv_rows(text: str) -> tuple[list[str], list[tuple[int, dict[str, str]]]]:
     reader = csv.reader(io.StringIO(text))
     try:
         header_row = next(reader)

@@ -7,7 +7,7 @@
 import React from 'react';
 import { Clock, Mail, Phone, ArrowRight, AlertTriangle } from 'lucide-react';
 import type { ApplicantListItem, InactivityAlertLevel } from '../types';
-import { APPLICANT_STATUS_COLORS, APPLICANT_STATUS_LABELS } from '../constants';
+import { APPLICANT_STATUS_COLORS, APPLICANT_STATUS_LABELS, INACTIVITY_ALERT_LABELS } from '../constants';
 import { getInitials } from '../utils';
 
 interface ApplicantCardProps {
@@ -69,7 +69,7 @@ export const ApplicantCard: React.FC<ApplicantCardProps> = ({
         >
           <AlertTriangle className="h-3 w-3 shrink-0" />
           <span>
-            {alertLevel === 'critical' ? 'Approaching timeout' : 'Activity slowing'}
+            {INACTIVITY_ALERT_LABELS[alertLevel]}
             {applicant.days_since_activity != null && ` — ${applicant.days_since_activity}d idle`}
           </span>
         </div>

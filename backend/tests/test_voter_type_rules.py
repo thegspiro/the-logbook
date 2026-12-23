@@ -26,7 +26,13 @@ from app.models.meeting import Meeting, MeetingAttendee, MeetingType
 from app.models.user import Organization, User, UserStatus
 from app.schemas.election import ElectionCreate, ElectionEligibilityRules, TypeRule
 from app.services.election_service import ElectionService
-from app.services.voter_rules import member_row_keys, rules_from_v1, voter_rows
+from app.services.voter_rules import (
+    RowWait,
+    member_row_keys,
+    row_wait_reason,
+    rules_from_v1,
+    voter_rows,
+)
 from app.utils.org_timezone import org_today
 
 SHIPPED_LADDER = [
@@ -479,3 +485,18 @@ class TestSettings:
             current_user=Mock(),
         )
         assert "election_eligibility_bylaws" not in organization.settings
+
+
+def test_a_one_month_wait_reads_in_the_singular():
+    outcome = RowWait(
+        "regular",
+        "Regular",
+        "waiting",
+        months=1,
+        counted_from="joined",
+        eligible_from=date(2027, 4, 30),
+    )
+    assert row_wait_reason(outcome) == (
+        "Regular members may vote 1 month after joining the department; "
+        "eligible from Apr 30, 2027"
+    )

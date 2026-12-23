@@ -54,6 +54,10 @@ vi.mock('../modules/scheduling/utils/positionLabels', () => ({
   positionLabel: (seat: string) => (seat === 'driver' ? 'Driver/Operator' : seat),
 }));
 
+vi.mock('../modules/scheduling/services/shiftSettingsApi', () => ({
+  ensureShiftSettingsLoaded: () => Promise.resolve({}),
+}));
+
 vi.mock('../modules/scheduling/components/shiftTemplateTypes', () => ({
   getPositionOptions: () => [
     { value: 'officer', label: 'Officer' },
@@ -166,7 +170,7 @@ describe('Members roster — Time in seat', () => {
     expect(header).toBe(
       'First Name,Last Name,Username,Email,Status,Membership #,Hire Date,Seat,Period,Hours in Seat,Shifts in Seat,Calls in Seat'
     );
-    expect(row).toBe('Brian,Anderson,u2,,active,,,Driver/Operator,This year,36,3,7');
+    expect(row).toBe('Brian,Anderson,u2,,Active,,,Driver/Operator,This year,36,3,7');
   });
 
   it('labels an export with the seat and period its hours were read for, not a newer choice still loading', async () => {
@@ -192,7 +196,7 @@ describe('Members roster — Time in seat', () => {
     await user.click(screen.getAllByTitle('Export to CSV')[0] ?? document.body);
 
     const csv = String(mockDownloadCsv.mock.calls[0]?.[0]);
-    expect(csv.split(/\r?\n/)[1]).toBe('Brian,Anderson,u2,,active,,,Driver/Operator,This year,36,3,7');
+    expect(csv.split(/\r?\n/)[1]).toBe('Brian,Anderson,u2,,Active,,,Driver/Operator,This year,36,3,7');
     release({ position: 'driver', members: [] });
   });
 

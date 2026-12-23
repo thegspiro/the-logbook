@@ -95,7 +95,7 @@ def _redact_email(address: str) -> str:
 _SMTP_RATE_LIMIT_CODES = (421, 432, 451, 452)
 
 
-def _smtp_replies(exc: smtplib.SMTPException) -> List[Tuple[int, str]]:
+def _smtp_replies(exc: BaseException) -> List[Tuple[int, str]]:
     """The (code, text) replies carried by an SMTP rejection.
 
     ``SMTPRecipientsRefused`` (every RCPT refused) holds one reply per
@@ -112,6 +112,15 @@ def _smtp_replies(exc: smtplib.SMTPException) -> List[Tuple[int, str]]:
         (code, text.decode("utf-8", "replace") if isinstance(text, bytes) else text)
         for code, text in pairs
     ]
+
+
+def describe_send_failure(exc: BaseException) -> str:
+    """An exception's class and SMTP reply codes, without the provider's text.
+
+    A server refusing a recipient usually quotes the address in its reply.
+    """
+    codes = sorted({code for code, _ in _smtp_replies(exc)})
+    return " ".join([type(exc).__name__, *(str(code) for code in codes)])
 
 
 def _is_sending_quota_reply(code: int, text: str) -> bool:
@@ -1348,6 +1357,7 @@ class EmailService:
         to_email: str,
         payload: Dict[str, Any],
         concurrency: asyncio.Semaphore,
+        log_replies: bool = True,
     ) -> bool:
         """POST one message, retrying transient failures. Never raises."""
         async with concurrency:
@@ -1372,7 +1382,7 @@ class EmailService:
                         await asyncio.sleep(delay)
                         continue
 
-                    body = resp.text[:500]
+                    body = resp.text[:500] if log_replies else "(not logged)"
                     logger.error(
                         "Cloudflare email API error (status={}) to={}: {}",
                         resp.status_code,
@@ -1387,7 +1397,7 @@ class EmailService:
                     logger.error(
                         "Cloudflare email send failed to={}: {}",
                         _redact_email(to_email),
-                        e,
+                        e if log_replies else type(e).__name__,
                     )
                     return False
         return False  # unreachable, satisfies type checker
@@ -1403,6 +1413,7 @@ class EmailService:
         reply_to: Optional[str] = None,
         attachments: Optional[List[Dict[str, str]]] = None,
         list_unsubscribe: Optional[str] = None,
+        log_replies: bool = True,
     ) -> List[bool]:
         """Send one rendered body to many recipients via the Cloudflare API.
 
@@ -1437,6 +1448,7 @@ class EmailService:
                             list_unsubscribe=list_unsubscribe,
                         ),
                         concurrency,
+                        log_replies=log_replies,
                     )
                     for addr in to_emails
                 ]
@@ -1767,6 +1779,7 @@ class EmailService:
                     reply_to=reply_to,
                     attachments=cf_attachments,
                     list_unsubscribe=list_unsubscribe,
+                    log_replies=template_type != "welcome",
                 )
             except Exception as e:
                 logger.error("Cloudflare email send failed: {}", e)
@@ -1880,14 +1893,18 @@ class EmailService:
                     logger.error(
                         "Failed to send email to {}: {}",
                         _redact_email(to_emails[0] if to_emails else "?"),
-                        _smtp_replies(e),
+                        (
+                            describe_send_failure(e)
+                            if template_type == "welcome"
+                            else _smtp_replies(e)
+                        ),
                     )
                     results = [False]
                 except Exception as e:
                     logger.error(
                         "Failed to send email to {}: {}",
                         _redact_email(to_emails[0] if to_emails else "?"),
-                        e,
+                        describe_send_failure(e) if template_type == "welcome" else e,
                     )
                     results = [False]
             elif batch:

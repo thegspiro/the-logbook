@@ -25,6 +25,7 @@ from app.models.legal import (
 )
 from app.models.user import Organization, User
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import lock_organization_row
 
 # settings["legal"] keys, per document type. The public endpoint reads these
 # exact keys; changing one here without changing app/api/public/legal.py
@@ -219,13 +220,7 @@ class LegalDocumentService:
         organization, and it is the only row that exists before a first
         publish, so it is the parent lock rather than the revision row.
         """
-        result = await self.db.execute(
-            select(Organization)
-            .where(Organization.id == organization_id)
-            .with_for_update()
-        )
-        organization: Optional[Organization] = result.scalar_one_or_none()
-        return organization
+        return await lock_organization_row(self.db, organization_id)
 
     # ── Drafting ─────────────────────────────────────────────────────────
 

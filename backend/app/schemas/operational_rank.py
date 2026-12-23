@@ -5,29 +5,40 @@ Request and response schemas for the operational-ranks endpoints.
 """
 
 from datetime import datetime
-from typing import List, Optional
+from typing import Annotated, List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    computed_field,
+    model_validator,
+)
 
 from app.core.permissions import get_rank_default_permissions, is_built_in_rank_code
-from app.schemas.base import UTCResponseBase
+from app.schemas.base import RefusesNull, UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+
+# Trimmed before the length check, so a value of only spaces is refused.
+_RankCode = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+]
+_RankName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+]
 
 
 class RankCreate(BaseModel):
     """Schema for creating a new operational rank."""
 
-    rank_code: str = Field(
+    rank_code: _RankCode = Field(
         ...,
-        min_length=1,
-        max_length=100,
         description="Machine-friendly code (e.g. 'captain')",
     )
-    display_name: str = Field(
+    display_name: _RankName = Field(
         ...,
-        min_length=1,
-        max_length=200,
         description="Human-readable label (e.g. 'Captain')",
     )
     description: Optional[str] = Field(
@@ -46,11 +57,13 @@ class RankCreate(BaseModel):
     )
 
 
-class RankUpdate(BaseModel):
+class RankUpdate(RefusesNull):
     """Schema for updating an operational rank."""
 
-    rank_code: Optional[str] = Field(None, min_length=1, max_length=100)
-    display_name: Optional[str] = Field(None, min_length=1, max_length=200)
+    null_refused = frozenset({"rank_code", "display_name", "sort_order", "is_active"})
+
+    rank_code: Optional[_RankCode] = None
+    display_name: Optional[_RankName] = None
     description: Optional[str] = None
     sort_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
     is_active: Optional[bool] = None
@@ -73,20 +86,26 @@ class RankResponse(UTCResponseBase):
     created_at: datetime
     updated_at: datetime
 
+    # The rank's stored mirror position, where the organization has one.
+    granted_permissions: Optional[List[str]] = Field(default=None, exclude=True)
+
     @computed_field  # type: ignore[prop-decorator]
     @property
     def default_permission_count(self) -> int:
         """How many permissions this rank confers on its own, or 0.
 
-        Rank defaults resolve from a code-level registry keyed by
-        ``rank_code``, not from this row, so a rank a department invents for
-        itself — Battalion Chief, Firefighter II — confers nothing. That is
+        A rank's grants come from the system position mirroring it, or from
+        the code-level registry when there is none, so a rank a department
+        invents for itself — Battalion Chief, Firefighter II — confers
+        nothing. That is
         the documented design (positions are the primary source of
         permissions), but it was invisible: the editor rendered a custom rank
         identically to a seeded one. Reported so the screen can say which is
         which rather than leaving an admin to discover it from a member who
         cannot see anything.
         """
+        if self.granted_permissions is not None:
+            return len(self.granted_permissions)
         return len(get_rank_default_permissions(self.rank_code))
 
     # A registry rank: its display name may change, its code may not. Always

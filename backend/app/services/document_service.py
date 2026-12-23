@@ -64,6 +64,25 @@ class DocumentService:
         self, organization_id: UUID | str, created_by: UUID | str
     ) -> List[DocumentFolder]:
         """Create any system folders for an organization that don't exist yet"""
+        if await self.add_missing_system_folders(organization_id, created_by):
+            await self.db.commit()
+
+        # A locking read for the same reason as the slug read in
+        # add_missing_system_folders: when a concurrent request created every
+        # folder first, nothing was missing, nothing was committed, and a
+        # plain read would answer from a snapshot taken before those folders
+        # existed -- publish_minutes then found no meeting-minutes folder in
+        # the list.
+        return await self.list_folders(organization_id, for_update=True)
+
+    async def add_missing_system_folders(
+        self, organization_id: UUID | str, created_by: UUID | str
+    ) -> bool:
+        """Add the system folders the organization lacks, without committing.
+
+        For a caller whose own transaction must stay whole, such as completing
+        setup. Returns whether anything was added.
+        """
         # Locked before the existence check so this can't race
         # DocumentsService.ensure_member_folder's own organization-row lock
         # (Codex review, PR #2411): both are get-or-create paths that can
@@ -121,14 +140,8 @@ class DocumentService:
                     **system_folder_fields(str(folder_def["slug"])),
                 )
                 self.db.add(folder)
-            await self.db.commit()
-
-        # A locking read for the same reason as the slug read above: when a
-        # concurrent request created every folder first, nothing was missing,
-        # nothing was committed, and a plain read would answer from a snapshot
-        # taken before those folders existed -- publish_minutes then found no
-        # meeting-minutes folder in the list.
-        return await self.list_folders(organization_id, for_update=True)
+            await self.db.flush()
+        return bool(missing_defs)
 
     async def list_folders(
         self,

@@ -197,7 +197,11 @@ class NotificationsService:
     # ============================================
 
     async def log_notification(
-        self, organization_id: UUID | str, log_data: Dict[str, Any]
+        self,
+        organization_id: UUID | str,
+        log_data: Dict[str, Any],
+        *,
+        push_text: Optional[Tuple[str, str]] = None,
     ) -> Tuple[Optional[NotificationLog], Optional[str]]:
         """Log a sent notification.
 
@@ -205,6 +209,10 @@ class NotificationsService:
         registered devices. Hooking in here rather than at each of the dozen
         call sites means every existing notification source (events, training,
         maintenance, elections, ...) reaches a phone with no further changes.
+
+        ``push_text`` is the (title, body) a device shows in place of the
+        subject and message, for a notification whose detail does not belong
+        on a lock screen (NOTIF2-22). The in-app row always carries the detail.
         """
         # The insert runs in a SAVEPOINT. Callers notify mid-request while the
         # session still holds their own work — an audit row, the event they
@@ -226,11 +234,14 @@ class NotificationsService:
             await self.db.rollback()
             return None, safe_error_detail(e)
 
-        await self._maybe_push(organization_id, log)
+        await self._maybe_push(organization_id, log, push_text)
         return log, None
 
     async def _maybe_push(
-        self, organization_id: UUID | str, log: NotificationLog
+        self,
+        organization_id: UUID | str,
+        log: NotificationLog,
+        push_text: Optional[Tuple[str, str]] = None,
     ) -> None:
         """Best-effort web push for an in-app notification.
 
@@ -250,11 +261,15 @@ class NotificationsService:
 
             if not PushService.is_configured():
                 return
+            title, body = push_text or (
+                log.subject or "The Logbook",
+                log.message or "",
+            )
             schedule_push(
                 organization_id=str(organization_id),
                 user_id=str(log.recipient_id),
-                title=log.subject or "The Logbook",
-                body=log.message or "",
+                title=title,
+                body=body,
                 url=log.action_url,
                 tag=log.category or "logbook",
             )

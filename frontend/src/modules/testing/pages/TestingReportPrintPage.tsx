@@ -66,7 +66,7 @@ export const TestingReportPrintPage: React.FC = () => {
   const tz = useTimezone();
   const canSeeAllTesters = checkPermission(SEE_ALL_TESTERS_PERMISSION);
 
-  const { results, otherMarks, run, summary, testerCount, gateTally, staleCount, isLoading, loadError, viewRun } =
+  const { results, otherMarks, run, summary, testerCount, gateTally, currentBuildId, isLoading, loadError, viewRun } =
     useTestingChecklist({ includeAllTesters: canSeeAllTesters });
 
   // `?run=<id>` prints an earlier pass; without it the current one.
@@ -136,6 +136,11 @@ export const TestingReportPrintPage: React.FC = () => {
         blocked: summary.blocked,
         untested: summary.untested,
       };
+  // Over the same marks as the rest of the report. The hook's own count covers
+  // the reader's marks only.
+  const staleCount = currentBuildId
+    ? recorded.filter((mark) => mark.buildId && mark.buildId !== currentBuildId).length
+    : 0;
   const failures = recorded.filter((mark) => mark.status === 'fail');
   const verdictOf = (mark: (typeof recorded)[number]) =>
     gateVerdict({ status: mark.status, ...(mark.expectedAccess ? { expectedAccess: mark.expectedAccess } : {}) });
@@ -241,7 +246,7 @@ export const TestingReportPrintPage: React.FC = () => {
                 </thead>
                 <tbody>
                   {failures.map((mark) => (
-                    <tr key={`${mark.page.path}-${mark.testerName}`}>
+                    <tr key={`${mark.page.path}-${mark.testerId}-${mark.checkedAt ?? ''}`}>
                       <td style={CELL}>{mark.page.label}</td>
                       <td style={CELL}>{mark.page.path}</td>
                       <td style={CELL}>{mark.testerName}</td>
@@ -255,7 +260,11 @@ export const TestingReportPrintPage: React.FC = () => {
 
           <h2 style={SECTION}>Gate findings</h2>
           {gateFindings.length === 0 ? (
-            <p style={{ margin: 0 }}>Every gate behaved as the application predicted.</p>
+            <p style={{ margin: 0 }}>
+              {recorded.length === 0
+                ? 'No page has been marked, so no gate has been checked.'
+                : 'Every gate checked behaved as the application predicted.'}
+            </p>
           ) : (
             <TableScroll label="Gate findings">
               <table style={TABLE}>
@@ -274,7 +283,7 @@ export const TestingReportPrintPage: React.FC = () => {
                       ...(mark.expectedAccess ? { expectedAccess: mark.expectedAccess } : {}),
                     });
                     return (
-                      <tr key={`${mark.page.path}-${mark.testerName}`}>
+                      <tr key={`${mark.page.path}-${mark.testerId}-${mark.checkedAt ?? ''}`}>
                         <td style={CELL}>{mark.page.label}</td>
                         <td style={CELL}>{describeGate(mark.page) || '—'}</td>
                         <td style={CELL}>

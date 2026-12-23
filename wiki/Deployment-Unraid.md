@@ -177,17 +177,17 @@ set from `.env`, except `DB_HOST`, `DB_PORT`, `REDIS_HOST`, `REDIS_PORT` and
 `PORT`, which stay pinned to the bundled containers. Variable reference:
 [Environment Variables](Configuration-Environment).
 
-| Setting                           | Default / note                                                                                                                 |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `FRONTEND_PORT`                   | `7880` — web interface                                                                                                         |
-| `BACKEND_PORT`                    | `7881` — backend, published for health checks                                                                                  |
-| `PUBLIC_SITE_PORT`                | `7882` — the department's [public website](Public-Website); answers 404 until it is published in Administration                |
-| `BIND_ADDRESS`                    | `0.0.0.0` — set `127.0.0.1` (or one host IP) once the proxy works, so LAN clients cannot bypass HTTPS                          |
-| `ALLOWED_ORIGINS`, `FRONTEND_URL` | Your public `https://` origin; email links are built from `FRONTEND_URL`                                                       |
-| `TRUSTED_PROXY_IPS`               | Empty. Set it to the proxy's address only when a reverse proxy fronts the app; otherwise clients could spoof `X-Forwarded-For` |
-| `TZ`                              | `America/New_York` — container clock only; the department's timezone is set in **Settings → Organization → Profile**           |
-| `EMAIL_ENABLED`, `SMTP_*`         | Off by default ([Email / SMTP](Configuration-Environment#email--smtp))                                                         |
-| `ENABLE_DOCS`                     | `false` — enabling it stops a production backend from starting                                                                 |
+| Setting                           | Default / note                                                                                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FRONTEND_PORT`                   | `7880` — web interface                                                                                                                                     |
+| `BACKEND_PORT`                    | `7881` — backend, published for health checks                                                                                                              |
+| `PUBLIC_SITE_PORT`                | `7882` — the department's [public website](Public-Website); answers 404 until it is published in Administration                                            |
+| `BIND_ADDRESS`                    | `0.0.0.0` — set `127.0.0.1` (or one host IP) once the proxy works, so LAN clients cannot bypass HTTPS                                                      |
+| `ALLOWED_ORIGINS`, `FRONTEND_URL` | Your public `https://` origin; email links are built from `FRONTEND_URL`                                                                                   |
+| `TRUSTED_PROXY_IPS`               | `172.16.0.0/12`, Docker's own range, so each member's real address is recorded. Add the address of a reverse proxy on another machine; never the whole LAN |
+| `TZ`                              | `America/New_York` — container clock only; the department's timezone is set in **Settings → Organization → Profile**                                       |
+| `EMAIL_ENABLED`, `SMTP_*`         | Off by default ([Email / SMTP](Configuration-Environment#email--smtp))                                                                                     |
+| `ENABLE_DOCS`                     | `false` — enabling it stops a production backend from starting                                                                                             |
 
 ---
 
@@ -255,7 +255,7 @@ are not already, set `BIND_ADDRESS` if appropriate, and run `docker compose up
 └── .env        configuration
 
 /mnt/user/backups/the-logbook/
-├── logbook_backup_YYYYmmdd_HHMMSS.tar.gz   nightly sidecar archives (+ .sha256)
+├── logbook_backup_YYYYmmdd_HHMMSS.tar.gz   nightly sidecar archives (+ .sha256); .tar.gz.enc once encryption is on
 └── backup_YYYYmmdd_HHMMSS/                 copies made by setup option 2/3
 ```
 
@@ -268,7 +268,7 @@ ClamAV's signatures live in the Docker volume `clamav_data`, not under
 
 The `backup` container archives the database and uploads nightly at
 `BACKUP_TIME` (container `TZ`) into `/mnt/user/backups/the-logbook/`. Settings,
-the restore drill and off-host copies work as described in
+the restore drill, encryption (`./scripts/backup-keygen.sh`, once) and off-host copies work as described in
 [Production → Backup and Recovery](Deployment-Production#backup-and-recovery),
 with one difference: the Unraid sidecar's drill still loads the dump into a
 throwaway schema on the live `db` container as root, rather than into a private

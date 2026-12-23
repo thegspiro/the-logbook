@@ -82,14 +82,7 @@ def _user(rank="ff", membership_type="active", member_class=None):
 
 def _rank_rows(entries):
     """operational_ranks rows as _get_slug_eligibility_map selects them."""
-    return _rows(
-        [
-            (code, positions, active)
-            for code, positions, active in (
-                (e[0], e[1], e[2] if len(e) > 2 else True) for e in entries
-            )
-        ]
-    )
+    return _rows([(code, positions) for code, positions in entries])
 
 
 def _qual_rows(codes=()):
@@ -392,12 +385,12 @@ class TestGetEligiblePositions:
         )
         assert out == ["ems"]
 
-    async def test_deactivated_rank_confers_nothing_despite_the_default(self):
-        # Deactivating a rank is an explicit act; the fallback must not undo it.
+    async def test_clearing_a_ranks_seats_is_not_undone_by_the_default(self):
+        # Clearing the seats is an explicit act; the fallback must not undo it.
         db = _db(
             [
                 _one(_org()),
-                _rank_rows([("emt", ["ems", "firefighter"], False)]),
+                _rank_rows([("emt", [])]),
                 _held_rows(["emt"]),
                 _qual_rows(),
                 _rows([]),
@@ -660,8 +653,8 @@ class TestPositionRoster:
         held=None,
         qualifications=None,
     ):
-        # ranks feeds two queries: the display-name map (active rows only) and
-        # the slug->positions map the eligibility decision reads.
+        # ranks feeds two queries: the display-name map and the
+        # slug->positions map the eligibility decision reads.
         # ``qualifications`` is (user_id, qualification_code, expires_on)
         # rows, as QualificationService.get_current_by_member selects them.
         # A bare (user_id, code) pair is padded with a null expiry, since
@@ -670,14 +663,30 @@ class TestPositionRoster:
             [
                 _one(org if org is not None else _org()),
                 _scalars(users),
-                _rows([r[:3] for r in ranks if len(r) < 4 or r[3]]),
-                _rank_rows([(r[0], r[2], r[3] if len(r) > 3 else True) for r in ranks]),
+                _rows(ranks),
+                _rank_rows([(r[0], r[2]) for r in ranks]),
                 _rows(held or []),
                 _rows(training),
                 _rows(operators),
                 _rows([_qual_row(q) for q in (qualifications or [])]),
             ]
         )
+
+    async def test_an_administrative_member_is_not_listed_as_cleared(self):
+        """Signup refuses an administrative member every department-wide seat,
+        whatever their rank. The class decides: a tier the department added
+        carries a type the built-in list does not know."""
+        clerk = _member("u1", rank="captain", membership_type="office_staff")
+        clerk.member_class = "administrative"
+        rider = _member("u2", rank="captain")
+        db = self._db_for(
+            users=[clerk, rider],
+            ranks=[("captain", "Captain", ["driver"])],
+            training=[],
+            operators=[],
+        )
+        out = await ShiftEligibilityService(db).get_position_roster("org-1", "driver")
+        assert [m["user_id"] for m in out["members"]] == ["u2"]
 
     async def test_a_qualification_only_member_appears_on_the_roster(self):
         """The roster must not list a different set of people than signup accepts.
@@ -847,12 +856,12 @@ class TestPositionRoster:
         assert member["evoc_level_number"] is None
         assert member["apparatus_cleared"] == []
 
-    async def test_inactive_rank_confers_nothing(self):
-        # A deactivated rank resolves to no positions, so it can neither list
-        # the member here nor let them sign up.
+    async def test_a_rank_with_no_seats_confers_nothing(self):
+        # A rank whose seats were cleared can neither list the member here nor
+        # let them sign up.
         db = self._db_for(
             users=[_member("u1", rank="engineer")],
-            ranks=[("engineer", "Engineer", ["driver"], False)],
+            ranks=[("engineer", "Engineer", [])],
             training=[],
             operators=[],
         )

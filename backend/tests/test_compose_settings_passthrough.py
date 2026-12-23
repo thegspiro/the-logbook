@@ -110,6 +110,7 @@ DEPLOYMENT_VALUES = {
         "ACCESS_TOKEN_EXPIRE_MINUTES": "existing Unraid session length",
         "SMTP_HOST": "existing placeholder; inert while EMAIL_ENABLED=false",
         "AUDIT_ARCHIVE_DIR": "on the /app/data host mount, not inside the image",
+        "TRUSTED_PROXY_IPS": "the bundled frontend's nginx proxies the API",
     },
     "unraid/docker-compose-build-from-source.yml": {
         "DB_HOST": "the bundled db service",
@@ -123,6 +124,7 @@ DEPLOYMENT_VALUES = {
         "SMTP_HOST": "existing empty value; inert while EMAIL_ENABLED=false",
         "SMTP_FROM_EMAIL": "existing empty value; inert while EMAIL_ENABLED=false",
         "AUDIT_ARCHIVE_DIR": "on the /app/data host mount, not inside the image",
+        "TRUSTED_PROXY_IPS": "the bundled frontend's nginx proxies the API",
     },
 }
 

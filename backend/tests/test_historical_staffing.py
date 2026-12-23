@@ -14,7 +14,7 @@ Pins what was agreed with the department:
   * an event ending at or before its start runs past midnight.
 """
 
-from datetime import date, time
+from datetime import date, datetime, time
 from unittest.mock import patch
 
 import pytest
@@ -119,7 +119,7 @@ class TestReadingTheFiles:
             engine.join(
                 _file(engine.SEATS, SEATS_CSV), _file(engine.EVENTS, EVENTS_CSV)
             ),
-            date(2026, 11, 8),
+            datetime(2026, 11, 8, 12),
         )
         assert summary["seats"] == {
             "rows": 6,
@@ -157,7 +157,7 @@ class TestReadingTheFiles:
                 _file(engine.SEATS, "EventID,Title,Name\n99,Santa,Al Ng"),
                 _file(engine.EVENTS, "\n".join(lines)),
             ),
-            date(2026, 11, 8),
+            datetime(2026, 11, 8, 12),
         )
         assert summary["events"]["upcoming"] == 1
         assert summary["events"]["outside_usual_range"] == 0

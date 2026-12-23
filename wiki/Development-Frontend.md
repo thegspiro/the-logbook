@@ -10,13 +10,13 @@ Guide to developing the React/TypeScript frontend for The Logbook.
 | --------------- | ------- | ------------------------------------------------- |
 | React           | 19      | UI framework                                      |
 | TypeScript      | 7.0     | Compiler (`tsc-native`); 5.9 for type-aware lint  |
-| Vite            | 8.3     | Build tool and dev server                         |
+| Vite            | 8.4     | Build tool and dev server                         |
 | Vitest          | 5       | Unit/integration testing                          |
 | Tailwind CSS    | 4.x     | Utility-first CSS                                 |
 | Zod             | 4       | Schema validation                                 |
 | ESLint          | 10      | Linting (flat config)                             |
-| React Router    | 8.4     | Client-side routing (core `react-router` package) |
-| React Hook Form | 7.89    | Form management                                   |
+| React Router    | 8.5     | Client-side routing (core `react-router` package) |
+| React Hook Form | 7.94    | Form management                                   |
 | Lucide React    | 1.x     | Icons                                             |
 | React Hot Toast | —       | Toast notifications                               |
 | DOMPurify       | —       | XSS sanitization                                  |

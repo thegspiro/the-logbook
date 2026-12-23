@@ -300,6 +300,25 @@ describe('FleetBoardPage', () => {
     expect(await screen.findByText('You have 1 check waiting')).toBeInTheDocument();
   });
 
+  it('counts as in progress only checks that are waiting now', async () => {
+    const check = {
+      shiftId: 's-1',
+      shiftDate: '2020-01-01',
+      apparatusName: 'E-2',
+      templateId: 't-1',
+      templateName: 'Engine Daily Check',
+      checkTiming: 'start_of_shift',
+      status: 'not_started',
+    };
+    mockGetMyChecklists.mockResolvedValue([
+      check,
+      { ...check, shiftId: 's-9', shiftDate: '2999-01-01', status: 'in_progress' },
+    ]);
+    renderWithRouter(<FleetBoardPage />);
+    const strip = await screen.findByRole('link', { name: /You have 1 check waiting/ });
+    expect(strip).not.toHaveTextContent('in progress');
+  });
+
   it("links the strip to the member's own checklists", async () => {
     mockGetMyChecklists.mockResolvedValue([
       {

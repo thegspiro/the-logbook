@@ -82,6 +82,7 @@ const DepartmentSetupPage: React.FC = () => {
   const [completedCount, setCompletedCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [acknowledgingKey, setAcknowledgingKey] = useState<string | null>(null);
 
   useEffect(() => {
@@ -95,7 +96,9 @@ const DepartmentSetupPage: React.FC = () => {
       setItems(data.items);
       setCompletedCount(data.completed_count);
       setTotalCount(data.total_count);
+      setLoadFailed(false);
     } catch {
+      setLoadFailed(true);
       toast.error('Failed to load setup checklist');
     } finally {
       setLoading(false);
@@ -125,6 +128,24 @@ const DepartmentSetupPage: React.FC = () => {
     return (
       <div className="flex items-center justify-center py-24" role="status" aria-live="polite">
         <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  // "0 / 0 steps" over two empty sections reads as a finished setup.
+  if (loadFailed && items.length === 0) {
+    return (
+      <div className="max-w-4xl space-y-8">
+        <AdminPageHeader
+          title="Department Setup"
+          description="Complete these steps to get your department fully operational."
+        />
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p className="text-sm">The setup checklist could not be loaded.</p>
+          <button type="button" className="btn-secondary" onClick={() => void loadChecklist()}>
+            Try again
+          </button>
+        </div>
       </div>
     );
   }

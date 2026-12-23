@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
+import { Toaster } from 'react-hot-toast';
 
 // Mock navigation so we can assert redirects
 const mockNavigate = vi.fn();
@@ -35,6 +36,7 @@ vi.mock('../stores/authStore', () => ({
       isAuthenticated: false,
       error: null,
       clearError: vi.fn(),
+      clearLogoutPurgeNotice: vi.fn(),
       loginLockouts: mockLoginLockouts,
     }),
     { getState: () => ({ user: mockSignedInUser, mfaRequired: mockMfaRequired }) }
@@ -161,6 +163,24 @@ describe('LoginPage arrival notices', () => {
     );
 
     expect(await screen.findByText(/your password was changed/i)).toBeInTheDocument();
+  });
+
+  it('says what the sign-out that loaded the page left for it, once', async () => {
+    // Signing out loads this page afresh, so the reason and the count of
+    // cleared items arrive in session storage rather than router state.
+    sessionStorage.setItem('signed_out_notice', JSON.stringify({ reason: 'timeout', unsyncedDiscarded: 2 }));
+    render(
+      <>
+        <Toaster />
+        <MemoryRouter initialEntries={['/login']}>
+          <LoginPage />
+        </MemoryRouter>
+      </>
+    );
+
+    expect(await screen.findByText(/session (has )?expired|signed out|inactivity/i)).toBeInTheDocument();
+    expect(await screen.findByText(/2 unsent items were cleared/)).toBeInTheDocument();
+    expect(sessionStorage.getItem('signed_out_notice')).toBeNull();
   });
 
   it('says nothing about a password change on an ordinary visit', async () => {

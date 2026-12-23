@@ -150,6 +150,20 @@ async def _use_up(rig):
         )
 
 
+class TestCorrectingALotAboard:
+    async def test_a_lower_count_is_weighed_for_a_reorder(self, rig):
+        """As a recount of the whole position already is."""
+        await _aboard(rig, "SHELF", date.today() + timedelta(days=90))
+        reorder = EquipmentCheckService._raise_low_stock_reorder
+        reorder.reset_mock()
+
+        await _use_up(rig)
+
+        reorder.assert_awaited_once_with(
+            rig.org.id, str(rig.supply.id), str(rig.officer.id)
+        )
+
+
 class TestTheLinesOwnLot:
     async def test_does_not_come_back_when_the_last_lot_is_used(self, rig):
         soon = date.today() + timedelta(days=5)

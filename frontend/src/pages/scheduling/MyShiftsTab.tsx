@@ -29,6 +29,8 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { formatCalendarDate, formatTime, getTodayLocalDate } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { formatHours } from '../../utils/hoursFormatting';
+import { enumLabel } from '../../utils/displayValue';
+import { useConfirm } from '../../contexts/ConfirmContext';
 import { ASSIGNMENT_STATUS_COLORS, AssignmentStatus } from '../../constants/enums';
 import { useAuthStore } from '../../stores/authStore';
 import { useSchedulingStore } from '../../modules/scheduling/store/schedulingStore';
@@ -64,6 +66,7 @@ interface MyShiftsTabProps {
 
 export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKey = 0 }) => {
   const tz = useTimezone();
+  const { confirm } = useConfirm();
   const platoon = useAuthStore((s) => s.user?.platoon);
   const platoonsEnabled = useSchedulingStore((s) => s.platoonsEnabled);
   const loadSettings = useSchedulingStore((s) => s.loadSettings);
@@ -73,6 +76,9 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
   const [searchParams] = useSearchParams();
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
+  // Said on the page: "No upcoming shifts" to a member whose list did not load
+  // tells them they are not working.
+  const [loadError, setLoadError] = useState<string | null>(null);
   const viewParam = searchParams.get('view');
   const [view, setView] = useState<'upcoming' | 'past' | 'hours'>(
     viewParam === 'past' || viewParam === 'hours' ? viewParam : 'upcoming'
@@ -92,6 +98,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
   const [availableShifts, setAvailableShifts] = useState<ShiftRecord[]>([]);
   const [availableShiftsLoading, setAvailableShiftsLoading] = useState(false);
   const [availableShiftsTruncated, setAvailableShiftsTruncated] = useState(false);
+  const [availableShiftsFailed, setAvailableShiftsFailed] = useState(false);
   // Exchange picker: seats the server says both members qualify for. `null`
   // until loaded, so "loading" and "nobody qualifies" read differently.
   const [exchangeCandidates, setExchangeCandidates] = useState<ExchangeCandidate[] | null>(null);
@@ -132,8 +139,9 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
         map.set(att.shift_id, att);
       }
       setAttendanceMap(map);
-    } catch {
-      toast.error('Failed to load your shifts');
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(getErrorMessage(err, 'Failed to load your shifts'));
     } finally {
       setLoading(false);
     }
@@ -212,6 +220,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
     setShowSwapModal(true);
     setAvailableShifts([]);
     setAvailableShiftsTruncated(false);
+    setAvailableShiftsFailed(false);
     setAvailableShiftsLoading(true);
     // Load available shifts for the picker
     try {
@@ -243,7 +252,8 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
         );
       }
     } catch {
-      // Non-critical — user can still submit open swap
+      // An open swap can still be sent; asking for a specific shift says why not.
+      setAvailableShiftsFailed(true);
     } finally {
       setAvailableShiftsLoading(false);
     }
@@ -271,7 +281,9 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
     swapForm.mode === 'shift' && !targetShiftChosen
       ? availableShiftsLoading
         ? 'Loading shifts — choose one before submitting.'
-        : 'No upcoming shift is available to ask for. Choose Open Swap instead.'
+        : availableShiftsFailed
+          ? 'The list of shifts could not be loaded. Close this and try again, or choose Open Swap.'
+          : 'No upcoming shift is available to ask for. Choose Open Swap instead.'
       : null;
 
   const handleSwapRequest = async () => {
@@ -347,12 +359,19 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
   };
 
   const today = getTodayLocalDate(tz);
+  // A shift is filed under the date it starts. An overnight one is still being
+  // worked after midnight, so it stays in Upcoming, with its actions, until it
+  // ends.
+  const isPast = (a: Assignment): boolean => {
+    if ((a.shift?.shift_date || '') >= today) return false;
+    const end = a.shift?.end_time ? new Date(a.shift.end_time).getTime() : NaN;
+    return !(end > Date.now());
+  };
   // Soonest first, so the month sections read in calendar order. start_time
   // breaks ties between two shifts on one day.
   const upcoming = assignments
     .filter((a) => {
-      const shiftDate = a.shift?.shift_date || '';
-      return shiftDate >= today && a.status !== AssignmentStatus.DECLINED && a.status !== AssignmentStatus.CANCELLED;
+      return !isPast(a) && a.status !== AssignmentStatus.DECLINED && a.status !== AssignmentStatus.CANCELLED;
     })
     .sort(
       (a, b) =>
@@ -366,8 +385,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
   // not part of their history. If attendance shows they worked it anyway, the
   // attendance-only path below still lists it, with its hours.
   const pastAssignments = assignments.filter((a) => {
-    const shiftDate = a.shift?.shift_date || '';
-    return shiftDate < today && a.status !== AssignmentStatus.DECLINED && a.status !== AssignmentStatus.CANCELLED;
+    return isPast(a) && a.status !== AssignmentStatus.DECLINED && a.status !== AssignmentStatus.CANCELLED;
   });
 
   // Past shifts may exist as ShiftAttendance records without a corresponding
@@ -375,7 +393,9 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
   // assignment-shaped entries for those so the Past list matches the hours
   // counted on the dashboard. The synthetic 'completed' status isn't in the
   // backend AssignmentStatus enum, so we cast through unknown.
-  const assignedShiftIds = new Set(pastAssignments.map((a) => a.shift_id).filter((id): id is string => Boolean(id)));
+  const assignedShiftIds = new Set(
+    [...pastAssignments, ...upcoming].map((a) => a.shift_id).filter((id): id is string => Boolean(id))
+  );
   const attendanceOnlyPast = [...attendanceMap.entries()]
     .filter(([shiftId, att]) => {
       if (assignedShiftIds.has(shiftId)) return false;
@@ -414,11 +434,16 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
     }
   };
 
+  // Only seats still waiting for an answer. A row answered by its own button
+  // stays in `selectedIds`, and Decline All would then give up the shift the
+  // member had just confirmed.
+  const selected = pendingAssigned.filter((a) => selectedIds.has(a.id));
+
   const handleBulkConfirm = async () => {
     setBulkActioning(true);
     let count = 0;
     let failed = 0;
-    for (const id of selectedIds) {
+    for (const { id } of selected) {
       try {
         await schedulingService.confirmAssignment(id);
         count++;
@@ -434,10 +459,18 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
   };
 
   const handleBulkDecline = async () => {
+    const shifts = selected.length === 1 ? 'this shift' : `these ${selected.length} shifts`;
+    const agreed = await confirm({
+      title: `Decline ${shifts}?`,
+      message: `You give up your seat on ${shifts}, which then opens for someone else.`,
+      confirmLabel: 'Decline',
+      cancelLabel: selected.length === 1 ? 'Keep it' : 'Keep them',
+    });
+    if (!agreed) return;
     setBulkActioning(true);
     let count = 0;
     let failed = 0;
-    for (const id of selectedIds) {
+    for (const { id } of selected) {
       try {
         await schedulingService.declineAssignment(id);
         count++;
@@ -464,6 +497,17 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
       >
         <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
         <span className="sr-only">Loading your shifts…</span>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p>Your shifts could not be loaded. {loadError}</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={() => void loadData()}>
+          Try again
+        </button>
       </div>
     );
   }
@@ -537,11 +581,11 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
             {/* "pending" contradicted the Assigned badge on every row it
                 covered. These are assigned shifts awaiting the member's own
                 confirmation, so say that. */}
-            {selectedIds.size > 0
-              ? `${selectedIds.size} selected`
+            {selected.length > 0
+              ? `${selected.length} selected`
               : `Select all ${pendingAssigned.length} awaiting your confirmation`}
           </label>
-          {selectedIds.size > 0 && (
+          {selected.length > 0 && (
             <div className="flex items-center gap-2">
               <button
                 onClick={() => {
@@ -681,7 +725,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                               <span
                                 className={`rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize sm:hidden ${statusColor}`}
                               >
-                                {assignment.status}
+                                {enumLabel(assignment.status)}
                               </span>
                               {(() => {
                                 const att = shift ? attendanceMap.get(shift.id) : undefined;
@@ -710,7 +754,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                           <span
                             className={`hidden rounded-full border px-2.5 py-1 text-xs font-medium capitalize sm:inline-block ${statusColor}`}
                           >
-                            {assignment.status}
+                            {enumLabel(assignment.status)}
                           </span>
                           {assignment.status === AssignmentStatus.ASSIGNED && confirmingDecline !== assignment.id && (
                             <>
@@ -930,7 +974,11 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                   >
                     {availableShifts.length === 0 && (
                       <option value="pick" disabled>
-                        {availableShiftsLoading ? 'Loading shifts...' : 'No shifts available'}
+                        {availableShiftsLoading
+                          ? 'Loading shifts...'
+                          : availableShiftsFailed
+                            ? 'Shifts not loaded'
+                            : 'No shifts available'}
                       </option>
                     )}
                     {availableShifts.map((s) => {
@@ -1072,7 +1120,9 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-1 text-xs">An officer will need to find coverage or reassign these shifts.</p>
+                    <p className="mt-1 text-xs">
+                      If this is approved, you are taken off these shifts and an officer will need to fill them.
+                    </p>
                   </div>
                 </div>
               )}

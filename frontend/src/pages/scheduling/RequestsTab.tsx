@@ -19,6 +19,9 @@ import { getErrorMessage, toAppError } from '../../utils/errorHandling';
 import { EXCHANGE_NOT_QUALIFIED_CODE, REQUEST_STATUS_COLORS, RequestStatus } from '../../constants/enums';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import type { SwapRequestReview } from '../../modules/scheduling/types';
+import { FilteredToChip } from '../../modules/scheduling/components/FilteredToChip';
+import { useStaffingTileFilter } from '../../modules/scheduling/hooks/useStaffingTileFilter';
+import { staffingTileParams } from '../../modules/scheduling/utils/staffingTileFilter';
 import { OpenSwapPickups } from './OpenSwapPickups';
 import { useTablist } from '../../hooks/useTablist';
 
@@ -29,6 +32,7 @@ export const RequestsTab: React.FC = () => {
   const { confirm } = useConfirm();
   const { checkPermission, user: currentUser } = useAuthStore();
   const tz = useTimezone();
+  const { filter: tileFilter, clear: clearTileFilter } = useStaffingTileFilter();
   const canManage = checkPermission('scheduling.manage');
 
   // Honoured on mount so a link can name the view. Without it, a notification
@@ -89,6 +93,9 @@ export const RequestsTab: React.FC = () => {
   // selector, which reads as "there are no others" rather than as a stale
   // response. Every fetch takes a ticket and only the newest may write.
   const loadSequence = useRef(0);
+  // Kept on the page: "No time-off requests" after a failed load reads as an
+  // empty queue, and an officer stops looking.
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     const sequence = (loadSequence.current += 1);
@@ -96,6 +103,7 @@ export const RequestsTab: React.FC = () => {
     try {
       const params = {
         ...(statusFilter ? { status: statusFilter as RequestStatus } : {}),
+        ...staffingTileParams(tileFilter),
         skip: 0,
         limit: REQUESTS_PAGE_SIZE,
       };
@@ -110,19 +118,23 @@ export const RequestsTab: React.FC = () => {
       setSwapTotal(swaps.total);
       setTimeOffRequests(timeOff.items);
       setTimeOffTotal(timeOff.total);
-    } catch {
+      setLoadError(null);
+    } catch (err) {
       if (sequence !== loadSequence.current) return;
-      toast.error('Failed to load requests');
+      setLoadError(getErrorMessage(err, 'Failed to load requests'));
     } finally {
       if (sequence === loadSequence.current) setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, tileFilter]);
 
   const loadMore = async () => {
     const sequence = (loadSequence.current += 1);
     setLoading(true);
     try {
-      const common = statusFilter ? { status: statusFilter as RequestStatus } : {};
+      const common = {
+        ...(statusFilter ? { status: statusFilter as RequestStatus } : {}),
+        ...staffingTileParams(tileFilter),
+      };
       if (activeView === 'swaps') {
         const page = await schedulingService.getSwapRequests({
           ...common,
@@ -292,6 +304,7 @@ export const RequestsTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      {tileFilter && <FilteredToChip filter={tileFilter} onClear={clearTileFilter} />}
       {/* Tab + Filter Bar */}
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="bg-theme-input-bg flex rounded-lg p-1" role="tablist" {...tablist} aria-label="Request type">
@@ -346,14 +359,24 @@ export const RequestsTab: React.FC = () => {
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
           <span className="sr-only">Loading requests…</span>
         </div>
+      ) : loadError ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The requests could not be loaded. {loadError}</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadData()}>
+            Try again
+          </button>
+        </div>
       ) : activeView === 'swaps' ? (
         /* Swap Requests */
         <div className="space-y-4">
-          <OpenSwapPickups
-            onPickedUp={() => {
-              void loadData();
-            }}
-          />
+          {/* The seats this member could pick up, not requests a tile counted. */}
+          {!tileFilter && (
+            <OpenSwapPickups
+              onPickedUp={() => {
+                void loadData();
+              }}
+            />
+          )}
           {visibleSwapRequests.length === 0 ? (
             <div className="border-theme-surface-border rounded-xl border border-dashed py-16 text-center">
               <ArrowLeftRight className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
@@ -366,6 +389,11 @@ export const RequestsTab: React.FC = () => {
               {statusFilter && (
                 <p className="text-theme-text-muted mx-auto mt-2 max-w-sm text-sm">
                   Showing {statusFilter} requests only. Choose All Statuses to see the rest.
+                </p>
+              )}
+              {tileFilter && (
+                <p className="text-theme-text-muted mx-auto mt-2 max-w-sm text-sm">
+                  Only requests that match the filter are listed. Clear it to see the rest.
                 </p>
               )}
             </div>
@@ -444,6 +472,11 @@ export const RequestsTab: React.FC = () => {
                           )}
                           {req.reason && (
                             <p className="text-theme-text-secondary mt-1 line-clamp-2 text-xs">{req.reason}</p>
+                          )}
+                          {req.reviewer_notes && req.status !== RequestStatus.PENDING && (
+                            <p className="text-theme-text-secondary mt-1 text-xs">
+                              <span className="font-medium">Reviewer note:</span> {req.reviewer_notes}
+                            </p>
                           )}
                           <p className="text-theme-text-muted mt-1 text-xs">{formatDate(req.created_at, tz)}</p>
                         </div>
@@ -605,6 +638,11 @@ export const RequestsTab: React.FC = () => {
                       {req.reason && (
                         <p className="text-theme-text-secondary mt-1 line-clamp-2 text-xs">{req.reason}</p>
                       )}
+                      {req.reviewer_notes && req.status !== RequestStatus.PENDING && (
+                        <p className="text-theme-text-secondary mt-1 text-xs">
+                          <span className="font-medium">Reviewer note:</span> {req.reviewer_notes}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-1">
@@ -684,6 +722,7 @@ export const RequestsTab: React.FC = () => {
       )}
 
       {!loading &&
+        !loadError &&
         ((activeView === 'swaps' && swapRequests.length < swapTotal) ||
           (activeView === 'timeoff' && timeOffRequests.length < timeOffTotal)) && (
           <div className="flex justify-center">

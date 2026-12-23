@@ -95,6 +95,8 @@ async def _setup(db_session, member_status):
         )
 
     officer = _user(UserStatus.ACTIVE)
+    # Loaded, as get_current_user loads it: the removal ceiling reads it.
+    officer.roles = [member_role]
     member = _user(member_status)
     member.roles = [member_role, driver]
     db_session.add_all([officer, member])

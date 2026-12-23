@@ -413,7 +413,7 @@ class TestConversion:
             dept,
             fake.created[0][3],
         )
-        assert kwargs["temp_password"] != fake.created[0][3]
+        assert "temp_password" not in kwargs
 
         row = await _row(db_session, result["user_id"])
         assert row.status == DirectoryAccountStatus.CREATED.value
@@ -649,14 +649,14 @@ class TestConversion:
             svc, "_send_transfer_welcome_email", AsyncMock(return_value=True)
         ) as welcome:
             result = await svc._do_transfer(prospect, None, send_welcome_email=True)
+            await db_session.commit()
+            assert await result["_send_welcome_email"]() is True
 
         row = await _row(db_session, result["user_id"])
         assert row.status == DirectoryAccountStatus.FAILED.value
-        # No mailbox is being created, so nothing is deferred or rerouted: the
-        # welcome email goes now, to the department address, without a card.
+        # No mailbox is being created, so nothing is rerouted: the welcome
+        # email goes to the department address, without a card.
         assert "_provision_directory_account" not in result
-        assert "_send_welcome_email" not in result
-        assert result["welcome_email_sent"] is True
         assert welcome.call_args.kwargs["recipient_email"] == result["email"]
         assert welcome.call_args.kwargs["directory_account"] is None
 

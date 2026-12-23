@@ -172,3 +172,63 @@ class TestALapsingWaiverIsCountedAndListed:
         assert [(row.record_id, row.status) for row in listed] == [
             (waiver.id, "waived")
         ]
+
+
+class TestTheExpiringListNamesTheRoster:
+    """MS2-18: nobody the roster no longer grades is named beside a screening."""
+
+    async def _record(self, db, org_id, requirement_id, **subject) -> str:
+        record = ScreeningRecord(
+            id=_uid(),
+            organization_id=org_id,
+            requirement_id=requirement_id,
+            screening_type=ScreeningType.DRUG_SCREENING,
+            status=ScreeningStatus.PASSED,
+            completed_date=date.today() - timedelta(days=355),
+            expiration_date=date.today() + timedelta(days=10),
+            **subject,
+        )
+        db.add(record)
+        await db.flush()
+        return record.id
+
+    async def _listed(self, db, org_id) -> set[str]:
+        rows = await MedicalScreeningService(db).get_expiring_soon(org_id, days=30)
+        return {row.record_id for row in rows}
+
+    async def test_current_people_are_listed_and_departed_ones_are_not(
+        self, db_session, scene
+    ):
+        requirement = ScreeningRequirement(
+            id=_uid(),
+            organization_id=scene.org_id,
+            name="Annual drug screen",
+            screening_type=ScreeningType.DRUG_SCREENING,
+            is_active=True,
+        )
+        db_session.add(requirement)
+        await db_session.flush()
+        ids = (scene.org_id, requirement.id)
+        departed = await _insert_member(db_session, scene.org_id)
+        withdrawn = await _insert_prospect(db_session, scene.org_id)
+        member = await self._record(db_session, *ids, user_id=scene.member_id)
+        prospect = await self._record(db_session, *ids, prospect_id=scene.prospect_id)
+        gone = {
+            await self._record(db_session, *ids, user_id=departed),
+            await self._record(db_session, *ids, prospect_id=withdrawn),
+        }
+        assert await self._listed(db_session, scene.org_id) == {
+            member,
+            prospect,
+            *gone,
+        }
+
+        await db_session.execute(
+            text("UPDATE users SET status = 'retired' WHERE id = :id"),
+            {"id": departed},
+        )
+        await db_session.execute(
+            text("UPDATE prospective_members SET status = 'withdrawn' WHERE id = :id"),
+            {"id": withdrawn},
+        )
+        assert await self._listed(db_session, scene.org_id) == {member, prospect}

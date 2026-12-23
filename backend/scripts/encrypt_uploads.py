@@ -130,6 +130,9 @@ def _run(args: argparse.Namespace) -> int:
         print("Dry run: nothing was changed. Re-run with --apply.")
     if report.manifest_path:
         print(next_steps(report.manifest_path))
+    for path in upload_encryption.unfinished_manifests():
+        if path != report.manifest_path:
+            print(f"an earlier run still keeps its originals (finalize it): {path}")
     return 1 if (report.survey.unreadable or report.failed) else 0
 
 

@@ -16,6 +16,7 @@
  */
 
 import React, { useId } from 'react';
+import { DraftNumberInput } from './DraftNumberInput';
 import type { ShiftSettings } from '../types/shiftSettings';
 
 interface DepartmentDefaultsCardProps {
@@ -50,19 +51,13 @@ export const DepartmentDefaultsCard: React.FC<DepartmentDefaultsCardProps> = ({ 
           <label htmlFor={durationId} className="text-theme-text-secondary mb-1 block text-sm font-medium">
             Default Shift Duration (hours)
           </label>
-          <input
+          <DraftNumberInput
             id={durationId}
-            type="number"
             value={settings.defaultDurationHours}
-            onChange={(e) =>
-              onSettingsChange((prev) => ({
-                ...prev,
-                defaultDurationHours: parseFloat(e.target.value) || 12,
-              }))
-            }
+            onValueChange={(hours) => onSettingsChange((prev) => ({ ...prev, defaultDurationHours: hours }))}
             className="form-input focus:ring-violet-500"
-            min="1"
-            max="48"
+            min={1}
+            max={48}
             step="0.5"
           />
         </div>
@@ -70,19 +65,14 @@ export const DepartmentDefaultsCard: React.FC<DepartmentDefaultsCardProps> = ({ 
           <label htmlFor={staffingId} className="text-theme-text-secondary mb-1 block text-sm font-medium">
             Default Min Staffing
           </label>
-          <input
+          <DraftNumberInput
             id={staffingId}
-            type="number"
             value={settings.defaultMinStaffing}
-            onChange={(e) =>
-              onSettingsChange((prev) => ({
-                ...prev,
-                defaultMinStaffing: parseInt(e.target.value, 10) || 1,
-              }))
-            }
+            onValueChange={(staffing) => onSettingsChange((prev) => ({ ...prev, defaultMinStaffing: staffing }))}
             className="form-input focus:ring-violet-500"
-            min="1"
-            max="50"
+            min={1}
+            max={50}
+            whole
           />
         </div>
       </div>

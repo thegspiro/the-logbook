@@ -10,8 +10,11 @@ docs/KEY_ROTATION.md):
    tries the current key first, then each legacy key.
 2. Run this script (--commit) to rewrite every value that still depends on
    a legacy key so it is encrypted under the current key.
-3. When a run reports zero remaining legacy-key values, remove the drained
-   key from ENCRYPTION_KEYS_LEGACY.
+3. When a --commit run reports the fields done, move the stored files too:
+   encrypt_uploads.py --rewrap --apply. They are encrypted under the same
+   key, and this script does not touch them.
+4. When both report nothing left under the old key, remove it from
+   ENCRYPTION_KEYS_LEGACY.
 
 Covers the same encrypted-field inventory as reencrypt_to_aesgcm.py:
 single-value ciphertext columns, the users.mfa_backup_codes JSON list, and
@@ -559,10 +562,14 @@ async def main() -> int:
             "right old key present in ENCRYPTION_KEYS_LEGACY?"
         )
         return 1
-    if args.commit and stats["rotated"] == 0:
+    if args.commit and stats["rotated"] == 0 and not stats["changed_during_run"]:
         print(
-            "  Rotation drained: legacy keys can be removed from "
-            "ENCRYPTION_KEYS_LEGACY."
+            "  Database fields drained: none is left under a legacy key.\n"
+            "  Stored files use the same keys and are moved separately:\n"
+            "    python scripts/encrypt_uploads.py --rewrap --apply\n"
+            "  Remove the old key from ENCRYPTION_KEYS_LEGACY only when\n"
+            "    python scripts/encrypt_uploads.py --rewrap\n"
+            "  reports nothing left under a retired key."
         )
     return 0
 

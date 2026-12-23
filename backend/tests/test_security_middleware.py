@@ -2361,7 +2361,7 @@ class TestVerifyCSRFTokenDependency:
         request.scope = {
             "type": "http",
             "method": "POST",
-            "path": "/api/v1/onboarding/organization",
+            "path": "/api/v1/onboarding/session/organization",
         }
         request.headers = {}
         request.cookies = {}
@@ -2639,6 +2639,66 @@ class TestSecurityMonitoringMiddlewareReadsTheRealAuthenticatedUser:
         # — without an explicit commit, the alert/audit row this check writes
         # is silently rolled back on scope exit.
         fake_db.commit.assert_awaited_once()
+
+    @pytest.mark.unit
+    @pytest.mark.asyncio
+    async def test_the_session_row_identifies_the_sign_in_across_renewals(
+        self, monkeypatch
+    ):
+        """The token changes every renewal and the row does not. Keyed on the
+        token, the detector forgot where the member had been each time."""
+        from types import SimpleNamespace
+
+        from starlette.requests import Request
+
+        from app.core.security_middleware import SecurityMonitoringMiddleware
+        from app.services.auth_service import SignIn
+
+        detect = AsyncMock(return_value=None)
+        monkeypatch.setattr(
+            "app.services.security_monitoring.security_monitor",
+            SimpleNamespace(detect_session_hijack=detect),
+        )
+
+        @asynccontextmanager
+        async def fake_session_factory():
+            yield AsyncMock()
+
+        monkeypatch.setattr(
+            "app.core.database.async_session_factory", fake_session_factory
+        )
+
+        async def inner_app(scope, receive, send):
+            state = Request(scope).state
+            state.authenticated_user = SimpleNamespace(id="user-123")
+            state.sign_in = SignIn("session-row-1", "192.0.2.1", "Browser/1")
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b""})
+
+        async def receive():
+            return {"type": "http.request", "body": b"", "more_body": False}
+
+        middleware = SecurityMonitoringMiddleware(inner_app)
+        for token in (b"before-renewal", b"after-renewal"):
+            await middleware(
+                {
+                    "type": "http",
+                    "method": "GET",
+                    "path": "/api/v1/some-route",
+                    "headers": [(b"cookie", b"access_token=" + token)],
+                    "client": ("203.0.113.9", 12345),
+                    "query_string": b"",
+                },
+                receive,
+                AsyncMock(),
+            )
+
+        assert [c.kwargs["session_id"] for c in detect.await_args_list] == [
+            "session-row-1",
+            "session-row-1",
+        ]
+        assert detect.await_args.kwargs["sign_in_ip"] == "192.0.2.1"
+        assert detect.await_args.kwargs["sign_in_user_agent"] == "Browser/1"
 
     @pytest.mark.unit
     @pytest.mark.asyncio

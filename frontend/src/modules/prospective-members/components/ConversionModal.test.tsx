@@ -77,7 +77,7 @@ const openStepTwo = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('button', { name: /continue/i }));
 };
 
-const emailOption = () => screen.getByRole('radio', { name: /email them a temporary password/i });
+const emailOption = () => screen.getByRole('radio', { name: /email them a link to choose a password/i });
 const setNowOption = () => screen.getByRole('radio', { name: /set an initial password now/i });
 const laterOption = () => screen.getByRole('radio', { name: /set it later/i });
 const convert = () => screen.getByRole('button', { name: /convert to member/i });
@@ -101,7 +101,7 @@ beforeEach(() => {
 });
 
 describe('when email can send', () => {
-  it('defaults to emailing a temporary password', async () => {
+  it('defaults to emailing a link to choose a password', async () => {
     const user = userEvent.setup();
     await openStepTwo(user);
     await waitFor(() => expect(mockGetWelcomeEmailAvailability).toHaveBeenCalled());
@@ -115,7 +115,7 @@ describe('when email can send', () => {
     const payload = mockConvertToMember.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(payload.send_welcome_email).toBe(true);
     expect(payload.password).toBeUndefined();
-    expect(await screen.findByText(/welcome email with a temporary password was sent/i)).toBeInTheDocument();
+    expect(await screen.findByText(/welcome email with a link to choose a password was sent/i)).toBeInTheDocument();
   });
 
   it('says so when the welcome email did not go out', async () => {
@@ -377,6 +377,59 @@ describe('what the applicant becomes', () => {
     await waitFor(() => expect(mockGetPipeline).toHaveBeenCalled());
     expect(classSelect()).toHaveValue('');
     expect(convert()).toBeDisabled();
+  });
+});
+
+describe('what the dialog must not drop or misreport', () => {
+  const openWith = (overrides: Partial<Applicant>) =>
+    render(<ConversionModal isOpen onClose={vi.fn()} applicant={{ ...applicant, ...overrides }} />, {
+      wrapper: ConfirmProvider,
+    });
+
+  it('refuses half an emergency contact instead of converting without it', async () => {
+    const user = userEvent.setup();
+    await openStepTwo(user);
+    await user.type(screen.getByLabelText('Emergency contact name'), 'Sam Marsh');
+    await user.click(convert());
+
+    expect(mockConvertToMember).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText('Emergency contact phone'), '555-0100');
+    await user.click(convert());
+    await waitFor(() => expect(mockConvertToMember).toHaveBeenCalledTimes(1));
+  });
+
+  it('asks for the note the last stage requires before converting', async () => {
+    const user = userEvent.setup();
+    openWith({
+      current_stage_type: 'manual_approval',
+      current_stage_required: true,
+      current_stage_config: { approver_roles: [], require_notes: true },
+    });
+    await user.click(screen.getByRole('button', { name: /continue/i }));
+    expect(screen.getByText(/Notes \(required by this stage\)/)).toBeInTheDocument();
+    await user.click(convert());
+
+    expect(mockConvertToMember).not.toHaveBeenCalled();
+  });
+
+  it('says a skipped stage was skipped', () => {
+    openWith({
+      stage_history: [
+        {
+          id: 'h1',
+          stage_id: 's1',
+          stage_name: 'Background Check',
+          stage_type: 'manual_approval',
+          status: 'skipped',
+          entered_at: '2026-08-01T12:00:00Z',
+          completed_at: '2026-08-02T12:00:00Z',
+          artifacts: [],
+        },
+      ],
+    });
+
+    expect(screen.getByText(/Background Check \(skipped\)/)).toBeInTheDocument();
   });
 });
 

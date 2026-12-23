@@ -7,9 +7,16 @@ and shift equipment check submissions.
 
 from datetime import date, datetime
 from enum import Enum
-from typing import Dict, List, Literal, Optional
+from typing import Annotated, Dict, List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 from app.schemas.base import UTCResponseBase
@@ -21,6 +28,9 @@ from app.utils.check_types import (
     STRUCTURAL_TYPES,
     normalize_check_type,
 )
+from app.utils.signature_image import clean_signature_data
+
+SignatureData = Annotated[Optional[str], AfterValidator(clean_signature_data)]
 
 # ============================================
 # Check Template Item Schemas
@@ -408,6 +418,12 @@ class CheckTemplateCompartmentResponse(UTCResponseBase):
         return bool(v)
 
 
+class CompartmentCloneResponse(CheckTemplateCompartmentResponse):
+    """A cloned location, with the copies made of the locations inside it."""
+
+    nested: List[CheckTemplateCompartmentResponse] = []
+
+
 # ============================================
 # Equipment Check Template Schemas
 # ============================================
@@ -551,7 +567,7 @@ class ShiftEquipmentCheckCreate(BaseModel):
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
     notes: Optional[str] = None
-    signature_data: Optional[str] = None
+    signature_data: SignatureData = None
     client_submission_id: Optional[str] = Field(None, min_length=1, max_length=100)
 
 
@@ -567,7 +583,7 @@ class StandaloneEquipmentCheckCreate(BaseModel):
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
     notes: Optional[str] = None
-    signature_data: Optional[str] = None
+    signature_data: SignatureData = None
     # One per submission attempt, as on a shift check: a retry after a lost
     # response returns the check already filed instead of a second (EC2-17).
     client_submission_id: Optional[str] = Field(None, min_length=1, max_length=100)
@@ -583,7 +599,7 @@ class EquipmentCheckCompleteItems(BaseModel):
     items: List[CheckItemResultSubmit] = Field(..., min_length=1)
     seals: List[CheckSealSubmit] = Field(default_factory=list)
     notes: Optional[str] = None
-    signature_data: Optional[str] = None
+    signature_data: SignatureData = None
 
 
 class ShiftEquipmentCheckItemResponse(UTCResponseBase):
@@ -683,7 +699,8 @@ class CheckItemHistory(UTCResponseBase):
     )
 
     check_id: str
-    shift_id: str
+    # None for a standalone check, which is not part of a shift.
+    shift_id: Optional[str] = None
     shift_date: Optional[date] = None
     status: str
     # The type the line had when it was answered, so a Present line's
@@ -773,7 +790,8 @@ class ComplianceReportResponse(BaseModel):
     )
 
     total_checks: int = 0
-    pass_rate: float = 0.0
+    # Over finished checks; None when the range holds none.
+    pass_rate: Optional[float] = None
     overdue_count: int = 0
     avg_items_per_check: float = 0.0
     apparatus: List[ApparatusComplianceRecord] = []

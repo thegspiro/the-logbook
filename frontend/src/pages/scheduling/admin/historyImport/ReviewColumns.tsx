@@ -30,9 +30,9 @@ const ReviewColumns: React.FC<ReviewColumnsProps> = ({ detail, busy, onSettings 
   // department's zone is changed in Settings.
   const departmentZone = detail.department_timezone || sessionZone;
   // A draft uploaded before the department's zone was corrected must be
-  // re-read before the server will commit it. A historical import batch
-  // follows its parent import's zone instead.
-  const staleZone = !detail.import.historical_import_id && detail.import.timezone !== departmentZone;
+  // re-read before the server will commit it, a historical import's batch
+  // included (owner decision 2026-12-22).
+  const staleZone = detail.import.timezone !== departmentZone;
   const [mapping, setMapping] = useState<Record<string, string>>(detail.column_mapping);
 
   useEffect(() => {

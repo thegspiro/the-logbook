@@ -30,7 +30,7 @@ Complete technology reference for The Logbook.
 | **React Hot Toast** | —       | Toast notifications                                                                              |
 | **Lucide React**    | 1.x     | Icon library                                                                                     |
 | **DOMPurify**       | —       | XSS sanitization                                                                                 |
-| **React Hook Form** | 7.92    | Form management                                                                                  |
+| **React Hook Form** | 7.94    | Form management                                                                                  |
 
 ### Frontend Capabilities
 
@@ -60,7 +60,6 @@ Complete technology reference for The Logbook.
 | **Pillow**       | 13.0    | Image processing and optimization |
 | **python-magic** | 0.4.27  | File type detection               |
 | **cryptography** | 50.0    | Cryptographic operations          |
-| **slowapi**      | —       | Application-level rate limiting   |
 
 ### Backend Capabilities
 
@@ -68,7 +67,7 @@ Complete technology reference for The Logbook.
 - Auto-generated OpenAPI documentation
 - Tamper-evident audit logging (keyed HMAC-SHA256 hash chain)
 - AES-256-GCM authenticated data encryption at rest
-- Application-level rate limiting (slowapi + Redis)
+- Application-level rate limiting (Redis, with an in-memory fallback)
 - CSRF protection (global middleware)
 - httpOnly cookie-based authentication
 - Multi-tenant data isolation with org-scoped queries
@@ -88,7 +87,6 @@ Complete technology reference for The Logbook.
 - Row-level locking (`SELECT FOR UPDATE`)
 - Org-scoped unique constraints
 - JSON columns for flexible data
-- Full-text search
 
 ---
 
@@ -129,20 +127,22 @@ Complete technology reference for The Logbook.
 
 ## Deployment Platforms
 
-| Platform           | Status                                                                                                                                                                           |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Unraid**         | One-command installer, fully supported                                                                                                                                           |
-| **Docker Compose** | Primary deployment method                                                                                                                                                        |
-| **AWS**            | Documented: EC2 VM, optionally with RDS and ElastiCache ([aws.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws.md))                                    |
-| **Azure**          | Documented: Azure VM, optionally with Azure Database for MySQL and Azure Managed Redis ([azure.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/azure.md)) |
-| **Google Cloud**   | Documented: Compute Engine VM, optionally with Cloud SQL and Memorystore ([gcp.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/gcp.md))                   |
-| **Raspberry Pi**   | Supported (ARM images, MariaDB)                                                                                                                                                  |
-| **Synology NAS**   | Documented                                                                                                                                                                       |
-| **Proxmox**        | Documented                                                                                                                                                                       |
+| Platform           | Status                                                                                                                                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Unraid**         | One-command installer, fully supported                                                                                                                                                                                                                                    |
+| **Docker Compose** | Primary deployment method                                                                                                                                                                                                                                                 |
+| **AWS**            | Documented: ECS on EC2 with RDS, ElastiCache and EFS ([aws-ecs.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws-ecs.md), recommended), or a single EC2 VM ([aws.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/aws.md)) |
+| **Azure**          | Documented: Azure VM, optionally with Azure Database for MySQL and Azure Managed Redis ([azure.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/azure.md))                                                                                          |
+| **Google Cloud**   | Documented: Compute Engine VM, optionally with Cloud SQL and Memorystore ([gcp.md](https://github.com/thegspiro/the-logbook/blob/main/docs/deployment/gcp.md))                                                                                                            |
+| **Raspberry Pi**   | Supported (ARM images, MariaDB)                                                                                                                                                                                                                                           |
+| **Synology NAS**   | Documented                                                                                                                                                                                                                                                                |
+| **Proxmox**        | Documented                                                                                                                                                                                                                                                                |
 
-Every cloud platform runs the Docker Compose stack on a VM. Container services
-(ECS/Fargate, Azure Container Instances, Cloud Run, App Platform) are not
-supported: nothing in the repository deploys to them.
+On AWS the recommended deployment is the CDK app in `infrastructure/aws/`, which
+runs the stack on ECS with managed data services. Every other cloud platform, and
+the single-instance AWS option, runs the Docker Compose stack on a VM. Fargate,
+Azure Container Instances, Cloud Run and App Platform are not supported: nothing
+in the repository deploys to them.
 
 ---
 

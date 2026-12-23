@@ -21,6 +21,7 @@ import {
   BarChart3,
   Bell,
   ClipboardList,
+  LifeBuoy,
   Plug,
   Loader2,
   X,
@@ -66,12 +67,14 @@ import { MfaPolicyCard } from '../components/settings/MfaPolicyCard';
 import { WeeklySecurityReportCard } from '../components/settings/WeeklySecurityReportCard';
 import LabelPrintersSection from '../components/settings/LabelPrintersSection';
 import DepartmentEmailSection from '../components/settings/DepartmentEmailSection';
+import ITContactsSection from '../components/settings/ITContactsSection';
 import FormsEmbedSection from '../components/settings/FormsEmbedSection';
 import { SettingsLayout, type SettingsSection } from '../components/settings/SettingsLayout';
 import SettingsPanelHead from '../components/settings/SettingsPanelHead';
 import { useSettingsAutosave } from '../hooks/useSettingsAutosave';
 import { useEmailConnectionTest } from '../hooks/useEmailConnectionTest';
 import { useAuthStore } from '../stores/authStore';
+import { MAX_AVATAR_SIZE } from '../constants/config';
 
 // ── Contact fields ──
 
@@ -109,7 +112,15 @@ const CONTACT_FIELDS: {
 // key here — and a stale key makes the render switch non-exhaustive, which is
 // how a removed section becomes a blank panel instead of a compile error.
 type SectionKey =
-  'general' | 'modules' | 'email' | 'departmentEmail' | 'storage' | 'labelPrinters' | 'authentication' | 'forms';
+  | 'general'
+  | 'modules'
+  | 'email'
+  | 'departmentEmail'
+  | 'storage'
+  | 'labelPrinters'
+  | 'authentication'
+  | 'itContacts'
+  | 'forms';
 
 /**
  * Sub-pages across every section. One flat union rather than one per section:
@@ -174,6 +185,12 @@ const SECTIONS: SettingsSection<SectionKey, SubPageKey>[] = [
       { key: 'mfa', label: 'MFA Policy', hint: 'Who must enroll' },
       { key: 'securityReport', label: 'Security Report', hint: 'Weekly email to IT' },
     ],
+  },
+  {
+    key: 'itContacts',
+    label: 'IT & Backup Contacts',
+    icon: LifeBuoy,
+    description: 'Who is told about password resets',
   },
   {
     key: 'forms',
@@ -760,8 +777,8 @@ export const SettingsPage: React.FC = () => {
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Logo must be under 2 MB');
+    if (file.size > MAX_AVATAR_SIZE) {
+      toast.error('Logo must be 5 MB or smaller');
       return;
     }
     const reader = new FileReader();
@@ -1143,7 +1160,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <p className="text-theme-text-primary text-sm font-medium">Department Logo</p>
-                <p className="text-theme-text-muted mb-2 text-xs">PNG or JPG. Max 2 MB.</p>
+                <p className="text-theme-text-muted mb-2 text-xs">PNG or JPG. Max 5 MB.</p>
                 <button
                   type="button"
                   onClick={() => logoInputRef.current?.click()}
@@ -1443,6 +1460,12 @@ export const SettingsPage: React.FC = () => {
       // ════════════════════════════════════════════
       case 'departmentEmail':
         return <DepartmentEmailSection />;
+
+      // ════════════════════════════════════════════
+      // IT & BACKUP CONTACTS
+      // ════════════════════════════════════════════
+      case 'itContacts':
+        return <ITContactsSection />;
 
       // ════════════════════════════════════════════
       // FORMS

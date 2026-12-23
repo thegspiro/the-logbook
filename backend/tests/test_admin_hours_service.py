@@ -160,6 +160,22 @@ class TestClockOut:
         assert out.duration_minutes == 90
         assert out.status == AdminHoursEntryStatus.APPROVED
 
+    async def test_over_a_day_with_no_session_limit_goes_to_review(self):
+        # Owner decision 2026-12-16 (AH2-3): three days left clocked in on a
+        # category with no limit and no approval was approved in full.
+        entry = _active_entry(minutes_ago=3 * 24 * 60)
+        db = _db([_one(entry), _one(_category(require_approval=False))])
+        out = await AdminHoursService(db).clock_out("entry-1", "u1", "org-1")
+        assert out.duration_minutes == 3 * 24 * 60
+        assert out.status == AdminHoursEntryStatus.PENDING
+
+    async def test_a_day_exactly_with_no_session_limit_is_still_approved(self):
+        entry = _active_entry(minutes_ago=24 * 60)
+        db = _db([_one(entry), _one(_category(require_approval=False))])
+        out = await AdminHoursService(db).clock_out("entry-1", "u1", "org-1")
+        assert out.duration_minutes == 24 * 60
+        assert out.status == AdminHoursEntryStatus.APPROVED
+
 
 class TestCreateManualEntry:
     def _svc(self, category, overlap=None):
@@ -1537,7 +1553,11 @@ def _compliance_category():
 
 def _compliance_user():
     return SimpleNamespace(
-        id="user-1", organization_id="org-1", membership_type="active", positions=[]
+        id="user-1",
+        organization_id="org-1",
+        membership_type="active",
+        positions=[],
+        compliance_exempt=False,
     )
 
 
@@ -1609,6 +1629,107 @@ class TestAtRiskThresholdOverrideZero:
         results = await _run_compliance(year=2026, override=None, logged_minutes=5 * 60)
         assert len(results) == 1
         assert results[0]["status"] == "non_compliant"
+
+
+class TestAtRiskShareIsOfTheHoursShown:
+    """The at-risk share is of the quarter-hour figure the card prints, like
+    the bar beside it: 7 h 24 m against 10 shows 7.5, which is 75%."""
+
+    async def test_hours_shown_at_the_threshold_read_at_risk(self):
+        results = await _run_compliance(year=2026, logged_minutes=7 * 60 + 24)
+        assert results[0]["logged_hours"] == 7.5
+        assert results[0]["status"] == "at_risk"
+
+
+class TestSummaryFiguresAgree:
+    """Every hours figure on the summary is built from the same rounded
+    category-by-status cells, so the total, its status parts and its category
+    rows cannot disagree."""
+
+    async def _summary(self, cells):
+        async def execute(stmt, *_a, **_kw):
+            result = MagicMock()
+            result.scalar.return_value = len(cells)
+            result.all.return_value = cells
+            return result
+
+        db = MagicMock()
+        db.execute = execute
+        return await AdminHoursService(db).get_summary("org-1")
+
+    async def test_total_is_the_sum_of_the_category_rows_as_shown(self):
+        approved = AdminHoursEntryStatus.APPROVED
+        summary = await self._summary(
+            [
+                ("cat-1", "Meetings", None, approved, 8, 1),
+                ("cat-2", "Fundraising", None, approved, 8, 1),
+                ("cat-3", "Station duty", None, approved, 8, 1),
+            ]
+        )
+        assert [row["total_hours"] for row in summary["by_category"]] == [
+            0.25,
+            0.25,
+            0.25,
+        ]
+        assert summary["total_hours"] == 0.75
+
+    async def test_approved_never_exceeds_the_total_it_is_part_of(self):
+        # Two approved 37-minute entries: 0.5 each, 1.0 counted. Rounded on
+        # their own, the 74 approved minutes read 1.25.
+        approved = AdminHoursEntryStatus.APPROVED
+        summary = await self._summary(
+            [
+                ("cat-1", "Fundraising", None, approved, 37, 1),
+                ("cat-2", "Station duty", None, approved, 37, 1),
+            ]
+        )
+        assert summary["total_hours"] == 1.0
+        assert summary["approved_hours"] == 1.0
+        assert summary["pending_hours"] == 0.0
+
+    async def test_a_category_row_is_its_approved_and_pending_parts(self):
+        summary = await self._summary(
+            [
+                ("cat-1", "Meetings", None, AdminHoursEntryStatus.APPROVED, 37, 1),
+                ("cat-1", "Meetings", None, AdminHoursEntryStatus.PENDING, 37, 1),
+            ]
+        )
+        (row,) = summary["by_category"]
+        assert row["total_minutes"] == 74
+        assert row["entry_count"] == 2
+        assert row["total_hours"] == 1.0
+        assert summary["approved_hours"] + summary["pending_hours"] == 1.0
+        assert summary["total_hours"] == 1.0
+
+
+class TestAtRiskShareExactlyOnTheThreshold:
+    async def test_a_share_on_the_threshold_is_at_risk(self):
+        # 7.25 of 25 is 29%; as a float it is 28.999999999999996.
+        config = SimpleNamespace(
+            organization_id="org-1",
+            at_risk_threshold=29,
+            profiles=[_compliance_profile("annual", None)],
+        )
+        config.profiles[0].admin_hours_requirements[0]["required_hours"] = 25
+        calls = []
+
+        async def execute(stmt, *_a, **_kw):
+            calls.append(stmt)
+            if len(calls) == 1:
+                return _one(_compliance_user())
+            if len(calls) == 2:
+                return _config_result(config)
+            if len(calls) == 3:
+                return _one(_compliance_category())
+            return MagicMock(scalar=MagicMock(return_value=7 * 60 + 17))
+
+        db = MagicMock()
+        db.execute = execute
+        results = await AdminHoursService(db).get_user_hours_compliance(
+            organization_id="org-1", user_id="user-1", year=2026
+        )
+        assert results[0]["logged_hours"] == 7.25
+        assert results[0]["status"] == "at_risk"
 
 
 class TestQuarterlyComplianceRequestedYear:

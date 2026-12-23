@@ -26,11 +26,14 @@ The Compliance Requirements Configuration module allows organizations to define 
 | `at_risk_threshold`            | `75.0`        | Percentage below which a member is at-risk                                                                                                                                                                                                                                            |
 | `grace_period_days`            | `0`           | Days after deadline before marking non-compliant                                                                                                                                                                                                                                      |
 | `include_current_month`        | `true`        | Evaluation-period boundary. `true` counts the in-progress current month; `false` evaluates as of the **end of the previous month** so members are not flagged non-compliant mid-month before they have had a chance to train. See "Evaluation Period (`include_current_month`)" below |
+| `count_excluded_month`         | `false`       | With the current month excluded, whether training dated in it counts now (`true`) or waits until the month closes (`false`)                                                                                                                                                           |
+| `leave_month_rule`             | `full_month`  | How a month partly covered by leave or a training waiver reduces a target: `full_month` excuses the whole month, `proportional` takes off the share of its days on leave, `half` halves it from 15 days on leave                                                                      |
 | `auto_report_frequency`        | `none`        | Automatic report scheduling: `monthly`, `quarterly`, `yearly`, `none`                                                                                                                                                                                                                 |
 | `report_email_recipients`      | `[]`          | JSON array of email addresses for report delivery                                                                                                                                                                                                                                     |
 | `report_day_of_month`          | `1`           | Day of month for scheduled reports                                                                                                                                                                                                                                                    |
 | `notify_non_compliant_members` | `false`       | Email a member when their standing becomes `non_compliant`, listing what is unmet (daily `compliance_member_notices` task; once per unmet set)                                                                                                                                        |
 | `notify_days_before_deadline`  | `[30, 14, 7]` | JSON array of days before an unmet requirement's deadline to email the member a reminder (daily `compliance_member_notices` task; the most urgent begun window, once per deadline and offset)                                                                                         |
+| `monthly_emails`               | `null`        | Settings for the three monthly training emails (member summary, officer report, Chief's escalation). `null` means all three are off                                                                                                                                                   |
 
 ---
 
@@ -278,30 +281,24 @@ The daily `compliance_auto_reports` task generates a period's report on its conf
 
 | Method   | Path                                                      | Permission                                      | Description                                                                                                             |
 | -------- | --------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/v1/compliance/config`                               | `training.manage`                               | Get org compliance config                                                                                               |
-| `PUT`    | `/api/v1/compliance/config`                               | `settings.manage`                               | Create/update compliance config                                                                                         |
-| `POST`   | `/api/v1/compliance/config/initialize`                    | `settings.manage`                               | First-time setup (errors if already exists)                                                                             |
-| `GET`    | `/api/v1/compliance/config/requirements`                  | `training.manage`                               | Available training requirements for profile setup                                                                       |
-| `GET`    | `/api/v1/compliance/config/positions`                     | `training.manage`                               | Positions (id and name only) a profile's `role_ids` can select                                                          |
-| `POST`   | `/api/v1/compliance/config/profiles`                      | `settings.manage`                               | Create compliance profile                                                                                               |
-| `PUT`    | `/api/v1/compliance/config/profiles/{id}`                 | `settings.manage`                               | Update compliance profile                                                                                               |
-| `DELETE` | `/api/v1/compliance/config/profiles/{id}`                 | `settings.manage`                               | Delete compliance profile                                                                                               |
-| `POST`   | `/api/v1/compliance/reports/generate`                     | `training.manage`                               | Generate report (body: `type`, `send_email`, `additional_recipients`)                                                   |
-| `GET`    | `/api/v1/compliance/reports`                              | `training.manage`                               | List stored reports (filter: `type`, `year`; pagination: `limit`, `offset`)                                             |
-| `GET`    | `/api/v1/compliance/event-requirements`                   | `compliance.view` or `compliance.manage`        | Event attendance requirements on active profiles                                                                        |
-| `GET`    | `/api/v1/compliance/event-requirements/{id}/roster`       | `compliance.view` or `compliance.manage`        | Every current member the requirement applies to, with progress                                                          |
+| `GET`    | `/api/v1/compliance/config`                               | `compliance.manage`                             | Get org compliance config                                                                                               |
+| `PUT`    | `/api/v1/compliance/config`                               | `compliance.manage`                             | Create/update compliance config                                                                                         |
+| `POST`   | `/api/v1/compliance/config/initialize`                    | `compliance.manage`                             | First-time setup (errors if already exists)                                                                             |
+| `GET`    | `/api/v1/compliance/config/requirements`                  | `compliance.manage`                             | Available training requirements for profile setup                                                                       |
+| `GET`    | `/api/v1/compliance/config/positions`                     | `compliance.manage`                             | Positions (id and name only) a profile's `role_ids` can select                                                          |
+| `POST`   | `/api/v1/compliance/config/profiles`                      | `compliance.manage`                             | Create compliance profile                                                                                               |
+| `PUT`    | `/api/v1/compliance/config/profiles/{id}`                 | `compliance.manage`                             | Update compliance profile                                                                                               |
+| `DELETE` | `/api/v1/compliance/config/profiles/{id}`                 | `compliance.manage`                             | Delete compliance profile                                                                                               |
+| `POST`   | `/api/v1/compliance/reports/generate`                     | `compliance.manage`                             | Generate report (body: `type`, `send_email`, `additional_recipients`)                                                   |
+| `GET`    | `/api/v1/compliance/reports`                              | `compliance.manage`                             | List stored reports (filter: `type`, `year`; pagination: `limit`, `offset`)                                             |
 | `GET`    | `/api/v1/compliance/event-requirements/members/{user_id}` | own, or `compliance.view` / `compliance.manage` | A member's progress on each requirement, with the events that counted; another member's is a 403 without the permission |
 
-> **Permissions tightened 2026-08-13.** Report **generation** accepts
-> `training.manage` only — `reports.manage` was removed, because generating a
-> report returns full member-level compliance data while `reports.manage` only
-> manages saved report definitions. Config and report **reads** dropped
-> `compliance.view`: config reads accept `training.manage` / `compliance.manage`
-> and the stored-report list accepts `training.manage` / `reports.view`, so
-> organization-level configuration and member summaries are no longer exposed to
-> baseline members holding only `compliance.view`. Elected officers who
-> previously used these actions through `reports.manage` or `compliance.view`
-> need one of the accepted permissions granted explicitly.
+> **One permission since 2026-12-22 (CS6-F14).** `compliance.manage` owns the
+> settings page, so every config and report endpoint above asks for it and
+> nothing else. `training.manage`, `settings.manage`, `reports.view` and
+> `reports.manage` no longer open any of them. Previewing a monthly email that
+> names members also needs `training.manage`. `compliance.view` alone opens
+> none of them, because the stored reports carry member-level data.
 
 ---
 
@@ -319,11 +316,13 @@ The daily `compliance_auto_reports` task generates a period's report on its conf
 | `grace_period_days`            | `Integer`                 | Default: 0                                                                                                                                                                                                    |
 | `include_current_month`        | `Boolean`                 | NOT NULL, default `true`. When `false`, evaluation stops at the end of the previous month (migration `20260503_0001`)                                                                                         |
 | `count_excluded_month`         | `Boolean`                 | NOT NULL, default `false`. With the current month excluded, whether credit dated in it counts now (`true`) or waits for month-end (`false`); nothing after today counts either way (migration `952e0f6eb47e`) |
+| `leave_month_rule`             | `String(20)`              | NOT NULL, default `full_month`. `full_month`, `proportional` or `half`                                                                                                                                        |
 | `auto_report_frequency`        | `ReportFrequency`         | `monthly`, `quarterly`, `yearly`, `none`                                                                                                                                                                      |
-| `report_email_recipients`      | `JSON`                    | Array of email addresses                                                                                                                                                                                      |
+| `report_email_recipients`      | `EncryptedJSON`           | Array of email addresses, stored encrypted                                                                                                                                                                    |
 | `report_day_of_month`          | `Integer`                 | 1-28                                                                                                                                                                                                          |
 | `notify_non_compliant_members` | `Boolean`                 | Default: false                                                                                                                                                                                                |
 | `notify_days_before_deadline`  | `JSON`                    | Array of day counts                                                                                                                                                                                           |
+| `monthly_emails`               | `JSON`                    | Nullable. The three monthly training emails; NULL means all off                                                                                                                                               |
 | `updated_by`                   | `String(36)`              | FK to users                                                                                                                                                                                                   |
 
 ### `compliance_profiles` Table
@@ -400,7 +399,7 @@ reminder per member, requirement and quarter.
 ## Frontend Page
 
 **URL**: `/training/compliance-config` (the screen calls `GET`/`PUT /api/v1/compliance/config`)
-**Permission**: `compliance.manage` **or** `settings.manage`
+**Permission**: `compliance.manage`
 
 The `ComplianceRequirementsConfigPage` provides:
 
@@ -458,6 +457,5 @@ Profiles tab; the requirements and report lists degrade to empty.
 
 ---
 
-**Document Version**: 1.2
-**Last Updated**: 2026-10-04
+**Last Updated**: 2026-12-23
 **Maintainer**: Development Team

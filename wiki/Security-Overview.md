@@ -39,8 +39,8 @@ The Logbook is designed with security as a core principle, implementing industry
 ✅ **Password Hashing**: Argon2id algorithm (OWASP recommended)
 ✅ **Data Encryption**: AES-256-GCM authenticated encryption for sensitive data at rest (legacy Fernet values still readable)
 ✅ **Transport Security**: TLS 1.2 or 1.3 for data in transit (the bundled nginx accepts both)
-✅ **Tamper-Proof Logging**: Blockchain-inspired hash chain for audit logs
-✅ **Multi-Factor Authentication**: TOTP-based 2FA support
+✅ **Tamper-Evident Logging**: Keyed hash chain for audit logs, so an altered or deleted row is detected
+✅ **Multi-Factor Authentication**: An authenticator app or a passkey, required for privileged members
 ✅ **Role-Based Access Control**: Granular permission system
 ✅ **Session Management**: Secure token-based authentication with JWT
 ✅ **Rate Limiting**: Protection against brute force attacks
@@ -68,7 +68,7 @@ Access security monitoring through the API:
 GET  /api/v1/security/status              - Overall security status
 GET  /api/v1/security/alerts              - Recent security alerts
 POST /api/v1/security/alerts/{id}/acknowledge - Acknowledge an alert
-POST /api/v1/security/alerts/{id}/resolve     - Mark alert as resolved (optional {"note": ...})
+POST /api/v1/security/alerts/{id}/resolve     - Mark alert as resolved (optional {"note": ..., "include_related": true})
 GET  /api/v1/security/download-activity       - Recent data exports (route, size, member, IP)
 GET  /api/v1/security/audit-log/integrity     - Verify log integrity
 GET  /api/v1/security/audit-log/status        - Get audit log statistics
@@ -80,78 +80,86 @@ POST /api/v1/security/manual-check              - Trigger manual security check
 
 ### Security Alert Types
 
-| Alert Type               | Threat Level  | Description                         |
-| ------------------------ | ------------- | ----------------------------------- |
-| `brute_force`            | HIGH          | Multiple failed login attempts      |
-| `session_hijack`         | CRITICAL      | Potential session takeover detected |
-| `data_exfiltration`      | HIGH/CRITICAL | Large or suspicious data transfers  |
-| `log_tampering`          | CRITICAL      | Audit log integrity failure         |
-| `anomaly_detected`       | MEDIUM        | Unusual patterns detected           |
-| `unauthorized_access`    | HIGH          | Access to restricted resources      |
-| `privilege_escalation`   | CRITICAL      | Unauthorized permission changes     |
-| `suspicious_activity`    | HIGH          | Injection attempts, etc.            |
-| `external_data_transfer` | CRITICAL      | Data sent to external endpoints     |
-| `rate_limit_exceeded`    | MEDIUM        | Too many requests                   |
+| Alert Type             | Threat Level  | Raised when                                                                        |
+| ---------------------- | ------------- | ---------------------------------------------------------------------------------- |
+| `brute_force`          | HIGH          | A pattern of failed sign-ins (see [Brute Force Detection](#brute-force-detection)) |
+| `session_hijack`       | CRITICAL      | One sign-in used by two people                                                     |
+| `data_exfiltration`    | HIGH/CRITICAL | Over 50 MB in one export, or over 250 MB in 24 hours                               |
+| `log_tampering`        | CRITICAL      | Audit log integrity failure                                                        |
+| `privilege_escalation` | CRITICAL      | A member repeatedly refused a permission change above their own access             |
 
-### Configurable Thresholds
+_(2026-12-23)_ These are the alerts the application raises. The list used to
+include `suspicious_activity` (injection attempts), `rate_limit_exceeded`,
+`external_data_transfer`, `anomaly_detected` and `unauthorized_access`. Nothing
+in the application raises them.
 
-Security monitoring thresholds can be configured:
+**A CRITICAL alert is emailed when it is raised** _(2026-12-23)_, with a bell
+entry, to the member holding the IT Manager position, or to the administrators
+if nobody does. `critical_security_alerts` checks every minute, sends once per
+alert and at most one message every 15 minutes, and retries a failed send for
+about four hours. The email says what kind of alert it is and links to the
+screen; it carries no names or addresses.
 
-| Threshold                | Default | Description                         |
-| ------------------------ | ------- | ----------------------------------- |
-| `failed_logins_per_hour` | 10      | Max failed logins per IP per hour   |
-| `failed_logins_per_user` | 5       | Max failed logins per user per hour |
-| `api_calls_per_minute`   | 60      | Max API calls per minute            |
-| `large_data_export_mb`   | 50      | Alert threshold for data exports    |
-| `session_ip_changes`     | 2       | Max IP changes per session          |
+### Thresholds
+
+Set in `AnomalyThresholds` in `backend/app/services/security_monitoring.py`.
+There is no setting for them.
+
+| Threshold                        | Value | Description                                                                            |
+| -------------------------------- | ----- | -------------------------------------------------------------------------------------- |
+| `accounts_failing_per_address`   | 5     | Accounts one address failed on within an hour, not counting members who then signed in |
+| `failed_logins_per_hour`         | 20    | Failures from one address within an hour, across more than one name                    |
+| `failed_logins_per_user`         | 15    | Failures on one account within an hour                                                 |
+| `failed_second_factors_per_user` | 8     | Wrong two-factor codes on one account within an hour                                   |
+| `addresses_failing_per_account`  | 3     | Addresses one account failed from within an hour, once there are 6 failures            |
+| `distinct_refused_escalations`   | 3     | Different permission changes one member was refused within 24 hours                    |
+| `refused_escalations`            | 5     | Refused permission changes by one member within 24 hours, the same one included        |
+| `large_data_export_mb`           | 50    | One export; five times this within 24 hours is CRITICAL                                |
 
 ---
 
 ## Intrusion Detection
 
-### Attack Pattern Detection
+### Injection and Path Traversal
 
-The system monitors for common attack patterns:
+These are prevented rather than detected: requests are not scanned for attack
+patterns, and no alert is raised for one.
 
-#### SQL Injection Detection
-
-- Monitors for patterns like `' OR '1'='1`, `; DROP TABLE`, `UNION SELECT`
-- All requests are analyzed before processing
-- Alerts generated on detection
-
-#### XSS Detection
-
-- Detects `<script>`, `javascript:`, `onerror=`, etc.
-- Input sanitization enforced on server-side
-- CSP headers prevent execution
-
-#### Path Traversal Detection
-
-- Blocks `../`, `..\\`, and encoded variants
-- Validates all file paths server-side
-
-#### Command Injection Detection
-
-- Detects shell metacharacters in inputs
-- All external commands parameterized
+- **SQL injection**: queries are parameterized
+- **XSS**: React escapes output, and the CSP headers block injected scripts
+- **Path traversal**: file paths are validated on the server
 
 ### Session Monitoring
 
 Session hijacking detection through:
 
-- IP address correlation
-- User agent consistency checks
-- Geographic anomaly detection
-- Rapid IP change detection (within 5 minutes)
+- **A different browser or device** using the sign-in from another address
+- **Both addresses staying in use**: three returns to an earlier address within
+  5 minutes
+
+_(2026-12-22)_ Changing network on its own (leaving Wi-Fi, switching a VPN on)
+is recorded in the audit log as `session_network_changed` and raises no alert.
+Each device has its own sign-in, so a member's phone, tablet and laptop on
+different networks are never compared with each other. One incident is one
+alert, which counts how often it was seen. On a VPN, the address shown is the
+VPN's.
 
 ### Brute Force Detection
 
 Multi-layer brute force protection:
 
-1. **Per-IP Rate Limiting**: Tracks failed logins by IP
-2. **Per-User Rate Limiting**: Tracks failed logins by username
+1. **Sign-in rate limit**: Per account at an address, with a higher limit for the address as a whole
+2. **Suspicious-IP block**: 50 failures in an hour from one address, across all accounts, block it for 15 minutes
 3. **Account Lockout**: 15-minute lockout (default) after `MAX_LOGIN_ATTEMPTS` consecutive failures; wrong two-factor codes count toward it
-4. **Alert Generation**: Notifies administrators
+4. **Alert Generation**: a HIGH alert when the failures form a pattern
+
+_(2026-12-23)_ Members mistyping a password no longer raise an alert. Every
+failure and lockout is still in the audit log (`login_failed`,
+`account_locked`), and the lockout still applies. An alert needs one of: one
+address failing on five or more members' accounts, 20 failures from one address
+across names, one account failing 15 times (on through its lockouts), 8 wrong two-factor codes after a correct password, or one
+account failing from three addresses, all within an hour. A member who signs in
+clears their own failures and nobody else's.
 
 ---
 
@@ -162,9 +170,8 @@ Multi-layer brute force protection:
 The system monitors for data exfiltration through:
 
 1. **Large Data Exports**: Alerts when exports exceed threshold (default 50MB)
-2. **Bulk Record Access**: Flags access to large numbers of records
-3. **External Destinations**: Detects data transfers to non-internal IPs
-4. **Cumulative Tracking**: 24-hour rolling window for total transfers
+2. **External Destinations**: Detects data transfers to non-internal IPs
+3. **Cumulative Tracking**: 24-hour rolling window for total transfers
 
 ### Protected Endpoints
 
@@ -179,12 +186,11 @@ recorded — a search term can name a member.
 
 ### Alert Triggers
 
-| Trigger              | Threshold     | Threat Level |
-| -------------------- | ------------- | ------------ |
-| Single large export  | > 50MB        | HIGH         |
-| 24-hour cumulative   | > 250MB       | CRITICAL     |
-| External destination | Any           | CRITICAL     |
-| Bulk record access   | > 100 records | MEDIUM       |
+| Trigger              | Threshold | Threat Level |
+| -------------------- | --------- | ------------ |
+| Single large export  | > 50MB    | HIGH         |
+| 24-hour cumulative   | > 250MB   | CRITICAL     |
+| External destination | Any       | CRITICAL     |
 
 ### Response Actions
 
@@ -193,7 +199,8 @@ When data exfiltration is detected:
 1. Alert generated and logged
 2. Administrator notified
 3. Event recorded in tamper-proof audit log
-4. Optional: Block further transfers (configurable)
+
+The export itself is not blocked.
 
 ---
 
@@ -296,7 +303,7 @@ The Logbook includes security features designed with HIPAA requirements in mind 
 #### Person or Entity Authentication (§ 164.312(d))
 
 - ✅ **Strong Password Policy**: Enforced complexity requirements
-- ✅ **Multi-Factor Authentication**: Optional TOTP 2FA
+- ✅ **Multi-Factor Authentication**: Authenticator app or passkey; required for members with administration or health-record permissions after `MFA_GRACE_DAYS`
 - ✅ **Account Lockout**: Automatic lockout after failed attempts
 - ✅ **Password History**: Prevents password reuse (12 previous passwords)
 
@@ -437,7 +444,6 @@ Regular testing should include:
 - Meaningful link text (no "click here")
 - Error messages that are clear and specific
 - Alternative text for all informative images
-- Keyboard shortcuts documented and configurable
 - High contrast mode support
 - Text resize support (up to 200%)
 
@@ -460,7 +466,7 @@ Regular testing should include:
 
 - **Hashing Algorithm**: Argon2id
 - **Salt**: Automatically generated unique salt per password
-- **Work Factor**: Configured for ~500ms hash time
+- **Work Factor**: 3 iterations, 64 MB of memory, 4 threads
 - **No Plain Text**: Passwords are NEVER stored in plain text
 - **No Passwords in Logs**: Temporary passwords are never written to application logs
 - **Onboarding Encryption**: Email passwords and API keys entered during onboarding are encrypted (AES-256-GCM) before database storage
@@ -506,7 +512,7 @@ encryption. The full list is in
 
 - Encryption keys stored in environment variables
 - Never committed to version control (`.env` files are in `.gitignore`)
-- Rotated regularly (recommended: every 90 days)
+- Rotated by following [KEY_ROTATION.md](https://github.com/thegspiro/the-logbook/blob/main/docs/KEY_ROTATION.md); changing the key without that procedure makes stored data unreadable
 - Consider using a key management service (AWS KMS, Azure Key Vault, HashiCorp Vault)
 
 **Onboarding Session Encryption:**
@@ -543,7 +549,7 @@ Log Entry 2: Hash = HMAC-SHA256(key, Data2 + Hash1)
 Log Entry 3: Hash = HMAC-SHA256(key, Data3 + Hash2)
 ```
 
-The chain is keyed with the audit signing key (`AUDIT_LOG_SIGNING_KEY`, falling back to `SECRET_KEY`), so forging it requires the key, not merely database write access. Pre-upgrade rows verify under the legacy unkeyed SHA-256 scheme. The `rehash_chain` recovery op is break-glass (gated by `AUDIT_ALLOW_CHAIN_REHASH`), repairs only legacy rows, and fails closed on a keyed-row mismatch. This makes it impossible to modify historical logs without detection.
+The chain is keyed with the audit signing key (`AUDIT_LOG_SIGNING_KEY`, falling back to `SECRET_KEY`), so forging it requires the key, not merely database write access. Pre-upgrade rows verify under the legacy unkeyed SHA-256 scheme. The `rehash_chain` recovery op is break-glass (gated by `AUDIT_ALLOW_CHAIN_REHASH`), repairs only legacy rows, and fails closed on a keyed-row mismatch. A change to a historical row is therefore detected.
 
 ### What is Logged
 
@@ -588,14 +594,14 @@ The chain is keyed with the audit signing key (`AUDIT_LOG_SIGNING_KEY`, falling 
 
 ### Log Monitoring
 
-Automated monitoring for:
+Alerts are raised automatically for:
 
-- Multiple failed login attempts
-- After-hours access to PHI
-- Bulk data exports
-- Unusual access patterns
-- Permission escalation attempts
-- System configuration changes
+- Repeated failed sign-ins, by address and by account
+- Large data exports, one at a time or over 24 hours
+- A session whose address changes within five minutes
+- Blocked permission escalation attempts
+- Request patterns that look like an injection attack
+- A failed audit-log integrity check
 
 ---
 
@@ -609,18 +615,19 @@ Automated monitoring for:
    - Account lockout after failed attempts
 
 2. **Multi-Factor Authentication (MFA)**
-   - TOTP (Time-based One-Time Password) via any authenticator app
+   - A passkey, or TOTP (Time-based One-Time Password) via any authenticator app
    - QR code (`otpauth://`) enrollment, confirmed with a 6-digit code
    - One-time recovery codes (shown once, stored hashed)
    - Login challenge: MFA-enabled accounts receive a short-lived `mfa_token`
      and must complete `POST /auth/mfa/login` before session cookies are issued
-   - Self-enrollment from Settings → Security; admins can require MFA org-wide
+   - Self-enrollment from My Account → Security; admins can require MFA org-wide
      (Settings → Authentication), enforced server-side in `get_current_user`
    - Secret and recovery codes encrypted at rest
 
 3. **OAuth 2.0 / SSO (OIDC)**
    - Microsoft Azure AD
    - Google Workspace
+   - Authentik (self-hosted OpenID Connect)
    - SAML and LDAP/Active Directory are **not currently implemented**
      (planned; the `LDAP_*` settings in `.env.example.full` are inert
      placeholders until then)
@@ -638,13 +645,14 @@ Automated monitoring for:
 
 #### Default Positions
 
-31 system positions are seeded (`DEFAULT_POSITIONS` in
-`backend/app/core/permissions.py`) — command ranks (Chief through
+37 system positions are seeded (`DEFAULT_POSITIONS` in
+`backend/app/core/permissions.py`; an EMS-only department gets fewer) —
+command ranks (Chief through
 Lieutenant), operational ranks (Engineer / Driver Operator, Firefighter, EMT),
 administrative officers (President, Secretary, Treasurer, Board of Directors,
 IT Manager and others), functional coordinators (Training Officer,
 Quartermaster, Membership Coordinator, Safety Officer, Scheduling Officer and
-others), and **Member**, the baseline every member holds. Departments can
+others), four committees, and **Member**, the baseline every member holds. Departments can
 edit them and add their own.
 
 #### Permission Granularity
@@ -813,13 +821,13 @@ Public forms support QR code generation for physical distribution:
 
 The election system uses database-level constraints to prevent double-voting:
 
-- **4 Partial Unique Indexes**: Unique indexes on the votes table enforce one vote per user per ballot at the database level — prevents race conditions and direct database manipulation
+- **Unique vote hash**: Every live vote stores a hash of the election, voter and position (`vote_dedup_hash`) in a column with a unique constraint, so two simultaneous ballots cannot both be recorded
 - **IntegrityError Handling**: `cast_vote()` catches constraint violations and returns a user-friendly error message instead of a 500 error
 - **Anonymous Voting**: Votes are linked to users via HMAC-SHA256 hashed identifiers, preventing direct association between votes and voters while still enforcing uniqueness
 
 ### Election Results Timing
 
-- Results require both `status=CLOSED` AND `end_date` to have passed before vote counts are revealed
+- Vote counts are revealed once the election is closed, whether on schedule or early, unless the election was set to show results immediately
 - During active elections, only aggregate ballot statistics (turnout, total votes cast) are visible
 - Prevents premature result leaks that could influence remaining voters
 
@@ -856,7 +864,6 @@ All API endpoints follow a strict policy of **never exposing internal details** 
 ### Frontend Security
 
 - **Production console logging**: Error details (error context, user information) are only logged to the browser console in development mode. Production builds log only the step name and error message.
-- **Per-session obfuscation keys**: The frontend obfuscation utility generates a random key per browser session instead of using a hardcoded default, ensuring each session has a unique key.
 - **VITE\_\* variable safety**: Only non-secret values (API URLs, feature flags) are exposed via Vite environment variables. Secrets must never use the `VITE_` prefix.
 
 ### Environment & Configuration
@@ -875,7 +882,7 @@ Aligned with ISO/IEC 27701 and the HIPAA right of access. See
 ### Personal data export (portability)
 
 Members download everything the system holds about them from
-**Settings → Security → Your Data** (`GET /users/me/data-export`): profile and
+**My Account → Security → Your Data** (`GET /users/me/data-export`): profile and
 emergency contacts, training and certifications, attendance, admin hours,
 leaves, medical screening records, skill tests, dues, equipment custody,
 consents, and evaluations written about them. The export is self-scoped by
@@ -953,7 +960,7 @@ Continuous, and blocking where a fix exists (ISO/IEC 27001 A.8.8):
 
 | Control               | Tool       | Behavior                                                            |
 | --------------------- | ---------- | ------------------------------------------------------------------- |
-| Python SAST           | Bandit     | Reported in CI, artifact uploaded                                   |
+| Python SAST           | Bandit     | **Blocking** at medium severity and above; full report uploaded     |
 | Python dependencies   | pip-audit  | **Blocking**; documented deferrals only                             |
 | Frontend dependencies | npm audit  | **Blocking at high severity**                                       |
 | Cross-ecosystem sweep | Trivy      | **Blocking** on HIGH/CRITICAL with a fix available; weekly schedule |
@@ -1223,8 +1230,9 @@ Organizations may pursue:
 
 For security questions or concerns:
 
-- Email: security@yourfiredept.org
+- About one department's installation: the contact in its
+  `/.well-known/security.txt`
+- To report a vulnerability in The Logbook: a [GitHub security advisory](https://github.com/thegspiro/the-logbook/security/advisories/new)
 - GitHub Discussions: https://github.com/thegspiro/the-logbook/discussions
-- Documentation: https://docs.the-logbook.org/security
 
 **Remember**: Security is everyone's responsibility!

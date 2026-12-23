@@ -72,7 +72,7 @@ def test_checklist_item_rejects_unknown_kind():
 @pytest.mark.unit
 def test_only_review_items_are_acknowledgeable():
     # These have no derivable completion signal, so the admin confirms them.
-    assert REVIEW_CHECKLIST_KEYS == {"org_settings", "modules"}
+    assert REVIEW_CHECKLIST_KEYS == {"org_settings", "modules", "roles"}
 
     # Everything else is measured. If any of these ever became
     # acknowledgeable, a department could mark itself set up without a single
@@ -80,7 +80,6 @@ def test_only_review_items_are_acknowledgeable():
     for measured in (
         "members",
         "members_signed_in",
-        "roles",
         "apparatus",
         "locations",
         "documents",

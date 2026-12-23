@@ -98,7 +98,7 @@ export const ApparatusOverviewTab: React.FC<ApparatusOverviewTabProps> = ({
             <div>
               <p className="text-theme-text-muted text-xs uppercase">Fuel Capacity</p>
               <p className="text-theme-text-primary">
-                {currentApparatus.fuelCapacityGallons ? `${currentApparatus.fuelCapacityGallons} gal` : '-'}
+                {currentApparatus.fuelCapacityGallons != null ? `${currentApparatus.fuelCapacityGallons} gal` : '-'}
               </p>
             </div>
             <div>
@@ -108,28 +108,28 @@ export const ApparatusOverviewTab: React.FC<ApparatusOverviewTabProps> = ({
             <div>
               <p className="text-theme-text-muted text-xs uppercase">GVWR</p>
               <p className="text-theme-text-primary">
-                {currentApparatus.gvwr ? `${formatNumber(currentApparatus.gvwr)} lbs` : '-'}
+                {currentApparatus.gvwr != null ? `${formatNumber(currentApparatus.gvwr)} lbs` : '-'}
               </p>
             </div>
-            {currentApparatus.pumpCapacityGpm && (
+            {currentApparatus.pumpCapacityGpm != null && (
               <div>
                 <p className="text-theme-text-muted text-xs uppercase">Pump Capacity</p>
                 <p className="text-theme-text-primary">{currentApparatus.pumpCapacityGpm} GPM</p>
               </div>
             )}
-            {currentApparatus.tankCapacityGallons && (
+            {currentApparatus.tankCapacityGallons != null && (
               <div>
                 <p className="text-theme-text-muted text-xs uppercase">Tank Capacity</p>
                 <p className="text-theme-text-primary">{currentApparatus.tankCapacityGallons} gal</p>
               </div>
             )}
-            {currentApparatus.foamCapacityGallons && (
+            {currentApparatus.foamCapacityGallons != null && (
               <div>
                 <p className="text-theme-text-muted text-xs uppercase">Foam Capacity</p>
                 <p className="text-theme-text-primary">{currentApparatus.foamCapacityGallons} gal</p>
               </div>
             )}
-            {currentApparatus.ladderLengthFeet && (
+            {currentApparatus.ladderLengthFeet != null && (
               <div>
                 <p className="text-theme-text-muted text-xs uppercase">Ladder Length</p>
                 <p className="text-theme-text-primary">{currentApparatus.ladderLengthFeet} ft</p>

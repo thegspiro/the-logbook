@@ -213,15 +213,26 @@ class StandingShiftService:
         by_date = await self._shifts_on_dates(organization_id, dates)
         held = await self._held_shift_ids(organization_id, user_id, dates)
 
+        candidates = {
+            day: [
+                s
+                for s in by_date.get(day, [])
+                if self._matches(s, period, apparatus_id, tz)
+            ]
+            for day in dates
+        }
+        full = await self._full_shift_ids(
+            organization_id, [s for day in dates for s in candidates[day]]
+        )
+
         entries: List[Dict[str, Any]] = []
         for day in dates:
-            match = next(
-                (
-                    s
-                    for s in by_date.get(day, [])
-                    if self._matches(s, period, apparatus_id, tz)
-                ),
-                None,
+            # The member's own shift first, then one with a seat left: with two
+            # units on, a full first unit must not hide the second.
+            match = min(
+                candidates[day],
+                key=lambda s: (str(s.id) not in held, str(s.id) in full),
+                default=None,
             )
             if match is None:
                 entries.append(
@@ -247,6 +258,14 @@ class StandingShiftService:
                         "status": "conflict",
                     }
                 )
+            elif str(match.id) in full:
+                entries.append(
+                    {
+                        "date": day,
+                        "shift_id": str(match.id),
+                        "status": "full",
+                    }
+                )
             else:
                 entries.append(
                     {
@@ -261,6 +280,24 @@ class StandingShiftService:
             "claimable_count": sum(1 for e in entries if e["status"] == "available"),
             "conflict_count": sum(1 for e in entries if e["status"] == "conflict"),
             "missing_count": sum(1 for e in entries if e["status"] == "no_shift"),
+        }
+
+    async def _full_shift_ids(
+        self, organization_id: UUID | str, shifts: List[Shift]
+    ) -> set:
+        """Shifts with no seat left, which signing up would refuse."""
+        # Imported here: scheduling_service imports this module.
+        from app.services.scheduling_service import SchedulingService
+
+        seats = await SchedulingService(self.db).open_positions_by_shift(
+            organization_id, shifts
+        )
+        return {
+            shift_id
+            for shift_id, left in seats.items()
+            if not left.positions
+            and not left.training
+            and (left.has_named_seats or left.unnamed_headroom is False)
         }
 
     @staticmethod

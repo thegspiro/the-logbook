@@ -59,6 +59,12 @@ const MONTH_NAMES = [
   'December',
 ];
 
+/** A count beside the department's own, for the part from other departments. */
+const OutsideCount: React.FC<{ count: number | undefined }> = ({ count }) =>
+  (count ?? 0) > 0 ? (
+    <span className="text-theme-text-muted ml-1 text-xs font-normal">(+{formatNumber(count ?? 0)} outside)</span>
+  ) : null;
+
 const monthLabel = (month: number): string => MONTH_NAMES[month - 1] ?? '';
 
 /**
@@ -222,7 +228,7 @@ export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId }) => {
 
   const peakHours = useMemo(() => {
     if (!history) return 0;
-    return history.months.reduce((max, m) => Math.max(max, m.hours), 0);
+    return history.months.reduce((max, m) => Math.max(max, monthTotalHours(m)), 0);
   }, [history]);
 
   const insights = useMemo(() => {
@@ -512,7 +518,10 @@ export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId }) => {
                     {monthLabel(m.month)}
                   </td>
                   <td className="text-theme-text-secondary px-4 py-3 text-right" data-label="Shifts">
-                    {formatNumber(m.shifts)}
+                    <div className="min-w-0">
+                      {formatNumber(m.shifts)}
+                      <OutsideCount count={m.external_shifts} />
+                    </div>
                   </td>
                   <td className="text-theme-text-primary px-4 py-3 text-right font-medium" data-label="Hours">
                     <div className="min-w-0">
@@ -536,12 +545,15 @@ export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId }) => {
                   </td>
                   {showCalls && (
                     <td className="text-theme-text-secondary px-4 py-3 text-right" data-label="Calls">
-                      {formatNumber(m.calls)}
+                      <div className="min-w-0">
+                        {formatNumber(m.calls)}
+                        <OutsideCount count={m.external_calls} />
+                      </div>
                     </td>
                   )}
                   <td
                     className="table-col-tertiary px-4 py-3"
-                    title={`${formatHours(m.hours)} of ${formatHours(peakHours)} hours in the busiest month of ${history.year}`}
+                    title={`${formatHours(monthTotalHours(m))} of ${formatHours(peakHours)} hours in the busiest month of ${history.year}`}
                   >
                     {/* aria-hidden: the same hours are announced from the Hours
                       cell of this row, so labelling the bar would read the
@@ -549,7 +561,7 @@ export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId }) => {
                     <div className="bg-theme-input-bg h-2 w-full rounded-full" aria-hidden="true">
                       <div
                         className="h-2 rounded-full bg-violet-600"
-                        style={{ width: peakHours > 0 ? `${(m.hours / peakHours) * 100}%` : '0%' }}
+                        style={{ width: peakHours > 0 ? `${(monthTotalHours(m) / peakHours) * 100}%` : '0%' }}
                       />
                     </div>
                   </td>
@@ -562,7 +574,10 @@ export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId }) => {
                   Total
                 </td>
                 <td className="px-4 py-3 text-right" data-label="Shifts">
-                  {formatNumber(totals.shifts)}
+                  <div className="min-w-0">
+                    {formatNumber(totals.shifts)}
+                    <OutsideCount count={totals.external_shifts} />
+                  </div>
                 </td>
                 <td className="px-4 py-3 text-right" data-label="Hours">
                   <div className="min-w-0">
@@ -581,7 +596,10 @@ export const MyHoursSummary: React.FC<MyHoursSummaryProps> = ({ memberId }) => {
                 </td>
                 {showCalls && (
                   <td className="px-4 py-3 text-right" data-label="Calls">
-                    {formatNumber(totals.calls)}
+                    <div className="min-w-0">
+                      {formatNumber(totals.calls)}
+                      <OutsideCount count={totals.external_calls} />
+                    </div>
                   </td>
                 )}
                 <td className="table-col-tertiary px-4 py-3" />

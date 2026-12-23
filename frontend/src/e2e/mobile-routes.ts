@@ -311,6 +311,14 @@ export const ALL_ROUTES: RouteCheck[] = [
   { path: '/members/admin/settings/leave', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
   // Suspension: three switches, read from the organization settings fixture.
   { path: '/members/admin/settings/suspension', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
+  // Leaving members: the positions copied, the addresses and one switch.
+  {
+    path: '/members/admin/settings/leaving',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['members.manage'],
+    fixture: { roles: true },
+  },
   // Hours board settings: one list, so the filter pickers render.
   { path: '/members/admin/settings/hours-board', maxSmallTargets: 0, maxTinyText: 0, permissions: ['members.manage'] },
   // EVOC needs a grant from another module entirely: the levels are served by
@@ -334,7 +342,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     path: '/admin/errors',
     maxSmallTargets: 0,
     maxTinyText: 0,
-    permissions: ['settings.manage'],
+    permissions: ['audit.view'],
     expectText: 'Error Code Reference (2 codes)',
   },
   {
@@ -717,7 +725,12 @@ export const ALL_ROUTES: RouteCheck[] = [
   { path: '/scheduling/admin', maxSmallTargets: 0, maxTinyText: 0, permissions: SCHEDULING_ADMIN },
   { path: '/scheduling/admin/planning', maxSmallTargets: 0, maxTinyText: 0, permissions: SCHEDULING_ADMIN },
   { path: '/scheduling/admin/closeout', maxSmallTargets: 0, maxTinyText: 0, permissions: SCHEDULING_ADMIN },
-  { path: '/scheduling/admin/reports', maxSmallTargets: 0, maxTinyText: 0, permissions: SCHEDULING_ADMIN },
+  {
+    path: '/scheduling/admin/reports',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: [...SCHEDULING_ADMIN, 'scheduling.report', 'scheduling.assign'],
+  },
   // Measured once helpers.ts served templates, patterns, history imports, the
   // platoon overview and the position roster; before, three drew empty states
   // and Platoons and Positions threw on the catch-all's `{}`.

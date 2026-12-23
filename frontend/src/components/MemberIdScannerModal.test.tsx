@@ -86,6 +86,15 @@ describe('MemberIdScannerModal', () => {
     expect(screen.getByText(/Point the camera at a member/)).toBeInTheDocument();
   });
 
+  it('closes on Escape', async () => {
+    const user = userEvent.setup();
+    render(<MemberIdScannerModal {...defaultProps} />);
+
+    await user.keyboard('{Escape}');
+
+    expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('should have a close button', () => {
     render(<MemberIdScannerModal {...defaultProps} />);
 

@@ -197,6 +197,9 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
             <p role="status" className="alert-success text-sm">
               Imported {formatNumber(preview.result.records_created ?? 0)} training records
               {preview.result.members_created ? ` and ${preview.result.members_created} former members` : ''}.
+              {preview.result.own_records_skipped
+                ? ` ${formatNumber(preview.result.own_records_skipped)} of the rows are yours. Another officer has to import those.`
+                : ''}
             </p>
           )}
 
@@ -337,7 +340,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
                 );
               })}
             </ul>
-            {preview.subject_total > PAGE_SIZE && (
+            {(preview.subject_total > PAGE_SIZE || page > 1) && (
               <Pagination
                 currentPage={page}
                 totalItems={preview.subject_total}

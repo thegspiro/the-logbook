@@ -195,6 +195,18 @@ describe('schedulingStore', () => {
       await useSchedulingStore.getState().loadTemplates();
 
       expect(useSchedulingStore.getState().templatesLoaded).toBe(true);
+      expect(useSchedulingStore.getState().templatesError).toBe('API error');
+    });
+
+    it('clears the failure once a retry succeeds', async () => {
+      useSchedulingStore.setState({ templatesLoaded: true, templatesError: 'API error' });
+      mockGetTemplates.mockResolvedValue([]);
+
+      useSchedulingStore.getState().invalidateTemplates();
+      await useSchedulingStore.getState().loadTemplates();
+
+      expect(useSchedulingStore.getState().templatesLoaded).toBe(true);
+      expect(useSchedulingStore.getState().templatesError).toBeNull();
     });
   });
 

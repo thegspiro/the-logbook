@@ -37,6 +37,7 @@ const waiting: PendingSignOff = {
   step_id: 's2',
   step_name: 'Officer Sign-Off',
   step_description: 'Require Chief and President to both approve.',
+  requires_note: false,
   roles_to_sign: [{ role: 'chief', label: 'Chief' }],
   required_roles: [
     { role: 'chief', label: 'Chief', signed: false },
@@ -77,6 +78,17 @@ describe('SignOffsPage', () => {
     await waitFor(() => expect(mockSign).toHaveBeenCalledWith('p1', 's2', 'chief', 'Interviewed; recommend.'));
     expect(mockToastSuccess).toHaveBeenCalledWith('Signed as Chief. Officer Sign-Off is complete for Pat Applicant.');
     expect(await screen.findByText('Nothing is waiting on you')).toBeInTheDocument();
+  });
+
+  it('asks for the note before signing when the stage requires one', async () => {
+    mockListMine.mockResolvedValue([{ ...waiting, requires_note: true }]);
+    const user = userEvent.setup();
+    renderWithRouter(<SignOffsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Sign as Chief' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Sign' }));
+    expect(mockSign).not.toHaveBeenCalled();
   });
 
   it('says so when nothing is waiting', async () => {

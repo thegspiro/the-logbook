@@ -44,7 +44,7 @@ nuisance and a missed one is an uncleared member on a shift.
 
 import html
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from typing import Dict, List, Optional, Tuple
 from uuid import UUID
@@ -102,6 +102,8 @@ class Uncleared:
     shift_date: date
     member_name: str
     seat: str
+    # Two members can share a name, so the count of members goes by id.
+    member_id: str = field(default="", compare=False)
 
 
 @dataclass(frozen=True)
@@ -218,6 +220,7 @@ class MedicalClearanceDigestService:
                         shift_date=shift_date,
                         member_name=member.display_name or member.username,
                         seat=label,
+                        member_id=str(member.id),
                     )
         return sorted(
             listed.values(), key=lambda u: (u.shift_date, u.member_name, u.seat)
@@ -292,7 +295,8 @@ class MedicalClearanceDigestService:
         day = today or org_today(org)
 
         listed = await self.uncleared_members(org_id, day)
-        counts["members_listed"] = len(listed)
+        member_count = len({entry.member_id for entry in listed})
+        counts["members_listed"] = member_count
         if not listed:
             return counts
         template_service = EmailTemplateService(self.db)
@@ -328,7 +332,7 @@ class MedicalClearanceDigestService:
             try:
                 context = {
                     "recipient_name": recipient.name,
-                    "member_count": str(len(listed)),
+                    "member_count": str(member_count),
                     "window_days": str(WINDOW_DAYS),
                     "members_html": members_html,
                     "members_text": members_text,

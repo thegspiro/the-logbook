@@ -397,14 +397,16 @@ off, the page says so at the top and tells you where to turn them on.
 | **Tap log**  | Every tap at a station or room kiosk, including refusals. Filter it, page through it, or download it as a CSV. A card the system does not know is kept only as an unreadable hash.               |
 | **Settings** | How long taps are kept. The default is 24 months; you can choose 3 to 84. Older taps are deleted each night.                                                                                     |
 
+_(2026-12-23)_ On a phone or a narrow tablet the **Cards** list shows each card
+as a block, with **Select all shown** above it. You can now change more than 200
+cards at once; before, a larger selection was refused. They are sent in groups
+of 200, and if one group fails, the cards already changed stay changed.
+
 When a member moves to a status whose taps are already refused (inactive,
 suspended, dropped or archived — not retired or on leave, whose cards keep
 working), their active cards are suspended automatically and marked
 as suspended by the system. If the member returns, only those cards come back;
 a card an officer suspended or reported lost stays that way.
-
-> **Screenshot to create:** Member ID Cards with the four tabs, and the Coverage
-> tab. See [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 ### Badge Codes
 
@@ -661,7 +663,8 @@ follows the same rule.
 ### Profile Photo Upload
 
 You can change your own photo. Officers who can manage members can change
-anyone's.
+other members' photos, except those of a member whose access goes beyond the
+officer's own _(2026-12-22)_.
 
 1. Point at the **photo** on the profile. **Upload** appears over it, or
    **Change** if there is already a photo. On a phone or touch screen the
@@ -1270,10 +1273,10 @@ save and tells you what to fix. Either give the stint its own start date in
 Service History, or correct the stint's end date if that is what is wrong.
 
 **Emergency contacts** can be saved without an email. A contact missing its
-name or relationship is pointed out on the page before you save.
+name, relationship or phone number is pointed out on the page before you save.
 
-**Changing a rank asks you to confirm it&rsquo;s you.** Saving a rank change
-opens **Confirm it&rsquo;s you** (so does adding or removing a position with
+**Changing a rank asks you to confirm it's you.** Saving a rank change
+opens **Confirm it's you** (so does adding or removing a position with
 **Manage Positions**). If you
 cancel it, nothing is saved, and since 2026-11-20 the page says so: _"Not
 saved: the confirmation was cancelled. Your changes are still here; save again
@@ -1556,12 +1559,14 @@ department keeps its record of what they did.
 | Name, email, phone numbers and address                                         | Training, attendance and hours            |
 | Date of birth, photo and emergency contacts                                    | Equipment custody and dues history        |
 | Sign-in credentials                                                            | Audit log and election records, unchanged |
-| Medical screening details, and the reasons given for leaves and waivers        |                                           |
+| Medical screening details, and the reasons given for leaves and waivers        | Store order items, amounts and payments   |
 | Their original application                                                     |                                           |
 | Certificates uploaded with their training reports _(2026-11-17)_               |                                           |
 | Documents attached to their training records _(2026-11-20)_                    |                                           |
 | Their personal Member Files folder and its documents _(2026-11-23)_            |                                           |
 | Home address and reason for leaving on their separation letters _(2026-11-23)_ |                                           |
+| Name, contact details and notes on their store orders _(2026-12-23)_           |                                           |
+| Email address in the log of sent emails _(2026-12-23)_                         |                                           |
 
 What is kept stays linked to a placeholder named "Former Member" followed by a
 short code, for example "Former Member-a3f9c210". The dialog now says so
@@ -1949,13 +1954,12 @@ To turn it on or off:
 
 When an applicant reaches an automated email stage, The Logbook sends the
 stage's email straight away. This happens however they move forward onto it:
-**Advance**, a drag, a bulk advance, **Skip** or auto-advance.
+**Advance**, a drag, a bulk advance, **Skip** or auto-advance. It also happens
+for an applicant who starts on the stage or is placed on it _(2026-12-22)_, so an
+automated email can be the first stage of a pipeline.
 
-**It does not happen for an applicant who starts on the stage, is placed on
-it, or is moved back to it.** No email goes out and the stage waits for you to
-advance it. So do not make an automated email the first stage of a pipeline: a
-new applicant would get nothing. Put it second, after the form or approval
-that brings them in.
+**It does not happen for an applicant who is moved back to it.** They have had
+that email already. The stage waits for you to advance it.
 
 Set up the email in the stage's settings:
 
@@ -2097,8 +2101,6 @@ class** beside the hire date, **Membership status** below it. Each has a line
 beneath it saying what it means.
 
 ![The Department Information block of Jonah Whitfield's edit page: Member class set to Administrative beside the hire date, Membership status below it, each with the line explaining it](./images/01-58-member-class-status.png)
-
-The older single
 
 The older single **Membership Type** value is still stored for reports and
 imports written against it, and The Logbook works it out from the pair. A
@@ -2483,7 +2485,11 @@ cannot be undone.
 
 1. Under **Restore as**, choose Active, Probationary, Inactive or On Leave.
 2. Optionally enter a reason.
-3. Select **Undo drop**, then confirm.
+3. Select **Undo drop**, then confirm. The Logbook asks for your password or
+   authenticator code if you have not given it recently.
+
+You cannot undo the drop of, or reactivate, a member whose access goes beyond
+your own _(2026-12-22)_. Changing a member's status has the same rule.
 
 The member goes back as if the drop never happened. Their length of service
 carries on with no gap. This works even on the day of the drop.
@@ -2598,8 +2604,10 @@ When you drop a member, The Logbook automatically:
    member, the reason they left and their home address. The report gives the
    drop's **Effective date** and a return deadline counted from it, so a drop
    entered late can show a deadline that has already passed.
-2. **Emails the report** to the member, and to anyone your drop-notification
-   settings copy in.
+2. **Emails the report** to the member, and copies the people chosen under
+   **Members Administration → Settings → Leaving Members**: the holders of the
+   ticked positions (the Quartermaster and the Chief to begin with) and any
+   addresses added there.
 3. **Opens a departure clearance** to track what is still out.
 4. **Archives the member** once every item is returned **and** the departure
    clearance is completed.
@@ -2661,7 +2669,7 @@ to confirm. It never repeats a reminder, so running it early does no harm.
   officer."_ (or _"…change your own leave…"_ on **Edit**). Ask for your leave
   on **Leave Requests**, where you never decide your own request, or ask
   another officer to record it. You can still end your own leave early, with
-  **Deactivate** or **I&rsquo;m back early**, because ending it excuses
+  **Deactivate** or **I'm back early**, because ending it excuses
   nothing.
 
 > **What if a Membership Coordinator can't create a leave?** The Membership
@@ -2809,7 +2817,7 @@ leave**):
 1. A member opens **Leave Requests** (from **Ask for leave** on the **Leave of
    Absence** card of their own profile, or `/members/leave-requests`). Under
    **Ask for leave** they choose the **Kind of leave**, the **First day** and
-   **Last day** (or tick **I don&rsquo;t know the last day yet**), add a
+   **Last day** (or tick **I don't know the last day yet**), add a
    **Reason (optional)**, and select **Send request**. No permission is needed.
    While requests are off, the page says the department records leave through
    its officers.
@@ -2888,7 +2896,7 @@ Chief is never told about their own request. **0** turns this off; the
 approvers' own reminders continue either way.
 
 **Ending your leave early.** While your department takes leave requests and
-you are on leave, **Leave Requests** shows **Your leave** with **I&rsquo;m back
+you are on leave, **Leave Requests** shows **Your leave** with **I'm back
 early**. Enter **Your first day back**, select **End my leave**, and confirm
 (**End your leave early?**): your leave now ends the day
 before, and your training requirements follow the new date. No vote is
@@ -2966,13 +2974,11 @@ The file is named for its dates, for example
 five years, the export is refused with "An export can cover at most 1830
 days; export the rest separately."
 
-> **Screenshots to create:** `01-68-leave-calendar.png`, **Leave Requests**
-> with **Calendar** chosen: a month showing a recorded leave, a request marked
-> **(requested)** and a **… covers …** stand-in, with the key above;
-> `01-69-leave-export.png`, **Export leave records** with **From**, **To** and
-> **Download CSV**; and `01-70-leave-cover-prompt.png`, **Approver cover** for
-> an approver on approved leave, with the "You decide leave requests and you
-> are on leave …" note and **Use these dates**.
+![Leave Requests with Calendar chosen: a month with Jonah Whitfield on leave, Bram Hollis's request marked (requested) and Dana Ruiz covers Marcus Bell, under a key to the three](./images/01-68-leave-calendar.png)
+
+![The Export leave records card under the leave calendar: From and To set to the month on screen, and Download CSV](./images/01-69-leave-export.png)
+
+![The Approver cover card for an approver on approved leave: the note that they decide leave requests and are on leave, asking them to name an officer, with Use these dates, above the form](./images/01-70-leave-cover-prompt.png)
 
 **Leave requested on the schedule** _(2026-11-21)_. When you assign someone
 to a shift, the member list marks anyone with an undecided leave request
@@ -2989,11 +2995,7 @@ dropped. See
 
 ![Members Admin, Settings, Leave of Absence with leave requests on: the approver positions, how they decide, and Tell the Chief about a request still undecided after this many days set to 21](./images/01-62-leave-escalation-setting.png)
 
-> **Screenshot to create:** `01-63-leave-approver-cover.png`, **Leave
-> Requests** with the **Approver cover** card showing one cover ("… stands in
-> for …", **in effect now**, **End cover**) above the **Stand-in**, **First
-> day away** and **Last day away** form. See
-> [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
+![The Approver cover card on Leave Requests: Dana Ruiz stands in for Marcus Bell, in effect now, with End cover, above the form for Approver who is away, Stand-in, First day away and Last day away](./images/01-63-leave-approver-cover.png)
 
 The reason is shown to the member, their approvers and officers who can manage
 member profiles only. No email, from
@@ -3754,6 +3756,10 @@ show for the same dates, so the board never disagrees with them.
 | **Events attended**    | Department events the member attended                                                                 |
 | **Meetings attended**  | Meetings the member attended                                                                          |
 | **Other-agency hours** | Hours worked for other agencies. Shown on their own and **never added to the total**                  |
+
+The cards above the table add every member's figure together, so one call with
+five members aboard adds five to **Calls run**. Events and meetings add up the
+same way.
 
 Hours are rounded to the nearest quarter hour. A leave of absence does not
 take days out of the period: the board shows what a member did, not a rate.
@@ -4558,7 +4564,8 @@ applicant's record shows the outcome: the package status.
    **Member class** reads Operational and **Starting status** reads
    Probationary. These come from the pipeline's settings for a Regular
    applicant. Changing them here affects only this applicant. He chooses
-   **Email them a temporary password** and selects **Convert to Member**.
+   **Email them a link to choose a password** and selects **Convert to
+   Member**.
 2. The Logbook creates Alex's account:
    - **Rank:** Probationary Firefighter
    - **Station:** Station 1
@@ -4573,12 +4580,14 @@ applicant's record shows the outcome: the package status.
    - **Training:** enrolled in the **Probationary Firefighter Program**. This is
      the department's chosen auto-enroll program or, if none is chosen, the
      first active program with "probationary" in its name.
-3. Because he chose **Email them a temporary password**, Alex gets a welcome
-   email with a temporary password. It goes to Alex's new sign-in email — the
-   department address, if one was created. Alex must change the password at
-   first sign-in.
+3. Because he chose **Email them a link to choose a password**, Alex gets a
+   welcome email with a username and a link. It goes to Alex's new sign-in
+   email — the department address, if one was created. Alex opens the link and
+   chooses a password. It works once, for 7 days; after that they use **Forgot
+   password** on the sign-in page.
 
-> **What if email is not set up?** Then **Email them a temporary password** is
+> **What if email is not set up?** Then **Email them a link to choose a
+> password** is
 > greyed out. The officer sets a password, or leaves it for **Reset Password**
 > later. The result screen says which, and shows the membership number Alex
 > was given.
@@ -4657,12 +4666,9 @@ Converting Alex enrolled them in the **Probationary Firefighter Program**
 automatically (see Part 4). Capt. Davis opens the enrollment in **Training**.
 The program has four phases:
 
-> **Check it yourself: an enrollment made at conversion is incomplete**
-> (MP2-30, open). It is created without its requirements, its starting phase
-> or its target dates, so it shows no requirements and never completes a
-> phase. Open a newly converted member's enrollment and check it lists the
-> program's requirements before relying on it. See
-> [Prospective Members → What Happens on Conversion](./15-prospective-members.md#what-happens-on-conversion).
+The enrollment lists every requirement, starts the first phase and sets the
+target dates _(2026-12-22)_, as one made by hand does. See
+[Prospective Members → What Happens on Conversion](./15-prospective-members.md#what-happens-on-conversion).
 
 **Phase 1: Orientation (4 requirements)**
 

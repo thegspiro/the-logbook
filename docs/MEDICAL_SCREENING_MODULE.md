@@ -149,7 +149,10 @@ its cost in a separate charge row (see [Visit charges](#visit-charges-2026-12-18
   a charged cost is a row of its own, **Not linked to a requirement**
   (`UNLINKED_NAME`, `requirement_id` `""`), one per billing cadence, so the
   rows still add up to the year's total. Before, such a visit was counted as
-  unpriced.
+  unpriced. _(2026-12-21, #5511)_ `by_requirement` is keyed by requirement
+  **and** effective cadence throughout, so a requirement whose cadence changed
+  returns one row for visits held under the old one and one for the rest;
+  `requirement_id` alone is not unique in the response.
 - **Category setting**: `Organization.settings["finance"]["screening_cost_budget_category_id"]`,
   `GET /finance/settings/screening-costs` (`finance.view` or
   `finance.manage`) and `PUT` (`finance.manage`, audited). The category must be
@@ -204,9 +207,9 @@ requirement is ciphertext (MS-18), and a plaintext copy here would undo it.
   saves on its own; a record saved with an unsaved cost keeps the dialog open
   ("Record saved. The visit cost below is not saved yet: save it, or undo the
   change to it."), and the discard guard counts an unsaved cost.
-- **No finance screen lists charges yet.** The section's note says "Finance
-  sees the member, the date and the cost, never the result"; today finance
-  reads charges only through the forecast's totals.
+- **Finance reads charges through the forecast's totals.** The section's note
+  says "Finance counts this cost in its screening forecast. It never sees the
+  result."
 
 ### `screening_records` Table
 
@@ -248,7 +251,7 @@ requirement is ciphertext (MS-18), and a plaintext copy here would undo it.
 > read, and a save that links a record locks the requirement it links to, so a
 > link cannot be committed between the scan and the delete.
 
-> 🔒 **Encrypted at rest** _(2026-08-09, app-review MS-1)_. These four columns
+> 🔒 **Encrypted at rest** _(2026-08-09, app-review MS-1)_. The marked columns
 > carry the module's PHI and use the transparent `EncryptedText` /
 > `EncryptedJSON` column types from `app/core/encrypted_types.py` — AES-256-GCM,
 > decrypting on read and encrypting on write, so service and endpoint code did
@@ -310,17 +313,18 @@ requirement is ciphertext (MS-18), and a plaintext copy here would undo it.
 
 ### Records
 
-| Method   | Path                                            | Permission                 | Description                                                                                                                        |
-| -------- | ----------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `GET`    | `/api/v1/medical-screening/records`             | `medical_screening.view`   | List records (filter: `user_id`, `prospect_id`, `screening_type`, `status`)                                                        |
-| `GET`    | `/api/v1/medical-screening/records/{id}`        | `medical_screening.view`   | Get single record                                                                                                                  |
-| `POST`   | `/api/v1/medical-screening/records`             | `medical_screening.manage` | Create record — exactly one of `user_id` / `prospect_id` (422 otherwise)                                                           |
-| `GET`    | `/api/v1/medical-screening/subjects`            | `medical_screening.manage` | Members and open prospects a record can be filed against (Add Record picker)                                                       |
-| `GET`    | `/api/v1/medical-screening/positions`           | `medical_screening.manage` | The department's positions (id, name, slug) for the requirement form                                                               |
-| `PUT`    | `/api/v1/medical-screening/records/{id}`        | `medical_screening.manage` | Update record (sets `reviewed_by`, `reviewed_at`)                                                                                  |
-| `DELETE` | `/api/v1/medical-screening/records/{id}`        | `medical_screening.manage` | Delete record                                                                                                                      |
-| `GET`    | `/api/v1/medical-screening/records/{id}/charge` | `medical_screening.manage` | _(2026-12-18)_ The visit's charge, or null. Audited (`medical_screening.charge_viewed`)                                            |
-| `PUT`    | `/api/v1/medical-screening/records/{id}/charge` | `medical_screening.manage` | _(2026-12-18)_ Set `cost_override` / `paid_by`. 400 until the record records a visit. Audited (`medical_screening.charge_updated`) |
+| Method   | Path                                                   | Permission                 | Description                                                                                                                                                                |
+| -------- | ------------------------------------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET`    | `/api/v1/medical-screening/records`                    | `medical_screening.view`   | List records (filter: `user_id`, `prospect_id`, `screening_type`, `status`); `skip`/`limit`, with the total in `X-Total-Count`                                             |
+| `GET`    | `/api/v1/medical-screening/records/{id}`               | `medical_screening.view`   | Get single record                                                                                                                                                          |
+| `POST`   | `/api/v1/medical-screening/records`                    | `medical_screening.manage` | Create record — exactly one of `user_id` / `prospect_id` (422 otherwise)                                                                                                   |
+| `GET`    | `/api/v1/medical-screening/subjects`                   | `medical_screening.manage` | Members and open prospects a record can be filed against (Add Record picker)                                                                                               |
+| `GET`    | `/api/v1/medical-screening/positions`                  | `medical_screening.manage` | The department's positions (id, name, slug) for the requirement form                                                                                                       |
+| `PUT`    | `/api/v1/medical-screening/records/{id}`               | `medical_screening.manage` | Update record (sets `reviewed_by`, `reviewed_at`)                                                                                                                          |
+| `DELETE` | `/api/v1/medical-screening/records/{id}`               | `medical_screening.manage` | Delete record                                                                                                                                                              |
+| `POST`   | `/api/v1/medical-screening/records/{id}/resend-notice` | `medical_screening.manage` | _(2026-12-22)_ Send the appointment confirmation again. 204; 409 when nobody can be emailed, 502 when the send fails. Audited (`medical_screening.schedule_notice_resent`) |
+| `GET`    | `/api/v1/medical-screening/records/{id}/charge`        | `medical_screening.manage` | _(2026-12-18)_ The visit's charge, or null. Audited (`medical_screening.charge_viewed`)                                                                                    |
+| `PUT`    | `/api/v1/medical-screening/records/{id}/charge`        | `medical_screening.manage` | _(2026-12-18)_ Set `cost_override` / `paid_by`. 400 until the record records a visit. Audited (`medical_screening.charge_updated`)                                         |
 
 ### Compliance
 
@@ -413,7 +417,7 @@ Main module page with:
 
 - **Compliance Dashboard**: Overview of member screening compliance across all requirement types
 - **Requirements tab**: List and configure screening requirements
-- **Records tab**: View and manage individual screening records
+- **Records tab**: `ScreeningRecordsPanel` _(2026-12-22)_: records newest first, paged on `X-Total-Count`, filtered by screening type and (managers) person; **Resend** on a scheduled record
 - **Info Page tab** _(2026-12-02)_: `ScreeningInfoPageForm` for `medical_screening.manage`; a pointer to the page itself for anyone else. _(2026-12-09, MS2-30)_ While the admin-hours categories are loading or have failed, a saved **Credit physicals to** shows as "The saved category (loading the list)" / "(the list could not be loaded)" rather than falling back to the first option, "Don't offer admin hours"; the "could not be loaded" hint shows only after a real failure. _(MS2-31)_ Each formatted field's hint and error are tied to its editor through `RichTextEditor`'s `describedBy` / `invalid` props
 - **30-day expiring banner** _(2026-12-09, MS2-32)_: a failed check shows "Screenings expiring in the next 30 days could not be checked." with **Check again** (which re-reads 60 days, since the Compliance tab shares the list), instead of no banner
 
@@ -425,12 +429,12 @@ Since 2026-12-07 it opens with `MyPhysicalsPanel` ("Your physicals"): each requi
 
 ### ComplianceDashboard
 
-Displays:
+The Compliance tab:
 
-- Compliance rate by screening type
-- Members with expiring screenings
-- Overdue screenings requiring attention
-- Drill-down to individual member compliance
+- `ComplianceRoster`: every member and open applicant, graded, with totals and a
+  filter (not compliant, expiring within 30 days, compliant)
+- `SubjectCompliancePanel`: one person's requirements, opened from their row
+- **Screenings Expiring Within 60 Days**
 
 ### ScreeningRequirementForm
 
@@ -443,7 +447,7 @@ Create/edit form with:
 - **Applies to Positions** and each position price are chosen from the department's positions (`useScreeningPositions`, _2026-12-22_)
 - Grace period configuration
 - **Standard** (`standard_reference`, cleared with `blankToNull` on update) and **Required for duty** _(2026-12-14)_
-- **Cost** _(2026-12-17)_: **Cost per visit**, **Prices for particular positions** (**Add a position price**) and **Billing**. A blank cost is omitted on create and sent as `null` on edit; costs are sent as decimal strings (`utils/screeningCost.ts` `parseCost`). The note reads "Finance uses these prices to forecast screening costs. Nothing is charged from them yet." The list shows `costSummary`, e.g. "Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."
+- **Cost** _(2026-12-17)_: **Cost per visit**, **Prices for particular positions** (**Add a position price**) and **Billing**. A blank cost is omitted on create and sent as `null` on edit; costs are sent as decimal strings (`utils/screeningCost.ts` `parseCost`). The note reads "Each visit takes its price from here when it is recorded, and Finance uses the prices to forecast screening costs. No one is billed from them." The list shows `costSummary`, e.g. "Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."
 - Active/inactive toggle
 
 `AdoptStandardDialog` _(2026-12-14)_ is opened by **Start from a standard** on the Requirements tab; `MemberViewSetting` sits at the top of the Info Page tab, editable with `.manage`.
@@ -480,17 +484,16 @@ Requirement Defined
 
 ### Prospect-to-Member Conversion
 
-When a prospective member is converted to a full member:
-
-- Existing screening records linked via `prospect_id` are preserved
-- Records can be re-linked to the new `user_id` for continuity
+Converting an applicant sets the new member's `user_id` on every record filed
+against them and keeps `prospect_id`, so the records count for the member at
+once (`_relink_screenings_to_member`). Nothing has to be linked by hand.
 
 ### Cross-Module Integration
 
 | Module              | Integration                                                                                                                                                                                   |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Prospective Members | Screening records can be linked to prospects; compliance status visible in pipeline                                                                                                           |
-| Compliance          | Medical screening compliance feeds into overall compliance calculations                                                                                                                       |
+| Compliance          | None: medical screening is graded on its own and does not change a member's compliance percentage                                                                                             |
 | Scheduling          | _(2026-12-14)_ Seats marked under Scheduling Settings → General → Medical clearance are gated on `duty_clearance` for the shift's date; see [Module-Scheduling](../wiki/Module-Scheduling.md) |
 | Notifications       | Expiry reminder emails, behind the `medical_screening_expiry` rule; the scheduled-screening confirmation and the day-before reminder (see below)                                              |
 
@@ -822,7 +825,7 @@ included, who will not be cleared on the day of their shift.
 
 ### Module Availability
 
-Module availability is controlled per organization at runtime via the organization's `enabled_modules` setting. Enable it in **Organization/Admin Settings > Modules**. There is no deployment-level environment flag; the API routers register unconditionally.
+Module availability is controlled per organization at runtime via the organization's `enabled_modules` setting. Enable it in **Organization/Admin Settings > Modules**. There is no deployment-level environment flag. While the module is off, the API refuses its requests with a 403.
 
 ---
 
@@ -837,7 +840,7 @@ Module availability is controlled per organization at runtime via the organizati
 | Record saved with no `expiration_date`                  | Falls due `frequency_months` after `completed_date` — the frequency of the requirement it is linked to (`screening_deadline`), or on the yearly date its `due_basis` names. Its own date always wins; with no positive frequency or no completed date it stays compliant indefinitely. Responses mark such a date `expiration_from_frequency: true`                                                                                                                                                                                                 |
 | Grace period after expiration                           | Applied (MS-16): compliant until the due date plus `grace_period_days`; meanwhile `in_grace_period: true`, `grace_period_ends`, a negative `days_until_expiration`, and counted as expiring soon (`screening_deadline`)                                                                                                                                                                                                                                                                                                                             |
 | Record linked to no requirement                         | Counts toward no requirement and is not on the expiring list; a record satisfies only the requirement it is linked to. Link it from the Edit dialog (`requirement_id` on `PUT /records/{id}`)                                                                                                                                                                                                                                                                                                                                                       |
-| Due date or grace period past the calendar              | A `9999-12-31` expiration date, or a frequency or grace period whose arithmetic overflows, reads as never falling due (`screening_deadline` catches the `OverflowError`/`ValueError`; MS2-16, 2026-11-30). Before, one such row returned 500 for the whole roster and failed the daily reminder run. Nothing bounds the inputs yet (MS2-20)                                                                                                                                                                                                         |
+| Due date or grace period past the calendar              | A `9999-12-31` expiration date, or a frequency or grace period whose arithmetic overflows, reads as never falling due (`screening_deadline` catches the `OverflowError`/`ValueError`; MS2-16, 2026-11-30). Before, one such row returned 500 for the whole roster and failed the daily reminder run. Since 2026-12-22 the inputs are bounded: 1,200 months, 3,650 days, dates before 2200 (MS2-20)                                                                                                                                                  |
 | Position-scoped requirement the member no longer holds  | Left off `/expiring` (and the reminders and MCP tool built on it): `_due_in_window` applies the roster's `_applicable_requirements` scope (MS2-17, 2026-11-30). Departed members and closed prospects are still listed (MS2-18)                                                                                                                                                                                                                                                                                                                     |
 | Expiring query with days=0 or >365                      | Rejected with a 422 — `days` must be between 1 and 365 (default 30); it is not clamped                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | Member, prospect or requirement from another department | Rejected with a 400 on create: "Invalid member", "Invalid prospect" or "Invalid screening requirement"                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -850,15 +853,15 @@ Module availability is controlled per organization at runtime via the organizati
 
 ## Troubleshooting
 
-| Issue                                       | Cause                                          | Fix                                                                                   |
-| ------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------- |
-| Module not visible in navigation            | Module not enabled for the organization        | Enable Medical Screening in Organization/Admin Settings > Modules (`enabled_modules`) |
-| Compliance shows 0%                         | No requirements defined                        | Create at least one active screening requirement                                      |
-| Prospect screening missing after conversion | Records need re-linking                        | Verify `user_id` is set on the converted member's screening records                   |
-| Expiration dates not calculating            | Missing `frequency_months` or `completed_date` | Ensure both are set for recurring screenings                                          |
+| Issue                                       | Cause                                                | Fix                                                                                                |
+| ------------------------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Module not visible in navigation            | Module not enabled for the organization              | Enable Medical Screening in Organization/Admin Settings > Modules (`enabled_modules`)              |
+| Compliance shows 0%                         | No requirements defined                              | Create at least one active screening requirement                                                   |
+| Prospect screening missing after conversion | The record was filed against a different application | Conversion links the applicant's own records to the member; check which applicant the record names |
+| Expiration dates not calculating            | Missing `frequency_months` or `completed_date`       | Ensure both are set for recurring screenings                                                       |
 
 ---
 
 **Document Version**: 1.1
-**Last Updated**: 2026-12-03
+**Last Updated**: 2026-12-23
 **Maintainer**: Development Team

@@ -148,12 +148,13 @@ EMAIL_POLICIES: Mapping[EmailKind, EmailPolicy] = {
         rationale="A member cannot sign in or secure their account without these.",
     ),
     EmailKind.SECURITY_REPORT: EmailPolicy(
-        label="Weekly security report",
+        label="Security report and critical alerts",
         required=True,
         audience=_O,
         includes=(
             "A weekly count of security alerts, application errors and audit "
             "log health, sent to the IT Manager",
+            "A critical security alert, as soon as it is raised",
         ),
         rationale=(
             "Regular review of system activity is a HIPAA Security Rule "

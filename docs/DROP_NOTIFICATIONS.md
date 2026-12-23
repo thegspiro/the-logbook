@@ -1,7 +1,7 @@
 # Drop Notifications & Email Template Configuration
 
 **Version**: 1.0
-**Last Updated**: 2026-02-14
+**Last Updated**: 2026-12-23
 **Module**: Member Management / Email Templates
 
 ---
@@ -14,46 +14,47 @@ When a member's status changes to `dropped_voluntary` or `dropped_involuntary`, 
 - **What the message says** (editable email template with variable substitution)
 - **How recipients are determined** (role-based CC, static CC list, personal email toggle)
 
-All configuration is stored in **Organization Settings** and can be changed at any time without code changes.
+The recipients are stored in the organization's settings and are changed through
+the API: no screen edits them yet. The wording is an email template with its own
+screen.
 
 ---
 
 ## Quick Start
 
-1. Go to **Settings > Organization Settings** and configure the `member_drop_notifications` section
+1. Go to **Members Administration → Settings → Leaving Members** (`/members/admin/settings/leaving`) and choose who is copied
 2. Go to **Communications → Email Templates** and customize the **Member Dropped** template
-3. When dropping a member via `PATCH /api/v1/users/{user_id}/status`, check **Send property return email**
+3. Change the member's status to one of the two dropped statuses. The email goes out unless the request sets `send_property_return_email` to `false`
 
 ---
 
 ## Organization Settings
 
-Drop notification behavior is controlled by the `member_drop_notifications` key in your organization settings JSON. Update it via:
+Set these on **Members Administration → Settings → Leaving Members**. Each change saves as it is made. They are stored under the `member_drop_notifications` key of the organization settings, and the screen reads and writes them through:
 
 ```
-PATCH /api/v1/organization/settings
+GET   /api/v1/organization/settings/member-drop-notifications
+PATCH /api/v1/organization/settings/member-drop-notifications
 ```
+
+The `PATCH` writes the whole section: a field left out goes back to its default.
 
 ### Configuration Fields
 
-| Field                    | Type       | Default                               | Description                                                                                                   |
-| ------------------------ | ---------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `cc_roles`               | `string[]` | `["admin", "quartermaster", "chief"]` | Role names whose holders are automatically CC'd on every drop notification                                    |
-| `cc_emails`              | `string[]` | `[]`                                  | Additional static email addresses always CC'd (e.g., a shared HR mailbox)                                     |
-| `include_personal_email` | `boolean`  | `true`                                | Also send the notification to the member's `personal_email` if one is on file                                 |
-| `use_custom_template`    | `boolean`  | `false`                               | Use the organization's customized MEMBER_DROPPED email template instead of the default property return letter |
+| Field                    | Type       | Default                         | Description                                                                    |
+| ------------------------ | ---------- | ------------------------------- | ------------------------------------------------------------------------------ |
+| `cc_roles`               | `string[]` | the Quartermaster and the Chief | Position slugs whose holders are automatically CC'd on every drop notification |
+| `cc_emails`              | `string[]` | `[]`                            | Additional static email addresses always CC'd (e.g., a shared HR mailbox)      |
+| `include_personal_email` | `boolean`  | `true`                          | Also send the notification to the member's `personal_email` if one is on file  |
 
 ### Example: Update Drop Notification Settings
 
 ```json
-PATCH /api/v1/organization/settings
+PATCH /api/v1/organization/settings/member-drop-notifications
 {
-  "member_drop_notifications": {
-    "cc_roles": ["admin", "quartermaster", "chief", "secretary"],
-    "cc_emails": ["hr@example.com", "records@example.com"],
-    "include_personal_email": true,
-    "use_custom_template": true
-  }
+  "cc_roles": ["quartermaster", "fire_chief", "secretary"],
+  "cc_emails": ["hr@example.com", "records@example.com"],
+  "include_personal_email": true
 }
 ```
 
@@ -61,8 +62,8 @@ PATCH /api/v1/organization/settings
 
 When a drop notification is sent, the system:
 
-1. Loads `cc_roles` from organization settings (default: `["admin", "quartermaster", "chief"]`)
-2. Queries all **active** users in the organization who hold any of those roles
+1. Loads `cc_roles` from organization settings (default: the Quartermaster and the Chief)
+2. Finds the department's current members (active and probationary) who hold any of those positions
 3. Collects their email addresses (excluding the dropped member themselves)
 4. Merges in any addresses from the `cc_emails` static list
 5. Passes the combined list as the `Cc` header on the outbound email
@@ -71,11 +72,10 @@ CC recipients can see each other in the email headers. If you need invisible rec
 
 ### Permissions Required
 
-| Action                       | Required Permission                                                    |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| Read organization settings   | Any authenticated user                                                 |
-| Update organization settings | `settings.manage_contact_visibility` or `organization.update_settings` |
-| Manage email templates       | `settings.manage_email_templates` or `organization.edit_settings`      |
+| Action                      | Required Permission                                                   |
+| --------------------------- | --------------------------------------------------------------------- |
+| See or change who is copied | `members.manage`, `settings.manage` or `organization.update_settings` |
+| Manage email templates      | `settings.manage` or `organization.update_settings`                   |
 
 ---
 
@@ -83,14 +83,15 @@ CC recipients can see each other in the email headers. If you need invisible rec
 
 ### What It Is
 
-Each user profile now has an optional `personal_email` field, separate from the primary `email` (which is typically the department/organization email). This allows the department to reach a separated member at their personal address after their department email is deactivated.
+Each member's record has an optional `personal_email` field, separate from the primary `email` (which is typically the department/organization email). This allows the department to reach a separated member at their personal address after their department email is deactivated.
 
 ### Setting a Member's Personal Email
 
-Update the member's profile before or during the drop process:
+Fill in **Personal Email** on the member's edit page before changing the status, or
+use the API:
 
 ```json
-PATCH /api/v1/users/{user_id}
+PATCH /api/v1/users/{user_id}/profile
 {
   "personal_email": "jane.doe.personal@gmail.com"
 }
@@ -169,7 +170,7 @@ The `MEMBER_DROPPED` template type declares these variables, all using `{{variab
 | `{{drop_type_display}}`  | Type of separation                         | Dropped - Voluntary                           |
 | `{{reason}}`             | Reason provided by leadership              | Relocated out of district                     |
 | `{{effective_date}}`     | Date the drop takes effect                 | February 14, 2026                             |
-| `{{return_deadline}}`    | Deadline to return all property            | March 16, 2026                                |
+| `{{return_deadline}}`    | Deadline to return all property            | February 28, 2026                             |
 | `{{item_count}}`         | Number of outstanding items                | 5                                             |
 | `{{total_value}}`        | Total dollar value of outstanding items    | 2,340.00                                      |
 | `{{items_list_html}}`    | HTML table of the outstanding items        | (name, serial #, asset tag, condition, value) |
@@ -200,7 +201,7 @@ was mailing the email without it.
 
 ## CC/BCC Support (EmailService)
 
-The `EmailService.send_email()` method now supports CC and BCC for all outbound emails, not just drop notifications:
+The `EmailService.send_email()` method supports CC and BCC for all outbound emails, not just drop notifications:
 
 | Parameter    | Type                  | Description                                    |
 | ------------ | --------------------- | ---------------------------------------------- |
@@ -214,43 +215,43 @@ CC addresses are included in the `Cc` header of the email. BCC addresses receive
 
 ## Notification Flow
 
-When `PATCH /api/v1/users/{user_id}/status` is called with `send_property_return_email: true`:
+When `PATCH /api/v1/users/{user_id}/status` sets a dropped status:
 
 ```
 1. Member status updated to dropped_voluntary / dropped_involuntary
-2. Property return report generated (HTML + PDF)
-3. Report saved to Documents module
-4. Organization settings loaded:
-   a. cc_roles → query active users with matching roles → collect emails
-   b. cc_emails → merge static addresses
-   c. include_personal_email → add member's personal_email to To list
-5. Email sent via EmailService:
-   - To: [member.email, member.personal_email (if configured)]
-   - Cc: [role-based emails + static emails]
-   - Subject: "Notice of Department Property Return — {org_name}"
-   - Body: Property return HTML report
-6. Background task completes; response.email_sent = true
+2. Property return report generated and saved to the Documents module
+3. A departure clearance is opened for the member's outstanding items
+4. Unless send_property_return_email is false:
+   a. cc_roles → current members holding those positions → their emails
+   b. cc_emails → added to the Cc list
+   c. include_personal_email → the member's personal_email added to To
+5. The email is sent in the background from the Member Dropped template
 ```
 
 ---
+
+`return_deadline_days` (1 to 90, default 14) sets the deadline. If the **Member
+Dropped** template is switched off, no email is sent; the report is still in
+Documents. `email_sent: true` in the response means the email was queued, not
+that it was delivered.
 
 ## Troubleshooting
 
 ### CC Recipients Not Receiving Email
 
-| Check                       | How                                                                              |
-| --------------------------- | -------------------------------------------------------------------------------- |
-| CC roles configured?        | `GET /api/v1/organization/settings` — check `member_drop_notifications.cc_roles` |
-| Users have those roles?     | Verify role assignments in the Members section                                   |
-| Users have email addresses? | Check member profiles for populated email field                                  |
-| Email service enabled?      | `organization.settings.email_service.enabled` must be `true`                     |
+| Check                             | How                                                          |
+| --------------------------------- | ------------------------------------------------------------ |
+| CC roles configured?              | **Members Administration → Settings → Leaving Members**      |
+| Does anyone hold those positions? | Check positions on the member's profile                      |
+| Users have email addresses?       | Check member profiles for populated email field              |
+| Email service enabled?            | `organization.settings.email_service.enabled` must be `true` |
 
 ### Personal Email Not Included
 
-| Check                   | How                                                               |
-| ----------------------- | ----------------------------------------------------------------- |
-| Personal email on file? | Check member profile for `personal_email` field                   |
-| Setting enabled?        | `member_drop_notifications.include_personal_email` must be `true` |
+| Check                   | How                                                                               |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| Personal email on file? | Check member profile for `personal_email` field                                   |
+| Setting enabled?        | **Also send to the member's personal email** must be on under **Leaving Members** |
 
 ### Template Not Rendering Variables
 
@@ -262,12 +263,12 @@ When `PATCH /api/v1/users/{user_id}/status` is called with `send_property_return
 
 ### Email Not Sending At All
 
-| Check                   | How                                                                           |
-| ----------------------- | ----------------------------------------------------------------------------- |
-| Email enabled globally? | Check `EMAIL_ENABLED` environment variable                                    |
-| Org email enabled?      | `organization.settings.email_service.enabled`                                 |
-| SMTP configured?        | Verify `smtp_host`, `smtp_port`, `smtp_user`, `smtp_password` in org settings |
-| Check logs              | `docker logs the-logbook-backend-1 --tail 100` for SMTP errors                |
+| Check                   | How                                                            |
+| ----------------------- | -------------------------------------------------------------- |
+| Email enabled globally? | Check `EMAIL_ENABLED` environment variable                     |
+| Org email enabled?      | `organization.settings.email_service.enabled`                  |
+| Email configured?       | Run the test under **Organization Settings → Email**           |
+| Check logs              | `docker logs the-logbook-backend-1 --tail 100` for SMTP errors |
 
 ---
 

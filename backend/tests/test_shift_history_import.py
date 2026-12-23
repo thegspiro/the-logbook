@@ -32,6 +32,7 @@ from app.models.external_shift_hours import (
     ExternalShiftHours,
     ExternalShiftHoursStatus,
 )
+from app.models.historical_import import HistoricalImport
 from app.models.shift_history_import import ShiftHistoryImportRow
 from app.models.training import (
     AssignmentStatus,
@@ -432,6 +433,45 @@ class TestDepartmentZoneChange:
         assert analysis["can_commit"] is True
         assert not [i for i in analysis["issues"] if i["code"] == "timezone_changed"]
 
+    async def test_a_batch_from_the_historical_import_is_held_to_the_same_rule(
+        self, db_session, world
+    ):
+        """Owner decision 2026-12-22. The historical import's batches were
+        exempt, so they committed in the old zone with no warning."""
+        parent = HistoricalImport(
+            id=_uid(),
+            organization_id=world.org_id,
+            source_filename="hours.csv",
+            source_system="Old system",
+            timezone="America/New_York",
+            headers=[],
+            column_mapping={},
+            hour_columns={},
+            call_columns={},
+            row_count=1,
+            created_by=world.admin,
+        )
+        db_session.add(parent)
+        await db_session.flush()
+        service, draft = await _draft(
+            db_session, world, _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,4,,")
+        )
+        draft.historical_import_id = parent.id
+        await db_session.commit()
+        import_id = draft.id
+        await self._move_department(db_session, world, "America/Chicago")
+
+        draft = await service.get_draft(world.org_id, import_id)
+        analysis = (await service.detail(draft))["analysis"]
+        assert "timezone_changed" in [i["code"] for i in analysis["issues"]]
+        with pytest.raises(ImportNotReady, match="America/Chicago"):
+            await service.commit(world.org_id, import_id, world.admin)
+
+        draft = await service.get_draft(world.org_id, import_id)
+        await service.update_settings(draft, timezone_name="America/Chicago")
+        committed = await service.commit(world.org_id, import_id, world.admin)
+        assert committed.timezone == "America/Chicago"
+
     async def test_an_approval_does_not_follow_the_row_to_another_shift(
         self, db_session, world
     ):
@@ -525,7 +565,7 @@ class TestCommit:
         assert shift.shift_date == date(2025, 3, 1)
         # Crew call count is the crew's calls, not their sum.
         assert shift.call_count == 4
-        assert shift.total_hours == round((24 * 60 + 23 * 60 + 45) / 60, 1)
+        assert shift.total_hours == 47.75
 
         assignments = {
             a.user_id: a
@@ -1172,3 +1212,109 @@ class TestRememberedDecisions:
             ).scalars()
         )
         assert minutes == [90, 24 * 60]
+
+
+class TestAnswersFollowTheRowTheyWereGivenFor:
+    """An answer about a scheduled shift names no shift: it is keyed by the
+    row. Correcting that row can pair it with a different shift, so the
+    question is asked again."""
+
+    @staticmethod
+    async def _accepted(db_session, world, *extra: str):
+        def scheduled(day: int) -> Shift:
+            return Shift(
+                id=_uid(),
+                organization_id=world.org_id,
+                shift_date=date(2025, 3, day),
+                start_time=datetime(2025, 3, day, 12, 30, tzinfo=timezone.utc),
+                end_time=datetime(2025, 3, day + 1, 12, 30, tzinfo=timezone.utc),
+                apparatus_id=world.a106e,
+                is_finalized=True,
+            )
+
+        first, second = scheduled(1), scheduled(5)
+        db_session.add_all([first, second])
+        await db_session.flush()
+        service, draft = await _draft(
+            db_session,
+            world,
+            _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,2,,", *extra),
+        )
+        analysis, rows = await service.analyze(draft)
+        assert analysis.shifts[0].existing_shift_id == first.id
+        await service.update_mappings(
+            draft, existing_shifts={analysis.shifts[0].key: "accept"}
+        )
+        return service, draft, rows, second
+
+    async def test_a_corrected_date_asks_again(self, db_session, world):
+        service, draft, rows, second = await self._accepted(db_session, world)
+        await service.update_row(draft, rows[0].id, edits={"date": "2025-03-05"})
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_shift_id == second.id
+        assert analysis.shifts[0].existing_status == "pending"
+
+    async def test_a_correction_that_moves_nothing_keeps_the_answer(
+        self, db_session, world
+    ):
+        service, draft, rows, _ = await self._accepted(db_session, world)
+        await service.update_row(draft, rows[0].id, edits={"call_count": "3"})
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_status == "accepted"
+
+    async def test_mapping_the_unit_elsewhere_asks_again(self, db_session, world):
+        service, draft, rows, _ = await self._accepted(db_session, world)
+        other = BasicApparatus(
+            id=_uid(), organization_id=world.org_id, unit_number="E9", name="Engine"
+        )
+        db_session.add(other)
+        db_session.add(
+            Shift(
+                id=_uid(),
+                organization_id=world.org_id,
+                shift_date=date(2025, 3, 1),
+                start_time=datetime(2025, 3, 1, 12, 30, tzinfo=timezone.utc),
+                end_time=datetime(2025, 3, 2, 12, 30, tzinfo=timezone.utc),
+                apparatus_id=other.id,
+                is_finalized=True,
+            )
+        )
+        await db_session.flush()
+        await service.update_mappings(
+            draft, units={"|a106e": {"action": "own", "id": other.id}}
+        )
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].apparatus_id == other.id
+        assert analysis.shifts[0].existing_status == "pending"
+
+    async def test_reading_times_from_another_column_asks_again(
+        self, db_session, world
+    ):
+        service, draft, _, _ = await self._accepted(db_session, world)
+        mapping = dict(draft.column_mapping)
+        mapping["start_time"], mapping["end_time"] = (
+            mapping["end_time"],
+            mapping["start_time"],
+        )
+        await service.update_settings(draft, column_mapping=mapping)
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_status == "pending"
+
+
+class TestCommitTotals:
+    async def test_an_excluded_row_is_not_also_counted_as_skipped(
+        self, db_session, world
+    ):
+        service, draft = await _draft(
+            db_session,
+            world,
+            _csv(
+                "Alice Ng,101,A106E,2025-03-01,0700,0700,2,,",
+                "Bob Diaz,102,A106E,2025-03-01,0700,0700,2,,Cancelled",
+            ),
+        )
+        rows = await service.rows(draft)
+        await service.update_row(draft, rows[1].id, excluded=True)
+        committed = await service.commit(world.org_id, draft.id, world.admin)
+        assert committed.summary["rows_excluded"] == 1
+        assert committed.summary["rows_skipped"] == 0

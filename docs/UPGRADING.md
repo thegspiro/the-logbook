@@ -157,6 +157,33 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Critical security alerts are emailed as they are raised (2026-12-23)
+
+Nothing blocks a restart. No migration.
+
+- **A new task, `critical_security_alerts` (every minute).** It emails the IT
+  Manager, or the administrators if nobody holds the position. A host that runs
+  the tasks from cron rather than the built-in scheduler needs the new line
+  from `app/services/scheduled_tasks.py`; without it, a critical alert is only
+  on the Security Alerts screen and in the weekly report.
+- **Alerts already open are not emailed.**
+
+### Startup refuses a database that holds data but no revision (2026-12-23)
+
+The backend used to drop every table in a database with no `alembic_version`
+row, or one stamped `20260118_0001`, taking it for a new installation. It now
+looks first. If any table holds data it stops, names the tables and changes
+nothing. An installation that starts normally today is not affected.
+
+If it stops yours, the database's revision is missing. Restore a complete
+backup made with `./scripts/backup.sh`, or put the revision back with
+`alembic stamp <revision>` for the release that last ran on it. If `DB_NAME`
+names another application's database, point it at an empty one.
+
+`RATE_LIMIT_DEFAULT` is retired. It configured a second limiter that no route
+used, so it never limited anything. A `.env` that still sets it starts, with a
+warning asking for the line to be removed.
+
 ### Duplicate dues, candidates and check results are settled (2026-12-22)
 
 Migration `2d48f7a99f89` adds five unique keys. It settles stored duplicates
@@ -385,7 +412,7 @@ Nothing blocks a restart.
   window, so no request already approved starts to lapse on upgrade.
 - **A new daily task**, `reimbursement_request_deadlines`, runs at 08:30
   department time. A deployment that drives tasks from cron adds
-  `30 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=reimbursement_request_deadlines`.
+  `30 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=reimbursement_request_deadlines`.
 - **Downgrade refuses once a request has lapsed.** The previous release has
   no status for it and would show it as approved, with its budget hold
   already released. Restore the backup taken before the upgrade instead.
@@ -1250,7 +1277,7 @@ identifying details of cases closed longer ago than the department's retention
 period (24 months by default). The built-in scheduler ran it every 24 hours
 from startup until 2026-12-09, and has run it at 04:05 department time since;
 a deployment that drives tasks from an external cron needs the line
-`5 4 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=youth_firesetter_retention`.
+`5 4 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=youth_firesetter_retention`.
 Until it runs, nothing is cleared; as no case exists before the upgrade, there
 is nothing to catch up.
 
@@ -2703,7 +2730,7 @@ backup described above first.
   `apparatus_event_seat_requests`. **New scheduled task**
   `apparatus_seat_request_lapse`, every 15 minutes. A deployment that drives
   tasks from an external cron needs the line
-  `*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=apparatus_seat_request_lapse`.
+  `*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=apparatus_seat_request_lapse`.
   No new email goes out until a template turns approval on.
 - **`0a4667186b2d` (#4587).** Creates `event_request_feedback`. No email
   changes until a department picks a feedback form. Once one is picked, the
@@ -5852,7 +5879,7 @@ lists every such folder.
 
 - **External cron:** if you run scheduled tasks from cron rather than the
   backend's own loop, add
-  `25 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=admin_only_folder_digest`.
+  `25 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=admin_only_folder_digest`.
 - **Opting out:** it is the optional "Document folder access" email. A full
   administrator can turn it off under their email settings, and a department
   can make it required on the Member Emails & Texts page.

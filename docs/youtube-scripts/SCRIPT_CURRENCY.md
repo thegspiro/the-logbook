@@ -1,5 +1,76 @@
 # Script currency
 
+## 2026-12-23 pass
+
+Covers #5458 to #5593.
+
+**Edited:**
+
+- **17 Treasurer.** Finance Administration replaced the dashboard's Quick Links
+  (#5536): Episode 1's dashboard and "finding the rest" beats are rewritten, and
+  seven screen cues now name the area card. The dues note says a row is overdue
+  the day after the due date (#5561).
+- **`12-elections-07-runoffs`** (not yet uploaded). The narration said a failed
+  quorum gets a runoff; since #5568 it does not. `shots.json` is corrected, so
+  the guide needs re-voicing.
+- **12 Elections.** Production notes: runoffs, tied motions, and **Add
+  Candidate** refused once nominations close (#5568).
+- **04 Fire chief.** Production note: templates can be limited to positions and
+  carry a meeting link (#5537).
+
+**Not edited, needs re-recording:**
+
+- **`17-treasurer-01-your-job`** and any Treasurer guide that opens a page from
+  Quick Links: they are in open PR #5530, filmed before #5536. Its narration and
+  footage need the new area cards before it merges.
+- **`04-chief-12-templates`**: the form has a new section. Dated, not wrong.
+- Phone footage of the rows #5579 moved: cosmetic, pick up at the next re-record.
+
+**Candidate new shorts:** a private board meeting made from a template (#5537,
+which the last pass was waiting for), and setting store stock to what is on the
+shelf (#5561).
+
+**Checked, no change:** the store guides and shorts (none has a member cancel a
+paid order or says stock restarts each window), `12-elections-12-ties` (says a
+tied motion fails), script 23 (names no count on the CSV import button).
+
+## 2026-12-22 pass
+
+Covers #5483 to #5546, including five new scripts: 17 Treasurer (#5515),
+18 Historian (#5516), 22 Quartermaster (#5527), 23 Inventory Manager (#5526)
+and 26 Communications (#5541). None of the five is filmed yet. The bold control
+names in all five were searched for in the app's source and every one was found;
+the narration itself was not re-checked line by line.
+
+**Edited:**
+
+- **04 Fire chief** and **07 Secretary.** Production notes in the
+  creating-an-event sections: the form now has **How members attend** and **Who
+  Can See It** (#5524). The narration is still right.
+- **05 Training officer.** Editor note in the Import History beat: a file over
+  5,000 rows is refused (#5483).
+- **Capture fixtures** (`video-production/guides/`): `07-secretary-04-events`
+  and `04-chief-03-events` check the exact body Create Event sends, which now
+  includes `is_restricted` and `attendance_mode`. Both failed on `main` after
+  #5524; the expected bodies are updated.
+
+**Not edited, needs re-recording:**
+
+- **`07-secretary-04-events`** and **`04-chief-03-events`**: the form shots
+  show it without the two new controls. Dated rather than wrong.
+- **Shorts at phone width that film an RSVP dialog or the phone navigation bar
+  setting** (`8a-rsvp`, `8s-bottom-bar`): #5546 moved the choices to the left
+  and the saved badge under its description. Cosmetic; pick up at the next
+  re-record.
+
+**Candidate new short:** inviting only the board to a meeting, with a link for
+members joining online (#5524). Wait for #5537, which adds both to event
+templates.
+
+**Checked, no change:** no script describes when the Chief hears about a
+last-day waiver request (#5485) or the by-requirement screening costs table
+(#5511).
+
 ## 2026-12-21 pass
 
 Covers #5478 to #5503. No short or guide in this window was filmed against
@@ -213,8 +284,8 @@ described correctly; the per-department install is not narrated), 05 and 07
 `12-elections-01-setup` (shot "other-rules" shows the old menu) should use
 **Two-thirds**; narration and capture spec change together. Script 08's 8AN
 production note is out of date (#5223). `16-compliance-02-configure` says "a
-month leave covers entirely is always excused", which the one-month floor the
-owner decided (TR2-5) will contradict once it is built.
+month leave covers entirely is always excused", which holds now that the
+one-month floor is gone (TR2-5, built 2026-12-22); nothing to re-capture.
 
 **Checked, nothing needed:** 01 (rc.2 already), 04 (close-out override still
 logged with a reason; RSVP settings), 06 (waitlist and standing-shift beats),

@@ -165,6 +165,61 @@ describe('CreatePipelinePage — linking existing requirements', () => {
   });
 });
 
+describe('CreatePipelinePage — what the review and the payload say', () => {
+  beforeEach(() => {
+    mockListShiftEvaluationTemplates.mockReset();
+    mockListShiftEvaluationTemplates.mockResolvedValue([]);
+    vi.clearAllMocks();
+    mockGetRequirementsEnhanced.mockResolvedValue([cprRequirement]);
+    mockGetCourses.mockResolvedValue([]);
+    mockGetPrograms.mockReset();
+    mockGetPrograms.mockResolvedValue([]);
+    mockBuildProgram.mockResolvedValue({ id: 'prog-1' });
+  });
+
+  it('drops the target typed for another type, and reviews the one that applies', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<CreatePipelinePage />);
+    await goToRequirementsWithAPhase(user);
+    await user.click(await screen.findByRole('button', { name: /New Requirement/ }));
+    await user.type(await screen.findByPlaceholderText(/Hose Operations Skills/), 'Ride-alongs');
+    await user.type(screen.getByLabelText('Required Hours'), '40');
+    await user.selectOptions(screen.getByLabelText('Type'), 'evaluated_shifts');
+    await user.type(screen.getByLabelText(/Required evaluated shifts/), '6');
+    await user.click(screen.getByRole('button', { name: /Next/ }));
+    await user.click(screen.getByRole('button', { name: /Next/ }));
+
+    expect(screen.getByText('(Evaluated shifts)')).toBeInTheDocument();
+    expect(screen.getByText('- 6 evaluated shifts')).toBeInTheDocument();
+    expect(screen.queryByText(/40h/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Create Pipeline/ }));
+    await waitFor(() => expect(mockBuildProgram).toHaveBeenCalledTimes(1));
+    const payload = mockBuildProgram.mock.calls[0]?.[0] as {
+      phases: { requirements: Record<string, unknown>[] }[];
+    };
+    const sent = payload.phases[0]?.requirements[0];
+    expect(sent?.required_shifts).toBe(6);
+    expect(sent?.required_hours).toBeUndefined();
+  });
+
+  // Milestones carry no order of their own: every screen lists them by
+  // percentage, so arrows here changed nothing.
+  it('lists milestones by percentage, with no arrows, and says a blank one waits for 100%', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<CreatePipelinePage />);
+    await goToRequirementsWithAPhase(user);
+    await user.click(screen.getByRole('button', { name: /Next/ }));
+    await user.click(await screen.findByRole('button', { name: /Add Milestone/ }));
+    await user.type(screen.getByLabelText(/Milestone Name/i), 'Finished');
+    expect(screen.queryByRole('button', { name: /Move milestone/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/arrows/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Next/ }));
+    expect(screen.getByText('at 100%')).toBeInTheDocument();
+  });
+});
+
 describe('CreatePipelinePage — a one-list program', () => {
   beforeEach(() => {
     mockListShiftEvaluationTemplates.mockReset();

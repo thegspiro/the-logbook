@@ -59,6 +59,7 @@ from app.utils.org_timezone import (
     resolve_scheduling_timezone,
     today_in,
 )
+from app.utils.pattern_check import PatternVerdict, check_patterns
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 from app.utils.submission_keys import hash_submission_key
 
@@ -143,6 +144,38 @@ LINK_HIDES_REQUIRED_QUESTION_ERROR = (
     "link does not show. Make it optional, or turn off Public Access and "
     "fill this form in from Preview & Submit."
 )
+
+
+PATTERN_UNCHECKED_ERROR = "We couldn't check this answer: {label}"
+
+# Owner decision 2026-12-16 (FORM2-9). The integration assigns department
+# property without an inventory permission, so at the least it must be known
+# who asked for it.
+EQUIPMENT_FORM_SIGN_IN_ERROR = (
+    "A form that assigns equipment can only be submitted by signed-in members."
+)
+
+
+def assigns_equipment(form: Any) -> bool:
+    """Whether a submission to *form* can assign inventory. A switched-off
+    integration counts: turning it back on must not reopen the form."""
+    kinds = [getattr(form, "integration_type", None)] + [
+        i.integration_type for i in (getattr(form, "integrations", None) or [])
+    ]
+    return any(
+        getattr(kind, "value", kind) == IntegrationType.EQUIPMENT_ASSIGNMENT.value
+        for kind in kinds
+    )
+
+
+def needs_sign_in(form: Any) -> bool:
+    """Whether only a signed-in member may submit *form* at its link. A form
+    that takes one response each needs an identity to count by."""
+    return (
+        bool(form.require_authentication)
+        or not form.allow_multiple_submissions
+        or assigns_equipment(form)
+    )
 
 
 def is_on_its_link(status: Any, is_public: Any) -> bool:
@@ -564,13 +597,62 @@ class FormsService:
     # ============================================
 
     @staticmethod
-    def _sanitize_submission_data(
+    async def sanitize_submission(
         data: Dict[str, Any], fields: list
     ) -> Tuple[Dict[str, Any], Optional[str]]:
+        """Sanitize and validate every submitted value.
+
+        Returns (sanitized_data, error_message). The fields' own validation
+        patterns are matched last and outside this process, because a crafted
+        answer can make one run for hours (see ``pattern_check``).
         """
-        Sanitize all submitted form values against their field definitions.
-        Returns (sanitized_data, error_message).
-        """
+        sanitized, error = FormsService._sanitize_values(data, fields)
+        if error:
+            return {}, error
+        patterned = [
+            f
+            for f in fields
+            if f.validation_pattern
+            # A file answer is a link to a document, not text to match.
+            and isinstance(sanitized.get(str(f.id)), str)
+            and sanitized[str(f.id)].strip()
+        ]
+        verdicts = await check_patterns(
+            [
+                # The whole answer as typed, as the browser's pattern
+                # attribute checks it.
+                (f.validation_pattern, sanitized[str(f.id)])
+                for f in patterned
+            ]
+        )
+        for field, verdict in zip(patterned, verdicts, strict=True):
+            if verdict is PatternVerdict.NO_MATCH:
+                return (
+                    {},
+                    f"Value for '{field.label}' does not match the required format",
+                )
+            if verdict is PatternVerdict.UNCHECKED:
+                logger.warning(
+                    "Refused an answer: form field {}'s validation pattern "
+                    "could not be checked in time",
+                    field.id,
+                )
+                return {}, PATTERN_UNCHECKED_ERROR.format(label=field.label)
+            if verdict is PatternVerdict.BAD_PATTERN:
+                # Field schemas now refuse such a pattern, so one here was
+                # saved before that check. Skipped, but said: the field is
+                # otherwise unvalidated without a trace.
+                logger.warning(
+                    "Skipping an invalid validation pattern on form field {}",
+                    field.id,
+                )
+        return sanitized, None
+
+    @staticmethod
+    def _sanitize_values(
+        data: Dict[str, Any], fields: list
+    ) -> Tuple[Dict[str, Any], Optional[str]]:
+        """Everything ``sanitize_submission`` checks except the patterns."""
         field_map = {str(f.id): f for f in fields}
         visible_ids = FormsService._visible_field_ids(fields, data)
         sanitized: Dict[str, Any] = {}
@@ -714,25 +796,6 @@ class FormsService:
                     for part in str_value.split(","):
                         if part and part not in allowed:
                             return {}, f"Invalid option for '{field.label}'"
-
-            # Validation pattern check
-            if field.validation_pattern and str_value.strip():
-                try:
-                    # The whole answer, as the browser's pattern attribute
-                    # checks it; re.match anchored the start only.
-                    if not re.fullmatch(field.validation_pattern, str_value):
-                        return (
-                            {},
-                            f"Value for '{field.label}' does not match the required format",
-                        )
-                except (re.error, OverflowError):
-                    # Field schemas now refuse such a pattern, so one here was
-                    # saved before that check. Skipped, but said: the field
-                    # is otherwise unvalidated without a trace.
-                    logger.warning(
-                        "Skipping an invalid validation pattern on form field {}",
-                        field.id,
-                    )
 
             sanitized[field_id] = str_value
 
@@ -992,6 +1055,8 @@ class FormsService:
             # discoverable even when no fields can be mapped automatically.
             if integration_type_str:
                 form_data["integration_type"] = integration_type_str
+            if integration_type_str == IntegrationType.EQUIPMENT_ASSIGNMENT.value:
+                form_data["require_authentication"] = True
 
             # A field created alongside its form has no sibling whose id the
             # client could know yet, so any condition_field_id here names a
@@ -1278,6 +1343,15 @@ class FormsService:
                     return None, LINK_HIDES_REQUIRED_QUESTION_ERROR.format(
                         label=hidden.label
                     )
+
+            if (
+                assigns_equipment(form)
+                or update_data.get("integration_type")
+                == IntegrationType.EQUIPMENT_ASSIGNMENT.value
+            ):
+                if update_data.get("require_authentication") is False:
+                    return None, EQUIPMENT_FORM_SIGN_IN_ERROR
+                update_data["require_authentication"] = True
 
             if (
                 update_data.get("status") == FormStatus.ARCHIVED.value
@@ -1980,7 +2054,7 @@ class FormsService:
                 return None, None, f"Required field '{field.label}' is missing"
 
         # Sanitize and validate all submitted values
-        sanitized_data, sanitize_error = self._sanitize_submission_data(
+        sanitized_data, sanitize_error = await self.sanitize_submission(
             data, form.fields
         )
         if sanitize_error:
@@ -2380,16 +2454,10 @@ class FormsService:
                 if not form:
                     return None, None, "Form not found or not available"
 
-                if form.require_authentication and not submitted_by:
+                if needs_sign_in(form) and not submitted_by:
                     return None, None, "Authentication is required to submit this form"
 
                 if not form.allow_multiple_submissions:
-                    if not submitted_by:
-                        return (
-                            None,
-                            None,
-                            "Authentication is required to submit this form",
-                        )
                     # Locked check shared with the in-app path (FORM-10).
                     if await self._already_submitted(form, submitted_by):
                         return None, None, "You have already submitted this form"
@@ -2411,7 +2479,7 @@ class FormsService:
                         return None, None, f"Required field '{field.label}' is missing"
 
                 # Sanitize and validate all submitted values
-                sanitized_data, sanitize_error = self._sanitize_submission_data(
+                sanitized_data, sanitize_error = await self.sanitize_submission(
                     data, form.fields
                 )
                 if sanitize_error:
@@ -2712,6 +2780,8 @@ class FormsService:
                 **integration_data,
             )
             self.db.add(integration)
+            if integration_type == IntegrationType.EQUIPMENT_ASSIGNMENT:
+                form.require_authentication = True
             await self.db.commit()
             await self.db.refresh(integration)
             return integration, None
@@ -3926,6 +3996,11 @@ class FormsService:
         Process an equipment assignment form submission.
         Maps form data to inventory assignment fields for processing.
         """
+        # Also reached by an officer re-running an old submission, so the
+        # submission itself is checked and not only the form's settings.
+        if not submission.submitted_by:
+            return {"success": False, "error": EQUIPMENT_FORM_SIGN_IN_ERROR}
+
         sub_data: Dict[str, Any] = form_files.text_answers(submission.data)
         mapped_data: Dict[str, Any] = {}
 

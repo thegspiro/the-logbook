@@ -41,6 +41,13 @@ describe('Events admin areas', () => {
     expect(location.area.id).toBe('events');
   });
 
+  it('leaves QR Code Analytics out without analytics.view', () => {
+    const tabs = (held: string[]) =>
+      eventsAdminAreasFor((p) => held.includes(p)).flatMap((area) => area.destinations.map((d) => d.id));
+    expect(tabs(['analytics.view'])).toContain('analytics');
+    expect(tabs([])).not.toContain('analytics');
+  });
+
   describe('youth firesetter cases', () => {
     const outreach = (areas: ReturnType<typeof eventsAdminAreasFor>) =>
       areas.find((area) => area.id === 'outreach')?.destinations.map((d) => d.id) ?? [];

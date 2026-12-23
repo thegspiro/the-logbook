@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.utils import safe_error_detail
 from app.models.apparatus import Apparatus, EquipmentCheckTemplate
 from app.models.call_tracking import (
     CALL_TYPES_FROM_ORG_CALLS,
@@ -54,6 +55,7 @@ from app.services.call_tracking_service import CallTrackingService
 from app.services.shift_eligibility_service import (
     ShiftEligibilityService,
 )
+from app.services.shift_scope import BoundShiftScope
 from app.services.skill_signoff_service import (
     PASSED,
     PENDING,
@@ -786,22 +788,7 @@ class ShiftCompletionService:
             await self._sync_evaluation_credit(report, organization_id)
 
         if review_status == "approved":
-            await self._send_notification(
-                organization_id=organization_id,
-                recipient_id=trainee_id,
-                subject="Shift report ready for review",
-                message=(
-                    f"A shift completion report for "
-                    f"{shift_date} is ready for your "
-                    f"review and acknowledgment."
-                ),
-                commit=commit,
-            )
-            await self._maybe_alert_training_officers(
-                organization_id=organization_id,
-                report=report,
-                commit=commit,
-            )
+            await self._announce_release(organization_id, report, commit=commit)
 
         return report
 
@@ -1010,6 +997,7 @@ class ShiftCompletionService:
         created_ids: List[str] = []
         created_members: List[str] = []
         skipped = 0
+        skip_reasons: List[str] = []
 
         for member_id in crew_member_ids:
             evaluation = eval_map.get(member_id, {})
@@ -1073,6 +1061,9 @@ class ShiftCompletionService:
                     str(e),
                 )
                 skipped += 1
+                reason = safe_error_detail(e)
+                if reason not in skip_reasons:
+                    skip_reasons.append(reason)
 
         if created_ids:
             await self.db.commit()
@@ -1090,6 +1081,7 @@ class ShiftCompletionService:
         return {
             "created": len(created_ids),
             "skipped": skipped,
+            "skip_reasons": skip_reasons,
             "report_ids": created_ids,
         }
 
@@ -1126,18 +1118,52 @@ class ShiftCompletionService:
         except Exception as e:
             logger.error("Failed to send notification: {}", e)
 
+    async def _announce_release(
+        self,
+        organization_id: UUID | str,
+        report: ShiftCompletionReport,
+        commit: bool = True,
+        released_by: Optional[str] = None,
+    ) -> None:
+        """Tell the trainee their report is out, and training officers when it
+        asks for follow-up.
+
+        The one notice step for every way a report is released: filed as
+        approved, submitted from a draft with no review step, or approved by a
+        reviewer.
+        """
+        await self._send_notification(
+            organization_id=organization_id,
+            recipient_id=str(report.trainee_id),
+            subject="Shift report ready for review",
+            message=(
+                f"A shift completion report for {report.shift_date} is ready "
+                f"for your review and acknowledgment."
+            ),
+            action_url=f"/scheduling?tab=shift-reports&report={report.id}",
+            commit=commit,
+        )
+        await self._maybe_alert_training_officers(
+            organization_id=organization_id,
+            report=report,
+            commit=commit,
+            released_by=released_by,
+        )
+
     async def _maybe_alert_training_officers(
         self,
         organization_id: UUID | str,
         report: ShiftCompletionReport,
         commit: bool = True,
+        released_by: Optional[str] = None,
     ) -> None:
         """Alert training officers when a report flags trainee follow-up.
 
         Triggered when an approved report has a low performance rating
         (<= 2 on the 5-point scale) or when the officer recorded
         ``areas_for_improvement``. The shift officer who filed the
-        report is excluded from the recipient list to avoid self-alerts.
+        report, and the reviewer who has just released it (``released_by``),
+        are left out: they have read it.
 
         The performance-rating threshold defaults to 2 (out of 5) and
         can be overridden per org via
@@ -1216,9 +1242,9 @@ class ShiftCompletionService:
                 "areas_for_improvement_present": has_improvement,
             }
 
-            officer_id_str = str(report.officer_id) if report.officer_id else None
+            already_read = {str(uid) for uid in (report.officer_id, released_by) if uid}
             for to_user in officers:
-                if officer_id_str and str(to_user.id) == officer_id_str:
+                if str(to_user.id) in already_read:
                     continue
                 notification = NotificationLog(
                     organization_id=str(organization_id),
@@ -1762,14 +1788,17 @@ class ShiftCompletionService:
                 ):
                     # Check if requirement specifies required call types
                     required_call_types = requirement.required_call_types or []
-                    if required_call_types and call_types:
+                    if required_call_types:
                         # Count only calls matching the required types — by
                         # type, not by spelling: a requirement stores slugs,
                         # a report may hold slugs, labels or legacy text.
+                        # A report that records how many calls but not which
+                        # types credits none of them: nothing says they were
+                        # of a type this requirement counts.
                         if org_call_types is None:
                             org_call_types = await self._org_call_types(organization_id)
                         matching_calls = matching_call_types(
-                            call_types, required_call_types, org_call_types
+                            call_types or [], required_call_types, org_call_types
                         )
                         value_to_add = float(len(matching_calls))
                         if matching_calls:
@@ -2166,6 +2195,8 @@ class ShiftCompletionService:
         await self.db.commit()
         await self.db.refresh(report)
         await self._sync_evaluation_credit(report, organization_id)
+        if was_draft and report.review_status == "approved":
+            await self._announce_release(organization_id, report)
         return report
 
     async def _restate_credit(
@@ -2491,6 +2522,7 @@ class ShiftCompletionService:
         end_date: Optional[date] = None,
         limit: int = 50,
         released_only: bool = False,
+        scope: Optional[BoundShiftScope] = None,
     ) -> List[ShiftCompletionReport]:
         """Get shift completion reports for a specific trainee."""
         query = (
@@ -2508,6 +2540,8 @@ class ShiftCompletionService:
             query = query.where(ShiftCompletionReport.shift_date <= end_date)
         if released_only:
             query = query.where(ShiftCompletionReport.review_status == "approved")
+        if scope is not None:
+            query = query.where(scope.report_criterion())
 
         result = await self.db.execute(query)
         return await self._attach_shift_labels(
@@ -2519,9 +2553,10 @@ class ShiftCompletionService:
         organization_id: UUID | str,
         officer_id: str,
         limit: int = 50,
+        scope: Optional[BoundShiftScope] = None,
     ) -> List[ShiftCompletionReport]:
         """Get shift completion reports filed by a specific officer."""
-        result = await self.db.execute(
+        query = (
             select(ShiftCompletionReport)
             .where(
                 ShiftCompletionReport.organization_id == str(organization_id),
@@ -2530,6 +2565,9 @@ class ShiftCompletionService:
             .order_by(ShiftCompletionReport.shift_date.desc())
             .limit(limit)
         )
+        if scope is not None:
+            query = query.where(scope.report_criterion())
+        result = await self.db.execute(query)
         return await self._attach_shift_labels(
             list(result.scalars().all()), organization_id
         )
@@ -2596,9 +2634,10 @@ class ShiftCompletionService:
         self,
         organization_id: UUID | str,
         review_status: str,
+        scope: Optional[BoundShiftScope] = None,
     ) -> List[ShiftCompletionReport]:
         """Get reports filtered by review status."""
-        result = await self.db.execute(
+        query = (
             select(ShiftCompletionReport)
             .where(
                 ShiftCompletionReport.organization_id == str(organization_id),
@@ -2606,6 +2645,9 @@ class ShiftCompletionService:
             )
             .order_by(ShiftCompletionReport.shift_date.desc())
         )
+        if scope is not None:
+            query = query.where(scope.report_criterion())
+        result = await self.db.execute(query)
         return await self._attach_shift_labels(
             list(result.scalars().all()), organization_id
         )
@@ -2635,7 +2677,9 @@ class ShiftCompletionService:
 
         was_released = report.review_status == "approved"
 
-        # Redact specified fields before approving (clear sensitive content)
+        # Redact specified fields before approving (clear sensitive content).
+        # Only when approving: a flagged report goes back to its officer to
+        # revise, who needs the words the reviewer's comment is about.
         REDACTABLE_FIELDS = {
             "performance_rating",
             "areas_of_strength",
@@ -2643,7 +2687,7 @@ class ShiftCompletionService:
             "officer_narrative",
             "skills_observed",
         }
-        if redact_fields:
+        if redact_fields and review_status == "approved":
             for field in redact_fields:
                 if field in REDACTABLE_FIELDS and hasattr(report, field):
                     setattr(report, field, None)
@@ -2704,16 +2748,9 @@ class ShiftCompletionService:
         await self.db.refresh(report)
         await self._sync_evaluation_credit(report, organization_id)
 
-        if review_status == "approved":
-            await self._send_notification(
-                organization_id=organization_id,
-                recipient_id=report.trainee_id,
-                subject="Shift report ready for review",
-                message=(
-                    f"A shift completion report for "
-                    f"{report.shift_date} is ready for "
-                    f"your review and acknowledgment."
-                ),
+        if review_status == "approved" and not was_released:
+            await self._announce_release(
+                organization_id, report, released_by=str(reviewer_id)
             )
 
         if review_status == "flagged" and report.officer_id:
@@ -2728,6 +2765,7 @@ class ShiftCompletionService:
                 recipient_id=str(report.officer_id),
                 subject="Shift report flagged for revision",
                 message=flag_msg,
+                action_url=f"/scheduling?tab=shift-reports&report={report.id}",
             )
 
         return report

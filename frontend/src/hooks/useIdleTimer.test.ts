@@ -4,6 +4,7 @@ import { renderHook } from '@testing-library/react';
 const mockLogout = vi.fn();
 const mockNavigate = vi.fn();
 const mockGetSessionSettings = vi.fn();
+const mockLoadPage = vi.fn();
 
 vi.mock('react-router', () => ({ useNavigate: () => mockNavigate }));
 vi.mock('react-hot-toast', () => ({
@@ -14,10 +15,15 @@ vi.mock('../services/api', () => ({
   authService: { getSessionSettings: () => mockGetSessionSettings() as unknown },
 }));
 vi.mock('../stores/authStore', () => ({
-  useAuthStore: (selector: (s: unknown) => unknown) => selector({ logout: mockLogout, isAuthenticated: true }),
+  useAuthStore: Object.assign(
+    (selector: (s: unknown) => unknown) => selector({ logout: mockLogout, isAuthenticated: true }),
+    { getState: () => ({ signOutUnconfirmed: false }) }
+  ),
 }));
+vi.mock('../utils/browserNavigation', () => ({ loadPage: (path: string) => mockLoadPage(path) as unknown }));
 
 import toast from 'react-hot-toast';
+import { readSignedOutNotice } from '../utils/signedOutReload';
 import { useIdleTimer, signalUserActivity, signalSessionSettingsChanged, USER_ACTIVITY_EVENT } from './useIdleTimer';
 
 const TIMEOUT_MINUTES = 15;
@@ -25,6 +31,9 @@ const TIMEOUT_MS = TIMEOUT_MINUTES * 60 * 1000;
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockLogout.mockReset();
+  mockLogout.mockResolvedValue(null);
+  sessionStorage.clear();
   mockGetSessionSettings.mockResolvedValue({ session_timeout_minutes: TIMEOUT_MINUTES });
   vi.useFakeTimers();
 });
@@ -127,6 +136,20 @@ describe('useIdleTimer', () => {
     await vi.advanceTimersByTimeAsync(TIMEOUT_MS + 1000);
 
     expect(mockLogout).toHaveBeenCalledWith({ automatic: true });
+  });
+
+  it('loads the sign-in page afresh and leaves it the reason', async () => {
+    mockLogout.mockResolvedValue({ unsyncedDiscarded: 2 });
+    renderHook(() => useIdleTimer());
+    await armTimers();
+
+    await vi.advanceTimersByTimeAsync(TIMEOUT_MS + 1000);
+
+    // A page load, not an in-app move: the module stores still hold what this
+    // member opened.
+    expect(mockLoadPage).toHaveBeenCalledWith('/login');
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(readSignedOutNotice()).toEqual({ reason: 'timeout', unsyncedDiscarded: 2 });
   });
 
   it('keeps the session alive when a surface signals activity', async () => {

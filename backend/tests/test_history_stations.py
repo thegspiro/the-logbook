@@ -56,7 +56,13 @@ from app.services.history_clearance_service import HistoryClearanceService
 from app.services.history_document_service import HistoryDocumentService
 from app.services.history_event_service import HistoryEventService
 from app.services.history_media_service import HistoryMediaService
-from app.services.history_public_service import HistoryPublicService
+from app.services.history_public_service import (
+    TIMELINE_KINDS,
+    TYPE_ARTICLES,
+    TYPE_DOCUMENTS,
+    TYPE_PHOTOS,
+    HistoryPublicService,
+)
 from app.services.history_station_service import (
     HistoryStationService,
     facility_address,
@@ -76,6 +82,7 @@ pytestmark = pytest.mark.integration
 DRAFT = PublicationLevel.DRAFT
 MEMBERS = PublicationLevel.MEMBERS
 PUBLIC = PublicationLevel.PUBLIC
+EVERY_KIND = (*TIMELINE_KINDS, TYPE_PHOTOS, TYPE_DOCUMENTS, TYPE_ARTICLES)
 
 
 @pytest.fixture
@@ -952,7 +959,7 @@ class TestPublic:
     async def _records(self, db, dept, **switches):
         service = HistoryPublicService(db)
         await service.update_settings(dept.org_id, switches, dept.actor)
-        return service, await service.records(dept.org_id)
+        return service, await service.records(dept.org_id, EVERY_KIND)
 
     async def test_stations_are_off_until_switched_on(self, db_session, dept):
         await _go_public(db_session, await _station(db_session, dept))
@@ -1243,12 +1250,12 @@ class TestPublishedBeforeTheStation:
         await public.update_settings(
             dept.org_id, {"photos": True, "stations": True}, dept.actor
         )
-        records = await public.records(dept.org_id)
+        records = await public.records(dept.org_id, EVERY_KIND)
         view = public.media_view(records.media[photo.id])
         assert view["stations"] == []
         assert "station_ids" not in view
 
         await _go_public(db_session, station)
-        records = await public.records(dept.org_id)
+        records = await public.records(dept.org_id, EVERY_KIND)
         page = await public.station_view(records.stations[station.id], records)
         assert [p["id"] for p in page["photos"]] == [photo.id]

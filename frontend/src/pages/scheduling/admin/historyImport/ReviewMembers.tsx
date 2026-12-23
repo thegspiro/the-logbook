@@ -9,7 +9,7 @@
  */
 
 import React, { useMemo, useState } from 'react';
-import { HISTORY_IMPORT_RESOLUTION_COLORS } from '../../../../constants/enums';
+import { HISTORY_IMPORT_RESOLUTION_COLORS, userStatusLabel } from '../../../../constants/enums';
 import type {
   HistoryImportAnalysis,
   HistoryImportMappingsUpdate,
@@ -87,7 +87,9 @@ const NewMemberName: React.FC<{
       <p className="text-theme-text-secondary text-xs sm:basis-full">
         {member.new_first_name || member.new_last_name
           ? `Will be created as ${[member.new_first_name, member.new_last_name].filter(Boolean).join(' ')}.`
-          : `The file has no name. Left blank, the record is named "Former member ${member.membership_number}".`}
+          : member.membership_number
+            ? `The file has no name. Left blank, the record is named "Former member ${member.membership_number}".`
+            : 'The file gives neither a name nor a number, so type one to create this record.'}
       </p>
     </form>
   );
@@ -216,7 +218,7 @@ const ReviewMembers: React.FC<ReviewMembersProps> = ({ analysis, busy, onMapping
                           <option key={option.id} value={option.id}>
                             {option.name}
                             {option.membership_number ? ` (#${option.membership_number})` : ''}
-                            {option.status && option.status !== 'active' ? ` — ${option.status}` : ''}
+                            {option.status && option.status !== 'active' ? ` — ${userStatusLabel(option.status)}` : ''}
                           </option>
                         ))}
                     </optgroup>

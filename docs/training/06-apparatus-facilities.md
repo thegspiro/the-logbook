@@ -72,7 +72,9 @@ fleet, an administrator adds that permission to the Member position.
 
 **The fleet list.** Tiles across the top count **Total Fleet**, **In
 Service**, **Out of Service**, **In Maintenance**, **Reserve** and
-**Maintenance Due**. The table below shows, for each vehicle:
+**Maintenance Due**. They leave out archived vehicles, and read **—** when the
+counts could not be loaded. Tick **Archived Only** to list the vehicles that
+have left the fleet. The table below shows, for each vehicle:
 
 - **Unit** (unit number and name)
 - **Type**, such as Engine, Ladder/Aerial, Rescue or Ambulance
@@ -153,6 +155,8 @@ cannot load.
   appears if your department tracks NFPA (see [NFPA Compliance](#nfpa-compliance)).
 - **Expiration Dates** holds the registration, inspection, insurance and
   warranty dates. The same card shows on the vehicle's **Overview**.
+- **Current Value** is entered beside **Purchase Price** and shows on the
+  **Overview**.
 - **Emptying a field clears it.** If you empty a text, date or number field and
   save, the old value is removed. Four fields cannot be emptied: unit number,
   type, status and minimum staffing.
@@ -175,7 +179,10 @@ cannot load.
 
 **Archiving.** There is no archive button on a list row. Archiving asks how
 the vehicle left the fleet (**Sold**, **Traded in**, **Donated** or
-**Scrapped**), so use **Archive** on the vehicle's own page.
+**Scrapped**), so use **Archive** on the vehicle's own page. Its status becomes
+**Sold** when it was sold, otherwise **Disposed**. An archived vehicle cannot
+be set back to a working status such as **In Service**: the form offers only
+the statuses for vehicles that have left the fleet.
 
 A vehicle archived after it was put on an apparatus night stays on that night,
 and the night can still be changed with **Edit this night** _(2026-11-30)_.
@@ -453,7 +460,9 @@ apparatus.
 ### Apparatus Operators
 
 Each vehicle's **Operators** tab lists the members recorded as its drivers,
-with their EVOC level and certification dates.
+with their EVOC level and certification dates. An operator made inactive stays
+on the list, below the active ones. A certification past its date reads
+**Certification expired** and the date.
 
 ![The Operators tab: certified operators by name, with EVOC level and certification dates](./images/06-22-apparatus-operators-tab.png)
 
@@ -907,7 +916,9 @@ lease terms. You see them only with one of:
 - **Full facility management**.
 
 Adding or changing them needs **Edit facility records** or **Full facility
-management** (or **Create new facility records** to add one).
+management** (or **Create new facility records** to add one, except an access
+key or code: _(2026-12-22)_ issuing one needs edit or full management, as
+revoking it does).
 
 **Email addresses are checked.** The add-facility form and the Overview edit
 form refuse an email that is not one: "Enter an email address like
@@ -1571,7 +1582,7 @@ month to month helps spot problems: a jump in water use could mean a leak.
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | I cannot see **Apparatus** in the menu                 | You need **View apparatus and fleet information**. Ask an administrator. If your department does not use the module, look for **Apparatus & Vehicles** instead                                                 |
 | I cannot change a vehicle's status                     | You need **Edit apparatus records** together with **View apparatus and fleet information**, or **Full apparatus and fleet management**. Change the status with **Edit**. **Out of Service** needs a **Reason** |
-| The vehicle's mileage looks wrong                      | A fuel log with **Mileage at Fill** sets the current mileage, so a mistyped fill-up changes it. Correct it with **Edit → Current Mileage**                                                                     |
+| The vehicle's mileage looks wrong                      | A fuel log with **Mileage at Fill** sets the current mileage, so a fill-up typed too high raises it (one typed too low changes nothing). Correct it with **Edit → Current Mileage**                            |
 | The Deficiency badge will not clear                    | A later equipment check on the vehicle must pass. Logging the repair does not clear it, and an incomplete check does not either                                                                                |
 | An equipment checklist does not appear for a shift     | Check that the checklist is assigned to the shift's vehicle (or its type), and that the shift has a vehicle                                                                                                    |
 | A photo will not upload on an equipment check          | Photos must be JPEG, PNG or WebP, 5 MB or smaller, and at most 3 per item                                                                                                                                      |

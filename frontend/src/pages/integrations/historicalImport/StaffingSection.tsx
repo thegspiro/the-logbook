@@ -66,11 +66,17 @@ const StaffingSection: React.FC<StaffingSectionProps> = ({ detail }) => {
   const [opened, setOpened] = useState(false);
   const [preview, setPreview] = useState<StaffingPreview | null>(null);
   const [busy, setBusy] = useState(false);
+  // The panels below read the stored files and decisions for themselves, so
+  // they are told when either changes: new files start them over, and a
+  // decision makes the write panel work out again what it would write.
+  const [filesVersion, setFilesVersion] = useState(0);
+  const [decisionsVersion, setDecisionsVersion] = useState(0);
 
   const run = useCallback(async (action: () => Promise<StaffingPreview>, failure: string) => {
     setBusy(true);
     try {
       setPreview(await action());
+      setFilesVersion((v) => v + 1);
       return true;
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, failure));
@@ -212,9 +218,21 @@ const StaffingSection: React.FC<StaffingSectionProps> = ({ detail }) => {
 
           {preview.summary && <StaffingSummaryView summary={preview.summary} flatFile={preview.flat_file} />}
 
-          {preview.summary && <StaffingMappingPanel importId={importId} />}
+          {preview.summary && (
+            <StaffingMappingPanel
+              key={`mapping-${filesVersion}`}
+              importId={importId}
+              onDecided={() => setDecisionsVersion((v) => v + 1)}
+            />
+          )}
 
-          {preview.summary && <StaffingCommitPanel importId={importId} />}
+          {preview.summary && (
+            <StaffingCommitPanel
+              key={`commit-${filesVersion}`}
+              importId={importId}
+              decisionsVersion={decisionsVersion}
+            />
+          )}
         </>
       )}
     </section>

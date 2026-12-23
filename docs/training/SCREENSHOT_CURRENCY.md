@@ -1,5 +1,44 @@
 # Screenshot currency
 
+## Captured 2026-12-23: Finance Administration, and the last placeholder
+
+#5536 put the finance officer pages inside Finance Administration, and #5537
+changed the event template form. Every finance officer picture and the event
+template pictures were retaken and compared. **No placeholder is open in any
+guide.**
+
+- **New:** `11-43-cover-approvals`. The pending cover is served, because the
+  demo's budget lines have no owner to ask.
+- **Replaced:** `04-09-event-templates`, `11-01-finance-dashboard`,
+  `11-02-fiscal-year-settings`, `11-05-budget-detail`,
+  `11-06-approval-chains`, `11-15-dues-management`,
+  `11-21-approvals-admin-view`, `11-24-category-charge-access`,
+  `11-29-approval-chain-range-refused`, `11-32-approval-chains-load-failed`,
+  `11-33-quickbooks-export-load-failed`, `11-38-screening-costs-report`.
+- **Retaken and unchanged:** the other guide 11 pictures of officer pages,
+  which are dialogs or cards cropped from the page, and `04-46`, `04-47`,
+  `04-167`, `04-168`, `04-187`.
+
+## Queued by the December 22 – 23 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-22--23-2026).
+Nothing was captured by this pass. The Replace images were opened and show the
+old screen; the Check rows were not opened. The finance pictures were retaken in
+#5623, so they are not listed.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | Event template form, **Who Can See It** with positions ticked and a **Meeting Link** (#5537) | Create `04-201-event-template-who-can-see-it` |
+| 05 | Reorder Requests: **Est. Outstanding** shows two dollar signs (#5544) | Replace `05-14-reorder-requests` |
+| 05 | Variant Groups: a dollar icon beside each price (#5544) | Replace `05-32-variant-groups` |
+| 06 | Facility maintenance records: a dollar icon beside each cost (#5544) | Replace `06-13-facility-maintenance` |
+| 01 | Roster on a tablet: the third filter is cut off at "All Membership S" (#5579) | Replace `01-75-member-roster-tablet` |
+| 15 | Pipeline Settings: "Background & Medi…" is cut short; names now wrap (#5579) | Replace `15-10-pipeline-settings` |
+| 01, 05 | ID card and NFC tag lists: the table stacks when its card is narrow (#5579) | Check `01-53-id-cards-roster`, `05-140-nfc-tag-register` |
+| 07, 08, 09 | Share Form switch, email footers, skill sheet builder at phone width (#5579) | Check `07-05-form-sharing`, `08-64-email-footers-tab`, `09-04-template-builder` |
+| 11, 18 | Approval chain steps; My Orders with a payment recorded has no **Cancel order** (#5561) | Check `11-17-approval-step-delete`, `18-04-my-orders-unpaid` |
+| 15 | Convert dialog and interview stage (#5568) | Check `15-09-convert-modal` |
+
 ## Captured 2026-12-22: the missing screenshots, and the ones the app outgrew
 
 Every open placeholder in the guides was captured except
@@ -33,8 +72,6 @@ the screen is about to change again.
 
 | Waiting on | Images |
 | --- | --- |
-| #5536, finance hub | Create `11-43-cover-approvals`; retake `11-01-finance-dashboard`, `11-02`, `11-05`, `11-06`, `11-15`, `11-21`, `11-22`, `11-32`, `11-33` and any other officer finance page (Budgets, Dues, Approvals, Fiscal Years, Reports, QuickBooks, Reimbursement Types) |
-| #5537, restricted event templates | `04-09-event-templates` and the other template form shots |
 | #5557, applicant uploads | `15-05`, `15-08`, `15-14`, `15-15`, `20-14` |
 | #5556, inventory request emails | The notification type lists in guide 07, and `08-34` if it gains a row |
 | #5562, scheduling labels and the medical form | Check the scheduling board shots and `13-05-add-requirement` |
@@ -46,11 +83,48 @@ The committed image stays. Nothing seen says these screens changed.
 
 - **No network from the capture machine:** `02-68-vector-category-mapping`
   (Vector Solutions), `04-113` (map tiles).
-- **Needs `--bulk-prospects`:** `02-102`, `15-02`.
-- **The recipe did not find its state in this demo database:** `00-29`,
-  `00-30`, `01-24`, `01-29`, `01-40`, `01-42`, `01-51`, `03-08`, `03-09`,
-  `03-138`, `03-162`, `04-59`, `04-140`, `04-145`, `04-146`, `04-149`,
-  `07-55`, `08-11`, `10-06`, `19-27`, `19-31`, `19-32`.
+- **Needed `--bulk-prospects`:** `15-02-board-truncated`, taken on 2026-12-23.
+  `02-102` was listed here by mistake: it captured normally and has not
+  changed.
+- **Repaired on 2026-12-23:** the 22 images whose recipe did not find its
+  state. See the next section.
+
+### Retaken 2026-12-23
+
+Most of the 22 recipes had failed because the app had moved on, so their
+images were out of date after all. The recipes now follow the current labels,
+routes and settings.
+
+**Retaken because the screen had changed (14):** `00-29-notification-stacks`,
+`00-30-notification-stack-expanded`, `01-24-delete-member-modal`,
+`01-29-status-change-modal`, `01-40-member-directory-member`,
+`01-42-archived-member-row`, `03-09-log-call-form`,
+`03-162-shift-details-crew-load-failed`, `04-145-attendance-member-request`,
+`04-146-export-requests-confirm`, `07-55-document-preview`,
+`08-11-error-monitor`, `10-06-mobile-inventory-admin`,
+`19-27-paper-ballot-over-roster`.
+
+**Retaken with a padded applicant pipeline (2):** `15-02-board-truncated`,
+`15-09-bulk-action-result`.
+
+**Checked and still right (8):** `01-51`, `03-08`, `03-138`, `04-59`,
+`04-140`, `04-149`, `19-31`, `19-32`. The first seven were captured again and
+differed only in demo records and dates. `19-32` could not be: its event is
+already finalized in this demo. It pictures the same stack as `19-31`, which
+has not changed.
+
+**New (5):** `01-63-leave-approver-cover`, `01-68-leave-calendar`,
+`01-69-leave-export`, `01-70-leave-cover-prompt`,
+`04-216-mandatory-event-responses`. The leave calendar and both approver cover
+cards use a served response, because a real cover stops the demo administrator
+deciding the requests other shots picture. Their rows in the queues below are closed.
+
+**Still to create:** the **Check In Members** dialog (guide 04). #5603 changes
+its wording, so it waits for that.
+
+The other author notes left in guides 01, 02, 04, 08 and 17 are gone: the
+images they asked for are these, or existed already (`01-49`, `01-53` to
+`01-56`, `02-79`, `02-135`, `08-129`, `08-206`).
 
 ### Replaced 2026-12-22
 
@@ -108,11 +182,32 @@ Not everything pictured is a row of the demo database:
 The rows without an id (the Learning Center lesson images) and every Replace
 row are still open.
 
+## Queued by the December 21 – 22 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-21--22-2026).
+Nothing was captured by this pass. Every Create row has a
+`> **Screenshot needed**` placeholder in its guide. The three images marked
+Replace were opened and compared with the current screens' code; the Check rows
+were not opened.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | Create Event, **Who Can See It** with **Only invited members** ticked and all three lists in use (#5524) | Create `04-197-event-form-who-can-see-it` |
+| 04 | Edit Event as a training manager: the read-only **Who Can See It** note (#5524) | Create `04-198-event-form-who-can-see-it-read-only` |
+| 04 | Create Event, **How members attend** on **Both** with a **Meeting Link** (#5524) | Create `04-199-event-form-how-members-attend` |
+| 04 | An event page with **Join the meeting** (#5524) | Create `04-200-event-page-join-the-meeting` |
+| 04 | The whole Create Event form: it lacks **How members attend** and **Who Can See It** (#5524) | Replaced 2026-12-22 (#5566): `04-05-create-event` |
+| 04 | The recurring event form, same two gaps (#5524) | Replaced 2026-12-22 (#5566): `04-35-recurring-event-form` |
+| 10 | **Phone navigation bar** at 390px: "All changes saved" now sits under the description, which is full width (#5546) | Replace `10-27-phone-nav-bar-setting` |
+| 04, 06 | Create Event shots whose frame may include **Location** (#5524) | Check `04-41-event-create-layout`, `06-27-event-room-picker-path`, `04-38-rolling-recurrence` |
+| 00, 04 | Phone-width RSVP dialogs only: Going / Not Going / Maybe now line up on the left (#5546); laptop shots are unchanged | Check any retaken at 390px |
+| 02 | My Training's upcoming list at phone width: the expiry pill is under the name (#5546); laptop shots are unchanged | Check `10-30-expiring-certs-phone` if it shows that list |
+
 ## Queued by the December 20 – 21 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-20--21-2026).
-Nothing was captured by this pass; the rows were filled on 2026-12-22 except
-`11-43`. Ids were allocated per
+Nothing was captured by this pass; the rows were filled on 2026-12-22 and
+2026-12-23. Ids were allocated per
 guide above the highest in use and none collide. Restricted events (#5478)
 have no screen yet, so no capture is queued for them.
 
@@ -121,7 +216,7 @@ have no screen yet, so no capture is queued for them.
 | 01 | Members roster as a membership manager: the **Former** tile and the current-only status filter (#5492) | Captured 2026-12-22: `01-114-roster-former-tile` |
 | 03 | Shift History Import **Columns & time zone** on a draft uploaded before a zone correction: the warning and **Re-read in** _zone_ (#5498) | Captured 2026-12-22: `03-651-history-import-stale-zone` |
 | 11 | New purchase request over its grant line: the shortfall warning and **Cover the difference from** (#5494) | Captured 2026-12-22: `11-42-grant-cover-picker` |
-| 11 | **Approvals → Cover approvals** as a budget-line owner who only raises requests (#5494, #5497) | Create `11-43-cover-approvals`, after #5536 |
+| 11 | **Approvals → Cover approvals** as a budget-line owner who only raises requests (#5494, #5497) | Captured 2026-12-23: `11-43-cover-approvals` |
 | 11 | A covered request's detail page: **Covered by** and the grant / cover split (#5494) | Captured 2026-12-22: `11-44-covered-request-detail` |
 | 13 | Edit record dialog with the **Visit cost** box: **This visit's cost**, **Who paid the clinic**, **Save cost** (#5443) | Captured 2026-12-22: `13-52-record-visit-cost` |
 | 16 | Historical Data Import upload form naming the department's zone, with no picker (#5484) | Captured 2026-12-22: `16-40-historical-import-upload-zone` |
@@ -130,9 +225,9 @@ have no screen yet, so no capture is queued for them.
 | wiki | `wiki/images/history-import-columns.png` shows the "Times in the file are in" picker (#5498) | Replaced 2026-12-22: `history-import-columns.png` |
 | 14 | A ranked template applied to a supermajority draft, now refused (#5482); reshoot on a Majority draft or show the refusal | Replaced 2026-12-22: `19-26-ballot-template-settings-after`, `19-45-voting-method-after` |
 | 01 | The roster's tiles changed: no Retired tile, **Former** for managers (#5492) | Replaced 2026-12-22: `01-01-member-directory` |
-| 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Check `11-21-approvals-admin-view` |
+| 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Replaced 2026-12-23: `11-21-approvals-admin-view` |
 | 11 | The by-requirement table may show **Not linked to a requirement** (#5443) | Checked 2026-12-22: `11-38-screening-costs-report` |
-| 13 | Requirement cost section text unchanged; the requirement form's "Nothing is charged from them yet" is now stale copy (#5443) | Checked 2026-12-22: `13-51-requirement-cost-section` |
+| 13 | The requirement form's cost note was reworded 2026-12-22 ("No one is billed from them") | **RESHOOT** `13-51-requirement-cost-section` |
 | 13 | Requirement form: **Applies to Positions** and the position prices are now chosen from the department's positions, not typed (#5518) | Replace `13-05-add-requirement`, `13-51-requirement-cost-section` |
 | 13 | Medical Screening's four sections are described boxes, not underline tabs (#5518) | Replace every capture showing the top of `/medical-screening` |
 

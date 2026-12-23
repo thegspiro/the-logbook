@@ -163,18 +163,15 @@ Four more rules, as of 2026-11-28 (app-review B9 pass 6):
   applicant. Before this, nothing recorded a reference and the stage could not
   be completed. The stage's **Collection Method** setting was removed: nothing
   read it.
-- **The Medical Screenings panel in the drawer reads nothing.** It always says
-  "No screening data recorded yet"; the gate grades the applicant's real
-  screening records regardless (MP2-21; owner decision 2026-12-16: the
-  applicant endpoint reports the gate's own grading and the panel shows it,
-  not yet built).
+- **The Medical Screenings panel in the drawer shows the gate's own grading**
+  _(2026-12-22)_: each required screening as **Passed** or **Not passed yet**, from
+  `GET /prospective-members/prospects/{id}/medical-requirement` (MP2-21). It
+  never says why a screening is not passed.
 
-**A stage's arrival effects run only on a forward advance.** The automated
-email, the status-page link email and the meeting auto-link do not run when an
-applicant is created onto the stage, placed on it, or moved back to it, so an
-automated email as a pipeline's first stage sends nothing (MP2-22; owner
-decision 2026-12-16: creation and assign-stage will run a stage's entry
-effects, moving back will not; not yet built).
+**A stage's arrival effects run whenever an applicant arrives on it** _(2026-12-22)_:
+a forward advance, being created onto it, or being placed on it. That covers
+the automated email, the status-page link email and the meeting auto-link.
+Moving an applicant back does not send the stage's email again (MP2-22).
 
 Two more, as of 2026-11-30 (pass 7):
 
@@ -380,8 +377,8 @@ where they were, and **Purge Selected** deletes them permanently.
 **Convert** opens two steps — **Review Applicant**, then **Set Up Account**.
 Member class and starting status are pre-filled from the pipeline's
 conversion rule, the target position from the application. **How will they get
-their password?** offers a temporary password by email (withdrawn when email
-cannot send), setting one now, or setting it later with Reset Password.
+their password?** offers a link by email for choosing one (withdrawn when email
+cannot send; it was a temporary password until 2026-12-22), setting one now, or setting it later with Reset Password.
 Conversion is refused while any required stage is incomplete. While it runs,
 Escape, the header × and Back do nothing, so the result panel is always seen
 _(2026-11-30, MP2-24)_. The applicant moves to **Converted**, linked to the new
@@ -403,7 +400,7 @@ A coordinator can reactivate it like any other withdrawal.
 
 ## Rules and gotchas
 
-- **Medical screening records stay on the applicant record after conversion.**
+- **Medical screening records follow the applicant into membership.**
   See [Medical Screening](Module-Medical-Screening#rules-and-gotchas).
 - **Automated Email stages need working email.** With no SMTP configured, or a
   failed send, the applicant stays on the stage — the sign to fix email. Links
@@ -411,19 +408,15 @@ A coordinator can reactivate it like any other withdrawal.
   address (see the [upgrade notes](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md)).
 - **Advancing an applicant with nowhere to go returns an error** rather than a
   false "Advanced".
-- **Open from app review B9 pass 7 (2026-11-30)**, each decided by the owner
-  on 2026-12-16 and not yet built (MP2-30: a shared enrollment helper; MP2-31:
-  count on-hold applicants; MP2-32: waive a new stage for applicants already
-  past it; MP2-33: a page view is not activity). Decisions in
-  [Known Limitations](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md):
-  - MP2-30: the automatic probationary enrollment at conversion has no
-    requirement rows, starting phase or dates, so it never completes a phase.
-  - MP2-31: the delete-stage warning counts active applicants only; on-hold
-    ones are moved too, and inactive, withdrawn and rejected ones are left on
-    no stage.
-  - MP2-32: a Required stage added ahead of existing applicants refuses their
-    conversion.
-  - MP2-33: a status-page view resets the inactivity clock.
+- **Built from app review B9 pass 7** _(2026-12-22)_:
+  - MP2-30: the automatic probationary enrollment at conversion writes the same
+    requirement rows, starting phase and dates as a manual one, and never uses
+    a program that has been switched off.
+  - MP2-31: the delete-stage warning counts active and on-hold applicants, the
+    ones that are moved. Inactive, withdrawn and rejected ones are left on no
+    stage.
+  - MP2-32: a stage added behind an applicant is waived for them.
+  - MP2-33: a status-page view leaves the inactivity clock alone.
 - **Built in #5568** (owner decisions of 2026-12-16): MP2-46, an interrupted
   start of a held application is finished by the hourly check; MP2-47,
   signed-in applications are refused while the form is closed and a racing one

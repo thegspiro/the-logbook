@@ -13,6 +13,9 @@ const mockUpload = vi.fn();
 const mockMapping = vi.fn();
 const mockRemove = vi.fn();
 const mockMappingView = vi.fn();
+const mockDecide = vi.fn();
+const mockCommitView = vi.fn();
+const mockUnfilled = vi.fn();
 
 vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
   historicalImportService: {
@@ -21,7 +24,9 @@ vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
     updateStaffingMapping: (...a: unknown[]) => mockMapping(...a) as unknown,
     removeStaffingFile: (...a: unknown[]) => mockRemove(...a) as unknown,
     getStaffingMapping: (...a: unknown[]) => mockMappingView(...a) as unknown,
-    getStaffingCommit: (...a: unknown[]) => mockMappingView(...a) as unknown,
+    updateStaffingDecisions: (...a: unknown[]) => mockDecide(...a) as unknown,
+    getStaffingCommit: (...a: unknown[]) => mockCommitView(...a) as unknown,
+    getStaffingUnfilled: (...a: unknown[]) => mockUnfilled(...a) as unknown,
   },
 }));
 
@@ -130,9 +135,20 @@ const openSection = async () => {
 
 describe('StaffingSection', () => {
   beforeEach(() => {
-    for (const mock of [mockGet, mockUpload, mockMapping, mockRemove, mockMappingView]) mock.mockReset();
+    for (const mock of [
+      mockGet,
+      mockUpload,
+      mockMapping,
+      mockRemove,
+      mockMappingView,
+      mockDecide,
+      mockCommitView,
+      mockUnfilled,
+    ])
+      mock.mockReset();
     // The decisions and commit panels below the summary have their own tests.
     mockMappingView.mockReturnValue(new Promise(() => {}));
+    mockCommitView.mockReturnValue(new Promise(() => {}));
     mockGet.mockResolvedValue(joined);
     mockUpload.mockResolvedValue(joined);
     mockMapping.mockResolvedValue(joined);
@@ -146,6 +162,51 @@ describe('StaffingSection', () => {
     expect(mockGet).toHaveBeenCalledWith('hist-1');
     expect(screen.getByText(/Drop the seats file here/)).toBeInTheDocument();
     expect(screen.getByText(/Drop the events file here/)).toBeInTheDocument();
+  });
+
+  it('works out again what would be written when an activity is decided or a column changed', async () => {
+    const mapping = (choice: string | null) => ({
+      list: 'activities',
+      items: [{ key: 'tour', label: 'Tour', seats: 2, events: 1, suggestion: null, choice, examples: [] }],
+      total: 1,
+      progress: {},
+      seat_choices: [],
+      role_choices: [],
+    });
+    const commit = (seats: number) => ({
+      counts: { shift_seats: seats, shifts: 1 },
+      hours_match: {
+        matched: 0,
+        signups_without_hours: 0,
+        hours_without_signup: 0,
+        signups_without_hours_examples: [],
+        hours_without_signup_examples: [],
+      },
+      skipped: {},
+      unfilled_seats: 0,
+      include_unstaffed: true,
+      members: [],
+      member_options: [],
+      can_commit: seats > 0,
+      result: null,
+    });
+    mockMappingView.mockResolvedValue(mapping(null));
+    mockDecide.mockResolvedValue(mapping('shift'));
+    mockUnfilled.mockResolvedValue({ items: [], total: 0, assigned: 0, member_options: [] });
+    mockCommitView.mockResolvedValue(commit(0));
+    const user = userEvent.setup();
+    await openSection();
+    expect(await screen.findByRole('button', { name: 'Write the roster' })).toBeDisabled();
+
+    mockCommitView.mockResolvedValue(commit(2));
+    await user.selectOptions(await screen.findByLabelText('Tour'), 'shift');
+
+    expect(await screen.findByText(/2 crew seats on 1 shifts/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Write the roster' })).toBeEnabled();
+
+    mockCommitView.mockResolvedValue(commit(5));
+    await user.selectOptions(screen.getByLabelText('Activity'), 'eDate');
+    expect(await screen.findByText(/5 crew seats on 1 shifts/)).toBeInTheDocument();
   });
 
   it('uploads a file as the kind its drop zone names', async () => {

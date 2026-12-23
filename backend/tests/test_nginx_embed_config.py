@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 
 from app.api.public.forms import EMBED_ANCESTORS_HEADER, SLUG_PATTERN
+from app.core.captcha import CAPTCHA_ORIGINS_HEADER
 
 pytestmark = pytest.mark.unit
 
@@ -85,7 +86,7 @@ class TestFrontendSite:
             "Cache-Control",
         ):
             assert f"add_header {header}" in location, header
-        assert "script-src 'self';" in location
+        assert "script-src 'self' $captcha_origins;" in location
         assert "form-action 'self'" in location
 
     def test_policy_request_is_internal_and_reaches_the_endpoint(self):
@@ -119,3 +120,60 @@ class TestProxies:
     def test_everything_else_still_denies(self, config):
         text = config.read_text()
         assert 'add_header X-Frame-Options "DENY" always;' in text
+
+
+CAPTCHA_PAGES = 'location ~ "^/(f/'
+
+
+class TestCaptchaPages:
+    """A public form and the password-reset page allow the CAPTCHA provider the
+    backend names, and nothing else does (owner decision 2026-12-16, FORM2-36).
+    """
+
+    def test_the_policy_names_the_provider_the_backend_answers_with(self):
+        header_var = "$upstream_http_" + CAPTCHA_ORIGINS_HEADER.lower().replace(
+            "-", "_"
+        )
+        for location in (
+            _location(FRONTEND, CAPTCHA_PAGES),
+            _embed_location(FRONTEND),
+        ):
+            assert f"auth_request_set $captcha_origins {header_var};" in location
+            for directive in ("script-src", "connect-src", "frame-src"):
+                assert f"{directive} 'self' $captcha_origins;" in location, directive
+
+    def test_the_pages_are_the_form_and_the_password_reset(self):
+        opener = _location(FRONTEND, CAPTCHA_PAGES).splitlines()[0]
+        pattern = re.search(r'"(\^.*\$)"', opener)
+        assert pattern
+        page = re.compile(pattern.group(1))
+        assert page.match("/f/0123456789ab")
+        assert page.match("/forgot-password")
+        assert not page.match("/login")
+        assert not page.match("/f/0123456789ab/anything")
+        for config in PROXIES.values():
+            assert _location(config, CAPTCHA_PAGES).splitlines()[0] == opener
+
+    def test_they_still_refuse_to_be_framed(self):
+        location = _location(FRONTEND, CAPTCHA_PAGES)
+        assert 'X-Frame-Options "DENY"' in location
+        assert "frame-ancestors 'none'" in location
+
+    def test_an_unreachable_backend_does_not_take_the_page_down(self):
+        policy = _location(FRONTEND, "location = /_captcha_policy")
+        assert "internal;" in policy
+        assert "rewrite ^ /api/v1/auth/captcha-config break;" in policy
+        assert "proxy_pass http://backend:3001;" in policy
+        assert re.search(
+            r"error_page [\d ]*502[\d ]* = @captcha_policy_unknown;", policy
+        )
+
+    @pytest.mark.parametrize("config", list(PROXIES.values()), ids=list(PROXIES))
+    def test_a_proxy_adds_no_policy_of_its_own(self, config):
+        location = _location(config, CAPTCHA_PAGES)
+        assert "add_header Strict-Transport-Security" in location
+        assert "Content-Security-Policy" not in location
+        assert "proxy_pass http://frontend_app;" in location
+
+    def test_every_other_page_keeps_its_own_origin_only(self):
+        assert FRONTEND.read_text().count("$captcha_origins;") == 6

@@ -28,6 +28,9 @@ interface IPSecurityData {
   blockedAttempts: BlockedAccessAttempt[];
   blockedAttemptsTotal: number;
   blockedCountries: CountryBlockRule[];
+  // The server refuses changes to the list unless its operator allows them;
+  // until it has said so, the page offers none.
+  canManageCountries: boolean;
   auditLog: IPExceptionAuditLog[];
 
   // Loading states
@@ -71,6 +74,7 @@ const initialState = (): IPSecurityData => ({
   blockedAttempts: [],
   blockedAttemptsTotal: 0,
   blockedCountries: [],
+  canManageCountries: false,
   auditLog: [],
   isLoading: false,
   isSaving: false,
@@ -163,8 +167,8 @@ export const useIPSecurityStore = create<IPSecurityState>((set) => ({
     loadAdminList(
       set,
       'blockedCountries',
-      () => ipSecurityService.getBlockedCountries(),
-      (rows) => ({ blockedCountries: rows }),
+      () => Promise.all([ipSecurityService.getBlockedCountries(), ipSecurityService.getCountryRuleManagement()]),
+      ([rows, canManage]) => ({ blockedCountries: rows, canManageCountries: canManage }),
       'Failed to load blocked countries'
     ),
 
@@ -265,7 +269,8 @@ export const useIPSecurityStore = create<IPSecurityState>((set) => ({
     try {
       const rule = await ipSecurityService.addBlockedCountry(data);
       set((state) => ({
-        blockedCountries: [...state.blockedCountries, rule],
+        // Blocking a listed country again updates its one rule.
+        blockedCountries: [...state.blockedCountries.filter((c) => c.countryCode !== rule.countryCode), rule],
         isSaving: false,
       }));
     } catch (err: unknown) {

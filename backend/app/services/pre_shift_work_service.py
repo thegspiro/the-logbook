@@ -616,7 +616,8 @@ class PreShiftWorkService:
         ).scalar() or 0
         prep = await self.approved_minutes_for_shift(shift_id)
         total = int(attendance) + prep
-        return round(float(total) / 60.0, 1) if total > 0 else 0.0
+        # To the hundredth, as finalize_shift stores it: see the note there.
+        return round(float(total) / 60.0, 2) if total > 0 else 0.0
 
     async def approved_minutes_for_shift(self, shift_id: str) -> int:
         rows = await approved_pre_work_minutes(

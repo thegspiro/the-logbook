@@ -499,7 +499,7 @@ delete the record. It stays on the **Withdrawn** tab.
 ## Anonymizing a Departed Member (Admin)
 
 > **Required Permission:** "Manage member profiles", and you confirm it's you
-> (**Confirm it&rsquo;s you**) before it runs.
+> (**Confirm it's you**) before it runs.
 
 When a member leaves, the department still needs their operational history —
 training completions, attendance percentages, property they were issued. It
@@ -545,9 +545,8 @@ _(2026-11-17)_. The training record and submission stay, so the completion
 still counts, but the uploaded file is removed and downloading it returns
 "not found", as it does after the retention period. A file another record
 still uses is kept. The confirmation dialog now lists **Certificates uploaded
-with their training reports**. _Screenshot: create one of the Anonymize Member
-dialog's Removed list showing the new lines (the guide has no image of the
-dialog yet)._
+with their training reports**. It is pictured in
+[Membership](./01-membership.md#anonymizing-a-former-member).
 
 **Documents attached to a training record are deleted too** _(2026-11-20)_.
 Files an officer or the member attached to the member's own training
@@ -605,9 +604,21 @@ is matched only as a whole, as notifications write it ("Jane Doe", the
 preferred name with the last name, with a middle name, or "Doe, Jane"), with
 capitals ignored. A first or last name on its own is left alone, since it
 could as easily be someone else's, so a notice that says only "Captain Doe"
-keeps it. Emails already sent are not changed, and members anonymized or
+keeps it. Emails already in someone's inbox are not changed, and members anonymized or
 deleted before this version are not covered: their names were removed with
 them, so there is nothing left to match.
+
+**Store orders and the sent-email log** _(2026-12-23)_. Each store order keeps
+its own copy of who placed it, and so does the log of sent emails. Both
+actions now clear those copies. The member's orders read **Former member**,
+and lose the email, phone, delivery address, printed or stitched text, notes
+and messages. The order number, items, amounts, dates and payment references
+stay, so the store's books still add up. A payment matched to one of those
+orders loses the payer's name and email. In the sent-email log the member's
+address reads "(address removed)" and their full name in a subject reads
+**Former member**; the log still shows that the email was sent, and when. An
+address the member used before changing it on their profile is not found, and
+goes when the log is cleared on its usual schedule.
 
 **A permanent delete is never left without its audit record**
 _(2026-11-21)_. The record of who deleted the member, and when, is now

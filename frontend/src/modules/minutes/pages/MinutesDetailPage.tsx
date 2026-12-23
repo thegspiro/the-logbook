@@ -1089,7 +1089,8 @@ const MinutesDetail: React.FC = () => {
                   View in Documents
                 </Link>
               )}
-              {minutes.status === 'draft' && (
+              {/* Published once, they are part of the record: the server refuses. */}
+              {minutes.status === 'draft' && !minutes.published_document_id && (
                 <button
                   onClick={() => {
                     void handleDelete();

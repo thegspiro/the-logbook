@@ -7,11 +7,13 @@
  * blank frame on the department's site.
  */
 
+import toast from 'react-hot-toast';
 import React, { useEffect, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Link } from 'react-router';
 import { organizationService } from '../../services/api';
 import type { FormDef } from '../../services/api';
+import { copyToClipboard } from '../../utils/clipboard';
 import { buildFormEmbedSnippet } from '../../utils/formEmbedSnippet';
 
 interface FormEmbedShareProps {
@@ -41,10 +43,14 @@ export const FormEmbedShare: React.FC<FormEmbedShareProps> = ({ form, onToggleEm
   const needsSignIn = form.require_authentication || !form.allow_multiple_submissions;
   const snippet = form.public_slug ? buildFormEmbedSnippet(window.location.origin, form.public_slug, form.name) : '';
 
-  const copySnippet = () => {
-    void navigator.clipboard.writeText(snippet);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const copySnippet = async () => {
+    try {
+      await copyToClipboard(snippet);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Could not copy. Select the code and copy it by hand.');
+    }
   };
 
   return (
@@ -90,7 +96,11 @@ export const FormEmbedShare: React.FC<FormEmbedShareProps> = ({ form, onToggleEm
           />
           <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-theme-text-muted text-xs">Works on: {origins.join(', ')}</p>
-            <button type="button" onClick={copySnippet} className="btn-secondary flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void copySnippet()}
+              className="btn-secondary flex items-center gap-1.5"
+            >
               {copied ? (
                 <Check className="h-4 w-4" aria-hidden="true" />
               ) : (

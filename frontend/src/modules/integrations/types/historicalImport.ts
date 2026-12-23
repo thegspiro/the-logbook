@@ -247,6 +247,7 @@ export interface TrainingPreview {
     records_created?: number;
     provider_duplicates_skipped?: number;
     provider_unmatched_skipped?: number;
+    own_records_skipped?: number;
     members_created?: number;
   } | null;
 }
@@ -532,7 +533,7 @@ export interface StaffingHoursMatch {
 }
 
 export interface StaffingCommitPreview {
-  /** shifts, shift_seats, events, upcoming_events, check_ins, outreach_seats, assigned_unfilled */
+  /** shifts, shift_seats, events, upcoming_events, check_ins, rsvps, outreach_seats, assigned_unfilled */
   counts: Record<string, number>;
   hours_match: StaffingHoursMatch;
   /** Seats left out, by reason. */

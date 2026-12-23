@@ -12,10 +12,11 @@ Three explicit steps, each safe to interrupt and re-run:
    checksum-verify the copy, rewrite the stored paths, and write a manifest.
    The old files are left in place, so nothing can be lost by this step and
    undoing it is only a matter of pointing the rows back.
-2. **rollback MANIFEST** — point the rows back at the old paths and remove the
-   new copies.
+2. **rollback MANIFEST** — point every row that uses a moved file back at the
+   old path and remove the new copies.
 3. **finalize MANIFEST** — delete the old files, each only after its new copy
-   is re-verified against the recorded checksum.
+   is re-verified and no row points at the old one. The old copy of a file
+   whose record has since been deleted goes too.
 
 Only paths inside the *row's own organization's* legacy subtree are moved; a
 stored path anywhere else is reported and left alone. A file referenced by
@@ -39,6 +40,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.core import file_encryption
 from app.models.attendance_waiver import AttendanceWaiverAttachment
 from app.models.document import Document
 from app.models.email_template import EmailAttachment, EmailTemplate
@@ -95,6 +97,7 @@ class RelocationReport:
     already_current: int = 0
     missing: list[str] = field(default_factory=list)
     outside_storage: list[str] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
     rows_updated: int = 0
     manifest_path: Optional[str] = None
 
@@ -104,6 +107,7 @@ class RelocationReport:
             "already_in_new_layout": self.already_current,
             "missing_on_disk": len(self.missing),
             "outside_organization_storage": len(self.outside_storage),
+            "failed": len(self.failed),
             "rows_updated": self.rows_updated,
             "manifest": self.manifest_path,
         }
@@ -124,6 +128,28 @@ def _sha256(path: str) -> str:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _same_contents(first: str, second: str) -> bool:
+    """Whether two files hold the same upload, whichever of them has been
+    encrypted since: the bytes on disk then differ, the plaintext does not."""
+    if _sha256(first) == _sha256(second):
+        return True
+    if not (
+        file_encryption.is_encrypted(first) or file_encryption.is_encrypted(second)
+    ):
+        return False
+    try:
+        digests = []
+        for path in (first, second):
+            digest = hashlib.sha256()
+            for chunk in file_encryption.iter_plaintext(path):
+                digest.update(chunk)
+            digests.append(digest.digest())
+    except file_encryption.FileDecryptionError as exc:
+        logger.error(f"Could not compare {first} with {second}: {exc}")
+        return False
+    return digests[0] == digests[1]
 
 
 def _is_current_layout(path: str, organization_id: str, area: StorageArea) -> bool:
@@ -164,7 +190,7 @@ def _copy_verified(source: str, destination: str) -> str:
     identical destination from an interrupted run is accepted."""
     expected = _sha256(source)
     if os.path.isfile(destination):
-        if _sha256(destination) == expected:
+        if _same_contents(source, destination):
             return expected
         raise OSError(f"{destination} exists with different contents")
     directory = os.path.dirname(destination)
@@ -660,7 +686,12 @@ async def rewrite_rows(
         else:
             model, column = _SCALAR_TABLES[table]
         row = (
-            await db.execute(select(model).where(model.id == row_id).with_for_update())
+            await db.execute(
+                select(model)
+                .where(model.id == row_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
         ).scalar_one_or_none()
         if row is None:
             continue
@@ -705,9 +736,12 @@ async def apply(
             move.sha256 = _copy_verified(move.old_path, move.new_path)
         except OSError as exc:
             logger.error(f"Relocation could not copy {move.old_path}: {exc}")
+            report.failed.append(move.old_path)
             continue
         moved.append(move)
     report.moves = moved
+    if not moved:
+        return report
     mapping = {move.old_path: move.new_path for move in moved}
 
     # The manifest is written before any row changes, so an interrupted run
@@ -729,6 +763,7 @@ async def apply(
                 "moves": [move.__dict__ | {"area": move.area.value} for move in moved],
                 "rows": [list(row) for row in rows],
                 "finalized": False,
+                "rolled_back": False,
             },
             handle,
             indent=2,
@@ -746,6 +781,24 @@ def _load_manifest(path: str) -> dict[str, Any]:
     return data
 
 
+def _save_manifest(path: str, data: dict[str, Any]) -> None:
+    partial = f"{path}.partial"
+    with open(partial, "w", encoding="utf-8") as handle:
+        json.dump(data, handle, indent=2)
+    os.replace(partial, path)
+
+
+async def _paths_in_use(
+    db: AsyncSession, organization_id: Optional[str]
+) -> dict[str, set[tuple[str, str]]]:
+    """Each local file a row points at now, with the rows that do."""
+    found: dict[str, set[tuple[str, str]]] = {}
+    for ref in await collect_references(db, organization_id):
+        if not remote_storage.is_remote_ref(ref.path):
+            found.setdefault(real_path(ref.path), set()).add((ref.table, ref.row_id))
+    return found
+
+
 async def rollback(db: AsyncSession, manifest_path: str) -> dict[str, int]:
     data = _load_manifest(manifest_path)
     if data.get("finalized"):
@@ -753,34 +806,64 @@ async def rollback(db: AsyncSession, manifest_path: str) -> dict[str, int]:
             "This relocation was finalized: the old files are gone, so there is "
             "nothing to roll back to."
         )
-    mapping = {real_path(m["new_path"]): m["old_path"] for m in data["moves"]}
-    rows = [tuple(row) for row in data["rows"]]
+    # A finalize that kept some files has already removed others. Their rows
+    # stay on the new copy, which is the only one left.
+    moves = [m for m in data["moves"] if os.path.isfile(m["old_path"])]
+    mapping = {real_path(m["new_path"]): m["old_path"] for m in moves}
+    # The rows pointing at the new copies now, not the manifest's list: a
+    # recurring event made since the move shares its file and is in no
+    # manifest.
+    in_use = await _paths_in_use(db, data.get("organization_id"))
+    rows = {row for path in mapping for row in in_use.get(path, ())}
     updated = await rewrite_rows(db, rows, mapping)
+    still_used = await _paths_in_use(db, data.get("organization_id"))
     removed = 0
-    for move in data["moves"]:
-        if os.path.isfile(move["old_path"]) and os.path.isfile(move["new_path"]):
-            os.remove(move["new_path"])
+    for move in moves:
+        old, new = move["old_path"], move["new_path"]
+        if real_path(new) in still_used:
+            continue
+        if os.path.isfile(new):
+            file_storage.remove_local_file(new)
             removed += 1
+        if real_path(old) not in still_used:
+            # Its record was deleted since the move: the old copy goes too.
+            file_storage.remove_local_file(old)
+    data["rolled_back"] = True
+    _save_manifest(manifest_path, data)
     return {"rows_restored": updated, "copies_removed": removed}
 
 
-def finalize(
-    manifest_path: str, remove: Callable[[str], None] = os.remove
-) -> dict[str, int]:
+async def finalize(db: AsyncSession, manifest_path: str) -> dict[str, int]:
     data = _load_manifest(manifest_path)
-    removed = skipped = 0
+    if data.get("rolled_back"):
+        raise ValueError(
+            "This relocation was rolled back; there is nothing to finalize"
+        )
+    in_use = await _paths_in_use(db, data.get("organization_id"))
+    removed = unverified = still_used = 0
     for move in data["moves"]:
         old, new = move["old_path"], move["new_path"]
         if not os.path.isfile(old):
             continue
-        if not os.path.isfile(new) or _sha256(new) != move["sha256"]:
-            logger.error(f"Not removing {old}: its new copy {new} does not verify")
-            skipped += 1
+        if real_path(old) in in_use:
+            logger.error(f"Not removing {old}: a record still points at it")
+            still_used += 1
             continue
-        remove(old)
+        # With no row on either copy the record was deleted, and its new copy
+        # with it: there is nothing left to verify the old one against.
+        if real_path(new) in in_use and not (
+            os.path.isfile(new) and _same_contents(old, new)
+        ):
+            logger.error(f"Not removing {old}: its new copy {new} does not verify")
+            unverified += 1
+            continue
+        file_storage.remove_local_file(old)
         removed += 1
-    if skipped == 0:
+    if not (unverified or still_used):
         data["finalized"] = True
-        with open(manifest_path, "w", encoding="utf-8") as handle:
-            json.dump(data, handle, indent=2)
-    return {"old_files_removed": removed, "kept_unverified": skipped}
+        _save_manifest(manifest_path, data)
+    return {
+        "old_files_removed": removed,
+        "kept_unverified": unverified,
+        "kept_still_used": still_used,
+    }

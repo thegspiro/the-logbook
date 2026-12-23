@@ -55,6 +55,18 @@ def test_an_excused_requirement_still_completes_a_program():
     assert compliance_projection(ev)[0] == RequirementProgressStatus.COMPLETED
 
 
+@pytest.mark.parametrize("logged", [0.0, 4.0])
+def test_a_target_prorated_to_nothing_keeps_the_hours_recorded(logged):
+    # Leave covering the whole period leaves nothing owed (TR2-5).
+    ev = _hours(TrainingStatus.COMPLETED.value, logged, 0.0, excused=True)
+
+    status, value, pct = compliance_projection(ev)
+
+    assert status == RequirementProgressStatus.COMPLETED
+    assert value == logged
+    assert pct == 100.0
+
+
 def test_a_counted_requirement_is_unaffected():
     ev = RequirementEvaluation(
         status=TrainingStatus.COMPLETED.value,

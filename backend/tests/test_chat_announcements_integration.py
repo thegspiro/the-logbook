@@ -8,6 +8,7 @@ now skipped at creation and announced when published.
 INT2-15: training is not announced at all.
 """
 
+import uuid
 from datetime import date, datetime, timedelta, timezone
 from unittest.mock import AsyncMock, patch
 
@@ -28,6 +29,23 @@ from app.services.integration_services.notification_dispatch import (
 )
 
 pytestmark = [pytest.mark.integration]
+
+
+@pytest.fixture
+async def member(db_session, setup_org_and_admin) -> str:
+    """Whose training it is: an officer may not enter their own."""
+    org_id, _ = setup_org_and_admin
+    username = f"member-{uuid.uuid4().hex[:8]}"
+    user = User(
+        organization_id=org_id,
+        username=username,
+        first_name="Pat",
+        last_name="Member",
+        email=f"{username}@test.example",
+    )
+    db_session.add(user)
+    await db_session.flush()
+    return str(user.id)
 
 
 def _announcements(tasks: BackgroundTasks) -> list:
@@ -73,7 +91,9 @@ async def test_a_draft_is_announced_when_published_not_when_created(
     assert announcement.args[2]["title"] == "Not yet announced"
 
 
-async def test_a_training_record_is_never_announced(db_session, setup_org_and_admin):
+async def test_a_training_record_is_never_announced(
+    db_session, setup_org_and_admin, member
+):
     """INT2-15: the post named the member and the course to a third party."""
     _, admin = setup_org_and_admin
     actor = await db_session.get(User, admin)
@@ -85,7 +105,7 @@ async def test_a_training_record_is_never_announced(db_session, setup_org_and_ad
     ) as sent, patch.object(BackgroundTasks, "add_task") as queued:
         await training_endpoint.create_record(
             record=TrainingRecordCreate(
-                user_id=admin,
+                user_id=member,
                 course_name="Pump operations",
                 training_type="continuing_education",
                 completion_date=date.today(),
@@ -99,7 +119,7 @@ async def test_a_training_record_is_never_announced(db_session, setup_org_and_ad
             payload=BulkTrainingRecordCreate(
                 records=[
                     BulkTrainingRecordEntry(
-                        user_id=admin,
+                        user_id=member,
                         course_name="Company drill",
                         completion_date=date.today(),
                         hours_completed=2,

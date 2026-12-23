@@ -48,3 +48,26 @@ describe('Pagination edge buttons', () => {
     expect(screen.getByRole('button', { name: 'Last page' })).toHaveAttribute('aria-disabled', 'false');
   });
 });
+
+describe('Pagination past the last page (FE2-13)', () => {
+  it('moves back to the last page when the list shrinks', () => {
+    const onPageChange = vi.fn();
+    const pager = (total: number) => (
+      <Pagination currentPage={3} totalItems={total} pageSize={20} onPageChange={onPageChange} />
+    );
+    const { rerender } = render(pager(41));
+    expect(onPageChange).not.toHaveBeenCalled();
+
+    rerender(pager(40));
+
+    expect(onPageChange).toHaveBeenCalledExactlyOnceWith(2);
+    expect(screen.getByRole('button', { name: '2' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Next page' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('leaves the page alone while the total is not known yet', () => {
+    const onPageChange = vi.fn();
+    render(<Pagination currentPage={3} totalItems={0} pageSize={20} onPageChange={onPageChange} />);
+    expect(onPageChange).not.toHaveBeenCalled();
+  });
+});

@@ -10,16 +10,17 @@ import copy
 import html
 import io
 import secrets
-from collections.abc import AsyncIterator, Iterable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, NoReturn, Optional, Union
 
 from loguru import logger
 from sqlalchemy import (
     ColumnElement,
     Integer,
+    Select,
     String,
     and_,
     case,
@@ -221,6 +222,7 @@ from app.utils.model_updates import apply_updates
 from app.utils.org_locks import (
     FISCAL_YEAR_DATES,
     QUICKBOOKS_EXPORT,
+    lock_organization_row,
     lock_organization_scope,
 )
 from app.utils.org_scoping import assert_in_org
@@ -255,6 +257,18 @@ _GRANT_PAYABLE_STATUSES: dict[str, frozenset[str]] = {
     KIND_CHECK: frozenset({"approved"}),
     KIND_EXPENSE: frozenset({"approved"}),
 }
+
+
+def budget_percent_used(used: Decimal, budget: Decimal) -> float:
+    """Share of a budget spent or committed, to one decimal, halves up.
+
+    One definition for the line list, the fiscal-year summary and the
+    budget-vs-actual report, which printed the same budget as 62.5, 62.45 and
+    62.449999 between them. Rounded as a ``Decimal`` because ``round()`` on
+    the float sends an exact half either way (0.25 gives 0.2).
+    """
+    share = (used / budget * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return float(share)
 
 
 def _status_value(status: Any) -> str:
@@ -1455,9 +1469,11 @@ class FinanceService:
 
         Submitted items still in approval, approved purchases not yet paid,
         approved expense reports not yet paid, approved checks not yet
-        issued, and reimbursement requests still awaiting a decision (an
-        approved one is a promise to pay later, not money in flight). Drafts
-        are not open items: they moved no money, and once the year is locked
+        issued, and reimbursement requests awaiting a decision or approved
+        with a stage still unpaid (owner decision 2026-12-22: once the year
+        is locked, an approved one could be neither paid nor cancelled, and
+        its hold would stay). An approved one's amount here is what is left to
+        pay. Drafts are not open items: they moved no money, and once the year is locked
         nothing submits them.
 
         ``for_lock``: read the blocking items with NOWAIT locking reads, for
@@ -1526,7 +1542,10 @@ class FinanceService:
                 ReimbursementRequest.request_number,
                 ReimbursementRequest.title,
                 ReimbursementRequest.total_amount,
-                (ReimbursementRequestStatus.PENDING_APPROVAL,),
+                (
+                    ReimbursementRequestStatus.PENDING_APPROVAL,
+                    ReimbursementRequestStatus.APPROVED,
+                ),
             ),
         )
         busy = (
@@ -1552,7 +1571,21 @@ class FinanceService:
                 )
                 .order_by(number)
             )
+            left_to_pay = (
+                await self._unpaid_stage_totals([row[0] for row in rows], org_id, _rows)
+                if model is ReimbursementRequest
+                else {}
+            )
             for row in rows:
+                if (
+                    model is ReimbursementRequest
+                    and row[3] == ReimbursementRequestStatus.APPROVED
+                    and row[0] not in left_to_pay
+                ):
+                    # Every stage is paid and nothing is held: it waits only
+                    # for its completion claim, which can be verified after
+                    # the lock.
+                    continue
                 items.append(
                     {
                         "kind": kind,
@@ -1560,7 +1593,7 @@ class FinanceService:
                         "number": row[1],
                         "description": row[2],
                         "status": getattr(row[3], "value", row[3]),
-                        "amount": row[4],
+                        "amount": left_to_pay.get(row[0], row[4]),
                         "blocks_lock": True,
                     }
                 )
@@ -1609,6 +1642,31 @@ class FinanceService:
             )
         items.extend(await self._outstanding_advance_items(fy.id, org_id))
         return items
+
+    async def _unpaid_stage_totals(
+        self,
+        request_ids: list[str],
+        org_id: str,
+        read_rows: Callable[[Select], Awaitable[list]],
+    ) -> dict[str, Decimal]:
+        """What the unpaid stages of each reimbursement request come to, for
+        those with one unpaid. ``read_rows`` is the caller's own read, so a
+        check issued or voided since the lock's snapshot is seen."""
+        if not request_ids:
+            return {}
+        totals: dict[str, Decimal] = {}
+        for request_id, amount in await read_rows(
+            select(
+                ReimbursementRequestPayout.request_id,
+                ReimbursementRequestPayout.amount,
+            ).where(
+                ReimbursementRequestPayout.organization_id == org_id,
+                ReimbursementRequestPayout.request_id.in_(request_ids),
+                ReimbursementRequestPayout.paid_at.is_(None),
+            )
+        ):
+            totals[request_id] = totals.get(request_id, Decimal(0)) + Decimal(amount)
+        return totals
 
     async def _outstanding_advance_items(self, fy_id: str, org_id: str) -> list[dict]:
         """The year's issued advances not yet fully accounted for, oldest
@@ -2334,7 +2392,7 @@ class FinanceService:
             )
             data["amount_remaining"] = budgeted - used
             data["percent_used"] = (
-                round(float(used / budgeted * 100), 1) if budgeted > 0 else 0.0
+                budget_percent_used(used, budgeted) if budgeted > 0 else 0.0
             )
             rows.append(data)
         return rows
@@ -3443,7 +3501,10 @@ class FinanceService:
         # beside it count it: spending alone read 20% used beside a budget
         # only half left.
         percent_used = (
-            ((total_spent + total_encumbered) / total_budgeted * 100)
+            budget_percent_used(
+                Decimal(total_spent or 0) + Decimal(total_encumbered or 0),
+                Decimal(total_budgeted),
+            )
             if total_budgeted > 0
             else 0
         )
@@ -3452,7 +3513,7 @@ class FinanceService:
             "total_spent": total_spent,
             "total_encumbered": total_encumbered,
             "total_remaining": total_remaining,
-            "percent_used": round(float(percent_used), 2),
+            "percent_used": percent_used,
             "category_breakdown": [],
         }
 
@@ -10351,6 +10412,16 @@ class FinanceService:
         # re-record one.
         if dues.status == DuesStatus.WAIVED:
             raise ValueError("These dues are already waived.")
+        # A waiver forgives what is still owed. On a record paid in full it
+        # forgave nothing, yet it took the record out of the paid count and
+        # left money collected against dues the department no longer expected
+        # (owner decision 2026-12-16, FIN2-5).
+        if dues.status == DuesStatus.PAID or (
+            dues.amount_due > 0 and dues.amount_paid >= dues.amount_due
+        ):
+            raise ValueError(
+                "These dues are paid in full, so there is nothing left to waive."
+            )
 
         dues.status = DuesStatus.WAIVED
         dues.waived_by = waived_by
@@ -10413,9 +10484,15 @@ class FinanceService:
         return dues
 
     async def get_dues_summary(
-        self, org_id: str, schedule_id: Optional[str] = None
+        self,
+        org_id: str,
+        schedule_id: Optional[str] = None,
+        user_id: Optional[str] = None,
     ) -> dict:
+        """Dues totals for the department, or for ``user_id`` alone."""
         query = select(MemberDues).where(MemberDues.organization_id == org_id)
+        if user_id:
+            query = query.where(MemberDues.user_id == user_id)
         if schedule_id:
             query = query.where(MemberDues.dues_schedule_id == schedule_id)
         result = await self.db.execute(query)
@@ -10429,8 +10506,14 @@ class FinanceService:
             Decimal("0.00"),
         )
         total_outstanding = total_expected - total_collected - total_waived
+        # Waived money is not money the department still expects, so it leaves
+        # the denominator: a schedule whose every record is paid or waived
+        # reads 100%, not the share that happened to be paid (owner decision
+        # 2026-12-16, FIN2-5). A part payment made before a waiver stays on
+        # both sides, since only the unpaid part was forgiven.
+        total_collectable = total_expected - total_waived
         collection_rate = (
-            (total_collected / total_expected * 100) if total_expected > 0 else 0
+            (total_collected / total_collectable * 100) if total_collectable > 0 else 0
         )
 
         return {
@@ -11776,10 +11859,7 @@ class FinanceService:
         income = (income or "").strip()
         deposit = (deposit or "").strip()
         _refuse_unusable_accounts(income, deposit)
-        result = await self.db.execute(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
-        org = result.scalar_one_or_none()
+        org = await lock_organization_row(self.db, org_id)
         if org is None:
             raise ValueError("Organization not found")
         # A deep copy: the finance section is a nested dict, and mutating it in
@@ -11877,10 +11957,7 @@ class FinanceService:
         advances = (advances or "").strip()
         cash = (cash or "").strip()
         _refuse_unusable_accounts(advances, cash)
-        result = await self.db.execute(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
-        org = result.scalar_one_or_none()
+        org = await lock_organization_row(self.db, org_id)
         if org is None:
             raise ValueError("Organization not found")
         # A deep copy, as for the dues accounts (CLAUDE.md pitfall #12).

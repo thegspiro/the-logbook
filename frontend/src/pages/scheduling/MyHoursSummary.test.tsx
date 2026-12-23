@@ -402,6 +402,24 @@ describe('MyHoursSummary on a member profile', () => {
     expect(within(year).getByText('4 shifts · 11 calls')).toBeInTheDocument();
   });
 
+  it('shows the outside shifts and calls beside the department figures in the table', async () => {
+    render(<MyHoursSummary memberId="u-77" />);
+    await openTable();
+    const total = screen.getByRole('row', { name: /^Total/ });
+    expect(within(total).getByText('(+1 outside)')).toBeInTheDocument();
+    expect(within(total).getByText('(+2 outside)')).toBeInTheDocument();
+  });
+
+  it('measures the busiest month with outside hours counted in', async () => {
+    mockGetMemberHoursHistory.mockResolvedValue(
+      history({ months: [month(1, { shifts: 1, hours: 10 }), month(2, { external_shifts: 1, external_hours: 20 })] })
+    );
+    render(<MyHoursSummary memberId="u-77" />);
+    await openTable();
+    expect(screen.getByTitle('20 of 20 hours in the busiest month of 2026')).toBeInTheDocument();
+    expect(screen.getByTitle('10 of 20 hours in the busiest month of 2026')).toBeInTheDocument();
+  });
+
   it('asks for the chosen year of that member', async () => {
     const user = userEvent.setup();
     render(<MyHoursSummary memberId="u-77" />);

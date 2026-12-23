@@ -25,7 +25,8 @@ and ``duration_minutes`` on an attendance row keep what actually happened.
 """
 
 import math
-from typing import Iterable, Optional
+from fractions import Fraction
+from typing import Iterable, List, Optional, Sequence
 
 #: The reporting increment for logged time.
 QUARTER_HOUR = 0.25
@@ -127,3 +128,70 @@ def round_hours_exact(hours: Optional[float]) -> float:
     if not math.isfinite(value):
         return 0.0
     return round(value, 2)
+
+
+def split_minutes_by_percentage(
+    minutes: int, percentages: Sequence[float]
+) -> List[int]:
+    """Whole-minute shares of a session split between categories.
+
+    Cutting each share down to a whole minute on its own loses the odd
+    minute: 45 minutes split 50/50 credited 22 and 22. The session's minutes
+    are handed out one at a time instead, each to a category still short of
+    its percentage, so the shares add up to the session (45 gives 23
+    and 22). The percentages need not total 100; the shares then add up to
+    that percentage of the session, cut to a whole minute.
+
+    Three properties the callers rely on:
+
+    * A share is never less than one minute: a category the department
+      mapped is credited something for any attendance. Every category gets
+      its minute first, so 38 minutes at 99/1 is 37 and 1. Only a session
+      with fewer minutes than categories credits more than it ran.
+    * A longer session never lowers a share. Minutes are only ever added, so
+      correcting an attendance from 74 to 75 minutes cannot take a minute
+      off one category to round another. Handing the left-over minutes to
+      the largest remainders does not have this property.
+    * No share passes its exact figure rounded up, the one-minute minimum
+      aside: a category owed exactly 22 minutes gets 22.
+    * The result does not depend on the order the categories arrive in,
+      beyond which of two equal percentages gets an odd minute. A tie goes
+      to the larger percentage, so the event card's preview, which sees the
+      mappings in a different order from the crediting, adds up the same.
+
+    Whole numbers throughout: as floats, 7.35 and 21.35 minutes lose
+    different amounts to rounding and a tie between them is decided by
+    noise.
+    """
+    exact = [Fraction(str(pct)) for pct in percentages]
+    if not exact:
+        return []
+    target = int(Fraction(minutes) * sum(exact) / 100)
+    # The same weights as whole numbers, which is all the comparison below
+    # needs and far quicker over a day-long session.
+    scale = math.lcm(*(value.denominator for value in exact))
+    weights = [int(value * scale) for value in exact]
+    shares = [1] * len(weights)
+    total_weight = sum(weights)
+    # The next minute goes to the category with the largest
+    # weight / (2 * share + 1), the priority that keeps each share nearest
+    # its exact figure, among those still short of their exact share of the
+    # minutes handed out so far. Each half fixes a case the other gets
+    # wrong: without the second, 44 minutes at 50/30/10/10 gave the 50%
+    # share 23 minutes, one more than the 22 it is exactly owed; with a
+    # priority of weight / (share + 1), 39 minutes at 20/80 gave 7 and 32
+    # where 7.8 and 31.2 are owed.
+    for handed_out in range(len(weights) + 1, target + 1):
+        best = -1
+        for index, weight in enumerate(weights):
+            if shares[index] * total_weight >= handed_out * weight:
+                continue
+            if best < 0:
+                best = index
+                continue
+            ahead = weight * (2 * shares[best] + 1)
+            behind = weights[best] * (2 * shares[index] + 1)
+            if ahead > behind or (ahead == behind and weight > weights[best]):
+                best = index
+        shares[best] += 1
+    return shares

@@ -188,12 +188,11 @@ describe('destinations needing more than training.manage', () => {
       .find((area) => area.id === 'settings')
       ?.destinations.map((destination) => destination.id);
 
-  // Saving the compliance configuration takes settings.manage or
-  // compliance.manage; a training officer without either would be turned
-  // away by the page the link opens.
+  // The compliance configuration takes compliance.manage; anyone without it
+  // would be turned away by the page the link opens.
   it('offers Compliance Settings to a viewer who may change it', () => {
     expect(settingsIds(grantsOnly('training.manage', 'compliance.manage'))).toContain('compliance-settings');
-    expect(settingsIds(grantsOnly('training.manage', 'settings.manage'))).toContain('compliance-settings');
+    expect(settingsIds(grantsOnly('training.manage', 'settings.manage'))).not.toContain('compliance-settings');
   });
 
   it('leaves Compliance Settings out for training.manage alone', () => {

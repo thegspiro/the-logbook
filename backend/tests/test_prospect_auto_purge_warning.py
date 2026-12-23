@@ -92,7 +92,7 @@ def _mail(success=True):
     return sender
 
 
-async def _warn(db_session, org, sender, recipients=("coord@fd.test",)):
+async def _warn(db_session, org, sender, recipients=("coord@fd.test",), now=NOW):
     users = [
         SimpleNamespace(id=f"coord-{i}", email=e) for i, e in enumerate(recipients)
     ]
@@ -109,7 +109,7 @@ async def _warn(db_session, org, sender, recipients=("coord@fd.test",)):
         patch("app.services.email_service.EmailService", return_value=sender),
     ):
         return await MembershipPipelineService(db_session).warn_upcoming_auto_purges(
-            org.id, now=NOW
+            org.id, now=now
         )
 
 
@@ -161,7 +161,7 @@ class TestWarnUpcomingAutoPurges:
         kwargs = sender.send_email.await_args.kwargs
         assert kwargs["to_emails"] == ["coord@fd.test"]
         assert kwargs["subject"] == (
-            "3 inactive applications will be deleted in 7 days"
+            "3 inactive applications will be deleted within 7 days"
         )
         body = kwargs["text_body"]
         for name in ("Due Applicant", "Edge Applicant", "Again Applicant"):
@@ -256,6 +256,95 @@ class TestWarnUpcomingAutoPurges:
 
         assert await _warn(db_session, org, sender) == 0
         sender.send_email.assert_not_awaited()
+
+
+@pytest.mark.integration
+class TestTurningAutoPurgeOnOverABacklog:
+    """Switching the setting on, or shortening it, must not delete unannounced."""
+
+    async def _saved(self, db_session, before, after):
+        org = await _org(db_session)
+        pipeline = await _pipeline(db_session, org, before)
+        old = await _prospect(db_session, org, pipeline, "Old", 200)
+        saved = await MembershipPipelineService(db_session).update_pipeline(
+            pipeline.id, org.id, {"inactivity_config": after}
+        )
+        return org, pipeline, old, saved.inactivity_config
+
+    async def _purged(self, db_session, org, now):
+        result = await MembershipPipelineService(
+            db_session
+        ).auto_purge_inactive_prospects(org.id, now=now)
+        return result["purged"]
+
+    @pytest.mark.parametrize(
+        "before",
+        [
+            {},
+            {"auto_purge_enabled": False, "purge_days_after_inactive": 90},
+            {"auto_purge_enabled": True, "purge_days_after_inactive": 365},
+        ],
+    )
+    async def test_the_backlog_is_warned_about_then_purged(self, db_session, before):
+        org, _, old, config = await self._saved(
+            db_session,
+            before,
+            {"auto_purge_enabled": True, "purge_days_after_inactive": 90},
+        )
+        start = datetime.fromisoformat(config["auto_purge_not_before"])
+        first_run = start - timedelta(days=6, hours=20)
+
+        assert await self._purged(db_session, org, first_run) == 0
+        sender = _mail()
+        assert await _warn(db_session, org, sender, now=first_run) == 1
+        body = sender.send_email.await_args.kwargs["text_body"]
+        assert f"deleted on {start:%B %d, %Y}" in body
+        assert await _warned_ids(db_session, org) == {old.id}
+
+        assert await self._purged(db_session, org, start - timedelta(hours=1)) == 0
+        assert await self._purged(db_session, org, start) == 1
+
+    async def test_a_save_that_brings_nothing_forward_keeps_the_start(self, db_session):
+        stored = "2026-01-02T03:04:05+00:00"
+        _, _, _, config = await self._saved(
+            db_session,
+            {
+                "auto_purge_enabled": True,
+                "purge_days_after_inactive": 90,
+                "auto_purge_not_before": stored,
+            },
+            {
+                "auto_purge_enabled": True,
+                "purge_days_after_inactive": 120,
+                "auto_purge_not_before": "2020-01-01T00:00:00+00:00",
+            },
+        )
+        assert config["auto_purge_not_before"] == stored
+
+    async def test_a_start_sent_by_the_browser_is_not_used(self, db_session):
+        _, _, _, config = await self._saved(
+            db_session,
+            {},
+            {
+                "auto_purge_enabled": True,
+                "purge_days_after_inactive": 90,
+                "auto_purge_not_before": "2020-01-01T00:00:00+00:00",
+            },
+        )
+        start = datetime.fromisoformat(config["auto_purge_not_before"])
+        assert start > datetime.now(timezone.utc) + timedelta(days=6)
+
+    async def test_an_earlier_warning_does_not_cover_a_new_start(self, db_session):
+        org, _, old, config = await self._saved(
+            db_session,
+            {},
+            {"auto_purge_enabled": True, "purge_days_after_inactive": 90},
+        )
+        start = datetime.fromisoformat(config["auto_purge_not_before"])
+        _log(db_session, old, start - timedelta(days=30))
+        await db_session.flush()
+        run = start - timedelta(days=6)
+        assert await _warn(db_session, org, _mail(), now=run) == 1
 
 
 @pytest.mark.unit

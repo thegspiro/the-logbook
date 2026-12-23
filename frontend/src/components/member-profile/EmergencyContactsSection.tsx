@@ -70,6 +70,9 @@ const EmergencyContactsSection: React.FC<EmergencyContactsSectionProps> = ({
         </div>
       ) : (
         <div className="space-y-4">
+          {contactsForm.length === 0 && (
+            <p className="text-theme-text-muted text-sm">Every contact will be removed when you save.</p>
+          )}
           {contactsForm.map((ec, i) => (
             <div key={i} className="border-theme-surface-border space-y-2 rounded-lg border p-3">
               <div className="flex items-center justify-between">
@@ -84,27 +87,28 @@ const EmergencyContactsSection: React.FC<EmergencyContactsSectionProps> = ({
                     />
                     Primary
                   </label>
-                  {contactsForm.length > 1 && (
-                    <button
-                      onClick={() => onRemoveContact(i)}
-                      className="text-xs text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
-                    >
-                      Remove
-                    </button>
-                  )}
+                  <button
+                    onClick={() => onRemoveContact(i)}
+                    aria-label={`Remove contact ${i + 1}`}
+                    className="touch:min-h-11 text-xs text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                  >
+                    Remove
+                  </button>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
                   type="text"
                   placeholder="Name *"
+                  aria-label={`Contact ${i + 1} name`}
                   value={ec.name}
                   onChange={(e) => onContactChange(i, 'name', e.target.value)}
                   className="border-theme-surface-border text-theme-text-primary bg-theme-surface-secondary focus:ring-theme-focus-ring rounded-sm border px-2 py-1.5 text-sm focus:ring-2 focus:outline-hidden"
                 />
                 <input
                   type="text"
-                  placeholder="Relationship"
+                  placeholder="Relationship *"
+                  aria-label={`Contact ${i + 1} relationship`}
                   value={ec.relationship}
                   onChange={(e) => onContactChange(i, 'relationship', e.target.value)}
                   className="border-theme-surface-border text-theme-text-primary bg-theme-surface-secondary focus:ring-theme-focus-ring rounded-sm border px-2 py-1.5 text-sm focus:ring-2 focus:outline-hidden"
@@ -114,6 +118,7 @@ const EmergencyContactsSection: React.FC<EmergencyContactsSectionProps> = ({
                 <input
                   type="tel"
                   placeholder="Phone *"
+                  aria-label={`Contact ${i + 1} phone`}
                   value={ec.phone}
                   onChange={(e) => onContactChange(i, 'phone', e.target.value)}
                   className="border-theme-surface-border text-theme-text-primary bg-theme-surface-secondary focus:ring-theme-focus-ring rounded-sm border px-2 py-1.5 text-sm focus:ring-2 focus:outline-hidden"
@@ -121,6 +126,7 @@ const EmergencyContactsSection: React.FC<EmergencyContactsSectionProps> = ({
                 <input
                   type="email"
                   placeholder="Email"
+                  aria-label={`Contact ${i + 1} email`}
                   value={ec.email || ''}
                   onChange={(e) => onContactChange(i, 'email', e.target.value)}
                   className="border-theme-surface-border text-theme-text-primary bg-theme-surface-secondary focus:ring-theme-focus-ring rounded-sm border px-2 py-1.5 text-sm focus:ring-2 focus:outline-hidden"
@@ -152,7 +158,11 @@ const EmergencyContactsSection: React.FC<EmergencyContactsSectionProps> = ({
               Cancel
             </button>
           </div>
-          {error && <div className="text-sm text-red-700 dark:text-red-400">{error}</div>}
+          {error && (
+            <div role="alert" className="text-sm text-red-700 dark:text-red-400">
+              {error}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -319,7 +319,9 @@ async def registration_options(
     db: AsyncSession, user: User, rp: RelyingParty
 ) -> dict[str, Any]:
     """Options for ``navigator.credentials.create()``, with a fresh challenge."""
-    existing = await list_passkeys(db, str(user.id))
+    # This site's only, which is what the member's own list shows: one made at
+    # an old web address cannot be used here or removed from that list.
+    existing = [p for p in await list_passkeys(db, str(user.id)) if p.rp_id == rp.rp_id]
     if len(existing) >= MAX_PASSKEYS_PER_MEMBER:
         raise PasskeyError(
             f"You already have {MAX_PASSKEYS_PER_MEMBER} passkeys. Remove one "
@@ -378,7 +380,7 @@ async def verify_registration(
     await db.execute(select(User.id).where(User.id == str(user.id)).with_for_update())
     current = await db.execute(
         select(UserPasskey.id)
-        .where(UserPasskey.user_id == str(user.id))
+        .where(UserPasskey.user_id == str(user.id), UserPasskey.rp_id == rp.rp_id)
         .with_for_update()
     )
     if len(current.all()) >= MAX_PASSKEYS_PER_MEMBER:

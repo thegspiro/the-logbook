@@ -26,6 +26,9 @@ from app.schemas.organization import (
     EquipmentCheckAlertSettings,
     FileStorageSettings,
     FormsSettings,
+    ITTeamMember,
+    ITTeamSettings,
+    MemberDropNotificationSettings,
     MembershipIdSettings,
     ModuleSettings,
     OrganizationSettings,
@@ -138,6 +141,31 @@ def _membership_id_settings_from(stored: Any) -> MembershipIdSettings:
         return MembershipIdSettings()
     return MembershipIdSettings(
         **{k: v for k, v in stored.items() if k in MembershipIdSettings.model_fields}
+    )
+
+
+def _it_team_settings_from(stored: Any) -> ITTeamSettings:
+    """Stored ``it_team`` JSON as settings, dropping entries it cannot read.
+
+    One malformed contact must not make the whole settings read raise.
+    """
+    if not isinstance(stored, dict):
+        return ITTeamSettings()
+    members = stored.get("members")
+    backup_access = stored.get("backup_access")
+    return ITTeamSettings(
+        members=[
+            ITTeamMember(
+                **{
+                    field: member[field]
+                    for field in ITTeamMember.model_fields
+                    if isinstance(member.get(field), str)
+                }
+            )
+            for member in (members if isinstance(members, list) else [])
+            if isinstance(member, dict)
+        ],
+        backup_access=backup_access if isinstance(backup_access, dict) else {},
     )
 
 
@@ -309,7 +337,8 @@ class OrganizationService:
             # Persist to org.settings.modules so we never need the
             # fallback again — single source of truth going forward.
             if org is not None:
-                new_settings = copy.deepcopy(settings_dict)
+                await self.get_organization(str(org.id), for_update=True)
+                new_settings = copy.deepcopy(org.settings or {})
                 new_settings["modules"] = {f: getattr(migrated, f) for f in field_names}
                 new_settings["modules"]["_user_configured"] = True
                 org.settings = new_settings
@@ -447,6 +476,17 @@ class OrganizationService:
             settings_dict.get("equipment_check_alerts")
         )
 
+        # As with scheduling above: rebuilt so one bad stored address is left
+        # out instead of failing the whole settings read.
+        drop = settings_dict.get("member_drop_notifications")
+        drop_settings = MemberDropNotificationSettings(
+            **{
+                k: _valid_emails(v) if k == "cc_emails" else v
+                for k, v in (drop if isinstance(drop, dict) else {}).items()
+                if k in MemberDropNotificationSettings.model_fields
+            }
+        )
+
         # Parse forms settings. Rebuilt from the valid entries only: the list
         # is free-form JSON underneath, and a stored entry that is not an exact
         # https origin would otherwise make this whole read raise, for every
@@ -492,6 +532,9 @@ class OrganizationService:
         }
         extra_settings = {k: v for k, v in settings_dict.items() if k not in known_keys}
 
+        # it_team is left at its empty default on purpose: it names people with
+        # their email and phone, and this answer is cached by the browser and
+        # read by every member. get_it_team_settings returns it.
         return OrganizationSettings(
             contact_info_visibility=contact_settings,
             email_service=email_settings,
@@ -502,11 +545,19 @@ class OrganizationService:
             department_email=dept_email_settings,
             setup=setup_settings,
             scheduling=scheduling_settings,
+            member_drop_notifications=drop_settings,
             equipment_check_alerts=equipment_alert_settings,
             forms=forms_settings,
             suspension=suspension_settings,
             **extra_settings,
         )
+
+    async def get_it_team_settings(self, organization_id: UUID | str) -> ITTeamSettings:
+        """The department's IT & Backup Contacts, as last saved"""
+        org = await self.get_organization(organization_id)
+        if not org:
+            raise ValueError("Organization not found")
+        return _it_team_settings_from((org.settings or {}).get("it_team"))
 
     async def update_organization_settings(
         self,
@@ -1041,12 +1092,7 @@ class OrganizationService:
         # Lock the org row FOR UPDATE so two concurrent member creations can't
         # both read the same next_number and mint duplicate membership IDs
         # (TOCTOU on the JSON counter). The lock is released at commit/rollback.
-        result = await self.db.execute(
-            select(Organization)
-            .where(Organization.id == str(organization_id))
-            .with_for_update()
-        )
-        org = result.scalar_one_or_none()
+        org = await self.get_organization(organization_id, for_update=True)
         if not org:
             return None
 

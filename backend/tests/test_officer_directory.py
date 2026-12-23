@@ -143,6 +143,41 @@ class TestResolutionPrecedence:
         assert out["source"] == "auto"
         assert out["name"] == "Marcus Bell"
 
+    def test_a_departed_holders_contact_details_do_not_pass_to_the_next(self):
+        # Retiring keeps the assignment's user_id, and the title, email and
+        # phone typed for the departed officer were signed under the name of
+        # whoever auto-detection found instead.
+        auto = _member("u2", "Marcus", "Bell", "marcus@fd.org", "555-0102")
+        record = _record(
+            user_id="u1",
+            title="Madam President",
+            email="jane.office@fd.org",
+            phone="555-0101",
+        )
+        out = resolve_office(PRESIDENT, record, None, [auto])
+        assert out["source"] == "auto"
+        assert (out["name"], out["title"], out["email"], out["phone"]) == (
+            "Marcus Bell",
+            "President",
+            "marcus@fd.org",
+            "555-0102",
+        )
+        # Still echoed, so the edit form shows what is stored.
+        assert out["override_email"] == "jane.office@fd.org"
+
+        vacant = resolve_office(PRESIDENT, record, None, [])
+        assert vacant["source"] == "unset"
+        assert (vacant["title"], vacant["email"], vacant["phone"]) == (
+            "President",
+            "",
+            "",
+        )
+
+    def test_an_override_with_no_member_named_applies_to_the_detected_holder(self):
+        auto = _member("u2", "Marcus", "Bell", "marcus@fd.org")
+        out = resolve_office(PRESIDENT, _record(email="president@fd.org"), None, [auto])
+        assert (out["name"], out["email"]) == ("Marcus Bell", "president@fd.org")
+
     def test_vacant_office_reports_unset(self):
         out = resolve_office(PRESIDENT, None, None, [])
         assert out["source"] == "unset"

@@ -63,6 +63,13 @@ async def _org(db_session) -> Organization:
     return org
 
 
+async def _library_folder(db_session, org) -> DocumentFolder:
+    folder = DocumentFolder(organization_id=org.id, name="Library", slug="library")
+    db_session.add(folder)
+    await db_session.flush()
+    return folder
+
+
 async def _apparatus(db_session, org) -> Apparatus:
     kind = ApparatusType(
         id=str(uuid.uuid4()), organization_id=org.id, name="Engine", code="ENG"
@@ -270,14 +277,8 @@ class TestTypedLinksAreRefused:
     ):
         org = await _org(db_session)
         apparatus = await _apparatus(db_session, org)
-        officer = await _user(
-            db_session,
-            org,
-            "apparatus.view",
-            "apparatus.edit",
-            "documents.view",
-            "documents.manage",
-        )
+        # Only a full administrator reaches a document with no folder.
+        officer = await _user(db_session, org, "*")
         loose = Document(organization_id=org.id, name="Loose", uploaded_by=officer.id)
         db_session.add(loose)
         await db_session.flush()
@@ -321,7 +322,8 @@ class TestTypedLinksAreRefused:
                 db=db_session,
                 current_user=officer,
             )
-        assert exc.value.status_code == 403
+        # Refused as if it were not there: it has no folder to say who may read it.
+        assert exc.value.status_code == 400
         await db_session.refresh(loose)
         assert loose.folder_id is None
 
@@ -462,7 +464,10 @@ class TestDelete:
             "documents.manage",
         )
         library = Document(
-            organization_id=org.id, name="Pump chart", uploaded_by=officer.id
+            organization_id=org.id,
+            name="Pump chart",
+            uploaded_by=officer.id,
+            folder_id=(await _library_folder(db_session, org)).id,
         )
         db_session.add(library)
         await db_session.flush()
@@ -503,7 +508,10 @@ class TestDelete:
             "documents.manage",
         )
         library = Document(
-            organization_id=org.id, name="Registration", uploaded_by=officer.id
+            organization_id=org.id,
+            name="Registration",
+            uploaded_by=officer.id,
+            folder_id=(await _library_folder(db_session, org)).id,
         )
         db_session.add(library)
         await db_session.flush()

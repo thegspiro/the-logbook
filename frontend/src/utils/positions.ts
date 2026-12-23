@@ -24,6 +24,16 @@ export const mirrorsRank = (position: RankMirrorAware): boolean => position.mirr
 export const withoutRankMirrors = <T extends RankMirrorAware>(positions: readonly T[]): T[] =>
   positions.filter((position) => !mirrorsRank(position));
 
+/**
+ * Whether the signed-in officer may give this position to somebody. The server
+ * decides, and refuses the rest with a security alert, so a picker offers only
+ * these. A position sent without the answer is offered: the server still checks.
+ */
+export const canAssign = (position: Pick<Role, 'can_assign'>): boolean => position.can_assign !== false;
+
+/** Why a listed position cannot be picked. */
+export const CANNOT_ASSIGN_REASON = 'grants access you do not have';
+
 type KindAware = Pick<Role, 'mirrors_rank' | 'kind'>;
 
 /** Whether a position is a committee rather than an office. */

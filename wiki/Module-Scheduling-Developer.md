@@ -36,7 +36,7 @@ the organization.
 | Shift Templates           | `/scheduling/admin/planning/templates`           | `scheduling.manage` |
 | Shift Patterns            | `/scheduling/admin/planning/patterns`            | `scheduling.manage` |
 | Shift Close-Out           | `/scheduling/admin/closeout`                     | `scheduling.manage` |
-| Scheduling Reports        | `/scheduling/admin/reports`                      | `scheduling.manage` |
+| Scheduling Reports        | `/scheduling/admin/reports`                      | `scheduling.report` |
 | Platoons                  | `/scheduling/admin/platoons`                     | `scheduling.manage` |
 | Shift History Import      | `/scheduling/admin/history-import`               | `scheduling.manage` |
 | History Import review     | `/scheduling/admin/history-import/:importId`     | `scheduling.manage` |
@@ -128,17 +128,20 @@ shift the detail route refuses. `_member_visible_shifts` and
 ```
 POST   /shifts/{id}/signup              # Self-signup (allowed during a leave of absence; approved time off refuses)
 DELETE /shifts/{id}/signup              # Withdraw
+POST   /shifts/{id}/waitlist            # Join an outreach signup sheet's waiting list
+DELETE /shifts/{id}/waitlist            # Leave it
 GET    /shifts/{id}/assignments         # List assignments (scheduling.view, and able to open the shift)
 POST   /shifts/{id}/assignments         # Assign member (scheduling.assign or officer)
 PATCH  /assignments/{id}                # Edit assignment
 DELETE /assignments/{id}                # Remove assignment
 POST   /assignments/{id}/confirm        # Member confirms
 POST   /assignments/{id}/decline        # Member declines (400 on a finalized or cancelled shift, or a cancelled/no-show seat; a repeat returns the declined seat)
-GET    /shifts/{id}/unavailable-members # unavailable_user_ids (on leave/time off/already assigned) + leave_requested_user_ids (undecided leave request on the date; still assignable) (scheduling.assign)
+GET    /shifts/{id}/unavailable-members # unavailable_user_ids (on leave/time off/already assigned) + leave_requested_user_ids (undecided leave request on the date; still assignable) (scheduling.assign or scheduling.assign_outreach)
 GET    /availability                    # Member availability (scheduling.assign)
 GET    /my-shifts                       # Caller's shifts
 GET    /my-assignments                  # Caller's assignments, with embedded shift data
 GET    /my-hours-history                # Caller's hours (year's months, totals, all time, and `history`: every month on record)
+GET    /members/{id}/hours-history      # The same for a member's profile (self, or scheduling.report)
 GET    /my-shift-history                # Caller's shifts in a year, own department's and outside, one row each
 GET    /members/{id}/shift-history      # The same for a member's profile (self, or scheduling.report)
 GET    /standing-shifts/preview         # Preview a standing series
@@ -362,6 +365,7 @@ POST   /shifts/{id}/attendance          # Add attendance (manage or officer)
 GET    /shifts/{id}/attendance          # List attendance (scheduling.view, and able to open the shift)
 PATCH  /attendance/{id}                 # Edit attendance (scheduling.manage); duration_minutes 0–2880; locks shift, then row
 DELETE /attendance/{id}                 # Remove attendance (scheduling.manage)
+GET    /shifts/{id}/trainee-reports     # Trainee reports and evaluations close-out still needs (manage or officer)
 POST   /shifts/{id}/check-in            # Member check-in
 POST   /shifts/{id}/check-out           # Member check-out
 GET    /shifts/{id}/my-attendance       # Caller's attendance on a shift, or null
@@ -559,6 +563,8 @@ GET    /settings                        # Feature settings (any member)
 PUT    /settings                        # Update feature settings (scheduling.manage)
 GET    /shift-settings                  # Department defaults (scheduling_module_configs)
 PUT    /shift-settings                  # Update them (scheduling.manage)
+DELETE /shift-settings                  # Reset to the built-in defaults (scheduling.manage)
+POST   /apparatus/{id}/reactivate       # Bring back a deactivated basic apparatus (scheduling.manage)
 GET    /calendar-feed                   # Caller's private ICS URL
 POST   /calendar-feed/rotate            # Reset the URL
 GET    /platoons/overview               # Department platoon roster (scheduling.manage)
@@ -600,15 +606,23 @@ is the per-attendee credit step finalize and the mirror share.
 General.
 
 `/dashboard/widgets` takes `start_date`, `end_date` and optional
-`station_id`, `platoon`, `shift_type` and `position`. An inverted window,
+`platoon`, `shift_type` and `position`. An inverted window,
 or one whose end is 93 or more days after its start, is a `422`.
-`station_id` and `platoon` are validated against the organization's own
-lists, and an unknown value is a `422` rather than an empty result.
+`platoon` is validated against the organization's own
+list, and an unknown value is a `422` rather than an empty result.
 Preferences are stored per member and per widget, one entry for each of the
-seven tiles (`today_staffing`, `future_coverage_gaps`, `open_slots`,
-`pending_staffing_changes`, `incomplete_closeouts`, `workload_balance`,
-`special_operations`); an unknown widget key on save is a `422`, and a
-saved station or platoon that no longer exists is dropped on read.
+six tiles (`today_staffing`, `future_coverage_gaps`, `open_slots`,
+`pending_staffing_changes`, `incomplete_closeouts`, `workload_balance`); an unknown widget key on save is a `422`, and a
+saved platoon that no longer exists is dropped on read.
+
+**The lists a tile opens** _(2026-12-22)_ take the tile's filters as
+`platoon` and `horizon_days` (1 to 93, from
+the department's today): `GET /scheduling/shifts/open`, `GET
+/scheduling/swap-requests`, `GET /scheduling/time-off` and the `my-reports`, `by-officer`, `pending-review`,
+`flagged` and `drafts` lists under `/training/shift-reports`. The rule is
+`app/services/shift_scope.py`, which also gives the tiles their window. The
+calendar filters the week or month it already holds with the same rule in
+`modules/scheduling/utils/staffingTileFilter.ts`.
 
 **Member shift history** _(2026-11-20, #4394)_. `my-shift-history` and
 `members/{id}/shift-history` take `?year=` and return `MemberShiftHistoryResponse`:
@@ -632,6 +646,7 @@ GET    /my                              # Caller's entries
 PATCH  /{entry_id}                      # Edit own entry
 DELETE /{entry_id}                      # Delete own entry
 GET    /                                # All entries (scheduling.manage or scheduling.report)
+POST   /{entry_id}/approve              # Approve a pending entry (scheduling.manage)
 POST   /{entry_id}/reject               # Reject with a reason (scheduling.manage)
 POST   /{entry_id}/restore              # Restore (scheduling.manage)
 GET    /summary                         # Per-unit summary (scheduling.manage or scheduling.report)
@@ -678,6 +693,7 @@ POST   /                                # Upload a CSV as a draft
 GET    /{import_id}                     # Import with rows and proposals
 PATCH  /{import_id}                     # Import settings (e.g. timezone)
 PATCH  /{import_id}/rows/{row_id}       # Edit one row (e.g. keep_separate)
+POST   /{import_id}/probable-matches    # Answer every waiting probable match at once
 PUT    /{import_id}/mappings            # Member / unit / position decisions
 POST   /{import_id}/commit              # Commit (final)
 DELETE /{import_id}                     # Discard the draft
@@ -704,8 +720,9 @@ GET    /my-reports                      # Reports about the caller
 GET    /my-stats                        # Caller's stats
 GET    /drafts                          # Drafts (caller's own unless training.manage)
 POST   /drafts/submit-all               # Submit the caller's own drafts
-GET    /pending-review                  # (training.manage)
-GET    /flagged                         # (training.manage)
+GET    /review-access                   # Whether the caller may review, and whether by role
+GET    /pending-review                  # (training.manage or the reviewer role)
+GET    /flagged                         # (training.manage or the reviewer role)
 GET    /all | /by-status | /by-officer  # (training.manage)
 GET    /officer-analytics               # (training.manage)
 GET    /trainee/{trainee_id}            # (training.manage)
@@ -713,8 +730,8 @@ GET    /trainee/{trainee_id}/stats      # (training.manage)
 GET    /{report_id}                     # Trainee (approved only), filing officer, or training.manage; else 404
 PUT    /{report_id}                     # Update
 POST   /{report_id}/acknowledge         # Trainee acknowledges
-POST   /{report_id}/review              # Approve/flag; redact_fields clears fields before the trainee sees it (training.manage)
-POST   /batch-review                    # Up to 100 reports → {reviewed, failed} (training.manage)
+POST   /{report_id}/review              # Approve/flag; redact_fields clears fields before the trainee sees it (training.manage or the reviewer role)
+POST   /batch-review                    # Up to 100 reports → {reviewed, failed} (training.manage or the reviewer role)
 ```
 
 A report status change takes the organization lock, then the report lock (the
@@ -945,7 +962,8 @@ task loop.
 - **Settings components** — `ShiftSettingsPanel` composed of
   `ApparatusTypeDefaultsCard`, `DepartmentDefaultsCard`, `PositionNamesCard`,
   `ResourceTypeDefaultsCard`, `TemplatesOverviewCard`, `PositionListEditor`,
-  `CallTypesCard`, `EligibilitySettingsCard`; plus `SchedulingNotificationsPanel`,
+  `CallTypesCard`, `EligibilitySettingsCard`, `SeatTrainersCard`,
+  `MedicalClearanceCard`, `OutreachCreditCard`; plus `SchedulingNotificationsPanel`,
   `ShiftReportsSettingsPanel` (with `EditableTagList`) and
   `OutsideApparatusSettings`.
 - **Shift report storage** — `utils/shiftReportDrafts.ts` (localStorage, 20

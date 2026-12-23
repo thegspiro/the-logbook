@@ -29,9 +29,9 @@ vi.mock('../modules/scheduling/services/api', () => ({
     getMySwapRequests: vi.fn().mockResolvedValue([]),
     getApprovedTimeOffFor: vi.fn().mockResolvedValue([]),
   },
-  // A pure helper the create form calls on the template list; the real one just
-  // flattens seats, so an empty list is a faithful stand-in for no template.
-  resolveTemplatePositions: () => [],
+  // A pure helper the create form calls on the template list; a plain seat list
+  // is handed back as it is, which is what the real one does with one.
+  resolveTemplatePositions: (positions?: unknown) => (Array.isArray(positions) ? (positions as unknown[]) : []),
 }));
 
 vi.mock('./scheduling/ShiftDetailPanel', () => ({
@@ -83,7 +83,8 @@ vi.mock('../stores/authStore', () => ({
 // The built-in shift types read the department's default minimum staffing;
 // the real accessor keys its cache on the auth store, mocked above as a hook.
 vi.mock('../modules/scheduling/services/shiftSettingsApi', () => ({
-  getCachedShiftSettings: () => ({ defaultMinStaffing: 4 }),
+  getCachedShiftSettings: () => ({ defaultMinStaffing: 4, customPositions: [] }),
+  ensureShiftSettingsLoaded: () => Promise.resolve({}),
 }));
 
 // Mock timezone hook
@@ -666,7 +667,7 @@ describe('SchedulingPage', () => {
 
     afterEach(() => {
       act(() => {
-        useSchedulingStore.setState({ templates: [], templatesLoaded: false });
+        useSchedulingStore.setState({ templates: [], templatesLoaded: false, templatesError: null });
       });
     });
 
@@ -738,6 +739,185 @@ describe('SchedulingPage', () => {
       const hours =
         (new Date(String(payload?.end_time)).getTime() - new Date(String(payload?.start_time)).getTime()) / 3_600_000;
       expect(hours).toBe(8);
+    });
+
+    // SCH2-8, owner decision 2026-12-15: a failed load read as "no templates
+    // configured", and the shift made from a built-in one had no seats.
+    it('blocks Create Shift until templates that failed to load have loaded', async () => {
+      const getTemplates = vi.mocked(schedulingService.getTemplates);
+      useSchedulingStore.setState({ templates: [], templatesLoaded: true, templatesError: 'Network Error' });
+      getTemplates.mockClear();
+      getTemplates.mockResolvedValueOnce([
+        {
+          id: 'tmpl-engine-day',
+          name: 'Engine Day',
+          is_active: true,
+          is_default: true,
+          start_time_of_day: '07:00',
+          end_time_of_day: '19:00',
+          duration_hours: 12,
+        },
+      ] as never);
+      const user = userEvent.setup();
+      renderWithRouter(<SchedulingPage />);
+      await user.click(await screen.findByRole('button', { name: /Create Shift/ }));
+      const dialog = await screen.findByRole('dialog', { name: 'Create Shift' });
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent(/templates could not be loaded.*Network Error/);
+      expect(within(dialog).queryByRole('option', { name: /Day Shift/ })).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(/Using default templates/)).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Create Shift' })).toBeDisabled();
+
+      await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+
+      expect(await within(dialog).findByRole('option', { name: /Engine Day/ })).toBeInTheDocument();
+      expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Create Shift' })).toBeEnabled();
+    });
+
+    it('works out the end date from the templates that loaded, not the ones standing in', async () => {
+      const getTemplates = vi.mocked(schedulingService.getTemplates);
+      useSchedulingStore.setState({ templates: [], templatesLoaded: true, templatesError: 'Network Error' });
+      getTemplates.mockResolvedValueOnce([
+        {
+          id: 'tmpl-evening',
+          name: 'Evening',
+          is_active: true,
+          is_default: true,
+          start_time_of_day: '18:00',
+          end_time_of_day: '23:00',
+          duration_hours: 5,
+        },
+      ] as never);
+      const user = userEvent.setup();
+      renderWithRouter(<SchedulingPage />);
+      await user.click(await screen.findByRole('button', { name: /Create Shift/ }));
+      const dialog = await screen.findByRole('dialog', { name: 'Create Shift' });
+      fireEvent.change(within(dialog).getByLabelText(/Start Date/), { target: { value: '2099-03-04' } });
+      await user.click(within(dialog).getByRole('button', { name: /Additional Options/ }));
+      await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Start Time hour' }), '8');
+      await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Start Time AM/PM' }), 'PM');
+      expect(within(dialog).getByLabelText('End Date')).toHaveValue('');
+
+      await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+
+      await waitFor(() => expect(within(dialog).getByLabelText('End Date')).toHaveValue('2099-03-04'));
+      await user.click(within(dialog).getByRole('button', { name: 'Create Shift' }));
+      await waitFor(() => expect(mockCreateShift).toHaveBeenCalledTimes(1));
+      const payload = mockCreateShift.mock.calls[0]?.[0];
+      const hours =
+        (new Date(String(payload?.end_time)).getTime() - new Date(String(payload?.start_time)).getTime()) / 3_600_000;
+      expect(hours).toBe(3);
+    });
+
+    it('keeps an end date the scheduler picked while the templates load', async () => {
+      const getTemplates = vi.mocked(schedulingService.getTemplates);
+      useSchedulingStore.setState({ templates: [], templatesLoaded: true, templatesError: 'Network Error' });
+      getTemplates.mockResolvedValueOnce([
+        {
+          id: 'tmpl-evening',
+          name: 'Evening',
+          is_active: true,
+          is_default: true,
+          start_time_of_day: '18:00',
+          end_time_of_day: '23:00',
+          duration_hours: 5,
+        },
+      ] as never);
+      const user = userEvent.setup();
+      renderWithRouter(<SchedulingPage />);
+      await user.click(await screen.findByRole('button', { name: /Create Shift/ }));
+      const dialog = await screen.findByRole('dialog', { name: 'Create Shift' });
+      fireEvent.change(within(dialog).getByLabelText(/Start Date/), { target: { value: '2099-03-04' } });
+      fireEvent.change(within(dialog).getByLabelText('End Date'), { target: { value: '2099-03-06' } });
+
+      await user.click(within(dialog).getByRole('button', { name: 'Try again' }));
+
+      expect(await within(dialog).findByRole('option', { name: /Evening/ })).toBeInTheDocument();
+      expect(within(dialog).getByLabelText('End Date')).toHaveValue('2099-03-06');
+    });
+
+    const TEMPLATE = {
+      id: 'tmpl-a',
+      name: 'Aardvark Watch',
+      is_active: true,
+      is_default: false,
+      start_time_of_day: '07:00',
+      end_time_of_day: '07:00',
+      duration_hours: 48,
+      min_staffing: 2,
+    };
+    const ENGINE = {
+      id: 'e1',
+      name: 'Engine 1',
+      unit_number: 'E1',
+      positions: [{ position: 'officer', required: true }],
+      min_staffing: 3,
+    };
+    const openForm = async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<SchedulingPage />);
+      await user.click(await screen.findByRole('button', { name: /Create Shift/ }));
+      return { user, dialog: await screen.findByRole('dialog', { name: 'Create Shift' }) };
+    };
+
+    it('shows the default template as the one chosen, not the first in the list', async () => {
+      useSchedulingStore.setState({
+        templates: [TEMPLATE, { ...TEMPLATE, id: 'tmpl-b', name: 'Bravo', is_default: true }] as never,
+        templatesLoaded: true,
+      });
+      const { dialog } = await openForm();
+
+      expect(within(dialog).getByLabelText('Shift Template')).toHaveValue('tmpl-b');
+    });
+
+    it('runs a 48-hour template for two days', async () => {
+      useSchedulingStore.setState({ templates: [TEMPLATE] as never, templatesLoaded: true });
+      const { dialog } = await openForm();
+      fireEvent.change(within(dialog).getByLabelText(/Start Date/), { target: { value: '2099-03-04' } });
+
+      expect(within(dialog).getByLabelText('End Date')).toHaveValue('2099-03-06');
+      expect(within(dialog).getByText(/2 days later/)).toBeInTheDocument();
+    });
+
+    describe('with a vehicle', () => {
+      beforeEach(() => {
+        useSchedulingStore.setState({ shiftApparatus: [ENGINE] as never });
+      });
+      afterEach(() => {
+        act(() => {
+          useSchedulingStore.setState({ shiftApparatus: [] });
+        });
+      });
+
+      it("creates the shift with the template's seats, as a pattern does", async () => {
+        useSchedulingStore.setState({
+          templates: [{ ...TEMPLATE, positions: [{ position: 'ems', required: true }] }] as never,
+          templatesLoaded: true,
+        });
+        const { user, dialog } = await openForm();
+        fireEvent.change(within(dialog).getByLabelText(/Start Date/), { target: { value: '2099-03-04' } });
+        await user.selectOptions(within(dialog).getByLabelText(/Apparatus/), 'e1');
+        expect(within(dialog).queryByText(/Positions on E1/)).not.toBeInTheDocument();
+        await user.click(within(dialog).getByRole('button', { name: 'Create Shift' }));
+        await waitFor(() => expect(mockCreateShift).toHaveBeenCalledTimes(1));
+
+        expect(mockCreateShift.mock.calls[0]?.[0]).toMatchObject({
+          positions: [{ position: 'ems', required: true }],
+          min_staffing: 2,
+        });
+      });
+
+      it('makes an event shift that rides no vehicle', async () => {
+        useSchedulingStore.setState({
+          templates: [{ ...TEMPLATE, category: 'event' }] as never,
+          templatesLoaded: true,
+        });
+
+        const payload = await createFromForm();
+
+        expect(payload).not.toHaveProperty('apparatus_id');
+      });
     });
 
     it('sends no template id for a built-in fallback template', async () => {
@@ -860,5 +1040,32 @@ describe('SchedulingPage — Create Shift validation', () => {
 
     expect(await within(dialog).findByText(/A shift already exists at that time/)).toBeInTheDocument();
     expect(within(dialog).queryByText(/status code 409/)).not.toBeInTheDocument();
+  });
+});
+
+describe('SchedulingPage opened by a dashboard staffing tile', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockCheckPermission.mockReturnValue(true);
+  });
+
+  it('names the filter over the calendar, and Clear drops only the filter', async () => {
+    const user = userEvent.setup();
+    window.history.replaceState({}, '', '/scheduling?date=2026-08-20&view=week&platoon=A&horizon_days=14');
+    renderWithRouter(<SchedulingPage />);
+
+    expect(await screen.findByText('Filtered to Platoon A, next 14 days')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+
+    await waitFor(() => expect(screen.queryByText(/Filtered to/)).not.toBeInTheDocument());
+    expect(window.location.search).toBe('?date=2026-08-20&view=week');
+  });
+
+  it('shows no filter on an ordinary link', async () => {
+    window.history.replaceState({}, '', '/scheduling');
+    renderWithRouter(<SchedulingPage />);
+
+    await screen.findAllByRole('grid', { name: /calendar/i });
+    expect(screen.queryByText(/Filtered to/)).not.toBeInTheDocument();
   });
 });

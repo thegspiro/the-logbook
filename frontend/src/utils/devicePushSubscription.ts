@@ -24,22 +24,34 @@ async function currentSubscription(): Promise<PushSubscription | null> {
   return registration.pushManager.getSubscription();
 }
 
+/** How long a sign-out or sign-in waits for the push service to answer. */
+const RELEASE_TIMEOUT_MS = 3_000;
+
 /**
- * Drop this device's subscription because a different member has signed in.
+ * Drop this device's subscription because its member has signed out, or a
+ * different member has signed in.
  *
  * Unsubscribing in the browser revokes the endpoint at the push service, which
  * then answers the server's next send with 410; PushService.send_to_user prunes
- * the previous member's row on that answer. The server cannot be asked to
- * delete it directly: the session is already the new member's, and unsubscribe
- * is scoped to the caller's own subscriptions. The new member opts in again
- * themselves, on a browser permission they grant.
+ * the member's row on that answer. The server is not asked to delete it directly:
+ * at both moments the member's own session is over, and unsubscribe is scoped
+ * to the caller's own subscriptions. Whoever signs in next turns push on
+ * themselves.
  */
 export async function releaseDevicePushSubscription(): Promise<void> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const subscription = await currentSubscription();
-    await subscription?.unsubscribe();
+    const released = currentSubscription().then((subscription) => subscription?.unsubscribe());
+    await Promise.race([
+      released,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, RELEASE_TIMEOUT_MS);
+      }),
+    ]);
   } catch {
-    // Nothing to release, or the browser refused. Sign-in carries on.
+    // Nothing to release, or the browser refused. Sign-in or sign-out carries on.
+  } finally {
+    clearTimeout(timer);
   }
 }
 

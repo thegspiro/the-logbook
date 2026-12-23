@@ -32,6 +32,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from app.api.v1.endpoints import member_status
+from app.mcp.oauth import McpOAuthService
 from app.services import (
     event_request_service,
     event_service,
@@ -891,18 +892,29 @@ class TestRoomBookingLocking:
 
 
 class TestProgramEnrollmentLocking:
-    """enroll_member's duplicate-ACTIVE check is a read-then-insert. It runs
-    under the department's enrollment lock with a locking read;
+    """The duplicate-ACTIVE check of an enrollment is a read-then-insert. It
+    runs under the department's enrollment lock with a locking read, in the
+    helper that enrolling by hand and converting an applicant share;
     ``test_program_enrollment_race.py`` drives it on real connections."""
 
     def test_the_duplicate_check_is_locked_and_reads_locked(self):
         from app.services.training_program_service import TrainingProgramService
 
-        source = _source_of(TrainingProgramService.enroll_member)
+        source = _source_of(TrainingProgramService.add_enrollment_rows)
         assert "PROGRAM_ENROLLMENT" in source
         assert source.index("lock_organization_scope(") < source.index(
             "with_for_update()"
         )
+
+    def test_both_ways_of_enrolling_use_it(self):
+        from app.services.membership_pipeline_service import MembershipPipelineService
+        from app.services.training_program_service import TrainingProgramService
+
+        for method in (
+            TrainingProgramService.enroll_member,
+            MembershipPipelineService._auto_enroll_probationary,
+        ):
+            assert "add_enrollment_rows(" in _source_of(method)
 
 
 class TestLegalDraftCap:
@@ -1186,3 +1198,14 @@ class TestApparatusNightOccupancyCheck:
         source = _source_of(ApparatusEventService._lock_night_seats)
         assert "with_for_update()" in source
         assert "populate_existing" in source
+
+
+class TestMcpClientCap:
+    """A department may register a fixed number of AI clients. Two
+    administrators registering the last one together must not both succeed."""
+
+    def test_the_count_is_a_locking_read_under_the_department_lock(self):
+        _assert_every_count_locks(McpOAuthService.register_client, expected=1)
+        source = _source_of(McpOAuthService.register_client)
+        assert "lock_organization_scope(" in source
+        assert source.index("lock_organization_scope(") < source.index("func.count")

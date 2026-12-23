@@ -5,7 +5,7 @@
 
 import { StrictMode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { nth, renderWithRouter } from '../../../test/utils';
 
@@ -67,6 +67,7 @@ vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
 
+import toast from 'react-hot-toast';
 import EquipmentCheckForm from './EquipmentCheckForm';
 import { BACKGROUND_SYNC_MESSAGE, OFFLINE_DRAIN_LOCK } from '../../../sw/backgroundSyncProtocol';
 import { useAnyOverlaySurface } from '../../../hooks/useOverlaySurface';
@@ -674,6 +675,89 @@ describe('EquipmentCheckForm quantity seeding', () => {
     expect(screen.getByText(/Below minimum \(24\) — fails/)).toBeInTheDocument();
   });
 
+  describe('one-tap answers leave decided lines alone', () => {
+    const base = {
+      compartmentId: 'c-1',
+      isRequired: true,
+      hasExpiration: false,
+      expirationWarningDays: 30,
+    };
+    const mixed = (withCount: boolean) => ({
+      ...template(),
+      compartments: [
+        {
+          id: 'c-1',
+          templateId: 'tmpl-1',
+          name: 'Front Bumper',
+          sortOrder: 0,
+          items: [
+            { ...base, id: 'lamp', name: 'Hand lamp', sortOrder: 0, checkType: 'function' },
+            { ...base, id: 'hook', name: 'Pike pole', sortOrder: 1, checkType: 'function' },
+            { ...base, id: 'o2', name: 'Oxygen', sortOrder: 2, checkType: 'level', minLevel: 500, levelUnit: 'psi' },
+            ...(withCount
+              ? [
+                  {
+                    ...base,
+                    id: 'tape',
+                    name: 'Tape',
+                    sortOrder: 3,
+                    checkType: 'count',
+                    requiredQuantity: 2,
+                    expectedQuantity: 2,
+                    quantityOnTruck: 2,
+                  },
+                ]
+              : []),
+          ],
+        },
+      ],
+    });
+    const answers = (name: string) => within(screen.getByRole('group', { name }));
+
+    it.each([
+      ['Confirm Counts', true, /Confirm the counts shown/],
+      ['Set All to Par', true, /Set all items in .* to par/],
+      ['Pass All', false, /Mark all items in .* as passed/],
+    ])('%s keeps a failure and an unread gauge', async (_label, withCount, button) => {
+      const user = userEvent.setup();
+      renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={mixed(withCount) as never} />);
+      await user.click((await screen.findAllByRole('button', { name: 'Fail' }))[0] as HTMLElement);
+      expect(answers('Hand lamp').getByRole('button', { name: 'Fail' })).toHaveAttribute('aria-pressed', 'true');
+
+      await user.click(screen.getByRole('button', { name: button }));
+
+      // The line nobody had answered takes the pass; the finding stands.
+      await waitFor(() =>
+        expect(answers('Pike pole').getByRole('button', { name: 'Pass' })).toHaveAttribute('aria-pressed', 'true')
+      );
+      expect(answers('Hand lamp').getByRole('button', { name: 'Fail' })).toHaveAttribute('aria-pressed', 'true');
+      // Nobody read the gauge, so nothing may say it was fine.
+      expect(answers('Oxygen').getByRole('button', { name: 'Pass' })).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
+
+  it('will not let a reading below its minimum be passed', async () => {
+    // The server refuses the whole check for a pass its own number contradicts.
+    const user = userEvent.setup();
+    render({ checkType: 'level', minLevel: 500, requiredQuantity: null, expectedQuantity: null });
+    await user.type(await screen.findByLabelText(/Reading/), '200');
+
+    const pass = screen.getByRole('button', { name: 'Pass' });
+    await user.click(pass);
+    expect(pass).toHaveAttribute('aria-pressed', 'false');
+    expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining('below its minimum of 500'));
+    await user.clear(screen.getByLabelText(/Reading/));
+    await user.type(screen.getByLabelText(/Reading/), '900');
+    expect(pass).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('records a typed count as a whole number', async () => {
+    render();
+    const box = await screen.findByLabelText('4x4 Gauze quantity found');
+    fireEvent.change(box, { target: { value: '3.5' } });
+    expect(box).toHaveValue(3);
+  });
+
   it('asks before recording a short compartment as full', async () => {
     const user = userEvent.setup();
     render({ requiredQuantity: 24, expectedQuantity: 24, quantityOnTruck: 18 });
@@ -1065,6 +1149,35 @@ describe('EquipmentCheckForm quantity seeding', () => {
       render(expiredItem);
 
       expect(await screen.findByRole('button', { name: /^Swap$/ })).toBeDisabled();
+    });
+
+    it('does not offer a recalled lot, which the server would refuse', async () => {
+      const user = userEvent.setup();
+      mockGetItemLots.mockResolvedValue([
+        { id: 'inv-lot-1', lot_number: 'NEW-9', expiration_date: '2030-01-01', quantity: 5 },
+        { id: 'inv-lot-2', lot_number: 'BAD-7', expiration_date: '2031-01-01', quantity: 5, recalled: true },
+      ]);
+      render(expiredItem);
+      await user.click(await screen.findByRole('button', { name: /^Swap$/ }));
+
+      expect(await screen.findByText('NEW-9')).toBeInTheDocument();
+      expect(screen.queryByText('BAD-7')).not.toBeInTheDocument();
+    });
+
+    it('adds the unit a top-up puts aboard to the count already entered', async () => {
+      const user = userEvent.setup();
+      mockSwapItemLot.mockResolvedValue({ ...freshResult, replacedLotNumber: undefined, disposition: undefined });
+      mockGetItemLots.mockResolvedValue([
+        { id: 'inv-lot-1', lot_number: 'NEW-9', expiration_date: '2030-01-01', quantity: 5 },
+      ]);
+      render({ inventoryItemId: 'inv-1', requiredQuantity: 4, expectedQuantity: 4, quantityOnTruck: 2 });
+      expect(await screen.findByRole('spinbutton')).toHaveValue(2);
+
+      await user.click(screen.getByRole('button', { name: /^Swap$/ }));
+      await screen.findByText('NEW-9');
+      await user.click(screen.getByRole('button', { name: /^Swap in$/ }));
+
+      await waitFor(() => expect(screen.getByRole('spinbutton')).toHaveValue(3));
     });
 
     it('tops a position up without retiring anything when nothing aboard is expired', async () => {

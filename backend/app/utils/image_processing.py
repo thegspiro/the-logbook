@@ -63,3 +63,24 @@ def optimize_image(
     )
 
     return optimized
+
+
+def optimize_image_within(
+    file_bytes: bytes, max_size: tuple[int, int], max_bytes: int
+) -> bytes:
+    """:func:`optimize_image` as WebP, no larger than *max_bytes*.
+
+    For an image kept in a column of fixed size. Quality falls first, then the
+    dimensions halve, so an ordinary photo is stored exactly as before and
+    only a very detailed one loses anything. ValueError if nothing fits.
+    """
+    width, height = max_size
+    while min(width, height) >= 50:
+        for quality in (85, 70, 55, 40):
+            optimized = optimize_image(
+                file_bytes, max_size=(width, height), quality=quality
+            )
+            if len(optimized) <= max_bytes:
+                return optimized
+        width, height = width // 2, height // 2
+    raise ValueError("This photo could not be made small enough to store")

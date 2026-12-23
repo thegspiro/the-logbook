@@ -945,6 +945,20 @@ class TestUnraidComposeSecuritySwitches:
     def test_setup_script_records_the_risk_acceptance(self):
         assert "SECURITY_REQUIRE_TLS=false" in self.setup_script
 
+    @pytest.mark.parametrize(
+        "rel",
+        [
+            "unraid/docker-compose-unraid.yml",
+            "unraid/docker-compose-build-from-source.yml",
+        ],
+    )
+    def test_the_web_containers_own_proxy_is_trusted(self, rel: str):
+        """Members reach the API through the frontend container's nginx, so
+        without its Docker address here every member is recorded under that
+        one address: one shared rate limit, and no usable sign-in address."""
+        environment = _load_compose(rel)["services"]["backend"]["environment"]
+        assert environment["TRUSTED_PROXY_IPS"] == "${TRUSTED_PROXY_IPS:-172.16.0.0/12}"
+
 
 class TestAuditArchivesLandOnAMount:
     """After the retention purge, the files in AUDIT_ARCHIVE_DIR are the only

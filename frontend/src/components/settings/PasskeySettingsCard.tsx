@@ -19,6 +19,7 @@ import { authService } from '../../services/authService';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
 import type { PasskeyList } from '../../types/auth';
+import { copyToClipboard } from '../../utils/clipboard';
 import { formatDate } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import {
@@ -123,6 +124,15 @@ export const PasskeySettingsCard: React.FC<{ onChange?: () => void }> = ({ onCha
     }
   };
 
+  const copyRecovery = async () => {
+    try {
+      await copyToClipboard(recoveryCodes.join('\n'));
+      toast.success('Recovery codes copied');
+    } catch {
+      toast.error('Could not copy. Write the codes down instead.');
+    }
+  };
+
   const regenerate = async () => {
     const ok = await confirm({
       title: 'New recovery codes',
@@ -172,8 +182,7 @@ export const PasskeySettingsCard: React.FC<{ onChange?: () => void }> = ({ onCha
           <button
             type="button"
             onClick={() => {
-              void navigator.clipboard?.writeText(recoveryCodes.join('\n'));
-              toast.success('Recovery codes copied');
+              void copyRecovery();
             }}
             className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm"
           >

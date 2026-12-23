@@ -37,6 +37,8 @@ interface PromptDialogProps {
   required?: boolean;
   /** Enforced only on a non-empty value, so it composes with `required`. */
   minLength?: number;
+  /** The most the field accepts; set it where the server has a limit. */
+  maxLength?: number;
   /** Longer prose (a reason, a note) gets a textarea instead of an input. */
   multiline?: boolean;
   /** Shown under the field — e.g. who will be able to read the value. */
@@ -71,6 +73,7 @@ export const PromptDialog: React.FC<PromptDialogProps> = ({
   defaultValue = '',
   required = true,
   minLength = 0,
+  maxLength,
   multiline = false,
   hint,
   confirmLabel = 'Save',
@@ -133,6 +136,7 @@ export const PromptDialog: React.FC<PromptDialogProps> = ({
 
   const sharedFieldProps = {
     id: fieldId,
+    maxLength,
     ref: fieldRef,
     value,
     placeholder: placeholder ?? '',

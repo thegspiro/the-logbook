@@ -16,7 +16,10 @@ vi.mock('react-router', async (importOriginal) => ({
 }));
 const { saveFileStorageConfig } = vi.hoisted(() => ({ saveFileStorageConfig: vi.fn() }));
 vi.mock('../services/api-client', () => ({
-  apiClient: { saveFileStorageConfig: (...args: unknown[]) => saveFileStorageConfig(...args) as unknown },
+  apiClient: {
+    getSessionData: () => Promise.resolve({ data: { data: {} } }),
+    saveFileStorageConfig: (...args: unknown[]) => saveFileStorageConfig(...args) as unknown,
+  },
 }));
 vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
@@ -44,7 +47,7 @@ describe('File storage — Retry after a failed "add these later"', () => {
       </ThemeProvider>
     );
 
-    await user.click(screen.getByRole('button', { name: 'I’ll add these later' }));
+    await user.click(await screen.findByRole('button', { name: 'I’ll add these later' }));
     await user.click(await screen.findByRole('button', { name: 'Retry' }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith(nextStepPath('file_storage')));

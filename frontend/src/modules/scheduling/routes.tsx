@@ -188,7 +188,9 @@ export const getSchedulingRoutes = () => {
         path="/scheduling/admin/reports"
         element={
           <Suspense fallback={null}>
-            <ProtectedRoute requiredModule="scheduling" moduleLabel="Scheduling" requiredPermission="scheduling.manage">
+            {/* The grant every report on the page is read with, so nobody opens
+                it to a refusal (SCH2-12). */}
+            <ProtectedRoute requiredModule="scheduling" moduleLabel="Scheduling" requiredPermission="scheduling.report">
               <SchedulingAdminLayout>
                 <Suspense fallback={null}>
                   <SchedulingAdminReportsPage />

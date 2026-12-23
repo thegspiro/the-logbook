@@ -121,18 +121,18 @@ async def test_deleting_a_follow_up_stages_form_is_refused():
     assert "follow_up_form_id" in statements[0]
 
 
-def test_the_pattern_must_match_the_whole_answer():
+async def test_the_pattern_must_match_the_whole_answer():
     field = _text_field(id="zip", label="ZIP", validation_pattern=r"\d{5}")
 
-    _, error = FormsService._sanitize_submission_data({"zip": "12345abc"}, [field])
+    _, error = await FormsService.sanitize_submission({"zip": "12345abc"}, [field])
 
     assert error == "Value for 'ZIP' does not match the required format"
 
 
-def test_a_whole_match_is_accepted():
+async def test_a_whole_match_is_accepted():
     field = _text_field(id="zip", label="ZIP", validation_pattern=r"\d{5}")
 
-    sanitized, error = FormsService._sanitize_submission_data({"zip": "12345"}, [field])
+    sanitized, error = await FormsService.sanitize_submission({"zip": "12345"}, [field])
 
     assert error is None
     assert sanitized == {"zip": "12345"}

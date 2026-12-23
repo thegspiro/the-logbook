@@ -504,6 +504,39 @@ class TestDepartmentFeed:
         await _save_settings(db_session, row, admin, {"include_shifts": False})
         assert shift_id not in await _fetch(db_session, token)
 
+    async def test_an_outreach_event_hides_its_requester_unless_shown(self, db_session):
+        org_id = await _org(db_session)
+        admin = await _admin(db_session, org_id)
+        row = await _ical(db_session, org_id)
+        outreach_id = await _event(
+            db_session,
+            org_id,
+            "Station Tour — Jamie Requester",
+            event_type="public_education",
+        )
+        await db_session.execute(
+            text(
+                "UPDATE events SET location = '12 Requester Lane', description = "
+                "'Public outreach event request from Jamie Requester' WHERE id = :id"
+            ),
+            {"id": outreach_id},
+        )
+        await _event(db_session, org_id, "Ladder Drill")
+        token = await _connect(db_session, row, admin)
+
+        ics = await _fetch(db_session, token)
+        assert f"UID:{outreach_id}@thelogbook.app" in ics
+        assert "SUMMARY:Community outreach event" in ics
+        assert "Requester" not in ics
+        # An ordinary event keeps its title and place.
+        assert "SUMMARY:Ladder Drill" in ics
+        assert "LOCATION:Station 1" in ics
+
+        await _save_settings(db_session, row, admin, {"include_outreach_details": True})
+        ics = await _fetch(db_session, token)
+        assert "Jamie Requester" in ics
+        assert "12 Requester Lane" in ics
+
     async def test_a_disabled_integration_serves_nothing(self, db_session):
         org_id = await _org(db_session)
         admin = await _admin(db_session, org_id)

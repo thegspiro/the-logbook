@@ -235,6 +235,10 @@ class NfcTagService:
             )
 
         status_changing = new_status is not None and new_status != tag.status
+        # Repeating the status a card already has, with no reason, must not
+        # erase the reason recorded when it was really changed.
+        if new_status == tag.status and updates.get("revoked_reason") is None:
+            updates = {k: v for k, v in updates.items() if k != "revoked_reason"}
         apply_updates(
             tag, updates, skip={"organization_id", "id", "user_id", "auto_suspended"}
         )
@@ -657,9 +661,17 @@ class NfcTagService:
                 error or "Unable to check out.",
                 target_name=target_name,
             )
+        message = f"Checked out of {target_name}."
+        if record.check_out_capped:
+            # The station prints this line; without it a member whose time
+            # was cut read an ordinary confirmation (SCH2-5).
+            message += (
+                " Your time counts to one hour after the shift ended."
+                " An officer can correct it."
+            )
         return self._result(
             NfcCheckInStatus.CHECKED_OUT,
-            f"Checked out of {target_name}.",
+            message,
             target_name=target_name,
             occurred_at=record.checked_out_at,
             duration_minutes=record.duration_minutes,

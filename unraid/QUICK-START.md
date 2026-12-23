@@ -179,15 +179,12 @@ TZ=America/New_York
 
 **Direct label printing** to a network printer needs
 `LABEL_PRINTER_ALLOWED_NETWORKS` (printer IPs or CIDR ranges, e.g.
-`192.168.10.0/24`), and the Unraid compose files do not pass it through. Add
-`LABEL_PRINTER_ALLOWED_NETWORKS: ${LABEL_PRINTER_ALLOWED_NETWORKS:-}` to the
-backend service's `environment:` block and set the value in `.env`. Left
-empty, direct printing stays off; browser and PDF printing are unaffected.
+`192.168.10.0/24`). Set it in `.env`. Left empty, direct printing stays off; browser and PDF printing are unaffected.
 
-After changing `.env`, restart:
+After changing `.env`, apply it (a `restart` keeps the old settings):
 
 ```bash
-docker compose restart
+docker compose up -d
 ```
 
 ---
@@ -225,9 +222,9 @@ This stack runs in **production posture**, and logins depend on HTTPS:
   host) so LAN clients cannot bypass the proxy.
 - **API docs (`/docs`) are OFF by default** and enabling them blocks boot in
   production.
-- **Leave `TRUSTED_PROXY_IPS` empty** — the compose publishes the backend port
-  directly, so the connecting peer is the real client. Only set it if you add a
-  reverse proxy.
+- **`TRUSTED_PROXY_IPS`** defaults to `172.16.0.0/12`, Docker's own range, so
+  each member's real address is recorded. If your reverse proxy runs on another
+  machine, add its address after a comma.
 
 See [HTTPS with Reverse Proxy](../docs/deployment/unraid.md#https-with-reverse-proxy)
 in the full guide for proxy configuration examples.
@@ -376,7 +373,7 @@ docker compose ps
 docker compose logs --tail=50
 
 # Config (redact passwords!)
-cat .env | grep -v PASSWORD | grep -v KEY
+grep -vE 'PASSWORD|KEY|SALT|SECRET|TOKEN' .env
 ```
 
 ---
@@ -387,8 +384,8 @@ cat .env | grep -v PASSWORD | grep -v KEY
 # Installation
 curl -sSL https://raw.githubusercontent.com/thegspiro/the-logbook/main/unraid/unraid-setup.sh | bash
 
-# Access
-http://YOUR-UNRAID-IP:7880
+# Access: your reverse proxy's HTTPS address, which forwards to
+# http://YOUR-UNRAID-IP:7880
 
 # Logs
 cd /mnt/user/appdata/the-logbook && docker compose logs -f

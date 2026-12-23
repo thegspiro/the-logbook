@@ -174,6 +174,7 @@ def _service(shifts_by_date, held=frozenset()):
     service._org_tz = AsyncMock(return_value=ZoneInfo("UTC"))
     service._shifts_on_dates = AsyncMock(return_value=shifts_by_date)
     service._held_shift_ids = AsyncMock(return_value=set(held))
+    service._full_shift_ids = AsyncMock(return_value=set())
     return service
 
 

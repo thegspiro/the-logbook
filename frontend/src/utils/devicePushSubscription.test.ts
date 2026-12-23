@@ -67,6 +67,22 @@ describe('releaseDevicePushSubscription', () => {
 
     await expect(releaseDevicePushSubscription()).resolves.toBeUndefined();
   });
+
+  it('does not hold a sign-out for a push service that never answers', async () => {
+    vi.useFakeTimers();
+    try {
+      const subscription = makeSubscription();
+      subscription.unsubscribe.mockReturnValue(new Promise(() => {}));
+      installServiceWorker(registrationWith(subscription));
+
+      const released = releaseDevicePushSubscription();
+      await vi.advanceTimersByTimeAsync(3_000);
+
+      await expect(released).resolves.toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('resyncDevicePushSubscription', () => {

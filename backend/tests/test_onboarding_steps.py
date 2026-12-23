@@ -106,5 +106,6 @@ def test_every_marked_step_is_a_declared_step():
             )
             checked += 1
     # A regex that matches nothing passes silently, which is the one way this
-    # test could stop protecting anything without failing.
-    assert checked >= 6, f"only {checked} _mark_step_completed calls were read"
+    # test could stop protecting anything without failing. It was 6 until the
+    # retired organization, modules and notifications routes took theirs along.
+    assert checked >= 5, f"only {checked} _mark_step_completed calls were read"

@@ -4359,6 +4359,11 @@ class ShiftAttendance(Base):
 
     __tablename__ = "shift_attendance"
 
+    #: Not a column. Set on the row a self check-out returns when the time
+    #: was counted to an hour past the shift's end, so the endpoint can tell
+    #: the member; every row read from the database reports False.
+    check_out_capped = False
+
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
     shift_id: Mapped[str] = mapped_column(
         String(36),

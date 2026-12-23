@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -595,6 +595,48 @@ describe('ApparatusInventoryPage', () => {
     expect(swapButton).toBeDisabled();
   });
 
+  // The server lets a member who submits checks fill a shortfall, and refuses
+  // more than that. The button was off for them on every item.
+  it('lets a check submitter refill a short item, up to the shortfall', async () => {
+    mockCheckPermission.mockImplementation((permission) => permission === 'inventory.check_submit');
+    mockGetApparatusInventory.mockResolvedValue(
+      inventory([
+        makeItem({
+          inventoryItemId: 'inv-1',
+          targetQuantity: 4,
+          quantityOnTruck: 2,
+          isShort: true,
+          readyStock: 12,
+          readyLots: [{ id: 'lot-1', lotNumber: 'LOT-A', quantity: 12 }],
+        }),
+      ])
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ApparatusInventoryPage />);
+    await selectApparatus(user);
+
+    await user.click(screen.getByRole('button', { name: /Swap/ }));
+    const quantity = await screen.findByLabelText(/How many to put on the truck/);
+    fireEvent.change(quantity, { target: { value: '9' } });
+    expect(quantity).toHaveValue(2);
+    await user.click(screen.getByRole('button', { name: /Swap in/ }));
+    await waitFor(() => {
+      expect(mockSwapItemLot).toHaveBeenCalledWith('ti-1', 'lot-1', 2, undefined, 'app-1');
+    });
+  });
+
+  it('keeps Swap off for a check submitter when nothing is short', async () => {
+    mockCheckPermission.mockImplementation((permission) => permission === 'inventory.check_submit');
+    mockGetApparatusInventory.mockResolvedValue(
+      inventory([makeItem({ inventoryItemId: 'inv-1', targetQuantity: 4, quantityOnTruck: 4 })])
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ApparatusInventoryPage />);
+    await selectApparatus(user);
+
+    expect(screen.getByRole('button', { name: /Swap/ })).toBeDisabled();
+  });
+
   it('offers no swap for an item that is not linked to inventory', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ApparatusInventoryPage />);
@@ -662,5 +704,44 @@ describe('ApparatusInventoryPage — failed and overtaken loads', () => {
     });
     expect(screen.queryByText('4x4 Gauze')).not.toBeInTheDocument();
     expect(screen.getByText('Epinephrine')).toBeInTheDocument();
+  });
+
+  it('keeps the list on screen while a count change is saved', async () => {
+    mockGetApparatusInventory.mockResolvedValue(inventory([makeItem({ targetQuantity: 4, quantityOnTruck: 4 })]));
+    renderWithRouter(<ApparatusInventoryPage apparatusId="app-1" />);
+    const remove = await screen.findByRole('button', { name: 'Record one 4x4 Gauze used' });
+    let finish: (value: unknown) => void = () => undefined;
+    mockGetApparatusInventory.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+
+    await userEvent.setup().click(remove);
+    await waitFor(() => expect(mockGetApparatusInventory).toHaveBeenCalledTimes(2));
+
+    expect(screen.getByText('4x4 Gauze')).toBeInTheDocument();
+    await act(async () => {
+      finish(inventory([makeItem({ targetQuantity: 4, quantityOnTruck: 3 })]));
+      await Promise.resolve();
+    });
+    expect(screen.getByText('3 of 4 aboard')).toBeInTheDocument();
+  });
+
+  it('does not offer a shelf lot that has expired', async () => {
+    mockGetApparatusInventory.mockResolvedValue(
+      inventory([
+        makeItem({
+          inventoryItemId: 'inv-1',
+          readyStock: 6,
+          readyLots: [
+            { id: 'old', lotNumber: 'LOT-OLD', quantity: 3, expirationDate: '2020-01-01', isExpired: true },
+            { id: 'new', lotNumber: 'LOT-NEW', quantity: 6, expirationDate: '2099-01-01', isExpired: false },
+          ],
+        }),
+      ])
+    );
+    renderWithRouter(<ApparatusInventoryPage apparatusId="app-1" />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: /Swap/ }));
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Put ready stock on the truck' }));
+    expect(dialog.getByText('LOT-NEW')).toBeInTheDocument();
+    expect(dialog.queryByText('LOT-OLD')).not.toBeInTheDocument();
   });
 });

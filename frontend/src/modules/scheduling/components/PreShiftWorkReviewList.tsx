@@ -68,10 +68,20 @@ const ReviewRow: React.FC<RowProps> = ({ session, canDecide, blockedReason, show
       toast.error('Enter when this pre-shift work ended.');
       return;
     }
-    const parsed = Number.parseInt(minutes, 10);
+    // Blank is an answer only while there is no recorded length to credit: the
+    // end time entered here decides it. Otherwise the server credits the whole
+    // session, which is not what clearing the box, or typing 0, asks for.
+    const typed = minutes.trim();
+    const credited = Number(typed);
+    if (decision === 'approve' && !(needsEnd && typed === '')) {
+      if (typed === '' || !Number.isInteger(credited) || credited < 1 || credited > 1440) {
+        toast.error('Enter the minutes to credit, from 1 to 1440. To credit none, select Reject.');
+        return;
+      }
+    }
     const review: PreShiftWorkReview = {
       decision,
-      approved_minutes: decision === 'approve' && Number.isFinite(parsed) && parsed > 0 ? parsed : undefined,
+      approved_minutes: decision === 'approve' && typed !== '' ? credited : undefined,
       ended_at: needsEnd ? localToUTC(endedAt, tz) || undefined : undefined,
     };
     setBusy(decision);

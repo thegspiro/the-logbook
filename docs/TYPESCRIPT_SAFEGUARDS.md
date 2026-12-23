@@ -4,7 +4,7 @@
 
 This document describes the multi-layer safeguards implemented to prevent TypeScript build errors from reaching production. These safeguards catch common issues (unused imports, type mismatches, etc.) during development and before commits.
 
-**Last Updated**: 2026-02-18
+**Last Updated**: 2026-12-23
 
 ---
 
@@ -42,14 +42,10 @@ Catches issues while you type:
   // Show TypeScript errors inline
   "typescript.validate.enable": true,
 
-  // Auto-organize imports (removes unused)
+  // On save: apply ESLint fixes, then organize imports (removes unused)
   "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit",
     "source.organizeImports": "explicit"
-  },
-
-  // Run ESLint on save
-  "editor.codeActionsOnSave": {
-    "source.fixAll.eslint": "explicit"
   }
 }
 ```
@@ -103,7 +99,7 @@ rules: {
 },
 ```
 
-`npm run lint` runs `eslint --max-warnings 10`, so warnings are not free: more
+`npm run lint` runs ESLint with `--max-warnings 10`, so warnings are not free: more
 than ten across the tree fails the run.
 
 Type-aware linting runs on the plain `typescript` dependency (5.9.3), because
@@ -570,37 +566,16 @@ git commit -m "Fix type errors"
 
 ---
 
-## Metrics & Impact
-
-### Before Safeguards
-
-```
-❌ Build failures: 20% of commits
-❌ Time to fix: 10-30 minutes per error
-❌ Developer frustration: High
-❌ CI/CD cost: Wasted builds
-```
-
-### After Safeguards
-
-```
-✅ Build failures: <1% (only edge cases)
-✅ Time to fix: 0-2 minutes (caught immediately)
-✅ Developer experience: Smooth
-✅ CI/CD efficiency: 95%+ pass rate
-```
-
----
-
 ## Summary
 
-**5 Layers of Protection**:
+**Layers of Protection**:
 
 1. ⚡ **IDE** - Immediate feedback while typing
 2. 🔧 **ESLint** - Auto-fix on save
 3. 📘 **TypeScript** - Continuous type checking
 4. 🛡️ **Pre-commit** - Lints, formats and tests staged files
 5. 🏗️ **Build** - Final verification
+6. **CI** - Lint, build and test typecheck on every frontend pull request
 
 **Result**: TypeScript errors caught progressively earlier, before they cause build failures.
 
@@ -633,20 +608,6 @@ All 17 `as any` type assertions were removed across the frontend (commit `ef938f
 
 **Why This Matters**: `as any` bypasses TypeScript's type system entirely, hiding potential runtime errors. Removing these assertions ensures the compiler catches type mismatches at build time rather than production.
 
-### Mutable Default Bug Fix
-
-Fixed mutable default arguments (`[]`, `{}`) across 9 backend Python models. Mutable defaults are shared across all instances, which can cause data leaks between objects:
-
-```python
-# Before (BUG):
-class Event(Base):
-    tags: list = []  # Shared across ALL Event instances
-
-# After (FIXED):
-class Event(Base):
-    tags: list = field(default_factory=list)  # Each instance gets its own list
-```
-
 ---
 
 ## Maintenance
@@ -665,7 +626,4 @@ class Event(Base):
 
 ---
 
-**Document Version**: 1.1
-**Last Updated**: 2026-02-18
-**Maintained By**: Development Team
-**Related**: ERROR_MESSAGES_COMPLETE.md, TROUBLESHOOTING.md
+**Related**: [Troubleshooting](./TROUBLESHOOTING.md)

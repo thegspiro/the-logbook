@@ -38,14 +38,14 @@ that registers no printer simply never sees the direct-print controls.
 
 **Labels** — six modules generate them, each gated on its own permission:
 
-| Module key            | Permissions (any-of)                                     | Label carries                                                                  |
-| --------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `inventory`           | `inventory.manage`                                       | item name, asset tag                                                           |
-| `storage_areas`       | `inventory.manage`                                       | area name, parent/location trail                                               |
-| `apparatus`           | `apparatus.view`, `apparatus.manage`                     | unit name, identifier                                                          |
-| `facilities`          | `facilities.view`, `facilities.manage`                   | facility name                                                                  |
-| `membership`          | `members.manage`, `members.manage_id_cards`              | member name, membership number; the barcode/QR encodes the member's badge code |
-| `prospective_members` | `prospective_members.view`, `prospective_members.manage` | applicant name, short record id                                                |
+| Module key            | Permissions (any-of)                        | Label carries                                                                  |
+| --------------------- | ------------------------------------------- | ------------------------------------------------------------------------------ |
+| `inventory`           | `inventory.manage`                          | item name, asset tag                                                           |
+| `storage_areas`       | `inventory.manage`                          | area name, parent/location trail                                               |
+| `apparatus`           | `apparatus.view`, `apparatus.manage`        | unit name, identifier                                                          |
+| `facilities`          | `facilities.view`, `facilities.manage`      | facility name                                                                  |
+| `membership`          | `members.manage`, `members.manage_id_cards` | member name, membership number; the barcode/QR encodes the member's badge code |
+| `prospective_members` | `prospective_members.view_all`              | applicant name, short record id                                                |
 
 **Member labels follow the ID-card rule** _(2026-10-04)_: a member label is a
 badge — its barcode is what the scanner and check-in station accept — so the
@@ -151,7 +151,7 @@ the file store.
 | Document key            | Permissions (any-of)                                                       |
 | ----------------------- | -------------------------------------------------------------------------- |
 | `shift_roster`          | `scheduling.view`, `scheduling.manage`                                     |
-| `apparatus_check_sheet` | `equipment_check.view`, `equipment_check.submit`, `equipment_check.manage` |
+| `apparatus_check_sheet` | `inventory.check_view`, `inventory.check_submit`, `inventory.check_manage` |
 
 Station documents require an **ESC/POS** printer — a die-cut label has nowhere
 to put a column of text. The buttons do not appear at all when a department has
@@ -298,12 +298,13 @@ at some point:
 Older firmware that does not answer the query reports its identity and says
 fault reporting is unavailable — again, rather than claiming health.
 
-**That message is on the Check status screen only.** The API carries
-`status_known: false` after a direct print, but neither `LabelPrintPage` nor
-`PrintDocumentButton` reads it, so a print to a printer whose firmware cannot
-answer shows an ordinary success toast. It is a success — the job was
-accepted — but "accepted" is weaker than the confirmation a status-capable
-printer gives, and the UI does not currently draw that distinction.
+**After a direct print, the label pages say when they cannot tell.** The API
+carries `status_known: false`, and `LabelPrintPage` and
+`InventoryBarcodePrintPage` then show "Delivery could not be confirmed because
+this printer does not report its status. Check the tray." `PrintDocumentButton`
+(station documents) does not read it, so the shift roster and the apparatus
+check sheet still show an ordinary success toast, which means only that the job
+was accepted.
 
 ---
 

@@ -1,97 +1,82 @@
-# Skills Testing Feature — Requirements Specification
+# Skills Testing
 
-## Overview
+The reference for skills testing: digital skill sheets in the style of the NREMT
+psychomotor examinations. An examiner reads the prompts, times the exercise and
+scores each step on a phone, tablet or computer.
 
-A digital skills testing module that mirrors NREMT-style psychomotor examinations. The examiner uses a tablet or computer to read prompts, time the exercise, score individual steps, flag issues, and record fail points — replacing paper skill sheets with a structured, auditable digital workflow.
+The feature is part of the Training module. The step-by-step user guide is
+[docs/training/09-skills-testing.md](./training/09-skills-testing.md).
 
-This feature lives within the existing Training module and integrates with Training Requirements (`SKILLS_EVALUATION` type), Training Records, Training Sessions, and the compliance pipeline.
+This page began as the requirements specification written in February 2026. The
+parts of that specification that were never built, or were built differently, were
+removed on 2026-12-23; section numbers were kept so links to them still work.
 
 ---
 
 ## 1. Skill Sheet Templates
 
-Templates are the reusable definitions of a skills test. They are the digital equivalent of a blank NREMT skill sheet (e.g., "Patient Assessment/Management — Trauma").
+A template (`SkillTemplate`, table `skill_templates`) is the reusable definition of
+a test. Its sections and steps are stored in one JSON column, `sections`, not in
+tables of their own.
 
-### 1.1 Template Metadata
+### 1.1 Template Fields
 
-| Field                            | Description                                                                                                                                                                        |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name**                         | e.g., "Patient Assessment/Management — Trauma"                                                                                                                                     |
-| **Code**                         | Short identifier, e.g., `NREMT-TRAUMA-ASSESS`                                                                                                                                      |
-| **Description**                  | Purpose and scope of this skill test                                                                                                                                               |
-| **Version**                      | Template versioning (v1, v2, etc.) to track changes over time                                                                                                                      |
-| **Source/Standard**              | Origin standard: NREMT, NFPA 1001, state registry, or department-defined                                                                                                           |
-| **Registry Code**                | Links to `TrainingRequirement.registry_code` (e.g., "NREMT", "NFPA 1001")                                                                                                          |
-| **Certification Level**          | EMR, EMT, AEMT, Paramedic, Firefighter I/II, etc.                                                                                                                                  |
-| **Category**                     | Links to existing `TrainingCategory` (EMS, Fire, Hazmat, etc.)                                                                                                                     |
-| **Time Limit**                   | Optional maximum duration in **minutes** (e.g., 10 for NREMT trauma). Changed from seconds to minutes as of 2026-02-28 for more intuitive configuration                            |
-| **Total Possible Points**        | Auto-calculated from step point values                                                                                                                                             |
-| **Passing Score**                | Minimum points to pass (if no critical criteria are triggered)                                                                                                                     |
-| **Passing Percentage**           | Alternative: minimum percentage to pass                                                                                                                                            |
-| **Equipment/Materials Required** | List of supplies/equipment needed for the exam station                                                                                                                             |
-| **Scenario Prompt**              | Text the examiner reads aloud to the candidate to set up the scenario                                                                                                              |
-| **Supplemental Prompts**         | Keyed prompt-response pairs the examiner can give when the candidate asks or performs specific actions (e.g., "If candidate assesses breathing: 'Breathing is labored at 24/min'") |
-| **Active**                       | Whether this template is currently available for use                                                                                                                               |
+| Field                                                            | Description                                                                                                            |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `name`, `description`, `category`, `tags`                        | What the sheet is and how it is filed                                                                                  |
+| `status`                                                         | `draft`, `published` or `archived`. Only a published sheet can be tested on                                            |
+| `visibility`                                                     | `all_members`, `officers_only` or `assigned_only`                                                                      |
+| `version`                                                        | Goes up when the sheet is edited. A test keeps its own frozen copy (§17.1), so an edit never changes an earlier result |
+| `time_limit_seconds`                                             | Optional limit for the whole test                                                                                      |
+| `passing_percentage`                                             | Optional score needed to pass                                                                                          |
+| `require_all_critical`                                           | On by default: every critical step must be passed                                                                      |
+| `score_pass_fail_criteria`                                       | Whether pass/fail steps earn points (§1.5)                                                                             |
+| `requirement_id`                                                 | The training requirement a pass completes (§14)                                                                        |
+| `valid_for_months`                                               | How long a pass stays current                                                                                          |
+| `result_disclosure`, `result_release`, `result_viewer_positions` | Who sees results, and when (§16)                                                                                       |
 
-### 1.2 Template Sections
+### 1.2 Sections
 
-Each template is divided into ordered sections that group related steps. Sections map to the bold-header groups on the NREMT sheet.
+A section has a name, an optional description for the examiner, an order and its
+list of steps.
 
-| Field                | Description                                                                                                                                              |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Section Name**     | e.g., "Scene Size-Up", "Primary Survey/Resuscitation", "Secondary Assessment"                                                                            |
-| **Sort Order**       | Display order within the template                                                                                                                        |
-| **Instructions**     | Optional examiner-facing instructions for this section                                                                                                   |
-| **Integration Note** | Notation like the NREMT's "\*\*" flag indicating steps may be integrated within the flow of another section (e.g., history taking during primary survey) |
+### 1.3 Steps
 
-### 1.3 Section Steps (Scored Items)
+Each step (a "criterion" in the code) has a label, an optional description, an
+order and one of five types:
 
-Each section contains individual scored steps. These are the line items on the NREMT sheet.
+| Type         | The examiner                                                                |
+| ------------ | --------------------------------------------------------------------------- |
+| `pass_fail`  | Marks it passed or failed                                                   |
+| `score`      | Enters points, up to `max_score`; a critical one can need a `passing_score` |
+| `checklist`  | Ticks each item in a list                                                   |
+| `time_limit` | Records the time taken against `time_limit_seconds`                         |
+| `statement`  | Reads the text aloud. Never judged or scored                                |
 
-| Field                | Description                                                                                                                       |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Step Description** | What the candidate must do, e.g., "Determines scene/situation safety"                                                             |
-| **Point Value**      | Points awarded if completed correctly (typically 1, but can be higher for complex steps)                                          |
-| **Sort Order**       | Display order within the section                                                                                                  |
-| **Required**         | Whether this step must be attempted (vs. optional/conditional)                                                                    |
-| **Conditional On**   | Optional: step only appears if a prior step had a specific outcome                                                                |
-| **Examiner Prompt**  | Optional prompt text the examiner reads when the candidate reaches this step                                                      |
-| **Scoring Type**     | `binary` (done/not done), `partial` (0 to max points), `scaled` (rubric-based), or `statement` (open-ended text response)         |
-| **Point Value**      | Configurable point value for weighted scoring (default 1). Enables point-based scoring where criteria can carry different weights |
-| **Rubric**           | For `scaled` scoring: criteria descriptions for each point level                                                                  |
+An examiner who could not observe a step can **waive** it with a reason. A waived
+step leaves the point pool, so the candidate is neither credited nor penalised.
 
-> **Note on Scoring Types (updated 2026-02-28):**
->
-> - `binary`: Simple pass/fail (done / not done) — most common
-> - `partial`: Award 0 to max points with a slider or increment buttons
-> - `scaled`: Select from a rubric with predefined score levels
-> - `statement`: Open-ended text box for the candidate to describe their response (e.g., "Describe the patient's chief complaint"). Can be marked as required or optional, and scored or informational
+### 1.4 Critical Steps
 
-### 1.4 Critical Criteria (Auto-Fail Conditions)
-
-Separate from scored steps, these are conditions that result in automatic failure regardless of score. Directly mirrors the "Critical Criteria" section at the bottom of NREMT sheets.
-
-| Field           | Description                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------ |
-| **Description** | e.g., "Failure to initiate or call for transport of the patient within the 10 minute time limit" |
-| **Sort Order**  | Display order                                                                                    |
-| **Category**    | Optional grouping: safety, airway, assessment, procedural, timing                                |
-
-If **any** critical criterion is checked, the overall result is **FAIL** regardless of the point total.
+A step marked required is critical. With `require_all_critical` on, failing any one
+of them fails the test whatever the percentage.
 
 ### 1.5 What the Overall Percentage Is Actually Computed From (2026-08-09)
 
-The sections above describe the design intent — every line worth a point, as on
-a paper skill sheet. The implementation is narrower, and the difference matters
-enough to state plainly, because it decides what a number like "86%" means:
+Not every step carries points, and the difference decides what a number like
+"86%" means:
 
-| Criterion type | Counts toward the percentage?                                             |
-| -------------- | ------------------------------------------------------------------------- |
-| `score`        | Yes — earns 0…`max_score`                                                 |
-| `pass_fail`    | **Only if the template sets `score_pass_fail_criteria`** (off by default) |
-| `checklist`    | No                                                                        |
-| `time_limit`   | No                                                                        |
-| `statement`    | No — read aloud, marks itself, never scored                               |
+| Criterion type | Counts toward the percentage?                                                                                        |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `score`        | Yes — earns 0…`max_score`                                                                                            |
+| `pass_fail`    | By its own scoring mode (below); a step with none follows the template's `score_pass_fail_criteria` (off by default) |
+| `checklist`    | No                                                                                                                   |
+| `time_limit`   | No                                                                                                                   |
+| `statement`    | No — read aloud, marks itself, never scored                                                                          |
+
+A judged step can carry its own **`score_mode`**: `none` (recorded, moves no
+number), `points` (earns `max_score`, or 1, when passed) or `deduct` (takes
+`deduction_points`, or 1, off the total when failed).
 
 A template whose knowledge questions are written as `pass_fail` steps therefore
 produced a percentage that ignored every one of them: a candidate could miss
@@ -163,89 +148,23 @@ inflating them:
   0 of 1 was counted as a pass. Their contribution is the point total shown
   alongside the heading, and nothing else.
 
-### 1.5 Template Management
+### 1.7 Template Management
 
-- **CRUD operations** for templates, sections, steps, and critical criteria
-- **Version control**: When a template is modified after being used in evaluations, a new version is created; historical evaluations reference the version they were administered under
-- **Import/export**: Templates can be imported/exported as JSON for sharing between organizations
-- **Duplication**: Clone an existing template as a starting point for customization. _(2026-08-12)_ The clone copies the source's result-visibility configuration (`result_disclosure`, `result_release`, `result_viewer_positions`) — previously those silently fell back to defaults, which could widen who saw results on tests run against the copy
-- **NREMT presets**: Seed data with standard NREMT skill sheets (Trauma Assessment, Medical Assessment, Cardiac Arrest, BVM Ventilation, Spinal Immobilization, Bleeding Control/Shock, Oxygen Administration, Joint Immobilization, etc.)
-- **Permissions**: Only training officers/admins can create or modify templates
+- Creating, editing, publishing, duplicating and deleting a sheet needs
+  `training.manage`.
+- **Starter library**: a department can copy ready-made sheets into its own
+  library (§8).
+- **Duplicating** copies the source's result-visibility settings
+  (`result_disclosure`, `result_release`, `result_viewer_positions`) as well.
 
 ---
 
-## 2. Skills Test Administration (Examiner Workflow)
+## 2. Running a Test
 
-This is the real-time interface the examiner uses on a tablet or laptop during the actual skill station.
-
-### 2.1 Test Session Setup
-
-Before the candidate begins:
-
-| Field                | Description                                                               |
-| -------------------- | ------------------------------------------------------------------------- |
-| **Template**         | Select which skill sheet to administer                                    |
-| **Template Version** | Locked to the current active version at time of administration            |
-| **Candidate**        | Select member from roster (links to `users` table)                        |
-| **Examiner**         | Auto-populated from logged-in user; can be overridden                     |
-| **Scenario Number**  | Optional scenario variant identifier                                      |
-| **Date**             | Defaults to today                                                         |
-| **Training Session** | Optional link to a `TrainingSession` if this is part of a scheduled event |
-| **Attempt Number**   | Auto-incremented for the candidate on this template                       |
-
-### 2.2 Timer
-
-- **Start Timer**: Examiner taps to begin when candidate starts
-- **Pause Timer**: For interruptions (equipment failure, etc.) with required reason
-- **Stop Timer**: When candidate finishes or time expires
-- **Time Limit Warning**: Visual/audible alert at configurable thresholds (e.g., 2 minutes remaining, 1 minute remaining)
-- **Auto-flag on Expiry**: If a time limit exists and is exceeded, auto-check the relevant critical criterion (e.g., "Failure to complete within time limit")
-- **Elapsed Time Display**: Prominent, always-visible countdown or count-up display
-
-### 2.3 Step Scoring Interface
-
-The primary examiner interaction during the test:
-
-- **Section-by-section layout** matching the template structure
-- For each step:
-  - **Toggle scored/not scored** (tap to award points, tap again to remove)
-  - For `partial` scoring: slider or increment buttons (0 to max)
-  - For `scaled` scoring: select rubric level
-  - **Step-level notes**: Tap to add a text note to any individual step
-  - **Flag step**: Mark a step for follow-up or review (different from scoring)
-- **Running score**: Live display of current points / total possible points
-- **Section subtotals**: Points earned per section vs. possible
-- **Critical criteria panel**: Accessible at any time; checkboxes for each fail condition
-- **Scroll/swipe navigation** between sections
-- **Undo last action**: Reverse the most recent scoring change
-
-### 2.4 Examiner Notes & Flags
-
-- **Overall notes field**: Free-text notes about the candidate's performance
-- **Step-level notes**: Attached to individual steps
-- **Issue flags**: Categorized flags (safety concern, equipment issue, candidate question, environmental factor)
-- **Voice-to-text**: Optional speech-to-text for hands-free note entry (browser API)
-
-### 2.5 Completion & Submission
-
-When the test concludes:
-
-1. **Auto-calculate results** (now performed by the pure
-   `skills_testing_service.calculate_test_result(test, template)` helper — see
-   §13):
-   - Total points scored vs. total possible
-   - Percentage score
-   - Pass/Fail determination based on: (a) score meets passing threshold AND (b) no critical criteria triggered
-2. **Result summary screen**:
-   - Score breakdown by section — rendered from the backend's
-     `score_breakdown` (see §1.5), including which sections carried no points
-   - List of missed steps
-   - Critical criteria triggered (if any)
-   - Time taken
-   - Examiner notes
-3. **Examiner signature**: Digital signature capture or PIN confirmation
-4. **Submit**: Locks the evaluation as final; creates/updates the linked `TrainingRecord`
-5. **Save as draft**: Allow saving incomplete evaluations to resume later (e.g., if interrupted)
+The examiner picks a published sheet and a candidate; the examiner is the person
+signed in. Marks save as they are made (§17.3). The clock can be paused (§1.6,
+§17.2), each step and section can carry a note, and completing the test scores it
+on the server (§13).
 
 ### 2.6 Post-Completion Review (Added 2026-02-28)
 
@@ -270,299 +189,48 @@ Tests can be administered in **practice mode** for training purposes without aff
   - **Retake**: Start a new test with the same template and candidate
 - **Visibility**: Practice tests appear in the test list with a "Practice" badge and can be filtered separately
 
-### 2.8 Test Visibility Controls (Added 2026-02-28)
+### 2.8 Who Sees a Result
 
-Training officers can control which test results are visible to candidates:
+See §16. Disclosure is resolved test, then template, then organization.
 
-- **Visibility toggle**: Per-test toggle on the tests list to show/hide results from the candidate
-- **Default visibility**: Configurable default (visible or hidden) for new tests
-- **Officer-only view**: Tests marked as hidden are visible to training officers but not to the candidate member
-- **Bulk visibility**: Officers can toggle visibility for multiple tests at once
+### 2.9 Deleting a Test
 
-> **Superseded by §16 (2026-08-08).** The single show/hide toggle is now the
-> coarsest of three axes — _what_ is shown, _when_ it is shown, and _who_ may see
-> it — resolved test → template → organization. Read §16 for the model that
-> actually governs disclosure.
-
-### 2.9 Test Record Deletion (Added 2026-02-28)
-
-Training officers with `training.manage` permission can permanently delete test records:
-
-- **Confirmation dialog**: Requires explicit confirmation before deletion
-- **Audit trail**: Deletion is logged via `log_audit_event` for accountability
-- **Cascade**: Deleting a test removes all associated section results, criteria scores, and notes
-
-> **Narrowed by §15 (2026-08-08).** `DELETE` now refuses **official** tests — a
-> scored evaluation is a record, not a draft. It is withdrawn with
-> `POST /tests/{id}/void`, which keeps the row and its reason. Deletion remains
-> the right verb for a **practice** attempt, which is nobody's record. An
-> unscored evaluation abandoned mid-session is closed with
-> `POST /tests/{id}/cancel`, which is neither.
+Only a practice attempt can be deleted. A scored official result is voided and an
+unscored evaluation is cancelled; see §15.
 
 ---
 
-## 3. Data Model (Conceptual)
+## 3. Data Model
 
-These are the new entities needed, designed to integrate with the existing training models.
+| Table                | Holds                                                                                                                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `skill_templates`    | The sheets; sections and steps in the `sections` JSON column                                                                                                                          |
+| `skill_tests`        | One row per attempt: candidate, examiner, `status`, `result`, marks in `section_results`, the frozen sheet in `template_snapshot`, and who validated, released, returned or voided it |
+| `skill_test_viewers` | Members named as allowed to read a result (§16.3)                                                                                                                                     |
 
-### 3.1 `SkillSheetTemplate`
-
-The reusable template definition.
-
-```
-SkillSheetTemplate
-├── id (PK)
-├── organization_id (FK → organizations)
-├── name
-├── code (unique per org)
-├── description
-├── version (integer, auto-increment per code)
-├── source_standard (NREMT, NFPA, state, department)
-├── registry_code
-├── certification_level
-├── category_id (FK → training_categories)
-├── requirement_id (FK → training_requirements, nullable — default pipeline link)
-├── time_limit_minutes (nullable)
-├── total_possible_points (calculated)
-├── passing_score (nullable)
-├── passing_percentage (nullable)
-├── equipment_required (JSON array)
-├── scenario_prompt (text)
-├── supplemental_prompts (JSON object)
-├── is_current_version (boolean)
-├── previous_version_id (FK → self, nullable)
-├── active (boolean)
-├── created_at, updated_at, created_by
-```
-
-### 3.2 `SkillSheetSection`
-
-Ordered groups within a template.
-
-```
-SkillSheetSection
-├── id (PK)
-├── template_id (FK → skill_sheet_templates)
-├── name
-├── sort_order
-├── instructions (nullable)
-├── integration_note (nullable)
-├── created_at, updated_at
-```
-
-### 3.3 `SkillSheetStep`
-
-Individual scored items within a section.
-
-```
-SkillSheetStep
-├── id (PK)
-├── section_id (FK → skill_sheet_sections)
-├── description
-├── point_value (integer or float)
-├── sort_order
-├── required (boolean, default true)
-├── conditional_on_step_id (FK → self, nullable)
-├── examiner_prompt (nullable)
-├── scoring_type (enum: binary, partial, scaled)
-├── rubric (JSON, nullable — for scaled scoring)
-├── created_at, updated_at
-```
-
-### 3.4 `SkillSheetCriticalCriterion`
-
-Auto-fail conditions attached to a template.
-
-```
-SkillSheetCriticalCriterion
-├── id (PK)
-├── template_id (FK → skill_sheet_templates)
-├── description
-├── sort_order
-├── category (nullable — safety, airway, assessment, procedural, timing)
-├── created_at, updated_at
-```
-
-### 3.5 `SkillTestSession`
-
-A single administration of a skill test to a candidate.
-
-```
-SkillTestSession
-├── id (PK)
-├── organization_id (FK → organizations)
-├── template_id (FK → skill_sheet_templates)
-├── template_version (integer — snapshot)
-├── candidate_id (FK → users)
-├── examiner_id (FK → users)
-├── training_session_id (FK → training_sessions, nullable)
-├── training_record_id (FK → training_records, nullable)
-├── requirement_id (FK → training_requirements, nullable)
-├── scenario_number (string, nullable)
-├── attempt_number (integer)
-├── status (enum: not_started, in_progress, paused, completed, cancelled, draft)
-├── started_at (datetime, nullable)
-├── completed_at (datetime, nullable)
-├── time_elapsed_seconds (integer)
-├── timer_pauses (JSON — array of {paused_at, resumed_at, reason})
-├── total_points_scored (float)
-├── total_possible_points (float)
-├── percentage_score (float)
-├── critical_fail (boolean)
-├── passed (boolean)
-├── overall_notes (text, nullable)
-├── examiner_signature (text/blob, nullable)
-├── submitted_at (datetime, nullable)
-├── created_at, updated_at
-```
-
-### 3.6 `SkillTestStepResult`
-
-Per-step scoring results within a test session.
-
-```
-SkillTestStepResult
-├── id (PK)
-├── test_session_id (FK → skill_test_sessions)
-├── step_id (FK → skill_sheet_steps)
-├── section_id (FK → skill_sheet_sections)
-├── points_awarded (float — 0 to step.point_value)
-├── scored (boolean)
-├── flagged (boolean, default false)
-├── flag_reason (string, nullable)
-├── notes (text, nullable)
-├── scored_at (datetime, nullable)
-├── created_at, updated_at
-```
-
-### 3.7 `SkillTestCriticalResult`
-
-Per-criterion results within a test session.
-
-```
-SkillTestCriticalResult
-├── id (PK)
-├── test_session_id (FK → skill_test_sessions)
-├── criterion_id (FK → skill_sheet_critical_criteria)
-├── triggered (boolean, default false)
-├── notes (text, nullable)
-├── created_at, updated_at
-```
+Column types and keys are in [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md).
 
 ---
 
-## 4. Integration with Existing Training Module
+## 4. Integration with Training
 
-### 4.1 Training Requirements
-
-- A `TrainingRequirement` with `requirement_type = SKILLS_EVALUATION` can reference one or more `SkillSheetTemplate` IDs in its `required_skills` JSON field
-- When a candidate passes a `SkillTestSession` for a referenced template, the requirement progress is updated automatically
-- Compliance dashboards already support the `SKILLS_EVALUATION` type — the new feature provides the actual evaluation mechanism
-
-### 4.2 Training Records
-
-- Upon submission of a completed `SkillTestSession`, a `TrainingRecord` is created (or updated if one already exists for this session):
-  - `training_type` = `skills_practice` or `certification` (depending on context)
-  - `score` = percentage score
-  - `passing_score` = template passing percentage
-  - `passed` = true/false
-  - `status` = `completed` or `failed`
-  - `notes` = examiner notes summary
-- The `SkillTestSession.training_record_id` back-references the created record
-
-### 4.3 Training Sessions (Events)
-
-- Skills testing can be scheduled as a `TrainingSession` event
-- Multiple candidates can be tested at the same event, each getting their own `SkillTestSession`
-- The training session's attendee list populates the candidate queue for the examiner
-
-### 4.4 Training Programs
-
-- Skills evaluations can be assigned as phase requirements within a `TrainingProgram`
-- Example: Recruit Academy Phase 3 requires passing "Patient Assessment — Trauma" and "Cardiac Arrest Management"
-- Progress tracking in `RequirementProgress` is updated when tests are passed
-
-### 4.5 Approval Workflow
-
-- Optionally route completed skill test results through the existing `TrainingApproval` workflow
-- Training officers can review the detailed step-by-step results before approving the record
+A template linked to a `skills_evaluation` requirement completes that requirement
+when the candidate passes and, for a test a member ran, an officer validates it.
+§14 has the link and §19 the validation.
 
 ---
 
-## 5. UI/UX Screens
+## 5. Screens
 
-### 5.1 Template Management (Admin)
+| Screen                     | Path                                                        |
+| -------------------------- | ----------------------------------------------------------- |
+| Templates and Test Records | `/training/skills-testing`                                  |
+| Start a test               | `/training/skills-testing/test/new`                         |
+| Score a test               | `/training/skills-testing/test/:testId/active`              |
+| Result                     | `/training/skills-testing/test/:testId`                     |
+| My own result              | `/training/my-skill-tests/:testId`, opened from My Training |
 
-**Template List Page**
-
-- Table/grid of all skill sheet templates for the organization
-- Filter by: category, certification level, source standard, active/inactive
-- Actions: create new, duplicate, edit, deactivate, export
-
-**Template Builder/Editor**
-
-- Form-based editor for template metadata
-- Drag-and-drop section and step ordering
-- Inline editing of step descriptions, point values, scoring types
-- Critical criteria list editor
-- Scenario prompt rich-text editor
-- Supplemental prompts key-value editor
-- Live preview of how the sheet will look to the examiner
-- Save, publish, and version controls
-
-### 5.2 Test Administration (Examiner)
-
-**Candidate Queue** (when linked to a training session)
-
-- List of candidates scheduled for testing
-- Status indicators: waiting, in progress, completed, failed
-- Tap a candidate to begin or resume their test
-
-**Active Test Screen** (the primary examiner interface)
-
-- **Top bar**: Candidate name, template name, timer (prominent), running score
-- **Main content**: Scrollable sections with step checkboxes/toggles
-  - Each step shows description and point value
-  - Tap to toggle scored/not-scored
-  - Long-press or secondary tap for notes/flags
-  - Section headers with subtotals
-- **Bottom bar or slide-up panel**: Critical criteria checklist
-- **Action buttons**: Pause timer, add note, complete test
-- Design priority: Large touch targets, minimal scrolling per section, high-contrast readability for outdoor/bay use
-
-**Completion/Review Screen**
-
-- Score summary with pass/fail indicator
-- Section-by-section breakdown
-- Missed steps highlighted
-- Critical criteria results
-- Examiner notes
-- Signature pad
-- Submit or save as draft
-
-### 5.3 Results & History
-
-**Individual Test Result View**
-
-- Full recreation of the scored sheet (viewable by examiner, training officer, and candidate)
-- Printable/exportable as PDF (formatted to look like the original NREMT paper sheet)
-- Linked training record
-
-**Candidate History**
-
-- All skill test attempts for a member, grouped by template
-- Attempt-over-attempt comparison (which steps improved/regressed)
-- Pass rate trends
-
-**Reporting Dashboard** (Training Officer)
-
-- Aggregate pass/fail rates by template, category, time period
-- Most commonly missed steps (identifies training gaps)
-- Examiner activity and consistency
-- Upcoming skills evaluations due (from requirements)
-- Overdue evaluations
-
-**As built — the Test Records tab, paging and export** _(2026-10-05, SKT3-2)_
+### 5.1 The Test Records tab, paging and export _(2026-10-05, SKT3-2)_
 
 - `GET /training/skills-testing/tests` returns `{ items, total }` (it was a bare
   list), newest first (`created_at DESC, id DESC`), takes `limit` (default 50,
@@ -591,20 +259,7 @@ SkillTestCriticalResult
 
 ## 6. Permissions & Roles
 
-| Action                       | Roles                                          |
-| ---------------------------- | ---------------------------------------------- |
-| Create/edit templates        | Training Officer, Admin                        |
-| Administer a test (examiner) | Training Officer, designated examiner, Officer |
-| View own results             | Any member (candidate)                         |
-| View all results             | Training Officer, Admin, assigned officers     |
-| Approve test results         | Training Officer, Admin                        |
-| Export/print results         | Training Officer, Admin, Examiner (own tests)  |
-| View reporting dashboard     | Training Officer, Admin                        |
-
-**As built, 2026-08-08 (revised).** The gate moved. Skills testing was
-officer-only end to end, which does not match how departments run these — a
-senior member is routinely the one holding the clipboard. **Examining is now
-open to every member**, and the officer's authority sits at a second step:
+**Examining is open to every member**, and the officer's authority sits at a second step:
 **validating** the result against the candidate's account (§19).
 
 | Action                                                                         | Gate                                 | Why                                                                                                                                  |
@@ -637,89 +292,43 @@ open to every member**, and the officer's authority sits at a second step:
 <!-- video: 15-skills-11-no-signal.mp4 -->
 <!-- /video -->
 
-Since the app is a PWA and skills testing often occurs in field environments (training grounds, apparatus bays) with unreliable connectivity:
+An evaluation can be started, scored and completed with no connection
+_(2026-10-06)_. The steps wait on the device and are sent in order when the signal
+returns; the server does the scoring. A step the server refuses is kept with its
+reason, a save made against an older version fails with a conflict rather than
+overwriting, and signing out warns about evaluations that have not been sent. A
+sheet has to have been opened on the device before it can be used offline.
 
-- **Offline-capable test administration**: The active test screen must work fully offline once the template is loaded
-- **Local storage**: In-progress test sessions are persisted to IndexedDB
-- **Sync on reconnect**: Completed tests queue for submission when connectivity returns
-- **Conflict resolution**: If the same test is somehow modified on two devices, last-write-wins with full audit log
-- **Template caching**: Downloaded templates are cached for offline use via service worker
-
-> **Status (2026-08-08) — read this before quoting the list above.** It is the
-> original target, not what ships. What exists today is **autosave** (§17.3) and
-> **optimistic-concurrency detection** (§17.4) — not last-write-wins — which
-> together cover the common data-loss case: a locked phone or a killed tab with
-> signal still up. Genuine no-connectivity operation is **not** implemented; the
-> obstacle is the _read_ path, not the write path, since `/api/*` is
-> `NetworkOnly` in the service worker by design and `GET /tests/{id}` is the only
-> source of the template structure. Scope, the two decisions it needs from an
-> owner, and a 4–6 day estimate are in
-> [SKILLS_TESTING_OFFLINE_PLAN.md](./SKILLS_TESTING_OFFLINE_PLAN.md) and summarized
-> in [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
+The design and the decisions behind it are in
+[SKILLS_TESTING_OFFLINE_PLAN.md](./SKILLS_TESTING_OFFLINE_PLAN.md).
 
 ---
 
-## 8. Seed Data — Standard NREMT Skill Sheets
+## 8. Starter Skill Sheets
 
-The following NREMT psychomotor examination sheets should be included as preset templates that organizations can adopt or customize:
+`backend/app/data/skill_sheet_library.py` holds the starter sheets. An officer
+copies one in from the Templates tab (`GET /library`, `POST /library/{slug}/import`)
+and edits it to match local practice:
 
-1. Patient Assessment/Management — Trauma
-2. Patient Assessment/Management — Medical
-3. Cardiac Arrest Management / AED
-4. BVM Ventilation of an Apneic Adult Patient
-5. Oxygen Administration by Non-Rebreather Mask
-6. Spinal Immobilization (Supine Patient)
-7. Spinal Immobilization (Seated Patient)
-8. Bleeding Control / Shock Management
-9. Long Bone Immobilization
-10. Joint Immobilization
+- Patient Assessment / Management — Medical
+- Bleeding Control and Shock Management
+- SCBA Donning — Timed Evolution
+- 24' Extension Ladder — Two-Firefighter Raise
+- 1¾" Handline — Advance and Flow
+- Pump Operations — Draft and Relay Supply
+- Emergency Vehicle Operations — Driving Course
+- Primary Search — Limited Visibility
+- Hazmat — Level A Suit Donning and Doffing
+- Company Officer — Incident Size-Up and Initial IAP
 
-Each preset includes the full section/step/point structure and critical criteria as defined by the NREMT.
+They are written in the style of the published examinations. They are not NREMT
+documents.
 
 ---
 
-## 9. API Endpoints (Conceptual)
+## 9. API Endpoints
 
-### Templates
-
-- `GET    /api/v1/training/skill-sheets` — List templates
-- `POST   /api/v1/training/skill-sheets` — Create template
-- `GET    /api/v1/training/skill-sheets/{id}` — Get template with sections/steps/criteria
-- `PUT    /api/v1/training/skill-sheets/{id}` — Update template
-- `DELETE /api/v1/training/skill-sheets/{id}` — Soft-delete template
-- `POST   /api/v1/training/skill-sheets/{id}/duplicate` — Clone template
-- `POST   /api/v1/training/skill-sheets/{id}/publish` — Publish new version
-- `GET    /api/v1/training/skill-sheets/{id}/versions` — Version history
-- `POST   /api/v1/training/skill-sheets/import` — Import template from JSON
-- `GET    /api/v1/training/skill-sheets/{id}/export` — Export template as JSON
-
-### Test Sessions
-
-- `GET    /api/v1/training/skill-tests` — List test sessions (with filters)
-- `POST   /api/v1/training/skill-tests` — Start a new test session
-- `GET    /api/v1/training/skill-tests/{id}` — Get test session with all results
-- `PUT    /api/v1/training/skill-tests/{id}` — Update test session (save draft)
-- `POST   /api/v1/training/skill-tests/{id}/submit` — Submit completed test
-- `POST   /api/v1/training/skill-tests/{id}/cancel` — Cancel test
-- `PUT    /api/v1/training/skill-tests/{id}/steps/{step_id}` — Score a step
-- `PUT    /api/v1/training/skill-tests/{id}/criteria/{criterion_id}` — Toggle critical criterion
-- `POST   /api/v1/training/skill-tests/{id}/timer/start` — Start timer
-- `POST   /api/v1/training/skill-tests/{id}/timer/pause` — Pause timer
-- `POST   /api/v1/training/skill-tests/{id}/timer/resume` — Resume timer
-- `POST   /api/v1/training/skill-tests/{id}/timer/stop` — Stop timer
-
-### Results & Reporting
-
-- `GET    /api/v1/training/skill-tests/member/{user_id}` — Member's test history
-- `GET    /api/v1/training/skill-tests/{id}/pdf` — Generate printable PDF
-- `GET    /api/v1/training/skill-tests/reports/pass-rates` — Aggregate pass rates
-- `GET    /api/v1/training/skill-tests/reports/missed-steps` — Common missed steps
-- `GET    /api/v1/training/skill-tests/reports/examiner-activity` — Examiner stats
-
-### As Built _(verified 2026-08-08)_
-
-The routes above are the original design sketch. The shipped router is mounted at
-**`/api/v1/training/skills-testing`** and is the authoritative list:
+The router is mounted at **`/api/v1/training/skills-testing`**:
 
 | Method   | Path                                 | Gate                                | Notes                                                                                                                                                                                                                                                                            |
 | -------- | ------------------------------------ | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -730,6 +339,8 @@ The routes above are the original design sketch. The shipped router is mounted a
 | `DELETE` | `/templates/{template_id}`           | `training.manage`                   |                                                                                                                                                                                                                                                                                  |
 | `POST`   | `/templates/{template_id}/publish`   | `training.manage`                   |                                                                                                                                                                                                                                                                                  |
 | `POST`   | `/templates/{template_id}/duplicate` | `training.manage`                   |                                                                                                                                                                                                                                                                                  |
+| `GET`    | `/library`                           | `training.manage`                   | Starter sheets (§8)                                                                                                                                                                                                                                                              |
+| `POST`   | `/library/{slug}/import`             | `training.manage`                   | Copy one into the department's templates                                                                                                                                                                                                                                         |
 | `GET`    | `/candidates`                        | `training.view` / `training.manage` | **Name lookup** for the start-test picker. `q` **required**, min 2 chars, capped at 15 results (§20)                                                                                                                                                                             |
 | `GET`    | `/tests`                             | Auth                                | List; filter by `candidate_id`, `template_id`, status, `include_practice`, **`pending_validation`** (§19)                                                                                                                                                                        |
 | `POST`   | `/tests`                             | Auth                                | Create. **Official is now open to any member** (§19); the attempt-limit guard moved to validation (§14.5, §19.3)                                                                                                                                                                 |
@@ -746,6 +357,9 @@ The routes above are the original design sketch. The shipped router is mounted a
 | `POST`   | `/tests/{test_id}/cancel`            | Auth                                | Close out an **unscored** evaluation (§15)                                                                                                                                                                                                                                       |
 | `POST`   | `/tests/{test_id}/void`              | `training.manage`                   | Withdraw a **scored official** result; requires a reason; reverts the pipeline (§15). Also the **rejection** path for §19                                                                                                                                                        |
 | `POST`   | `/tests/{test_id}/email-results`     | Auth                                | Disclosure resolved **for the recipient** (§16.5)                                                                                                                                                                                                                                |
+| `POST`   | `/tests/bulk-validate`               | `training.manage`                   | Validate several results at once                                                                                                                                                                                                                                                 |
+| `POST`   | `/tests/{test_id}/return`            | `training.manage`                   | Send a submission back to its examiner with a reason                                                                                                                                                                                                                             |
+| `GET`    | `/tests/export/csv`                  | See §5.1                            | CSV of the Test Records list                                                                                                                                                                                                                                                     |
 | `GET`    | `/summary`                           | Auth                                | Dashboard aggregates; excludes voided **and unvalidated** results. Carries `pending_validation` (§19.4). `pass_rate` / `average_score` are `null` when there is nothing to measure, and the Templates tab renders `null` as "—" rather than 0% (2026-09-29, W28-3)               |
 
 > A refusal to read a withheld or out-of-scope test is always **`404`**, never
@@ -1250,38 +864,6 @@ so web push to the member's registered devices comes along with no further work.
 
 ---
 
-## 10. Implementation Phases
-
-### Phase 1 — Foundation
-
-- Database models and migrations for all skill sheet/test entities
-- Template CRUD API endpoints
-- Template management UI (list, create, edit)
-- Seed data for NREMT preset templates
-
-### Phase 2 — Test Administration
-
-- Test session API endpoints
-- Active test screen UI (step scoring, timer, critical criteria)
-- Test completion and submission flow
-- TrainingRecord integration on submission
-
-### Phase 3 — Results & Integration
-
-- Results viewing and PDF export
-- Candidate history views
-- Integration with TrainingRequirement (SKILLS_EVALUATION) compliance
-- Integration with TrainingProgram phase requirements
-- Approval workflow integration
-
-### Phase 4 — Reporting & Offline
-
-- Reporting dashboard (pass rates, missed steps, examiner stats)
-- Offline/PWA support for test administration
-- Template import/export between organizations
-
----
-
 ## 11. Shift Report Skill Scoring Integration _(2026-04-07)_
 
 In addition to formal psychomotor evaluations, skills can be observed and scored during regular shift duty via **Shift Completion Reports**:
@@ -1294,17 +876,6 @@ In addition to formal psychomotor evaluations, skills can be observed and scored
 **Key difference from formal Skills Testing:** Shift report skill observations are lightweight (one score per skill, no sections or critical criteria) and happen during regular duty. Formal Skills Testing uses full skill sheet templates with sections, steps, critical criteria, pass/fail thresholds, and timed evaluations.
 
 **See also:** [Shift Completion Reports](../docs/training/02-training.md#shift-completion-reports) | [Skills Testing Training Guide](../docs/training/09-skills-testing.md)
-
----
-
-## 12. Open Questions
-
-1. **Partial re-testing**: Should examiners be able to re-test only failed sections, or must the entire sheet be re-administered? (NREMT requires full re-test, but departments may differ)
-2. **Multi-examiner support**: Can a test be scored by multiple examiners simultaneously (e.g., one per station in a multi-station scenario)?
-3. **Candidate self-assessment**: Should candidates be able to fill out a self-assessment version for practice purposes?
-4. **Video recording integration**: Should there be a hook to link a video recording of the test to the session record?
-5. **Inter-rater reliability**: Should the system support having two examiners independently score the same test and flag discrepancies?
-6. **Custom scoring formulas**: Beyond simple sum-of-points, do any departments need weighted scoring or category minimums (e.g., must score at least 50% in each section)?
 
 ---
 

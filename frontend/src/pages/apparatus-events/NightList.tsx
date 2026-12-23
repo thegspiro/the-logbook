@@ -5,7 +5,7 @@
  * leads there rather than to a second copy of that step.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { CalendarDays, CheckCircle2, ChevronRight, ClipboardCheck } from 'lucide-react';
 import { apparatusEventService } from '../../services/api';
@@ -36,20 +36,25 @@ export const NightList: React.FC<{ scope: NightScope }> = ({ scope }) => {
   const [rows, setRows] = useState<NightSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      setRows(await apparatusEventService.listNights(scope));
-    } catch (err) {
-      setError(getErrorMessage(err, 'Could not load the nights.'));
-      setRows([]);
-    }
-  }, [scope]);
-
   useEffect(() => {
+    // An answer for the list left behind must not land under this one.
+    let cancelled = false;
     setRows(null);
-    void load();
-  }, [load]);
+    setError(null);
+    apparatusEventService
+      .listNights(scope)
+      .then((found) => {
+        if (!cancelled) setRows(found);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setError(getErrorMessage(err, 'Could not load the nights.'));
+        setRows([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [scope]);
 
   if (rows === null) return <SkeletonCardGrid count={3} />;
   if (error) {

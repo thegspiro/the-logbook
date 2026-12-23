@@ -32,7 +32,11 @@ from app.models.nfc_tag import (
     NfcTapSource,
 )
 from app.models.user import Organization, User, UserStatus
-from app.schemas.nfc_tag import NfcIdCardSettingsUpdate, NfcTagBulkStatusRequest
+from app.schemas.nfc_tag import (
+    NfcIdCardSettingsUpdate,
+    NfcTagBulkStatusRequest,
+    NfcTagUpdate,
+)
 from app.services.nfc_card_admin_service import (
     DEFAULT_TAP_RETENTION_MONTHS,
     NfcCardAdminService,
@@ -583,6 +587,41 @@ class TestBulkAndRetention:
         assert first.status == NfcTagStatus.REVOKED
         assert foreign.status == NfcTagStatus.ACTIVE
 
+    async def test_a_card_already_in_that_status_keeps_its_reason(self, db_session):
+        """Two officers act on the same list, the second without a reason."""
+        org = await _org(db_session)
+        member = await _user(db_session, org, "Twice")
+        service = NfcCardAdminService(db_session)
+        card = await _card(db_session, org, member, "04050505")
+        await service.bulk_update_status(
+            org.id, [card.id], NfcTagStatus.REVOKED, "Left the department"
+        )
+
+        updated, failed = await service.bulk_update_status(
+            org.id, [card.id], NfcTagStatus.REVOKED, None
+        )
+
+        assert updated == []
+        assert failed == [{"id": card.id, "detail": "This card is already revoked"}]
+        assert card.revoked_reason == "Left the department"
+
+    async def test_repeating_the_status_of_one_card_keeps_its_reason(self, db_session):
+        org = await _org(db_session)
+        member = await _user(db_session, org, "Again")
+        cards = NfcTagService(db_session)
+        card = await _card(db_session, org, member, "04060606")
+        await cards.update_tag(
+            card.id,
+            org.id,
+            {"status": NfcTagStatus.SUSPENDED, "revoked_reason": "On leave"},
+        )
+
+        await cards.update_tag(
+            card.id, org.id, {"status": NfcTagStatus.SUSPENDED, "revoked_reason": None}
+        )
+
+        assert card.revoked_reason == "On leave"
+
     async def test_settings_round_trip_and_purge_keeps_recent_taps(self, db_session):
         org = await _org(db_session)
         service = NfcCardAdminService(db_session)
@@ -722,6 +761,41 @@ class TestAdminEndpoints:
         assert logged.await_count == 1
         assert logged.await_args.kwargs["event_data"]["bulk"] is True
 
+    async def test_repeating_a_cards_status_is_not_logged_as_a_change(self):
+        from unittest.mock import patch
+
+        now = datetime.now(timezone.utc)
+        card = {
+            "id": "tag-1",
+            "organization_id": ORG,
+            "user_id": "u-1",
+            "uid_preview": "245B",
+            "credential_type": "serial",
+            "status": NfcTagStatus.LOST,
+            "issued_at": now,
+            "created_at": now,
+            "updated_at": now,
+        }
+        gate, service, tz, audit = _patches()
+        with (
+            gate,
+            service,
+            tz,
+            audit as logged,
+            patch.object(
+                NfcTagService,
+                "get_tag",
+                AsyncMock(return_value=_tag(NfcTagStatus.LOST)),
+            ),
+            patch.object(NfcTagService, "update_tag", AsyncMock(return_value=card)),
+        ):
+            async with _client(_admin()) as client:
+                response = await client.patch(
+                    "/nfc-tags/tag-1", json={"status": "lost", "label": "Blue"}
+                )
+        assert response.status_code == 200, response.text
+        logged.assert_not_awaited()
+
     async def test_a_station_operator_cannot_read_the_tap_log(self):
         gate, service, tz, audit = _patches(list_taps=([], 0))
         with gate, service, tz, audit:
@@ -739,3 +813,11 @@ class TestAdminEndpoints:
             async with _client(_admin()) as client:
                 response = await client.get("/nfc-tags/coverage")
         assert response.status_code == 403
+
+
+@pytest.mark.unit
+class TestSingleCardUpdate:
+    def test_the_reason_has_the_same_limit_as_a_bulk_change(self):
+        NfcTagUpdate(revoked_reason="x" * 500)
+        with pytest.raises(ValidationError):
+            NfcTagUpdate(revoked_reason="x" * 501)

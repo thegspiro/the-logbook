@@ -247,11 +247,10 @@ The builder offers thirteen types in all. The other five — Enable Status Page,
 Reference Check, Checklist, Interview Requirement and Medical Screening — are
 described in [Membership → Pipeline Stage Types](./01-membership.md#pipeline-stage-types).
 
-> **One of these does not work as its screen suggests** _(found 2026-11-28)_.
-> On a **Medical Screening** stage the drawer's **Medical Screenings** panel
-> always reads "No screening data recorded yet." Ignore it: **Advance** checks
-> the applicant's real records in the Medical Screening module, and tells you
-> what is missing if it refuses.
+> **On a Medical Screening stage** the drawer's **Medical Screenings** panel
+> lists each screening the stage asks for as **Passed** or **Not passed yet**
+> _(2026-12-22)_. **Advance** checks the same list. The panel never says why a screening
+> is not passed: ask the medical coordinator.
 
 > **What a form submission does to a Form Submission stage.** Submitting the
 > stage's linked form completes the stage and advances the applicant. Untick
@@ -363,11 +362,11 @@ Required, and the button is disabled with an explanation. To bypass one, untick
 that everyone can see, not a quiet exception for one applicant. Stages are
 Required by default.
 
-> **Check it yourself: a new Required stage applies to applicants already past
-> it** (MP2-32, open). Add a stage ahead of where applicants already are and
-> leave it Required, and their **Convert** is refused, naming a stage they were
-> never offered. Untick **Required** on the new stage if it should apply only
-> to new applicants.
+**A new stage does not reach back.** _(2026-12-22)_ Add a stage ahead of where
+applicants already are and it is waived for them: they were never offered it,
+so it does not hold up their **Convert**, even if it is Required. It applies to
+everyone who has not passed that point yet. Moving an applicant back onto the
+new stage makes it theirs to complete.
 
 **A refused save keeps the stage dialog open** _(2026-11-30)_. If **Add Stage**
 or **Update Stage** is refused, the reason shows in a message and the dialog
@@ -488,12 +487,17 @@ file or is closed, as the pause says; see
 
 ### Duplicate Detection
 
-The Logbook checks for existing members or applicants with the same email
-address:
+When you add an applicant, The Logbook checks for an existing member or
+applicant first:
 
-- An **active member** has that email → a warning with the member's details
-- An **archived member** has it → a suggestion to reactivate them instead
-- Another **applicant** has it → a warning with the applicant's details
+- A **member** has that email, or the same first and last name → **This may be
+  a duplicate**, which says how many members match. **Go back** returns you to
+  the form, and **Create anyway** adds the applicant
+- An **archived member** matches → adding the applicant is refused, with a
+  message to reactivate the member instead
+- Another active **applicant** has that email → **Already an applicant**, which
+  names their pipeline and stage. **Open existing applicant** takes you to
+  them, and nothing is created
 
 ![The Already an applicant warning: the person is already an active applicant with this email, naming their pipeline and stage, with Go back and Open existing applicant](./images/15-30-duplicate-applicant.png)
 
@@ -503,8 +507,8 @@ address:
 
 | Situation                                          | What happens                                                                                                                                                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The email belongs to an active member              | Refused. Use a different email, or reactivate the existing member                                                                                                                                 |
-| The email belongs to an archived member            | A warning, with the option to reactivate                                                                                                                                                          |
+| The email or name matches a current member         | A warning, with the choice to go back or create anyway                                                                                                                                            |
+| The email or name matches an archived member       | Refused. Reactivate the archived member instead                                                                                                                                                   |
 | The email belongs to an active applicant           | A warning naming the applicant, their pipeline and stage, with the choice to go back or open them. Nothing is created and no email is sent. (It used to say "Applicant added" and create nothing) |
 | No email                                           | Required — you cannot add an applicant without one                                                                                                                                                |
 | **The referring member is not in your department** | Refused with a clear message. It is deliberately vague: it will not say whether the person exists in another department, because that would let someone probe another department's roster         |
@@ -588,11 +592,9 @@ the last. But if you delete a pipeline's _only remaining_ stage, there is
 nowhere to move them. Inactive, withdrawn and rejected applicants on a deleted
 stage are not moved: they are left on no stage.
 
-> **Check it yourself: the delete warning counts active applicants only**
-> (MP2-31, open). **Delete the "…" stage?** reads, for example, "2 active
-> applicants are on this stage now", but on-hold applicants are moved too, and
-> inactive ones lose their stage. Check the **On Hold** filter and the
-> **Inactive Applications** tab before deleting a stage.
+**The delete warning counts everyone who will be moved** _(2026-12-22)_: active and
+on-hold applicants. Inactive ones are not in the count and lose their stage, so
+check the **Inactive Applications** tab before deleting a stage.
 
 The board shows these applicants in an **Unassigned** column rather than hiding
 them. The column holds only this pipeline's applicants with no stage. Open one
@@ -1080,7 +1082,8 @@ When an applicant has completed the pipeline, convert them to a member.
    - **Hire Date** — today by default, in the department's time zone.
    - **Emergency Contact** — optional name, relationship and phone.
    - **How will they get their password?** — one of:
-     - **Email them a temporary password** (the default). When email cannot
+     - **Email them a link to choose a password** (the default)
+       _(2026-12-22; it was a temporary password before)_. When email cannot
        send, it is greyed out with "Unavailable: email isn't set up for this
        department."
      - **Set an initial password now** — type it twice (at least 12 characters)
@@ -1141,12 +1144,9 @@ already been transferred_.
   in its name), the new member is enrolled in it, and the result says
   "Auto-enrolled in training program: …".
 
-> **Check it yourself: the automatic training enrollment is incomplete**
-> (MP2-30, open). The enrollment made at conversion has no requirements
-> listed, no starting phase and no target dates, so it never completes a
-> phase. After converting, ask a training officer to open the member's
-> enrollment in **Training** and check it. A program chosen for automatic
-> enrollment is used even if it has been switched off.
+The enrollment is a complete one _(2026-12-22)_, the same as enrolling the member by
+hand: every requirement listed, the first phase started and target dates set.
+A program that has been switched off is never used.
 
 ![Step 2 of the Convert to Member modal — member class and starting status, rank, station, target role, hire date and how they get their password](./images/15-09-convert-modal.png)
 
@@ -1257,6 +1257,9 @@ activity:
 > - Seven days before an application is deleted, the membership coordinators get
 >   one email listing it with its deletion date. Reactivate it before then to
 >   keep it.
+> - Turning **Auto-Purge** on, or shortening the grace period, deletes nothing
+>   for seven days. Applications already past the period are in that first
+>   email.
 > - Each purge is recorded in the audit log.
 > - You can still purge by hand from the **Inactive Applications** tab. See
 >   [Purging inactive applications](#purging-inactive-applications).
@@ -1357,14 +1360,14 @@ happened.
 
 The pipeline dashboard shows summary cards:
 
-| Card                     | What it shows                                                   |
-| ------------------------ | --------------------------------------------------------------- |
-| **Total Active**         | Applicants currently active                                     |
-| **Converted**            | Applicants who became members                                   |
-| **Avg. Days to Convert** | Average days from application to conversion                     |
-| **Conversion Rate**      | Percentage of applicants who become members                     |
-| **Approaching Timeout**  | Applicants near the inactivity period (shown only when any are) |
-| **Inactive**             | Inactive applicants (shown only when there are any)             |
+| Card                     | What it shows                                                           |
+| ------------------------ | ----------------------------------------------------------------------- |
+| **Total Active**         | Applicants currently active                                             |
+| **Converted**            | Applicants who became members                                           |
+| **Avg. Days to Convert** | Average days from application to conversion                             |
+| **Conversion Rate**      | Percentage of applicants who become members                             |
+| **Near or Past Timeout** | Applicants near or past the inactivity period (shown only when any are) |
+| **Inactive**             | Inactive applicants (shown only when there are any)                     |
 
 The count of applicants on each stage is in each column header on the board.
 
@@ -1405,11 +1408,9 @@ Applicants get a private link to check their application without signing in.
   it reads **Status Unavailable** with **Try again**. Only a link that really
   matches no application reads **Application Not Found**.
 
-> **Check it yourself: opening the page counts as activity** (MP2-33, open).
-> Each visit also restarts the applicant's inactivity clock, so an applicant
-> who only checks their status page is never warned about, or marked,
-> **Inactive**, and the table's days since activity reads low. Look at their
-> stage history for when they last did something.
+**Opening the page does not count as activity** _(2026-12-22)_. An applicant who only
+checks their status page still becomes due for the inactivity warning, and is
+marked **Inactive**, on the usual schedule.
 
 ### The next meeting to attend
 
@@ -1924,7 +1925,7 @@ Lt. Morrison selects **Convert**, then fills in step 2:
   pattern is a prefix, the year and a three-digit number)
 - Rank: Probationary Firefighter
 - Station: Station 1
-- Password: **Email them a temporary password** — the result screen confirms
+- Password: **Email them a link to choose a password** — the result screen confirms
   the welcome email went out
 
 Alex Rivera is now a full member of the Oakville Fire Department.
@@ -1944,7 +1945,7 @@ Alex Rivera is now a full member of the Oakville Fire Department.
 | An applicant never got their follow-up form              | Open the drawer's **Follow-up Forms** section. **Not sent** means the email failed: check the department's email settings and the applicant's address, then select **Send now**. Otherwise select **Resend** — it is the same link.                                                                                                               |
 | An applicant was not reminded about their follow-up form | Reminders go seven days after the last contact, which a **Resend** or a saved draft moves back, and only between 09:00 and 20:00 in the department's time zone. None go once three have been sent, or if the **Application Follow-up Form Reminder** template is switched off. The drawer's **Follow-up Forms** section shows how many have gone. |
 | An applicant is stuck on an automated email stage        | The email did not send. Check the department's email settings and the applicant's address, then advance the stage by hand.                                                                                                                                                                                                                        |
-| Duplicate detection warns about an old member            | If the existing member is archived or dropped, you can add the new applicant and note the connection.                                                                                                                                                                                                                                             |
+| Duplicate detection warns about an old member            | If the member was dropped, select **Create anyway** and note the connection. If they are archived, the applicant is refused: reactivate the member instead.                                                                                                                                                                                       |
 | The status page shows the wrong stage                    | The applicant may be using another applicant's link. Re-send the link from the right applicant's record.                                                                                                                                                                                                                                          |
 | The inactivity warning never appears                     | Check the pipeline's Inactivity Timeout settings. If they are right, ask your IT administrator to check that The Logbook's nightly jobs are running.                                                                                                                                                                                              |
 | Documents do not download                                | Check the document finished uploading. If it did, ask your IT administrator to check file storage.                                                                                                                                                                                                                                                |

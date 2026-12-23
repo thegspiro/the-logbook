@@ -143,7 +143,7 @@ export const ReportTable: React.FC<ReportTableProps> = ({
         </table>
       </div>
 
-      {totalPages > 1 && (
+      {(totalPages > 1 || page > 1) && (
         <div className="mt-3">
           <Pagination currentPage={page} totalItems={sortedRows.length} pageSize={pageSize} onPageChange={setPage} />
         </div>

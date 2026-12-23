@@ -34,6 +34,10 @@ docs/COMPLIANCE.md):
   counted. The records stay.
 - event_rsvps: dietary restrictions, accessibility needs, notes.
 - external_user_mappings: duplicated name/email/username copies.
+- directory_account_provisions: the member's department address, usually their
+  name, and the last error. The provider's own id stays, so a suspension still
+  waiting is carried out. An account with no recorded id whose suspension is
+  still waiting keeps its address, the only way to reach it, and is counted.
 - candidates.photo_url (second copy of the member photo). Candidate names
   are official election records and are retained.
 - The member's original prospective-member record (linked via
@@ -56,6 +60,9 @@ docs/COMPLIANCE.md):
 - Notifications (owner decision 2026-12-02): the member's own are deleted,
   and their name in everyone else's subject and text reads "Former member"
   (app.services.notification_erasure).
+- Store orders and the sent-email log: the name, contact details and free text
+  each copied from the member. The sale and the fact of the send are kept
+  (app.services.contact_copy_erasure).
 - The member's name where it is stored as an instructor (owner decision
   2026-11-23): an event template's lead instructor (its id cleared), a
   training session's instructor name, and the copy of that name on its
@@ -81,7 +88,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import case, delete, select, update
+from sqlalchemy import and_, case, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
@@ -90,6 +97,7 @@ from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
     AttendanceWaiverRequestAction,
 )
+from app.models.directory_account import DirectoryAccountProvision
 from app.models.event import EventRSVP
 from app.models.forms import FormSubmission
 from app.models.inventory import MemberSizePreferences
@@ -125,6 +133,7 @@ from app.services import file_storage_service as file_storage
 from app.services import form_files
 from app.services.attendance_waiver_attachments import remove_member_attachments
 from app.services.attendance_waiver_service import MEETING_WAIVER_TEXT
+from app.services.contact_copy_erasure import erase_member_contact_copies
 from app.services.file_storage_service import StorageArea
 from app.services.instructor_erasure import replace_instructor_name
 from app.services.knowledge_test_evidence import remove_member_evidence
@@ -190,8 +199,7 @@ class MemberAnonymizationService:
         departed = user.deleted_at is not None or status in _DEPARTED_STATUSES
         if not departed:
             raise ValueError(
-                "Only departed members can be anonymized. Drop or archive "
-                "the member first."
+                "Only departed members (dropped or archived) can be anonymized."
             )
 
     async def anonymize_member(self, user: User) -> dict[str, Any]:
@@ -225,6 +233,12 @@ class MemberAnonymizationService:
         )
         counts["notifications_scrubbed"] = notices.scrubbed
         counts["notifications_deleted"] = notices.deleted
+        copies = await erase_member_contact_copies(
+            self.db, user, str(user.organization_id)
+        )
+        counts["store_orders_scrubbed"] = copies.orders
+        counts["store_payments_scrubbed"] = copies.payments
+        counts["sent_emails_scrubbed"] = copies.emails
         # A push subscription is the member's device endpoint, its keys and
         # its user agent; nothing is ever sent to the shell, so none is kept.
         result = await self.db.execute(
@@ -418,6 +432,25 @@ class MemberAnonymizationService:
             .values(external_username=None, external_email=None, external_name=None)
         )
         counts["external_mappings_scrubbed"] = rows_affected(result) or 0
+
+        unreachable_without_address = and_(
+            DirectoryAccountProvision.external_user_id.is_(None),
+            DirectoryAccountProvision.suspension_settled.is_(False),
+        )
+        directory_row = DirectoryAccountProvision.user_id == user.id
+        result = await self.db.execute(
+            update(DirectoryAccountProvision)
+            .where(directory_row, ~unreachable_without_address)
+            .values(primary_email=user.email, last_error=None)
+        )
+        counts["directory_addresses_scrubbed"] = rows_affected(result) or 0
+        counts["directory_addresses_kept"] = (
+            await self.db.scalar(
+                select(func.count())
+                .select_from(DirectoryAccountProvision)
+                .where(directory_row, unreachable_without_address)
+            )
+        ) or 0
 
         # Candidate photos duplicate the member photo; names on ballots are
         # official election records and are kept. Imported lazily — the

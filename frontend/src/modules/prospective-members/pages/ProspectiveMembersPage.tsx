@@ -631,7 +631,7 @@ export const ProspectiveMembersPage: React.FC = () => {
                 Avg. Days to Convert
               </div>
               <p className="text-theme-text-primary text-2xl font-bold">
-                {pipelineStats.avg_days_to_convert > 0 ? pipelineStats.avg_days_to_convert : '—'}
+                {pipelineStats.avg_days_to_convert === null ? '—' : Math.round(pipelineStats.avg_days_to_convert)}
               </p>
             </div>
             <div className="card bg-theme-input-bg p-4">
@@ -640,14 +640,14 @@ export const ProspectiveMembersPage: React.FC = () => {
                 Conversion Rate
               </div>
               <p className="text-theme-text-primary text-2xl font-bold">
-                {pipelineStats.conversion_rate > 0 ? `${pipelineStats.conversion_rate.toFixed(1)}%` : '—'}
+                {pipelineStats.conversion_rate === null ? '—' : `${pipelineStats.conversion_rate.toFixed(1)}%`}
               </p>
             </div>
             {pipelineStats.warning_count > 0 && (
               <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4">
                 <div className="mb-1 flex items-center gap-2 text-xs text-amber-700 dark:text-amber-400">
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  Approaching Timeout
+                  Near or Past Timeout
                 </div>
                 <p className="text-2xl font-bold text-amber-700 dark:text-amber-300">{pipelineStats.warning_count}</p>
               </div>
@@ -1231,8 +1231,8 @@ export const ProspectiveMembersPage: React.FC = () => {
                                 try {
                                   await reactivateApplicant(applicant.id);
                                   toast.success(`${applicant.first_name} reactivated`);
-                                } catch {
-                                  toast.error('Failed to reactivate');
+                                } catch (err: unknown) {
+                                  toast.error(getErrorMessage(err, 'Failed to reactivate'));
                                 }
                               })();
                             }}
@@ -1566,8 +1566,8 @@ export const ProspectiveMembersPage: React.FC = () => {
                                   try {
                                     await reactivateApplicant(applicant.id);
                                     toast.success(`${applicant.first_name} reactivated`);
-                                  } catch {
-                                    toast.error('Failed to reactivate');
+                                  } catch (err: unknown) {
+                                    toast.error(getErrorMessage(err, 'Failed to reactivate'));
                                   }
                                 })();
                               }}

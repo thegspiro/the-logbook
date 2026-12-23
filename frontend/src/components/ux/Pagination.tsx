@@ -2,10 +2,12 @@
  * Pagination Component (#11)
  *
  * Provides page numbers, page size selector, and total count display
- * for list views with large data sets.
+ * for list views with large data sets. When the list shrinks below the page it
+ * is on, it moves back to the last page by itself. A screen that hides it for a
+ * single page must keep it while the page is past 1, or it cannot.
  */
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 
 interface PaginationProps {
@@ -19,7 +21,7 @@ interface PaginationProps {
 }
 
 export const Pagination: React.FC<PaginationProps> = ({
-  currentPage,
+  currentPage: requestedPage,
   totalItems,
   pageSize,
   onPageChange,
@@ -28,6 +30,18 @@ export const Pagination: React.FC<PaginationProps> = ({
   className = '',
 }) => {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  // Drawn as the last page straight away; the list follows once it is told.
+  const currentPage = Math.min(requestedPage, totalPages);
+  const changePage = useRef(onPageChange);
+  useEffect(() => {
+    changePage.current = onPageChange;
+  });
+  // Not on an empty list: a page opened at ?page=3 has no total until it loads.
+  const isPastTheEnd = totalItems > 0 && requestedPage > totalPages;
+  useEffect(() => {
+    if (isPastTheEnd) changePage.current(totalPages);
+  }, [isPastTheEnd, totalPages]);
+
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, totalItems);
 

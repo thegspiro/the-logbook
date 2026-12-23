@@ -101,6 +101,16 @@ class SeatOutcome:
 
 
 @dataclass(frozen=True)
+class SeatChange:
+    """One seat whose occupant changed, for the audit row written after the
+    write commits (owner decision 2026-12-15, AP2-30)."""
+
+    seat_id: str
+    user_id: Optional[str]
+    previous_user_id: Optional[str]
+
+
+@dataclass(frozen=True)
 class RequestDecision:
     """A seat request closed by a write, for the email sent after it commits.
 
@@ -147,6 +157,16 @@ def _utc(value: Optional[datetime]) -> Optional[datetime]:
     if value.tzinfo is None:
         return value.replace(tzinfo=dt_timezone.utc)
     return value.astimezone(dt_timezone.utc)
+
+
+def _event_window(start: datetime, end: datetime) -> NightSpec:
+    """The time an event already on the calendar takes, for ``find_conflicts``.
+
+    Built without NightSpec's validation: that caps a night at 24 hours, and
+    an event a crew is added to keeps its own window (a two-day festival is a
+    valid one). ``find_conflicts`` reads only the two times.
+    """
+    return NightSpec.model_construct(start_datetime=_utc(start), end_datetime=_utc(end))
 
 
 def _value(enum_or_str: Any) -> Any:
@@ -198,6 +218,8 @@ class ApparatusEventService:
         # (members to tell). See ``apparatus_seat_request_notices``.
         self.new_request_ids: List[str] = []
         self.decisions: List[RequestDecision] = []
+        # Seats a write filled or emptied, in order, for the audit log.
+        self.seat_changes: List[SeatChange] = []
         # Seats this write emptied, for the offer to the event's waitlist.
         self.released_seat_ids: List[str] = []
         # Events where a write freed audience places on a capped roster.
@@ -682,10 +704,7 @@ class ApparatusEventService:
         apparatus = await self._assert_apparatus(
             [unit.apparatus_id for unit in template.units], organization_id
         )
-        night = NightSpec(
-            start_datetime=_utc(event.start_datetime),
-            end_datetime=_utc(event.end_datetime),
-        )
+        night = _event_window(event.start_datetime, event.end_datetime)
         return await self.find_conflicts(
             organization_id, apparatus, [night], exclude_event_ids=[str(event.id)]
         )
@@ -762,10 +781,7 @@ class ApparatusEventService:
         apparatus = {str(a.id): a for a in result.scalars().all()}
         if not apparatus:
             return []
-        # Built without NightSpec's validation: that caps a night at 24 hours,
-        # and a public request's window is the request's own (a two-day
-        # festival is a valid one). find_conflicts reads only the two times.
-        night = NightSpec.model_construct(start_datetime=start, end_datetime=end)
+        night = _event_window(start, end)
         return await self.find_conflicts(
             organization_id,
             apparatus,
@@ -961,10 +977,13 @@ class ApparatusEventService:
         return event, plan
 
     async def series_nights(
-        self, organization_id: str, series_id: str
+        self, organization_id: str, series_id: str, *, include_drafts: bool = True
     ) -> List[Tuple[str, datetime, int, int, int, int]]:
         """(event id, start, filled, total, essential filled, essential total)
-        for every uncancelled night in a series, in date order."""
+        for every uncancelled night in a series, in date order.
+
+        ``include_drafts`` is for the coordinator: a member's link to an
+        unpublished night answers 404."""
         filled = func.count(EventApparatusSeat.user_id)
         total = func.count(EventApparatusSeat.id)
         essential_filled, essential_total = _essential_counts()
@@ -984,6 +1003,7 @@ class ApparatusEventService:
                 EventApparatusPlan.series_id == series_id,
                 Event.organization_id == str(organization_id),
                 Event.is_cancelled.is_(False),
+                *([] if include_drafts else [Event.is_draft.is_(False)]),
             )
             .group_by(Event.id, Event.start_datetime)
             .order_by(Event.start_datetime)
@@ -1218,6 +1238,19 @@ class ApparatusEventService:
             )
         )
 
+    def _occupy(self, seat: EventApparatusSeat, user_id: Optional[str]) -> None:
+        """Set who is in a seat. The only place that does, so that no change
+        of occupant can miss the audit log."""
+        if seat.user_id != user_id:
+            self.seat_changes.append(
+                SeatChange(
+                    seat_id=str(seat.id),
+                    user_id=user_id,
+                    previous_user_id=seat.user_id,
+                )
+            )
+        seat.user_id = user_id
+
     async def _vacate(
         self,
         seat: EventApparatusSeat,
@@ -1228,7 +1261,7 @@ class ApparatusEventService:
         were attending as crew — unless they already checked in, which the
         caller refuses before getting here."""
         former = seat.user_id
-        seat.user_id = None
+        self._occupy(seat, None)
         seat.assignment_method = None
         seat.assigned_by = None
         seat.assigned_at = None
@@ -1462,7 +1495,7 @@ class ApparatusEventService:
             self.new_request_ids.append(request_id)
             return SeatOutcome(warnings=warnings, requested=True)
 
-        seat.user_id = str(user.id)
+        self._occupy(seat, str(user.id))
         seat.assignment_method = ApparatusEventSeatMethod.SELF_SIGNUP.value
         seat.assigned_by = str(user.id)
         seat.assigned_at = datetime.now(dt_timezone.utc)
@@ -1589,14 +1622,14 @@ class ApparatusEventService:
 
         previous = await self._locked_seat_of(event_id, str(target.id), organization_id)
         if previous is not None and previous.id != seat.id:
-            previous.user_id = None
+            self._occupy(previous, None)
             previous.assignment_method = None
             previous.assigned_by = None
             previous.assigned_at = None
             self.released_seat_ids.append(str(previous.id))
             await self.db.flush()
 
-        seat.user_id = str(target.id)
+        self._occupy(seat, str(target.id))
         seat.assignment_method = ApparatusEventSeatMethod.ASSIGNED.value
         seat.assigned_by = str(actor.id)
         seat.assigned_at = datetime.now(dt_timezone.utc)
@@ -1811,7 +1844,7 @@ class ApparatusEventService:
                 raise ValueError(outcome["blocked_reason"])
             warnings = list(outcome["warnings"])
 
-        seat.user_id = str(request.user_id)
+        self._occupy(seat, str(request.user_id))
         # The member chose the seat; the coordinator only agreed to it.
         seat.assignment_method = ApparatusEventSeatMethod.SELF_SIGNUP.value
         seat.assigned_by = str(actor.id)
@@ -2245,10 +2278,7 @@ class ApparatusEventService:
                     if not outcome["allowed"]:
                         raise ValueError(outcome["blocked_reason"])
 
-        night = NightSpec(
-            start_datetime=_utc(event.start_datetime),
-            end_datetime=_utc(event.end_datetime),
-        )
+        night = _event_window(event.start_datetime, event.end_datetime)
         conflicts = await self.find_conflicts(
             organization_id, apparatus, [night], exclude_event_ids=[str(event.id)]
         )
@@ -2411,7 +2441,9 @@ class ApparatusEventService:
         self, organization_id: str, scope: str
     ) -> List[Dict[str, Any]]:
         """The coordinator's nights: ``upcoming``, ``needs_confirmation`` (over,
-        not cancelled, attendance not yet finalized) or ``past``."""
+        not cancelled, attendance not yet finalized) or ``past``, which also
+        holds every cancelled night, its date passed or not: it is on neither
+        of the other two."""
         now = datetime.now(dt_timezone.utc)
         if scope == "upcoming":
             return await self._night_rows(
@@ -2431,10 +2463,12 @@ class ApparatusEventService:
         if scope == "past":
             return await self._night_rows(
                 organization_id,
-                Event.end_datetime < now,
                 or_(
                     Event.is_cancelled.is_(True),
-                    Event.attendance_finalized_at.is_not(None),
+                    and_(
+                        Event.end_datetime < now,
+                        Event.attendance_finalized_at.is_not(None),
+                    ),
                 ),
                 order_desc=True,
             )

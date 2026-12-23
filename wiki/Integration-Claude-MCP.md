@@ -69,10 +69,10 @@ meetings."_, _"Which shifts next week still have an open driver seat?"_
 <!-- video: 03-admin-13-claude.mp4 -->
 <!-- /video -->
 
-1. **Connect the integration** — Settings → Integrations → Claude (MCP) →
-   Connect. Choose read-only or read/write and whether to share finance
-   totals, medical screening status or the full duty schedule. Requires
-   `integrations.manage`.
+1. **Connect the integration** — Administration → Forms & Comms →
+   Integrations → Claude (MCP) → Connect. Choose read-only or read/write and
+   whether to share finance totals, medical screening status, medical supply
+   stock or the full duty schedule. Requires `integrations.manage`.
 2. **Issue the service key** — on the connected card, open **Service key**,
    give the key a name and an expiry (30 days to a year, or lifetime) and
    issue it. The key is shown **once**; copy it then. Requires

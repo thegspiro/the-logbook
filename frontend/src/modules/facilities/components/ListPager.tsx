@@ -16,7 +16,7 @@ interface ListPagerProps {
 }
 
 const ListPager: React.FC<ListPagerProps> = ({ page, total, pageSize, onPageChange }) =>
-  total > pageSize ? (
+  total > pageSize || page > 1 ? (
     <Pagination currentPage={page} totalItems={total} pageSize={pageSize} onPageChange={onPageChange} />
   ) : null;
 

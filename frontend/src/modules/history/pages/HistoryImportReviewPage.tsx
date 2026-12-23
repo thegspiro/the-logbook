@@ -351,7 +351,7 @@ export const HistoryImportReviewPage: React.FC = () => {
           ))}
         </ul>
       )}
-      {rows.length > PAGE_SIZE && (
+      {(rows.length > PAGE_SIZE || page > 1) && (
         <div className="mt-4">
           <Pagination currentPage={page} totalItems={rows.length} pageSize={PAGE_SIZE} onPageChange={setPage} />
         </div>

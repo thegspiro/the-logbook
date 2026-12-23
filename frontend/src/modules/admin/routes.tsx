@@ -24,7 +24,7 @@ export const getAdminRoutes = () => {
       <Route
         path="/admin/errors"
         element={
-          <ProtectedRoute requiredPermission="settings.manage">
+          <ProtectedRoute requiredPermission="audit.view">
             <Suspense fallback={null}>
               <ErrorMonitoringPage />
             </Suspense>

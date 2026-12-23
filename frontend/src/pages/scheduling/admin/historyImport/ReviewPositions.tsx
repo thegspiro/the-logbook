@@ -1,8 +1,8 @@
 /**
  * Which seat each position in the file means.
  *
- * Only rows on the department's own units take a seat; a blank position is the
- * default firefighter seat. Anything the department has no seat for is mapped
+ * Only rows on the department's own units take a seat; a blank position takes
+ * the unit's default seat, which the Units tab sets. Anything the department has no seat for is mapped
  * here to one it does.
  */
 
@@ -34,8 +34,8 @@ const ReviewPositions: React.FC<ReviewPositionsProps> = ({ analysis, busy, onMap
           Positions
         </h2>
         <p className="text-theme-text-secondary text-sm">
-          The seat each member rode in. A blank position is the firefighter seat. Positions appear once every row's
-          member and unit are settled.
+          The seat each member rode in. A blank position takes the seat set for its unit on the Units tab. Positions
+          appear once every row's member and unit are settled.
         </p>
       </div>
       {positions.length === 0 ? (

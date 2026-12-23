@@ -18,7 +18,8 @@ from uuid import uuid4
 
 import boto3
 import pytest
-from botocore.exceptions import EndpointConnectionError
+from botocore.client import BaseClient
+from botocore.exceptions import ClientError, EndpointConnectionError
 from moto import mock_aws
 
 from app.core import file_encryption
@@ -757,6 +758,33 @@ class TestActivate:
             await file_storage.activate_remote(db, ORG, "admin-id")
         lock.assert_not_awaited()
         db.commit.assert_not_awaited()
+
+    async def test_keys_that_cannot_ask_whether_a_file_exists_fail_the_test(
+        self, bucket, monkeypatch
+    ):
+        """Without s3:ListBucket, S3 answers 403 rather than 404 for a missing
+        object. Moving files and the "file is missing" answer both rely on
+        the 404, so the test must catch it before anything is switched."""
+        _saved(monkeypatch, _org_settings(activated=False))
+        lock = AsyncMock()
+        monkeypatch.setattr(file_storage, "_lock_organization", lock)
+        real_call = BaseClient._make_api_call
+
+        def no_list_permission(self, operation, kwargs):
+            try:
+                return real_call(self, operation, kwargs)
+            except ClientError as exc:
+                if operation != "HeadObject":
+                    raise
+                raise ClientError(
+                    {"Error": {"Code": "403", "Message": "Forbidden"}}, operation
+                ) from exc
+
+        monkeypatch.setattr(BaseClient, "_make_api_call", no_list_permission)
+
+        with pytest.raises(ValueError, match="s3:ListBucket"):
+            await file_storage.activate_remote(_Db(), ORG, "admin-id")
+        lock.assert_not_awaited()
 
     async def test_needs_s3_chosen_and_saved(self, monkeypatch):
         _saved(monkeypatch, _org_settings(activated=False, platform="local"))

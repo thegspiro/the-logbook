@@ -15,6 +15,7 @@
 import React, { useEffect, useState } from 'react';
 import { roleService } from '../../../services/api';
 import type { Role } from '../../../types/role';
+import { canAssign, CANNOT_ASSIGN_REASON, mirrorsRank } from '../../../utils/positions';
 
 interface TargetRolePickerProps {
   /** Selected position id, or '' for none. */
@@ -39,7 +40,7 @@ const TargetRolePicker: React.FC<TargetRolePickerProps> = ({
   id = 'target-role',
   error,
 }) => {
-  const [roles, setRoles] = useState<Role[]>([]);
+  const [allRoles, setRoles] = useState<Role[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [failed, setFailed] = useState(false);
 
@@ -64,6 +65,9 @@ const TargetRolePicker: React.FC<TargetRolePickerProps> = ({
       cancelled = true;
     };
   }, []);
+
+  // A rank is given in the Rank field. One already chosen here stays visible.
+  const roles = allRoles.filter((role) => !mirrorsRank(role) || role.id === value);
 
   const errorId = `${id}-error`;
   const hintId = `${id}-hint`;
@@ -90,8 +94,11 @@ const TargetRolePicker: React.FC<TargetRolePickerProps> = ({
           {isLoading ? 'Loading positions…' : failed ? 'Positions unavailable' : 'No specific role'}
         </option>
         {roles.map((role) => (
-          <option key={role.id} value={role.id}>
-            {role.name}
+          // The one already chosen, perhaps by another officer, stays enabled:
+          // a disabled choice would read as cleared. Its label says why the
+          // server would refuse it from this one.
+          <option key={role.id} value={role.id} disabled={!canAssign(role) && role.id !== value}>
+            {canAssign(role) ? role.name : `${role.name} (${CANNOT_ASSIGN_REASON})`}
           </option>
         ))}
       </select>

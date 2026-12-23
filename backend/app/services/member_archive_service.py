@@ -29,14 +29,18 @@ from app.models.inventory import (
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User, UserStatus
 from app.schemas.organization import RejoinServiceCredit
+from app.services.departure_clearance_service import settled_clearance_sources
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
     member_receives_email,
 )
 from app.services.history_member_sync import HistoryMemberSync
+from app.services.ip_security_service import ip_security_service
 from app.services.member_service_history_service import MemberServiceHistoryService
+from app.services.membership_tier_service import MembershipTierService
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
+from app.utils.held_positions import holds_any_position
 from app.utils.org_timezone import resolve_org_today
 
 
@@ -111,6 +115,12 @@ async def check_and_auto_archive(
             ItemIssuance.organization_id == organization_id,
             ItemIssuance.user_id == user_id,
             ItemIssuance.is_returned == False,  # noqa: E712
+            # Units written off or waived on a clearance stay recorded as
+            # issued, and nothing else ever closes them, so counting them
+            # kept the member from being archived for good.
+            ItemIssuance.id.not_in(
+                settled_clearance_sources(user_id, organization_id, "issuance")
+            ),
         )
         .limit(1)
     )
@@ -148,7 +158,14 @@ async def check_and_auto_archive(
         user_id=str(member.id),
         member_status=UserStatus.ARCHIVED,
     )
+    closed_ip_exceptions = (
+        await ip_security_service.close_exceptions_for_departed_member(
+            db, user_id=str(member.id), organization_id=organization_id
+        )
+    )
     await db.commit()
+    if closed_ip_exceptions:
+        await ip_security_service.clear_exception_caches()
 
     # Audit log
     try:
@@ -166,8 +183,10 @@ async def check_and_auto_archive(
                 "new_status": UserStatus.ARCHIVED.value,
                 "reason": "All department property returned",
             },
-            user_id=user_id,
-            username=member.username,
+            # Nobody did this by hand. Naming the archived member as the actor
+            # made their history read as though they archived themselves.
+            username="system",
+            organization_id=str(organization_id),
         )
     except Exception as e:
         logger.error(f"Failed to log auto-archive audit event: {e}")
@@ -207,11 +226,7 @@ async def check_and_auto_archive(
             .options(selectinload(User.roles))
         )
         admins = admin_result.scalars().all()
-        notified = [
-            u
-            for u in admins
-            if any(r.slug in ADMIN_NOTIFY_ROLE_SLUGS for r in (u.roles or []))
-        ]
+        notified = [u for u in admins if holds_any_position(u, ADMIN_NOTIFY_ROLE_SLUGS)]
         admin_emails = [
             u.email
             for u in notified
@@ -286,7 +301,8 @@ async def reactivate_member(
     previous_service_end: Optional[date] = None,
 ) -> Dict[str, Any]:
     """
-    Reactivate an archived member, restoring them to ACTIVE status.
+    Reactivate an archived member, restoring them to ACTIVE status, or to
+    PROBATIONARY when their membership is still on probation.
 
     A new service stint opens on ``rejoin_date`` (default today), and
     ``service_credit`` (default: the department's setting) decides whether
@@ -308,6 +324,9 @@ async def reactivate_member(
             User.deleted_at.is_(None),
         )
         .with_for_update()
+        # The endpoint has already loaded this member; without this the
+        # locking read would answer with that earlier copy.
+        .execution_options(populate_existing=True)
     )
     member = result.scalar_one_or_none()
     if not member:
@@ -338,7 +357,8 @@ async def reactivate_member(
 
     now = datetime.now(timezone.utc)
     previous_status = member.status.value
-    member.status = UserStatus.ACTIVE
+    restored = await MembershipTierService(db).status_on_return(member)
+    member.status = restored
     member.status_changed_at = now
     member.status_change_reason = reason or "Reactivated by leadership"
 
@@ -367,7 +387,7 @@ async def reactivate_member(
         db,
         organization_id=organization_id,
         user_id=str(member.id),
-        member_status=UserStatus.ACTIVE,
+        member_status=restored,
         performed_by_id=str(reactivated_by),
     )
     await db.commit()
@@ -391,7 +411,7 @@ async def reactivate_member(
                 "target_user_id": user_id,
                 "member_name": member.full_name,
                 "previous_status": previous_status,
-                "new_status": UserStatus.ACTIVE.value,
+                "new_status": restored.value,
                 "reason": reason or "Reactivated by leadership",
                 "reactivated_by": reactivated_by,
                 "service_credit": service_credit.value,
@@ -406,7 +426,7 @@ async def reactivate_member(
         "user_id": user_id,
         "member_name": member.display_name,
         "previous_status": previous_status,
-        "new_status": UserStatus.ACTIVE.value,
+        "new_status": restored.value,
         "reactivated_at": now.isoformat(),
         "reason": reason or "Reactivated by leadership",
         "service_credit": service_credit.value,

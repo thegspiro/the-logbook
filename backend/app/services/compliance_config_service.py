@@ -30,7 +30,6 @@ from app.models.user import (
     Organization,
     Position,
     User,
-    user_positions,
 )
 from app.services.compliance_officer_service import AnnualComplianceReportService
 from app.services.email_service import EmailService, wrap_email_body
@@ -38,6 +37,7 @@ from app.services.email_theme import ACCENT_AMBER, fact, facts
 from app.services.monthly_training_settings import normalize_monthly_emails
 from app.utils.event_count_requirements import normalize_event_count_requirements
 from app.utils.external_recipients import audit_external_recipients, dedupe_addresses
+from app.utils.held_positions import member_holds_position
 from app.utils.model_updates import apply_updates
 
 _OVERRIDE_KEYS = {"compliant_threshold_override", "at_risk_threshold_override"}
@@ -557,9 +557,9 @@ class ComplianceConfigService:
         # Email is encrypted at rest, so "has one" is decided here, after
         # decryption, the way the send's own holder lookup decides it.
         held = await self.db.execute(
-            select(user_positions.c.position_id, User.id, User.email)
-            .join(User, User.id == user_positions.c.user_id)
-            .join(Position, Position.id == user_positions.c.position_id)
+            select(Position.id, User.id, User.email)
+            .select_from(Position)
+            .join(User, member_holds_position())
             .where(
                 Position.organization_id == organization_id,
                 User.organization_id == organization_id,
@@ -910,8 +910,12 @@ class ComplianceReportService:
         organization_id: str,
         additional_recipients: Optional[List[str]] = None,
         sent_by: Optional[str] = None,
+        only_to: Optional[List[str]] = None,
     ) -> str:
         """Email a completed report to configured recipients.
+
+        ``only_to`` replaces them: an officer re-sending a report chose who
+        gets it (CS7-10, owner decision 2026-12-16).
 
         Returns the outcome (also kept on ``last_email_outcome``): "sent" when
         at least one recipient was reached, "no_recipients" when none are
@@ -924,19 +928,20 @@ class ComplianceReportService:
         )
         org = org_result.scalars().first()
 
-        # Get configured recipients from compliance config
-        config_result = await self.db.execute(
-            select(ComplianceConfig).where(
-                ComplianceConfig.organization_id == organization_id
-            )
-        )
-        config = config_result.scalars().first()
-
         recipients: List[str] = []
-        if config and config.report_email_recipients:
-            recipients.extend(config.report_email_recipients)
-        if additional_recipients:
-            recipients.extend(additional_recipients)
+        if only_to is not None:
+            recipients.extend(only_to)
+        else:
+            config_result = await self.db.execute(
+                select(ComplianceConfig).where(
+                    ComplianceConfig.organization_id == organization_id
+                )
+            )
+            config = config_result.scalars().first()
+            if config and config.report_email_recipients:
+                recipients.extend(config.report_email_recipients)
+            if additional_recipients:
+                recipients.extend(additional_recipients)
 
         recipients = dedupe_addresses(recipients)
 
@@ -1128,7 +1133,7 @@ class ComplianceReportService:
         recipients: List[str],
         sent_by: Optional[str] = None,
     ) -> None:
-        """Re-send an existing report to specified recipients."""
+        """Send an existing report to ``recipients`` and nobody else."""
         report = await self.get_report(report_id, organization_id)
         if not report:
             raise ValueError("Report not found")
@@ -1136,7 +1141,7 @@ class ComplianceReportService:
             raise ValueError("Cannot email a report that is not completed")
 
         outcome = await self._email_report(
-            report, organization_id, recipients, sent_by=sent_by
+            report, organization_id, only_to=recipients, sent_by=sent_by
         )
         # The caller asked for this send, so telling them it went out when it
         # did not is worse than the error.

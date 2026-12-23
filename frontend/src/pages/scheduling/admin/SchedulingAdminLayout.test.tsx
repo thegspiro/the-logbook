@@ -102,7 +102,19 @@ describe('SchedulingAdminLayout', () => {
     expect(screen.getByRole('button', { name: 'Create Shift' })).toBeInTheDocument();
   });
 
+  // The reports belong to scheduling.report, which can be held without
+  // scheduling.manage: the strip then offers that page and nothing it refuses.
+  it('shows a reports-only viewer the Reports area alone, with no scheduling figures', () => {
+    mockCheckPermission.mockImplementation((permission: string) => permission === 'scheduling.report');
+    renderAt('/scheduling/admin/reports');
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Reports']);
+    expect(screen.getByText('inside the admin header')).toBeInTheDocument();
+    expect(mockGetAdminHubSummary).not.toHaveBeenCalled();
+  });
+
   it('offers the figures refresh on the Overview only, where the figures are the page', () => {
+    mockCheckPermission.mockReturnValue(true);
     const { unmount } = renderAt('/scheduling/admin/reports');
     expect(screen.queryByRole('button', { name: 'Refresh scheduling figures' })).not.toBeInTheDocument();
     unmount();

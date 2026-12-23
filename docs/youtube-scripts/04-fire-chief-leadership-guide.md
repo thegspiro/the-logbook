@@ -94,7 +94,7 @@ rows]**
 > is named once, in the section description, not on every card. And when every
 > count in **Critical exceptions** or **Pending approvals** is zero, the section
 > folds into a single **All clear** line. Select it and each check is still one
-> click away. If Scheduling Operations has a Station or Platoon filter, it is now a
+> click away. If Scheduling Operations has a Platoon filter, it is now a
 > dropdown of values your shifts really carry, not a box you type a guess into."
 
 **[PRODUCTION NOTE — 2026-11-05. New, about 35 seconds (2026-11-05 dashboard
@@ -146,6 +146,13 @@ event participation, member activity]**
 > from the dropdown. The types were configured during setup. **Date and Time** —
 > set the start and end time. Remember, the system handles timezone conversion
 > automatically, so enter times in your local timezone."
+
+**[PRODUCTION NOTE — 2026-12-22. Since #5524 the Location section starts with
+**How members attend** (In person, Virtual, Both), and **Who Can See It** below
+it can limit an event to invited positions and members. Show the current form
+when this is re-recorded. Nothing said here is wrong. Optional add, about 8
+seconds: _"Officers' meeting? Tick **Only invited members** and pick the
+positions. Nobody else sees it."_]**
 
 **[SCREEN: With Training chosen, the form switches to the four-step
 training-event form; show its **Training Info** step — Course (No course yet /
@@ -317,6 +324,12 @@ opening narration's "Navigate to Events → Templates" is the Events page's ⋯
 menu → Event Templates. A starter whose name your department already uses
 reads "In your templates" instead of Add, so record on a department without
 them.]**
+
+**[PRODUCTION NOTE — 2026-12-23. Since #5537 a template can also be limited to
+chosen positions and carry a meeting link; the form has a new **Who Can See It**
+section. Nothing said here is wrong. Optional add, about 10 seconds: _"Board
+meets every month? Put the invited positions and the meeting link on the template,
+and every meeting you make from it starts private."_]**
 
 **[PRODUCTION NOTE — 2026-12-14 (#5237). Re-shoot the top of the page.
 Event Templates, Check-In Monitoring and Attendance Trends are officer pages
@@ -1333,11 +1346,11 @@ switch turned off. The video saves the department default with the switch on.]**
 
 ### THE STAFFING TILES ON YOUR DASHBOARD (ADDED 2026-08-24)
 
-**[SCREEN: The dashboard, showing the seven scheduling tiles]**
+**[SCREEN: The dashboard, showing the six scheduling tiles]**
 
-> "Seven staffing numbers, on the dashboard: today's staffing, future coverage
-> gaps, open slots, pending changes, incomplete closeouts, workload balance,
-> special operations."
+> "Six staffing numbers, on the dashboard: today's staffing, future coverage
+> gaps, open slots, pending changes, incomplete closeouts and workload
+> balance."
 
 **[SCREEN: Click one; show the schedule opening already filtered]**
 

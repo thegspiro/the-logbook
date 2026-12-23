@@ -3,12 +3,17 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const retrySignOut = vi.fn();
+const loadPage = vi.fn();
 let signOutUnconfirmed = false;
 
 vi.mock('../stores/authStore', () => ({
-  useAuthStore: (selector: (state: { signOutUnconfirmed: boolean; retrySignOut: () => Promise<void> }) => unknown) =>
-    selector({ signOutUnconfirmed, retrySignOut: () => retrySignOut() as Promise<void> }),
+  useAuthStore: Object.assign(
+    (selector: (state: { signOutUnconfirmed: boolean; retrySignOut: () => Promise<void> }) => unknown) =>
+      selector({ signOutUnconfirmed, retrySignOut: () => retrySignOut() as Promise<void> }),
+    { getState: () => ({ signOutUnconfirmed }) }
+  ),
 }));
+vi.mock('../utils/browserNavigation', () => ({ loadPage: (path: string) => loadPage(path) as unknown }));
 
 import { SignOutUnconfirmedNotice } from './SignOutUnconfirmedNotice';
 
@@ -16,6 +21,7 @@ describe('SignOutUnconfirmedNotice', () => {
   beforeEach(() => {
     retrySignOut.mockReset();
     retrySignOut.mockResolvedValue(undefined);
+    loadPage.mockReset();
     signOutUnconfirmed = false;
   });
 
@@ -40,5 +46,20 @@ describe('SignOutUnconfirmedNotice', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try signing out again' }));
 
     expect(retrySignOut).toHaveBeenCalledTimes(1);
+    // Still unconfirmed, so the notice has to stay.
+    expect(loadPage).not.toHaveBeenCalled();
+  });
+
+  it('loads the sign-in page afresh once the sign-out is confirmed', async () => {
+    signOutUnconfirmed = true;
+    retrySignOut.mockImplementation(() => {
+      signOutUnconfirmed = false;
+      return Promise.resolve();
+    });
+    render(<SignOutUnconfirmedNotice />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try signing out again' }));
+
+    expect(loadPage).toHaveBeenCalledWith('/login');
   });
 });

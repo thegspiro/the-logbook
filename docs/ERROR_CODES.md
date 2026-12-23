@@ -74,9 +74,9 @@ fails if this document misses a curated code).
 
 ## Permissions (LB-PERM)
 
-| Code        | Meaning                                                         | What to do                                                                        |
-| ----------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| LB-PERM-001 | Signed in, but the member's positions/rank lack the permission. | Review the permissions on the member's positions under Admin → Roles & Positions. |
+| Code        | Meaning                                                         | What to do                                                                               |
+| ----------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| LB-PERM-001 | Signed in, but the member's positions/rank lack the permission. | Review the permissions on the member's positions under Administration → Role Management. |
 
 ## Validation (LB-VAL)
 
@@ -106,27 +106,27 @@ fails if this document misses a curated code).
 | LB-EVT-001 | Kiosk/QR sign-in link doesn't match an event accepting sign-ins (deliberately identical for "doesn't exist", "wrong room", and "not enabled"). | Confirm the QR/kiosk code belongs to the room the event is held in, and that the event has guest sign-in enabled.                                |
 | LB-EVT-002 | Check-in window closed — opens shortly before the event and closes when it ends.                                                               | Verify the current time against the event schedule; an event manager can record attendance manually.                                             |
 | LB-EVT-003 | Event hit its per-day public sign-in ceiling (flood protection, not event capacity).                                                           | Record remaining attendees manually; raise `GUEST_CHECK_IN_DAILY_LIMIT` if a large event hits this routinely.                                    |
-| LB-EVT-004 | Kiosk display code doesn't match any configured display (mistyped, or regenerated after deletion).                                             | Re-open the display from Locations → Displays and update the kiosk bookmark/QR.                                                                  |
-| LB-EVT-005 | A member ID card was tapped at a room kiosk that doesn't accept card taps (room switch off, or the NFC ID Cards integration off).              | Turn on badge check-in for the room on Check-In QR Codes and NFC ID Cards under Settings → Integrations.                                         |
+| LB-EVT-004 | Kiosk display code doesn't match any configured display (mistyped, or regenerated after deletion).                                             | Open Check-In QR Codes from the Locations page, get the current link and update the kiosk bookmark/QR.                                           |
+| LB-EVT-005 | A member ID card was tapped at a room kiosk that doesn't accept card taps (room switch off, or the NFC ID Cards integration off).              | Turn on badge check-in for the room on Check-In QR Codes and NFC ID Cards under Administration → Integrations.                                   |
 | LB-EVT-006 | A visitor the kiosk did not recognise tried to sign in at an event that adds guests to the prospective members pipeline.                       | Sign them in from the event page, or add them as an applicant first; or turn off the event's pipeline switch to let walk-ins sign themselves in. |
 
 ## File uploads (LB-UPLD)
 
-| Code        | Meaning                                                                                                      | What to do                                                                                                           |
-| ----------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| LB-UPLD-001 | File exceeds the size limit for this upload type (limit stated in the message).                              | Compress/resize the file, or split archives into parts.                                                              |
-| LB-UPLD-002 | File type not accepted — checked by content, so renaming the extension doesn't help.                         | Convert to one of the listed types; re-export if the file may be corrupted.                                          |
-| LB-UPLD-003 | Server-side upload inspection temporarily unavailable; upload refused rather than unvetted.                  | Retry in a few minutes; if persistent, check backend logs for the libmagic dependency.                               |
-| LB-UPLD-004 | The file was identified as malicious by the ClamAV scan; nothing was stored and the rejection is audited.    | Get a fresh copy from the source; an admin can check the audit log (`upload_malware_detected`) for the signature.    |
-| LB-UPLD-005 | Malware scanning is on but ClamAV was unreachable or timed out; upload refused rather than unscanned.        | Retry in a few minutes; if persistent, check the `clamav` container is healthy and `CLAMAV_HOST`/`CLAMAV_PORT`.      |
-| LB-UPLD-006 | The department's own S3 / MinIO bucket was unreachable or refused the request; nothing was stored elsewhere. | Retry in a few minutes; if persistent, an administrator checks File Storage settings and runs Test and switch to S3. |
+| Code        | Meaning                                                                                                                  | What to do                                                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| LB-UPLD-001 | File exceeds the size limit for this upload type (limit stated in the message).                                          | Compress/resize the file, or split archives into parts.                                                                      |
+| LB-UPLD-002 | File type not accepted — checked by content, so renaming the extension doesn't help.                                     | Convert to one of the listed types; re-export if the file may be corrupted.                                                  |
+| LB-UPLD-003 | Server-side upload inspection temporarily unavailable; upload refused rather than unvetted.                              | Retry in a few minutes; if persistent, check backend logs for the libmagic dependency.                                       |
+| LB-UPLD-004 | The file was identified as malicious by the ClamAV scan; nothing was stored and the rejection is audited.                | Get a fresh copy from the source; an admin can check the audit log (`upload_malware_detected`) for the signature.            |
+| LB-UPLD-005 | Malware scanning is on but ClamAV was unreachable or timed out; upload refused rather than unscanned.                    | Retry in a few minutes; if persistent, check the `clamav` container is healthy and `CLAMAV_HOST`/`CLAMAV_PORT`.              |
+| LB-UPLD-006 | The department's own bucket or Google Shared Drive was unreachable or refused the request; nothing was stored elsewhere. | Retry in a few minutes; if persistent, an administrator checks Organization Settings → Storage and runs the connection test. |
 
 ## Onboarding (LB-ONBD)
 
 | Code        | Meaning                                                                        | What to do                                                                                                                                                                             |
 | ----------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | LB-ONBD-001 | First-run onboarding opened on a system that is already set up (it runs once). | Use the normal login page; settings live under Organization Settings.                                                                                                                  |
-| LB-ONBD-002 | Onboarding wizard session missing/invalid/idle past 30 minutes.                | Refresh the page — a new session starts. The organization, stations and apparatus carry over; re-save Modules, IT & Backup Contacts, Email, File Storage and Sign-In Method (ONB2-11). |
+| LB-ONBD-002 | Onboarding wizard session missing/invalid/idle past 30 minutes.                | Refresh the page — a new session starts. Every step already saved carries over. |
 
 ## Messaging (LB-MSG)
 
@@ -136,19 +136,19 @@ fails if this document misses a curated code).
 
 ## Integrations (LB-INT)
 
-| Code       | Meaning                                                  | What to do                                                        |
-| ---------- | -------------------------------------------------------- | ----------------------------------------------------------------- |
-| LB-INT-001 | A third-party integration has no credentials configured. | Add the integration's API credentials under Admin → Integrations. |
+| Code       | Meaning                                                  | What to do                                                                 |
+| ---------- | -------------------------------------------------------- | -------------------------------------------------------------------------- |
+| LB-INT-001 | A third-party integration has no credentials configured. | Add the integration's API credentials under Administration → Integrations. |
 
 ## Scheduling (LB-SCHED)
 
-| Code         | Meaning                                                                              | What to do                                                                                                                                                                                                |
-| ------------ | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| LB-SCHED-001 | The member lacks the EVOC certification the shift's apparatus requires to drive it.  | Record the certification on the apparatus's Operators tab, or request a driver qualification exception (Scheduling → Qualifications → Driver exceptions).                                                 |
-| LB-SCHED-002 | In a two-way shift exchange, one member is not cleared for the seat they would take. | Exchange with a member the picker offers, or record the rank/qualification that grants the position. A duty officer can approve with the qualification override, which is recorded.                       |
-| LB-SCHED-003 | The requested seat is not one the shift names (sent as a 422).                       | Choose a seat the shift lists, or add the seat to the shift, its template or its apparatus. A department's own seats are defined under Scheduling → Position Names.                                       |
-| LB-SCHED-004 | No rank, certification, training program or open position grants this custom seat.   | Grant the seat (a rank, a certification mapped under Position Names, or open positions), or have a scheduling manager assign with the officer override, which is audited.                                 |
-| LB-SCHED-005 | The member does not currently meet a requirement the department set for this seat.   | Seat a member who meets it, or have a scheduling manager assign with the officer override and a reason, which is audited. The seats are marked under Scheduling → Settings → General → Medical clearance. |
+| Code         | Meaning                                                                              | What to do                                                                                                                                                                                                               |
+| ------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| LB-SCHED-001 | The member lacks the EVOC certification the shift's apparatus requires to drive it.  | Record the certification on the apparatus's Operators tab, or request a driver qualification exception (Scheduling Administration → Who Can Fill What → Driver exceptions).                                              |
+| LB-SCHED-002 | In a two-way shift exchange, one member is not cleared for the seat they would take. | Exchange with a member the picker offers, or record the rank/qualification that grants the position. A duty officer can approve with the qualification override, which is recorded.                                      |
+| LB-SCHED-003 | The requested seat is not one the shift names (sent as a 422).                       | Choose a seat the shift lists, or add the seat to the shift, its template or its apparatus. A department's own seats are defined under Scheduling Administration → Settings → General → Position Names.                  |
+| LB-SCHED-004 | No rank, certification, training program or open position grants this custom seat.   | Grant the seat (a rank, a certification mapped under Position Names, or open positions), or have a scheduling manager assign with the officer override, which is audited.                                                |
+| LB-SCHED-005 | The member does not currently meet a requirement the department set for this seat.   | Seat a member who meets it, or have a scheduling manager assign with the officer override and a reason, which is audited. The seats are marked under Scheduling Administration → Settings → General → Medical clearance. |
 
 `LB-SCHED-001` is a safety block, not a permissions problem — it applies to
 officer assignment and member self-signup alike. Departments that want it

@@ -26,7 +26,7 @@ import toast from 'react-hot-toast';
 import { schedulingService } from '../../modules/scheduling/services/api';
 import type { ShiftCallRecord } from '../../modules/scheduling/types';
 import { formatDateTime, localToUTC } from '../../utils/dateFormatting';
-import { getErrorMessage } from '../../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../../utils/errorHandling';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { labelCallTypeChoices } from '../../modules/scheduling/components/callTypeChoices';
 import { useOrgCallTypes } from '../../modules/scheduling/hooks/useCallTypeLabels';
@@ -106,6 +106,9 @@ export const ShiftCallsSection: React.FC<ShiftCallsSectionProps> = ({ shiftId, c
   // A failed load is not an empty list: "No calls logged" claimed something
   // about a shift whose calls never arrived.
   const [loadFailed, setLoadFailed] = useState(false);
+  // Calls are shown to the shift's crew, its officer and scheduling
+  // administrators; for anyone else the section is left out.
+  const [refused, setRefused] = useState(false);
   // null = form hidden, 'new' = adding, otherwise the id of the call being edited
   const [formMode, setFormMode] = useState<string | null>(null);
   const [form, setForm] = useState<CallForm>(emptyForm);
@@ -120,14 +123,21 @@ export const ShiftCallsSection: React.FC<ShiftCallsSectionProps> = ({ shiftId, c
       const data = await schedulingService.getShiftCalls(shiftId);
       setCalls(data);
       setLoadFailed(false);
+      setRefused(false);
     } catch (err) {
       setCalls([]);
+      // The shift's officer may log a call without the grant that lists them,
+      // so for them a refused list is said rather than hiding the section.
+      if (!canManage && toAppError(err).status === 403) {
+        setRefused(true);
+        return;
+      }
       setLoadFailed(true);
       toast.error(getErrorMessage(err, 'Failed to load calls'), { id: shiftLoadToastId(shiftId) });
     } finally {
       setLoading(false);
     }
-  }, [shiftId]);
+  }, [shiftId, canManage]);
 
   useEffect(() => {
     void loadCalls();
@@ -344,6 +354,7 @@ export const ShiftCallsSection: React.FC<ShiftCallsSectionProps> = ({ shiftId, c
   // Nothing to show and nothing that could be added: a count-only department
   // should not carry an empty "Calls" heading on every shift panel it opens.
   if (!canLog && !loading && !loadFailed && calls.length === 0) return null;
+  if (refused) return null;
 
   return (
     <div className="space-y-3">

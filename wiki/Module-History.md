@@ -79,7 +79,11 @@ off, are still added by hand with **Add person**.
 **Members who come back** _(2026-12-21)_. Whoever manages the membership brings
 them back from their profile: **Reactivate** for an archived member, **Change
 status** for a dropped or retired one, or **Undo drop** within a week of a drop
-made by mistake. Their history record stays and gains a new period of service.
+made by mistake. With Reactivate and Change status, a member whose old rank and
+roles had more access than the person bringing them back returns as a regular
+member without them, and a chief gives back what they still need. Undo drop puts
+them back as they were, so it is refused where the member's access goes beyond
+the officer's own. Their history record stays and gains a new period of service.
 Undoing a drop removes the record it started, unless somebody has already
 worked on it.
 

@@ -229,16 +229,38 @@ class TestResultVoided:
         )
         assert sent == []
 
-    async def test_void_of_unvalidated_result_stays_silent(self, sent):
-        """Voiding must not bypass the pending-validation disclosure gate."""
-        assert not await notify_candidate_result_voided(
+    async def test_void_before_validation_says_so_without_the_reason(self, sent):
+        """SKT17-1, owner decision 2026-12-15: the candidate is told. The
+        officer's reason can state the outcome nobody accepted."""
+        assert await notify_candidate_result_voided(
             None,
             test=_test(
                 status=SkillTestStatus.VOIDED.value,
                 validated_at=None,
-                void_reason="Evaluator was not qualified",
+                void_reason="Failed step 4, evaluator was not qualified",
             ),
             template=_template(),
+            org_config=None,
+            organization_id=ORG,
+        )
+        assert sent[0]["subject"].startswith("Skills test voided")
+        assert "voided before a training officer accepted it" in sent[0]["message"]
+        assert "step 4" not in sent[0]["message"]
+
+    @pytest.mark.parametrize(
+        "policy",
+        [
+            {"result_disclosure": ResultDisclosure.NONE.value},
+            {"result_release": ResultRelease.ON_RELEASE.value},
+        ],
+    )
+    async def test_void_before_validation_of_a_hidden_test_stays_silent(
+        self, sent, policy
+    ):
+        assert not await notify_candidate_result_voided(
+            None,
+            test=_test(status=SkillTestStatus.VOIDED.value, validated_at=None),
+            template=_template(**policy),
             org_config=None,
             organization_id=ORG,
         )
@@ -282,3 +304,74 @@ class TestCandidateResultView:
             )
             == ResultDisclosure.NONE.value
         )
+
+
+class TestPushText:
+    """The push shows on a lock screen, sometimes of a shared station device,
+    so it says nothing about the outcome (NOTIF2-22)."""
+
+    @pytest.fixture
+    def pushed(self, monkeypatch):
+        from app.services.notifications_service import NotificationsService
+
+        calls: list[dict] = []
+
+        async def _log(_self, organization_id, log_data, *, push_text=None):
+            calls.append({"log": log_data, "push": push_text})
+            return SimpleNamespace(), None
+
+        monkeypatch.setattr(NotificationsService, "log_notification", _log)
+        return calls
+
+    async def test_a_result_is_generic_on_the_device_and_full_in_the_app(self, pushed):
+        await notify_candidate_result_available(
+            None,
+            test=_test(result="fail", overall_score=62.0),
+            template=_template(),
+            org_config=None,
+            organization_id=ORG,
+        )
+        (sent,) = pushed
+        assert sent["push"] == ("Skills test", "A skills test result is ready")
+        assert "62%" in sent["log"]["message"]
+
+    async def test_a_void_reason_stays_in_the_app(self, pushed):
+        await notify_candidate_result_voided(
+            None,
+            test=_test(status="voided", void_reason="Wrong manikin"),
+            template=_template(),
+            org_config=None,
+            organization_id=ORG,
+        )
+        (sent,) = pushed
+        assert sent["push"] == ("Skills test", "A skills test result was updated")
+        assert "Wrong manikin" in sent["log"]["message"]
+
+    @pytest.mark.parametrize(
+        ("push_text", "shown"),
+        [(("Skills test", "Ready"), ("Skills test", "Ready")), (None, ("S", "M"))],
+    )
+    async def test_the_push_uses_the_given_text(self, monkeypatch, push_text, shown):
+        from app.models.notification import NotificationChannel
+        from app.services import push_dispatch
+        from app.services.notifications_service import NotificationsService
+        from app.services.push_service import PushService
+
+        queued: list[dict] = []
+        monkeypatch.setattr(PushService, "is_configured", staticmethod(lambda: True))
+        monkeypatch.setattr(
+            push_dispatch, "schedule_push", lambda **kwargs: queued.append(kwargs)
+        )
+        log = SimpleNamespace(
+            id="n1",
+            channel=NotificationChannel.IN_APP,
+            recipient_id="u1",
+            subject="S",
+            message="M",
+            action_url=None,
+            category=None,
+        )
+
+        await NotificationsService(None)._maybe_push(ORG, log, push_text)
+
+        assert [(push["title"], push["body"]) for push in queued] == [shown]

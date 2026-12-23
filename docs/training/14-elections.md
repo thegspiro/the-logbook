@@ -2535,8 +2535,9 @@ After 30 minutes, Sarah closes the election:
 - **Secretary:** FF Nguyen wins with 95%.
 
 The results report is emailed to Sarah, as the election's creator, and to the
-department's leadership when the election closes. **Send Report** on the
-Results & Publishing panel sends it again, to whoever presses it. She forwards it to the department herself.
+department's leadership when the election closes. **Send Me a Copy** on
+the Results & Publishing panel sends it again, to whoever presses it. She
+forwards it to the department herself.
 
 ---
 

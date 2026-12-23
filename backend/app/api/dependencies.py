@@ -12,7 +12,7 @@ import asyncio
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import Cookie, Depends, Header, HTTPException, Query, Request, status
 from loguru import logger
@@ -30,7 +30,7 @@ from app.core.error_codes import CodedHTTPException, ErrorCode
 from app.core.event_audience import clear_event_viewer, set_event_viewer
 from app.core.permissions import (
     expand_legacy_permissions,
-    get_rank_default_permissions,
+    member_rank_permissions,
     permission_matches,
     pick_duty_holders,
 )
@@ -38,6 +38,7 @@ from app.models.user import Organization, User
 from app.services.auth_service import AuthService
 from app.services.mfa_policy import grace_ends_at, grace_expired, is_privileged
 from app.services.passkey_service import has_passkey
+from app.services.shift_scope import MAX_SCOPE_WINDOW_DAYS, ShiftScope
 from app.services.suspension_policy import (
     SUSPENDED_MEMBER_PERMISSIONS,
     SUSPENDED_READ_ONLY,
@@ -77,6 +78,27 @@ class PaginationParams:
         self.limit = limit
 
 
+def shift_scope_params(
+    platoon: str | None = Query(None, max_length=20),
+    horizon_days: int | None = Query(
+        None,
+        ge=1,
+        le=MAX_SCOPE_WINDOW_DAYS,
+        description="Days from the department's today, today included",
+    ),
+) -> ShiftScope:
+    """The dashboard staffing tile's filters, for the lists its tabs show."""
+    return ShiftScope(
+        platoon=platoon or None,
+        horizon_days=horizon_days,
+    )
+
+
+# An empty scope is the default, so an endpoint called with no filter, or
+# directly from Python, reads everything it always has.
+ShiftScopeParams = Annotated[ShiftScope, Depends(shift_scope_params)]
+
+
 def _collect_user_permissions(user: User) -> set:
     """
     Aggregate all permissions for *user* by combining:
@@ -112,7 +134,7 @@ def retained_user_permissions(user: User) -> set:
 
     # Operational rank defaults
     if user.rank:
-        perms.update(get_rank_default_permissions(user.rank))
+        perms.update(member_rank_permissions(user))
 
     # A stored row may predate a permission rename (see
     # LEGACY_PERMISSION_ALIASES). Expanding here rather than at each call site
@@ -572,6 +594,7 @@ async def get_current_user(
     # Cached only here, past every rejection above, so a refusal is never
     # short-circuited into an approval on the second resolution.
     request.state.authenticated_user = user
+    request.state.sign_in = auth_service.sign_in
     # Every event read for the rest of this request applies the restricted
     # audience rule for this member (app/core/event_audience.py).
     set_event_viewer(user)
@@ -603,6 +626,16 @@ def _has_permission(required: str, user_permissions: set) -> bool:
     service, and admin-access checks share one matching implementation.
     """
     return permission_matches(required, user_permissions)
+
+
+def within_grant_ceiling(permissions: Iterable[str] | None, held: set) -> bool:
+    """Whether someone holding ``held`` may give out ``permissions``.
+
+    The rule for assigning a position: nobody grants what they do not have.
+    Shared by the check that refuses an assignment and the position list that
+    tells a screen which ones to offer, so the two cannot disagree.
+    """
+    return all(_has_permission(perm, held) for perm in permissions or [])
 
 
 def user_has_permission(user: User, permission: str) -> bool:

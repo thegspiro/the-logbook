@@ -326,6 +326,20 @@ class TestMemberIdCardService:
         assert "Mine" in text
         assert "Theirs" not in text
 
+    async def test_a_test_card_is_the_first_member_who_exists(self, db_session):
+        mine = await _org(db_session)
+        first = await _member(db_session, mine, first_name="Ann", last_name="Able")
+        second = await _member(db_session, mine, first_name="Zoe", last_name="Zed")
+
+        pdf, count = await MemberIdCardService(db_session).generate(
+            mine.id, [str(uuid.uuid4()), second.id, first.id], test_card=True
+        )
+
+        assert count == 1
+        text = " ".join(p.extract_text() for p in _pages(pdf))
+        assert "Able" in text
+        assert "Zed" not in text
+
     async def test_another_organizations_members_alone_print_nothing(self, db_session):
         mine = await _org(db_session)
         theirs = await _org(db_session)

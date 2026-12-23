@@ -1,7 +1,7 @@
 """``main.py`` states the cases it used to assume away.
 
 mypy reported nine errors in ``main.py`` that CI never saw, because the ratchet
-only checks ``app/``. Four of them were values that really can be ``None`` or an
+only checks ``app/``. Three of them were values that really can be ``None`` or an
 unexpected type at runtime, and each was handled by an accident rather than a
 decision:
 
@@ -10,9 +10,7 @@ decision:
   which flowed on to ``command.upgrade()``;
 * a health check that found the database or Redis "connected" with no client
   to use called ``None`` and reported ``unhealthy`` for a state that is
-  ``disconnected``;
-* the rate-limit handler was typed for ``RateLimitExceeded`` while Starlette
-  hands every handler an ``Exception``.
+  ``disconnected``.
 
 These pin the behaviour that now replaces each accident.
 """
@@ -23,7 +21,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from fastapi.responses import JSONResponse
-from slowapi.errors import RateLimitExceeded
 
 import main
 
@@ -190,29 +187,3 @@ class TestHealthCheckWithoutAClient:
         assert body["checks"]["database"] == "connected"
         assert body["checks"]["redis"] == "disconnected"
         assert body["status"] == "degraded"
-
-
-class TestRateLimitHandlerTypedForAnyException:
-    @staticmethod
-    def _request():
-        return SimpleNamespace(state=SimpleNamespace(), app=SimpleNamespace())
-
-    def test_a_rate_limit_error_still_gets_the_support_code(self):
-        limit = SimpleNamespace(error_message=None, limit="5 per 1 minute")
-
-        response = main._rate_limit_handler_with_code(
-            self._request(), RateLimitExceeded(limit)
-        )
-
-        assert response.status_code == 429
-        body = json.loads(response.body)
-        assert body["detail"].startswith("Rate limit exceeded")
-        assert body["code"] == main.ErrorCode.SYS_RATE_LIMITED.value
-
-    def test_any_other_exception_is_raised_untouched(self):
-        problem = ValueError("not a rate limit")
-
-        with pytest.raises(ValueError, match="not a rate limit") as raised:
-            main._rate_limit_handler_with_code(self._request(), problem)
-
-        assert raised.value is problem

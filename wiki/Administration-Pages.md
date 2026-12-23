@@ -1,6 +1,6 @@
 # Administration Pages — the shared frame
 
-_Added 2026-08-23; Scheduling joined 2026-09-05._ Members, Training, Inventory
+_Added 2026-08-23; Scheduling joined 2026-09-05 and Finance 2026-12-22._ Members, Training, Inventory
 and Events each had their own
 administration page header, their own stat layout, and their own idea of what
 belonged above the tab bar. They now share one frame. **The tabs and their
@@ -32,6 +32,7 @@ cannot be configured into hiding the number its own queue is measuring.
 | Inventory  | Items tracked, Issued to members, Out for repair |
 | Events     | Upcoming, RSVPs this week, Check-ins logged      |
 | Scheduling | To close out, Short-staffed, Hours this month    |
+| Finance    | Total budgeted, Total spent, Pending approvals   |
 
 **A department that configures nothing keeps these.** Absence of a stored
 preference means the module's built-in default four — never "no metrics". An
@@ -54,14 +55,15 @@ The queue lists work, and **its rows name people** — the member whose screenin
 lapsed, the officer whose report is outstanding. That is why access is the
 module's own manage permission rather than a blanket administrator gate:
 
-| Module           | Permission          | Additional                                                                                                                                                                                               |
-| ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Members          | `members.manage`    | The queue and the screening-currency metric also require `medical_screening.view`                                                                                                                        |
-| Training         | `training.manage`   | Requires the `training` module                                                                                                                                                                           |
-| Inventory        | `inventory.manage`  | Requires the `inventory` module. The **hub** additionally admits `inventory.check_manage` and the store grant, because it carries cards for those consoles — each card still resolves its own permission |
-| Events           | `events.manage`     | —                                                                                                                                                                                                        |
-| Scheduling       | `scheduling.manage` | _(2026-09-05)_ One grant runs the whole area — the hub, every page behind it and the nav rows                                                                                                            |
-| Department Store | store management    | _(2026-09-03)_ Joined the shared frame at `/inventory/admin/store`                                                                                                                                       |
+| Module           | Permission          | Additional                                                                                                                                                                                                            |
+| ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Members          | `members.manage`    | The queue and the screening-currency metric also require `medical_screening.view`                                                                                                                                     |
+| Training         | `training.manage`   | Requires the `training` module                                                                                                                                                                                        |
+| Inventory        | `inventory.manage`  | Requires the `inventory` module. The **hub** additionally admits `inventory.check_manage` and the store grant, because it carries cards for those consoles — each card still resolves its own permission              |
+| Events           | `events.manage`     | —                                                                                                                                                                                                                     |
+| Scheduling       | `scheduling.manage` | _(2026-09-05)_ One grant runs the whole area — the hub, every page behind it and the nav rows                                                                                                                         |
+| Department Store | store management    | _(2026-09-03)_ Joined the shared frame at `/inventory/admin/store`                                                                                                                                                    |
+| Finance          | `finance.manage`    | _(2026-12-22)_ Requires the `finance` module. Each queue row also needs the grant of the page it opens. The header and area cards show for any finance officer grant; the metrics and queue only for `finance.manage` |
 
 An inventory officer who cannot manage members has no business reading the
 member queue, and now cannot.
@@ -300,6 +302,7 @@ Scheduling's and Organization's settings.
 | Membership Tiers   | `/members/admin/settings/tiers`       | The ladder, and what each tier confers      | `members.manage`                                                                           |
 | Leave of Absence   | `/members/admin/settings/leave`       | Ending reminders and leave requests         | `members.manage` _(added 2026-11-14)_                                                      |
 | Suspension         | `/members/admin/settings/suspension`  | What a suspended member may still do        | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-16)_ |
+| Leaving Members    | `/members/admin/settings/leaving`     | Who is copied when a member is dropped      | `members.manage`, `settings.manage` or `organization.update_settings` _(added 2026-12-23)_ |
 | Hours Board        | `/members/admin/settings/hours-board` | The hours board's period, columns and lists | `members.manage` or `settings.manage` _(added 2026-12-16)_                                 |
 | EVOC Levels        | `/members/admin/settings/evoc`        | Driver certification ladder                 | `apparatus.manage`                                                                         |
 

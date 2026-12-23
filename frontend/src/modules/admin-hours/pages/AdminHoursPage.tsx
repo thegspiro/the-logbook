@@ -1049,13 +1049,16 @@ const AdminHoursPage: React.FC = () => {
                 <div
                   key={entry.id}
                   role="listitem"
-                  className={`flex items-start gap-3 px-4 py-3 ${entry.status === 'rejected' ? 'bg-red-500/5' : ''}`}
+                  className={`flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3 ${entry.status === 'rejected' ? 'bg-red-500/5' : ''}`}
                 >
                   <div
                     className="mt-1.5 h-3 w-3 shrink-0 rounded-full"
                     style={{ backgroundColor: entry.categoryColor ?? '#6B7280' }}
                   />
-                  <div className="min-w-0 flex-1">
+                  {/* A basis rather than a breakpoint: the actions go under the text
+                      wherever the row is too narrow for both, which includes a tablet
+                      with the side navigation open. */}
+                  <div className="min-w-0 flex-1 basis-52">
                     {/* Wraps so the badge drops under a long category name on a
                       phone; on one line it kept its width and ran beneath the
                       action column beside it. */}
@@ -1097,7 +1100,7 @@ const AdminHoursPage: React.FC = () => {
                     )}
                   </div>
                   {isOpenToMember(entry) && editingEntryId !== entry.id && (
-                    <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
+                    <div className="ml-4 flex flex-wrap gap-1">
                       {isEditableByMember(entry) && (
                         <button
                           type="button"

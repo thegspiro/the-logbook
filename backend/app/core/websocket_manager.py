@@ -16,6 +16,9 @@ from redis.asyncio.client import PubSub
 
 from app.core.cache import cache_manager
 
+# How long a worker waits before reading again after Redis drops the connection.
+LISTENER_RETRY_SECONDS = 1.0
+
 
 class ConnectionManager:
     """
@@ -151,11 +154,11 @@ class ConnectionManager:
     async def _listen(self):
         """Background task that reads from Redis pub/sub and broadcasts."""
         last_cleanup = time.monotonic()
-        try:
-            pubsub = self._pubsub
-            if pubsub is None:
-                raise RuntimeError("listener started before subscribing")
-            while True:
+        pubsub = self._pubsub
+        if pubsub is None:
+            raise RuntimeError("listener started before subscribing")
+        while True:
+            try:
                 message = await pubsub.get_message(
                     ignore_subscribe_messages=True,
                     timeout=1.0,
@@ -176,10 +179,13 @@ class ConnectionManager:
                 if now - last_cleanup >= 60:
                     last_cleanup = now
                     await self.cleanup_dead_connections()
-        except asyncio.CancelledError:
-            pass
-        except Exception as e:
-            logger.error(f"Redis pub/sub listener error: {e}")
+            except asyncio.CancelledError:
+                return
+            except Exception as e:
+                # The next read reconnects and subscribes again, so one dropped
+                # connection must not end the task.
+                logger.warning(f"Redis pub/sub listener error: {e}")
+                await asyncio.sleep(LISTENER_RETRY_SECONDS)
 
     async def stop_listener(self):
         """Stop the Redis pub/sub listener."""
@@ -191,7 +197,7 @@ class ConnectionManager:
                 pass
         if self._pubsub:
             try:
-                await self._pubsub.unsubscribe()
+                await self._pubsub.punsubscribe()
                 await self._pubsub.aclose()
             except Exception:
                 pass

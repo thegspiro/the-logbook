@@ -64,7 +64,8 @@ plain HTTP, and it must be removed again once the proxy is live). Note the
 compose still **publishes ports `7880`/`7881` in plaintext on all host
 interfaces** so the proxy can reach them — once HTTPS works, set
 `BIND_ADDRESS` in `.env` (e.g. `127.0.0.1`) to stop LAN clients bypassing the
-proxy. Leave `TRUSTED_PROXY_IPS` empty unless you actually add a proxy.
+proxy. `TRUSTED_PROXY_IPS` already covers the containers on this machine; add
+the address of a proxy that runs on another one.
 Details:
 [HTTPS with Reverse Proxy](../docs/deployment/unraid.md#https-with-reverse-proxy)
 and [Security Hardening](./UNRAID-INSTALLATION.md#security-hardening).

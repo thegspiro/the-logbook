@@ -187,7 +187,9 @@ async def _board(
         raise HTTPException(status_code=404, detail="Apparatus event not found")
 
     checked_in = await service.checked_in_users(event_id, organization_id)
-    series = await service.series_nights(organization_id, plan.series_id)
+    series = await service.series_nights(
+        organization_id, plan.series_id, include_drafts=can_manage
+    )
     template_names = await service.template_names(organization_id, [plan.template_id])
     categories = await service.category_names(
         organization_id, [plan.admin_hours_category_id]
@@ -645,6 +647,41 @@ async def get_crew_board(
     return await _board(ApparatusEventService(db), event_id, viewer)
 
 
+async def _audit_seat_changes(
+    db: AsyncSession,
+    service: ApparatusEventService,
+    event_id: str,
+    viewer: _Viewer,
+    **extra: object,
+) -> None:
+    """One audit row per seat whose occupant changed, whoever changed it.
+
+    Moving a member writes two: the seat they left and the seat they took.
+    """
+    for change in service.seat_changes:
+        if change.user_id is None:
+            event_type = "apparatus_event_seat_released"
+        elif change.user_id == viewer.id:
+            event_type = "apparatus_event_seat_claimed"
+        else:
+            event_type = "apparatus_event_seat_assigned"
+        await log_audit_event(
+            db=db,
+            event_type=event_type,
+            event_category="events",
+            severity="info",
+            event_data={
+                "event_id": event_id,
+                "seat_id": change.seat_id,
+                "assigned_user_id": change.user_id,
+                "previous_user_id": change.previous_user_id,
+                **extra,
+            },
+            user_id=viewer.id,
+            username=viewer.username,
+        )
+
+
 def _overlap(exc: OverlappingSeat) -> HTTPException:
     """409, marked so the screen can offer the coordinator's override."""
     return HTTPException(
@@ -689,6 +726,7 @@ async def claim_seat(
         )
     except ValueError as exc:
         raise _bad_request(exc)
+    await _audit_seat_changes(db, service, event_id, viewer)
     await send_seat_request_notices(service, viewer.organization_id)
     return await _board(service, event_id, viewer, outcome.warnings)
 
@@ -727,6 +765,7 @@ async def release_seat(
         raise HTTPException(status_code=403, detail=safe_error_detail(exc))
     except ValueError as exc:
         raise _bad_request(exc)
+    await _audit_seat_changes(db, service, event_id, viewer)
     await offer_released_seats(service, viewer.organization_id)
     return await _board(service, event_id, viewer)
 
@@ -766,19 +805,8 @@ async def assign_seat(
         raise _overlap(exc)
     except ValueError as exc:
         raise _bad_request(exc)
-    await log_audit_event(
-        db=db,
-        event_type="apparatus_event_seat_assigned",
-        event_category="events",
-        severity="info",
-        event_data={
-            "event_id": event_id,
-            "seat_id": seat_id,
-            "assigned_user_id": data.user_id,
-            "override_overlap": data.override_overlap,
-        },
-        user_id=viewer.id,
-        username=viewer.username,
+    await _audit_seat_changes(
+        db, service, event_id, viewer, override_overlap=data.override_overlap
     )
     await send_seat_request_notices(service, viewer.organization_id)
     await offer_released_seats(service, viewer.organization_id)
@@ -839,6 +867,7 @@ async def approve_seat_request(
         user_id=viewer.id,
         username=viewer.username,
     )
+    await _audit_seat_changes(db, service, event_id, viewer)
     await send_seat_request_notices(service, viewer.organization_id)
     return await _board(service, event_id, viewer, outcome.warnings)
 

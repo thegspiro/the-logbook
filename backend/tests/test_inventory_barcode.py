@@ -29,10 +29,13 @@ class TestFormatSequentialBarcode:
 
 class TestNextSequentialBarcode:
     def _service(self, org, *exists_results):
-        """Build a service whose first scalar() returns the org (FOR UPDATE)
-        and whose subsequent scalar() calls answer the existence checks."""
+        """Build a service whose execute() returns the org (FOR UPDATE) and
+        whose scalar() calls answer the existence checks."""
         db = MagicMock()
-        db.scalar = AsyncMock(side_effect=[org, *exists_results])
+        db.execute = AsyncMock(
+            return_value=SimpleNamespace(scalar_one_or_none=lambda: org)
+        )
+        db.scalar = AsyncMock(side_effect=exists_results)
         db.flush = AsyncMock()
         return InventoryService(db), db
 
@@ -75,12 +78,13 @@ class TestNextSequentialBarcode:
         captured = []
         org = SimpleNamespace(settings={})
 
-        async def scalar(stmt, *a, **k):
+        async def execute(stmt, *a, **k):
             captured.append(str(stmt))
-            return org if len(captured) == 1 else None
+            return SimpleNamespace(scalar_one_or_none=lambda: org)
 
         db = MagicMock()
-        db.scalar = AsyncMock(side_effect=scalar)
+        db.execute = AsyncMock(side_effect=execute)
+        db.scalar = AsyncMock(return_value=None)
         db.flush = AsyncMock()
         service = InventoryService(db)
         await service._next_sequential_barcode(uuid4())

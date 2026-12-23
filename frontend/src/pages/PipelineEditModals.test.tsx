@@ -25,6 +25,7 @@ const mockUpdateMilestone = vi.fn();
 const mockCreateMilestone = vi.fn();
 const mockGetMilestoneOptions = vi.fn();
 const mockGetProgramEnrollments = vi.fn();
+const mockDeleteRequirement = vi.fn();
 // The program forms load the department's evaluation forms for their picker;
 // an empty list unless a test says otherwise.
 const mockListShiftEvaluationTemplates = vi.fn();
@@ -58,6 +59,7 @@ vi.mock('../services/api', () => ({
   },
   trainingService: {
     getCourses: (...a: unknown[]) => mockGetCourses(...a) as unknown,
+    deleteRequirement: (...a: unknown[]) => mockDeleteRequirement(...a) as unknown,
   },
 }));
 
@@ -175,6 +177,7 @@ describe('RequirementFormModal', () => {
 
     await user.click(await screen.findByRole('tab', { name: 'Create a new one' }));
     await user.type(screen.getByLabelText('Name'), 'Ride-along hours');
+    await user.type(screen.getByLabelText('Required hours'), '1.5');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     await waitFor(() =>
@@ -184,8 +187,44 @@ describe('RequirementFormModal', () => {
       )
     );
     expect(mockCreateRequirementEnhanced).toHaveBeenCalledWith(
-      expect.objectContaining({ name: 'Ride-along hours', frequency: 'one_time' })
+      expect.objectContaining({ name: 'Ride-along hours', frequency: 'one_time', required_hours: 1.5 })
     );
+    // The browser refuses a value off the step before the form is submitted.
+    expect(screen.getByLabelText('Required hours')).toBeValid();
+  });
+
+  it.each([
+    ['hours', 'Required hours'],
+    ['shifts', 'Required shifts'],
+    ['calls', 'Required calls'],
+    ['transports', 'Required transports'],
+  ])('refuses a %s requirement with nothing to count toward, as the wizard does', async (type, label) => {
+    const user = userEvent.setup();
+    renderModal();
+    await user.click(await screen.findByRole('tab', { name: 'Create a new one' }));
+    await user.type(screen.getByLabelText('Name'), 'Ride-alongs');
+    await user.selectOptions(screen.getByLabelText('Type'), type);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(mockToastError).toHaveBeenCalledWith(expect.stringContaining('needs a number to count toward'));
+    expect(mockCreateRequirementEnhanced).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(new RegExp(`^${label}`))).toBeInTheDocument();
+  });
+
+  // Creating and linking are two calls. A failed link left the requirement in
+  // the department's list, and each further Save added another.
+  it('removes the requirement it created when linking it fails', async () => {
+    const user = userEvent.setup();
+    mockAddProgramRequirement.mockRejectedValueOnce(new Error('down'));
+    mockDeleteRequirement.mockResolvedValue(undefined);
+    const { onSaved } = renderModal();
+    await user.click(await screen.findByRole('tab', { name: 'Create a new one' }));
+    await user.type(screen.getByLabelText('Name'), 'Ride-along hours');
+    await user.type(screen.getByLabelText('Required hours'), '20');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(mockDeleteRequirement).toHaveBeenCalledWith('req-new'));
+    expect(onSaved).not.toHaveBeenCalled();
   });
 
   it('warns that editing a linked-in requirement changes it everywhere', async () => {
@@ -236,6 +275,7 @@ describe('RequirementFormModal', () => {
     });
 
     await user.selectOptions(await screen.findByLabelText(/type/i), 'shifts');
+    await user.type(screen.getByLabelText('Required shifts'), '6');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
     // objectContaining requires the key to be present and null; the old

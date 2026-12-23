@@ -92,10 +92,13 @@ export const AssignSeatDialog: React.FC<AssignSeatDialogProps> = ({ eventId, tar
     }
   };
 
-  const ruleText =
-    drivers?.evoc_mode === ApparatusEventEvocMode.IGNORE
+  // Nothing until the check answers: "no EVOC level set" is a finding, not
+  // what a missing answer means.
+  const ruleText = !drivers
+    ? null
+    : drivers.evoc_mode === ApparatusEventEvocMode.IGNORE
       ? 'EVOC is not checked on this night.'
-      : drivers?.required_evoc_level_name
+      : drivers.required_evoc_level_name
         ? `${target.unit.unit_number} requires ${drivers.required_evoc_level_name}. Rule on this night: ${
             drivers.evoc_mode === ApparatusEventEvocMode.ENFORCE ? 'enforce' : 'warn only'
           }.`
@@ -124,7 +127,7 @@ export const AssignSeatDialog: React.FC<AssignSeatDialogProps> = ({ eventId, tar
             <h3 id="assign-drivers" className="text-theme-text-primary text-sm font-semibold">
               Who can drive {target.unit.unit_number}
             </h3>
-            <p className="text-theme-text-muted text-xs">{ruleText}</p>
+            {ruleText && <p className="text-theme-text-muted text-xs">{ruleText}</p>}
             {drivers && drivers.candidates.length > 0 ? (
               <ul className="space-y-1.5">
                 {drivers.candidates.map((c) => (

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { renderWithRouter } from '../../../test/utils';
 import userEvent from '@testing-library/user-event';
 
@@ -16,7 +16,7 @@ const mockGetSettings = vi.fn();
 const mockGetConfig = vi.fn();
 const mockGetSkillNames = vi.fn();
 const mockUpdateConfig = vi.fn();
-const mockGetBasicApparatus = vi.fn();
+const mockGetApparatusOptions = vi.fn();
 const mockUpdateSettings = vi.fn();
 
 vi.mock('../../../services/api', () => ({
@@ -36,7 +36,7 @@ vi.mock('../../../services/trainingServices', () => ({
 
 vi.mock('../services/api', () => ({
   schedulingService: {
-    getBasicApparatus: (...args: unknown[]) => mockGetBasicApparatus(...args) as unknown,
+    getApparatusOptions: (...args: unknown[]) => mockGetApparatusOptions(...args) as unknown,
   },
 }));
 
@@ -76,13 +76,13 @@ beforeEach(() => {
   mockGetConfig.mockReset();
   mockGetSkillNames.mockReset();
   mockUpdateConfig.mockReset();
-  mockGetBasicApparatus.mockReset();
+  mockGetApparatusOptions.mockReset();
   mockUpdateSettings.mockReset();
   mockUpdateSettings.mockResolvedValue({});
 
   mockGetSettings.mockResolvedValue({});
   mockGetSkillNames.mockResolvedValue([]);
-  mockGetBasicApparatus.mockResolvedValue([]);
+  mockGetApparatusOptions.mockResolvedValue({ options: [], source: 'basic' });
   mockGetConfig.mockResolvedValue({
     shift_reports_enabled: true,
     shift_review_default_skills: ['Alpha', 'Bravo', 'Charlie'],
@@ -283,5 +283,125 @@ describe('ShiftReportsSettingsPanel — skill lists under each practical-skills 
     await openSection(user, /Apparatus Skills/);
     expect(await screen.findByText(/Skills for/)).toBeInTheDocument();
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
+  });
+});
+
+describe('ShiftReportsSettingsPanel — full review 2026-12-23', () => {
+  const openSection = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+    const tabs = await screen.findAllByRole('button', { name });
+    await user.click(tabs[0] as HTMLElement);
+  };
+
+  describe('the rating levels', () => {
+    beforeEach(() => {
+      mockGetConfig.mockResolvedValue({
+        shift_reports_enabled: true,
+        rating_scale_type: 'competency',
+        rating_label: 'Performance Rating',
+        rating_scale_labels: {
+          '1': 'Needs Improvement',
+          '2': 'Developing',
+          '3': 'Meets Expectations',
+          '4': 'Exceeds Expectations',
+          '5': 'Outstanding',
+        },
+      });
+      mockUpdateConfig.mockResolvedValue({ rating_scale_type: 'competency' });
+    });
+
+    it('keep their order when one is removed', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ShiftReportsSettingsPanel />);
+      await openSection(user, /Rating Scale/);
+
+      await user.click(await screen.findByRole('button', { name: 'Remove level 1' }));
+      await user.click(screen.getByRole('button', { name: 'Save Rating Scale' }));
+
+      expect(mockUpdateConfig).toHaveBeenCalledWith({
+        rating_scale_labels: {
+          '1': 'Developing',
+          '2': 'Meets Expectations',
+          '3': 'Exceeds Expectations',
+          '4': 'Outstanding',
+        },
+      });
+    });
+
+    it('stop at five, the highest rating a report can hold', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ShiftReportsSettingsPanel />);
+      await openSection(user, /Rating Scale/);
+
+      expect(await screen.findByRole('button', { name: 'Add level' })).toBeDisabled();
+    });
+  });
+
+  it('starts from the level names reports use when the department has chosen none', async () => {
+    mockGetConfig.mockResolvedValue({
+      rating_scale_type: 'competency',
+      rating_label: 'Rating',
+      rating_scale_labels: null,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsSettingsPanel />);
+    await openSection(user, /Rating Scale/);
+
+    expect(await screen.findByDisplayValue('Unsatisfactory')).toBeInTheDocument();
+  });
+
+  it('offers nothing to save over settings that did not load, and tries again', async () => {
+    mockGetSettings.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsSettingsPanel />);
+    await openSection(user, /Filing & Validation/);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+
+    mockGetSettings.mockResolvedValue({ shift_reports: { authorship: 'shift_officer' } });
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('checkbox', { name: /filed by the officer on the rig/ })).toBeChecked();
+  });
+
+  it('leaves a switch as it was when the save fails', async () => {
+    mockUpdateSettings.mockRejectedValue(new Error('no'));
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsSettingsPanel />);
+    await openSection(user, /Filing & Validation/);
+    const box = await screen.findByRole('checkbox', { name: /filed by the officer on the rig/ });
+
+    await user.click(box);
+
+    await waitFor(() => expect(box).toBeEnabled());
+    expect(box).not.toBeChecked();
+  });
+
+  it('saves the validation window once, when the box is left', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsSettingsPanel />);
+    await openSection(user, /Filing & Validation/);
+    const box = await screen.findByLabelText(/Validation window/);
+
+    await user.clear(box);
+    await user.type(box, '12');
+    expect(mockUpdateSettings).not.toHaveBeenCalled();
+    await user.tab();
+
+    expect(mockUpdateSettings).toHaveBeenCalledTimes(1);
+    const [sent] = mockUpdateSettings.mock.calls[0] as [{ shift_reports: ShiftReportSettings }];
+    expect(sent.shift_reports.post_shift_validation.validation_window_hours).toBe(12);
+  });
+
+  it("offers the types on the department's fleet, whichever apparatus list it keeps", async () => {
+    mockGetApparatusOptions.mockResolvedValue({
+      options: [{ name: 'FB-1', apparatus_type: 'fireboat', source: 'apparatus' }],
+      source: 'apparatus',
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsSettingsPanel />);
+    await openSection(user, /Apparatus Skills/);
+
+    expect(await screen.findByText(/fireboat/i)).toBeInTheDocument();
   });
 });

@@ -55,37 +55,3 @@ class EventCountProgress(BaseModel):
     status: EventCountStatus
     profile_name: str
     events: List[CountedEvent]
-
-
-class EventCountRosterRow(BaseModel):
-    user_id: str
-    name: str
-    target: int
-    prorated: bool
-    attended_count: int
-    status: EventCountStatus
-    events: List[CountedEvent]
-
-
-class EventCountRequirementOption(BaseModel):
-    """A requirement an officer can open a roster for."""
-
-    requirement_id: str
-    name: str
-    profile_name: str
-    required_count: int
-    period: str
-
-
-class EventCountRoster(BaseModel):
-    requirement_id: str
-    name: str
-    profile_name: str
-    event_types: List[str]
-    custom_categories: List[str]
-    period: str
-    period_start: date
-    period_end: date
-    required_count: int
-    met_count: int
-    rows: List[EventCountRosterRow]

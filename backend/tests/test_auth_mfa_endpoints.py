@@ -37,6 +37,7 @@ from app.core.error_codes import ErrorCode
 from app.core.security import create_mfa_pending_token
 from app.schemas.auth import MFALogin, MFAVerify, UserLogin
 from app.services import mfa_service
+from tests.fake_request import fake_request
 
 
 def _route(path: str, method: str):
@@ -197,6 +198,7 @@ class TestTotpConsumedAcrossMfaRoutes:
             patch("app.api.v1.endpoints.auth.notify_security_event", new=AsyncMock()),
         ):
             result = await mfa_regenerate_recovery_codes(
+                request=fake_request(),
                 data=MFAVerify(code=code),
                 background_tasks=AsyncMock(),
                 current_user=user,
@@ -294,7 +296,12 @@ class TestMfaLoginBruteForceWiring:
                 )
 
         detect.assert_awaited_once_with(
-            db, ip="unknown", user_id=user.id, success=False
+            db,
+            ip="unknown",
+            user_id=user.id,
+            organization_id=str(user.organization_id),
+            success=False,
+            second_factor=True,
         )
 
     async def test_successful_mfa_login_feeds_detect_brute_force_success(self):
@@ -375,7 +382,7 @@ class TestLoginBruteForceResetGating:
         request = Request(
             {"type": "http", "method": "POST", "path": "/", "headers": []}
         )
-        threshold = fresh_monitor.thresholds.failed_logins_per_user
+        threshold = fresh_monitor.thresholds.failed_second_factors_per_user
 
         with patch(
             "app.api.v1.endpoints.auth.AuthService.authenticate_user",
@@ -757,6 +764,7 @@ class TestMfaLastTimestepClearedOnSecretChange:
             patch("app.api.v1.endpoints.auth.notify_security_event", new=AsyncMock()),
         ):
             result = await mfa_disable(
+                request=fake_request(),
                 data=MFAVerify(code=code),
                 background_tasks=AsyncMock(),
                 current_user=user,
@@ -794,6 +802,7 @@ class TestMfaLastTimestepClearedOnSecretChange:
             patch("app.api.v1.endpoints.auth.notify_security_event", new=AsyncMock()),
         ):
             await mfa_disable(
+                request=fake_request(),
                 data=MFAVerify(code=old_code),
                 background_tasks=AsyncMock(),
                 current_user=user,

@@ -323,12 +323,17 @@ export const apparatusOperatorService = {
     apparatusId?: string;
     userId?: string;
     isActive?: boolean;
+    /** Every operator, whatever isActive says. */
+    includeInactive?: boolean;
+    limit?: number;
   }): Promise<ApparatusOperator[]> {
     const response = await api.get<ApparatusOperator[]>('/apparatus/operators', {
       params: {
         apparatus_id: params?.apparatusId,
         user_id: params?.userId,
         is_active: params?.isActive ?? true,
+        include_inactive: params?.includeInactive ?? false,
+        limit: params?.limit,
       },
     });
     return asArray(response.data);
@@ -354,11 +359,16 @@ export const apparatusOperatorService = {
 // =============================================================================
 
 export const apparatusEquipmentService = {
-  async getEquipment(params?: { apparatusId?: string; isPresent?: boolean }): Promise<ApparatusEquipment[]> {
+  async getEquipment(params?: {
+    apparatusId?: string;
+    isPresent?: boolean;
+    limit?: number;
+  }): Promise<ApparatusEquipment[]> {
     const response = await api.get<ApparatusEquipment[]>('/apparatus/equipment', {
       params: {
         apparatus_id: params?.apparatusId,
         is_present: params?.isPresent,
+        limit: params?.limit,
       },
     });
     return asArray(response.data);

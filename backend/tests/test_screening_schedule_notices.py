@@ -21,6 +21,7 @@ from loguru import logger
 from sqlalchemy import func, select, text
 
 from app.api.v1.endpoints import medical_screening as ep
+from app.models.audit import AuditLog
 from app.models.email_template import EmailTemplate, EmailTemplateType
 from app.models.medical_screening import (
     ScreeningInfoPage,
@@ -198,11 +199,15 @@ async def _scene(db, member_kwargs=None, page=None, **record_kwargs):
 
 
 async def _notices(db, record_id) -> int:
+    """Confirmations sent. A row with no ``sent_at`` is one held back."""
     return (
         await db.execute(
             select(func.count())
             .select_from(ScreeningScheduleNotice)
-            .where(ScreeningScheduleNotice.screening_record_id == record_id)
+            .where(
+                ScreeningScheduleNotice.screening_record_id == record_id,
+                ScreeningScheduleNotice.sent_at.is_not(None),
+            )
         )
     ).scalar_one()
 
@@ -307,6 +312,8 @@ class TestTheConfirmation:
         self, db_session, mailer
     ):
         record = await _scene(db_session)
+        await ScreeningScheduleNotices(db_session).notify(record)
+        mailer.reset_mock()
         before = ScheduleState.of(record)
         record.notes = "Bring glasses"
         await db_session.commit()
@@ -532,6 +539,8 @@ class TestTheRecordEndpointsSendIt:
         self, db_session, mailer
     ):
         record = await _scene(db_session)
+        await ScreeningScheduleNotices(db_session).notify(record)
+        mailer.reset_mock()
         officer_id = await _member(db_session, str(record.organization_id))
         await db_session.commit()
         officer = _officer(str(record.organization_id), officer_id)
@@ -708,6 +717,175 @@ class TestAMoveWithoutTheEmailForgetsTheOldConfirmation:
         )
 
         assert await _notices(db_session, record.id) == 1
+
+
+@pytest.mark.integration
+class TestAPlainSaveRetriesAnEmailThatNeverWent:
+    """Owner decision 2026-12-22: a re-save retries while no notice row exists."""
+
+    async def _edit_notes(self, db, record, **changes):
+        officer_id = await _member(db, str(record.organization_id))
+        await db.commit()
+        await ep.update_record(
+            record_id=str(record.id),
+            data=ScreeningRecordUpdate(notes="Bring glasses", **changes),
+            db=db,
+            current_user=_officer(str(record.organization_id), officer_id),
+        )
+
+    async def test_after_a_failed_send(self, db_session, mailer):
+        record = await _scene(db_session)
+        mailer.return_value = (0, 1)
+        assert await ScreeningScheduleNotices(db_session).notify(record) is (
+            NoticeOutcome.FAILED
+        )
+        mailer.reset_mock()
+        mailer.return_value = (1, 0)
+
+        await self._edit_notes(db_session, record)
+        await self._edit_notes(db_session, record)
+
+        mailer.assert_awaited_once()
+        assert await _notices(db_session, record.id) == 1
+
+    async def test_not_for_an_appointment_already_past(self, db_session, mailer):
+        record = await _scene(db_session, scheduled_date=TODAY - timedelta(days=1))
+
+        await self._edit_notes(db_session, record)
+
+        mailer.assert_not_awaited()
+
+    async def test_not_where_the_officer_held_the_email_back(self, db_session, mailer):
+        record = await _scene(db_session)
+        await self._edit_notes(
+            db_session,
+            record,
+            scheduled_date=TODAY + timedelta(days=30),
+            notify_member=False,
+        )
+
+        await self._edit_notes(db_session, record)
+
+        mailer.assert_not_awaited()
+
+    async def test_a_held_back_email_is_not_counted_as_sent(self, db_session, mailer):
+        """The day-before reminder skips a member emailed since; this one was not."""
+        record = await _scene(db_session)
+        await ScreeningScheduleNotices(db_session).withheld(record)
+
+        sent_at = (
+            await db_session.execute(
+                select(ScreeningScheduleNotice.sent_at).where(
+                    ScreeningScheduleNotice.screening_record_id == record.id
+                )
+            )
+        ).scalar_one()
+        assert sent_at is None
+
+
+@pytest.mark.integration
+class TestResend:
+    """Owner decision 2026-12-22: send the notice and its link again."""
+
+    async def _resend(self, db, record, org_id=None):
+        org_id = org_id or str(record.organization_id)
+        officer_id = await _member(db, org_id)
+        await db.commit()
+        await ep.resend_schedule_notice(
+            record_id=str(record.id),
+            db=db,
+            current_user=_officer(org_id, officer_id),
+        )
+        return officer_id
+
+    async def test_it_emails_the_same_appointment_again(self, db_session, mailer):
+        record = await _scene(db_session)
+        await ScreeningScheduleNotices(db_session).notify(record)
+        on = record.scheduled_date
+
+        officer_id = await self._resend(db_session, record)
+
+        assert mailer.await_count == 2
+        first, second = (call.kwargs for call in mailer.await_args_list)
+        assert second["to_emails"] == first["to_emails"]
+        assert second["html_body"] == first["html_body"]
+        assert record.scheduled_date == on
+        assert await _notices(db_session, record.id) == 1
+        (event,) = (
+            (
+                await db_session.execute(
+                    select(AuditLog).where(AuditLog.user_id == officer_id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert event.event_type == "medical_screening.schedule_notice_resent"
+        assert event.event_data["record_id"] == str(record.id)
+
+    async def test_an_email_held_back_can_be_sent(self, db_session, mailer):
+        record = await _scene(db_session)
+        await ScreeningScheduleNotices(db_session).withheld(record)
+
+        await self._resend(db_session, record)
+
+        mailer.assert_awaited_once()
+        assert await _notices(db_session, record.id) == 1
+
+    async def test_a_failed_resend_says_so_and_keeps_the_first_row(
+        self, db_session, mailer
+    ):
+        record = await _scene(db_session)
+        await ScreeningScheduleNotices(db_session).notify(record)
+        mailer.return_value = (0, 1)
+
+        with pytest.raises(HTTPException) as refused:
+            await self._resend(db_session, record)
+
+        assert refused.value.status_code == 502
+        assert await _notices(db_session, record.id) == 1
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"scheduled_date": TODAY - timedelta(days=1)},
+            {"status": ScreeningStatus.PASSED},
+        ],
+    )
+    async def test_a_past_or_finished_screening_is_refused(
+        self, db_session, mailer, fields
+    ):
+        record = await _scene(db_session, **fields)
+
+        with pytest.raises(HTTPException) as refused:
+            await self._resend(db_session, record)
+
+        assert refused.value.status_code == 409
+        mailer.assert_not_awaited()
+
+    async def test_a_member_who_muted_these_emails_is_named_as_the_reason(
+        self, db_session, mailer
+    ):
+        record = await _scene(
+            db_session, member_kwargs={"prefs": {"training_reminders": False}}
+        )
+
+        with pytest.raises(HTTPException) as refused:
+            await self._resend(db_session, record)
+
+        assert refused.value.status_code == 409
+        assert "turned these emails off" in refused.value.detail
+        mailer.assert_not_awaited()
+
+    async def test_another_departments_record_is_not_found(self, db_session, mailer):
+        record = await _scene(db_session)
+        other = await _org(db_session)
+
+        with pytest.raises(HTTPException) as refused:
+            await self._resend(db_session, record, org_id=other)
+
+        assert refused.value.status_code == 404
+        mailer.assert_not_awaited()
 
 
 @pytest.mark.unit

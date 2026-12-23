@@ -119,7 +119,10 @@ export const MySkillTestResultPage: React.FC = () => {
   // A pending test carries no outcome to render — the API withholds the score
   // and reports the result as incomplete, so showing the verdict panel would
   // read as a failure the officer has not actually recorded.
-  const isComplete = (currentTest.status === 'completed' && !isPending) || isVoided;
+  // The same is true of a test voided before an officer accepted it: the API
+  // says it was voided and withholds how it went.
+  const voidedUnaccepted = isVoided && !currentTest.validated_at;
+  const isComplete = (currentTest.status === 'completed' && !isPending) || (isVoided && !voidedUnaccepted);
   // The candidate may clear their own practice attempts. An official result is
   // an evaluation record — withdrawing one is an officer's void, never a delete.
   const canDelete = isPractice && currentTest.candidate_id === user?.id;
@@ -167,7 +170,12 @@ export const MySkillTestResultPage: React.FC = () => {
 
       {isVoided && (
         <div className="alert-warning">
-          <p className="text-sm font-medium">This result was voided and no longer counts.</p>
+          <p className="text-sm font-medium">
+            {voidedUnaccepted
+              ? 'Voided. A training officer did not accept this test, so it counts toward nothing.'
+              : 'This result was voided and no longer counts.'}
+          </p>
+          {voidedUnaccepted && <p className="mt-1 text-sm">Ask a training officer whether you should test again.</p>}
           {currentTest.void_reason && <p className="mt-1 text-sm">Reason: {currentTest.void_reason}</p>}
           {currentTest.voided_by_name && currentTest.voided_at && (
             <p className="mt-1 text-xs">
@@ -184,7 +192,7 @@ export const MySkillTestResultPage: React.FC = () => {
           overallScore={currentTest.overall_score}
           isVoided={isVoided}
         />
-      ) : isPending ? (
+      ) : voidedUnaccepted ? null : isPending ? (
         <div className="alert-purple">
           <p className="text-sm font-medium">Awaiting validation</p>
           <p className="mt-1 text-sm">

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
 const mockGetComplianceReport = vi.fn();
+const withheld = vi.hoisted(() => ({ current: '' }));
 const mockGetCallVolumeReport = vi.fn();
 vi.mock('../modules/scheduling/services/api', () => ({
   schedulingService: {
@@ -21,8 +22,8 @@ vi.mock('../modules/scheduling/services/api', () => ({
 vi.mock('../hooks/useRanks', () => ({ useRanks: () => ({ formatRank: (r: string) => r, ranks: [], loading: false }) }));
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
 vi.mock('../stores/authStore', () => ({
-  useAuthStore: (selector?: (s: { checkPermission: () => boolean }) => unknown) => {
-    const state = { checkPermission: () => true };
+  useAuthStore: (selector?: (s: { checkPermission: (permission: string) => boolean }) => unknown) => {
+    const state = { checkPermission: (permission: string) => permission !== withheld.current };
     return selector ? selector(state) : state;
   },
 }));
@@ -49,6 +50,7 @@ const requirement = (overrides: Record<string, unknown>) => ({
 });
 
 beforeEach(() => {
+  withheld.current = '';
   mockGetCallVolumeReport.mockReset();
   mockGetCallVolumeReport.mockResolvedValue({ periods: [], avg_response_seconds: null });
   mockGetComplianceReport.mockReset();
@@ -69,6 +71,19 @@ beforeEach(() => {
   });
 });
 
+describe('SchedulingReportsPage tabs', () => {
+  it('offers Availability only with the grant its report is read with', () => {
+    const { unmount } = renderWithRouter(<SchedulingReportsPage />);
+    expect(screen.getByRole('tab', { name: /Availability/ })).toBeInTheDocument();
+    unmount();
+
+    withheld.current = 'scheduling.assign';
+    renderWithRouter(<SchedulingReportsPage />);
+    expect(screen.queryByRole('tab', { name: /Availability/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Coverage/ })).toBeInTheDocument();
+  });
+});
+
 describe('SchedulingReportsPage shift compliance', () => {
   it('reads a requirement nobody is held to as not applicable, not as 0%', async () => {
     const user = userEvent.setup();
@@ -83,6 +98,18 @@ describe('SchedulingReportsPage shift compliance', () => {
 
     const held = screen.getByRole('button', { name: /Annual Hazmat Hours/ });
     expect(held).toHaveTextContent('1/27 compliant');
+  });
+
+  it('does not call everyone compliant when nobody is held to the requirement', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<SchedulingReportsPage />);
+    await user.click(screen.getByRole('tab', { name: /Shift Compliance/ }));
+    await user.click(await screen.findByRole('button', { name: 'Check Compliance' }));
+    await user.click(await screen.findByRole('button', { name: /Supervised Driving Hours/ }));
+    await user.click(screen.getByRole('button', { name: 'Non-Compliant Only' }));
+
+    expect(await screen.findByText('No member is held to this requirement.')).toBeInTheDocument();
+    expect(screen.queryByText(/All members are compliant/)).not.toBeInTheDocument();
   });
 
   it('labels the summary totals as requirement checks, not members', async () => {

@@ -553,7 +553,19 @@ class ExternalShiftHoursService:
         await self.db.delete(entry)
         await self.db.commit()
         # An evaluation of a shift that no longer counts stops crediting it.
-        await evaluations._sync_ids(evaluation_ids, organization_id)
+        # The delete is saved, so a failure here must not report it as failed.
+        try:
+            await evaluations._sync_ids(evaluation_ids, organization_id)
+        except Exception as e:
+            await self.db.rollback()
+            logger.error(
+                "Evaluation credit was not re-synced for deleted outside shift {}: {}",
+                entry_id,
+                e,
+            )
+            await record_resync_failure(
+                self.db, organization_id, "evaluation_id", evaluation_ids
+            )
         return entry
 
     # ------------------------------------------------------------------
@@ -706,6 +718,23 @@ class ExternalShiftHoursService:
         await self.db.refresh(entry)
         return entry
 
+    async def _refuse_own_review(
+        self, entry: ExternalShiftHours, organization_id: str, reviewer_id: str
+    ) -> None:
+        """Refuse an officer vouching for their own shift.
+
+        Only while the department requires approval. Without it a member's own
+        entry counts the moment it is logged, so there is nothing to vouch for.
+        """
+        if str(entry.user_id) != str(reviewer_id):
+            return
+        org = await self._org(organization_id)
+        if external_shifts_require_approval(org.settings if org else None):
+            await self.db.rollback()
+            raise ValueError(
+                "Another officer must approve or restore your own outside shift"
+            )
+
     async def approve(
         self, organization_id: str, entry_id: str, reviewer_id: str
     ) -> Optional[ExternalShiftHours]:
@@ -720,6 +749,7 @@ class ExternalShiftHoursService:
         if entry.status != _PENDING:
             await self.db.rollback()
             raise ValueError("This shift is not waiting for approval")
+        await self._refuse_own_review(entry, organization_id, reviewer_id)
         entry.status = _COUNTED
         entry.reviewed_by = str(reviewer_id)
         entry.reviewed_at = datetime.now(timezone.utc)
@@ -745,6 +775,7 @@ class ExternalShiftHoursService:
         if entry.status != _REJECTED:
             await self.db.rollback()
             raise ValueError("This shift has not been rejected")
+        await self._refuse_own_review(entry, organization_id, reviewer_id)
         entry.status = _COUNTED
         entry.reviewed_by = str(reviewer_id)
         entry.reviewed_at = datetime.now(timezone.utc)

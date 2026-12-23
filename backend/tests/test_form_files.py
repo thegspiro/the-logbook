@@ -272,14 +272,27 @@ class TestRefusals:
         )
         assert response.status_code == 400
 
-    def test_the_answer_check_itself_refuses_a_plain_dict(self):
+    async def test_the_answer_check_itself_refuses_a_plain_dict(self):
         """The last line of defence, should a path skip ``prepare``."""
         field = FormField(id="f1", label="Resume", field_type=FieldType.FILE)
-        data, error = FormsService._sanitize_submission_data(
+        data, error = await FormsService.sanitize_submission(
             {"f1": {"document_id": "someone-elses"}}, [field]
         )
         assert data == {}
         assert error == "'Resume' could not be read. Attach it again"
+
+    async def test_a_pattern_left_on_a_file_question_is_not_matched_to_the_file(self):
+        """A question changed from text to a file keeps its old pattern."""
+        field = FormField(
+            id="f1",
+            label="Resume",
+            field_type=FieldType.FILE,
+            validation_pattern="[0-9]+",
+        )
+        answer = form_files.FileAnswer(document_id="d1", file_name="x.pdf")
+        data, error = await FormsService.sanitize_submission({"f1": answer}, [field])
+        assert error is None
+        assert data == {"f1": answer}
 
     async def test_a_file_over_the_limit_is_refused_before_it_is_decoded(self, bench):
         form = await bench.make_form(FIELDS)

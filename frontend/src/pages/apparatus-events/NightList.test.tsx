@@ -7,7 +7,7 @@ vi.mock('../../services/api', () => ({
 }));
 
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import { renderWithRouter } from '../../test/utils';
 import type { NightSummary } from '../../types/apparatusEvent';
 import { NightList } from './NightList';
@@ -45,5 +45,31 @@ describe('NightList', () => {
     expect(await screen.findByText('2 requests waiting')).toBeInTheDocument();
     expect(screen.getAllByText('1 of 4 seats filled')).toHaveLength(2);
     expect(screen.queryAllByText(/requests? waiting/)).toHaveLength(1);
+  });
+});
+
+describe('NightList when the list is switched', () => {
+  beforeEach(() => {
+    mockListNights.mockReset();
+  });
+
+  it('never shows the nights of the list left behind', async () => {
+    let answerFirst: (rows: NightSummary[]) => void = () => undefined;
+    mockListNights.mockImplementation((scope: string) =>
+      scope === 'upcoming'
+        ? new Promise((resolve) => (answerFirst = resolve))
+        : Promise.resolve([night({ title: 'Last year’s parade', attendance_finalized: true })])
+    );
+    const { rerender } = renderWithRouter(<NightList scope="upcoming" />);
+    rerender(<NightList scope="past" />);
+    expect(await screen.findByText('Last year’s parade')).toBeInTheDocument();
+
+    await act(async () => {
+      answerFirst([night()]);
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('Last year’s parade')).toBeInTheDocument();
+    expect(screen.queryByText('Santamobile 2026')).not.toBeInTheDocument();
   });
 });

@@ -11,7 +11,8 @@ import type { CountryBlockRule } from '../types';
 
 interface BlockedCountriesTableProps {
   countries: CountryBlockRule[];
-  onRemove?: (countryCode: string) => void;
+  /** Left out where the server refuses changes: no Actions column is shown. */
+  onRemove?: ((countryCode: string) => void) | undefined;
   /** A removal is in flight; Unblock is held so a second tap cannot repeat it. */
   removing?: boolean;
 }
@@ -55,9 +56,11 @@ export const BlockedCountriesTable: React.FC<BlockedCountriesTableProps> = ({
             <th scope="col" className="px-4 py-3 font-medium">
               Added
             </th>
-            <th scope="col" className="px-4 py-3 font-medium">
-              Actions
-            </th>
+            {onRemove && (
+              <th scope="col" className="px-4 py-3 font-medium">
+                Actions
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -90,20 +93,22 @@ export const BlockedCountriesTable: React.FC<BlockedCountriesTableProps> = ({
               <td data-label="Added" className="text-theme-text-muted px-4 py-3">
                 {c.createdAt ? formatDateTime(c.createdAt, tz) : '—'}
               </td>
-              <td data-label="Actions" className="px-4 py-3">
-                {/* btn-icon carries the 44px touch minimum the bare p-1.5 box
+              {onRemove && (
+                <td data-label="Actions" className="px-4 py-3">
+                  {/* btn-icon carries the 44px touch minimum the bare p-1.5 box
                     (28px) was missing. */}
-                <button
-                  type="button"
-                  onClick={() => onRemove?.(c.countryCode)}
-                  disabled={removing}
-                  aria-label={`Unblock ${c.countryCode}`}
-                  title={`Unblock ${c.countryCode}`}
-                  className="btn-icon text-red-700 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </td>
+                  <button
+                    type="button"
+                    onClick={() => onRemove(c.countryCode)}
+                    disabled={removing}
+                    aria-label={`Unblock ${c.countryCode}`}
+                    title={`Unblock ${c.countryCode}`}
+                    className="btn-icon text-red-700 transition-colors hover:bg-red-500/10 disabled:opacity-50 dark:text-red-400"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

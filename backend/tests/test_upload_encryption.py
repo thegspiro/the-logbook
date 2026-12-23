@@ -113,8 +113,97 @@ def test_finalize_removes_only_verified_originals(root):
     entries = {e["path"]: e["backup"] for e in report.encrypted}
     assert not os.path.exists(entries[good])
     assert os.path.exists(entries[bad])
+    # An original is still kept, so the run is not over: it can be finalized
+    # again once the file is looked at.
+    assert json.loads(open(report.manifest_path).read())["finalized"] is False
+    with open(bad, "wb") as handle:
+        handle.write(file_encryption.encrypt_bytes(b"bad"))
+    assert upload_encryption.finalize(report.manifest_path) == {
+        "originals_removed": 1,
+        "kept_unverified": 0,
+    }
     with pytest.raises(ValueError, match="finalized"):
         upload_encryption.rollback(report.manifest_path)
+
+
+class _Stopped(BaseException):
+    """The process ending mid-run, which no handler catches."""
+
+
+def _interrupted_run(root, monkeypatch):
+    first = _plain(root, "org", "documents", "a.pdf", data=b"first")
+    second = _plain(root, "org", "documents", "b.pdf", data=b"second")
+    real = upload_encryption._encrypt_in_place
+    done = []
+
+    def stops_after_one(path):
+        if done:
+            raise _Stopped()
+        done.append(path)
+        return real(path)
+
+    monkeypatch.setattr(upload_encryption, "_encrypt_in_place", stops_after_one)
+    with pytest.raises(_Stopped):
+        upload_encryption.apply(dry_run=False)
+    monkeypatch.setattr(upload_encryption, "_encrypt_in_place", real)
+    (manifest,) = (root / ".encryption").glob("encryption-*.json")
+    return {first: b"first", second: b"second"}, done[0], str(manifest)
+
+
+def test_an_interrupted_run_can_be_finalized(root, monkeypatch):
+    _files, encrypted, manifest = _interrupted_run(root, monkeypatch)
+
+    result = upload_encryption.finalize(manifest)
+
+    assert result == {"originals_removed": 1, "kept_unverified": 0}
+    assert file_encryption.is_encrypted(encrypted)
+    assert not list(root.rglob(".*.plaintext"))
+
+
+def test_an_interrupted_run_can_be_rolled_back(root, monkeypatch):
+    files, _encrypted, manifest = _interrupted_run(root, monkeypatch)
+
+    result = upload_encryption.rollback(manifest)
+
+    assert result == {"restored": 1, "originals_missing": 0}
+    for path, data in files.items():
+        with open(path, "rb") as handle:
+            assert handle.read() == data
+
+
+def test_the_next_run_names_an_interrupted_one(root, monkeypatch, capsys):
+    import sys
+
+    _files, _encrypted, manifest = _interrupted_run(root, monkeypatch)
+    module = _cli()
+    monkeypatch.setattr(sys, "argv", ["encrypt_uploads.py", "--apply"])
+
+    assert module.main() == 0
+
+    assert f"finalize it): {manifest}" in capsys.readouterr().out
+
+
+def test_two_runs_in_the_same_second_keep_both_manifests(root):
+    _plain(root, "org", "documents", "a.pdf")
+    first = upload_encryption.apply(dry_run=False)
+    _plain(root, "org", "documents", "b.pdf")
+    second = upload_encryption.apply(dry_run=False)
+    assert first.manifest_path != second.manifest_path
+
+
+async def test_deleting_a_file_deletes_its_kept_original(root):
+    """A member who deletes a certificate must not leave a readable copy of it
+    on the disk until somebody finalizes."""
+    path = _plain(root, "org", "documents", "a.pdf")
+    report = upload_encryption.apply(dry_run=False)
+
+    assert await file_storage_service.delete(path) is True
+
+    assert not os.path.exists(report.encrypted[0]["backup"])
+    assert upload_encryption.finalize(report.manifest_path) == {
+        "originals_removed": 0,
+        "kept_unverified": 0,
+    }
 
 
 def test_rewrap_moves_files_off_a_retired_key(root, monkeypatch):

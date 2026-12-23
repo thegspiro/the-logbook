@@ -9,6 +9,7 @@ DB mocked; no MySQL.
 """
 
 from datetime import datetime, timedelta, timezone
+from itertools import chain, repeat
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -35,7 +36,10 @@ def _request(session_id="sid", csrf=None):
 
 def _db(*results):
     db = MagicMock()
-    db.execute = AsyncMock(side_effect=list(results))
+    # Every read after the listed ones is "is setup finished?", and it is not.
+    unfinished = MagicMock()
+    unfinished.first = MagicMock(return_value=None)
+    db.execute = AsyncMock(side_effect=chain(results, repeat(unfinished)))
     db.commit = AsyncMock()
     db.refresh = AsyncMock()
     db.add = MagicMock()

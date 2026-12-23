@@ -114,6 +114,10 @@ def _pct(value: Any) -> str:
     return "N/A" if value is None else f"{value}%"
 
 
+def _or_na(value: Any) -> str:
+    return "N/A" if value is None else str(value)
+
+
 def _shown_hours(value: float) -> str:
     return f"{value:,.2f}".rstrip("0").rstrip(".")
 
@@ -368,11 +372,40 @@ def _kpis(
             ("Rejected", v("rejected_count")),
             ("Withdrawn", v("withdrawn_count")),
             ("On Hold", v("on_hold_count")),
-            ("Avg Days to Convert", v("avg_days_to_convert")),
+            ("Avg Days to Convert", _or_na(data.get("avg_days_to_convert"))),
             ("Decision Conversion", _pct(data.get("conversion_rate"))),
         ]
     # department_overview: the table itself is the headline figures.
     return []
+
+
+#: How an account status reads on the page (USER_STATUS_LABELS in the
+#: frontend's constants/enums.ts); exportColumnsParity.test.ts holds the two
+#: equal.
+_ACCOUNT_STATUS_LABELS = {
+    "active": "Active",
+    "inactive": "Inactive",
+    "suspended": "Suspended",
+    "probationary": "Probationary",
+    "leave": "On Leave",
+    "retired": "Retired",
+    "dropped_voluntary": "Dropped (voluntary)",
+    "dropped_involuntary": "Dropped (involuntary)",
+    "archived": "Archived",
+}
+
+
+def _member_roster_rows(data: Mapping[str, Any]) -> List[Dict[str, Any]]:
+    rows = []
+    for member in _records(data, "members"):
+        status = member.get("status")
+        label = (
+            _ACCOUNT_STATUS_LABELS.get(str(status), str(status).replace("_", " "))
+            if status is not None
+            else None
+        )
+        rows.append({**member, "status": label})
+    return rows
 
 
 _ROW_BUILDERS: Dict[str, Callable[[Mapping[str, Any]], List[Dict[str, Any]]]] = {
@@ -380,6 +413,7 @@ _ROW_BUILDERS: Dict[str, Callable[[Mapping[str, Any]], List[Dict[str, Any]]]] = 
     "compliance_status": _compliance_status_rows,
     "department_overview": _department_overview_rows,
     "event_requirements": _event_requirements_rows,
+    "member_roster": _member_roster_rows,
 }
 
 

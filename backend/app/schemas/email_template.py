@@ -5,7 +5,7 @@ Pydantic schemas for email template API requests and responses.
 """
 
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, List, Literal, Optional, Union
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
@@ -636,16 +636,21 @@ class RecipientReportResponse(UTCResponseBase):
 class SendTestEmailRequest(BaseModel):
     """Request schema for sending a test email"""
 
-    to_email: str = Field(
+    to_email: Union[Literal[""], EmailStr] = Field(
         "",
         description=(
-            "Recipient email address. Blank sends to the requesting user — "
+            "One recipient email address. Blank sends to the requesting user — "
             "the 'send a test to me' button has no other address to offer."
         ),
     )
     template_id: Optional[str] = Field(
         None, description="Optional template ID to use for the test"
     )
+
+    @field_validator("to_email", mode="before")
+    @classmethod
+    def _trim_address(cls, value: Any) -> Any:
+        return value.strip() if isinstance(value, str) else value
 
 
 class MemberEmailKindResponse(BaseModel):

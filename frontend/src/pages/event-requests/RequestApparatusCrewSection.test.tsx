@@ -23,8 +23,12 @@ vi.mock('react-hot-toast', () => ({
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AxiosError, type AxiosResponse } from 'axios';
 import { renderWithRouter } from '../../test/utils';
 import RequestApparatusCrewSection from './RequestApparatusCrewSection';
+
+const httpError = (status: number) =>
+  new AxiosError('refused', String(status), undefined, undefined, { status, data: {} } as AxiosResponse);
 
 const TEMPLATE = {
   id: 'tpl-truck',
@@ -48,7 +52,7 @@ describe('RequestApparatusCrewSection', () => {
       mock.mockReset();
     }
     mockCheckPermission.mockReturnValue(true);
-    mockGetBoard.mockRejectedValue(new Error('404'));
+    mockGetBoard.mockRejectedValue(httpError(404));
     mockListTemplates.mockResolvedValue([TEMPLATE]);
     mockConflicts.mockResolvedValue([]);
     mockAttach.mockResolvedValue({ event_id: 'ev-1', plan_id: 'plan-1' });
@@ -105,5 +109,49 @@ describe('RequestApparatusCrewSection', () => {
 
     await waitFor(() => expect(mockAttach).toHaveBeenCalledWith('r1', 'tpl-truck', true));
     expect(mockConflicts).toHaveBeenCalledWith('ev-1', 'tpl-truck');
+  });
+});
+
+describe('RequestApparatusCrewSection when something could not be loaded', () => {
+  beforeEach(() => {
+    for (const mock of [mockGetBoard, mockListTemplates, mockConflicts, mockAttach, mockCheckPermission]) {
+      mock.mockReset();
+    }
+    mockCheckPermission.mockReturnValue(true);
+    mockGetBoard.mockRejectedValue(httpError(404));
+    mockListTemplates.mockResolvedValue([TEMPLATE]);
+    mockConflicts.mockResolvedValue([]);
+  });
+
+  it('does not offer to add a crew when it could not tell whether one is there', async () => {
+    mockGetBoard.mockRejectedValueOnce(httpError(500));
+    const user = userEvent.setup();
+    renderWithRouter(<RequestApparatusCrewSection requestId="r1" eventId="ev-1" />);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add apparatus crew/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /Add apparatus crew/ })).toBeInTheDocument();
+  });
+
+  it('does not say there are no templates when they did not load', async () => {
+    mockListTemplates.mockRejectedValueOnce(httpError(500));
+    const user = userEvent.setup();
+    renderWithRouter(<RequestApparatusCrewSection requestId="r1" eventId="ev-1" />);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText(/No apparatus event templates yet/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('option', { name: /^Touch-a-Truck/ })).toBeInTheDocument();
+  });
+
+  it('says when it could not check whether the apparatus is free', async () => {
+    mockConflicts.mockRejectedValue(httpError(500));
+    const user = userEvent.setup();
+    renderWithRouter(<RequestApparatusCrewSection requestId="r1" eventId="ev-1" />);
+    await screen.findByRole('option', { name: /^Touch-a-Truck/ });
+    await user.selectOptions(screen.getByLabelText('Template'), 'tpl-truck');
+
+    expect(await screen.findByText(/Could not check whether the apparatus is free/)).toBeInTheDocument();
   });
 });

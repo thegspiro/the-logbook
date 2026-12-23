@@ -412,7 +412,7 @@ department.
 | Some members cannot use the search                      | It needs the **View training records** or **Manage training records** permission                        |
 
 The search shows **only a name** — no phone number, email or address. That is
-why every member can use it without opening the member directory.
+why it does not need access to the member directory.
 
 ![Candidate name search on the Start Skill Test page with matching members listed](./images/09-07-candidate-search.png)
 
@@ -911,7 +911,7 @@ To work through tests other members ran:
      withdraws the release _(2026-12-01)_: once the corrected result is
      accepted, release it again under "Only after an officer releases the
      result". Before, the corrected result became visible the moment it was
-     accepted. The project owner is still to confirm this (CS7-4).
+     accepted.
    - **Void result** — rejects it. See below.
 
 From the list you can also validate a row with its validate icon, or tick
@@ -932,18 +932,16 @@ can see the outcome under the disclosure rules.
 **Void is the way to reject.** There is no separate "reject" button. Voiding
 keeps the submission and records why it was refused, rather than deleting an
 evaluation someone actually sat. You must give a reason of at least 10
-characters. The candidate is not told and cannot read it: a submission voided
-before anyone validated it was never a result, so on the candidate's own
-lists and result page it keeps reading **Awaiting validation**, as on the day
-it was submitted _(2026-11-30; before, the list rows showed it as **Voided**)_.
-Tell the candidate yourself if they should test again.
+characters. The candidate is told that the test was voided _(2026-12-22)_: it reads
+**Voided** on their own lists and result page, and they get a notice in the
+app. They are not shown your reason, your name or how they did. Tell them
+yourself if they should test again. If the result settings hide the test from
+the candidate altogether, no notice goes out. Before, it kept reading
+**Awaiting validation** and nobody told them.
 
-The **Void result** dialog and the help under the button say the same thing
-for a submission nobody has accepted _(2026-12-13)_: "It was never accepted, so
-it stops here and counts toward nothing", and under the reason box that the
-candidate is not shown it, because on their side the test still reads
-**Awaiting validation**. Before, they warned that the member could read the
-reason, which is true only for a result that had been accepted.
+The **Void result** dialog and the help under the button say the same: the
+candidate is told the test was voided, but not why. The member can read the
+reason only on a result that had been accepted.
 
 ![Officer review queue — completed results awaiting validation, each row with its accept, notify and void controls and a bulk Accept above them](./images/09-11-validation-queue.png)
 
@@ -1009,7 +1007,7 @@ is greyed out and the line under the date picker says why. For a longer
 period, export one year at a time. Export is for officers only.
 
 **When a list fails to load** _(2026-12-01)_. If **Skills Test Records**, the
-**Skill Test Templates** list, or a member's **Available Tests** or **My
+**Skills Test Templates** list, or a member's **Available Tests** or **My
 Results** cannot be loaded, the list is replaced by a red notice giving the
 reason (for example _"Failed to load tests"_ or _"Failed to load templates"_)
 and a **Try again** button. Before, a failed load fell through to the empty
@@ -1033,7 +1031,7 @@ _(2026-12-08)_ Three more screens do the same:
 
 ![Skills Test Records with Needs Validation selected shows a load failure and Try again](./images/09-36-review-queue-load-failed.png)
 
-![Skill Test Templates shows a load failure and Try again instead of an empty list](./images/09-37-templates-load-failed.png)
+![Skills Test Templates shows a load failure and Try again instead of an empty list](./images/09-37-templates-load-failed.png)
 
 ### What the member sees
 
@@ -1610,10 +1608,9 @@ Choosing **Void result** opens a dialog that names the candidate and the test
 and asks for the reason. The confirm button stays greyed out until the reason
 is at least 10 characters. For a result that was accepted, the dialog says the
 member can read what you write. For a submission still awaiting validation it
-says the opposite: the member is not shown the reason, and the test still reads
-**Awaiting validation** to them _(2026-12-13)_. The project owner decided on
-2026-12-15 that the candidate's screen will read **Voided** and that they will
-get an in-app notice (SKT17-1); until that is built, tell them yourself.
+says the opposite: the member is told the test was voided, but is not shown
+the reason _(2026-12-22)_. Their screen reads **Voided** with the date, and they get
+an in-app notice.
 
 Voiding a pass gives back the requirement it completed, unless the member has
 another validated pass that also credits it. Then the requirement stays met
@@ -1621,10 +1618,10 @@ _(2026-12-22)_.
 
 ![The Void test result dialog, saying the record stays in the member's history marked as voided, with an example reason typed in and the amber Void result button enabled](./images/09-28-void-result-dialog.png)
 
-The void icon on a row in **Skill Test Records** opens the same dialog, so you
+The void icon on a row in **Skills Test Records** opens the same dialog, so you
 can withdraw a result without opening it first.
 
-![The Void test result dialog opened from a Skill Test Records row, naming the candidate and the test, with an example reason typed in and the amber Void result button enabled](./images/09-29-void-dialog-test-records.png)
+![The Void test result dialog opened from a Skills Test Records row, naming the candidate and the test, with an example reason typed in and the amber Void result button enabled](./images/09-29-void-dialog-test-records.png)
 
 > **An official result cannot be deleted.** A scored evaluation is a record of
 > what an examiner saw. It is withdrawn, not erased. Void is the action, and
@@ -1633,7 +1630,7 @@ can withdraw a result without opening it first.
 > **Cancel is not void.** An unscored test has no result to withdraw and
 > nothing to give back, so it needs neither.
 
-The cancel icon on an unfinished test's row in **Skill Test Records** opens a
+The cancel icon on an unfinished test's row in **Skills Test Records** opens a
 dialog that names the candidate and the test and says what will happen: anything
 already scored is kept, and no result is recorded. The reason is optional. **Keep
 it open** leaves the test as it was.
@@ -1771,7 +1768,7 @@ records** permission.
 | **Validate**, send back, **void** or **release** a result | Officers                                                                                             |
 | Delete a **practice** run                                 | The candidate, the examiner, or an officer                                                           |
 | Delete an **official** result                             | Nobody — use **Void**                                                                                |
-| **Cancel** an unscored test                               | Officers, from Skill Test Records. The examiner can also cancel it until an officer has validated it |
+| **Cancel** an unscored test                               | Officers, from Skills Test Records. The examiner can also cancel it until an officer has validated it |
 | Add or remove a **named viewer**                          | Officers                                                                                             |
 | Set the department disclosure defaults                    | Officers                                                                                             |
 | Export test records                                       | Officers                                                                                             |

@@ -136,6 +136,38 @@ describe('StaffingCommitPanel', () => {
     expect(section).toHaveTextContent('Bob Diaz');
   });
 
+  it('says what an upcoming event signs members up for, apart from check-ins', async () => {
+    mockPreview.mockResolvedValue(preview({ counts: { events: 3, check_ins: 1, rsvps: 2, outreach_seats: 0 } }));
+    renderWithRouter(<StaffingCommitPanel importId="hist-1" />);
+    expect(
+      await screen.findByText(/1 check-ins, 2 sign-ups for upcoming events and 0 outreach roles/)
+    ).toBeInTheDocument();
+  });
+
+  it('names what the last write left out', async () => {
+    mockPreview.mockResolvedValue(
+      preview({ result: { rsvps: 2, member_missing: 3, shifts_deleted_since: 1, already_on_shift: 4 } })
+    );
+    renderWithRouter(<StaffingCommitPanel importId="hist-1" />);
+    expect(
+      await screen.findByText(
+        'Last written: 2 sign-ups for upcoming events, 4 already in their seat. ' +
+          'Not written: 3 seats whose member is not in the department, 1 shifts deleted since the last write.'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('says it could not be read, rather than that it is still working', async () => {
+    mockPreview.mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup();
+    renderWithRouter(<StaffingCommitPanel importId="hist-1" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('What the roster would write could not be read.');
+    expect(screen.queryByText(/Working out/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/3,413 crew seats on 2,294 shifts/)).toBeInTheDocument();
+  });
+
   it('assigns a member to an unfilled seat', async () => {
     const user = userEvent.setup();
     renderWithRouter(<StaffingCommitPanel importId="hist-1" />);

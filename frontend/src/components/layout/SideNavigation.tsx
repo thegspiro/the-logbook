@@ -765,7 +765,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 label: 'Error Monitor',
                 path: '/admin/errors',
                 icon: AlertTriangle,
-                permission: 'settings.manage',
+                permission: 'audit.view',
               },
               ...(isModuleOn('testing')
                 ? [
@@ -773,13 +773,18 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                       label: 'Testing Home',
                       path: '/testing',
                       icon: ClipboardCheck,
-                      permission: 'settings.manage',
                     },
                   ]
                 : []),
             ],
           } as NavItem,
         ]
+      : []),
+    // Testing Home needs no permission: testers sign in as a firefighter, a
+    // lieutenant and a chief in turn. Whoever has no Administration section to
+    // hold it gets the link by itself.
+    ...(!hasAnyAdminPermission && isModuleOn('testing')
+      ? [{ label: 'Testing Home', path: '/testing', icon: ClipboardCheck }]
       : []),
   ];
 

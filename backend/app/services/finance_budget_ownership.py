@@ -27,7 +27,8 @@ from sqlalchemy import Select, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.finance import Budget, BudgetCategory
-from app.models.user import Position, User, user_positions
+from app.models.user import Position, User
+from app.utils.held_positions import member_holds_position
 
 
 def resolve_owner(
@@ -93,11 +94,10 @@ def owned_budgets_query(organization_id: str, user_id: str) -> Select:
                 Position.organization_id == organization_id,
             ),
         )
-        .join(user_positions, user_positions.c.position_id == Position.id)
         .join(
             User,
             and_(
-                User.id == user_positions.c.user_id,
+                member_holds_position(),
                 User.organization_id == organization_id,
             ),
         )
@@ -160,11 +160,10 @@ def held_positions_query(organization_id: str, user_id: str) -> Select:
     """
     return (
         select(Position.id)
-        .join(user_positions, user_positions.c.position_id == Position.id)
         .join(
             User,
             and_(
-                User.id == user_positions.c.user_id,
+                member_holds_position(),
                 User.organization_id == organization_id,
             ),
         )
@@ -214,11 +213,10 @@ def line_owner_members_query(organization_id: str, fiscal_year_id: str) -> Selec
                 Position.organization_id == organization_id,
             ),
         )
-        .join(user_positions, user_positions.c.position_id == Position.id)
         .join(
             User,
             and_(
-                User.id == user_positions.c.user_id,
+                member_holds_position(),
                 User.organization_id == organization_id,
             ),
         )
@@ -237,11 +235,10 @@ def position_holders_query(organization_id: str, position_id: str) -> Select:
     """
     return (
         select(User)
-        .join(user_positions, user_positions.c.user_id == User.id)
         .join(
             Position,
             and_(
-                Position.id == user_positions.c.position_id,
+                member_holds_position(),
                 Position.organization_id == organization_id,
             ),
         )

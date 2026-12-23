@@ -233,12 +233,12 @@ async def reserve_evidence_bytes(
     )
     if on_attempt + size > EVIDENCE_ATTEMPT_BUDGET:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="This attempt has no room left for more files",
         )
     if await _evidence_bytes(db, org_id) + size > EVIDENCE_ORG_BUDGET:
         raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
             detail="The department's storage for test evidence is full",
         )
     reservation = KnowledgeTestEvidenceReservation(

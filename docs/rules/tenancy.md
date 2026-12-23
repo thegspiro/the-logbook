@@ -29,13 +29,15 @@ does not cover it.**
 That is deliberate, and it is the most important thing on this page. Pitfall
 #14 is the dominant finding class in the 2026-07 module audit — cross-tenant
 reads and writes — and it is the one rule in this domain with **no repo-wide
-machine check**. `backend/tests/test_org_scoping.py` tests the _helper_ below;
+machine check** for the whole of it. `backend/tests/test_org_scoping_ratchet.py`
+fails a new unscoped by-id query, but only for bare-name ids on models that
+carry `organization_id`. `backend/tests/test_org_scoping.py` tests the _helper_ below;
 per-feature suites (`test_scheduling_org_scoping.py`,
 `test_audit_org_scoping.py`, `test_event_attachment_org_scoping.py` and
-others) cover the features they name. Nothing scans for a by-id query that
-forgot its `organization_id` filter.
+others) cover the features they name. Everything outside the ratchet's narrow
+shape is unscanned.
 
-So a missed trigger on this rule ships a cross-tenant leak rather than failing
+So a missed trigger on this rule can ship a cross-tenant leak rather than failing
 a build, which is exactly the case the always-on/on-demand split exists to keep
 out of a skill. It stays in `CLAUDE.md`, where it is in context whether or not
 anything triggers.
@@ -87,13 +89,14 @@ after the audit are what it replaced.
 These are enforced and written down nowhere but the tests themselves. Each
 exists because the gap it closes had already shipped.
 
-| Guard                            | What it fails on                                                                                                                                                                                                                                                                                  | Test                                  |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Endpoint auth coverage           | A handler under `app/api/v1/endpoints` with no auth dependency (`get_current_user`, `require_permission`, …) that is not on the reviewed public allowlist. Adding to that allowlist is a deliberate security decision, not a formality.                                                           | `test_endpoint_auth_coverage.py`      |
-| Permission registry reachability | A `require_permission("x.y")` whose permissions are **all** unregistered — the endpoint is then reachable only by a `*` superadmin and no role can ever be granted it. This is how the entire medical-screening feature became unreachable. A legacy name left in an OR with a valid one is fine. | `test_require_permission_registry.py` |
-| Scheduled task wiring            | A task in `TASK_RUNNERS` that is in neither `TASK_INTERVALS_SECONDS` nor the manual-only set — documented, manually triggerable, and never auto-fired in production. Five tasks were in that state.                                                                                               | `test_scheduled_task_coverage.py`     |
-| Raw CSV writers                  | A `csv.writer` or `csv.DictWriter` outside `app/utils/csv_export.py` — an export whose cells reach Excel unneutralized. The 2026-07 audit found six at once.                                                                                                                                      | `test_csv_writer_sweep.py`            |
-| Per-org loop isolation           | A per-org scheduled runner that does not commit each org's work and roll back a failed org, letting one org's failure poison the rest.                                                                                                                                                            | `test_cron_org_loop_isolation.py`     |
+| Guard                            | What it fails on                                                                                                                                                                                                                                                                                  | Test                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Endpoint auth coverage           | A handler under `app/api/v1/endpoints` with no auth dependency (`get_current_user`, `require_permission`, …) that is not on the reviewed public allowlist. Adding to that allowlist is a deliberate security decision, not a formality.                                                           | `test_endpoint_auth_coverage.py`              |
+| Permission registry reachability | A `require_permission("x.y")` whose permissions are **all** unregistered — the endpoint is then reachable only by a `*` superadmin and no role can ever be granted it. This is how the entire medical-screening feature became unreachable. A legacy name left in an OR with a valid one is fine. | `test_require_permission_registry.py`         |
+| Scheduled task wiring            | A task in `TASK_RUNNERS` that is in neither `TASK_INTERVALS_SECONDS` nor the manual-only set — documented, manually triggerable, and never auto-fired in production. Five tasks were in that state.                                                                                               | `test_scheduled_task_coverage.py`             |
+| Raw CSV writers                  | A `csv.writer` or `csv.DictWriter` outside `app/utils/csv_export.py` — an export whose cells reach Excel unneutralized. The 2026-07 audit found six at once.                                                                                                                                      | `test_csv_writer_sweep.py`                    |
+| Settings writers                 | A function that assigns `Organization.settings` without `lock_organization_row` (or another loader that locks and sets `populate_existing`). The column is one JSON document written back whole, so a writer starting from an older copy undoes every save made since.                            | `test_settings_writers_keep_other_changes.py` |
+| Per-org loop isolation           | A per-org scheduled runner that does not commit each org's work and roll back a failed org, letting one org's failure poison the rest.                                                                                                                                                            | `test_cron_org_loop_isolation.py`             |
 
 Run them together when you touch an endpoint, a permission gate, or a
 scheduled task:
@@ -104,9 +107,11 @@ cd backend && python3 -m pytest \
   tests/test_require_permission_registry.py \
   tests/test_scheduled_task_coverage.py \
   tests/test_cron_org_loop_isolation.py \
+  tests/test_settings_writers_keep_other_changes.py \
   tests/test_like_escaping.py \
   tests/test_capacity_locking.py \
-  tests/test_csv_writer_sweep.py
+  tests/test_csv_writer_sweep.py \
+  tests/test_org_scoping_ratchet.py
 ```
 
 ---

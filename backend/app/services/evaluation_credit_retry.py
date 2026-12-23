@@ -1,7 +1,7 @@
 """Recording and retrying an evaluation credit re-sync that failed (SCH2-95).
 
-Finalizing or reopening a shift, changing a trainee's seat and deciding a
-logged outside shift all save first and bring evaluation credit into line
+Finalizing or reopening a shift, changing a trainee's seat and deciding or
+deleting a logged outside shift all save first and bring evaluation credit into line
 afterwards. When that second step fails the change stands, so the failure is
 written to the audit log and ``retry_failed_resyncs`` works from those rows.
 
@@ -29,8 +29,10 @@ RESYNCED = "evaluation_credit_resynced"
 # audit log keeps the record. It also bounds how much of the log each run reads.
 RETRY_WINDOW = timedelta(days=30)
 
-Occasion = Literal["shift_id", "external_shift_id"]
-_OCCASIONS: Tuple[Occasion, ...] = ("shift_id", "external_shift_id")
+# ``evaluation_id`` is for a deleted outside shift: its evaluations no longer
+# say which one they described, so they are named themselves.
+Occasion = Literal["shift_id", "external_shift_id", "evaluation_id"]
+_OCCASIONS: Tuple[Occasion, ...] = ("shift_id", "external_shift_id", "evaluation_id")
 
 
 async def record_resync_failure(
@@ -39,7 +41,7 @@ async def record_resync_failure(
     occasion: Occasion,
     ids: Iterable[UUID | str],
 ) -> None:
-    """Record the shifts or outside shifts whose credit is out of step.
+    """Record the shifts, outside shifts or evaluations whose credit is out of step.
 
     Called after the caller has rolled back the failed re-sync. Never raises:
     the change that led here is already saved. A failure to record is logged,
@@ -112,8 +114,10 @@ async def retry_failed_resyncs(db: AsyncSession, organization_id: UUID | str) ->
         try:
             if occasion == "shift_id":
                 await evaluations.sync_credit_for_shift(target, org_id)
-            else:
+            elif occasion == "external_shift_id":
                 await evaluations.sync_credit_for_entry(target, org_id)
+            else:
+                await evaluations._sync_ids([target], org_id)
             await log_audit_event(
                 db=db,
                 event_type=RESYNCED,

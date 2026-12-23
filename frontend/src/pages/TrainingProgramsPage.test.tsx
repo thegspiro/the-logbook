@@ -320,6 +320,32 @@ describe('TrainingProgramsPage', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/Imported 1 requirement/i)));
   });
 
+  it('lists a requirement in plain words, with only the target its type uses', async () => {
+    mockHasPermission = true;
+    mockGetRequirementsEnhanced.mockResolvedValue([
+      {
+        id: 'req-1',
+        name: 'Watched shifts',
+        requirement_type: 'evaluated_shifts',
+        source: 'department',
+        required_shifts: 6,
+        required_hours: 40,
+        frequency: 'biannual',
+        applies_to_all: true,
+        active: true,
+        due_date_type: 'calendar_period',
+        is_editable: true,
+      },
+    ]);
+    renderWithRouter(<TrainingProgramsPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
+
+    expect(await screen.findByText('6 evaluated shifts')).toBeInTheDocument();
+    expect(screen.getByText('Evaluated shifts')).toBeInTheDocument();
+    expect(screen.getByText('Every 2 years')).toBeInTheDocument();
+    expect(screen.queryByText('40 hours')).not.toBeInTheDocument();
+  });
+
   it('edits a department requirement from the Requirements tab', async () => {
     mockHasPermission = true;
     mockGetRequirementsEnhanced.mockResolvedValue([
