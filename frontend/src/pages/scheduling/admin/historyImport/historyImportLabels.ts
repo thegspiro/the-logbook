@@ -7,6 +7,8 @@
  * into the name the reviewer recognises.
  */
 
+import { countOf } from '../../../../utils/countOf';
+import { formatNumber } from '../../../../utils/dateFormatting';
 import type {
   HistoryImportAnalysis,
   HistoryImportAttendance,
@@ -54,6 +56,14 @@ export const memberSourceLabel = (member: HistoryImportMember): string => {
 
 /** Settled resolutions need nothing more from the reviewer. */
 export const isSettled = (status: string): boolean => ['matched', 'mapped', 'create'].includes(status);
+
+/** How much of a review tab is left: "1 of 3 people needs a decision." */
+export const decisionsLeft = (unresolved: number, total: number, one: string, many: string): string => {
+  if (unresolved > 0) {
+    return `${formatNumber(unresolved)} of ${countOf(total, one, many)} ${unresolved === 1 ? 'needs' : 'need'} a decision.`;
+  }
+  return total === 1 ? `The one ${one} is settled.` : `All ${countOf(total, one, many)} are settled.`;
+};
 
 export const RESOLUTION_LABELS: Record<string, string> = {
   matched: 'Matched',

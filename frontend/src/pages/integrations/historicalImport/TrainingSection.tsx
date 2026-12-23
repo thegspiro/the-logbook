@@ -198,7 +198,9 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({ detail }) => {
               Imported {formatNumber(preview.result.records_created ?? 0)} training records
               {preview.result.members_created ? ` and ${preview.result.members_created} former members` : ''}.
               {preview.result.own_records_skipped
-                ? ` ${formatNumber(preview.result.own_records_skipped)} of the rows are yours. Another officer has to import those.`
+                ? preview.result.own_records_skipped === 1
+                  ? ' 1 of the rows is yours. Another officer has to import it.'
+                  : ` ${formatNumber(preview.result.own_records_skipped)} of the rows are yours. Another officer has to import those.`
                 : ''}
             </p>
           )}

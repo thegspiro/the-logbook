@@ -719,6 +719,42 @@ describe('ImportMembers', () => {
     expect(screen.getByText('Imported 2 members')).toBeInTheDocument();
   });
 
+  describe('counts in the preview', () => {
+    it('says one row is ready, not are', async () => {
+      renderWithRouter(<ImportMembers />);
+      await uploadCsv('firstName,lastName,email\nJohn,Doe,john@example.com\nJane,Roe,not-an-email');
+
+      await waitFor(() => {
+        expect(mockToast).toHaveBeenCalledWith(
+          '1 of 2 rows is ready; 1 will be skipped. Review the reasons below.',
+          expect.anything()
+        );
+      });
+      expect(screen.getByText('Showing the 1 member that will be imported')).toBeInTheDocument();
+    });
+
+    it('says the only row has a problem', async () => {
+      renderWithRouter(<ImportMembers />);
+      await uploadCsv('firstName,lastName,email\nJane,Roe,not-an-email');
+
+      await waitFor(() => {
+        expect(mockToastError).toHaveBeenCalledWith(
+          'No rows can be imported — the only row has a problem. Download the error report for the reason.'
+        );
+      });
+    });
+
+    it('says how many of a longer file the preview shows', async () => {
+      renderWithRouter(<ImportMembers />);
+      const people = ['Alma', 'Boris', 'Cyrus', 'Diana', 'Edgar', 'Flora'].map(
+        (name) => `${name},Roe,${name}@example.com`
+      );
+      await uploadCsv(['firstName,lastName,email', ...people].join('\n'));
+
+      expect(await screen.findByText('Showing the first 5 of 6 members that will be imported')).toBeInTheDocument();
+    });
+  });
+
   // Creating a member emails a temporary password immediately, and an import
   // creates them by the dozen — so a bulk load does not send until asked.
   describe('welcome emails', () => {
