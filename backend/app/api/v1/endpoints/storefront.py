@@ -85,7 +85,10 @@ from app.services.storefront_preview_service import (
 from app.services.storefront_service import StorefrontService
 from app.services.upload_scanning import reject_if_malicious
 from app.utils.image_processing import optimize_image
-from app.utils.storefront_payments import build_payment_method_summaries
+from app.utils.storefront_payments import (
+    amount_owed,
+    build_payment_method_summaries,
+)
 
 router = APIRouter()
 
@@ -121,6 +124,21 @@ def _detect_image_mime(contents: bytes) -> str:
 # ==========================================================================
 # Serialization helpers
 # ==========================================================================
+
+
+async def _audit(
+    db: AsyncSession, user: User, event_type: str, event_data: Dict[str, Any]
+) -> None:
+    """Record one staff change to the store in the audit trail."""
+    await log_audit_event(
+        db=db,
+        event_type=event_type,
+        event_category="storefront",
+        severity="info",
+        event_data=event_data,
+        user_id=str(user.id),
+        username=user.username,
+    )
 
 
 def _order_payload(
@@ -681,6 +699,12 @@ async def create_product(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))
+    await _audit(
+        db,
+        current_user,
+        "store_product_created",
+        {"product_id": product.id, "name": product.name, "price": str(product.price)},
+    )
     return _product_payload(
         product,
         bool(
@@ -729,6 +753,16 @@ async def update_product(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))
+    await _audit(
+        db,
+        current_user,
+        "store_product_updated",
+        {
+            "product_id": product.id,
+            "price": str(product.price),
+            "fields_updated": sorted(payload.model_dump(exclude_unset=True)),
+        },
+    )
     return _product_payload(
         product,
         bool(
@@ -751,6 +785,7 @@ async def archive_product(
         await service.archive_product(product_id, str(current_user.organization_id))
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=safe_error_detail(exc))
+    await _audit(db, current_user, "store_product_archived", {"product_id": product_id})
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -909,6 +944,12 @@ async def create_window(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))
+    await _audit(
+        db,
+        current_user,
+        "store_window_created",
+        {"window_id": window.id, "name": window.name},
+    )
     return _window_payload(window)
 
 
@@ -951,6 +992,15 @@ async def update_window(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))
+    await _audit(
+        db,
+        current_user,
+        "store_window_updated",
+        {
+            "window_id": window.id,
+            "fields_updated": sorted(payload.model_dump(exclude_unset=True)),
+        },
+    )
     return _window_payload(window)
 
 
@@ -1041,6 +1091,7 @@ async def cancel_window(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))
+    await _audit(db, current_user, "store_window_cancelled", {"window_id": window.id})
     return _window_payload(window)
 
 
@@ -1062,6 +1113,7 @@ async def mark_window_fulfilled(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))
+    await _audit(db, current_user, "store_window_fulfilled", {"window_id": window.id})
     return _window_payload(window)
 
 
@@ -1077,6 +1129,7 @@ async def delete_window(
         await service.delete_window(window_id, str(current_user.organization_id))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))
+    await _audit(db, current_user, "store_window_deleted", {"window_id": window_id})
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -1240,10 +1293,19 @@ async def list_orders(
 async def export_orders(
     window_id: Optional[str] = Query(None),
     status_filter: Optional[str] = Query(None, alias="status"),
+    payment_status: Optional[str] = Query(None),
+    payment_method: Optional[str] = Query(None),
+    search: Optional[str] = Query(None),
+    submitted_within_hours: Optional[int] = Query(None, ge=1, le=168),
+    open_only: bool = Query(False),
+    exclude_cancelled: bool = Query(False),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("storefront.manage")),
 ) -> Any:
-    """Line-level CSV export for the vendor order and the treasurer."""
+    """Line-level CSV export for the vendor order and the treasurer.
+
+    Takes the order list's filters, so the file holds what the screen shows.
+    """
     service = StorefrontService(db)
     # Streamed a page of orders at a time (AH-16); the request's session stays
     # open until the body has been sent.
@@ -1251,13 +1313,24 @@ async def export_orders(
         str(current_user.organization_id),
         window_id=window_id,
         status=status_filter,
+        payment_status=payment_status,
+        payment_method=payment_method,
+        search=search,
+        submitted_within_hours=submitted_within_hours,
+        open_only=open_only,
+        exclude_cancelled=exclude_cancelled,
     )
     await log_audit_event(
         db=db,
         event_type="store_orders_exported",
         event_category="storefront",
         severity="info",
-        event_data={"window_id": window_id, "status": status_filter},
+        event_data={
+            "window_id": window_id,
+            "status": status_filter,
+            "payment_status": payment_status,
+            "payment_method": payment_method,
+        },
         user_id=str(current_user.id),
         username=current_user.username,
     )
@@ -1303,6 +1376,17 @@ async def update_order_status(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))
+    await _audit(
+        db,
+        current_user,
+        "store_order_status_changed",
+        {
+            "order_id": order.id,
+            "status": payload.status.value,
+            "payment_status": order.payment_status.value,
+            "amount_paid": str(order.amount_paid),
+        },
+    )
     settings = await service.get_settings(str(current_user.organization_id))
     return _order_payload(order, service, settings, include_internal=True)
 
@@ -1513,6 +1597,12 @@ async def cancel_order(
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))
+    await _audit(
+        db,
+        current_user,
+        "store_order_cancelled",
+        {"order_id": order.id, "reason": payload.reason},
+    )
     settings = await service.get_settings(str(current_user.organization_id))
     return _order_payload(order, service, settings, include_internal=True)
 
@@ -1605,14 +1695,32 @@ async def bulk_update_order_status(
 ) -> Any:
     """Advance many orders at once (e.g. mark a whole window ready for pickup)."""
     service = StorefrontService(db)
-    return await service.bulk_update_status(
+    # Read first: a refused order can end the transaction with a rollback,
+    # which expires the caller along with everything else.
+    user_id, username = str(current_user.id), current_user.username
+    result = await service.bulk_update_status(
         str(current_user.organization_id),
         payload.order_ids,
         payload.status,
-        str(current_user.id),
+        user_id,
         message=payload.message,
         notify_members=payload.notify_members,
     )
+    await log_audit_event(
+        db=db,
+        event_type="store_orders_bulk_status_changed",
+        event_category="storefront",
+        severity="info",
+        event_data={
+            "order_ids": payload.order_ids,
+            "status": payload.status.value,
+            "updated": result["updated"],
+            "skipped": result["skipped"],
+        },
+        user_id=user_id,
+        username=username,
+    )
+    return result
 
 
 @router.get("/permissions")
@@ -1636,11 +1744,6 @@ async def get_store_permissions(
 def _payment_event_payload(event: Any) -> Dict[str, Any]:
     """Shape one inbound payment, with enough of the order to act on it."""
     order = getattr(event, "matched_order", None)
-    balance: Optional[Decimal] = None
-    if order is not None:
-        balance = max(
-            Decimal(order.total or 0) - Decimal(order.amount_paid or 0), Decimal("0")
-        )
     return {
         "id": event.id,
         "provider": event.provider,
@@ -1655,7 +1758,7 @@ def _payment_event_payload(event: Any) -> Dict[str, Any]:
         "matched_order_id": event.matched_order_id,
         "matched_order_number": order.order_number if order else None,
         "matched_order_member": order.customer_name if order else None,
-        "matched_order_balance": balance,
+        "matched_order_balance": amount_owed(order) if order else None,
         "received_at": event.received_at,
         "resolved_at": event.resolved_at,
     }

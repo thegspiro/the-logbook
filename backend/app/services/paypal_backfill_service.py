@@ -39,6 +39,7 @@ organization id.
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
+import httpx
 from loguru import logger
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -47,6 +48,7 @@ from app.core.audit import log_audit_event
 from app.models.integration import Integration
 from app.models.storefront import StorePaymentEvent
 from app.services.integration_services.paypal_service import (
+    PayPalError,
     credentials_from_integration,
     extract_capture,
     fetch_completed_capture,
@@ -122,8 +124,9 @@ async def backfill_paypal_captures(
     """Record completed captures for one integration that the ledger lacks.
 
     Raises ``PayPalError`` when PayPal refuses the credentials or the search,
-    so the scheduled task can put it in front of the department; per-capture
-    outcomes are counted, not raised.
+    so the scheduled task can put it in front of the department. A capture
+    PayPal will not let this run read is raised too, but only once every other
+    one has been recorded: one bad id must not hold back the rest.
     """
     organization_id = str(integration.organization_id)
     base_url, client_id, client_secret, _ = credentials_from_integration(integration)
@@ -152,8 +155,19 @@ async def backfill_paypal_captures(
     recorded = 0
     raced = 0
     not_captures = 0
+    unreadable = 0
     for capture_id in missing[:MAX_CAPTURE_READS]:
-        resource = await fetch_completed_capture(base_url, token, capture_id)
+        try:
+            resource = await fetch_completed_capture(base_url, token, capture_id)
+        except (PayPalError, httpx.HTTPError) as exc:
+            unreadable += 1
+            logger.warning(
+                "PayPal backfill for org {} could not read capture {}: {}",
+                organization_id,
+                capture_id,
+                exc,
+            )
+            continue
         if resource is None:
             not_captures += 1
             continue
@@ -203,6 +217,12 @@ async def backfill_paypal_captures(
             organization_id,
             recorded,
             deferred,
+        )
+    if unreadable:
+        noun = "payment" if unreadable == 1 else "payments"
+        raise PayPalError(
+            f"{unreadable} {noun} could not be read from PayPal. "
+            "The next daily run tries again."
         )
     return {
         "organization_id": organization_id,

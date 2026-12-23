@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from pydantic.alias_generators import to_camel
+from pydantic.networks import validate_email
 
 from app.models.storefront import (
     StoreFulfillmentMethod,
@@ -35,7 +36,12 @@ from app.utils.embroidery import (
     thread_color_hex,
     uses_thread_color,
 )
-from app.utils.storefront_payments import normalize_cashtag, normalize_zelle_handle
+from app.utils.storefront_payments import (
+    normalize_cashtag,
+    normalize_paypal_me,
+    normalize_venmo_handle,
+    normalize_zelle_handle,
+)
 
 _RESPONSE_CONFIG = ConfigDict(
     from_attributes=True,
@@ -135,7 +141,40 @@ class StoreSettingsUpdate(BaseModel):
         # Members paste the handle with or without the leading @; the deep-link
         # builder needs it bare.
         cleaned = _strip_or_none(v)
-        return cleaned.lstrip("@") if cleaned else cleaned
+        if cleaned is None:
+            return None
+        normalized = normalize_venmo_handle(cleaned)
+        if not normalized:
+            raise ValueError(
+                "Enter a valid Venmo username (3 to 30 letters, digits, dashes "
+                "and underscores)"
+            )
+        return normalized
+
+    @field_validator("paypal_me_url")
+    @classmethod
+    def _clean_paypal_me(cls, v: Optional[str]) -> Optional[str]:
+        cleaned = _strip_or_none(v)
+        if cleaned is None:
+            return None
+        normalized = normalize_paypal_me(cleaned)
+        if not normalized:
+            raise ValueError("Enter a PayPal.Me link, such as paypal.me/yourdepartment")
+        return normalized
+
+    @field_validator("notify_emails")
+    @classmethod
+    def _check_notify_emails(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        # A mistyped address was stored and mailed into nothing.
+        if v is None:
+            return None
+        addresses = [entry.strip() for entry in v if entry.strip()]
+        for address in addresses:
+            try:
+                validate_email(address)
+            except ValueError as exc:
+                raise ValueError(f"{address} is not a valid email address") from exc
+        return addresses
 
     @field_validator("cash_app_cashtag")
     @classmethod

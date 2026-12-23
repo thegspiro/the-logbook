@@ -68,7 +68,6 @@ from app.models.storefront import (
     StoreOrder,
     StoreOrderWindow,
     StorePaymentMethod,
-    StorePaymentStatus,
     StoreSettings,
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
@@ -96,7 +95,12 @@ from app.services.email_theme import (
     TH_STYLE,
 )
 from app.utils.org_timezone import format_in_org_timezone
-from app.utils.storefront_payments import PayPalAccount, build_payment_options
+from app.utils.storefront_payments import (
+    PayPalAccount,
+    amount_owed,
+    build_payment_options,
+    format_money,
+)
 
 # Header banner colour by notice kind. Aliased rather than re-declared so a
 # coded fallback and its default template cannot drift apart.
@@ -118,15 +122,6 @@ _HEADER_AMBER = ACCENT_AMBER
 _HEADER_RED = ACCENT_RED
 
 
-def _balance_due(order: StoreOrder) -> Decimal:
-    """Return the collectible balance; a waiver settles without collecting."""
-    if order.payment_status == StorePaymentStatus.WAIVED:
-        return Decimal("0")
-    return max(
-        Decimal(order.total or 0) - Decimal(order.amount_paid or 0), Decimal("0")
-    )
-
-
 # Keyed by StorePaymentMethod, a str enum, so a raw stored string looks up too.
 _METHOD_LABELS: Dict[str, str] = {
     StorePaymentMethod.VENMO: "Venmo",
@@ -140,11 +135,10 @@ _METHOD_LABELS: Dict[str, str] = {
 }
 
 
-def _money(value: Optional[Decimal], currency: str = "USD") -> str:
-    """Render a Decimal as a currency string for email bodies."""
-    amount = Decimal(value or 0).quantize(Decimal("0.01"))
-    symbol = "$" if currency == "USD" else f"{currency} "
-    return f"{symbol}{amount:,.2f}"
+def payment_method_label(method: Any) -> str:
+    """A payment method as the store screens name it."""
+    raw = getattr(method, "value", method)
+    return _METHOD_LABELS.get(raw, str(raw))
 
 
 def _cell(content: str, align: str = "left", bold: bool = False) -> str:
@@ -258,8 +252,8 @@ class StorefrontNotificationService:
                 "<tr>"
                 + _cell(name)
                 + _cell(str(item.quantity), align="center")
-                + _cell(_money(item.unit_price, currency), align="right")
-                + _cell(_money(item.line_total, currency), align="right")
+                + _cell(format_money(item.unit_price, currency), align="right")
+                + _cell(format_money(item.line_total, currency), align="right")
                 + "</tr>"
             )
 
@@ -268,26 +262,26 @@ class StorefrontNotificationService:
             totals += (
                 '<tr><td colspan="3" style="padding:4px 12px;text-align:right;">Tax</td>'
                 f'<td style="padding:4px 12px;text-align:right;">'
-                f"{_money(order.tax_amount, currency)}</td></tr>"
+                f"{format_money(order.tax_amount, currency)}</td></tr>"
             )
         if Decimal(order.shipping_amount or 0) > 0:
             totals += (
                 '<tr><td colspan="3" style="padding:4px 12px;text-align:right;">'
                 "Shipping</td>"
                 f'<td style="padding:4px 12px;text-align:right;">'
-                f"{_money(order.shipping_amount, currency)}</td></tr>"
+                f"{format_money(order.shipping_amount, currency)}</td></tr>"
             )
         if Decimal(order.discount_amount or 0) > 0:
             totals += (
                 '<tr><td colspan="3" style="padding:4px 12px;text-align:right;">'
                 "Discount</td>"
                 f'<td style="padding:4px 12px;text-align:right;">'
-                f"-{_money(order.discount_amount, currency)}</td></tr>"
+                f"-{format_money(order.discount_amount, currency)}</td></tr>"
             )
         totals += (
             f'<tr><td colspan="3" style="{TFOOT_STYLE}text-align:right;">Total</td>'
             f'<td style="{TFOOT_STYLE}text-align:right;">'
-            f"{_money(order.total, currency)}</td></tr>"
+            f"{format_money(order.total, currency)}</td></tr>"
         )
 
         return (
@@ -312,7 +306,7 @@ class StorefrontNotificationService:
         the member is reading this on a phone that may or may not have the app
         they chose, and the money only has to arrive.
         """
-        balance = _balance_due(order)
+        balance = amount_owed(order)
         if balance <= 0 or not settings:
             return ""
 
@@ -323,7 +317,7 @@ class StorefrontNotificationService:
             self.connected_paypal.get(str(settings.organization_id)),
         )
         lines: List[str] = [
-            f"<p><strong>Balance due: {_money(balance, currency)}</strong></p>"
+            f"<p><strong>Balance due: {format_money(balance, currency)}</strong></p>"
         ]
 
         chosen = order.payment_method
@@ -398,15 +392,15 @@ class StorefrontNotificationService:
         ``email_templates_storefront``) because the template system has no
         loops: an item table cannot be expressed in ``{{variable}}`` syntax.
         """
-        balance = _balance_due(order)
+        balance = amount_owed(order)
         store_name = (settings.store_name if settings else None) or "Department Store"
         return {
             "order_number": order.order_number or "",
             "customer_name": order.customer_name or "",
             "first_name": (order.customer_name or "").split(" ")[0],
             "store_name": store_name,
-            "order_total": _money(order.total, currency),
-            "balance_due": _money(balance, currency),
+            "order_total": format_money(order.total, currency),
+            "balance_due": format_money(balance, currency),
             "items_table_html": self._items_table(order, currency),
             "payment_block_html": self._payment_block(order, settings, currency),
         }
@@ -747,8 +741,13 @@ class StorefrontNotificationService:
         settings: Optional[StoreSettings],
         organization: Optional[Organization] = None,
         recipients: Optional[List[str]] = None,
+        payment_reported: bool = False,
     ) -> int:
         """Heads-up to the quartermaster that an order landed.
+
+        ``payment_reported`` is the second send, when the member says they have
+        paid: the same notice with that said in it, because somebody now has to
+        check the money arrived.
 
         Every store manager also gets a bell entry, whatever their email
         choices; the email is optional and was this notice's only copy. Keyed
@@ -763,10 +762,19 @@ class StorefrontNotificationService:
                 organization_id=str(order.organization_id),
                 recipient_ids=await self.get_admin_user_ids(order.organization_id),
                 category="storefront_admin",
-                subject=f"New store order {order.order_number}",
+                subject=(
+                    f"Payment reported on store order {order.order_number}"
+                    if payment_reported
+                    else f"New store order {order.order_number}"
+                ),
                 message=(
-                    f"{order.customer_name or 'A member'} placed order "
-                    f"{order.order_number}."
+                    f"{order.customer_name or 'A member'} "
+                    + (
+                        "reported a payment on order "
+                        if payment_reported
+                        else "placed order "
+                    )
+                    + f"{order.order_number}."
                 ),
                 action_url="/inventory/admin/store?tab=orders",
                 metadata={"order_id": str(order.id)},
@@ -784,8 +792,20 @@ class StorefrontNotificationService:
         currency = (settings.currency if settings else None) or "USD"
 
         member_notes = ""
-        if order.member_notes:
+        if payment_reported:
+            method = payment_method_label(order.payment_method)
+            reference = (
+                f" (reference {_html.escape(order.payment_reference)})"
+                if order.payment_reference
+                else ""
+            )
             member_notes = (
+                f"<p><strong>{_html.escape(order.customer_name or 'The member')} "
+                f"reported a payment by {_html.escape(method)}{reference}.</strong> "
+                "Check that it arrived, then record it on the order.</p>"
+            )
+        if order.member_notes:
+            member_notes += (
                 "<p><strong>Member notes:</strong><br>"
                 f'<span style="white-space:pre-line;">'
                 f"{_html.escape(order.member_notes)}</span></p>"
@@ -832,7 +852,7 @@ class StorefrontNotificationService:
             + ".</p>"
             f'<p style="white-space:pre-line;">{_html.escape(message)}</p>'
         )
-        balance = _balance_due(order)
+        balance = amount_owed(order)
         if balance > 0:
             body += self._payment_block(order, settings, currency)
 
@@ -880,11 +900,11 @@ class StorefrontNotificationService:
             return 0
         org = organization or await self._get_organization(order.organization_id)
         currency = (settings.currency if settings else None) or "USD"
-        balance = _balance_due(order)
+        balance = amount_owed(order)
 
         body = (
             f"<p>Your order <strong>{_html.escape(order.order_number)}</strong> "
-            f"still has a balance of <strong>{_money(balance, currency)}</strong>.</p>"
+            f"still has a balance of <strong>{format_money(balance, currency)}</strong>.</p>"
             f"{self._items_table(order, currency)}"
             f"{self._payment_block(order, settings, currency)}"
         )
@@ -912,19 +932,19 @@ class StorefrontNotificationService:
             return 0
         org = organization or await self._get_organization(order.organization_id)
         currency = (settings.currency if settings else None) or "USD"
-        balance = _balance_due(order)
+        balance = amount_owed(order)
 
         method_label = _METHOD_LABELS.get(order.payment_method or "", "")
         summary = (
             "<p>We received "
-            f"<strong>{_money(amount if amount is not None else order.amount_paid, currency)}</strong>"
+            f"<strong>{format_money(amount if amount is not None else order.amount_paid, currency)}</strong>"
             + (f" via {_html.escape(method_label)}" if method_label else "")
             + f" for order <strong>{_html.escape(order.order_number)}</strong>.</p>"
         )
         if balance > 0:
             balance_notice = (
                 "<p>Remaining balance: "
-                f"<strong>{_money(balance, currency)}</strong>.</p>"
+                f"<strong>{format_money(balance, currency)}</strong>.</p>"
                 f"{self._payment_block(order, settings, currency)}"
             )
         else:

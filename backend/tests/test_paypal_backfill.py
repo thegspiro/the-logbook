@@ -373,6 +373,30 @@ class TestBackfill:
         await db_session.refresh(order)
         assert Decimal(order.amount_paid) == Decimal("100")
 
+    async def test_one_unreadable_capture_does_not_hold_back_the_rest(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _org(db_session)
+        await _order(db_session, org_id, "ORD-2026-0008", 100)
+        integration = await _integration(db_session, org_id)
+        paypal = _PayPal(
+            _listed("CAP-REFUSED", "CAP-GOOD"),
+            {"CAP-GOOD": _capture("CAP-GOOD", "ORD-2026-0008")},
+        )
+        good = {"CAP-GOOD": _capture("CAP-GOOD", "ORD-2026-0008")}
+
+        def _fetch(_base, _token, capture_id):
+            if capture_id == "CAP-REFUSED":
+                raise PayPalError("PayPal returned 500 reading a capture")
+            return good[capture_id]
+
+        paypal.fetch.side_effect = _fetch
+        with paypal, pytest.raises(PayPalError, match="1 payment could not be read"):
+            await backfill_paypal_captures(db_session, integration)
+
+        events = await _events(db_session, org_id)
+        assert [e.external_id for e in events] == ["CAP-GOOD"]
+
     async def test_a_second_run_records_nothing_and_reads_nothing(
         self, db_session: AsyncSession
     ):
