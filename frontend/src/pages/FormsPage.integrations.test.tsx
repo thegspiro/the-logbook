@@ -114,7 +114,7 @@ describe('FormsPage integrations dialog', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Add Integration' }));
 
     expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Choose a form field for: Member (member_lookup field)'
+      'Choose a form field for: Member (Member Lookup field)'
     );
     expect(mockAddIntegration).not.toHaveBeenCalled();
   });
@@ -124,12 +124,12 @@ describe('FormsPage integrations dialog', () => {
     renderWithRouter(<FormsPage />);
     let dialog = await openIntegrations(user);
     await user.selectOptions(within(dialog).getByLabelText('Target Module'), 'inventory');
-    await user.selectOptions(within(dialog).getByLabelText(/Member \(member_lookup field\)/), 'fld-member');
+    await user.selectOptions(within(dialog).getByLabelText(/Member \(Member Lookup field\)/), 'fld-member');
     await user.click(within(dialog).getByRole('button', { name: 'Done' }));
 
     dialog = await openIntegrations(user);
 
     expect(within(dialog).getByLabelText('Target Module')).toHaveValue('membership');
-    expect(within(dialog).queryByLabelText(/Member \(member_lookup field\)/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(/Member \(Member Lookup field\)/)).not.toBeInTheDocument();
   });
 });

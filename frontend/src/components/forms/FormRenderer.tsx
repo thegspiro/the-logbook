@@ -275,27 +275,25 @@ const FormRenderer = ({
       setSubmitting(true);
       setError(null);
 
-      // Sanitize all form values before submission (lazy-loaded to reduce initial bundle)
-      const DOMPurify = (await import('dompurify')).default;
       // An answer left in a question that is now hidden belongs to a branch
       // the submitter backed out of. It stays in state (switching back
       // restores it) but is not sent.
-      const sanitizedData: Record<string, string> = {};
+      const answers: Record<string, string> = {};
       for (const [key, value] of Object.entries(formData)) {
         if (fields.some((f) => f.id === key) && !visibleFieldIds.has(key)) continue;
-        sanitizedData[key] = DOMPurify.sanitize(value, { ALLOWED_TAGS: [] });
+        answers[key] = value;
       }
 
       if (onSubmit) {
         // Custom submit handler
-        const success = await onSubmit(sanitizedData);
+        const success = await onSubmit(answers);
         if (success) {
           setSubmitted(true);
           isDirtyRef.current = false;
         }
       } else if (formId) {
         // Use formsService
-        const submission = await formsService.submitForm(formId, sanitizedData);
+        const submission = await formsService.submitForm(formId, answers);
         setSubmitted(true);
         isDirtyRef.current = false;
         onSubmitSuccess?.(submission);

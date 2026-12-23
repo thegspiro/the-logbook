@@ -75,4 +75,22 @@ describe('FormEmbedShare', () => {
 
     expect(await screen.findByText(/must sign in to submit this form/i)).toBeInTheDocument();
   });
+
+  it('does not say the website is missing when the settings could not be read', async () => {
+    mockGetSettings.mockReset();
+    mockGetSettings.mockRejectedValueOnce(new Error('Network Error'));
+    mockGetSettings.mockResolvedValue({
+      contact_info_visibility: {},
+      forms: { embed_allowed_origins: ['https://www.oakvillefire.org'] },
+    });
+    renderWithRouter(<FormEmbedShare form={baseForm} onToggleEmbed={vi.fn()} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Unable to load the websites your department has listed.'
+    );
+    expect(screen.queryByText(/has not listed its website yet/)).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByLabelText(/embed code/i)).toBeInTheDocument();
+  });
 });

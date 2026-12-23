@@ -29,7 +29,7 @@ export const INTEGRATION_TARGET_FIELDS: Record<string, { key: string; label: str
     { key: 'desired_membership_type', label: 'Membership Type', required: false },
   ],
   equipment_assignment: [
-    { key: 'member_id', label: 'Member (member_lookup field)', required: true },
+    { key: 'member_id', label: 'Member (Member Lookup field)', required: true },
     { key: 'item_id', label: 'Item ID', required: true },
     { key: 'reason', label: 'Reason / Notes', required: false },
   ],

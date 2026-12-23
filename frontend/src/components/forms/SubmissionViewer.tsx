@@ -12,7 +12,7 @@
  *     fields={formFields}
  *   />
  */
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import {
   RefreshCw,
   AlertCircle,
@@ -33,13 +33,8 @@ import { formsService } from '../../services/api';
 import { FieldType } from '../../constants/enums';
 import type { FormSubmission, FormField } from '../../services/api';
 import { useTimezone } from '../../hooks/useTimezone';
-import {
-  formatCalendarDate,
-  formatDate,
-  formatShortDateTime,
-  formatTime,
-  formatTimeOfDay,
-} from '../../utils/dateFormatting';
+import { formatDate, formatShortDateTime, formatTime } from '../../utils/dateFormatting';
+import { choiceLabel, formatDateAnswer } from './answerFormat';
 import { buildCsv, downloadCsv } from '../../utils/csv';
 import { getErrorDetail, getErrorMessage } from '../../utils/errorHandling';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -48,29 +43,14 @@ import toast from 'react-hot-toast';
 /** The list endpoint's largest page (PaginationParams caps `limit` at 1000). */
 const EXPORT_PAGE_SIZE = 500;
 
-/** "2026-12-05T14:30", as a datetime-local control submits it: no zone. */
-const WALL_CLOCK_DATETIME = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/;
-
 /** Whether this submission's equipment assignment went through. */
 const hasAssignedItem = (submission: FormSubmission): boolean => {
   const result = submission.integration_result?.equipment_assignment as { success?: unknown } | null | undefined;
   return result?.success === true;
 };
 
-/**
- * A Date & Time answer is the time the submitter picked, stored exactly as the
- * control sent it, with no zone. Formatting it as an instant read it as the
- * viewer's browser time and then converted it to the department's, so anyone
- * whose computer is set to another zone saw a different time from the one
- * submitted. It is shown as written. A value that does carry a zone (an API
- * client) is a real instant and is still converted.
- */
-const formatDateTimeAnswer = (value: string, tz: string): string => {
-  const match = WALL_CLOCK_DATETIME.exec(value.trim());
-  if (match) return `${formatCalendarDate(match[1] ?? '')}, ${formatTimeOfDay(match[2] ?? '')}`;
-  const formatted = formatShortDateTime(value, tz);
-  return formatted === 'N/A' ? value : formatted;
-};
+const namesIn = (submissions: FormSubmission[]): Record<string, string> =>
+  Object.assign({}, ...submissions.map((s) => s.member_names ?? {})) as Record<string, string>;
 
 export interface SubmissionViewerProps {
   /** Fetch submissions for this form */
@@ -226,17 +206,22 @@ const SubmissionViewer = ({
     }
   };
 
+  const getField = (fieldId: string): FormField | undefined => fields.find((f) => f.id === fieldId);
+
   const getFieldLabel = (fieldId: string): string => {
-    const field = fields.find((f) => f.id === fieldId);
+    const field = getField(fieldId);
     return field?.label || fieldId;
   };
 
   const getFieldType = (fieldId: string): string => {
-    const field = fields.find((f) => f.id === fieldId);
+    const field = getField(fieldId);
     return field?.field_type || 'text';
   };
 
-  const formatValue = (fieldId: string, value: unknown): string => {
+  // A Member Lookup answer is stored as an id; the response names it.
+  const memberNames = useMemo(() => namesIn(submissions), [submissions]);
+
+  const formatValue = (fieldId: string, value: unknown, names = memberNames): string => {
     if (value === null || value === undefined) return '—';
     const type = getFieldType(fieldId);
     const strVal =
@@ -247,21 +232,19 @@ const SubmissionViewer = ({
           : JSON.stringify(value);
 
     switch (type) {
-      case FieldType.DATE:
-        try {
-          return formatDate(strVal, tz);
-        } catch {
-          return strVal;
-        }
-      case FieldType.TIME:
-        return strVal;
-      case FieldType.DATETIME:
-        return formatDateTimeAnswer(strVal, tz);
+      case FieldType.SELECT:
+      case FieldType.RADIO:
+        return choiceLabel(getField(fieldId), strVal);
       case FieldType.CHECKBOX:
       case FieldType.MULTISELECT:
-        return strVal.split(',').join(', ');
+        return strVal
+          .split(',')
+          .map((v) => choiceLabel(getField(fieldId), v.trim()))
+          .join(', ');
+      case FieldType.MEMBER_LOOKUP:
+        return names[strVal] ?? strVal;
       default:
-        return strVal;
+        return formatDateAnswer(type, strVal, tz);
     }
   };
 
@@ -299,7 +282,7 @@ const SubmissionViewer = ({
         // With the year: an export spans more than one.
         `${formatDate(s.submitted_at, tz)} ${formatTime(s.submitted_at, tz)}`,
         s.submitter_name || s.submitted_by || 'Anonymous',
-        ...fieldIds.map((fId) => formatValue(fId, s.data[fId])),
+        ...fieldIds.map((fId) => formatValue(fId, s.data[fId], s.member_names ?? {})),
       ]);
 
       downloadCsv(buildCsv([headers, ...rows]), `submissions-${formId || 'export'}.csv`);

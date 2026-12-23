@@ -77,4 +77,23 @@ describe('PublicFormPage labels', () => {
     expect(screen.getByRole('group', { name: 'Areas of interest' })).toBeInTheDocument();
     expect(screen.getByText('Areas of interest', { selector: 'label' })).not.toHaveAttribute('for');
   });
+
+  it('shows the wording the department wrote, "<" and "&" included', async () => {
+    mockGetForm.mockResolvedValue({
+      ...form,
+      name: 'Rescue & Recovery',
+      fields: [{ ...field('f-age', 'Members aged <18 & over', 'text'), help_text: 'Use <none> if none' }],
+    });
+    render(
+      <MemoryRouter initialEntries={['/f/abc123']}>
+        <Routes>
+          <Route path="/f/:slug" element={<PublicFormPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('heading', { name: 'Rescue & Recovery' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /Members aged <18 & over/ })).toBeInTheDocument();
+    expect(screen.getByText('Use <none> if none')).toBeInTheDocument();
+  });
 });

@@ -16,6 +16,8 @@ import { formsService } from '../../services/api';
 import type { FormField, FormSubmission } from '../../services/api';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatShortDateTime } from '../../utils/dateFormatting';
+import { formatDateAnswer } from './answerFormat';
+import { fieldTypeLabel } from './fieldTypes';
 import { toDisplayString } from '../../utils/displayValue';
 import { FieldType } from '../../constants/enums';
 import { buildCsv, downloadCsv, type CsvValue } from '../../utils/csv';
@@ -41,6 +43,8 @@ interface FieldSummary {
   numStats?: { min: number; max: number; avg: number; median: number; sum: number };
   /** Text fields */
   recentAnswers?: string[];
+  /** Different answers left out of `recentAnswers`. */
+  otherAnswerCount?: number;
   /** Date fields */
   dateRange?: { earliest: string; latest: string };
 }
@@ -183,8 +187,8 @@ const FormResultsPanel = ({ formId }: FormResultsPanelProps) => {
           if (values.length > 0) {
             const sorted = [...values].sort();
             summary.dateRange = {
-              earliest: sorted[0] ?? '',
-              latest: sorted[sorted.length - 1] ?? '',
+              earliest: formatDateAnswer(field.field_type, sorted[0] ?? '', tz),
+              latest: formatDateAnswer(field.field_type, sorted[sorted.length - 1] ?? '', tz),
             };
           }
         } else if (TEXT_TYPES.has(field.field_type)) {
@@ -192,11 +196,12 @@ const FormResultsPanel = ({ formId }: FormResultsPanelProps) => {
           // are the most recent ones.
           const unique = [...new Set(values)];
           summary.recentAnswers = unique.slice(0, 5);
+          summary.otherAnswerCount = unique.length - summary.recentAnswers.length;
         }
 
         return summary;
       });
-  }, [fields, submissions]);
+  }, [fields, submissions, tz]);
 
   const exportResultsCsv = () => {
     const rows: CsvValue[][] = [['Field', 'Type', 'Responses', 'Summary']];
@@ -207,11 +212,11 @@ const FormResultsPanel = ({ formId }: FormResultsPanelProps) => {
       } else if (s.numStats) {
         summaryText = `Avg: ${s.numStats.avg}, Min: ${s.numStats.min}, Max: ${s.numStats.max}, Median: ${s.numStats.median}`;
       } else if (s.recentAnswers) {
-        summaryText = `${s.responseCount} responses`;
+        summaryText = `${s.responseCount} ${s.responseCount === 1 ? 'response' : 'responses'}`;
       } else if (s.dateRange) {
         summaryText = `${s.dateRange.earliest} to ${s.dateRange.latest}`;
       }
-      rows.push([s.field.label, s.field.field_type, s.responseCount, summaryText]);
+      rows.push([s.field.label, fieldTypeLabel(s.field.field_type), s.responseCount, summaryText]);
     }
 
     downloadCsv(buildCsv(rows), `form-results-${formId}.csv`);
@@ -382,8 +387,10 @@ const FormResultsPanel = ({ formId }: FormResultsPanelProps) => {
                       </p>
                     </div>
                   ))}
-                  {summary.responseCount > 5 && (
-                    <p className="text-theme-text-muted text-xs">+ {summary.responseCount - 5} more responses</p>
+                  {(summary.otherAnswerCount ?? 0) > 0 && (
+                    <p className="text-theme-text-muted text-xs">
+                      {`+ ${summary.otherAnswerCount} more different ${summary.otherAnswerCount === 1 ? 'answer' : 'answers'}`}
+                    </p>
                   )}
                 </div>
               </div>

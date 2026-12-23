@@ -59,6 +59,7 @@ import type { FieldDefinition } from './FieldRenderer';
 import { FieldType } from '../../constants/enums';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { applicantFieldLabel } from './applicantFields';
+import { fieldTypeLabel, fieldWidthLabel } from './fieldTypes';
 import { getErrorMessage } from '../../utils/errorHandling';
 
 /** Field types that require at least one option to function. */
@@ -182,7 +183,7 @@ const SortableFieldRow = ({
           )}
           {field.width !== 'full' && (
             <span className="bg-theme-surface text-theme-text-muted rounded-sm px-1.5 py-0.5 text-[10px]">
-              {field.width}
+              {fieldWidthLabel(field.width)}
             </span>
           )}
           {field.applicant_field && (
@@ -209,7 +210,7 @@ const SortableFieldRow = ({
             </span>
           )}
         </div>
-        <span className="text-theme-text-muted text-xs">{field.field_type}</span>
+        <span className="text-theme-text-muted text-xs">{fieldTypeLabel(field.field_type)}</span>
         {warning && (
           <button
             type="button"
@@ -382,12 +383,14 @@ const FormBuilder = ({
   const incompleteCount = sortedFields.filter((f) => getFieldWarning(f) !== null).length;
 
   const handleAddField = () => {
+    setError(null);
     setEditingField(null);
     setEditingFieldId(null);
     setEditorOpen(true);
   };
 
   const handleEditField = (field: FormField | FieldDefinition) => {
+    setError(null);
     setEditingField({
       label: field.label,
       field_type: field.field_type,
@@ -717,7 +720,8 @@ const FormBuilder = ({
       )}
 
       {/* Error */}
-      {error && (
+      {/* A refused field save is explained in the editor, which covers this. */}
+      {error && !editorOpen && (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 p-3">
           <AlertCircle className="h-4 w-4 shrink-0 text-red-700 dark:text-red-400" />
           <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
@@ -811,7 +815,7 @@ const FormBuilder = ({
                   </label>
                   {field.help_text && <p className="text-theme-text-muted mb-1 text-xs">{field.help_text}</p>}
                   <div className="card-secondary text-theme-text-muted px-3 py-2 text-sm">
-                    {field.placeholder || field.field_type}
+                    {field.placeholder || fieldTypeLabel(field.field_type)}
                   </div>
                 </div>
               );
@@ -828,6 +832,7 @@ const FormBuilder = ({
             void handleSaveField(fieldData);
           }}
           onClose={() => {
+            setError(null);
             setEditorOpen(false);
             setEditingField(null);
             setEditingFieldId(null);
@@ -844,6 +849,8 @@ const FormBuilder = ({
               }) as SiblingField
           )}
           editingFieldId={editingFieldId ?? undefined}
+          saving={saving}
+          saveError={error}
         />
       )}
     </div>
