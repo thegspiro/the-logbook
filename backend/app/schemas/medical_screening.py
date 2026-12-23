@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from app.models.medical_screening import (
     ScreeningBillingCadence,
     ScreeningChargePayer,
+    ScreeningDueBasis,
     ScreeningStatus,
     ScreeningType,
 )
@@ -24,6 +25,7 @@ from app.utils.rich_text import FORMAT_HTML, html_to_text, sanitize_html
 _SCREENING_TYPES = {e.value for e in ScreeningType}
 _SCREENING_STATUSES = {e.value for e in ScreeningStatus}
 _BILLING_CADENCES = {e.value for e in ScreeningBillingCadence}
+_DUE_BASES = {e.value for e in ScreeningDueBasis}
 _CHARGE_PAYERS = {e.value for e in ScreeningChargePayer}
 
 #: The largest price a ``Numeric(10, 2)`` column holds.
@@ -101,6 +103,27 @@ class ScreeningPositionCostResponse(ScreeningPositionCost):
     position_removed: bool = False
 
 
+class ScreeningPosition(BaseModel):
+    """A position a requirement can be limited to, or priced for."""
+
+    id: str
+    name: str
+    slug: str
+
+
+class ScreeningAppliesTo(BaseModel):
+    """A position a requirement is limited to, named as it is named now.
+
+    ``removed`` marks an entry no position answers to. Nobody can hold it, so
+    it makes the requirement apply to no one; saving with it still listed is
+    refused.
+    """
+
+    slug: str
+    name: str
+    removed: bool = False
+
+
 def _cadence(value: Optional[str]) -> Optional[str]:
     return _validate_enum(value, _BILLING_CADENCES, "billing_cadence")
 
@@ -121,8 +144,19 @@ class ScreeningRequirementBase(BaseModel):
         ge=INT32_MIN,
         le=INT32_MAX,
     )
+    due_basis: str = Field(
+        default=ScreeningDueBasis.AFTER_VISIT.value,
+        description="How the next due date is worked out: after_visit, "
+        "calendar (due_month, and due_day or its last day) or birth_month.",
+    )
+    due_month: Optional[int] = Field(None, ge=1, le=12)
+    due_day: Optional[int] = Field(
+        None, ge=1, le=31, description="Null: the month's last day."
+    )
     applies_to_roles: Optional[List[str]] = Field(
-        None, description="Role names this requirement applies to."
+        None,
+        description="Positions this requirement applies to, by slug or name; "
+        "stored as slugs. Null: everyone.",
     )
     is_active: bool = True
     grace_period_days: int = Field(
@@ -176,6 +210,11 @@ class ScreeningRequirementCreate(ScreeningRequirementBase):
     def _valid_screening_type(cls, v: str) -> str:
         return _validate_enum(v, _SCREENING_TYPES, "screening_type")
 
+    @field_validator("due_basis")
+    @classmethod
+    def _valid_due_basis(cls, v: str) -> str:
+        return _validate_enum(v, _DUE_BASES, "due_basis")
+
     @field_validator("billing_cadence")
     @classmethod
     def _valid_cadence(cls, v: str) -> str:
@@ -189,6 +228,9 @@ class ScreeningRequirementUpdate(BaseModel):
     screening_type: Optional[str] = None
     description: Optional[str] = None
     frequency_months: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+    due_basis: Optional[str] = None
+    due_month: Optional[int] = Field(None, ge=1, le=12)
+    due_day: Optional[int] = Field(None, ge=1, le=31)
     applies_to_roles: Optional[List[str]] = None
     is_active: Optional[bool] = None
     grace_period_days: Optional[int] = Field(None, ge=0, le=INT32_MAX)
@@ -207,6 +249,11 @@ class ScreeningRequirementUpdate(BaseModel):
     @classmethod
     def _valid_screening_type(cls, v: Optional[str]) -> Optional[str]:
         return _validate_enum(v, _SCREENING_TYPES, "screening_type")
+
+    @field_validator("due_basis")
+    @classmethod
+    def _valid_due_basis(cls, v: Optional[str]) -> Optional[str]:
+        return _validate_enum(v, _DUE_BASES, "due_basis")
 
     @field_validator("billing_cadence")
     @classmethod
@@ -232,6 +279,7 @@ class ScreeningRequirementResponse(ScreeningRequirementBase, UTCResponseBase):
     created_at: datetime
     updated_at: datetime
 
+    applies_to_positions: List[ScreeningAppliesTo] = Field(default_factory=list)
     position_costs: Sequence[ScreeningPositionCostResponse] = Field(
         default_factory=list
     )
@@ -479,6 +527,26 @@ class ComplianceItem(BaseModel):
         "subject (MS-7). It still counts; it is shown so it is not trusted "
         "silently.",
     )
+    due_basis: str = Field(
+        default=ScreeningDueBasis.AFTER_VISIT.value,
+        description="How the requirement's due date is worked out.",
+    )
+    awaiting_result_since: Optional[date] = Field(
+        default=None,
+        description="The day of a visit the doctor has not answered yet. It "
+        "counts meanwhile only when it was on time; is_compliant says so.",
+    )
+    missing_birthday: bool = Field(
+        default=False,
+        description="Due by birth month, and no birthday is on file, so no "
+        "due date can be worked out.",
+    )
+    due_without_chief_approval: Optional[date] = Field(
+        default=None,
+        description="The date the requirement gives, when expiration_date was "
+        "brought forward to 13 months after the entry screening because the "
+        "Chief has not allowed the longer gap.",
+    )
 
 
 class ComplianceSummary(BaseModel):
@@ -499,7 +567,15 @@ class ComplianceSummary(BaseModel):
     items: List[ComplianceItem]
 
 
-ComplianceStanding = Literal["not_compliant", "expiring_soon", "compliant"]
+# What the roster can be narrowed to: a standing, or one of two states that cut
+# across them.
+ComplianceRosterFilter = Literal[
+    "not_compliant",
+    "expiring_soon",
+    "compliant",
+    "awaiting_result",
+    "missing_birthday",
+]
 # A row's standing adds "not_applicable": with no active requirement nobody is
 # graded, and an empty requirement set must not read as a compliant one.
 ComplianceRowStanding = Literal[
@@ -520,6 +596,8 @@ class ComplianceRosterRow(BaseModel):
     compliant_count: int
     non_compliant_count: int
     expiring_soon_count: int
+    awaiting_result_count: int = 0
+    missing_birthday: bool = False
     standing: ComplianceRowStanding
 
 
@@ -535,7 +613,51 @@ class ComplianceRoster(BaseModel):
     not_compliant: int
     expiring_soon: int
     compliant: int
+    awaiting_result: int = 0
+    missing_birthday: int = 0
     rows: List[ComplianceRosterRow]
+
+
+class ScreeningBirthdaySet(BaseModel):
+    """A missing birthday, for one member or one applicant."""
+
+    user_id: Optional[str] = Field(None, max_length=36)
+    prospect_id: Optional[str] = Field(None, max_length=36)
+    date_of_birth: date
+
+    @model_validator(mode="after")
+    def _one_subject(self) -> "ScreeningBirthdaySet":
+        if bool(self.user_id) == bool(self.prospect_id):
+            raise ValueError("Name one member or one applicant.")
+        return self
+
+
+class ScreeningLongGap(BaseModel):
+    """A first annual that would fall more than 13 months after the entry
+    screening, for the Chief to allow or not (owner decision, 2026-12-22).
+
+    Names and dates only: no screening type, status or result.
+    """
+
+    record_id: str
+    member_name: str
+    requirement_name: str
+    entry_date: date
+    standard_due_date: date = Field(
+        description="13 months after the entry screening; applies until allowed."
+    )
+    extended_due_date: date = Field(
+        description="The date the requirement gives; applies once allowed."
+    )
+    approved: bool
+    approved_by_name: Optional[str] = None
+    approved_at: Optional[datetime] = None
+
+
+class ScreeningLongGapDecision(BaseModel):
+    """Allow the longer gap, or withdraw it."""
+
+    approved: bool
 
 
 class MyComplianceSummary(BaseModel):
@@ -607,6 +729,10 @@ class MyScreeningItem(BaseModel):
     due_date: Optional[date] = None
     in_grace_period: bool = False
     last_done: Optional[date] = None
+    awaiting_result_since: Optional[date] = Field(
+        default=None,
+        description="The day of a visit the doctor has not answered yet.",
+    )
     self_recorded: bool = False
     appointment: Optional[MyScreeningAppointment] = None
 
@@ -698,8 +824,9 @@ class ExpiringScreening(BaseModel):
     # A waiver about to lapse is listed beside screenings (MS2-7); the status
     # is what lets the list say which one it is.
     status: Optional[str] = None
-    # No expiration date on the record; due by its requirement's frequency.
+    # No expiration date on the record; due as its requirement says (due_basis).
     expiration_from_frequency: bool = False
+    due_basis: str = ScreeningDueBasis.AFTER_VISIT.value
     # Past due but inside the requirement's grace period (MS-16): still
     # compliant, lapsing on grace_period_ends. days_until_expiration is
     # negative for these.

@@ -177,6 +177,7 @@ describe('InventoryShelfAuditPage', () => {
         { item_id: 'item-2', tag_id: 't-2' },
         { item_id: 'item-1', tag_id: 't-1' },
       ],
+      client_submission_id: expect.stringMatching(/^audit-/) as string,
     });
     expect(await screen.findByText(/Nothing has been marked lost/)).toBeInTheDocument();
     expect(screen.getByText('Radio')).toBeInTheDocument();

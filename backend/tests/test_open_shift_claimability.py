@@ -106,6 +106,15 @@ def _shift_rows(shifts):
 
 
 @pytest.fixture(autouse=True)
+def _no_medical_clearance_rule(monkeypatch):
+    """The clearance gate's part in the offer is tested against the database."""
+    monkeypatch.setattr(
+        "app.services.scheduling_service.load_medical_clearance_rule",
+        AsyncMock(return_value=("off", frozenset())),
+    )
+
+
+@pytest.fixture(autouse=True)
 def _no_apparatus_lookup(monkeypatch):
     """No shift here carries an apparatus, so the fallback map is always empty."""
     monkeypatch.setattr(

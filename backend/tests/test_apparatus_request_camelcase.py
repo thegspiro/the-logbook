@@ -49,8 +49,6 @@ from app.schemas.apparatus import (
     ApparatusOperatorResponse,
     ApparatusOperatorUpdate,
     ApparatusPhotoCreate,
-    ApparatusReportConfigCreate,
-    ApparatusReportConfigUpdate,
     ApparatusServiceProviderCreate,
     ApparatusServiceProviderUpdate,
     ApparatusStatusCreate,
@@ -270,27 +268,6 @@ _FILE_FIELDS = {
     "file_size": 1024,
     "mime_type": "image/jpeg",
 }
-_REPORT_CONFIG = {
-    "name": "Monthly fleet",
-    "description": "d",
-    "report_type": "fleet_status",
-    "is_scheduled": True,
-    "schedule_frequency": "monthly",
-    "schedule_day": 1,
-    "data_range_type": "last_n_days",
-    "data_range_days": 30,
-    "include_apparatus_ids": ["app-1"],
-    "include_type_ids": ["type-1"],
-    "include_status_ids": ["status-1"],
-    "include_archived": True,
-    "fields_to_include": ["unit_number"],
-    "group_by": "type",
-    "sort_by": "unit_number",
-    "sort_direction": "desc",
-    "output_format": "csv",
-    "email_recipients": ["chief@example.com"],
-    "is_active": False,
-}
 _PROVIDER = {
     "name": "County Fleet",
     "company_name": "County Fleet LLC",
@@ -398,8 +375,6 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
         "expiration_date": "2027-04-01",
         "document_date": "2026-04-01",
     },
-    ApparatusReportConfigCreate: dict(_REPORT_CONFIG),
-    ApparatusReportConfigUpdate: dict(_REPORT_CONFIG),
     ApparatusServiceProviderCreate: dict(_PROVIDER),
     # AP2-48: archiving is its own manage-gated action, so the update refuses
     # is_active; the create still takes it.

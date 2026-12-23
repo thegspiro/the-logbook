@@ -3547,6 +3547,7 @@ class TestTwentySixthRoundFindings:
                 "expiration_date": "2027-01-01",
                 "days_until_expiration": 120,
                 "due_by_frequency": False,
+                "waiting_on_doctor_since": None,
                 "in_grace_period": False,
                 "grace_period_ends": None,
                 # Who recorded it (MS-7), not what it found.

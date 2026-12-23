@@ -91,7 +91,7 @@ const EventCheckInModal: React.FC<EventCheckInModalProps> = ({
     >
       <div className="mb-4">
         <p id="checkin-modal-description" className="text-theme-text-secondary text-sm">
-          Check in members who are at the event. Anyone you check in after it starts is credited from the scheduled
+          Check in members who are at the event. Anyone you check in after it starts is credited from the event&apos;s
           start; use Edit Times for someone who arrived late.
         </p>
         {/* This dialog covers the page that names the organizer, and it is the

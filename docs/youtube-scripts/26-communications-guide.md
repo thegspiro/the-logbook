@@ -137,9 +137,8 @@ Chief, President, Secretary, Safety Officer). Email Templates needs
 
 > "Choose Post message, and it's gone. It's on their dashboard, it's under Messages, and it's in their inbox. You won't get a copy yourself, so don't sit there waiting for one."
 
-**[PRODUCTION NOTE — 2026-12-22. Do not film **By status** with Leave, Inactive or
-Retired: the picker offers them, but messages reach only accounts that can sign in
-(MSG2-13; the owner has decided to remove them, not built yet). Texts also need
+**[PRODUCTION NOTE — 2026-12-22. **By status** offers only Active and
+Probationary (MSG2-13). Texts also need
 Twilio set up for the department.]**
 
 ---
@@ -177,8 +176,7 @@ Twilio set up for the department.]**
 > "Look for red. If a member's email failed, it says so under their name. The Logbook tries again by itself for a couple of hours first. If it still says failed, the address is probably wrong. Call them, and fix the address while you're on the phone."
 
 **[PRODUCTION NOTE — 2026-12-22. The button's label is "View acknowledgments for
-(title)". Film it on a message somebody else posted: the author is counted in their
-own audience and listed as owing an acknowledgment (MSG2-15; decided, not built).
+(title)". The author is not in their own audience or its counts (MSG2-15).
 The counts here are examples; use what the demo department shows. A member with no
 address on file is skipped.]**
 
@@ -222,8 +220,8 @@ address on file is skipped.]**
 
 **[PRODUCTION NOTE — 2026-12-22. Scheduled messages are checked about every 15 minutes. A
 posted message has no **Schedule for later** field. The ✕ on a persistent message on
-the dashboard takes it down for everybody, after asking. Do not film it as "hide this
-for me".]**
+the dashboard clears it from your own dashboard only. To take a message down for
+everybody, delete it on Department Messages.]**
 
 ---
 
@@ -303,8 +301,8 @@ still shows a notice whose email is switched off.]**
 > "If it's just one member who's tired of it, you don't need a rule. They can turn off their own email."
 
 **[PRODUCTION NOTE — 2026-12-22. The triggers offered are Event Reminder, Training Expiry,
-Suggestion Submitted, Equipment Request Update, Medical Screening Expiry and Medical
-Clearance Digest. A notice stops only when every rule for its trigger is off. A new
+Suggestion Submitted, Equipment Request Update, Inventory Request Submitted (added
+2026-12-22), Medical Screening Expiry and Medical Clearance Digest. A notice stops only when every rule for its trigger is off. A new
 rule starts switched on, so the beat needs both steps. The Notifications module must
 be on.]**
 
@@ -428,7 +426,7 @@ undone, and keeps the CC and BCC lists.]**
 
 **[PRODUCTION NOTE — 2026-12-22. The contact details are the department's own, so changing
 them here changes them in Organization Settings. The footer library is saved whole:
-two people saving at once overwrite each other (MSG2-25, open). Gmail's apps recolour
+a save made after somebody else's is refused, with a button to load the latest (#5573). Gmail's apps recolour
 mail whatever is chosen. Shorts 8AA, 8W and 8BZ each show one of these beats.]**
 
 ---
@@ -516,8 +514,8 @@ Recipients in full.]**
 
 **[PRODUCTION NOTE — 2026-12-22. Film as the Secretary (`forms.manage`). Submitting in
 **Preview & Submit** stores a real response, so film on a form made for the video, or
-delete it after. Do not film **File Upload** or **Signature**: neither can be relied on
-yet (FORM2-4). Reading sensitive answers needs `sensitive_answers.view`, which no
+delete it after. **File Upload** and **Signature** can be filmed once FORM2-4 has merged
+(#5572). Reading sensitive answers needs `sensitive_answers.view`, which no
 position but the IT Manager's full access has on day one. A sensitive question cannot be
 changed back once it has a stored answer.]**
 
@@ -566,9 +564,9 @@ changed back once it has a stored answer.]**
 > "One warning. When a member is signed in, their name goes on their answers. So don't promise a form is anonymous. If you want honest and nameless, use a suggestion box. That's coming up in two videos."
 
 **[PRODUCTION NOTE — 2026-12-22. Film as the Secretary. Swap every QR code for a decoy. A
-form with a required **Member Lookup** cannot be put on its link. Do not suggest a form
-for signing up to an event: a registration form skips the RSVP limits and the waitlist
-(FORM2-3), so members RSVP on the event. For an official vote, use Elections, not a form.
+form with a required **Member Lookup** cannot be put on its link. A registration
+form follows the RSVP limits and the waitlist (FORM2-3), but signing up on the event
+itself is simpler. For an official vote, use Elections, not a form.
 A form has a daily limit of 500 public answers unless the server changes it.]**
 
 ---
@@ -607,10 +605,9 @@ A form has a daily limit of 500 public answers unless the server changes it.]**
 
 > "Some forms can do more than collect. The Membership Interest starter hands every answer to your membership pipeline, so an applicant is waiting there without anybody typing it in. If a response says Failed, open it, and it tells you what went wrong. Fix that, and choose Reprocess."
 
-**[PRODUCTION NOTE — 2026-12-22. Film as the Secretary. An email when a response arrives is
-decided and not built (FORM2-7); re-record that line when it is. Community event
-requests are the exception: Events emails its own coordinators (Script 20). Pick answers
-with no apostrophes or ampersands, which still show as codes (FORM2-5). **Reprocess**
+**[PRODUCTION NOTE — 2026-12-22. Film as the Secretary. A form can email
+someone about each response (FORM2-7): re-record that line to say so. Community event
+requests are the exception: Events emails its own coordinators (Script 20). **Reprocess**
 is unavailable on a successful Equipment Assignment (#5568). The numbers here are
 examples; use what the demo form shows.]**
 

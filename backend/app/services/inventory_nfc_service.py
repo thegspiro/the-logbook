@@ -646,6 +646,52 @@ class InventoryNfcService:
         await self.db.flush()
         return await self.get_audit(audit.id, org_id)
 
+    async def create_audit_once(
+        self,
+        *,
+        organization_id: str,
+        storage_area_id: str,
+        tapped: Iterable[Tuple[str, Optional[str]]],
+        audited_by: Optional[str],
+        client_submission_id: Optional[str],
+    ) -> Tuple[Dict[str, Any], bool]:
+        """:meth:`create_audit`, unless this submission was already saved.
+
+        Returns the audit and whether this call saved it. The online finish
+        and the offline replay share the id, so an audit whose online answer
+        was lost and which the phone then queued is saved once (INV2-32).
+        """
+        org_id = str(organization_id)
+        if client_submission_id:
+            already = await self._audit_already_sent(org_id, client_submission_id)
+            if already is not None:
+                return already["audit"], False
+        # The check above and this insert are not atomic: a retry arriving
+        # while the first send is still being handled passes it too. The
+        # unique constraint decides, and the savepoint keeps the loser's
+        # session usable so it answers with the winner's audit, not a 500.
+        try:
+            async with self.db.begin_nested():
+                audit = await self.create_audit(
+                    organization_id=org_id,
+                    storage_area_id=storage_area_id,
+                    tapped=tapped,
+                    audited_by=audited_by,
+                    client_submission_id=client_submission_id,
+                )
+        except IntegrityError:
+            already = (
+                await self._audit_already_sent(
+                    org_id, client_submission_id, for_update=True
+                )
+                if client_submission_id
+                else None
+            )
+            if already is None:
+                raise
+            return already["audit"], False
+        return audit, True
+
     # =========================================================================
     # Taps made offline
     # =========================================================================
@@ -687,7 +733,7 @@ class InventoryNfcService:
                 item = await self._get_item(held_item_id, org_id)
             except LookupError:
                 item = None
-            if item is not None and item.active:
+            if item is not None and item.is_findable:
                 held = (item, held_item_tag_id)
         # The crew set this item down on the next shelf they tapped. Without
         # it that tap still belongs to the item: reading it as "open this
@@ -887,43 +933,37 @@ class InventoryNfcService:
             return self._audit_not_saved(
                 "No shelf was chosen or tapped, so there was nothing to audit."
             )
-        # The check above and this insert are not atomic: a retry arriving
-        # while the first send is still being handled passes it too. The
-        # unique constraint decides, and the savepoint keeps the loser's
-        # session usable so it answers with the winner's audit, not a 500.
-        try:
-            async with self.db.begin_nested():
-                audit = await self.create_audit(
-                    organization_id=org_id,
-                    storage_area_id=str(shelf.id),
-                    tapped=items,
-                    audited_by=audited_by,
-                    client_submission_id=client_submission_id,
-                )
-        except IntegrityError:
-            already = await self._audit_already_sent(org_id, client_submission_id)
-            if already is None:
-                raise
-            return already
+        audit, created = await self.create_audit_once(
+            organization_id=org_id,
+            storage_area_id=str(shelf.id),
+            tapped=items,
+            audited_by=audited_by,
+            client_submission_id=client_submission_id,
+        )
         return {
             "audit": audit,
-            "created": True,
+            "created": created,
             "not_saved_reason": None,
             "unread_count": unread,
             "other_shelf_count": other_shelf,
         }
 
     async def _audit_already_sent(
-        self, organization_id: str, client_submission_id: str
+        self,
+        organization_id: str,
+        client_submission_id: str,
+        *,
+        for_update: bool = False,
     ) -> Optional[Dict[str, Any]]:
-        existing = (
-            await self.db.execute(
-                select(InventoryNfcAudit.id).where(
-                    InventoryNfcAudit.organization_id == organization_id,
-                    InventoryNfcAudit.client_submission_id == client_submission_id,
-                )
-            )
-        ).scalar_one_or_none()
+        query = select(InventoryNfcAudit.id).where(
+            InventoryNfcAudit.organization_id == organization_id,
+            InventoryNfcAudit.client_submission_id == client_submission_id,
+        )
+        if for_update:
+            # After losing the race for the key, a plain read still answers
+            # from the snapshot taken before the winner committed.
+            query = query.with_for_update()
+        existing = (await self.db.execute(query)).scalar_one_or_none()
         if existing is None:
             return None
         return {
@@ -1252,9 +1292,9 @@ class InventoryNfcService:
             .options(selectinload(InventoryItem.category))
         )
         item: InventoryItem | None = result.scalar_one_or_none()
-        # Matches the barcode lookup, which only finds active items: a tag on a
+        # Matches the barcode lookup: a lost item is found, but a tag on a
         # retired helmet should not quietly put it back into circulation.
-        if item is None or not item.active:
+        if item is None or not item.is_findable:
             raise InventoryNfcTagNotFound(
                 "This tag is linked to an item that is no longer active."
             )

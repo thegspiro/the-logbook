@@ -30,11 +30,13 @@ back what they were handed and nothing more.
 import base64
 import binascii
 from datetime import datetime, timezone
-from typing import Any, Optional, Tuple
+from typing import Any, List, Optional, Tuple
 
 from sqlalchemy import and_, or_
 
 _CURSOR_VERSION = "1"
+# The inbox's ordering, which puts pinned rows first: ``(pinned, sent_at, id)``.
+_PINNED_CURSOR_VERSION = "2"
 
 
 class InvalidCursor(ValueError):
@@ -59,19 +61,28 @@ def _as_naive_utc(value: datetime) -> datetime:
     return value.astimezone(timezone.utc).replace(tzinfo=None)
 
 
+def _encode(*parts: str) -> str:
+    raw = "|".join(parts).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
 def encode_cursor(sent_at: datetime, row_id: str) -> str:
     """Encode one row's position in the ``(sent_at, id)`` ordering."""
-    payload = f"{_CURSOR_VERSION}|{_as_naive_utc(sent_at).isoformat()}|{row_id}"
-    return base64.urlsafe_b64encode(payload.encode("utf-8")).decode("ascii").rstrip("=")
+    return _encode(_CURSOR_VERSION, _as_naive_utc(sent_at).isoformat(), row_id)
 
 
-def decode_cursor(cursor: str) -> Tuple[datetime, str]:
-    """Decode a cursor into the naive-UTC timestamp and row id it names.
+def encode_pinned_cursor(pinned: bool, sent_at: datetime, row_id: str) -> str:
+    """Encode one row's position in the ``(pinned, sent_at, id)`` ordering."""
+    return _encode(
+        _PINNED_CURSOR_VERSION,
+        "1" if pinned else "0",
+        _as_naive_utc(sent_at).isoformat(),
+        row_id,
+    )
 
-    Raises :class:`InvalidCursor` for anything this module did not produce.
-    Every failure mode collapses to that one exception so an endpoint can
-    answer 400 rather than 500 for a value a client controls.
-    """
+
+def _split(cursor: str, version: str, count: int) -> List[str]:
+    """The ``count`` fields after the version marker, or InvalidCursor."""
     if not isinstance(cursor, str) or not cursor:
         raise InvalidCursor("Cursor must be a non-empty string")
 
@@ -82,12 +93,14 @@ def decode_cursor(cursor: str) -> Tuple[datetime, str]:
         raise InvalidCursor("Cursor is not valid base64url") from exc
 
     parts = raw.split("|")
-    if len(parts) != 3:
+    if parts[0] != version:
+        raise InvalidCursor(f"Unsupported cursor version: {parts[0]}")
+    if len(parts) != count + 1:
         raise InvalidCursor("Cursor is malformed")
+    return parts[1:]
 
-    version, timestamp, row_id = parts
-    if version != _CURSOR_VERSION:
-        raise InvalidCursor(f"Unsupported cursor version: {version}")
+
+def _position(timestamp: str, row_id: str) -> Tuple[datetime, str]:
     if not row_id:
         raise InvalidCursor("Cursor is missing a row id")
 
@@ -110,6 +123,17 @@ def decode_cursor(cursor: str) -> Tuple[datetime, str]:
     return normalized, row_id
 
 
+def decode_cursor(cursor: str) -> Tuple[datetime, str]:
+    """Decode a cursor into the naive-UTC timestamp and row id it names.
+
+    Raises :class:`InvalidCursor` for anything this module did not produce.
+    Every failure mode collapses to that one exception so an endpoint can
+    answer 400 rather than 500 for a value a client controls.
+    """
+    timestamp, row_id = _split(cursor, _CURSOR_VERSION, 2)
+    return _position(timestamp, row_id)
+
+
 def keyset_before(timestamp_column: Any, id_column: Any, cursor: str) -> Any:
     """Predicate selecting the rows that follow ``cursor`` under DESC ordering.
 
@@ -123,7 +147,31 @@ def keyset_before(timestamp_column: Any, id_column: Any, cursor: str) -> Any:
     )
 
 
-def trim_to_page(rows: list, limit: int) -> Tuple[list, Optional[str]]:
+def pinned_keyset_before(
+    pinned_column: Any, timestamp_column: Any, id_column: Any, cursor: str
+) -> Any:
+    """:func:`keyset_before` for a list ordered pinned first.
+
+    Pair with ``ORDER BY <pinned> DESC, <timestamp> DESC, <id> DESC``.
+    """
+    pinned, timestamp, row_id = _split(cursor, _PINNED_CURSOR_VERSION, 3)
+    if pinned not in ("0", "1"):
+        raise InvalidCursor("Cursor is malformed")
+    sent_at, row_id = _position(timestamp, row_id)
+    is_pinned = pinned == "1"
+    after = and_(
+        pinned_column.is_(is_pinned),
+        or_(
+            timestamp_column < sent_at,
+            and_(timestamp_column == sent_at, id_column < row_id),
+        ),
+    )
+    return or_(after, pinned_column.is_(False)) if is_pinned else after
+
+
+def trim_to_page(
+    rows: list, limit: int, pinned_first: bool = False
+) -> Tuple[list, Optional[str]]:
     """Split an over-fetch of ``limit + 1`` rows into the page and its cursor.
 
     Callers ask the database for one row more than they intend to return. That
@@ -141,4 +189,6 @@ def trim_to_page(rows: list, limit: int) -> Tuple[list, Optional[str]]:
         return rows, None
     page = rows[:limit]
     last = page[-1]
+    if pinned_first:
+        return page, encode_pinned_cursor(last.pinned, last.sent_at, last.id)
     return page, encode_cursor(last.sent_at, last.id)

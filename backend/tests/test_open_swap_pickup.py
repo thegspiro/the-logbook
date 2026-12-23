@@ -22,7 +22,11 @@ import pytest
 from sqlalchemy import select, text
 
 from app.api.v1.endpoints import scheduling as scheduling_endpoint
-from app.models.training import ShiftAssignment, SwapRequestStatus
+from app.models.training import (
+    AssignmentStatus,
+    ShiftAssignment,
+    SwapRequestStatus,
+)
 from app.services.scheduling_service import SchedulingService
 
 pytestmark = [pytest.mark.integration]
@@ -245,6 +249,7 @@ class TestPickingUp:
         shift = await _shift(svc, org_id, m["manager"])
         seat = await _seat(svc, org_id, shift, m["engineer"], m["manager"], "driver")
         seat_id = str(seat.id)
+        await svc.confirm_assignment(seat.id, m["engineer"], uuid.UUID(org_id))
         swap = await _open_swap(svc, org_id, m["engineer"], shift)
 
         result, err = await svc.pick_up_open_swap(
@@ -255,6 +260,10 @@ class TestPickingUp:
         assert result.status == SwapRequestStatus.APPROVED
         assert str(result.target_user_id) == m["engineer2"]
         assert await _holder(db_session, seat_id) == m["engineer2"]
+        # Unconfirmed until the new holder confirms it (SCH2-13).
+        await db_session.refresh(seat)
+        assert seat.assignment_status == AssignmentStatus.ASSIGNED
+        assert seat.confirmed_at is None
 
     async def test_a_member_not_cleared_for_the_seat_is_refused(
         self, db_session, department

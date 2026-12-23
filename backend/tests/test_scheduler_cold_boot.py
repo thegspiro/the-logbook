@@ -11,6 +11,7 @@ from fastapi import FastAPI
 
 import main
 from app.core import database
+from app.core.background_claim import LAST_RUN_KEY_PREFIX
 from app.core.geoip_sync import geoip_invalidation_listener
 from app.core.link_domain_sync import link_domain_listener
 from app.core.websocket_manager import ws_manager
@@ -34,17 +35,48 @@ class _FixedDatetime(datetime):
         return cls.at.astimezone(tz) if tz else cls.at.replace(tzinfo=None)
 
 
+class _RecordedDays:
+    """The Redis calls the scheduler makes: a claim always held, and the day
+    the one daily task here last covered."""
+
+    def __init__(self, day):
+        self.day = day
+
+    async def set(self, key, value, nx=False, ex=None):
+        if key == f"{LAST_RUN_KEY_PREFIX}leave_ending_reminders":
+            self.day = value
+        return True
+
+    async def mget(self, keys):
+        assert keys == [f"{LAST_RUN_KEY_PREFIX}leave_ending_reminders"]
+        return [self.day]
+
+    async def eval(self, *_args):
+        return 1
+
+
 # ``leave_ending_reminders`` is set for 07:20. Since 2026-12-09 (owner
 # decision) a daily task runs at its set time on the department's clock: at
 # startup only if that time has already passed today, and not again until its
-# next slot. Interval tasks still all run at startup.
+# next slot. Interval tasks still all run at startup. A day recorded in Redis
+# says whether that slot already ran before the restart (CI2-11).
 @pytest.mark.parametrize(
-    ("boot_hour", "daily_runs"),
-    [(15, (1, 1, 1, 1)), (3, (0, 0, 0, 0))],
-    ids=["after_its_time_it_catches_up", "before_its_time_it_waits"],
+    ("boot_hour", "recorded", "daily_runs"),
+    [
+        (15, None, (1, 1, 1, 1)),
+        (3, None, (0, 0, 0, 0)),
+        (15, "2026-12-08", (1, 1, 1, 1)),
+        (15, "2026-12-09", (0, 0, 0, 0)),
+    ],
+    ids=[
+        "after_its_time_it_catches_up",
+        "before_its_time_it_waits",
+        "missed_today_it_catches_up",
+        "already_run_today_it_does_not_repeat",
+    ],
 )
 async def test_cold_boot_dispatches_overdue_jobs_then_respects_intervals(
-    monkeypatch, boot_hour, daily_runs
+    monkeypatch, boot_hour, recorded, daily_runs
 ):
     now = datetime.now(timezone.utc)
     org_id = uuid4()
@@ -123,6 +155,13 @@ async def test_cold_boot_dispatches_overdue_jobs_then_respects_intervals(
         startup.setattr(main.settings, "GEOIP_ENABLED", False)
         startup.setattr(main, "database_manager", AsyncMock())
         startup.setattr(main, "cache_manager", AsyncMock(is_connected=False))
+        store = _RecordedDays(recorded)
+        if recorded is not None:
+            startup.setattr(
+                main,
+                "cache_manager",
+                AsyncMock(is_connected=True, redis_client=store),
+            )
         startup.setattr(main, "create_mcp_session_manager", MagicMock())
         startup.setattr(
             database, "async_session_factory", MagicMock(return_value=session)
@@ -166,4 +205,6 @@ async def test_cold_boot_dispatches_overdue_jobs_then_respects_intervals(
         (2, 3),
     ]
     assert tuple(daily for _, _, daily in passes) == daily_runs
+    if recorded is not None:
+        assert store.day == "2026-12-09"
     close_election.assert_awaited_once_with(election_id, org_id)

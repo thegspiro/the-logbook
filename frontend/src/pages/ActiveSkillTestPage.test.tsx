@@ -1,15 +1,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { AUTO_SAVE_INTERVAL_MS } from '../constants/config';
 import { renderWithRouter } from '../test/utils';
 import type { SkillTest } from '../types/skillsTesting';
 
 // Officer-only controls are gated on training.manage. Selector-aware, because
 // useTimezone also reads this store with a selector.
 let mockIsOfficer = false;
+let mockViewerId: string | null = 'user-2';
 vi.mock('../stores/authStore', () => ({
   useAuthStore: vi.fn((selector?: (s: unknown) => unknown) => {
-    const state = { user: null, checkPermission: () => mockIsOfficer };
+    const state = { user: mockViewerId ? { id: mockViewerId } : null, checkPermission: () => mockIsOfficer };
     return typeof selector === 'function' ? selector(state) : state;
   }),
 }));
@@ -33,6 +35,8 @@ import ActiveSkillTestPage from './ActiveSkillTestPage';
 // Mock the store
 const mockLoadTest = vi.fn();
 const mockUpdateTest = vi.fn();
+const mockSaveTestOnExit = vi.fn<(...args: unknown[]) => Promise<void>>();
+const mockHoldSaveBehind = vi.fn<(...args: unknown[]) => Promise<void>>();
 const mockCompleteTest = vi.fn();
 const mockSetActiveSectionIndex = vi.fn<(index: number) => void>();
 const mockSetActiveTestTimer = vi.fn();
@@ -218,6 +222,7 @@ let currentMockTest: (Omit<SkillTest, 'template_sections'> & { template_sections
 // hook, so the mock has to hold it like the real store does.
 let mockTimerRunning = false;
 let mockSectionIndex = 0;
+let mockTimer = 0;
 let mockOfflineState: null | {
   testId: string;
   queued: boolean;
@@ -232,8 +237,10 @@ function buildStoreState() {
     testLoading: false,
     loadTest: mockLoadTest,
     updateTest: mockUpdateTest,
+    saveTestOnExit: mockSaveTestOnExit,
+    holdSaveBehind: mockHoldSaveBehind,
     completeTest: mockCompleteTest,
-    activeTestTimer: 0,
+    activeTestTimer: mockTimer,
     activeTestRunning: mockTimerRunning,
     activeSectionIndex: mockSectionIndex,
     setActiveSectionIndex: mockSetActiveSectionIndex,
@@ -297,7 +304,14 @@ describe('ActiveSkillTestPage', () => {
     mockSetActiveSectionIndex.mockImplementation((index: number) => {
       mockSectionIndex = index;
     });
-    mockUpdateTest.mockResolvedValue(currentMockTest);
+    mockViewerId = 'user-2';
+    mockTimer = 0;
+    mockUpdateTest.mockReset();
+    mockUpdateTest.mockImplementation(() => Promise.resolve(currentMockTest));
+    mockSaveTestOnExit.mockReset();
+    mockSaveTestOnExit.mockResolvedValue(undefined);
+    mockHoldSaveBehind.mockReset();
+    mockHoldSaveBehind.mockResolvedValue(undefined);
     mockLoadTest.mockResolvedValue(undefined);
   });
 
@@ -315,7 +329,7 @@ describe('ActiveSkillTestPage', () => {
       // The store queues the write and resolves, as it does offline.
       mockUpdateTest.mockImplementation(() => {
         mockOfflineState = { testId: 'test-1', queued: true, completionQueued: false, failed: null };
-        return Promise.resolve(undefined);
+        return Promise.resolve(currentMockTest);
       });
       renderWithRouter(<ActiveSkillTestPage />);
       await user.click(screen.getByRole('button', { name: 'Save' }));
@@ -1173,6 +1187,148 @@ describe('ActiveSkillTestPage', () => {
       renderWithRouter(<ActiveSkillTestPage />);
 
       expect(mockSetActiveSectionIndex).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Saving only what the examiner changed', () => {
+    const live = { ...mockTestWithSections, status: 'in_progress' as const, elapsed_seconds: 0 };
+    const scored = [
+      {
+        section_id: 'section-0',
+        section_name: 'Donning',
+        criteria_results: [{ criterion_id: 'criterion-0-1', passed: true }],
+      },
+    ];
+
+    afterEach(() => vi.useRealTimers());
+
+    it('writes nothing on the autosave tick when the test was only opened', async () => {
+      vi.useFakeTimers();
+      currentMockTest = null;
+      const { rerender } = renderWithRouter(<ActiveSkillTestPage />);
+      // The test arrives after the first paint, as it does from the server.
+      currentMockTest = { ...live, section_results: scored };
+      rerender(<ActiveSkillTestPage />);
+
+      await act(() => vi.advanceTimersByTimeAsync(AUTO_SAVE_INTERVAL_MS * 2));
+
+      expect(mockUpdateTest).not.toHaveBeenCalled();
+    });
+
+    it('autosaves a mark made since', async () => {
+      vi.useFakeTimers();
+      currentMockTest = live;
+      const { rerender } = renderWithRouter(<ActiveSkillTestPage />);
+      currentMockTest = { ...live, section_results: scored };
+      rerender(<ActiveSkillTestPage />);
+
+      await act(() => vi.advanceTimersByTimeAsync(AUTO_SAVE_INTERVAL_MS));
+
+      expect(mockUpdateTest).toHaveBeenCalledTimes(1);
+      expect(mockUpdateTest).toHaveBeenCalledWith('test-1', expect.objectContaining({ section_results: scored }));
+    });
+
+    it('saves the last marks when the examiner leaves', async () => {
+      currentMockTest = live;
+      const { rerender, unmount } = renderWithRouter(<ActiveSkillTestPage />);
+      currentMockTest = { ...live, section_results: scored };
+      rerender(<ActiveSkillTestPage />);
+
+      unmount();
+
+      await waitFor(() => expect(mockSaveTestOnExit).toHaveBeenCalledTimes(1));
+      expect(mockSaveTestOnExit).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'test-1' }),
+        expect.objectContaining({ section_results: scored, expected_version: 7 }),
+        false
+      );
+    });
+
+    it('saves them as the page is hidden, which a refresh and a closed tab both do', () => {
+      currentMockTest = live;
+      const { rerender } = renderWithRouter(<ActiveSkillTestPage />);
+      currentMockTest = { ...live, section_results: scored };
+      rerender(<ActiveSkillTestPage />);
+
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      visibility.mockRestore();
+
+      expect(mockSaveTestOnExit).toHaveBeenCalledWith(expect.anything(), expect.anything(), true);
+    });
+
+    it('keeps marks newer than a save still on its way when the page is hidden', async () => {
+      const user = userEvent.setup();
+      currentMockTest = { ...live, section_results: scored };
+      mockUpdateTest.mockReturnValueOnce(new Promise(() => undefined));
+      const { rerender } = renderWithRouter(<ActiveSkillTestPage />);
+      const hide = () => {
+        const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+        document.dispatchEvent(new Event('visibilitychange'));
+        visibility.mockRestore();
+      };
+      await user.click(screen.getByRole('button', { name: /^save$/i }));
+      await waitFor(() => expect(mockUpdateTest).toHaveBeenCalledTimes(1));
+
+      // Nothing newer than what is on its way: nothing to hold.
+      hide();
+      expect(mockHoldSaveBehind).not.toHaveBeenCalled();
+
+      const newer = [{ ...scored[0], criteria_results: [{ criterion_id: 'criterion-0-1', passed: false }] }];
+      currentMockTest = { ...live, section_results: newer } as typeof currentMockTest;
+      rerender(<ActiveSkillTestPage />);
+      hide();
+
+      expect(mockHoldSaveBehind).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'test-1' }),
+        expect.objectContaining({ section_results: newer, expected_version: 7 }),
+        { section_results: scored, elapsed_seconds: 0 },
+        expect.any(Promise)
+      );
+      expect(mockSaveTestOnExit).not.toHaveBeenCalled();
+    });
+
+    it('holds nothing behind a submission, whose review notes it would take off', async () => {
+      const user = userEvent.setup();
+      currentMockTest = mockFullyScoredTest;
+      mockUpdateTest.mockResolvedValueOnce(mockFullyScoredTest);
+      renderWithRouter(<ActiveSkillTestPage />);
+      await user.click(screen.getByRole('button', { name: /finish/i }));
+      const [notes] = await screen.findAllByPlaceholderText('Add notes for this section...');
+      await user.type(notes as HTMLElement, 'Repeat the equipment check');
+      mockUpdateTest.mockReturnValueOnce(new Promise(() => undefined));
+
+      await user.click(screen.getByRole('button', { name: /view results/i }));
+      await waitFor(() => expect(mockUpdateTest).toHaveBeenCalledTimes(2));
+      expect(JSON.stringify(mockUpdateTest.mock.calls[1])).toContain('Repeat the equipment check');
+      const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+      document.dispatchEvent(new Event('visibilitychange'));
+      visibility.mockRestore();
+
+      expect(mockHoldSaveBehind).not.toHaveBeenCalled();
+    });
+
+    it('saves nothing on the way out when nothing changed', async () => {
+      currentMockTest = live;
+      const { unmount } = renderWithRouter(<ActiveSkillTestPage />);
+      unmount();
+      await Promise.resolve();
+      expect(mockSaveTestOnExit).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['user-2', true],
+      ['officer-9', false],
+    ])('reports a resume for viewer %s: %s', async (viewer, reported) => {
+      const user = userEvent.setup();
+      mockViewerId = viewer;
+      currentMockTest = { ...live, elapsed_seconds: 180 };
+      renderWithRouter(<ActiveSkillTestPage />);
+      await user.click(screen.getByRole('button', { name: /^save$/i }));
+
+      await waitFor(() => expect(mockUpdateTest).toHaveBeenCalled());
+      const sent = mockUpdateTest.mock.calls[0]?.[1] as { resumed?: boolean };
+      expect(sent.resumed === true).toBe(reported);
     });
   });
 
