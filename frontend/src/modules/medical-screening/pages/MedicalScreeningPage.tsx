@@ -113,16 +113,15 @@ export const MedicalScreeningPage: React.FC = () => {
   useEffect(() => {
     void fetchRequirements();
     void fetchRecords();
-    void fetchExpiringScreenings(30);
+    // The Compliance tab's 60 days, though the banner counts only 30: opened
+    // from a link, that tab asks before this does, so this answer is the one
+    // both of them show.
+    void fetchExpiringScreenings(60);
   }, [fetchRequirements, fetchRecords, fetchExpiringScreenings]);
 
-  // Counted from the rows, not taken from `length`. The banner and the
-  // Compliance tab read one store slice but fill it with different windows —
-  // this page asks for 30 days, `ComplianceDashboard` asks for 60 — so opening
-  // that tab replaced the banner's data with a wider set while the banner went
-  // on claiming "the next 30 days". It read 3 against a list of 6, 31 and 56
-  // days. Filtering here makes the sentence true whatever window was fetched
-  // last.
+  // Counted from the rows, not taken from `length`: the store slice holds the
+  // Compliance tab's 60 days, and the banner says "the next 30 days". It once
+  // read 3 against a list of 6, 31 and 56 days.
   const tabLoading =
     activeTab === 'requirements' ? requirementsLoading : activeTab === 'records' ? recordsLoading : false;
   // A failed load is shown in place of the list, never beside an empty one
