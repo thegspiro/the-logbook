@@ -488,6 +488,8 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   // one per shift, because the expensive part of the answer (rank, training,
   // the org's open positions) is about the member and identical across them.
   const eligibilityRef = useRef<Record<string, string[]>>({});
+  const [eligibilityFailed, setEligibilityFailed] = useState(false);
+  const [eligibilityAttempt, setEligibilityAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     const missing = selectedShifts.filter((shift) => !(shift.id in eligibilityRef.current));
@@ -495,22 +497,25 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
 
     void schedulingService
       .getEligiblePositionsBulk(missing.map((shift) => shift.id))
-      // A failed lookup must not present as "you may take any seat": an empty
-      // list disables the claim and says why. Annotated because a bare `{}`
-      // widens the union and loses the index signature the lines below need.
-      .catch((): Record<string, string[]> => ({}))
       .then((answers) => {
         if (cancelled) return;
+        setEligibilityFailed(false);
         const next = { ...eligibilityRef.current };
         for (const shift of missing) next[shift.id] = answers[shift.id] ?? [];
         eligibilityRef.current = next;
         setEligibleByShift(next);
+      })
+      // Not recorded as an answer: "no seats" would then stand for the rest of
+      // the visit. The day stays unanswered, which offers no seat, says the
+      // lookup failed and asks again on the next refresh.
+      .catch(() => {
+        if (!cancelled) setEligibilityFailed(true);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [selectedShifts]);
+  }, [selectedShifts, eligibilityAttempt]);
 
   const step = (direction: number) => {
     const next = new Date(visibleDate);
@@ -872,6 +877,8 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
                   currentUserId={currentUserId}
                   timezone={timezone}
                   eligibleByShift={eligibleByShift}
+                  eligibilityFailed={eligibilityFailed}
+                  onRetryEligibility={() => setEligibilityAttempt((n) => n + 1)}
                   unavailableByShift={unavailableByShift}
                   offerBlockedByShift={offerBlockedByShift}
                   onLeaveByShift={onLeaveByShift}
@@ -932,6 +939,8 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
               currentUserId={currentUserId}
               timezone={timezone}
               eligibleByShift={eligibleByShift}
+              eligibilityFailed={eligibilityFailed}
+              onRetryEligibility={() => setEligibilityAttempt((n) => n + 1)}
               unavailableByShift={unavailableByShift}
               offerBlockedByShift={offerBlockedByShift}
               onLeaveByShift={onLeaveByShift}

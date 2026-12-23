@@ -93,6 +93,9 @@ export const RequestsTab: React.FC = () => {
   // selector, which reads as "there are no others" rather than as a stale
   // response. Every fetch takes a ticket and only the newest may write.
   const loadSequence = useRef(0);
+  // Kept on the page: "No time-off requests" after a failed load reads as an
+  // empty queue, and an officer stops looking.
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     const sequence = (loadSequence.current += 1);
@@ -115,9 +118,10 @@ export const RequestsTab: React.FC = () => {
       setSwapTotal(swaps.total);
       setTimeOffRequests(timeOff.items);
       setTimeOffTotal(timeOff.total);
-    } catch {
+      setLoadError(null);
+    } catch (err) {
       if (sequence !== loadSequence.current) return;
-      toast.error('Failed to load requests');
+      setLoadError(getErrorMessage(err, 'Failed to load requests'));
     } finally {
       if (sequence === loadSequence.current) setLoading(false);
     }
@@ -355,6 +359,13 @@ export const RequestsTab: React.FC = () => {
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" aria-hidden="true" />
           <span className="sr-only">Loading requests…</span>
         </div>
+      ) : loadError ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p>The requests could not be loaded. {loadError}</p>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadData()}>
+            Try again
+          </button>
+        </div>
       ) : activeView === 'swaps' ? (
         /* Swap Requests */
         <div className="space-y-4">
@@ -461,6 +472,11 @@ export const RequestsTab: React.FC = () => {
                           )}
                           {req.reason && (
                             <p className="text-theme-text-secondary mt-1 line-clamp-2 text-xs">{req.reason}</p>
+                          )}
+                          {req.reviewer_notes && req.status !== RequestStatus.PENDING && (
+                            <p className="text-theme-text-secondary mt-1 text-xs">
+                              <span className="font-medium">Reviewer note:</span> {req.reviewer_notes}
+                            </p>
                           )}
                           <p className="text-theme-text-muted mt-1 text-xs">{formatDate(req.created_at, tz)}</p>
                         </div>
@@ -622,6 +638,11 @@ export const RequestsTab: React.FC = () => {
                       {req.reason && (
                         <p className="text-theme-text-secondary mt-1 line-clamp-2 text-xs">{req.reason}</p>
                       )}
+                      {req.reviewer_notes && req.status !== RequestStatus.PENDING && (
+                        <p className="text-theme-text-secondary mt-1 text-xs">
+                          <span className="font-medium">Reviewer note:</span> {req.reviewer_notes}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center gap-1">
@@ -701,6 +722,7 @@ export const RequestsTab: React.FC = () => {
       )}
 
       {!loading &&
+        !loadError &&
         ((activeView === 'swaps' && swapRequests.length < swapTotal) ||
           (activeView === 'timeoff' && timeOffRequests.length < timeOffTotal)) && (
           <div className="flex justify-center">

@@ -290,6 +290,59 @@ describe('MyShiftsTab', () => {
       expect(mockGetMyAssignments).toHaveBeenCalledTimes(2);
     });
 
+    it('says the list could not be loaded, and loads it on Try again', async () => {
+      mockGetMyAssignments.mockRejectedValueOnce(new Error('Server error'));
+      const user = userEvent.setup();
+      renderWithRouter(<MyShiftsTab onViewShift={mockOnViewShift} />);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(/Your shifts could not be loaded/);
+      await user.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(await screen.findAllByRole('button', { name: /^Swap shift on / })).toHaveLength(2);
+    });
+
+    it('keeps an overnight shift in Upcoming until it ends', async () => {
+      const running = row('n', day(-1));
+      running.shift.start_time = new Date(Date.now() - 20 * 3_600_000).toISOString();
+      running.shift.end_time = new Date(Date.now() + 3_600_000).toISOString();
+      mockGetMyAssignments.mockResolvedValue([running]);
+      renderWithRouter(<MyShiftsTab onViewShift={mockOnViewShift} />);
+      expect(await screen.findByRole('button', { name: /^Details for shift on / })).toBeInTheDocument();
+    });
+
+    describe('answering several at once', () => {
+      beforeEach(() => {
+        mockDeclineAssignment.mockReset();
+        mockDeclineAssignment.mockResolvedValue({});
+        mockConfirmAssignment.mockReset();
+        mockConfirmAssignment.mockResolvedValue({});
+      });
+
+      it('asks before giving up every selected shift', async () => {
+        const user = userEvent.setup();
+        renderWithRouter(<MyShiftsTab onViewShift={mockOnViewShift} />);
+        await user.click(await screen.findByRole('checkbox', { name: /Select all 2/ }));
+        await user.click(screen.getByRole('button', { name: /Decline All/ }));
+        await user.click(await screen.findByRole('button', { name: 'Keep them' }));
+        expect(mockDeclineAssignment).not.toHaveBeenCalled();
+      });
+
+      it('leaves out a shift the member has since confirmed', async () => {
+        const [a, b, c] = [row('a', day(5)), row('b', day(8)), row('c', day(9))];
+        mockGetMyAssignments.mockResolvedValue([a, b, c]);
+        const user = userEvent.setup();
+        renderWithRouter(<MyShiftsTab onViewShift={mockOnViewShift} />);
+        await user.click(await screen.findByRole('checkbox', { name: /Select all 3/ }));
+        mockGetMyAssignments.mockResolvedValue([{ ...a, status: 'confirmed', assignment_status: 'confirmed' }, b, c]);
+        await user.click(screen.getAllByRole('button', { name: /^Confirm shift on / })[0] as HTMLElement);
+        expect(await screen.findByText('2 selected')).toBeInTheDocument();
+        await user.click(screen.getByRole('button', { name: /Decline All/ }));
+        await user.click(await screen.findByRole('button', { name: 'Decline' }));
+
+        await waitFor(() => expect(mockDeclineAssignment).toHaveBeenCalledTimes(2));
+        expect(mockDeclineAssignment).not.toHaveBeenCalledWith('a');
+      });
+    });
+
     it('names every action after its own shift', async () => {
       renderWithRouter(<MyShiftsTab onViewShift={mockOnViewShift} />);
 
@@ -400,6 +453,15 @@ describe('MyShiftsTab', () => {
         await user.click(await screen.findByRole('button', { name: /Specific Shift/ }));
 
         expect(await screen.findByText(/Only the next 50 shifts are listed/)).toBeInTheDocument();
+      });
+
+      it('says when the list of shifts could not be loaded', async () => {
+        mockGetShifts.mockRejectedValue(new Error('Server error'));
+        const user = userEvent.setup();
+        renderWithRouter(<MyShiftsTab onViewShift={mockOnViewShift} />);
+        await user.click((await screen.findAllByRole('button', { name: /^Swap shift on / }))[0] as HTMLElement);
+        await user.click(await screen.findByRole('button', { name: /Specific Shift/ }));
+        expect(await screen.findByText(/list of shifts could not be loaded/)).toBeInTheDocument();
       });
 
       it('will not submit when no shift is available, and says why', async () => {

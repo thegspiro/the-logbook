@@ -642,6 +642,8 @@ export interface CloseoutState {
    * record everyone.
    */
   own_hours_locked_user_id?: string | null | undefined;
+  /** What the shift already hands to the next crew, on one that was reopened. */
+  pass_down_notes?: string | null | undefined;
 }
 
 /** What close-out still needs in trainee reports (GET /shifts/{id}/trainee-reports). */

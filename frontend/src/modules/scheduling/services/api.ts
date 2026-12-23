@@ -1007,7 +1007,7 @@ export const schedulingService = {
       body.override_missing_reports = true;
       body.report_override_reason = opts.report_override_reason;
     }
-    if (opts?.pass_down_notes) body.pass_down_notes = opts.pass_down_notes;
+    if (opts?.pass_down_notes !== undefined) body.pass_down_notes = opts.pass_down_notes;
     if (opts?.member_call_counts?.length) body.member_call_counts = opts.member_call_counts;
     const response = await api.post<ShiftRecord>(`/scheduling/shifts/${shiftId}/finalize`, body);
     return normalizeShift(response.data);

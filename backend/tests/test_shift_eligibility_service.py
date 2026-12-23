@@ -672,6 +672,22 @@ class TestPositionRoster:
             ]
         )
 
+    async def test_an_administrative_member_is_not_listed_as_cleared(self):
+        """Signup refuses an administrative member every department-wide seat,
+        whatever their rank. The class decides: a tier the department added
+        carries a type the built-in list does not know."""
+        clerk = _member("u1", rank="captain", membership_type="office_staff")
+        clerk.member_class = "administrative"
+        rider = _member("u2", rank="captain")
+        db = self._db_for(
+            users=[clerk, rider],
+            ranks=[("captain", "Captain", ["driver"])],
+            training=[],
+            operators=[],
+        )
+        out = await ShiftEligibilityService(db).get_position_roster("org-1", "driver")
+        assert [m["user_id"] for m in out["members"]] == ["u2"]
+
     async def test_a_qualification_only_member_appears_on_the_roster(self):
         """The roster must not list a different set of people than signup accepts.
 

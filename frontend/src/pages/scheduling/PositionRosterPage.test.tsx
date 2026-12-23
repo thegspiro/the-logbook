@@ -11,6 +11,16 @@ vi.mock('../../modules/scheduling/services/api', () => ({
   },
 }));
 
+const customSeats = vi.hoisted(() => ({ current: [] as { value: string; label: string }[] }));
+vi.mock('../../modules/scheduling/services/shiftSettingsApi', async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown> & { getCachedShiftSettings: () => object }>();
+  return {
+    ...actual,
+    ensureShiftSettingsLoaded: () => Promise.resolve(),
+    getCachedShiftSettings: () => ({ ...actual.getCachedShiftSettings(), customPositions: customSeats.current }),
+  };
+});
+
 vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
@@ -256,6 +266,16 @@ describe('PositionRosterPage', () => {
     // unit has to be able to say a medic is required.
     expect(screen.getByRole('option', { name: 'Paramedic' })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: 'EMT' })).toBeInTheDocument();
+  });
+
+  it("offers the department's own seats", async () => {
+    customSeats.current = [{ value: 'tiller', label: 'Tiller' }];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText('Alice Adams');
+    await user.selectOptions(screen.getByRole('combobox', { name: /position/i }), 'tiller');
+    await waitFor(() => expect(mockGetPositionRoster).toHaveBeenLastCalledWith('tiller'));
+    customSeats.current = [];
   });
 
   it('does not show EVOC warnings for non-driving positions', async () => {

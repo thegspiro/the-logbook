@@ -189,6 +189,13 @@ describe('OpenShiftsTab', () => {
     for (const button of signupButtons) expect(button).toHaveClass('touch:min-h-11');
   });
 
+  it('offers the shift details on a phone too', async () => {
+    renderWithRouter(<OpenShiftsTab onViewShift={mockOnViewShift} />);
+    for (const button of await screen.findAllByRole('button', { name: /^Details for shift on / })) {
+      expect(button).not.toHaveClass('hidden');
+    }
+  });
+
   it('submits the only non-firefighter position a member is eligible for', async () => {
     const user = userEvent.setup();
     mockGetEligiblePositions.mockImplementation((shiftId?: string) =>
