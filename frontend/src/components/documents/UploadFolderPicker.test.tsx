@@ -20,12 +20,7 @@ const general = option('g', 'General Documents', { is_default: true });
 
 const onChange = vi.fn();
 const onUnavailable = vi.fn();
-const field = {
-  id: 'upload-folder',
-  required: false,
-  'aria-invalid': undefined,
-  'aria-describedby': undefined,
-};
+const field = { id: 'upload-folder' };
 
 const renderPicker = (value = '', currentFolder: { id: string; name: string } | null = null) =>
   render(
