@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 3",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 3",
+  "title": "One Record or a Count?",
+  "callout": "Which one? Individual. How many? Pool.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "which",
+      "section": "The one question",
+      "say": "Before you add anything, ask one question. Do I care which one it is? You care which radio it is. Number seven has the bad battery."
+    },
+    {
+      "id": "many",
+      "say": "You don't care which pair of gloves it is. You care how many are left."
+    },
+    {
+      "id": "individual",
+      "section": "Which one: Individual",
+      "say": "If you care which one, choose Individual. Each radio, air pack and coat gets its own record, with its serial number, its condition, and a history of everybody who has had it."
+    },
+    {
+      "id": "pool",
+      "section": "How many: Pool",
+      "say": "If you only care how many, choose Pool. That's one record with a count: forty pairs of gloves."
+    },
+    {
+      "id": "reorder",
+      "say": "While you're there, set a reorder point. That's the number where you want to be warned. We'll use it later in the series.",
+      "speak": "While you're there, set a re-order point. That's the number where you want to be warned. We'll use it later in the series."
+    },
+    {
+      "id": "starts",
+      "section": "Look before you save",
+      "say": "Picking a consumable or medical category starts you on Pool for you. Everything else starts on Individual. Look at it before you save. You can fix it later, but not while somebody still has the item."
+    },
+    {
+      "id": "names",
+      "section": "Other names",
+      "say": "One more box is worth your time, and it's called Also called. If the record says Bag Valve Mask, but everybody on the crew says BVM, put BVM in there. Whoever links this item to a truck checklist can find it by the name they actually use.",
+      "speak": "One more box is worth your time, and it's called Also called. If the record says Bag Valve Mask, but everybody on the crew says B V M, put B V M in there. Whoever links this item to a truck checklist can find it by the name they actually use."
+    }
+  ]
+}

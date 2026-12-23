@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 13",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 13",
+  "title": "Plan a Whole-Department Issue",
+  "callout": "Missing sizes? Ask first, order second.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Ask the question",
+      "say": "The chief wants new jackets for everybody. Great. How many is everybody? How many larges? And who got one last year?"
+    },
+    {
+      "id": "who",
+      "say": "Open the Impact Planner. Choose who it's for. That could be a status, a rank, a station or a position."
+    },
+    {
+      "id": "three",
+      "say": "Then three settings do most of the work. Already has item in category finds the people who have a jacket. Size needed sorts everybody by jacket size. And Net against on-hand stock takes off what's already on your shelf. Set those, and press Analyze Impact."
+    },
+    {
+      "id": "answer",
+      "section": "Read the answer",
+      "say": "There's your answer. This many people, this many already have one, this many need it. And how many of each size."
+    },
+    {
+      "id": "missing",
+      "say": "If it says Missing size info, stop there. Press Request sizes, and give people a week. Then run it again. An order based on guesses is how you end up with forty mediums."
+    },
+    {
+      "id": "save",
+      "section": "Take it to the chief",
+      "say": "Download the PDF for the budget meeting. And save the plan, so next year you can press one button instead of starting over."
+    },
+    {
+      "id": "issue",
+      "section": "Press it once",
+      "say": "From here you can issue what's on the shelf to everybody on the list, one each. You can also create the reorder requests for the rest.",
+      "speak": "From here you can issue what's on the shelf to everybody on the list, one each. You can also create the re-order requests for the rest."
+    },
+    {
+      "id": "once",
+      "say": "Please press each of those one time. If you do it again, it can happen again: a second jacket on somebody's record, or a second order. If you're not sure it worked, go look before you press."
+    }
+  ]
+}

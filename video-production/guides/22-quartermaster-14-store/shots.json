@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 14",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 14",
+  "title": "The Department Store, Where It Fits",
+  "callout": "Issued gear comes back. Store orders don't.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Two different things",
+      "say": "Then there's the fun stuff. Hoodies, hats, the challenge coins somebody's spouse keeps asking about. That's the department store, and it probably lands on your desk too."
+    },
+    {
+      "id": "apart",
+      "say": "Keep two ideas apart. Issued gear belongs to the department. You hand it out, and you want it back."
+    },
+    {
+      "id": "theirs",
+      "say": "Something from the store, a member buys. It's theirs. So handing over a store order doesn't put anything on their equipment record. And it shouldn't."
+    },
+    {
+      "id": "window",
+      "section": "The short version",
+      "say": "Here's how it goes. You open an order window, and members order. Then you close it."
+    },
+    {
+      "id": "tally",
+      "say": "The Logbook adds it all up for the vendor: this many mediums, this many larges.",
+      "speak": "The Log Book adds it all up for the vendor: this many mediums, this many larges."
+    },
+    {
+      "id": "ready",
+      "say": "When the box comes in, mark the orders ready, and hand them out."
+    },
+    {
+      "id": "paid",
+      "section": "Getting paid",
+      "say": "The Logbook doesn't take the money. Members pay the way your department always has, and you mark it paid. You can't mark your own order paid. Somebody else has to do that one.",
+      "speak": "The Log Book doesn't take the money. Members pay the way your department always has, and you mark it paid. You can't mark your own order paid. Somebody else has to do that one."
+    },
+    {
+      "id": "more",
+      "say": "There's a whole guide to the store, from the first product to the last pickup. If your store is switched on, watch that next. If it isn't, you can skip it."
+    }
+  ]
+}

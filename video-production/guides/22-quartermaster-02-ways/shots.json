@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 2",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 2",
+  "title": "The Three Ways Gear Goes Out",
+  "callout": "Assignment: theirs to keep. Loan: due back. Issuance: counted.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Three words",
+      "say": "A coat, a radio, and a pair of gloves. All three leave your supply room, and The Logbook treats each one differently. Learn three words, and every other screen makes sense.",
+      "speak": "A coat, a radio, and a pair of gloves. All three leave your supply room, and The Log Book treats each one differently. Learn three words, and every other screen makes sense."
+    },
+    {
+      "id": "assignment",
+      "section": "Assignment",
+      "say": "First, an assignment. The coat has its own serial number, and it belongs with one person for as long as they're here. The Logbook tracks that exact coat. You always know who has it.",
+      "speak": "First, an assignment. The coat has its own serial number, and it belongs with one person for as long as they're here. The Log Book tracks that exact coat. You always know who has it."
+    },
+    {
+      "id": "loan",
+      "section": "Temporary loan",
+      "say": "Second, a temporary loan. The radio has a serial number too, but you want it back this week. So a loan has a due date. If that day comes and goes, The Logbook reminds them for you.",
+      "speak": "Second, a temporary loan. The radio has a serial number too, but you want it back this week. So a loan has a due date. If that day comes and goes, The Log Book reminds them for you."
+    },
+    {
+      "id": "issuance",
+      "section": "Issuance",
+      "say": "Third, an issuance. Gloves don't have serial numbers. You just have forty pairs. That's called a pool item."
+    },
+    {
+      "id": "count",
+      "say": "Hand out two, and the count drops to thirty-eight. You know how many somebody got, but not which pair."
+    },
+    {
+      "id": "together",
+      "section": "Side by side",
+      "say": "You'll see all three on a member's record, side by side."
+    },
+    {
+      "id": "choose",
+      "say": "Most of the time you don't have to choose. If the item is counted, it's issued. If it has its own number, the only question is, do you want it back by a certain day?"
+    }
+  ]
+}

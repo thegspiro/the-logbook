@@ -1,0 +1,53 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 1",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 1",
+  "title": "Your Job and Your Front Page",
+  "callout": "New requests don't email you. Check the list.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Know who has what",
+      "say": "Somebody asks who has radio fourteen. You check the clipboard. The last name on it moved away two years ago. You're the quartermaster. Your job is to know who has what, and to get it back."
+    },
+    {
+      "id": "home",
+      "section": "Your front page",
+      "say": "In the menu, open Administration, then Inventory Administration. This is home base."
+    },
+    {
+      "id": "areas",
+      "say": "Two of these areas are most of your week. Issuance and Members is gear going out and coming back. Requests and Approvals is people asking for things."
+    },
+    {
+      "id": "assign",
+      "say": "Up top there's a button that says Assign to Member. When somebody's standing at the counter, start there."
+    },
+    {
+      "id": "waiting",
+      "section": "What's waiting for you",
+      "say": "Now look at Waiting for action. That's your to-do list: gear requests to review, returns to receive, loans to check in. Each row has a button that takes you to the job."
+    },
+    {
+      "id": "noemail",
+      "say": "Here's something to know on day one. When a member asks for gear, The Logbook does not email you. It goes on this list and waits. So come and look, every shift you work, or at least twice a week.",
+      "speak": "Here's something to know on day one. When a member asks for gear, The Log Book does not email you. It goes on this list and waits. So come and look, every shift you work, or at least twice a week."
+    },
+    {
+      "id": "stops",
+      "section": "Where the job stops",
+      "say": "The catalog, reorders, repairs and write-offs have their own series, for the inventory manager. If that's you too, watch both. This one is about people, and the gear in their hands.",
+      "speak": "The catalog, re-orders, repairs and write-offs have their own series, for the inventory manager. If that's you too, watch both. This one is about people, and the gear in their hands."
+    }
+  ]
+}
