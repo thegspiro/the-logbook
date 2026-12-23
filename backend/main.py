@@ -2243,7 +2243,15 @@ async def _validation_error_handler(request: Request, exc: RequestValidationErro
         elif "missing" in err_type:
             msg = "This field is required."
         elif "string_too_short" in err_type:
-            msg = "Value is too short."
+            # A minimum of one only means "not blank", which the forms word for
+            # themselves; a longer one has to be said, or a short answer is
+            # told it is blank.
+            minimum = err.get("ctx", {}).get("min_length", 1)
+            msg = (
+                f"Enter at least {minimum} characters."
+                if minimum > 1
+                else "Value is too short."
+            )
         elif "string_too_long" in err_type:
             msg = "Value is too long."
         elif "greater_than_equal" in err_type or "less_than_equal" in err_type:

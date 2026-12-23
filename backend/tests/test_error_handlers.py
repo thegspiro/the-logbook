@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from pydantic import ValidationError as PydanticValidationError
 from pydantic import field_validator
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -201,6 +201,20 @@ class TestValidationErrorHandler:
 
         for layout in LAYOUTS:
             assert layout in messages["layout"]
+
+    async def test_a_short_answer_is_told_how_long_it_must_be(self, request_stub):
+        # "Value is too short." was shown as "Reason can't be blank." under a
+        # reason that was not blank, only shorter than ten characters.
+        class Rejection(BaseModel):
+            reason: str = Field(min_length=10)
+            name: str = Field(min_length=1)
+
+        messages = await self._messages(
+            request_stub, Rejection, {"reason": "typo", "name": ""}
+        )
+
+        assert messages["reason"] == "Enter at least 10 characters."
+        assert messages["name"] == "Value is too short."
 
     async def test_the_field_name_still_comes_through(self, request_stub):
         messages = await self._messages(
