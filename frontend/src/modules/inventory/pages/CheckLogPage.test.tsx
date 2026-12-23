@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import { CheckLogPage } from './CheckLogPage';
@@ -115,6 +115,37 @@ describe('CheckLogPage', () => {
     mockGetCheckLog.mockResolvedValue(makeResponse());
     mockCheckPermission.mockReset();
     mockCheckPermission.mockImplementation(FLEET_GRANTS);
+  });
+
+  it('says the log could not be loaded rather than that nothing was expected', async () => {
+    mockGetCheckLog.mockReset();
+    mockGetCheckLog.mockRejectedValueOnce(new Error('Server is down'));
+    mockGetCheckLog.mockResolvedValue(makeResponse());
+    renderWithRouter(<CheckLogPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server is down');
+    expect(screen.queryByText('Nothing in this window')).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
+  it('keeps the newest window when an older request answers last', async () => {
+    let finishFirst: (value: CheckLogResponse) => void = () => undefined;
+    mockGetCheckLog.mockReset();
+    mockGetCheckLog.mockImplementationOnce(() => new Promise<CheckLogResponse>((resolve) => (finishFirst = resolve)));
+    mockGetCheckLog.mockResolvedValue(
+      makeResponse({ summary: { ...makeResponse().summary, expected: 7, completionRate: 50 } })
+    );
+    renderWithRouter(<CheckLogPage />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Last 7' }));
+    expect(await screen.findByText('50%')).toBeInTheDocument();
+
+    await act(async () => {
+      finishFirst(makeResponse());
+      await Promise.resolve();
+    });
+    expect(screen.getByText('50%')).toBeInTheDocument();
   });
 
   it('opens on the grid for a fleet-scoped caller', async () => {

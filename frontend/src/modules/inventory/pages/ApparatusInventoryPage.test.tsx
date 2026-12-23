@@ -658,4 +658,43 @@ describe('ApparatusInventoryPage — failed and overtaken loads', () => {
     expect(screen.queryByText('4x4 Gauze')).not.toBeInTheDocument();
     expect(screen.getByText('Epinephrine')).toBeInTheDocument();
   });
+
+  it('keeps the list on screen while a count change is saved', async () => {
+    mockGetApparatusInventory.mockResolvedValue(inventory([makeItem({ targetQuantity: 4, quantityOnTruck: 4 })]));
+    renderWithRouter(<ApparatusInventoryPage apparatusId="app-1" />);
+    const remove = await screen.findByRole('button', { name: 'Record one 4x4 Gauze used' });
+    let finish: (value: unknown) => void = () => undefined;
+    mockGetApparatusInventory.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+
+    await userEvent.setup().click(remove);
+    await waitFor(() => expect(mockGetApparatusInventory).toHaveBeenCalledTimes(2));
+
+    expect(screen.getByText('4x4 Gauze')).toBeInTheDocument();
+    await act(async () => {
+      finish(inventory([makeItem({ targetQuantity: 4, quantityOnTruck: 3 })]));
+      await Promise.resolve();
+    });
+    expect(screen.getByText('3 of 4 aboard')).toBeInTheDocument();
+  });
+
+  it('does not offer a shelf lot that has expired', async () => {
+    mockGetApparatusInventory.mockResolvedValue(
+      inventory([
+        makeItem({
+          inventoryItemId: 'inv-1',
+          readyStock: 6,
+          readyLots: [
+            { id: 'old', lotNumber: 'LOT-OLD', quantity: 3, expirationDate: '2020-01-01', isExpired: true },
+            { id: 'new', lotNumber: 'LOT-NEW', quantity: 6, expirationDate: '2099-01-01', isExpired: false },
+          ],
+        }),
+      ])
+    );
+    renderWithRouter(<ApparatusInventoryPage apparatusId="app-1" />);
+    await userEvent.setup().click(await screen.findByRole('button', { name: /Swap/ }));
+
+    const dialog = within(screen.getByRole('dialog', { name: 'Put ready stock on the truck' }));
+    expect(dialog.getByText('LOT-NEW')).toBeInTheDocument();
+    expect(dialog.queryByText('LOT-OLD')).not.toBeInTheDocument();
+  });
 });

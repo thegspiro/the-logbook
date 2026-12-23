@@ -435,7 +435,9 @@ export function stopMapState(stop: LapStop, answers: AnswerMap): StopMapState {
 
 /** Answered questions on a stop, for the map's per-stop progress. */
 export function stopAnswered(stop: LapStop, answers: AnswerMap): number {
-  return answerableItems(stop).filter((i) => {
+  // Over the set the sweep asks, so "answered" never counts what a seal
+  // cleared against a total that leaves it out.
+  return stillAsked(stop).filter((i) => {
     const a = answers[i.id];
     if (a === undefined) return false;
     return a.status !== undefined && a.status !== 'not_checked';
@@ -453,6 +455,8 @@ export interface SweepSummary {
   faults: SweepException[];
   unanswered: SweepException[];
   restocks: SweepException[];
+  /** Marked as not on this truck: answered, but nobody found them good. */
+  notAboard: SweepException[];
   /** Everything answered with nothing to report — one line, not a list. */
   goodCount: number;
   answeredCount: number;
@@ -472,6 +476,7 @@ export function sweepSummary(stops: LapStop[], answers: AnswerMap): SweepSummary
   const faults: SweepException[] = [];
   const unanswered: SweepException[] = [];
   const restocks: SweepException[] = [];
+  const notAboard: SweepException[] = [];
   let answeredCount = 0;
   let totalCount = 0;
 
@@ -494,6 +499,7 @@ export function sweepSummary(stops: LapStop[], answers: AnswerMap): SweepSummary
       if (isAnswered) answeredCount += 1;
       if (failed.has(item.id)) faults.push(at(item));
       else if (short.has(item.id)) restocks.push(at(item));
+      else if (status === 'not_applicable') notAboard.push(at(item));
       else if (!isAnswered) unanswered.push(at(item));
     });
   });
@@ -502,7 +508,8 @@ export function sweepSummary(stops: LapStop[], answers: AnswerMap): SweepSummary
     faults,
     unanswered,
     restocks,
-    goodCount: answeredCount - faults.length - restocks.length,
+    notAboard,
+    goodCount: answeredCount - faults.length - restocks.length - notAboard.length,
     answeredCount,
     totalCount,
   };

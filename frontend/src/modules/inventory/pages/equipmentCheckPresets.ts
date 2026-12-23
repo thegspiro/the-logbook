@@ -25,7 +25,7 @@ export const CHECK_TYPES = [
 
 export const CHECK_TYPE_HELP: Record<string, string> = {
   level:
-    'A reading against a threshold — O2, fuel, coolant, battery volts. The number is kept, so the trend over shifts stays visible. Under the threshold fails the item and opens a swap task.',
+    'A reading against a threshold — O2, fuel, coolant, battery volts. The number is kept, so the trend over shifts stays visible. Under the threshold fails the item.',
   function:
     'Something switched on and watched — suction, lights and siren, radio, monitor. Write the test on the item so two people run it the same way. A fail always takes a note and a photo, neither of which blocks the walk.',
   count:

@@ -5,7 +5,7 @@
 
 import { StrictMode } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { nth, renderWithRouter } from '../../../test/utils';
 
@@ -672,6 +672,86 @@ describe('EquipmentCheckForm quantity seeding', () => {
     // rather than quietly passing.
     expect(screen.getByDisplayValue('18')).toBeInTheDocument();
     expect(screen.getByText(/Below minimum \(24\) — fails/)).toBeInTheDocument();
+  });
+
+  describe('one-tap answers leave decided lines alone', () => {
+    const base = {
+      compartmentId: 'c-1',
+      isRequired: true,
+      hasExpiration: false,
+      expirationWarningDays: 30,
+    };
+    const mixed = (withCount: boolean) => ({
+      ...template(),
+      compartments: [
+        {
+          id: 'c-1',
+          templateId: 'tmpl-1',
+          name: 'Front Bumper',
+          sortOrder: 0,
+          items: [
+            { ...base, id: 'lamp', name: 'Hand lamp', sortOrder: 0, checkType: 'function' },
+            { ...base, id: 'hook', name: 'Pike pole', sortOrder: 1, checkType: 'function' },
+            { ...base, id: 'o2', name: 'Oxygen', sortOrder: 2, checkType: 'level', minLevel: 500, levelUnit: 'psi' },
+            ...(withCount
+              ? [
+                  {
+                    ...base,
+                    id: 'tape',
+                    name: 'Tape',
+                    sortOrder: 3,
+                    checkType: 'count',
+                    requiredQuantity: 2,
+                    expectedQuantity: 2,
+                    quantityOnTruck: 2,
+                  },
+                ]
+              : []),
+          ],
+        },
+      ],
+    });
+    const answers = (name: string) => within(screen.getByRole('group', { name }));
+
+    it.each([
+      ['Confirm Counts', true, /Confirm the counts shown/],
+      ['Set All to Par', true, /Set all items in .* to par/],
+      ['Pass All', false, /Mark all items in .* as passed/],
+    ])('%s keeps a failure and an unread gauge', async (_label, withCount, button) => {
+      const user = userEvent.setup();
+      renderWithRouter(<EquipmentCheckForm shiftId="shift-1" template={mixed(withCount) as never} />);
+      await user.click((await screen.findAllByRole('button', { name: 'Fail' }))[0] as HTMLElement);
+      expect(answers('Hand lamp').getByRole('button', { name: 'Fail' })).toHaveAttribute('aria-pressed', 'true');
+
+      await user.click(screen.getByRole('button', { name: button }));
+
+      // The line nobody had answered takes the pass; the finding stands.
+      await waitFor(() =>
+        expect(answers('Pike pole').getByRole('button', { name: 'Pass' })).toHaveAttribute('aria-pressed', 'true')
+      );
+      expect(answers('Hand lamp').getByRole('button', { name: 'Fail' })).toHaveAttribute('aria-pressed', 'true');
+      // Nobody read the gauge, so nothing may say it was fine.
+      expect(answers('Oxygen').getByRole('button', { name: 'Pass' })).toHaveAttribute('aria-pressed', 'false');
+    });
+  });
+
+  it('will not let a reading below its minimum be passed', async () => {
+    // The server refuses the whole check for a pass its own number contradicts.
+    const user = userEvent.setup();
+    render({ checkType: 'level', minLevel: 500, requiredQuantity: null, expectedQuantity: null });
+    await user.type(await screen.findByLabelText(/Reading/), '200');
+
+    expect(screen.getByRole('button', { name: 'Pass' })).toBeDisabled();
+    await user.clear(screen.getByLabelText(/Reading/));
+    await user.type(screen.getByLabelText(/Reading/), '900');
+    expect(screen.getByRole('button', { name: 'Pass' })).toBeEnabled();
+  });
+
+  it('records a typed count as a whole number', async () => {
+    render();
+    const box = await screen.findByLabelText('4x4 Gauze quantity found');
+    fireEvent.change(box, { target: { value: '3.5' } });
+    expect(box).toHaveValue(3);
   });
 
   it('asks before recording a short compartment as full', async () => {

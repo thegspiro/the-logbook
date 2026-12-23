@@ -76,7 +76,7 @@ export const TruckMap: React.FC<{
   current: number;
   onJump: (index: number) => void;
 }> = ({ stops, answers, current, onJump }) => (
-  <div className="flex gap-[3px]" role="list" aria-label="Truck map">
+  <div className="flex gap-[3px]" role="group" aria-label="Truck map">
     {stops.map((stop, index) => {
       const state = stopMapState(stop, answers);
       const isCurrent = index === current;
@@ -84,7 +84,6 @@ export const TruckMap: React.FC<{
         <button
           key={stop.id}
           type="button"
-          role="listitem"
           onClick={() => onJump(index)}
           // The current segment is wider so the name fits; the rest share the
           // remaining width evenly however many stops there are.
@@ -122,7 +121,7 @@ const PocketChips: React.FC<{
   current: number;
   onOpen: (index: number) => void;
 }> = ({ pockets, answers, current, onOpen }) => (
-  <div className="hscroll flex gap-1.5" role="list" aria-label="Pockets">
+  <div className="hscroll flex gap-1.5" role="group" aria-label="Pockets">
     {pockets.map((pocket, index) => {
       const done = isStopComplete(pocket, answers);
       const isCurrent = index === current;
@@ -130,7 +129,6 @@ const PocketChips: React.FC<{
         <button
           key={pocket.id}
           type="button"
-          role="listitem"
           onClick={() => onOpen(index)}
           aria-current={isCurrent ? 'step' : undefined}
           aria-label={`Pocket ${index + 1}, ${pocket.name}${done ? ', done' : ''}${isCurrent ? ', open' : ''}`}
@@ -249,7 +247,7 @@ export const CheckSweep: React.FC<CheckSweepProps> = ({
     let answered = 0;
     let total = 0;
     stops.forEach((s) => {
-      total += answerableItems(s).length;
+      total += stillAsked(s).length;
       answered += stopAnswered(s, answers);
     });
     return { answered, total };
@@ -429,7 +427,7 @@ export const CheckSweep: React.FC<CheckSweepProps> = ({
         )}
         {gauges > 0 && (
           <p className="text-theme-text-muted text-[13px]">
-            A reading is stored, not ticked — nothing here can be bulk-confirmed.
+            A reading is stored, not ticked, so each gauge here has to be read.
           </p>
         )}
       </div>
