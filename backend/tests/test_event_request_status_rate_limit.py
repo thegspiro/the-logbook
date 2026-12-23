@@ -46,6 +46,7 @@ def _found_request():
     return SimpleNamespace(
         organization_id="org-1",
         contact_name="Pat Requester",
+        contact_email=None,
         outreach_type="station_tour",
         status=EventRequestStatus.SUBMITTED,
         date_flexibility="flexible",

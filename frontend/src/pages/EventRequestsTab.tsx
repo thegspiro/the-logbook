@@ -11,7 +11,7 @@
  * Shown within the Events Admin Hub.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { readinessLabel, readinessTone } from './apparatus-events/tones';
 import { useNavigate, useSearchParams } from 'react-router';
 import { PromptDialog } from '../components/ux/PromptDialog';
@@ -42,7 +42,6 @@ import {
   Plus,
   Play,
   Search,
-  Trash2,
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -55,13 +54,14 @@ import type {
   TaskCompletion,
   DateFlexibility,
   EmailTemplate,
+  EmailTriggerConfig,
   EventRequestStaffing,
   OutreachEventTypeConfig,
   OutreachRole,
   StaffingRoleNeed,
 } from '../types/event';
 import type { ApparatusConflict } from '../types/apparatusEvent';
-import { initialRoleNeeds } from '../utils/outreachRoles';
+import { initialRoleNeeds, staffingNeedsInvalid } from '../utils/outreachRoles';
 import { useTimezone } from '../hooks/useTimezone';
 import { useRanks } from '../hooks/useRanks';
 import { formatCalendarDate, formatForDateTimeInput, formatShortDateTime, localToUTC } from '../utils/dateFormatting';
@@ -84,11 +84,13 @@ import { useConfirm } from '../contexts/ConfirmContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import RequestInboxRow, { ChecklistBar, CoordinatorChip, RequestDateLine } from './event-requests/RequestInboxRow';
 import NewRequestDialog from './event-requests/NewRequestDialog';
+import { StaffingRolesEditor } from '../components/staffing/StaffingRolesEditor';
 import { VolunteerSetupSelect } from '../components/staffing/VolunteerSetupSelect';
 import { volunteerArrival } from '../utils/volunteerSetup';
 import { EVENT_REQUEST_SOURCE_LABELS } from '../constants/enums';
 import {
   INBOX_GROUPS,
+  eventHasPassed,
   groupRequests,
   isOpenStatus,
   matchesScope,
@@ -100,8 +102,6 @@ import {
   type InboxGroupKey,
   type InboxScope,
 } from './event-requests/requestInbox';
-
-const isRecord = (value: unknown): value is Record<string, string> => typeof value === 'object' && value !== null;
 
 const STATUS_CONFIG: Record<EventRequestStatus, { label: string; color: string; icon: React.ElementType }> = {
   submitted: {
@@ -224,7 +224,6 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
   // entry stays in the one dialog that owns it rather than being copied there.
   const [searchParams, setSearchParams] = useSearchParams();
   const [showNewRequest, setShowNewRequest] = useState(() => !requestId && searchParams.get('new') === '1');
-  const [outreachLabels, setOutreachLabels] = useState<Record<string, string>>({});
   // The board's two views, mirrored to ?view= and ?period= so an officer can
   // link to the feedback list or come back to it from a request with Back.
   const view = searchParams.get('view') === 'feedback' ? 'feedback' : 'requests';
@@ -301,6 +300,12 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
   const [staffingLoading, setStaffingLoading] = useState(false);
   const [outreachRoles, setOutreachRoles] = useState<OutreachRole[]>([]);
   const [outreachTypes, setOutreachTypes] = useState<OutreachEventTypeConfig[]>([]);
+  // The department's own list and names, from its settings.
+  const outreachLabels = useMemo(
+    () => Object.fromEntries(outreachTypes.map((t) => [t.value, t.label])),
+    [outreachTypes]
+  );
+  const [emailTriggers, setEmailTriggers] = useState<Record<string, EmailTriggerConfig>>({});
   const [roleNeeds, setRoleNeeds] = useState<StaffingRoleNeed[]>([]);
   const [showVolunteerCall, setShowVolunteerCall] = useState(false);
   const [volunteerCallMessage, setVolunteerCallMessage] = useState('');
@@ -343,28 +348,37 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
   // Fetch config data on mount
   useEffect(() => {
     const fetchConfig = async () => {
-      try {
-        const [labels, settings, memberList, locationList, templates, roles] = await Promise.all([
-          eventRequestService.getOutreachTypeLabels(),
-          eventService.getModuleSettings(),
-          userService.getUsers() as Promise<OrgMember[]>,
-          locationsService.getLocations({ is_active: true }) as unknown as Promise<OrgLocation[]>,
-          eventRequestService.listEmailTemplates(),
-          eventRequestService.getOutreachRoles(),
-        ]);
-        setOutreachLabels(isRecord(labels) ? labels : {});
-        const roleList = asArray(roles);
-        setOutreachRoles(roleList);
+      // Each list fills its own control, so one that fails leaves the others.
+      const missing: string[] = [];
+      const load = async <T,>(what: string, request: Promise<T>, apply: (value: T) => void) => {
+        try {
+          apply(await request);
+        } catch {
+          missing.push(what);
+        }
+      };
+      await Promise.all([
+        load('settings', eventService.getModuleSettings(), (settings) => {
+          setOutreachTypes(asArray(settings?.outreach_event_types ?? []));
+          setPipelineTasks(asArray(settings?.request_pipeline?.tasks ?? []));
+          setEmailTriggers(settings?.request_pipeline?.email_triggers ?? {});
+        }),
+        // The coordinator picker offers current members only.
+        load('members', userService.getUsers() as Promise<OrgMember[]>, (list) =>
+          setMembers(list.filter((m) => isActiveAccount(m.status)))
+        ),
+        load('rooms', locationsService.getLocations({ is_active: true }) as unknown as Promise<OrgLocation[]>, (list) =>
+          setLocations(asArray(list))
+        ),
+        load('email templates', eventRequestService.listEmailTemplates(), (list) =>
+          setEmailTemplates(asArray(list).filter((t) => t.is_active))
+        ),
         // The sheet is seeded per request, from its type's role preset, once a
         // request is open (below).
-        setOutreachTypes(asArray(settings?.outreach_event_types ?? []));
-        setPipelineTasks(asArray(settings?.request_pipeline?.tasks ?? []));
-        // The coordinator picker offers current members only.
-        setMembers(memberList.filter((m) => isActiveAccount(m.status)));
-        setLocations(asArray(locationList));
-        setEmailTemplates(templates);
-      } catch {
-        // Silently fail — we'll fall back to defaults
+        load('volunteer roles', eventRequestService.getOutreachRoles(), (list) => setOutreachRoles(asArray(list))),
+      ]);
+      if (missing.length > 0) {
+        toast.error(`Could not load the ${missing.join(', ')}. Reload the page to try again.`);
       }
     };
     void fetchConfig();
@@ -373,6 +387,9 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
   const getOutreachLabel = (value: string): string => {
     return outreachLabels[value] || value.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   };
+
+  const taskLabel = (taskId: string): string =>
+    pipelineTasks.find((t) => t.id === taskId)?.label ?? taskId.replace(/_/g, ' ');
 
   const loadStaffing = useCallback(async (id: string) => {
     setStaffingLoading(true);
@@ -448,20 +465,6 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
     setRoleNeeds(initialRoleNeeds(outreachTypes, openTypeValue, outreachRoles));
   }, [expandedId, openTypeValue, outreachTypes, outreachRoles]);
 
-  const addRoleNeed = () => {
-    const unused = outreachRoles.find((r) => !roleNeeds.some((n) => n.role === r.value));
-    if (!unused) return;
-    setRoleNeeds([...roleNeeds, { role: unused.value, count: 1 }]);
-  };
-
-  const updateRoleNeed = (index: number, patch: Partial<StaffingRoleNeed>) => {
-    setRoleNeeds(roleNeeds.map((need, i) => (i === index ? { ...need, ...patch } : need)));
-  };
-
-  const removeRoleNeed = (index: number) => {
-    setRoleNeeds(roleNeeds.filter((_, i) => i !== index));
-  };
-
   const handleOpenStaffing = async (requestId: string) => {
     if (roleNeeds.length === 0) {
       toast.error('Add at least one role you need help with.');
@@ -516,8 +519,8 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
       toast.success(`Request ${STATUS_CONFIG[newStatus].label.toLowerCase()}.`);
       setShowMore(false);
       await refreshDetail(requestId);
-    } catch {
-      toast.error('Failed to update request status.');
+    } catch (err) {
+      toast.error(getErrorDetail(err) || 'Failed to update request status.');
     } finally {
       setActionLoading(false);
     }
@@ -538,8 +541,8 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
         });
       }
       void fetchRequests();
-    } catch {
-      toast.error('Failed to update task.');
+    } catch (err) {
+      toast.error(getErrorDetail(err) || 'Failed to update task.');
     } finally {
       setActionLoading(false);
     }
@@ -552,8 +555,8 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
       toast.success(`Assigned to ${result.assignee_name}.`);
       setAssigningId(null);
       await refreshDetail(requestId);
-    } catch {
-      toast.error('Failed to assign request.');
+    } catch (err) {
+      toast.error(getErrorDetail(err) || 'Failed to assign request.');
     } finally {
       setActionLoading(false);
     }
@@ -566,8 +569,8 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
       await eventRequestService.addComment(requestId, { message: commentText.trim() });
       setCommentText('');
       await refreshDetail(requestId);
-    } catch {
-      toast.error('Failed to add comment.');
+    } catch (err) {
+      toast.error(getErrorDetail(err) || 'Failed to add comment.');
     } finally {
       setActionLoading(false);
     }
@@ -588,7 +591,8 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
         // shift and the volunteer call, all by the same amount.
         event_date: localToUTC(scheduleDate, tz),
         event_end_date: scheduleEndDate ? localToUTC(scheduleEndDate, tz) : undefined,
-        location_id: scheduleLocationId || undefined,
+        // Always sent, for the same reason: the form shows the room.
+        location_id: scheduleLocationId || null,
         // Always sent: this form shows the setup time, so "none" is a choice.
         volunteer_setup_minutes: scheduleSetupMinutes,
         notes: scheduleNotes || undefined,
@@ -658,8 +662,8 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
       setSelectedTemplateId('');
       setShowEmail(false);
       await refreshDetail(requestId);
-    } catch {
-      toast.error('Failed to send email.');
+    } catch (err) {
+      toast.error(getErrorDetail(err) || 'Failed to send email.');
     } finally {
       setActionLoading(false);
     }
@@ -710,6 +714,9 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
     }
     if (req.preferred_date_start) {
       return formatCalendarDate(req.preferred_date_start);
+    }
+    if (req.preferred_date_end) {
+      return `By ${formatCalendarDate(req.preferred_date_end)}`;
     }
     return DATE_FLEXIBILITY_LABELS[req.date_flexibility] || 'Flexible';
   };
@@ -784,9 +791,14 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
           label: 'Schedule event',
           icon: CalendarCheck,
           run: () => {
-            // A postponed request keeps the setup time it was scheduled
-            // with; the form starts from it so rescheduling does not clear it.
-            if (!showScheduleForm) setScheduleSetupMinutes(detail.volunteer_setup_minutes ?? null);
+            // A postponed request keeps the date, room and setup time it has;
+            // the form starts from them so rescheduling does not clear one.
+            if (!showScheduleForm) {
+              setScheduleDate(detail.event_date ? formatForDateTimeInput(detail.event_date, tz) : '');
+              setScheduleEndDate(detail.event_end_date ? formatForDateTimeInput(detail.event_end_date, tz) : '');
+              setScheduleLocationId(detail.event_location_id ?? '');
+              setScheduleSetupMinutes(detail.volunteer_setup_minutes ?? null);
+            }
             setShowScheduleForm(!showScheduleForm);
           },
         };
@@ -794,7 +806,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
         // Only once the event has happened (owner decision, 2026-11-20); the
         // server refuses it before then, and finalizing the event's
         // attendance completes the request on its own.
-        return detail.event_date && Date.parse(detail.event_date) <= Date.now()
+        return eventHasPassed(detail)
           ? {
               label: 'Mark completed',
               icon: CheckCircle,
@@ -846,6 +858,10 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
     </div>
   );
 
+  const declineTrigger = emailTriggers.on_declined;
+  const requesterEmailed =
+    !!detail?.contact_email && declineTrigger?.enabled !== false && declineTrigger?.notify_requester !== false;
+
   const declineDialog = (
     <PromptDialog
       isOpen={showDecline && !!detail}
@@ -855,12 +871,20 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
         if (detail) void handleStatusChange(detail.id, 'declined', undefined, reason);
       }}
       title="Decline this request?"
-      message="The request closes and the requester is told it was declined."
+      message={
+        requesterEmailed
+          ? `The request closes and ${detail?.contact_name} is emailed that it was declined.`
+          : `The request closes. ${detail?.contact_name} is not emailed, so tell them yourself.`
+      }
       label="Reason"
       placeholder="e.g. We have no crew available that weekend"
       required={false}
       multiline
-      hint="The requester will see this reason."
+      hint={
+        requesterEmailed
+          ? 'The requester sees this reason in the email and on their status page.'
+          : 'The requester sees this reason on their status page.'
+      }
       confirmLabel="Decline request"
       cancelLabel="Keep it"
       confirmVariant="warning"
@@ -1357,82 +1381,22 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                           riding positions — nobody is taking a seat on an engine at a school visit. Edit the list in
                           Event settings.
                         </p>
-                        <div className="space-y-2">
-                          {/* Keyed by position, not by role: the role is what the
-                              row's select edits, and a key that changes with it
-                              rebuilt the row and dropped the select's focus. */}
-                          {roleNeeds.map((need, idx) => (
-                            <div key={idx} className="flex flex-wrap items-center gap-2">
-                              <select
-                                value={need.role}
-                                onChange={(e) => updateRoleNeed(idx, { role: e.target.value })}
-                                aria-label="Role needed"
-                                className="form-input flex-1 text-sm sm:max-w-xs"
-                              >
-                                {outreachRoles
-                                  .filter((r) => r.value === need.role || !roleNeeds.some((n) => n.role === r.value))
-                                  .map((r) => (
-                                    <option key={r.value} value={r.value}>
-                                      {r.label}
-                                    </option>
-                                  ))}
-                              </select>
-                              <input
-                                type="number"
-                                min={1}
-                                max={50}
-                                value={need.count}
-                                aria-label="How many needed"
-                                onChange={(e) => {
-                                  const val = parseInt(e.target.value, 10);
-                                  if (!isNaN(val) && val >= 1 && val <= 50) {
-                                    updateRoleNeed(idx, { count: val });
-                                  }
-                                }}
-                                className="form-input w-20 text-sm"
-                              />
-                              <label className="text-theme-text-secondary flex shrink-0 items-center gap-1.5 text-sm">
-                                <input
-                                  type="checkbox"
-                                  className="form-checkbox"
-                                  checked={need.essential !== false}
-                                  onChange={(e) => updateRoleNeed(idx, { essential: e.target.checked })}
-                                  aria-label={`Role ${idx + 1} is essential`}
-                                />
-                                Essential
-                              </label>
-                              <button
-                                type="button"
-                                onClick={() => removeRoleNeed(idx)}
-                                disabled={roleNeeds.length === 1}
-                                aria-label={`Remove role ${idx + 1}`}
-                                className="btn-icon text-theme-text-muted transition-colors hover:text-red-700 disabled:opacity-30 dark:hover:text-red-400"
-                              >
-                                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={addRoleNeed}
-                            disabled={roleNeeds.length >= outreachRoles.length}
-                            className="text-theme-text-secondary hover:text-theme-text-primary flex items-center gap-1.5 text-sm font-medium transition-colors disabled:opacity-40"
-                          >
-                            <Plus className="h-4 w-4" />
-                            Add another role
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => void handleOpenStaffing(detail.id)}
-                            disabled={actionLoading || roleNeeds.length === 0}
-                            className="btn-primary flex items-center gap-1.5 text-sm font-medium"
-                          >
-                            <UserPlus className="h-4 w-4" />
-                            Open Signups
-                          </button>
-                        </div>
+                        <StaffingRolesEditor
+                          roles={outreachRoles}
+                          needs={roleNeeds}
+                          onChange={setRoleNeeds}
+                          action={
+                            <button
+                              type="button"
+                              onClick={() => void handleOpenStaffing(detail.id)}
+                              disabled={actionLoading || roleNeeds.length === 0 || staffingNeedsInvalid(roleNeeds)}
+                              className="btn-primary flex items-center gap-1.5 text-sm font-medium"
+                            >
+                              <UserPlus className="h-4 w-4" aria-hidden="true" />
+                              Open Signups
+                            </button>
+                          }
+                        />
                       </div>
                     )}
 
@@ -1492,7 +1456,9 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                         )}
                         {staffing.volunteers.length === 0 ? (
                           <p className="text-theme-text-muted text-sm">
-                            Nobody has signed up yet. Email the membership below to ask for help.
+                            {eventHasPassed(detail)
+                              ? 'Nobody signed up.'
+                              : 'Nobody has signed up yet. Email the membership below to ask for help.'}
                           </p>
                         ) : (
                           <ul className="border-theme-surface-border space-y-1 border-t pt-3">
@@ -1511,15 +1477,17 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                     )}
 
                     <div className="flex flex-wrap items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setShowVolunteerCall(!showVolunteerCall)}
-                        disabled={actionLoading}
-                        className="btn-info flex items-center gap-1.5 px-3 text-sm font-medium"
-                      >
-                        <Megaphone className="h-4 w-4" />
-                        Email the Membership
-                      </button>
+                      {!eventHasPassed(detail) && (
+                        <button
+                          type="button"
+                          onClick={() => setShowVolunteerCall(!showVolunteerCall)}
+                          disabled={actionLoading}
+                          className="btn-info flex items-center gap-1.5 px-3 text-sm font-medium"
+                        >
+                          <Megaphone className="h-4 w-4" />
+                          Email the Membership
+                        </button>
+                      )}
                       {staffing?.volunteer_call_sent_at && (
                         <span className="text-theme-text-muted text-xs">
                           Last sent {formatShortDateTime(staffing.volunteer_call_sent_at, tz)}
@@ -1527,7 +1495,7 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                       )}
                     </div>
 
-                    {showVolunteerCall && (
+                    {showVolunteerCall && !eventHasPassed(detail) && (
                       <div className="card space-y-3 p-4">
                         <p className="text-theme-text-muted text-xs">
                           Emails the members you choose with the event details and a link to sign up. Members who have
@@ -1604,6 +1572,11 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                       </span>
                       {detail.preferred_timeframe && (
                         <span className="block italic">&ldquo;{detail.preferred_timeframe}&rdquo;</span>
+                      )}
+                      {!detail.preferred_date_start && detail.preferred_date_end && (
+                        <span className="text-theme-text-muted block">
+                          By {formatCalendarDate(detail.preferred_date_end)}
+                        </span>
                       )}
                       {detail.preferred_date_start && (
                         <span className="text-theme-text-muted block">
@@ -1758,23 +1731,13 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                                     {STATUS_CONFIG[entry.new_status as EventRequestStatus]?.label || entry.new_status}
                                   </span>
                                 )}
-                                {/* A request a coordinator entered says who and how ("Entered by … from a
-                                      phone call"); a public submission's note adds nothing to its badge. */}
-                                {entry.action === 'submitted' &&
-                                  entry.details &&
-                                  typeof entry.details === 'object' &&
-                                  'source' in entry.details &&
-                                  entry.notes && <span className="text-theme-text-muted text-xs">{entry.notes}</span>}
                                 {entry.action.startsWith('task_') && (
                                   <span className="text-theme-text-muted text-xs">
-                                    {entry.action.includes('completed') ? 'Completed task' : 'Uncompleted task'}
+                                    {entry.action.startsWith('task_completed') ? 'Completed task' : 'Unticked task'}
                                     {entry.details &&
                                       typeof entry.details === 'object' &&
                                       'task_id' in entry.details && (
-                                        <span className="font-medium">
-                                          {' '}
-                                          {String(entry.details.task_id).replace(/_/g, ' ')}
-                                        </span>
+                                        <span className="font-medium"> {taskLabel(String(entry.details.task_id))}</span>
                                       )}
                                   </span>
                                 )}
@@ -1794,8 +1757,9 @@ const EventRequestsTab: React.FC<EventRequestsTabProps> = ({ requestId, onReques
                                     {entry.notes}
                                   </span>
                                 )}
-                                {!isComment &&
-                                  !entry.new_status &&
+                                {/* A public submission's note adds nothing to its badge; one a coordinator
+                                      entered says who and how ("Entered by … from a phone call"). */}
+                                {!(entry.action === 'submitted' && !entry.details?.source) &&
                                   !entry.action.startsWith('task_') &&
                                   entry.action !== 'assigned' &&
                                   entry.action !== 'email_sent' &&

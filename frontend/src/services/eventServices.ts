@@ -923,11 +923,6 @@ export const eventRequestService = {
     );
     return response.data;
   },
-  async getOutreachTypeLabels(organizationId?: string): Promise<Record<string, string>> {
-    const params = organizationId ? { organization_id: organizationId } : {};
-    const response = await api.get<Record<string, string>>('/event-requests/types/labels', { params });
-    return response.data;
-  },
   async updateTaskCompletion(
     requestId: string,
     data: { task_id: string; completed: boolean; notes?: string }
@@ -963,7 +958,8 @@ export const eventRequestService = {
     data: {
       event_date: string;
       event_end_date?: string | undefined;
-      location_id?: string | undefined;
+      /** Omitted keeps the request's room; null clears it. */
+      location_id?: string | null | undefined;
       /** Omitted keeps the request's setup time; null clears it. */
       volunteer_setup_minutes?: number | null | undefined;
       notes?: string | undefined;

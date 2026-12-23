@@ -150,6 +150,11 @@ describe('requestInbox', () => {
       ).toBeNull();
     });
 
+    it('closes out an event that has happened, whatever its sheet says', () => {
+      const past = new Date(Date.now() - 3_600_000).toISOString();
+      expect(nextStep(req({ status: 'scheduled', event_date: past }), TASKS)).toBe('Mark it completed');
+    });
+
     it('has nothing left on a closed request', () => {
       expect(nextStep(req({ status: 'declined' }), TASKS)).toBeNull();
     });

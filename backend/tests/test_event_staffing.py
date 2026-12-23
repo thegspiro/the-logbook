@@ -898,7 +898,7 @@ class TestTheEventsOwnVolunteerCall:
         await _open(db_session, officer, event, ("educator", 2))
         await db_session.refresh(event)
         email_service = MagicMock()
-        email_service.send_email = AsyncMock()
+        email_service.send_email = AsyncMock(return_value=(1, 0))
 
         result = await self._send(db_session, event, org, email_service)
 
@@ -957,7 +957,7 @@ class TestTheEventsOwnVolunteerCall:
             event.is_draft = True
             await db_session.flush()
         email_service = MagicMock()
-        email_service.send_email = AsyncMock()
+        email_service.send_email = AsyncMock(return_value=(1, 0))
 
         with pytest.raises(ValueError, match=reason):
             await self._send(db_session, event, org, email_service)

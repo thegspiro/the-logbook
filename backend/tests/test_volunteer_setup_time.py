@@ -291,7 +291,7 @@ class TestAnEventsOwnSheet:
         await _open(db_session, officer, event, ("educator", 1))
         await db_session.refresh(event)
         email_service = MagicMock()
-        email_service.send_email = AsyncMock()
+        email_service.send_email = AsyncMock(return_value=(1, 0))
 
         with patch(
             "app.services.email_service.EmailService", return_value=email_service
@@ -315,7 +315,7 @@ class TestAnEventsOwnSheet:
         await _open(db_session, officer, event, ("educator", 1))
         await db_session.refresh(event)
         email_service = MagicMock()
-        email_service.send_email = AsyncMock()
+        email_service.send_email = AsyncMock(return_value=(1, 0))
 
         with patch(
             "app.services.email_service.EmailService", return_value=email_service

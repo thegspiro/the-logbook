@@ -89,11 +89,14 @@ from app.services.apparatus_event_service import (
 from app.services.dashboard_widget_service import STAFFABLE_EVENT_TYPES
 from app.services.event_request_service import (
     AUTOMATIC_TASK_HINTS,
+    EMAIL_NOT_SENT,
+    STATUS_LABELS,
     apply_default_assignee,
     automatic_task_states,
     configured_task_ids,
     effective_task_completions,
     feedback_link,
+    format_local_when,
     get_linked_calendar_event,
     get_live_staffing_shift,
     get_outreach_roles,
@@ -104,6 +107,7 @@ from app.services.event_request_service import (
     lead_time_error,
     normalize_request_preferences,
     open_staffing_shift,
+    outreach_type_label,
     public_daily_limit,
     render_request_template,
     resolve_confirmed_end,
@@ -745,6 +749,8 @@ async def check_request_status(
     return EventRequestPublicStatus(
         contact_name=event_request.contact_name,
         outreach_type=event_request.outreach_type,
+        outreach_type_label=outreach_type_label(org, event_request.outreach_type),
+        email_updates=_emails_requester(pipeline, event_request),
         status=event_request.status.value,
         date_flexibility=event_request.date_flexibility,
         preferred_date_start=event_request.preferred_date_start,
@@ -760,6 +766,22 @@ async def check_request_status(
         feedback_sent=feedback_sent,
         timezone=scheduling_timezone(org).key if org else None,
     )
+
+
+def _emails_requester(pipeline: dict, event_request: EventRequest) -> bool:
+    """Whether any later change to this request is emailed to the requester."""
+    if not event_request.contact_email:
+        return False
+    triggers = pipeline.get("email_triggers") or {}
+    for new_status in EventRequestStatus:
+        trigger = triggers.get(f"on_{new_status.value}") or {}
+        if (
+            new_status != EventRequestStatus.SUBMITTED
+            and trigger.get("enabled")
+            and trigger.get("notify_requester")
+        ):
+            return True
+    return False
 
 
 _FEEDBACK_UNAVAILABLE = "Feedback is not open for this request."
@@ -872,6 +894,10 @@ async def public_cancel_request(
         select(EventRequest).where(
             EventRequest.status_token_hash == EventRequest.hash_status_token(token)
         )
+        # A coordinator scheduling the request at this moment holds the same
+        # lock. Without it this read misses the calendar event that is being
+        # created, which then stands on a cancelled request.
+        .with_for_update()
     )
     event_request = result.scalar_one_or_none()
     if not event_request:
@@ -967,7 +993,10 @@ async def public_cancel_request(
     )
     org = org_result.scalar_one_or_none()
     if org:
-        await _send_request_notification(db, event_request, "on_cancelled", org)
+        # The coordinator did not make this change, so they are always told.
+        await _send_request_notification(
+            db, event_request, "on_cancelled", org, tell_assignee=True
+        )
 
     return {"message": "Your request has been cancelled.", "status": "cancelled"}
 
@@ -979,7 +1008,7 @@ async def public_cancel_request(
 
 @router.get("", response_model=list[EventRequestListItem])
 async def list_event_requests(
-    status_filter: str | None = Query(None, alias="status"),
+    status_filter: EventRequestStatus | None = Query(None, alias="status"),
     outreach_type: str | None = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("events.manage")),
@@ -1025,6 +1054,7 @@ async def list_event_requests(
                 status=req.status.value,
                 date_flexibility=req.date_flexibility,
                 preferred_date_start=req.preferred_date_start,
+                preferred_date_end=req.preferred_date_end,
                 preferred_timeframe=req.preferred_timeframe,
                 audience_size=req.audience_size,
                 assigned_to=req.assigned_to,
@@ -1445,6 +1475,11 @@ async def clear_feedback_follow_up(
     return await service.for_request(org_id, str(request_id))
 
 
+def _status_words(value: EventRequestStatus) -> str:
+    """A status as a coordinator reads it mid-sentence: "in progress"."""
+    return STATUS_LABELS.get(value.value, value.value).lower()
+
+
 @router.patch("/{request_id}/status")
 async def update_event_request_status(
     request_id: str,
@@ -1488,7 +1523,8 @@ async def update_event_request_status(
             status_code=400,
             detail=safe_error_detail(
                 ValueError(
-                    f"Cannot transition from {event_request.status.value} to {new_status.value}"
+                    f"This request is {_status_words(event_request.status)} and "
+                    f"cannot be changed to {_status_words(new_status)}"
                 )
             ),
         )
@@ -1523,12 +1559,21 @@ async def update_event_request_status(
             .where(User.id == update.assigned_to)
             .where(User.organization_id == current_user.organization_id)
         )
-        if assignee_result.scalar_one_or_none() is None:
+        assignee = assignee_result.scalar_one_or_none()
+        if assignee is None:
             raise HTTPException(
                 status_code=400,
                 detail=safe_error_detail(
                     ValueError("Assignee not found in organization")
                 ),
+            )
+        # The rule the assign endpoint applies.
+        if not assignee.is_active and str(update.assigned_to) != str(
+            event_request.assigned_to
+        ):
+            raise HTTPException(
+                status_code=400,
+                detail="Only current members can be chosen as coordinator",
             )
         event_request.assigned_to = update.assigned_to
     if update.event_id:
@@ -1554,7 +1599,8 @@ async def update_event_request_status(
         action=f"status_changed_to_{new_status.value}",
         old_status=old_status,
         new_status=new_status.value,
-        notes=update.notes,
+        # The decline dialog sends only the reason, which the history shows.
+        notes=update.notes or update.decline_reason,
         performed_by=current_user.id,
     )
     db.add(activity)
@@ -1592,7 +1638,7 @@ async def update_event_request_status(
         )
 
     return {
-        "message": f"Request status updated to {new_status.value}",
+        "message": f"Request status updated to {_status_words(new_status)}",
         "status": new_status.value,
     }
 
@@ -1827,7 +1873,8 @@ async def schedule_request(
             status_code=400,
             detail=safe_error_detail(
                 ValueError(
-                    f"Cannot schedule a request in {event_request.status.value} status"
+                    f"This request is {_status_words(event_request.status)} and "
+                    "cannot be scheduled"
                 )
             ),
         )
@@ -1859,7 +1906,12 @@ async def schedule_request(
             )
         except ValueError as e:
             raise HTTPException(status_code=400, detail=safe_error_detail(e))
-        event_request.event_location_id = data.location_id
+    # Sent, not merely defaulted, as for the setup time: a reschedule that does
+    # not mention the room keeps the one the request has, and null clears it.
+    location_sent = "location_id" in data.model_fields_set
+    if location_sent:
+        event_request.event_location_id = data.location_id or None
+    location_id = event_request.event_location_id
 
     location_name = None
 
@@ -1963,12 +2015,12 @@ async def schedule_request(
             title = f"{type_label} — {event_request.organization_name}"
 
         # Check for room double-booking if location specified
-        if data.location_id:
+        if location_id:
             from app.services.location_service import LocationService
 
             loc_service = LocationService(db)
             overlapping = await loc_service.check_overlapping_events(
-                location_id=data.location_id,
+                location_id=location_id,
                 organization_id=str(current_user.organization_id),
                 start_datetime=data.event_date,
                 end_datetime=end_datetime,
@@ -1983,7 +2035,7 @@ async def schedule_request(
                     detail="This room/location is already booked during this time. Please choose a different time or location.",
                 )
             location_name = await _get_location_name(
-                db, data.location_id, current_user.organization_id
+                db, location_id, current_user.organization_id
             )
 
         if existing_event is not None:
@@ -2004,8 +2056,8 @@ async def schedule_request(
             # An omitted key means "leave it alone" on an update payload
             # (CLAUDE.md pitfall #1): a reschedule that names no room must not
             # clear the room the event already had.
-            if data.location_id:
-                update_fields["location_id"] = data.location_id
+            if location_sent:
+                update_fields["location_id"] = location_id
             # The calendar entry carries the setup time too, so the event
             # page tells volunteers the same arrival time as the sheet.
             if setup_sent:
@@ -2036,7 +2088,7 @@ async def schedule_request(
                 volunteer_setup_minutes=getattr(
                     event_request, "volunteer_setup_minutes", None
                 ),
-                location_id=data.location_id,
+                location_id=location_id,
                 location=event_request.venue_address,
                 requires_rsvp=False,
                 is_mandatory=False,
@@ -2202,7 +2254,8 @@ async def postpone_request(
             status_code=400,
             detail=safe_error_detail(
                 ValueError(
-                    f"Cannot postpone a request in {event_request.status.value} status"
+                    f"This request is {_status_words(event_request.status)} and "
+                    "cannot be postponed"
                 )
             ),
         )
@@ -2249,7 +2302,8 @@ async def postpone_request(
     notes = data.reason or "Request postponed"
     if data.new_event_date:
         notes += (
-            f" — tentatively rescheduled to {data.new_event_date.strftime('%B %d, %Y')}"
+            " — tentatively rescheduled to "
+            f"{format_local_when(data.new_event_date, org)}"
         )
         notes = _with_acknowledged_conflicts(notes, accepted_conflicts)
 
@@ -2332,6 +2386,10 @@ async def update_task_completion(
             EventRequest.id == request_id,
             EventRequest.organization_id == current_user.organization_id,
         )
+        # The checklist is one JSON value, read, changed and written back: two
+        # coordinators ticking different tasks at once would otherwise keep
+        # only the later tick.
+        .with_for_update()
     )
     event_request = result.scalar_one_or_none()
     if not event_request:
@@ -2482,7 +2540,7 @@ async def send_template_email(
             if text_body:
                 text_body = text_body.replace(f"{{{{{key}}}}}", safe_value)
 
-        await email_service.send_email(
+        sent, _failed = await email_service.send_email(
             to_emails=[event_request.contact_email],
             subject=subject,
             html_body=body,
@@ -2491,6 +2549,8 @@ async def send_template_email(
             template_type="event_request_message",
             sent_by=str(current_user.id),
         )
+        if not sent:
+            raise ValueError(EMAIL_NOT_SENT)
 
         # Log the email send
         activity = EventRequestActivity(
@@ -2506,6 +2566,8 @@ async def send_template_email(
         return {
             "message": f"Email '{template.name}' sent to {event_request.contact_email}"
         }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=safe_error_detail(e))
 
