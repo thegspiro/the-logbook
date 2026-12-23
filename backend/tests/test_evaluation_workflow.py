@@ -766,6 +766,20 @@ class TestWorkflow:
             "member_acknowledgement": "open",
         }
 
+    async def test_submitting_a_part_nobody_has_filled_in_says_what_it_needs(
+        self, dept: _Dept, make_client: ClientFactory
+    ):
+        """Submit on a form opened and left untouched: nothing was saved, so
+        the answer is what the form still needs, not an instruction to save."""
+        detail = await _draft(await make_client(dept.manager), dept)
+        member = await make_client(dept.member)
+        response = await member.post(
+            f"/evaluations/{detail['id']}/parts/self_evaluation/submit"
+        )
+        assert response.status_code == 400
+        assert response.json()["detail"].startswith("Fix the following:")
+        assert "Save the part" not in response.json()["detail"]
+
     async def test_locking_releases_the_evaluation_to_the_member(
         self, dept: _Dept, make_client: ClientFactory
     ):
@@ -2292,6 +2306,48 @@ class TestTheDailyScan:
         assert (await service.send_due_notices(now=day))["reminders"] == 1
         assert len(outbox.to(dept.member, REMINDER)) == 1
 
+    async def test_mail_the_provider_refused_leaves_the_step_to_be_tried_again(
+        self, dept: _Dept, make_client: ClientFactory, monkeypatch
+    ):
+        """What an outage looks like in production: ``send_email`` does not
+        raise when the provider fails, it reports nothing sent."""
+        _set_notice_today(monkeypatch, date(2025, 12, 1))
+        evaluation_id = await self._drafted(dept, make_client)
+        delivered: list[int] = [0]
+
+        async def send_email(self, **kwargs):
+            return delivered[0], 1 - delivered[0]
+
+        monkeypatch.setattr(EmailService, "send_email", send_email)
+        service = EvaluationNoticeService(dept.db)
+        day = _at(SELF_DUE + timedelta(days=1))
+
+        assert (await service.send_due_notices(now=day))["overdue"] == 0
+        step = await _step(dept, evaluation_id, "self_evaluation")
+        assert step.overdue_notice_sent_at is None
+        assert step.reminder_sent_at is None
+
+        delivered[0] = 1
+        assert (await service.send_due_notices(now=day))["overdue"] == 1
+        await dept.db.refresh(step)
+        assert step.overdue_notice_sent_at is not None
+
+    async def test_a_step_whose_opening_notice_failed_is_still_reminded(
+        self, dept: _Dept, make_client: ClientFactory, monkeypatch
+    ):
+        """A step opening inside its reminder window skips the reminder only
+        because the opening notice gave the due date. One that never went
+        out gave nobody anything."""
+
+        async def send_email(self, **kwargs):
+            return 0, 1
+
+        monkeypatch.setattr(EmailService, "send_email", send_email)
+        _set_notice_today(monkeypatch, SELF_DUE - timedelta(days=1))
+        detail = await _draft(await make_client(dept.manager), dept)
+        step = await _step(dept, detail["id"], "self_evaluation")
+        assert step.reminder_sent_at is None
+
     async def test_a_closed_step_is_not_chased(
         self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox, monkeypatch
     ):
@@ -2670,6 +2726,41 @@ async def _finalized(
     return url
 
 
+class TestManagerAfterFinalization:
+    """A manager runs the process without reading personnel content, and
+    finalizing an evaluation does not change that: "released" is what the
+    member and their supervisor wait for, not a grant to everyone who can
+    open the page."""
+
+    async def test_a_manager_reads_no_content_of_a_finalized_evaluation(
+        self, dept: _Dept, make_client: ClientFactory
+    ):
+        url = await _finalized(dept, make_client)
+        manager_only = await _user(dept.db, dept.org, ["evaluations.manage"])
+        client = await make_client(manager_only)
+        seen = (await client.get(url)).json()
+        assert seen["status"] == "finalized"
+        assert seen["parts"] == []
+        assert seen["data"] is None
+        assert seen["sources"] == []
+        assert seen["signatures"] == []
+        assert seen["document_available"] is False
+        assert seen["response_document_available"] is False
+        assert (await client.get(f"{url}/document")).status_code == 404
+
+    async def test_the_member_and_a_reader_still_read_it(
+        self, dept: _Dept, make_client: ClientFactory
+    ):
+        url = await _finalized(dept, make_client)
+        for user in (dept.member, dept.reader):
+            client = await make_client(user)
+            seen = (await client.get(url)).json()
+            assert seen["data"] is not None
+            assert len(seen["signatures"]) == 1
+            assert seen["document_available"] is True
+            assert (await client.get(f"{url}/document")).status_code == 200
+
+
 class TestDocumentBuildFailure:
     """Finalizing commits the signature first and freezes the PDF after it. A
     PDF that cannot be built then must not cost the action its audit row, nor
@@ -3041,6 +3132,47 @@ def _pdf_text(content: bytes) -> str:
 
 
 class TestMemberResponse:
+    async def test_a_pdf_built_after_the_evaluator_is_gone_carries_the_signed_hash(
+        self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox
+    ):
+        """The fingerprint on a PDF is the one the signatures attested to,
+        whenever the PDF is built. ``evaluator_id`` is in that fingerprint and
+        is set to NULL when the evaluator's account is hard-deleted, so one
+        worked out afresh for the response's PDF named a different record."""
+        from app.models.evaluation import EvaluationDocument, EvaluationSignature
+
+        url = await _finalized(dept, make_client)
+        evaluation_id = url.rsplit("/", 1)[-1]
+        member = await make_client(dept.member)
+        assert (await member.get(f"{url}/document")).status_code == 200
+        evaluation = await dept.db.get(Evaluation, evaluation_id)
+        evaluation.evaluator_id = None
+        await dept.db.flush()
+
+        await member.put(f"{url}/response", json={"text": "Noted, with thanks."})
+        assert (await member.post(f"{url}/response/submit")).status_code == 200
+        assert (await member.get(f"{url}/document")).status_code == 200
+
+        signed = (
+            await dept.db.execute(
+                select(EvaluationSignature.content_hash).where(
+                    EvaluationSignature.evaluation_id == evaluation_id
+                )
+            )
+        ).scalar_one()
+        hashes = (
+            (
+                await dept.db.execute(
+                    select(EvaluationDocument.content_hash).where(
+                        EvaluationDocument.evaluation_id == evaluation_id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        assert hashes == [signed, signed]
+
     async def test_a_submitted_response_joins_the_record_and_a_second_pdf(
         self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox
     ):
@@ -3349,6 +3481,34 @@ class TestCrewSupervisor:
         assert seen["document_available"] is True
         assert seen["viewer"]["can_sign"] is None
         assert seen["viewer"]["can_edit_evaluation"] is False
+
+    async def test_the_supervisor_sees_the_steps_the_member_sees(
+        self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox
+    ):
+        """Calibration is never shown to the member, so it is not shown to
+        the supervisor, who reads what the member may read."""
+        captain = await _user(dept.db, dept.org, [])
+        await _supervise(dept, dept.member, captain)
+        template = await _template(
+            dept.db, dept.org, name="Calibrated", workflow=WITH_CALIBRATION
+        )
+        detail = await _draft(
+            await make_client(dept.manager), dept, template_id=template.id
+        )
+        url = f"/evaluations/{detail['id']}"
+        await _lock_evaluator(dept, make_client, url)
+        as_member = (await (await make_client(dept.member)).get(url)).json()
+        client = await make_client(captain)
+
+        seen = (await client.get(url)).json()
+        (listed,) = (await client.get("/evaluations/crew")).json()
+
+        assert [s["key"] for s in seen["steps"]] == [
+            s["key"] for s in as_member["steps"]
+        ]
+        assert "calibration" not in [s["key"] for s in seen["steps"]]
+        assert seen["current_step"] == as_member["current_step"]
+        assert listed["current_step"] == as_member["current_step"]
 
     async def test_content_opens_when_it_is_released_to_the_member(
         self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox
@@ -4256,6 +4416,65 @@ class TestReassigningAPeriod:
         assert sorted(a.event_data["evaluation_id"] for a in audited) == sorted(
             [first["id"], second["id"]]
         )
+
+    async def test_whoever_calibrated_an_evaluation_cannot_become_its_evaluator(
+        self, dept: _Dept, make_client: ClientFactory
+    ):
+        """The evaluator never calibrates their own evaluation, whichever
+        came first: someone who already calibrated it, named on the step or
+        not, is not handed the evaluator's part."""
+        template = await _template(
+            dept.db, dept.org, name="Calibrated", workflow=WITH_CALIBRATION
+        )
+        manager = await make_client(dept.manager)
+        detail = await _draft(manager, dept, template_id=template.id)
+        url = f"/evaluations/{detail['id']}"
+        await _lock_evaluator(dept, make_client, url)
+        calibrator = await _user(
+            dept.db, dept.org, ["evaluations.view_all", "evaluations.conduct"]
+        )
+        done = await (await make_client(calibrator)).post(
+            f"{url}/calibration/complete", json={"flagged_items": []}
+        )
+        assert done.status_code == 200, done.text
+
+        applied = await manager.post(
+            f"{await self._period_url(dept)}/reassign",
+            json={"from_user_id": dept.evaluator.id, "to_user_id": calibrator.id},
+        )
+
+        assert applied.status_code == 200, applied.text
+        (row,) = applied.json()["rows"]
+        assert "calibrat" in row["skipped_reason"]
+        assert (await manager.get(url)).json()["evaluator"]["id"] == dept.evaluator.id
+
+    async def test_a_manager_cannot_hand_over_work_on_their_own_evaluation(
+        self, dept: _Dept, make_client: ClientFactory
+    ):
+        """Nobody acts on their own evaluation through an officer's grant:
+        choosing who evaluates you is acting on it."""
+        other_manager = await _user(dept.db, dept.org, ["evaluations.manage"])
+        await _draft(
+            await make_client(other_manager),
+            dept,
+            member=dept.manager,
+            evaluator_id=dept.evaluator.id,
+        )
+        other = await _draft(await make_client(dept.manager), dept)
+        successor = await _user(dept.db, dept.org, ["evaluations.conduct"])
+        body = {"from_user_id": dept.evaluator.id, "to_user_id": successor.id}
+        base = await self._period_url(dept)
+        manager = await make_client(dept.manager)
+
+        preview = await manager.get(f"{base}/reassign-preview", params=body)
+        applied = await manager.post(f"{base}/reassign", json=body)
+
+        assert applied.status_code == 200, applied.text
+        assert applied.json()["rows"] == preview.json()["rows"]
+        rows = {r["evaluation_id"]: r for r in applied.json()["rows"]}
+        assert rows[other["id"]]["skipped_reason"] is None
+        (own,) = [r for key, r in rows.items() if key != other["id"]]
+        assert own["skipped_reason"] == "This is your own evaluation."
 
     async def test_work_left_by_a_hard_deleted_evaluator_can_be_handed_over(
         self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox

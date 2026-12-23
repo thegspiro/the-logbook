@@ -596,7 +596,11 @@ async def preview_reassignment(
     """
     async with handle_service_errors("Failed to preview the reassignment"):
         plan = await EvaluationService(db).reassignment_plan(
-            current_user.organization_id, period_id, from_user_id, to_user_id
+            current_user.organization_id,
+            period_id,
+            from_user_id,
+            to_user_id,
+            current_user.id,
         )
     return ensure_found(plan, "Review period")
 
@@ -629,6 +633,7 @@ async def reassign_period_work(
                 period_id,
                 data.from_user_id,
                 data.to_user_id,
+                current_user.id,
                 apply=True,
             ),
             "Review period",

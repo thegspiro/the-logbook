@@ -121,6 +121,13 @@ interface AdminHubFrameProps<K extends string> {
   /** A module's section strip, drawn between the trail and the title. */
   sectionNav?: React.ReactNode;
 
+  /**
+   * Print the body alone. For a page whose body is a document an officer
+   * prints, such as a board report, where the hub's title, metrics and queue
+   * above it would land on the printout.
+   */
+  printBodyOnly?: boolean | undefined;
+
   children: React.ReactNode;
 }
 
@@ -143,6 +150,7 @@ export function AdminHubFrame<K extends string>({
   showAttentionQueue = true,
   onSummaryChange,
   sectionNav,
+  printBodyOnly = false,
   children,
 }: AdminHubFrameProps<K>) {
   const [summary, setSummary] = useState<AdminHubSummary | null>(null);
@@ -253,7 +261,10 @@ export function AdminHubFrame<K extends string>({
           doubled it — every hub sat 32px in on a phone and 64px on a desktop
           where ordinary pages sit at 16px and 32px. The hubs' own bodies and
           the Events tabs carried the same duplicate and lost it with this. */}
-      <div className="mx-auto flex max-w-7xl flex-col gap-5">
+      <div
+        data-testid="admin-hub-chrome"
+        className={`mx-auto flex max-w-7xl flex-col gap-5 ${printBodyOnly ? 'print:hidden' : ''}`}
+      >
         {/* 0 & 1 — Trail and header, shared with every non-hub admin page
             through AdminPageHeader so the two cannot drift. The trail ends at
             the PARENT: the eyebrow and the <h1> already name this page, and a

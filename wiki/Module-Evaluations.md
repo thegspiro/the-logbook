@@ -30,12 +30,12 @@ evaluations you can see there are past a due date.
 
 ![My evaluations on a phone](images/evaluations-my-evaluations-phone.png)
 
-| Section                                         | Path                           | Who sees it                                                                                                                                                                                     |
-| ----------------------------------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **My evaluations**                              | `/reports/evaluations/mine`    | every member: their own evaluations, deleted-evaluation records, and their figures for the current period                                                                                       |
-| **Evaluations I conduct** / **All evaluations** | `/reports/evaluations/conduct` | `evaluations.conduct`, `view_all` or `manage`: the evaluations to work on (named "All evaluations" for `view_all` and `manage`)                                                                 |
-| **Templates & periods**                         | `/reports/evaluations`         | `evaluations.configure` or `evaluations.manage`: forms and review periods                                                                                                                       |
-| An evaluation                                   | `/reports/evaluations/<id>`    | the member, the evaluator, approvers at their step, anyone named on a step, the member's current supervisor, and `view_all` holders; `manage` holders see its status and steps, not its content |
+| Section                                         | Path                           | Who sees it                                                                                                                                                                                                                       |
+| ----------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **My evaluations**                              | `/reports/evaluations/mine`    | every member: their own evaluations, deleted-evaluation records, and their figures for the current period                                                                                                                         |
+| **Evaluations I conduct** / **All evaluations** | `/reports/evaluations/conduct` | `evaluations.conduct`, `view_all` or `manage`: the evaluations to work on (named "All evaluations" for `view_all` and `manage`)                                                                                                   |
+| **Templates & periods**                         | `/reports/evaluations`         | `evaluations.configure` or `evaluations.manage`: forms and review periods                                                                                                                                                         |
+| An evaluation                                   | `/reports/evaluations/<id>`    | the member, the evaluator, approvers at their step, anyone named on a step, the member's current supervisor, and `view_all` holders; `manage` holders see its status and steps, not its content, before and after it is finalized |
 
 ## Who can do what
 
@@ -381,7 +381,8 @@ from an earlier review on this form" when there is none, as on a member's
 first review. The PDF prints the same. _(2026-12-18)_ On the form that item
 sits in a shaded, dashed box marked **Not asked on this review**, and the
 preview PDF prints that label with the form's sentence, "… so there is nothing
-to rate here." Sample figures keep one example goal.
+to rate here." _(2026-12-22)_ An evaluation's own PDF prints the same label and
+sentence as the item's answer. Sample figures keep one example goal.
 A form that has not been saved has no earlier reviews, so it shows no goals
 for any member.
 
@@ -441,7 +442,8 @@ for, or named as evaluator.
 **Which time counts.** The figures cover the member's time in the period, not
 the whole period: they start from the first full month after the member joined
 or rejoined, and leaves of absence and gaps in membership are left out. The
-evaluation shows what was left out. A member who served no full month of the
+evaluation shows what was left out. A stretch of membership counts only once
+it holds one full calendar month. A member who served no full month of the
 period cannot be evaluated for it.
 
 The figures are taken when the evaluation is drafted. The evaluator or a
@@ -557,10 +559,11 @@ approval and calibration steps not yet done that name the person. A step that
 goes to a position's holders follows the position and is not moved. An
 evaluation moves whole or not at all: it is skipped when the new person is its
 member, cannot conduct evaluations, is already named on its approval or
-calibration (when the evaluator's part moves), or is its evaluator or signed
+calibration or has already completed one (when the evaluator's part moves), or is its evaluator or signed
 another approval (when an approval moves). The new person gets **Evaluation
 Waiting on You** for a step already open; the member is not emailed and sees
 the new name. Each evaluation moved is audited as `evaluation_work_reassigned`.
+Your own evaluation is never moved by you: another manager hands that one over.
 
 If an evaluator's account was deleted outright rather than archived, their
 evaluations in progress are left with no evaluator. **Hand over the work of**

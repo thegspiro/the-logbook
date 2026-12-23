@@ -174,6 +174,21 @@ class TestMultiCollisionRequiresEligibilityForEveryColludingPosition:
         }
 
     async def _issue_token(self, db_session, data, *, eligible_positions):
+        # The voter is operational, so a position restricted to
+        # administrative members is one they may not vote for.
+        await db_session.execute(
+            text("UPDATE elections SET position_eligibility = :rules WHERE id = :id"),
+            {
+                "rules": json.dumps(
+                    {
+                        position: {"voter_types": ["administrative"]}
+                        for position in ("Treasurer", "Secretary")
+                        if position not in eligible_positions
+                    }
+                ),
+                "id": data["election_id"],
+            },
+        )
         svc = ElectionService(db_session)
         _token, raw = await svc._generate_voting_token(
             user_id=uuid.UUID(data["voter_id"]),

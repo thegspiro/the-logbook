@@ -71,6 +71,10 @@ Skills Testing gives you:
 Your own results also appear on **My Training**, in the **Skills Tests**
 section.
 
+> **Looking for written tests?** Skills Testing is for hands-on skills. Written
+> tests that members take online are **Knowledge Tests**, a separate page. See
+> [Online Knowledge Tests](./02-knowledge-tests.md).
+
 ---
 
 ## Skill Sheet Templates

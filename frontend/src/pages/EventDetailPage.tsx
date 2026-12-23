@@ -2586,6 +2586,16 @@ export const EventDetailPage: React.FC = () => {
                   // does not quietly revert to the org default. Assigned
                   // unconditionally: null is the inherit state, not an absence.
                   templateData.attendee_visibility = event.attendee_visibility ?? null;
+                  // A restricted meeting's template keeps who it is for and
+                  // how members attend. Positions only: members added to or
+                  // left out of this date belong to it, not to the template.
+                  if (event.is_restricted) {
+                    templateData.is_restricted = true;
+                    templateData.audience_position_ids = [...(event.audience_position_ids ?? [])];
+                  }
+                  if (event.attendance_mode) templateData.attendance_mode = event.attendance_mode;
+                  if (event.attendance_mode !== 'in_person' && event.virtual_meeting_url)
+                    templateData.virtual_meeting_url = event.virtual_meeting_url;
                   if (event.check_in_window_type) templateData.check_in_window_type = event.check_in_window_type;
                   if (event.check_in_minutes_before != null)
                     templateData.check_in_minutes_before = event.check_in_minutes_before;

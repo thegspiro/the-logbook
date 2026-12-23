@@ -240,7 +240,10 @@ class TestThePdf:
 
     def test_no_copied_goals_is_said_plainly(self):
         assert _goal_review_answer(None, None) == {
-            "answer": "There are no goals from an earlier review on this form.",
+            "answer": (
+                "Not asked on this review. There are no goals from an earlier "
+                "review on this form, so there is nothing to rate here."
+            ),
             "notes": [],
         }
 

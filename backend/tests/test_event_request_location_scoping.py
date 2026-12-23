@@ -49,7 +49,10 @@ class TestTemplateLocationScoping:
         svc = EventService(AsyncMock())
         template = MagicMock()
         with patch.object(
-            svc, "get_template", new_callable=AsyncMock, return_value=template
+            svc,
+            "_load_stored_template",
+            new_callable=AsyncMock,
+            return_value=template,
         ), patch("app.services.event_service.LocationService") as MockLoc:
             MockLoc.return_value.get_location = AsyncMock(return_value=None)
             with pytest.raises(ValueError, match="Location not found"):
@@ -62,7 +65,10 @@ class TestTemplateLocationScoping:
         svc = EventService(db)
         template = MagicMock()
         with patch.object(
-            svc, "get_template", new_callable=AsyncMock, return_value=template
+            svc,
+            "_load_stored_template",
+            new_callable=AsyncMock,
+            return_value=template,
         ), patch("app.services.event_service.LocationService") as MockLoc:
             await svc.update_template(uuid4(), str(uuid4()), {"name": "Renamed"})
             MockLoc.return_value.get_location.assert_not_called()

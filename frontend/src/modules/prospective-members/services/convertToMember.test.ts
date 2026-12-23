@@ -52,4 +52,10 @@ describe('applicantService.convertToMember', () => {
 
     expect(payload).not.toHaveProperty('notes');
   });
+
+  it('says a same-name member was checked only when the coordinator said so', async () => {
+    expect(await sent({ ...base, confirm_name_match: true })).toHaveProperty('confirm_name_match', true);
+    mockPost.mockClear();
+    expect(await sent(base)).not.toHaveProperty('confirm_name_match');
+  });
 });

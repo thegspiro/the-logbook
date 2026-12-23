@@ -58,7 +58,7 @@ async def test_the_applicant_record_gets_the_text_the_applicant_typed():
 
     captured = {}
 
-    async def create_prospect(self, organization_id, data, created_by=None):
+    async def create_prospect(self, organization_id, data, created_by=None, **_):
         captured.update(data)
         return SimpleNamespace(id=str(uuid4()), form_submission_id=submission.id)
 

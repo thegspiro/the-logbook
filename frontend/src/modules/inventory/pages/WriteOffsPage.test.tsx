@@ -28,7 +28,7 @@ const makeWriteOff = (overrides: Record<string, unknown> = {}) => ({
   id: 'wo-1',
   item_name: 'Damaged Helmet',
   status: 'pending',
-  reason: 'fire_damage',
+  reason: 'damaged_beyond_repair',
   requester_name: 'Jane Smith',
   description: 'Cracked shell from incident',
   item_serial_number: 'SN-12345',
@@ -128,8 +128,8 @@ describe('WriteOffsPage', () => {
     await waitFor(() => {
       expect(screen.getByText(/Review note/)).toBeInTheDocument();
     });
-    // "Reason: fire_damage" appears in both the list card and the modal
-    expect(screen.getAllByText(/Reason: fire_damage/).length).toBeGreaterThanOrEqual(1);
+    // The reason appears in both the list card and the modal.
+    expect(screen.getAllByText(/Reason: Damaged beyond repair/)).toHaveLength(2);
   });
 
   it('approves an ordinary retirement with a required note', async () => {
@@ -245,6 +245,30 @@ describe('WriteOffsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Close modal' }));
     await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
     expect(screen.getByRole('textbox', { name: 'Review note' })).toHaveValue('Half a thought');
+  });
+
+  it.each([
+    ['lost', 'Lost'],
+    ['damaged_beyond_repair', 'Damaged beyond repair'],
+    ['obsolete', 'Obsolete'],
+    ['stolen', 'Stolen'],
+    ['other', 'Other'],
+  ])('names the reason %s in words on the card and in the review', async (reason, label) => {
+    const user = userEvent.setup();
+    mockGetWriteOffRequests.mockResolvedValue([makeWriteOff({ reason })]);
+    renderWithRouter(<WriteOffsPage />);
+    await user.click(await screen.findByText('Review'));
+    expect(screen.getByText(new RegExp(`^Reason: ${label} · Requested by`))).toBeInTheDocument();
+    expect(screen.getByText(`Reason: ${label}`)).toBeInTheDocument();
+  });
+
+  it('names the current item status in words in the review', async () => {
+    const user = userEvent.setup();
+    mockGetWriteOffRequests.mockResolvedValue([makeWriteOff({ current_status: 'in_maintenance' })]);
+    renderWithRouter(<WriteOffsPage />);
+    await user.click(await screen.findByText('Review'));
+    expect(screen.getByText('In Maintenance')).toBeInTheDocument();
+    expect(screen.queryByText('in_maintenance')).not.toBeInTheDocument();
   });
 
   it('labels stolen approval according to the resulting status', async () => {
