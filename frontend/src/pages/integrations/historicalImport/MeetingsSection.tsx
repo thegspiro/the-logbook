@@ -27,9 +27,10 @@ import type {
 } from '../../../modules/integrations/types/historicalImport';
 import { HistoricalUndoStep, MeetingMode } from '../../../modules/integrations/types/historicalImport';
 import { useTimezone } from '../../../hooks/useTimezone';
-import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { countOf } from '../../../utils/countOf';
+import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import PreviewPending from './PreviewPending';
 import StepUndo from './StepUndo';
 import { announceStepChanged } from './stepChanged';
 
@@ -55,12 +56,15 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
   const [opened, setOpened] = useState(false);
   const [preview, setPreview] = useState<MeetingPreview | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     setBusy(true);
+    setLoadFailed(false);
     try {
       setPreview(await historicalImportService.getMeetingPreview(importId));
     } catch (err: unknown) {
+      setLoadFailed(true);
       toast.error(getErrorMessage(err, 'Could not read the meeting rows'));
     } finally {
       setBusy(false);
@@ -170,13 +174,13 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
         )}
       </div>
 
-      {opened && !preview && <p className="text-theme-text-secondary text-sm">Reading the file…</p>}
+      {opened && !preview && <PreviewPending failed={loadFailed} onRetry={() => void load()} />}
 
       {preview && settings && (
         <>
           {preview.result && (
             <p role="status" className="alert-success text-sm">
-              {countOf(preview.result.meetings_created ?? 0, 'meeting')} created,{' '}
+              {countOf(preview.result.meetings_created ?? 0, 'meeting created', 'meetings created')},{' '}
               {countOf(preview.result.present ?? 0, 'attendance')} recorded.
             </p>
           )}
@@ -355,8 +359,8 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
 
           {preview.skipped_rows > 0 && (
             <p className="alert-info text-sm">
-              {countOf(preview.skipped_rows, 'meeting row')} {preview.skipped_rows === 1 ? 'names' : 'name'} someone not
-              yet matched to a member. Decide who they are in an earlier step&apos;s member list and commit that step;{' '}
+              {countOf(preview.skipped_rows, 'meeting row names', 'meeting rows name')} someone not yet matched to a
+              member. Decide who they are in an earlier step&apos;s member list and commit that step;{' '}
               {preview.skipped_rows === 1 ? 'that row then counts' : 'those rows then count'} here.
             </p>
           )}

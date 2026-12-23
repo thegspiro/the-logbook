@@ -22,9 +22,11 @@ import {
   type StaffingSummary,
 } from '../../../modules/integrations/types/historicalImport';
 import { useTimezone } from '../../../hooks/useTimezone';
+import { countOf } from '../../../utils/countOf';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import StaffingCommitPanel from './StaffingCommitPanel';
+import PreviewPending from './PreviewPending';
 import StaffingMappingPanel from './StaffingMappingPanel';
 
 const MAX_UPLOAD_MB = 40;
@@ -71,6 +73,7 @@ const StaffingSection: React.FC<StaffingSectionProps> = ({ detail }) => {
   // decision makes the write panel work out again what it would write.
   const [filesVersion, setFilesVersion] = useState(0);
   const [decisionsVersion, setDecisionsVersion] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const run = useCallback(async (action: () => Promise<StaffingPreview>, failure: string) => {
     setBusy(true);
@@ -86,9 +89,15 @@ const StaffingSection: React.FC<StaffingSectionProps> = ({ detail }) => {
     }
   }, []);
 
+  const load = useCallback(async () => {
+    setLoadFailed(false);
+    const ok = await run(() => historicalImportService.getStaffing(importId), 'Could not read the staffing files');
+    if (!ok) setLoadFailed(true);
+  }, [importId, run]);
+
   useEffect(() => {
-    if (opened) void run(() => historicalImportService.getStaffing(importId), 'Could not read the staffing files');
-  }, [opened, importId, run]);
+    if (opened) void load();
+  }, [opened, load]);
 
   const upload = (kind: StaffingFileKind, file: File | undefined) => {
     if (!file) return;
@@ -138,7 +147,9 @@ const StaffingSection: React.FC<StaffingSectionProps> = ({ detail }) => {
         )}
       </div>
 
-      {opened && !preview && <p className="text-theme-text-secondary text-sm">Reading the files…</p>}
+      {opened && !preview && (
+        <PreviewPending failed={loadFailed} onRetry={() => void load()} reading="Reading the files…" />
+      )}
 
       {preview && (
         <>
@@ -167,7 +178,7 @@ const StaffingSection: React.FC<StaffingSectionProps> = ({ detail }) => {
                 {file ? (
                   <>
                     <p className="text-theme-text-secondary text-sm wrap-break-word">
-                      {file.source_filename} · {formatNumber(file.row_count)} rows
+                      {file.source_filename} · {countOf(file.row_count, 'row')}
                     </p>
                     <div className="field-grid gap-3">
                       {fields.map((field) => {
@@ -245,12 +256,14 @@ const StaffingSummaryView: React.FC<{ summary: StaffingSummary; flatFile: boolea
   return (
     <div className="space-y-3" role="status">
       <p className="text-theme-text-secondary text-sm">
-        <strong className="text-theme-text-primary">{formatNumber(seats.rows)}</strong> seats:{' '}
-        {formatNumber(seats.filled)} filled, {formatNumber(seats.unfilled)} unfilled.{' '}
-        <strong className="text-theme-text-primary">{formatNumber(events.rows)}</strong> events
+        <strong className="text-theme-text-primary">{countOf(seats.rows, 'seat')}</strong>: {formatNumber(seats.filled)}{' '}
+        filled, {formatNumber(seats.unfilled)} unfilled.{' '}
+        <strong className="text-theme-text-primary">{countOf(events.rows, 'event')}</strong>
         {flatFile ? ' (from the seat rows)' : ''}: {formatNumber(events.staffed)} with seats,{' '}
-        {formatNumber(events.unstaffed)} without. Of those, {formatNumber(events.unstaffed_importable)} have a date in
-        the usual range and become calendar events.
+        {formatNumber(events.unstaffed)} without. Of those, {formatNumber(events.unstaffed_importable)}{' '}
+        {events.unstaffed_importable === 1
+          ? 'has a date in the usual range and becomes a calendar event.'
+          : 'have a date in the usual range and become calendar events.'}
         {events.first_date && events.last_date
           ? ` They run from ${formatDate(events.first_date, tz)} to ${formatDate(events.last_date, tz)}.`
           : ''}
@@ -259,15 +272,15 @@ const StaffingSummaryView: React.FC<{ summary: StaffingSummary; flatFile: boolea
       {seats.missing_event > 0 && (
         <div className="alert-warning space-y-1 text-sm">
           <p>
-            {formatNumber(seats.missing_event)} seats ({formatNumber(seats.missing_event_filled)} filled) name{' '}
-            {formatNumber(seats.missing_event_keys)} events the events file does not have, so there is no date to place
-            them on. They are left out unless those events are exported too.
+            {countOf(seats.missing_event, 'seat')} ({formatNumber(seats.missing_event_filled)} filled){' '}
+            {seats.missing_event === 1 ? 'names' : 'name'} {countOf(seats.missing_event_keys, 'event')} the events file
+            does not have, so there is no date to place them on. They are left out unless those events are exported too.
           </p>
           <p className="text-xs">
             For example, event{seats.missing_event_examples.length === 1 ? '' : 's'}{' '}
             {seats.missing_event_examples
               .slice(0, 5)
-              .map((m) => `${m.event_key} (${formatNumber(m.seats)} seats)`)
+              .map((m) => `${m.event_key} (${countOf(m.seats, 'seat')})`)
               .join(', ')}
             .
           </p>
@@ -276,7 +289,11 @@ const StaffingSummaryView: React.FC<{ summary: StaffingSummary; flatFile: boolea
 
       {seats.without_event_key > 0 && (
         <p className="text-theme-text-secondary text-sm">
-          {formatNumber(seats.without_event_key)} seats name no event at all and are left out.
+          {countOf(
+            seats.without_event_key,
+            'seat names no event at all and is left out.',
+            'seats name no event at all and are left out.'
+          )}
         </p>
       )}
 
@@ -285,7 +302,7 @@ const StaffingSummaryView: React.FC<{ summary: StaffingSummary; flatFile: boolea
           <p>
             {events.outside_usual_range === 1
               ? '1 event falls'
-              : `${formatNumber(events.outside_usual_range)} events fall`}{' '}
+              : `${countOf(events.outside_usual_range, 'event')} fall`}{' '}
             outside {events.usual_first_year}–{events.usual_last_year}, the years most of the file covers.{' '}
             {events.outside_usual_range === 1 ? 'It looks' : 'They look'} like a test entry or typing slip and{' '}
             {events.outside_usual_range === 1 ? 'is' : 'are'} skipped.
@@ -293,8 +310,8 @@ const StaffingSummaryView: React.FC<{ summary: StaffingSummary; flatFile: boolea
           <ul className="list-disc pl-5 text-xs">
             {events.outside_usual_range_examples.slice(0, 10).map((e) => (
               <li key={e.line_number}>
-                Line {e.line_number}: {formatDate(e.date, tz)} · {e.activity || 'No activity'} · {formatNumber(e.seats)}{' '}
-                seats
+                Line {e.line_number}: {formatDate(e.date, tz)} · {e.activity || 'No activity'} ·{' '}
+                {countOf(e.seats, 'seat')}
               </li>
             ))}
           </ul>
@@ -302,18 +319,40 @@ const StaffingSummaryView: React.FC<{ summary: StaffingSummary; flatFile: boolea
       )}
 
       <ul className="text-theme-text-secondary list-disc space-y-1 pl-5 text-sm">
-        {events.upcoming > 0 && <li>{formatNumber(events.upcoming)} upcoming events become scheduled events.</li>}
+        {events.upcoming > 0 && (
+          <li>
+            {countOf(
+              events.upcoming,
+              'upcoming event becomes a scheduled event.',
+              'upcoming events become scheduled events.'
+            )}
+          </li>
+        )}
         {events.overnight > 0 && (
-          <li>{formatNumber(events.overnight)} events end at or before their start and run past midnight.</li>
+          <li>
+            {countOf(
+              events.overnight,
+              'event ends at or before its start and runs past midnight.',
+              'events end at or before their start and run past midnight.'
+            )}
+          </li>
         )}
         {events.undated > 0 && (
           <li>
-            {formatNumber(events.undated)} events have no readable date and are left out (line
+            {countOf(
+              events.undated,
+              'event has no readable date and is left out',
+              'events have no readable date and are left out'
+            )}{' '}
+            (line
             {events.undated_examples.length === 1 ? '' : 's'} {events.undated_examples.slice(0, 5).join(', ')}).
           </li>
         )}
         {events.duplicate_keys > 0 && (
-          <li>{formatNumber(events.duplicate_keys)} event rows repeat an event number; the first is used.</li>
+          <li>
+            {countOf(events.duplicate_keys, 'event row repeats', 'event rows repeat')} an event number; the first is
+            used.
+          </li>
         )}
       </ul>
     </div>

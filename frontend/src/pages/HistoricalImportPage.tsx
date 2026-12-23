@@ -13,6 +13,8 @@
 
 import React, { useState, useCallback } from 'react';
 import toast from 'react-hot-toast';
+import { countOf } from '../utils/countOf';
+import { formatDate } from '../utils/dateFormatting';
 import { getErrorMessage } from '../utils/errorHandling';
 import {
   Upload,
@@ -142,7 +144,7 @@ const UploadStep: React.FC<UploadStepProps> = ({ onParsed, matchBy, onMatchByCha
       try {
         const result = await trainingService.parseHistoricalImport(file, matchBy);
         onParsed(result);
-        toast.success(`Parsed ${result.total_rows} rows from ${file.name}`);
+        toast.success(`Read ${countOf(result.total_rows, 'row')} from ${file.name}`);
       } catch (err) {
         toast.error(getErrorMessage(err));
         setFileName(null);
@@ -653,7 +655,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({
         <div className="rounded-xl border border-yellow-500/20 bg-yellow-500/10 p-4">
           <h4 className="mb-2 flex items-center gap-2 font-medium text-yellow-700 dark:text-yellow-400">
             <AlertTriangle className="h-4 w-4" />
-            Warnings ({parseResult.parse_errors.length})
+            Warnings ({parseResult.rows.reduce((count, r) => count + r.errors.length, 0)})
           </h4>
           <ul className="text-theme-text-muted max-h-32 space-y-1 overflow-y-auto text-sm">
             {parseResult.parse_errors.map((err, i) => (
@@ -741,7 +743,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({
                     </div>
                   </td>
                   <td className="text-theme-text-muted px-4 py-2" data-label="Date">
-                    {row.completion_date || '-'}
+                    {row.completion_date ? formatDate(row.completion_date) : '-'}
                   </td>
                   <td className="text-theme-text-muted px-4 py-2" data-label="Hours">
                     {row.hours_completed ?? '-'}
@@ -772,7 +774,8 @@ const PreviewStep: React.FC<PreviewStepProps> = ({
                       </div>
                     ) : row.member_matched ? (
                       <span className="inline-flex items-center gap-1 text-xs text-green-700 dark:text-green-400">
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Ready
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />{' '}
+                        {row.passed === false ? 'Ready. Did not pass, so no hours are credited' : 'Ready'}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 text-xs text-yellow-700 dark:text-yellow-400">
@@ -792,7 +795,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({
           onClick={() => setShowAll(true)}
           className="min-h-11 text-sm text-red-800 hover:text-red-900 dark:text-red-400 dark:hover:text-red-300"
         >
-          Show all {rows.length} rows <ChevronDown className="inline h-4 w-4" />
+          Show all {countOf(rows.length, 'row')} <ChevronDown className="inline h-4 w-4" />
         </button>
       )}
       {showAll && rows.length > 50 && (
@@ -814,7 +817,7 @@ const PreviewStep: React.FC<PreviewStepProps> = ({
         </button>
         <div className="flex items-center gap-4">
           <span className="text-theme-text-muted text-sm">
-            {importableRows.length} record{importableRows.length !== 1 ? 's' : ''} will be imported
+            {countOf(importableRows.length, 'record')} will be imported
           </span>
           <button
             onClick={onConfirm}
@@ -859,7 +862,7 @@ const ResultsStep: React.FC<ResultsStepProps> = ({ result, onReset }) => (
       )}
       <h2 className="text-theme-text-primary mb-2 text-xl font-bold">Import Complete</h2>
       <p className="text-theme-text-muted">
-        Imported {result.imported} of {result.total} training records.
+        Imported {result.imported} of {countOf(result.total, 'row')}.
       </p>
     </div>
 
@@ -954,7 +957,7 @@ const HistoricalImportPage: React.FC = () => {
       const courses = await trainingService.getCourses(true);
       setExistingCourses(courses);
     } catch {
-      // Non-critical: mapping step will just have no courses to pick from
+      toast.error('Your courses could not be loaded, so none can be picked to map to. Upload the file again to retry.');
     }
 
     // Skip to step 2 (or 3 if no unmatched courses)
@@ -1014,7 +1017,7 @@ const HistoricalImportPage: React.FC = () => {
       const result = await trainingService.confirmHistoricalImport(request);
       setImportResult(result);
       setStep(4);
-      toast.success(`Imported ${result.imported} training records`);
+      toast.success(`Imported ${countOf(result.imported, 'training record')}`);
     } catch (err) {
       toast.error(getErrorMessage(err));
     } finally {

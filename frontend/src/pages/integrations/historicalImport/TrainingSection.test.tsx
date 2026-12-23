@@ -121,6 +121,40 @@ describe('TrainingSection', () => {
     mockCommit.mockResolvedValue(preview({ result: { records_created: 29610 } }));
   });
 
+  it('counts one of anything as one', async () => {
+    mockPreview.mockResolvedValue(
+      preview({
+        pending_records: 1,
+        provider_rows: 2,
+        provider_matched: 1,
+        provider_unmatched: 1,
+        subject_count: 1,
+        records_mapped: 1,
+        result: { records_created: 1, members_created: 1 },
+        can_commit: true,
+      })
+    );
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <TrainingSection detail={detail} />
+      </ConfirmProvider>
+    );
+    await user.click(screen.getByRole('button', { name: 'Set up training' }));
+
+    expect(await screen.findByText('1 record to import')).toBeInTheDocument();
+    expect(screen.getByText('Imported 1 training record and 1 former member.')).toBeInTheDocument();
+    expect(screen.getByText('1 subject; 0 mapped, covering 1 record.')).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 matches a record the provider sync .* and is left out\. 1 matches nothing/)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Import training records' }));
+    expect(
+      await screen.findByText(/This writes 1 completed training record\. 1 row a provider sync already recorded is/)
+    ).toBeInTheDocument();
+  });
+
   it('loads the first page of subjects when opened', async () => {
     await openSection();
     expect(mockPreview).toHaveBeenCalledWith('hist-1', { search: '', offset: 0, limit: 25 });

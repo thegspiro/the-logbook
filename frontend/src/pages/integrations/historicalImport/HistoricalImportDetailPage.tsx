@@ -27,6 +27,7 @@ import {
   HISTORICAL_RECORD_TYPE_LABELS,
   ROUTING_NOTE_LABELS,
 } from '../../../modules/integrations/types/historicalImport';
+import { countOf } from '../../../utils/countOf';
 import { formatCalendarDate, formatDateTime, formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { zoneLabel } from '../../scheduling/admin/historyImport/historyImportTimezones';
@@ -274,7 +275,8 @@ const RoutingPanel: React.FC<{ detail: HistoricalImportDetail }> = ({ detail }) 
           2. How the rows sorted
         </h2>
         <p className="text-theme-text-secondary mt-1 text-sm">
-          {formatNumber(routing.rows)} rows read. {formatNumber(routing.skipped)} had no hours and are skipped
+          {countOf(routing.rows, 'row')} read.{' '}
+          {countOf(routing.skipped, 'had no hours and is skipped', 'had no hours and are skipped')}
           {routing.with_errors > 0 ? `; ${formatNumber(routing.with_errors)} could not be read` : ''}.
         </p>
       </div>
@@ -483,7 +485,7 @@ const HistoricalImportDetailPage: React.FC = () => {
         description={
           detail ? (
             <>
-              {detail.import.source_system} · {formatNumber(detail.import.row_count)} rows · times in{' '}
+              {detail.import.source_system} · {countOf(detail.import.row_count, 'row')} · times in{' '}
               {zoneLabel(detail.import.timezone)} · uploaded {formatDateTime(detail.import.created_at, tz)}
             </>
           ) : undefined
@@ -534,7 +536,7 @@ const HistoricalImportDetailPage: React.FC = () => {
                 </h2>
                 <p className="text-theme-text-secondary mt-1 text-sm">
                   Sent to shift review in batches by month. Review each one there — who each member is, which unit each
-                  name means, which members were one crew — and commit it. {formatNumber(detail.rows_imported)} rows
+                  name means, which members were one crew — and commit it. {countOf(detail.rows_imported, 'row')}{' '}
                   imported so far.
                 </p>
               </div>
@@ -569,13 +571,9 @@ const HistoricalImportDetailPage: React.FC = () => {
                         </span>
                       </div>
                       <p className="text-theme-text-secondary mt-1 text-sm">
-                        {formatNumber(batch.row_count)} rows
+                        {countOf(batch.row_count, 'row')}
                         {batch.summary
-                          ? ` · ${formatNumber(batch.summary.shifts_created ?? 0)} shifts, ${formatNumber(
-                              batch.summary.attendance_created ?? 0
-                            )} attendance records, ${formatNumber(
-                              batch.summary.external_hours_created ?? 0
-                            )} outside-agency entries, ${formatNumber(batch.summary.calls_recorded ?? 0)} calls`
+                          ? ` · ${countOf(batch.summary.shifts_created ?? 0, 'shift')}, ${countOf(batch.summary.attendance_created ?? 0, 'attendance record')}, ${countOf(batch.summary.external_hours_created ?? 0, 'outside-agency entry', 'outside-agency entries')}, ${countOf(batch.summary.calls_recorded ?? 0, 'call')}`
                           : ''}
                       </p>
                     </div>

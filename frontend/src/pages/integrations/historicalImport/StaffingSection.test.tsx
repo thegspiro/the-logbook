@@ -201,7 +201,7 @@ describe('StaffingSection', () => {
     mockCommitView.mockResolvedValue(commit(2));
     await user.selectOptions(await screen.findByLabelText('Tour'), 'shift');
 
-    expect(await screen.findByText(/2 crew seats on 1 shifts/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 crew seats on 1 shift\./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Write the roster' })).toBeEnabled();
 
     mockCommitView.mockResolvedValue(commit(5));

@@ -91,7 +91,7 @@ const openSection = async (section: HistoricalImportDetail = detail) => {
     </ConfirmProvider>
   );
   await user.click(screen.getByRole('button', { name: 'Set up drills' }));
-  await screen.findByText(/dates have/);
+  await screen.findByText('212 dates');
   return user;
 };
 
@@ -122,7 +122,7 @@ describe('DrillsSection', () => {
     await openSection();
     expect(mockPreview).toHaveBeenCalledWith('hist-1');
     expect(screen.getByText(/1,240 drill rows on 310 dates/)).toBeInTheDocument();
-    expect(screen.getByText('212')).toBeInTheDocument();
+    expect(screen.getByText('212 dates')).toBeInTheDocument();
     expect(screen.getByLabelText('Drill column')).toHaveValue('CompanyDrill');
     expect(screen.getByRole('button', { name: 'Create drills' })).toBeDisabled();
   });

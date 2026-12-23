@@ -19,7 +19,8 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { historicalImportService } from '../../../modules/integrations/services/historicalImportApi';
 import type { HistoricalImportSummary } from '../../../modules/integrations/types/historicalImport';
-import { formatDateTime, formatNumber } from '../../../utils/dateFormatting';
+import { countOf } from '../../../utils/countOf';
+import { formatDateTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { zoneLabel } from '../../scheduling/admin/historyImport/historyImportTimezones';
 
@@ -64,7 +65,7 @@ const HistoricalImportPage: React.FC = () => {
     setUploading(true);
     try {
       const created = await historicalImportService.upload(file, sourceSystem.trim(), tz);
-      toast.success(`Read ${formatNumber(created.row_count)} rows from ${created.source_filename}`);
+      toast.success(`Read ${countOf(created.row_count, 'row')} from ${created.source_filename}`);
       void navigate(`/integrations/historical-import/${created.id}`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not read that file'));
@@ -192,7 +193,7 @@ const HistoricalImportPage: React.FC = () => {
                   <div className="split-row-main">
                     <span className="text-theme-text-primary block truncate font-medium">{item.source_filename}</span>
                     <p className="text-theme-text-secondary mt-1 text-sm">
-                      {item.source_system} · {formatNumber(item.row_count)} rows · times in {zoneLabel(item.timezone)} ·
+                      {item.source_system} · {countOf(item.row_count, 'row')} · times in {zoneLabel(item.timezone)} ·
                       uploaded {formatDateTime(item.created_at, tz)}
                     </p>
                   </div>

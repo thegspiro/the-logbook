@@ -11,6 +11,10 @@ The owner's rules (2026-12-15):
   member, the course and the completion date all match. A repeat with the
   same hours is skipped as already recorded; one whose hours differ is held
   for the officer to review, because either figure could be the right one.
+
+A row that says the member did not pass is a failed attempt: it is recorded
+as failed, so its hours are credited nowhere, and it is never a repeat of a
+pass on the same day.
 """
 
 from __future__ import annotations
@@ -19,12 +23,13 @@ import math
 import re
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
-from typing import Iterable, Optional
+from typing import Iterable, Mapping, Optional
 
 from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.training import TrainingRecord, TrainingStatus
+from app.schemas.column_bounds import FLOAT32_MAX
 
 _HOUR_UNITS = r"(?:h|hr|hrs|hour|hours)"
 _MINUTE_UNITS = r"(?:m|min|mins|minute|minutes)"
@@ -188,8 +193,88 @@ def hours_between(start_text: str, end_text: str) -> float:
     return span.total_seconds() / 3600
 
 
+def read_hours(text: str) -> float:
+    """An hours cell as a figure a record can hold, or ``ValueError``."""
+    hours = parse_hours_text(text)
+    if hours < 0:
+        raise ValueError(f"Hours cannot be negative: {text.strip()}")
+    if hours > FLOAT32_MAX:
+        raise ValueError(f"Hours too large: {text.strip()}")
+    return hours
+
+
+_PASSED_WORDS = frozenset({"true", "yes", "pass", "passed", "y", "p", "1"})
+_FAILED_WORDS = frozenset({"false", "no", "fail", "failed", "n", "f", "0"})
+_NO_RESULT_WORDS = frozenset({"", "-", "n/a", "na"})
+
+
+def read_passed(text: str) -> Optional[bool]:
+    """Whether a result cell says the member passed; None when it is blank.
+
+    Anything else is refused with the reason: read as blank, a failure
+    written an unexpected way would be credited as completed training.
+    """
+    word = text.strip().lower()
+    if word in _PASSED_WORDS:
+        return True
+    if word in _FAILED_WORDS:
+        return False
+    if word in _NO_RESULT_WORDS:
+        return None
+    raise ValueError(f"Unreadable pass or fail: {_clipped(text.strip())}")
+
+
+def _clipped(text: str) -> str:
+    # A cell can run to the csv module's 131,072-character limit.
+    return text if len(text) <= 40 else f"{text[:40]}…"
+
+
+# Notes are a TEXT column of 65,535 bytes, at most four to a character.
+_NOTES_MAX_CHARACTERS = 16_000
+
+_TEXT_LIMITS: dict[str, tuple[str, int]] = {
+    "course_name": ("Course name", 255),
+    "course_code": ("Course code", 50),
+    "certification_number": ("Certification number", 100),
+    "issuing_agency": ("Issuing agency", 255),
+    "instructor": ("Instructor", 255),
+    "location": ("Location", 255),
+    "notes": ("Notes", _NOTES_MAX_CHARACTERS),
+}
+
+
+def too_long_errors(values: Mapping[str, object]) -> list[str]:
+    """One message per text value longer than its record column holds."""
+    errors = []
+    for field, (label, most) in _TEXT_LIMITS.items():
+        value = values.get(field)
+        if isinstance(value, str) and len(value) > most:
+            errors.append(
+                f"{label} is too long ({len(value)} characters; the most is {most})"
+            )
+    return errors
+
+
+def first_reasons(reasons: list[str], most: int) -> list[str]:
+    """The first ``most`` reasons, then how many were left out."""
+    if len(reasons) <= most:
+        return reasons
+    return [*reasons[:most], f"And {len(reasons) - most} more"]
+
+
 def format_hours(hours: float) -> str:
     return f"{round(hours, 2):g}"
+
+
+def _format_day(day: date) -> str:
+    # As the screens write a date, since these reasons are shown beside them.
+    return f"{day.month}/{day.day}/{day.year}"
+
+
+def _attempt(text: str, failed: bool) -> str:
+    """A course id or name that only another attempt of the same outcome
+    matches."""
+    return f"failed attempt: {text}" if failed else text
 
 
 def _same_hours(a: float, b: float) -> bool:
@@ -328,6 +413,8 @@ class RepeatCheck:
                     TrainingRecord.course_id,
                     TrainingRecord.course_name,
                     TrainingRecord.hours_completed,
+                    TrainingRecord.status,
+                    TrainingRecord.passed,
                 ).where(
                     TrainingRecord.organization_id == str(organization_id),
                     tuple_(TrainingRecord.user_id, TrainingRecord.completion_date).in_(
@@ -338,14 +425,23 @@ class RepeatCheck:
                     TrainingRecord.status != TrainingStatus.CANCELLED,
                 )
             )
-            for user_id, day, course_id, course_name, hours in result.all():
+            for (
+                user_id,
+                day,
+                course_id,
+                course_name,
+                hours,
+                status,
+                passed,
+            ) in result.all():
                 # A matched pair always has a date; the column is nullable.
                 if day is None:
                     continue
+                failed = status == TrainingStatus.FAILED or passed is False
                 priors.setdefault((str(user_id), day), []).append(
                     _Prior(
-                        str(course_id) if course_id else None,
-                        (course_name or "").strip().lower(),
+                        _attempt(str(course_id), failed) if course_id else None,
+                        _attempt((course_name or "").strip().lower(), failed),
                         float(hours or 0),
                     )
                 )
@@ -359,6 +455,8 @@ class RepeatCheck:
         course_id: Optional[str],
         course_name: str,
         hours: float,
+        *,
+        failed: bool = False,
     ) -> tuple[Optional[str], Optional[str]]:
         """``(duplicate_reason, review_reason)`` for one row; at most one set.
 
@@ -368,7 +466,8 @@ class RepeatCheck:
         offers the same record (owner decision 2026-12-15).
         """
         key = (str(user_id), day)
-        name = course_name.strip().lower()
+        name = _attempt(course_name.strip().lower(), failed)
+        course_id = _attempt(str(course_id), failed) if course_id else None
         duplicate, review = self._stored(key, course_id, name, hours)
         if course_id:
             buckets = [
@@ -429,7 +528,7 @@ class RepeatCheck:
         for bucket in seen:
             if bucket.same_as(hours) is not None:
                 return (
-                    f"Already recorded for {key[1].isoformat()} "
+                    f"Already recorded for {_format_day(key[1])} "
                     f"({format_hours(hours)} hours)"
                 ), None
         found: list[tuple[int, str]] = []
@@ -439,7 +538,7 @@ class RepeatCheck:
             found.append(
                 (
                     _order,
-                    f"Already recorded for {key[1].isoformat()} with "
+                    f"Already recorded for {_format_day(key[1])} with "
                     f"{format_hours(stored_hours)} hours; this row has "
                     f"{format_hours(hours)}",
                 )
@@ -452,7 +551,7 @@ class RepeatCheck:
                 found.append(
                     (
                         _order,
-                        f"Already recorded for {key[1].isoformat()} under "
+                        f"Already recorded for {_format_day(key[1])} under "
                         f"another course with the same name "
                         f"({format_hours(stored_hours)} hours)",
                     )
@@ -467,11 +566,14 @@ class RepeatCheck:
         course_id: Optional[str],
         course_name: str,
         hours: float,
+        *,
+        failed: bool = False,
     ) -> None:
         """Count a row as imported, so later rows in the file are compared
         with it."""
         key = (str(user_id), day)
-        name = course_name.strip().lower()
+        name = _attempt(course_name.strip().lower(), failed)
+        course_id = _attempt(str(course_id), failed) if course_id else None
         if course_id:
             self._by_id.setdefault((*key, str(course_id)), _SeenRows()).add(
                 row_number, hours
