@@ -194,12 +194,20 @@ async def send_test_email(
     # "Send Test Email to Me" has no address field, so it posts a blank one.
     # Without this the send went to "" — SMTP rejected it, the endpoint still
     # returned 200, and the UI reported success for an email nobody received.
-    to_email = (body.to_email or "").strip() or (current_user.email or "")
+    own_address = (current_user.email or "").strip()
+    to_email = body.to_email or own_address
     if not to_email:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="No recipient address: your account has no email on file.",
         )
+    # Any other address may be outside the department, so a test sent there
+    # carries sample data only: no real event or shift, officer or attachment.
+    to_self = to_email.strip().casefold() == own_address.casefold()
+    if to_self:
+        # Case folding is looser than a mail server's reading ("ß" folds to
+        # "ss"), so real records go to the address on file, not the typed one.
+        to_email = own_address
 
     subject = TEST_EMAIL_SUBJECT
     template_type = None
@@ -214,6 +222,7 @@ async def send_test_email(
         from sqlalchemy.orm import selectinload
 
         from app.services.email_template_service import (
+            SAMPLE_OFFICE_CONTEXT,
             EmailTemplateService,
             live_sample_context,
         )
@@ -243,12 +252,17 @@ async def send_test_email(
         # Live links, the department's real details, today's dates, and the
         # admin receiving the test as its recipient; only what no test can
         # have (an event, a token, other people) stays sample data.
-        context = live_sample_context(ttype_key, organization, recipient=current_user)
-        # The department's own next event or shift, when it has one.
-        context.update(await real_record_context(db, ttype_key, organization))
-        await OfficerService(db).overlay_preview_context(
-            current_user.organization_id, context
+        context = live_sample_context(
+            ttype_key, organization, recipient=current_user if to_self else None
         )
+        if to_self:
+            # The department's own next event or shift, when it has one.
+            context.update(await real_record_context(db, ttype_key, organization))
+            await OfficerService(db).overlay_preview_context(
+                current_user.organization_id, context
+            )
+        else:
+            context.update(SAMPLE_OFFICE_CONTEXT)
         subject, html_body, text_body = svc.render(
             template, context, organization=organization
         )
@@ -256,7 +270,7 @@ async def send_test_email(
         template_type = ttype_key
         # The same files the real send attaches (EmailService.send_welcome_email
         # uses this rule), so a test shows whether they arrive and fit.
-        if template.allow_attachments and template.attachments:
+        if to_self and template.allow_attachments and template.attachments:
             attachment_paths = confined_template_attachments(
                 template.attachments, current_user.organization_id
             )

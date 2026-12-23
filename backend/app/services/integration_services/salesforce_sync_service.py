@@ -27,6 +27,9 @@ from app.services.integration_services.salesforce_oauth_service import (
     get_client_credentials,
 )
 from app.services.integration_services.salesforce_service import SalesforceService
+from app.services.integration_services.salesforce_token_store import (
+    SalesforceTokenStore,
+)
 
 # Logbook User attributes an inbound Salesforce sync may overwrite. Deliberately
 # limited to contact/demographic fields. Authorization and identity fields
@@ -798,7 +801,11 @@ async def get_salesforce_sync_service(
     creds = build_salesforce_credentials(integration)
     config = integration.config or {}
     graceful = bool(config.get("graceful_fields", True))
-    sf_service = SalesforceService(creds, skip_unknown_fields=graceful)
+    sf_service = SalesforceService(
+        creds,
+        skip_unknown_fields=graceful,
+        token_store=SalesforceTokenStore.for_integration(integration),
+    )
     return SalesforceSyncService(db, sf_service, integration)
 
 

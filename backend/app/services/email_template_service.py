@@ -1114,6 +1114,14 @@ for _office in OFFICE_CATALOG:
     _SAMPLE_ORG_CONTEXT[f"{_key}_email"] = f"{_key.replace('_', '')}@samplefd.org"
     _SAMPLE_ORG_CONTEXT[f"{_key}_phone"] = "(555) 555-1234"
 
+# For a test send that must not carry the department's own officers. A template
+# type with no sample data would otherwise be filled from the live directory.
+SAMPLE_OFFICE_CONTEXT: Dict[str, str] = {
+    key: value
+    for key, value in _SAMPLE_ORG_CONTEXT.items()
+    if key in OFFICE_VARIABLE_NAMES
+}
+
 
 def _sample(*dicts: Dict[str, str]) -> Dict[str, str]:
     """Merge sample org context with type-specific fields."""

@@ -291,12 +291,11 @@ Never enter or store the Run As user's password.
 The saved interactive sign-in is thrown away and nothing else changes. The next
 sync signs in with the Connected App's own client ID and secret.
 
-> **Check it yourself (INT2-27): leave refresh-token rotation off.** The
-> Logbook does not keep a new refresh token that Salesforce hands back. If
-> your Connected App has refresh-token rotation turned on, the interactive
-> connection stops working after its first renewal. Keep rotation off, or use
-> the service account. The owner decided on 2026-12-16 that a new refresh token
-> will be kept, so rotation can be left on; that is not built yet.
+**Refresh-token rotation** can be on or off in your Connected App.
+_(2026-12-22)_ When Salesforce hands back a new refresh token, The Logbook keeps
+it for the next sync. Before, a connection with rotation on stopped working
+after its first renewal; if yours did, use **Re-authorize with Salesforce**
+once.
 
 **Before the first push**, run the readiness check and preview (below). Also
 create the recommended Logbook ID fields in Salesforce. Contacts can be matched
@@ -979,13 +978,13 @@ back to the event in The Logbook. It leaves out drafts and cancelled events,
 and never carries an event's description, who is going, RSVP answers or custom
 fields. **Disconnect** stops the link; connecting again makes a new one.
 
-> **Check it yourself (EV2-67): an outreach event shows the requester.** An
-> event scheduled from a public request is in the feed under its own title,
-> such as "Station Tour — _requester's name_", at the address the requester
-> gave. Your public website and public calendar show it only as **Community
-> outreach event**. Do not post the feed's link anywhere public. The owner
-> decided on 2026-12-16 that the feed will hide the requester and address by
-> default, with a switch on this card to show them; that is not built yet.
+**Outreach events** _(2026-12-22)_. An event made from a public outreach request
+is in the feed as **Community outreach event** with no location, as on your
+public website and public calendar. To show its own title (which names the
+requester) and the address they gave, tick **Show who asked for an outreach
+event, and where it is** under **Settings** on this card. Tick it only if the
+link stays inside the department: anyone who has the link reads what the feed
+shows.
 
 Only people who can manage integrations see the link or can reset it. Each
 reset is recorded in the audit log.
@@ -999,6 +998,8 @@ iCalendar card, select **Settings**.
   type. Drafts and cancelled events are never published.
 - Tick **Include duty shifts** to add each scheduled shift's date, times and
   platoon. Who is assigned and shift notes are never published.
+- Tick **Show who asked for an outreach event, and where it is** to publish
+  those events in full. Unticked, they read **Community outreach event**.
 
 Saved settings apply the next time a subscribed calendar refreshes; the feed
 link does not change. The feed covers 30 days back to a year ahead, on the
@@ -1057,14 +1058,11 @@ Discord address ending `?wait=true` (which answers 200) were reported failed
 even though the message posted, and each send counted against the card's
 health.
 
-> **Check it yourself (INT2-28): webhook addresses reach the system
-> log.** A Slack, Discord, Teams or generic webhook address carries its secret
-> in the address itself, and each send writes the full address into the
-> server's log. Anyone who can read those logs can post to your channel. Ask
-> your IT administrator to restrict who reads the logs, and replace the
-> webhook in Slack, Discord or Teams if the logs were shared. The owner
-> decided on 2026-12-16 that the log will leave out the secret part of these
-> addresses; that is not built yet.
+_(2026-12-22)_ A Slack, Discord, Teams or generic webhook address carries its
+secret in the address itself, so the system log records only the receiving
+server's name. Logs written before this update hold full addresses: if anyone
+outside your IT team could read them, replace the webhook in Slack, Discord or
+Teams.
 
 ### What gets posted
 
@@ -1484,8 +1482,7 @@ events ticked, so it is sent all of them.
   After that it gives up. The message is not kept or sent later.
 - _(2026-12-01)_ The failure warnings in the system log name only the
   receiving server, not the full address, because the address often carries a
-  token. (The address still reaches the log another way; see the INT2-28 note
-  under [Microsoft Teams](#microsoft-teams).)
+  token.
 
 Without a **Secret**, messages are sent unsigned. The receiving system then
 cannot tell a message from The Logbook apart from one sent by someone else.

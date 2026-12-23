@@ -81,9 +81,17 @@ async def test_integration_connection(integration: Integration) -> str:
         from app.services.integration_services.salesforce_service import (
             SalesforceService,
         )
+        from app.services.integration_services.salesforce_sync_service import (
+            build_salesforce_credentials,
+        )
+        from app.services.integration_services.salesforce_token_store import (
+            SalesforceTokenStore,
+        )
 
-        creds = _get_salesforce_credentials(integration)
-        return await SalesforceService(creds).test_connection()
+        return await SalesforceService(
+            build_salesforce_credentials(integration),
+            token_store=SalesforceTokenStore.for_integration(integration),
+        ).test_connection()
 
     if itype == "paypal":
         from app.services.integration_services.paypal_service import (
@@ -216,21 +224,6 @@ def _get_calendar_credentials(integration: Integration) -> dict[str, Any]:
     calendar_id = config.get("calendar_id")
     if calendar_id:
         creds["calendar_id"] = calendar_id
-    return creds
-
-
-def _get_salesforce_credentials(integration: Integration) -> dict[str, Any]:
-    """Extract Salesforce OAuth credentials from encrypted storage."""
-    config = integration.config or {}
-    creds: dict[str, Any] = {
-        "instance_url": config.get("instance_url", ""),
-        "api_version": config.get("api_version", "v62.0"),
-        "environment": config.get("environment", "production"),
-    }
-    for key in ("client_id", "client_secret", "refresh_token", "access_token"):
-        val = integration.get_secret(key)
-        if val:
-            creds[key] = val
     return creds
 
 

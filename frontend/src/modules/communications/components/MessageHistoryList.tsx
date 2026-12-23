@@ -160,7 +160,11 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
       {showTestForm && (
         <div className="space-y-3 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4">
           <h3 className="text-theme-text-primary text-sm font-semibold">Send Test Email</h3>
-          <p className="text-theme-text-muted text-xs">Send a test email to check that email delivery works.</p>
+          <p className="text-theme-text-muted text-xs">
+            Send a test email to check that email delivery works. A template sent to your own address uses your
+            department&apos;s real records and attachments. Sent anywhere else, it uses sample details and no
+            attachments.
+          </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label

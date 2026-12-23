@@ -12354,7 +12354,7 @@ client ID is not a credential on its own.
 **The decision:** store it in plain settings so the screen can show it, or
 keep it encrypted and let the screen treat a blank as "keep".
 
-✅ **Owner decision 2026-12-16: keep the client ID encrypted, as today; a blank field on save means "keep the stored value", so it need not be retyped.** The owner asked for the more secure storage. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: keep the client ID encrypted, as today; a blank field on save means "keep the stored value", so it need not be retyped.** The owner asked for the more secure storage. Confirmed on 2026-12-22 as already the behaviour (since INT2-18): the settings form sends a blank ID as omitted, the schema accepts that, and the stored ID stays. `tests/test_microsoft_365_settings_save.py` covers it.
 
 ### INT2-17 — Chat settings that do nothing
 
@@ -15111,7 +15111,7 @@ department publishing the link, for example on its website.
 switch for it on the iCal integration, or leave the feed as the members'
 full calendar.
 
-✅ **Owner decision 2026-12-16: the iCal feed masks an outreach event's requester and venue by default; a switch on the iCal integration restores the detail.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the iCal feed masks an outreach event's requester and venue by default; a switch on the iCal integration restores the detail.** Built 2026-12-22 (#5571): `include_outreach_details`, off unless a department turns it on.
 
 ## Events — Decisions From App Review B17 Pass 8 (2026-12-05)
 
@@ -15606,7 +15606,7 @@ uncertain and was not reproduced.
 **The decision:** use real records and attachments only when the test goes to
 the admin's own address. Either way, validate `to_email` as an email.
 
-✅ **Owner decision 2026-12-16: real records and attachments only when the test goes to the admin's own address, and `to_email` is validated as an email.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: real records and attachments only when the test goes to the admin's own address, and `to_email` is validated as an email.** Built 2026-12-22 (#5571). A test to any other address uses sample officers and a sample recipient too, and a comma list is refused.
 
 ### MSG2-24 — Scheduled emails send, then stamp, unstated
 
@@ -15698,7 +15698,7 @@ own refusals redirect back to the screen, but the permission dependency's
 **The decision:** move it to a POST-start route like the calendar flows, which
 changes the API shape, or leave it.
 
-✅ **Owner decision 2026-12-16: move it to a POST-start route like the calendar flows.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: move it to a POST-start route like the calendar flows.** Built 2026-12-22 (#5571): `POST /integrations/salesforce/oauth/start` returns the sign-in address, and the authorize route is gone.
 
 ## Integrations — Decisions From App Review B12 Pass 7 (2026-12-01)
 
@@ -15750,7 +15750,7 @@ In `salesforce_sync.py`:
 
 **The decision:** bring it into line with the calendar flows (pitfall #29).
 
-✅ **Owner decision 2026-12-16: bring it into line with the calendar flows.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: bring it into line with the calendar flows.** Built 2026-12-22 (#5571): both use the same attempt and callback checks in `calendar_oauth_common`, PKCE included.
 
 ### INT2-28 (MED, security) — Webhook URLs reach the logs through httpx's request line
 
@@ -15768,7 +15768,7 @@ webhook's own warnings from repeating the URL; this line is outside it.
 - redact the path of known webhook hosts at the filter;
 - or log through the integration client with the URL masked.
 
-✅ **Owner decision 2026-12-16: redact the path of known webhook hosts at the log filter.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: redact the path of known webhook hosts at the log filter.** Built 2026-12-22 (#5571). A generic webhook can point at any host, so its sender names the host to the filter before each send. Sentry reports are redacted the same way.
 
 ### INT2-27 (LOW) — A rotated Salesforce refresh token is thrown away
 
@@ -15779,7 +15779,7 @@ working after its first use.
 **The decision:** whether to support rotation now, or to document that it
 must stay off.
 
-✅ **Owner decision 2026-12-16: support rotation; a new refresh token in a refresh response is stored.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: support rotation; a new refresh token in a refresh response is stored.** Built 2026-12-22 (#5571).
 
 ## Scheduling — Decisions From App Review B19 Pass 7 (2026-12-01)
 
