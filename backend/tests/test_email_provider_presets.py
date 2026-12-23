@@ -1605,7 +1605,7 @@ class TestAcquireAccessToken:
             }
         )
         with patch("app.utils.microsoft_oauth._client_app", return_value=app):
-            with pytest.raises(MicrosoftOAuthError, match="expired"):
+            with pytest.raises(MicrosoftOAuthError, match="secret has expired"):
                 acquire_access_token(_TENANT, _CLIENT, "s3cret")
 
     def test_an_unknown_tenant_is_reported_as_such(self):

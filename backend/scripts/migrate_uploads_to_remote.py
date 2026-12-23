@@ -99,7 +99,8 @@ async def _run(args: argparse.Namespace) -> int:
             if args.finalize:
                 result = await remote_migration.finalize(db, args.finalize)
                 print(json.dumps(result, indent=2))
-                return 1 if result["kept_unverified"] else 0
+                kept = result["kept_unverified"] or result["kept_still_used"]
+                return 1 if kept else 0
             report = await remote_migration.apply(
                 db, organization_id=args.org, dry_run=not args.apply
             )

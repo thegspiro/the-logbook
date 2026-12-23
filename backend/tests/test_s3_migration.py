@@ -283,7 +283,11 @@ class TestRollbackAndFinalize:
 
         result = await remote_migration.finalize(db_session, manifest)
 
-        assert result == {"disk_copies_removed": 2, "kept_unverified": 0}
+        assert result == {
+            "disk_copies_removed": 2,
+            "kept_unverified": 0,
+            "kept_still_used": 0,
+        }
         assert not os.path.exists(doc_path)
         assert not os.path.exists(shared)
         assert os.path.isfile(legacy)  # never part of the run
@@ -306,9 +310,110 @@ class TestRollbackAndFinalize:
 
         result = await remote_migration.finalize(db_session, manifest)
 
-        assert result == {"disk_copies_removed": 1, "kept_unverified": 1}
+        assert result == {
+            "disk_copies_removed": 1,
+            "kept_unverified": 1,
+            "kept_still_used": 0,
+        }
         assert os.path.isfile(doc_path)
         assert json.loads(open(manifest).read())["finalized"] is False
+
+    async def test_finalize_keeps_a_disk_copy_a_row_still_points_at(
+        self, db_session, setup_org_and_admin, root, bucket
+    ):
+        org_id, _admin = setup_org_and_admin
+        (document_id, doc_path, _shared, _legacy), manifest = await self._applied(
+            db_session, org_id, root
+        )
+        await db_session.execute(
+            text("UPDATE documents SET file_path = :p WHERE id = :id"),
+            {"p": doc_path, "id": document_id},
+        )
+
+        result = await remote_migration.finalize(db_session, manifest)
+
+        assert result["kept_still_used"] == 1
+        assert os.path.isfile(doc_path)
+        assert json.loads(open(manifest).read())["finalized"] is False
+
+    async def test_finalize_removes_the_disk_copy_of_a_file_deleted_since(
+        self, db_session, setup_org_and_admin, root, bucket
+    ):
+        org_id, _admin = setup_org_and_admin
+        (document_id, doc_path, _shared, _legacy), manifest = await self._applied(
+            db_session, org_id, root
+        )
+        await db_session.execute(
+            text("DELETE FROM documents WHERE id = :id"), {"id": document_id}
+        )
+        bucket.delete_object(
+            Bucket=BUCKET, Key=f"{org_id}/documents/{document_id}/a.pdf"
+        )
+
+        result = await remote_migration.finalize(db_session, manifest)
+
+        assert result["kept_unverified"] == 0
+        assert not os.path.exists(doc_path)
+
+    async def test_rollback_after_a_partial_finalize_keeps_rows_on_a_real_file(
+        self, db_session, setup_org_and_admin, root, bucket
+    ):
+        org_id, _admin = setup_org_and_admin
+        (document_id, doc_path, shared, _legacy), manifest = await self._applied(
+            db_session, org_id, root
+        )
+        bucket.delete_object(
+            Bucket=BUCKET, Key=f"{org_id}/documents/{document_id}/a.pdf"
+        )
+        await remote_migration.finalize(db_session, manifest)
+        assert not os.path.exists(shared)
+
+        await remote_migration.rollback(db_session, manifest)
+
+        assert await _document_path(db_session, document_id) == doc_path
+        # The drill file's disk copy is gone, so its rows stay on the bucket.
+        (event_ref,) = await _event_paths(db_session, org_id)
+        assert event_ref.startswith("s3://")
+        assert await file_storage.read_bytes(event_ref) == b"%PDF-1.4 drill"
+
+    async def test_rollback_restores_a_row_added_after_the_move(
+        self, db_session, setup_org_and_admin, root, bucket
+    ):
+        org_id, _admin = setup_org_and_admin
+        (_doc, _path, shared, _legacy), manifest = await self._applied(
+            db_session, org_id, root
+        )
+        (event_ref,) = await _event_paths(db_session, org_id)
+        db_session.add(
+            Event(
+                organization_id=org_id,
+                title="Drill",
+                start_datetime=datetime(2026, 11, 8, 18, tzinfo=timezone.utc),
+                end_datetime=datetime(2026, 11, 8, 20, tzinfo=timezone.utc),
+                attachments=[{"id": "later", "file_path": event_ref}],
+            )
+        )
+        await db_session.flush()
+
+        await remote_migration.rollback(db_session, manifest)
+
+        assert await _event_paths(db_session, org_id) == {shared}
+
+    async def test_rollback_removes_the_disk_copy_of_a_file_deleted_since(
+        self, db_session, setup_org_and_admin, root, bucket
+    ):
+        org_id, _admin = setup_org_and_admin
+        (document_id, doc_path, shared, _legacy), manifest = await self._applied(
+            db_session, org_id, root
+        )
+        await db_session.execute(
+            text("DELETE FROM documents WHERE id = :id"), {"id": document_id}
+        )
+
+        await remote_migration.rollback(db_session, manifest)
+
+        assert not os.path.exists(doc_path)
+        assert os.path.isfile(shared)
 
     async def test_a_manifest_of_another_kind_is_refused(
         self, db_session, root, tmp_path

@@ -296,6 +296,9 @@ def _describe_failure(result: Optional[dict]) -> str:
             "Microsoft rejected the directory (tenant) ID: that tenant was not "
             "found. Check the value on the app registration's Overview page."
         )
+    # Before invalid_client, which is the error Microsoft sends it with.
+    if "AADSTS7000222" in description:
+        return "The client secret has expired. Create a new secret in Entra ID."
     if error == "invalid_client" or "AADSTS7000215" in description:
         return (
             "Microsoft rejected the application credentials. Check the "
@@ -307,8 +310,6 @@ def _describe_failure(result: Optional[dict]) -> str:
             "The application is not authorized for this tenant. Confirm the "
             "app registration belongs to the directory you named."
         )
-    if "AADSTS7000222" in description:
-        return "The client secret has expired. Create a new secret in Entra ID."
     if first_line:
         return f"Microsoft rejected the token request: {first_line}"
     return "Microsoft rejected the token request for the Microsoft 365 application."
