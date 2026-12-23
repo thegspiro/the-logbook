@@ -6,6 +6,7 @@ import { CSVMemberRow } from '../types/member';
 import { userService, roleService, organizationService } from '../services/api';
 import { mirrorsRank } from '../utils/positions';
 import { getErrorMessage } from '@/utils/errorHandling';
+import { countOf } from '../utils/countOf';
 import { buildCsv, downloadCsv } from '../utils/csv';
 import { displayNameOf } from '../utils/memberName';
 import { canonicalMemberStatus, isAdministrativeMember, memberClassAndStatusFor } from '../utils/membership';
@@ -836,7 +837,7 @@ const ImportMembers: React.FC = () => {
         const shown = missingOptional.slice(0, 4).join(', ');
         const rest = missingOptional.length - 4;
         toast(
-          `Importing without ${missingOptional.length} optional column(s): ${shown}` +
+          `Importing without ${countOf(missingOptional.length, 'optional column')}: ${shown}` +
             (rest > 0 ? ` and ${rest} more` : ''),
           { icon: '⚠️' }
         );
@@ -857,7 +858,8 @@ const ImportMembers: React.FC = () => {
         const shown = ignoredHeaders.slice(0, 4).join(', ');
         const rest = ignoredHeaders.length - 4;
         toast(
-          `Ignoring ${ignoredHeaders.length} unrecognized column(s): ${shown}` + (rest > 0 ? ` and ${rest} more` : ''),
+          `Ignoring ${countOf(ignoredHeaders.length, 'unrecognized column')}: ${shown}` +
+            (rest > 0 ? ` and ${rest} more` : ''),
           { icon: '⚠️' }
         );
       }
@@ -1034,7 +1036,9 @@ const ImportMembers: React.FC = () => {
       toast.success(`Imported ${success} ${success === 1 ? 'member' : 'members'}`);
     }
     if (issues.length > 0) {
-      toast.error(`${issues.length} row(s) were not imported. Download the error report for details.`);
+      toast.error(
+        `${countOf(issues.length, 'row')} ${issues.length === 1 ? 'was' : 'were'} not imported. Download the error report for details.`
+      );
     }
     setImporting(false);
   };
@@ -1282,7 +1286,7 @@ const ImportMembers: React.FC = () => {
               <div className="bg-theme-alert-danger-bg border-theme-alert-danger-border mt-6 rounded-lg border p-4">
                 <h3 className="text-theme-alert-danger-title mb-1 flex items-center space-x-2 font-bold">
                   <AlertTriangle className="h-5 w-5" />
-                  <span>{preflight.invalid.length} row(s) will not be imported</span>
+                  <span>{countOf(preflight.invalid.length, 'row')} will not be imported</span>
                 </h3>
                 <p className="text-theme-alert-danger-text mb-3 text-sm">
                   Download the report to get these rows back with the reason in the first column. Fix them, delete that
