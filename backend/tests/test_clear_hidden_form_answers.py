@@ -155,8 +155,7 @@ class TestClassifySubmission:
         )
         assert result["remove"] == [EXPERIENCE]
 
-    def test_stored_escaping_is_undone_before_comparing(self):
-        """A stored "Fire &amp; EMS" was typed as "Fire & EMS"."""
+    def test_an_answer_with_an_ampersand_is_compared_as_typed(self):
         experience = _field(
             "experience",
             "Experience",
@@ -165,7 +164,7 @@ class TestClassifySubmission:
             value="Fire & EMS",
         )
         result = cleaner.classify_submission(
-            _submission({"membership": "Fire &amp; EMS", "experience": "x"}),
+            _submission({"membership": "Fire & EMS", "experience": "x"}),
             {"membership": MEMBERSHIP, "experience": experience},
         )
         assert result == {"remove": [], "skip": []}

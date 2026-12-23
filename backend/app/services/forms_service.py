@@ -25,6 +25,7 @@ from typing import (
 )
 from uuid import UUID
 
+from fastapi import HTTPException
 from loguru import logger
 from sqlalchemy import delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -33,8 +34,9 @@ from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.security import email_fingerprints
-from app.core.security_middleware import InputSanitizer, daily_cap_exceeded
-from app.core.utils import safe_error_detail, sanitize_error_message
+from app.core.security_middleware import daily_cap_exceeded, daily_cap_reached
+from app.core.utils import generate_uuid, safe_error_detail, sanitize_error_message
+from app.models.document import Document
 from app.models.forms import (
     FieldType,
     Form,
@@ -47,9 +49,11 @@ from app.models.forms import (
     IntegrationType,
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.services import form_files
 from app.utils.contact_visibility import ContactPolicy
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import (
+    format_in_org_timezone,
     local_day_start_utc,
     org_today,
     resolve_scheduling_timezone,
@@ -151,6 +155,84 @@ def is_on_its_link(status: Any, is_public: Any) -> bool:
 def link_hidden_required(required: Any, field_type: Any) -> bool:
     """Whether a question is required and one the link never shows."""
     return bool(required) and is_public_hidden(field_type)
+
+
+CHOICE_FIELD_TYPES = frozenset(
+    {
+        FieldType.SELECT.value,
+        FieldType.RADIO.value,
+        FieldType.CHECKBOX.value,
+        FieldType.MULTISELECT.value,
+    }
+)
+# FORM2-6: such a question can never be answered, so nobody could submit the
+# form it is on.
+NO_CHOICES_ERROR = (
+    'The question "{label}" is required but has no choices, so nobody could '
+    "submit this form. Add its choices, or make it optional."
+)
+
+
+def lacks_choices(required: Any, field_type: Any, options: Any) -> bool:
+    """Whether a question is required, asks for a choice and offers none.
+
+    An option with a blank label or value is not a choice: the form cannot
+    show it, or cannot store it as an answer.
+    """
+    if (
+        not required
+        or getattr(field_type, "value", field_type) not in CHOICE_FIELD_TYPES
+    ):
+        return False
+
+    def part(option: Any, name: str) -> str:
+        value = (
+            option.get(name)
+            if isinstance(option, dict)
+            else getattr(option, name, None)
+        )
+        return str(value or "").strip()
+
+    return not any(part(o, "label") and part(o, "value") for o in options or [])
+
+
+NOTIFY_NEEDS_ADDRESS_ERROR = (
+    "Add at least one email address to notify, or turn off emails for new "
+    "submissions."
+)
+
+
+_ANSWER_SET_KEYS = (
+    "form_submission_id",
+    "form_id",
+    "mapped_data",
+    "answers_submitted_at",
+)
+
+
+def merge_form_answers(stored: Any, answers: Dict[str, Any]) -> Dict[str, Any]:
+    """An applicant's stage record with *answers* added to it (FORM2-8).
+
+    The newest set stays at the top level, where every reader looks, and each
+    set it replaces moves to ``earlier_answers``, oldest first. Anyone who
+    knows an applicant's email can submit the form again, so nothing sent
+    earlier is ever overwritten. Running a submission again updates its own
+    set in place and does not make an old one the newest.
+    """
+    record = dict(stored) if isinstance(stored, dict) else {}
+    earlier = [dict(s) for s in record.get("earlier_answers") or []]
+    current_id = record.get("form_submission_id")
+    new_id = answers["form_submission_id"]
+    for index, kept in enumerate(earlier):
+        if kept.get("form_submission_id") == new_id:
+            earlier[index] = dict(answers)
+            return {**record, "earlier_answers": earlier}
+    if current_id and current_id != new_id:
+        earlier.append({k: record[k] for k in _ANSWER_SET_KEYS if k in record})
+    merged = {**record, **answers}
+    if earlier:
+        merged["earlier_answers"] = earlier
+    return merged
 
 
 def as_plain_number(text: str) -> Optional[float]:
@@ -451,6 +533,7 @@ class FormsService:
         are not reached from here and keep the value they were given.
         """
         moved = 0
+        document_ids: List[str] = []
         for submission in await self._lock_form_submissions(form):
             data = submission.data if isinstance(submission.data, dict) else {}
             if field_id not in data:
@@ -461,7 +544,12 @@ class FormsService:
             # (CLAUDE.md pitfall #12).
             submission.sensitive_data = sealed
             submission.data = {k: v for k, v in data.items() if k != field_id}
+            if form_files.is_file_answer(data[field_id]):
+                document_ids.append(str(data[field_id]["document_id"]))
             moved += 1
+        await form_files.move_to_sensitive(
+            self.db, str(form.organization_id), document_ids
+        )
         return moved
 
     async def _has_sealed_answers(self, form: Form, field_id: str) -> bool:
@@ -485,7 +573,7 @@ class FormsService:
         """
         field_map = {str(f.id): f for f in fields}
         visible_ids = FormsService._visible_field_ids(fields, data)
-        sanitized = {}
+        sanitized: Dict[str, Any] = {}
 
         for field_id, value in data.items():
             if field_id not in field_map:
@@ -503,6 +591,22 @@ class FormsService:
             if field_id not in visible_ids:
                 continue
 
+            field_type = (
+                field.field_type
+                if isinstance(field.field_type, str)
+                else field.field_type.value
+            )
+            if field_type in form_files.FILE_FIELD_TYPES:
+                # Read, scanned and measured already (form_files.prepare). The
+                # class is the proof: a client's own dict or text is refused.
+                if isinstance(value, form_files.FileAnswer):
+                    sanitized[field_id] = value
+                elif FormsService._is_empty_value(value):
+                    sanitized[field_id] = ""
+                else:
+                    return {}, f"'{field.label}' could not be read. Attach it again"
+                continue
+
             # Coerce to string for sanitization
             if value is None:
                 sanitized[field_id] = ""
@@ -512,21 +616,13 @@ class FormsService:
 
             # Remove null bytes
             str_value = str_value.replace("\x00", "")
-            # Limits are on what the person typed, as the browser counts them:
-            # escaping first made "O'Brien" seven characters longer than the
-            # field's own maxlength allowed.
+            # Stored as typed. Every screen, email and export that shows an
+            # answer escapes it there; escaping here as well put O&#x27;Brien
+            # on all of them.
             typed_length = len(str_value)
             typed_length_stripped = len(str_value.strip())
 
-            # HTML-escape to prevent stored XSS
-            str_value = html_lib.escape(str_value)
-
             # Enforce length limits by field type
-            field_type = (
-                field.field_type
-                if isinstance(field.field_type, str)
-                else field.field_type.value
-            )
             if field_type == FieldType.TEXTAREA.value:
                 max_len = field.max_length or FormsService.MAX_TEXTAREA_LENGTH
             elif field_type == FieldType.EMAIL.value:
@@ -555,22 +651,20 @@ class FormsService:
             # Type-specific validation
             if field_type == FieldType.EMAIL.value and str_value.strip():
                 email_pattern = r"^[a-zA-Z0-9.!#$%&\'*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*$"
-                raw_value = html_lib.unescape(str_value)
-                if not re.match(email_pattern, raw_value):
+                if not re.match(email_pattern, str_value):
                     return {}, f"Invalid email format for '{field.label}'"
                 # Check for header injection
-                if "\n" in raw_value or "\r" in raw_value:
+                if "\n" in str_value or "\r" in str_value:
                     return {}, f"Invalid email format for '{field.label}'"
 
             if field_type == FieldType.PHONE.value and str_value.strip():
-                raw_value = html_lib.unescape(str_value)
-                digits_only = re.sub(r"[^\d+\-() ]", "", raw_value)
-                if digits_only != raw_value:
+                digits_only = re.sub(r"[^\d+\-() ]", "", str_value)
+                if digits_only != str_value:
                     return {}, f"Invalid phone number for '{field.label}'"
 
             if field_type == FieldType.NUMBER.value and str_value.strip():
                 try:
-                    num_val = float(html_lib.unescape(str_value))
+                    num_val = float(str_value)
                     # float() accepts "nan" and "inf"; NaN then passes every
                     # bound, since any comparison with it is false.
                     if not math.isfinite(num_val):
@@ -590,9 +684,7 @@ class FormsService:
 
             # Stored as sent until now, so "next Tuesday" or 2026-02-30 was
             # kept and then shown as Invalid Date, or not at all.
-            if str_value.strip() and not is_well_formed_answer(
-                field_type, html_lib.unescape(str_value)
-            ):
+            if str_value.strip() and not is_well_formed_answer(field_type, str_value):
                 kind = "date and time" if field_type == "datetime" else field_type
                 return {}, f"Invalid {kind} for '{field.label}'"
 
@@ -606,8 +698,7 @@ class FormsService:
                         opt.value if hasattr(opt, "value") else opt.get("value", "")
                         for opt in field.options
                     }
-                    raw_value = html_lib.unescape(str_value)
-                    if raw_value not in allowed:
+                    if str_value not in allowed:
                         return {}, f"Invalid option for '{field.label}'"
 
             if (
@@ -620,18 +711,16 @@ class FormsService:
                         opt.value if hasattr(opt, "value") else opt.get("value", "")
                         for opt in field.options
                     }
-                    raw_value = html_lib.unescape(str_value)
-                    for part in raw_value.split(","):
+                    for part in str_value.split(","):
                         if part and part not in allowed:
                             return {}, f"Invalid option for '{field.label}'"
 
             # Validation pattern check
             if field.validation_pattern and str_value.strip():
                 try:
-                    raw_value = html_lib.unescape(str_value)
                     # The whole answer, as the browser's pattern attribute
                     # checks it; re.match anchored the start only.
-                    if not re.fullmatch(field.validation_pattern, raw_value):
+                    if not re.fullmatch(field.validation_pattern, str_value):
                         return (
                             {},
                             f"Value for '{field.label}' does not match the required format",
@@ -844,7 +933,9 @@ class FormsService:
         clean_email = None
 
         if name:
-            clean_name = InputSanitizer.sanitize_string(name, max_length=255)
+            # Trimmed to the column, with control characters dropped, and
+            # otherwise as typed: it is escaped wherever it is shown.
+            clean_name = re.sub(r"[\x00-\x1f\x7f]", "", name).strip()[:255]
 
         if email:
             raw_email = email.strip()[:254]
@@ -855,7 +946,7 @@ class FormsService:
                     return None, None, "Invalid submitter email format"
                 if "\n" in raw_email or "\r" in raw_email:
                     return None, None, "Invalid submitter email format"
-                clean_email = html_lib.escape(raw_email.lower())
+                clean_email = raw_email.lower()
 
         return clean_name, clean_email, None
 
@@ -889,6 +980,11 @@ class FormsService:
         from loguru import logger
 
         try:
+            if form_data.get("notify_on_submission") and not form_data.get(
+                "notification_emails"
+            ):
+                return None, NOTIFY_NEEDS_ADDRESS_ERROR
+
             fields_data = form_data.pop("fields", None) or []
             integration_type_str = form_data.pop("integration_type", None)
             # Persist the lightweight ownership marker in addition to the
@@ -1193,6 +1289,14 @@ class FormsService:
                 if step_names:
                     return None, self._used_by_pipeline_error("archived", step_names)
 
+            if update_data.get("notify_on_submission", form.notify_on_submission) and (
+                not update_data.get("notification_emails", form.notification_emails)
+            ):
+                # Refused only when this change is about the emails, so a form
+                # stored that way can still be edited.
+                if {"notify_on_submission", "notification_emails"} & set(update_data):
+                    return None, NOTIFY_NEEDS_ADDRESS_ERROR
+
             # Handle status changes
             if "status" in update_data:
                 new_status = update_data["status"]
@@ -1200,6 +1304,16 @@ class FormsService:
                     new_status == FormStatus.PUBLISHED.value
                     and form.status != FormStatus.PUBLISHED
                 ):
+                    unanswerable = next(
+                        (
+                            f
+                            for f in form.fields
+                            if lacks_choices(f.required, f.field_type, f.options)
+                        ),
+                        None,
+                    )
+                    if unanswerable is not None:
+                        return None, NO_CHOICES_ERROR.format(label=unanswerable.label)
                     update_data["published_at"] = datetime.now(timezone.utc)
 
             apply_updates(
@@ -1499,6 +1613,12 @@ class FormsService:
                 return None, LINK_HIDES_REQUIRED_QUESTION_ERROR.format(
                     label=field_data.get("label")
                 )
+            if form.status == FormStatus.PUBLISHED and lacks_choices(
+                field_data.get("required"),
+                field_data.get("field_type"),
+                field_data.get("options"),
+            ):
+                return None, NO_CHOICES_ERROR.format(label=field_data.get("label"))
 
             # Auto-set sort_order if not provided. Two adds at once both read
             # the same highest position and took the same place (CLAUDE.md
@@ -1610,6 +1730,18 @@ class FormsService:
                 and not link_hidden_required(field.required, field.field_type)
             ):
                 return None, LINK_HIDES_REQUIRED_QUESTION_ERROR.format(
+                    label=update_data.get("label", field.label)
+                )
+            if (
+                form.status == FormStatus.PUBLISHED
+                and lacks_choices(
+                    update_data.get("required", field.required),
+                    update_data.get("field_type", field.field_type),
+                    update_data.get("options", field.options),
+                )
+                and not lacks_choices(field.required, field.field_type, field.options)
+            ):
+                return None, NO_CHOICES_ERROR.format(
                     label=update_data.get("label", field.label)
                 )
 
@@ -1728,12 +1860,24 @@ class FormsService:
         commit, outside the retry.
         """
         try:
+            # Before the retry loop and its locks. A form that will refuse the
+            # submission is not worth a scan, so it is left to say why itself.
+            files: List[form_files.PreparedAnswer] = []
+            open_form = await self.get_form_by_id(form_id, organization_id)
+            if open_form and open_form.status == FormStatus.PUBLISHED:
+                data, files = await self._prepare_files(
+                    open_form,
+                    data,
+                    str(organization_id),
+                    str(submitted_by) if submitted_by else None,
+                )
             for attempt in (1, 2):
                 try:
                     submission, form, error = await self._create_member_submission(
                         form_id,
                         organization_id,
                         data,
+                        files,
                         submitted_by,
                         ip_address,
                         user_agent,
@@ -1752,10 +1896,17 @@ class FormsService:
             assert submission is not None
             assert form is not None
 
+            await self.email_new_submission(submission, form)
+
             # Process integrations
             await self._process_integrations(submission, form)
 
             return submission, None
+        except HTTPException:
+            # A file that could not be checked right now (503): sending the
+            # response again later works, which a 400 would not say.
+            await self.db.rollback()
+            raise
         except Exception as e:
             await self.db.rollback()
             return None, safe_error_detail(e)
@@ -1795,6 +1946,7 @@ class FormsService:
         form_id: UUID,
         organization_id: UUID | str,
         data: Dict[str, Any],
+        files: List[form_files.PreparedAnswer],
         submitted_by: UUID | str | None,
         ip_address: Optional[str],
         user_agent: Optional[str],
@@ -1836,6 +1988,7 @@ class FormsService:
 
         plain_data, sensitive_data = self._split_sensitive(sanitized_data, form.fields)
         submission = FormSubmission(
+            id=generate_uuid(),
             organization_id=organization_id,
             form_id=form_id,
             submitted_by=submitted_by,
@@ -1844,10 +1997,81 @@ class FormsService:
             ip_address=ip_address,
             user_agent=user_agent,
         )
-        self.db.add(submission)
-        await self.db.commit()
-        await self.db.refresh(submission)
+        await self._commit_with_files(submission, form, sanitized_data, files)
         return submission, form, None
+
+    async def _prepare_files(
+        self,
+        form: Form,
+        data: Dict[str, Any],
+        organization_id: str,
+        submitted_by: Optional[str],
+    ) -> Tuple[Dict[str, Any], List[form_files.PreparedAnswer]]:
+        """*data* with its file answers read and scanned; see ``form_files``."""
+        if not any(form_files.is_file_field(f) for f in form.fields):
+            return data, []
+        user = await self._submitter(submitted_by, organization_id)
+        return await form_files.prepare(
+            self.db,
+            data,
+            form.fields,
+            self._visible_field_ids(form.fields, data),
+            organization_id=organization_id,
+            user=user,
+        )
+
+    async def _submitter(
+        self, submitted_by: Optional[str], organization_id: str
+    ) -> Optional[User]:
+        if not submitted_by:
+            return None
+        return (
+            await self.db.execute(
+                select(User).where(
+                    User.id == submitted_by, User.organization_id == organization_id
+                )
+            )
+        ).scalar_one_or_none()
+
+    async def _commit_with_files(
+        self,
+        submission: FormSubmission,
+        form: Form,
+        answers: Dict[str, Any],
+        files: List[form_files.PreparedAnswer],
+    ) -> None:
+        """Commit *submission* with its files, or neither.
+
+        The documents are filed first: that completes the links in the
+        answers, which the INSERT below then writes.
+        """
+        stored: List[Document] = []
+        try:
+            if files:
+                organization_id = str(submission.organization_id)
+                await form_files.store(
+                    self.db,
+                    files,
+                    stored,
+                    organization_id=organization_id,
+                    submission_id=str(submission.id),
+                    form=form,
+                    kept_ids=answers.keys(),
+                    user=await self._submitter(
+                        (
+                            str(submission.submitted_by)
+                            if submission.submitted_by
+                            else None
+                        ),
+                        organization_id,
+                    ),
+                )
+            self.db.add(submission)
+            await self.db.commit()
+        except BaseException:
+            await form_files.discard(stored)
+            raise
+        await self.db.refresh(submission)
 
     async def submit_public_form(
         self,
@@ -1889,6 +2113,14 @@ class FormsService:
                 prior = await self._submission_by_key(slug, key_digest, submitted_by)
                 if prior is not None:
                     return await self._answer_repeat(slug, prior, submitted_by)
+            # A submission the honeypot caught is read the same way, so a file
+            # is refused alike for a bot and a person.
+            files: List[form_files.PreparedAnswer] = []
+            open_form = await self.get_form_by_slug(slug)
+            if open_form and self._takes_from(open_form, submitted_by):
+                data, files = await self._prepare_files(
+                    open_form, data, str(open_form.organization_id), submitted_by
+                )
             try:
                 submission, form, error = await self._create_public_submission(
                     slug=slug,
@@ -1901,6 +2133,7 @@ class FormsService:
                     enforce_daily_cap=enforce_daily_cap,
                     honeypot_caught=bool(honeypot_value),
                     submission_key=key_digest,
+                    files=files,
                 )
             except IntegrityError:
                 await self.db.rollback()
@@ -1925,6 +2158,11 @@ class FormsService:
             # Guaranteed by _create_public_submission whenever it returns a
             # submission.
             assert form is not None
+
+            # Sent before the integrations, and only here: a repeat of this
+            # submission finds it stored and never reaches this line, so one
+            # submission sends one email.
+            await self.email_new_submission(submission, form)
 
             # Process integrations only once a commit has definitely
             # succeeded -- this call is never inside the retry loop above,
@@ -1956,9 +2194,21 @@ class FormsService:
             )
 
             return submission, None
+        except HTTPException:
+            # A file that could not be checked right now (503): sending the
+            # response again later works, which a 400 would not say.
+            await self.db.rollback()
+            raise
         except Exception as e:
             await self.db.rollback()
             return None, safe_error_detail(e)
+
+    @staticmethod
+    def _takes_from(form: Form, submitted_by: Optional[str]) -> bool:
+        """Whether *form* would look at this sender's answers at all."""
+        return bool(submitted_by) or not (
+            form.require_authentication or not form.allow_multiple_submissions
+        )
 
     @staticmethod
     def _has_integration_to_run(form: Form) -> bool:
@@ -2071,6 +2321,7 @@ class FormsService:
         enforce_daily_cap: bool,
         honeypot_caught: bool = False,
         submission_key: Optional[str] = None,
+        files: Optional[List[form_files.PreparedAnswer]] = None,
     ) -> Tuple[Optional[FormSubmission], Optional[Form], Optional[str]]:
         """Validate, lock-check, and insert a public form submission.
 
@@ -2174,6 +2425,13 @@ class FormsService:
                     return None, None, info_error
 
                 if honeypot_caught:
+                    # FORM2-59: at the day's limit it is refused as a person
+                    # would be, or the two replies would show which field is
+                    # the trap. Read without spending a slot.
+                    if enforce_daily_cap and await daily_cap_reached(
+                        f"pub_form:{slug}", settings.PUBLIC_FORM_DAILY_LIMIT
+                    ):
+                        return None, None, self.PUBLIC_DAILY_CAP_ERROR
                     return None, None, None
 
                 # Reserve daily capacity only after the request has passed
@@ -2190,6 +2448,7 @@ class FormsService:
                     sanitized_data, form.fields
                 )
                 submission = FormSubmission(
+                    id=generate_uuid(),
                     organization_id=form.organization_id,
                     form_id=form.id,
                     data=plain_data,
@@ -2202,9 +2461,9 @@ class FormsService:
                     submitted_by=submitted_by,
                     submission_key=submission_key,
                 )
-                self.db.add(submission)
-                await self.db.commit()
-                await self.db.refresh(submission)
+                await self._commit_with_files(
+                    submission, form, sanitized_data, files or []
+                )
                 return submission, form, None
             except OperationalError as exc:
                 await self.db.rollback()
@@ -2282,8 +2541,14 @@ class FormsService:
         submission_id: UUID,
         organization_id: UUID | str,
         form_id: UUID | str | None = None,
+        override_phase_gate: bool = False,
     ) -> Tuple[Optional[FormSubmission], Optional[str]]:
         """Re-run integrations for an existing submission.
+
+        *override_phase_gate* registers the member for an event their training
+        phase does not reach yet, which a registration form refuses otherwise.
+        It runs that registration alone: the form's other integrations already
+        ran, and running one again could assign returned gear a second time.
 
         *form_id*, when given, must be the submission's own form; see
         ``get_submission_by_id``. A submission that already assigned its item
@@ -2315,21 +2580,26 @@ class FormsService:
             if not submission.form:
                 return None, "Associated form not found"
 
-            previous = submission.integration_result
-            assignment = (
-                previous.get(IntegrationType.EQUIPMENT_ASSIGNMENT.value)
-                if isinstance(previous, dict)
-                else None
+            if not override_phase_gate:
+                previous = submission.integration_result
+                assignment = (
+                    previous.get(IntegrationType.EQUIPMENT_ASSIGNMENT.value)
+                    if isinstance(previous, dict)
+                    else None
+                )
+                if isinstance(assignment, dict) and assignment.get("success"):
+                    return None, self.ALREADY_ASSIGNED_ERROR
+
+                # Reset integration state and re-process
+                submission.integration_processed = False
+                submission.integration_result = None
+                await self.db.flush()
+
+            await self._process_integrations(
+                submission,
+                submission.form,
+                override_phase_gate=override_phase_gate,
             )
-            if isinstance(assignment, dict) and assignment.get("success"):
-                return None, self.ALREADY_ASSIGNED_ERROR
-
-            # Reset integration state and re-process
-            submission.integration_processed = False
-            submission.integration_result = None
-            await self.db.flush()
-
-            await self._process_integrations(submission, submission.form)
             await self.db.refresh(submission)
             return submission, None
         except Exception as e:
@@ -2350,8 +2620,12 @@ class FormsService:
             if not submission:
                 return False, "Submission not found"
 
+            queued = await form_files.delete_for_submissions(
+                self.db, [str(submission.id)], organization_id
+            )
             await self.db.delete(submission)
             await self.db.commit()
+            await form_files.remove_queued(self.db, queued)
             return True, None
         except Exception as e:
             await self.db.rollback()
@@ -2545,6 +2819,71 @@ class FormsService:
             await self.db.rollback()
             return False, safe_error_detail(e)
 
+    async def email_new_submission(
+        self, submission: FormSubmission, form: Form
+    ) -> None:
+        """Email the form's listed addresses that a submission came in.
+
+        FORM2-7. After the commit and best-effort: the submission stands
+        whether or not this goes out. The email says which form and who, and
+        never carries an answer, because an answer may be health information
+        and the addresses need not belong to members.
+        """
+        emails = [e for e in (form.notification_emails or []) if e]
+        if not form.notify_on_submission or not emails:
+            return
+        try:
+            from app.services.email_service import EmailService, wrap_email_body
+            from app.services.email_theme import action, fact, facts
+
+            org = await self.db.get(Organization, str(form.organization_id))
+            if org is None:
+                return
+            sender = submission.submitter_name
+            if submission.submitted_by:
+                member = await self.db.scalar(
+                    select(User).where(
+                        User.id == str(submission.submitted_by),
+                        User.organization_id == str(form.organization_id),
+                    )
+                )
+                sender = member.full_name if member is not None else sender
+            who = html_lib.unescape(sender or "") or "Not given"
+            form_name = html_lib.unescape(form.name)
+            when = format_in_org_timezone(
+                submission.submitted_at or datetime.now(timezone.utc), org
+            )
+            link = f"{settings.FRONTEND_URL.rstrip('/')}/forms"
+            lead = f"A new response to {form_name} was submitted."
+            body = (
+                f"<p>{html_lib.escape(lead)}</p>"
+                + facts(
+                    [
+                        [
+                            fact("Submitted by", html_lib.escape(who)),
+                            fact("Submitted", html_lib.escape(when)),
+                        ]
+                    ]
+                )
+                + action(html_lib.escape(link), "Open Forms")
+            )
+            text = (
+                f"{lead}\n\nSubmitted by: {who}\nSubmitted: {when}\n\n"
+                f"Open Forms: {link}\n"
+            )
+            await EmailService(organization=org).send_email(
+                to_emails=emails,
+                subject=f"New form response: {form_name}",
+                html_body=wrap_email_body(org, "New form response", body, chip="Forms"),
+                text_body=text,
+                db=self.db,
+                template_type="form_submission_notice",
+            )
+        except Exception as e:
+            logger.warning(
+                "New-submission email for submission {} failed: {}", submission.id, e
+            )
+
     def _defer_until_committed(self, send: Callable[[], Awaitable[Any]]) -> None:
         """Hold a side effect until the row it announces is durable.
 
@@ -2581,6 +2920,7 @@ class FormsService:
         submission: FormSubmission,
         form: Form,
         is_public: bool = False,
+        override_phase_gate: bool = False,
     ) -> None:
         """Process integrations after a form submission.
 
@@ -2606,13 +2946,21 @@ class FormsService:
         ``integration_type`` set *and* legacy ``FormIntegration`` rows
         for the same type, only the direct path runs to avoid
         duplicate processing.
+
+        ``override_phase_gate`` runs the event registration alone and keeps
+        what the other integrations reported.
         """
-        results: Dict[str, Any] = {}
+        only = IntegrationType.EVENT_REGISTRATION if override_phase_gate else None
+        results: Dict[str, Any] = (
+            dict(submission.integration_result or {}) if only else {}
+        )
         handled_types: set[str] = set()
+        # Run last: registering commits (see _process_event_registration).
+        registrations: List[Optional[FormIntegration]] = []
 
         # ---- Direct path: form.integration_type ----
         int_type = getattr(form, "integration_type", None)
-        if int_type:
+        if int_type and only in (None, int_type):
             # The form-level marker and a FormIntegration row of the same
             # type can coexist — the event-request form generator creates
             # both. The row stays authoritative: it carries the explicit
@@ -2646,10 +2994,7 @@ class FormsService:
                         )
                         results["equipment_assignment"] = result
                     elif int_type == IntegrationType.EVENT_REGISTRATION:
-                        result = await self._process_event_registration(
-                            submission, integration=integration, form=form
-                        )
-                        results["event_registration"] = result
+                        registrations.append(integration)
                     elif int_type == IntegrationType.EVENT_REQUEST:
                         result = await self._process_event_request(
                             submission,
@@ -2680,6 +3025,8 @@ class FormsService:
             )
             if it in handled_types:
                 continue  # Already processed via direct path
+            if only not in (None, it):
+                continue
 
             try:
                 if it == IntegrationType.MEMBERSHIP_INTEREST:
@@ -2693,10 +3040,7 @@ class FormsService:
                     )
                     results["equipment_assignment"] = result
                 elif it == IntegrationType.EVENT_REGISTRATION:
-                    result = await self._process_event_registration(
-                        submission, integration, form=form
-                    )
-                    results["event_registration"] = result
+                    registrations.append(integration)
                 elif it == IntegrationType.EVENT_REQUEST:
                     result = await self._process_event_request(
                         submission,
@@ -2711,9 +3055,30 @@ class FormsService:
                     "error": safe_error_detail(e),
                 }
 
+        for registration in registrations:
+            # The RSVP service commits, which also commits what the
+            # integrations above wrote and releases the lock on this
+            # submission. Marking it processed first puts all of that in one
+            # commit, so a repeat that was waiting for the lock finds the
+            # submission done instead of running the others a second time.
+            submission.integration_processed = True
+            submission.integration_result = dict(results)
+            try:
+                results["event_registration"] = await self._process_event_registration(
+                    submission,
+                    registration,
+                    form=form,
+                    override_phase_gate=override_phase_gate,
+                )
+            except Exception as e:
+                results["event_registration"] = {
+                    "success": False,
+                    "error": safe_error_detail(e),
+                }
+
         if results:
             submission.integration_processed = True
-            submission.integration_result = results
+            submission.integration_result = dict(results)
             await self.db.commit()
 
         # Only now is the request the emails announce actually durable.
@@ -2953,9 +3318,7 @@ class FormsService:
         from app.models.membership_pipeline import ProspectiveMember
         from app.services.membership_pipeline_service import MembershipPipelineService
 
-        sub_data: Dict[str, Any] = (
-            submission.data if isinstance(submission.data, dict) else {}
-        )
+        sub_data: Dict[str, Any] = form_files.text_answers(submission.data)
         mapped_data: Dict[str, Any] = {}
 
         # --- Phase 1: field_mappings (legacy path only) ---
@@ -3092,17 +3455,7 @@ class FormsService:
                 "address_state",
                 "address_zip",
             }
-            # The answers were HTML-escaped when the submission was stored
-            # (stored-XSS defence for the submission itself), but the applicant
-            # record is plain text that every screen escapes as it renders --
-            # copying the escaped text made "O'Brien" read O&#x27;Brien on every
-            # pipeline screen and in emails. Each answer was escaped exactly
-            # once, so unescaping once restores what the applicant typed.
-            plain = {
-                k: html_lib.unescape(v) if isinstance(v, str) else v
-                for k, v in mapped_data.items()
-            }
-            metadata = {k: v for k, v in plain.items() if k not in _PII_COLUMNS}
+            metadata = {k: v for k, v in mapped_data.items() if k not in _PII_COLUMNS}
 
             # Guard against excessively large metadata (max 64 KB).
             import json as _json
@@ -3118,18 +3471,18 @@ class FormsService:
                 metadata = {k: "(truncated)" for k in metadata}
 
             prospect_data = {
-                "first_name": plain.get("first_name", ""),
-                "last_name": plain.get("last_name", ""),
-                "email": plain.get("email", ""),
-                "phone": plain.get("phone"),
-                "mobile": plain.get("mobile"),
-                "date_of_birth": plain.get("date_of_birth"),
-                "address_street": plain.get("address_street"),
-                "address_city": plain.get("address_city"),
-                "address_state": plain.get("address_state"),
-                "address_zip": plain.get("address_zip"),
-                "interest_reason": plain.get("interest_reason"),
-                "referral_source": plain.get("referral_source"),
+                "first_name": mapped_data.get("first_name", ""),
+                "last_name": mapped_data.get("last_name", ""),
+                "email": mapped_data.get("email", ""),
+                "phone": mapped_data.get("phone"),
+                "mobile": mapped_data.get("mobile"),
+                "date_of_birth": mapped_data.get("date_of_birth"),
+                "address_street": mapped_data.get("address_street"),
+                "address_city": mapped_data.get("address_city"),
+                "address_state": mapped_data.get("address_state"),
+                "address_zip": mapped_data.get("address_zip"),
+                "interest_reason": mapped_data.get("interest_reason"),
+                "referral_source": mapped_data.get("referral_source"),
                 "form_submission_id": str(submission.id),
                 "metadata_": metadata,
             }
@@ -3379,7 +3732,6 @@ class FormsService:
         from app.models.membership_pipeline import (
             MembershipPipelineStep,
             PipelineStepType,
-            ProspectStepProgress,
             StepProgressStatus,
         )
 
@@ -3415,6 +3767,9 @@ class FormsService:
             "form_submission_id": str(submission.id),
             "form_id": form_id,
             "mapped_data": mapped_data,
+            "answers_submitted_at": (
+                submission.submitted_at.isoformat() if submission.submitted_at else None
+            ),
         }
 
         # The applicant has to be *on* this stage for a submission to complete
@@ -3430,18 +3785,12 @@ class FormsService:
             )
             return
 
-        progress_result = await self.db.execute(
-            select(ProspectStepProgress).where(
-                ProspectStepProgress.prospect_id == str(prospect.id),
-                ProspectStepProgress.step_id == str(target_step.id),
-            )
-        )
-        progress = progress_result.scalars().first()
+        progress = await self._locked_progress(prospect, target_step)
 
         if progress is not None and progress.status == StepProgressStatus.COMPLETED:
             # Already done (e.g. reprocess) — refresh the stored answers but
             # do not re-advance.
-            progress.action_result = answers
+            progress.action_result = merge_form_answers(progress.action_result, answers)
             logger.debug(
                 f"Form step {target_step.id} already completed for "
                 f"prospect {prospect.id} — updated action_result only"
@@ -3470,7 +3819,10 @@ class FormsService:
                 # label — it fails the constraint and loses the advance.
                 completed_by=None,
                 notes="Auto-completed: form submitted",
-                action_result=answers,
+                action_result=merge_form_answers(
+                    progress.action_result if progress is not None else None,
+                    answers,
+                ),
                 automated=True,
             )
         except ValueError as e:
@@ -3500,28 +3852,49 @@ class FormsService:
     async def _store_form_answers(
         self, prospect: Any, step: Any, answers: Dict[str, Any]
     ) -> None:
-        """Put a submission's mapped answers on its stage's progress row.
+        """Add a submission's mapped answers to its stage's progress row.
 
         Used on every path that records a submission without completing the
         stage. Reassigns rather than mutating in place so SQLAlchemy sees the
         JSON column change (CLAUDE.md Pitfall #12), and creates the row when
         the applicant reached the stage before it existed.
         """
-        from app.models.membership_pipeline import ProspectStepProgress
+        progress = await self._locked_progress(prospect, step)
+        if progress is None:
+            return
+        progress.action_result = merge_form_answers(progress.action_result, answers)
 
+    async def _locked_progress(self, prospect: Any, step: Any) -> Any:
+        """The applicant's progress row on *step*, locked and read afresh.
+
+        Two submissions for one applicant can arrive together, and each adds
+        to the answers already there: read without the lock, one set would
+        overwrite the other. The applicant is locked first, the order
+        ``complete_step`` takes them in.
+        """
+        from app.models.membership_pipeline import (
+            ProspectiveMember,
+            ProspectStepProgress,
+        )
+
+        await self.db.execute(
+            select(ProspectiveMember.id)
+            .where(
+                ProspectiveMember.id == str(prospect.id),
+                ProspectiveMember.organization_id == str(prospect.organization_id),
+            )
+            .with_for_update()
+        )
         result = await self.db.execute(
-            select(ProspectStepProgress).where(
+            select(ProspectStepProgress)
+            .where(
                 ProspectStepProgress.prospect_id == str(prospect.id),
                 ProspectStepProgress.step_id == str(step.id),
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
-        progress = result.scalars().first()
-        if progress is None:
-            return
-        stored = (
-            progress.action_result if isinstance(progress.action_result, dict) else {}
-        )
-        progress.action_result = {**stored, **answers}
+        return result.scalars().first()
 
     async def _entity_in_org(
         self, model: Any, entity_id: Any, organization_id: Any
@@ -3553,9 +3926,7 @@ class FormsService:
         Process an equipment assignment form submission.
         Maps form data to inventory assignment fields for processing.
         """
-        sub_data: Dict[str, Any] = (
-            submission.data if isinstance(submission.data, dict) else {}
-        )
+        sub_data: Dict[str, Any] = form_files.text_answers(submission.data)
         mapped_data: Dict[str, Any] = {}
 
         if integration is not None:
@@ -3655,15 +4026,17 @@ class FormsService:
         submission: FormSubmission,
         integration: Optional[FormIntegration] = None,
         form: Optional[Form] = None,
+        override_phase_gate: bool = False,
     ) -> Dict[str, Any]:
         """
         Process a public event registration form submission.
-        Creates an EventRSVP (if the submitter is a member) or stores
+        Registers a signed-in member through the RSVP service, or stores
         registration data for admin review.
+
+        The RSVP service commits, so ``_process_integrations`` runs this after
+        every other integration.
         """
-        sub_data: Dict[str, Any] = (
-            submission.data if isinstance(submission.data, dict) else {}
-        )
+        sub_data: Dict[str, Any] = form_files.text_answers(submission.data)
         mapped_data: Dict[str, Any] = {}
 
         if integration is not None:
@@ -3686,83 +4059,57 @@ class FormsService:
                 "error": "event_id mapping is required for event registration",
             }
 
-        # If the submitter is an authenticated member, create or update an RSVP
+        # A signed-in member is registered the way the RSVP screen registers
+        # them (FORM2-3), so a form cannot get round a deadline, a full event,
+        # the waitlist or an event that takes no answers.
         if submission.submitted_by:
-            try:
-                from app.core.utils import generate_uuid
-                from app.models.event import Event, EventRSVP, RSVPStatus
-                from app.services.event_service import attendance_is_finalized
+            from app.models.event import EventRSVP
+            from app.schemas.event import RSVPCreate
+            from app.services.event_service import PHASE_GATE_PREFIX, EventService
 
-                # The event_id is submitter-mapped — validate it belongs to the
-                # submission's org before creating an RSVP against it (otherwise
-                # a member could RSVP to, or mutate an RSVP on, a foreign org's
-                # event).
-                if not await self._entity_in_org(
-                    Event, event_id, submission.organization_id
-                ):
-                    return {
-                        "success": False,
-                        "error": "Event is not in this organization",
-                    }
-
-                # This writes an EventRSVP directly rather than going through
-                # EventService, so it has to check the attendance lock itself —
-                # otherwise a form submission is a way around the 409 the
-                # ordinary RSVP endpoint returns for a closed event.
-                event_row = await self.db.execute(
-                    select(Event).where(
-                        Event.id == str(event_id),
-                        Event.organization_id == str(submission.organization_id),
-                    )
+            already = await self.db.scalar(
+                select(EventRSVP.id).where(
+                    EventRSVP.event_id == str(event_id),
+                    EventRSVP.user_id == str(submission.submitted_by),
+                    EventRSVP.organization_id == str(submission.organization_id),
                 )
-                event_obj = event_row.scalar_one_or_none()
-                if event_obj is not None and attendance_is_finalized(event_obj):
-                    return {
-                        "success": False,
-                        "error": (
-                            "Attendance for this event has been finalized, so "
-                            "registrations are closed."
-                        ),
-                    }
-
-                # Check for existing RSVP to avoid duplicates (org-scoped)
-                existing_result = await self.db.execute(
-                    select(EventRSVP)
-                    .where(EventRSVP.event_id == str(event_id))
-                    .where(EventRSVP.user_id == str(submission.submitted_by))
-                    .where(EventRSVP.organization_id == str(submission.organization_id))
-                )
-                existing_rsvp = existing_result.scalar_one_or_none()
-
-                if existing_rsvp:
-                    # Update existing RSVP to GOING
-                    existing_rsvp.status = RSVPStatus.GOING
-                    if mapped_data.get("notes"):
-                        existing_rsvp.notes = mapped_data["notes"]
-                    await self.db.flush()
-                    return {
-                        "success": True,
-                        "rsvp_id": existing_rsvp.id,
-                        "message": "Member RSVP updated via form registration",
-                    }
-
-                rsvp = EventRSVP(
-                    id=generate_uuid(),
-                    organization_id=submission.organization_id,
-                    event_id=event_id,
-                    user_id=submission.submitted_by,
-                    status=RSVPStatus.GOING,
-                    notes=mapped_data.get("notes", "Registered via form"),
-                )
-                self.db.add(rsvp)
-                await self.db.flush()
+            )
+            answer: Dict[str, Any] = {"status": "going"}
+            if mapped_data.get("notes"):
+                answer["notes"] = html_lib.unescape(str(mapped_data["notes"]))
+            elif already is None:
+                answer["notes"] = "Registered via form"
+            rsvp, error = await EventService(self.db).create_or_update_rsvp(
+                event_id=str(event_id),
+                user_id=str(submission.submitted_by),
+                rsvp_data=RSVPCreate(**answer),
+                organization_id=str(submission.organization_id),
+                override=override_phase_gate,
+            )
+            if error and error.startswith(PHASE_GATE_PREFIX):
                 return {
-                    "success": True,
-                    "rsvp_id": rsvp.id,
-                    "message": "Member RSVP created via form registration",
+                    "success": False,
+                    "warning_type": "phase_gate",
+                    "error": error[len(PHASE_GATE_PREFIX) :],
                 }
-            except Exception as e:
-                return {"success": False, "error": safe_error_detail(e)}
+            if error or rsvp is None:
+                return {
+                    "success": False,
+                    "error": error or "The registration could not be saved.",
+                }
+            rsvp_status = getattr(rsvp.status, "value", rsvp.status)
+            if rsvp_status == "waitlisted":
+                message = "The event is full, so the member was put on its waitlist"
+            elif already is not None:
+                message = "Member RSVP updated via form registration"
+            else:
+                message = "Member RSVP created via form registration"
+            return {
+                "success": True,
+                "rsvp_id": str(rsvp.id),
+                "rsvp_status": rsvp_status,
+                "message": message,
+            }
         else:
             # Public/anonymous submission — store for admin review
             return {
@@ -3893,9 +4240,7 @@ class FormsService:
         if already_filed:
             return self._already_filed_result(already_filed)
 
-        sub_data: Dict[str, Any] = (
-            submission.data if isinstance(submission.data, dict) else {}
-        )
+        sub_data: Dict[str, Any] = form_files.text_answers(submission.data)
         mapped_data: Dict[str, Any] = {}
 
         if integration is not None:
@@ -3980,25 +4325,10 @@ class FormsService:
         # settles them (CLAUDE.md pitfall #20) — clamping rather than refusing,
         # because a stored public enquiry is not worth losing over a preference
         # field the requester never sees again.
-        # Unescaped before it is compared with either vocabulary.
-        # `_sanitize_submission_data` HTML-escapes every submitted value to stop
-        # stored XSS, so a configured type like `fire_&_life_safety` arrives as
-        # `fire_&amp;_life_safety` while the organization setting and the form's
-        # own `<select>` options are both still raw — the selection matches
-        # neither and is silently rewritten to `other`, losing which event the
-        # requester actually picked. `submit_form`'s own option validation
-        # already unescapes for exactly this comparison; this is the same
-        # decode at the same boundary. Only the choice value is decoded: the
-        # free-text fields keep the escaping that protects the coordinator's
-        # screen.
-        outreach_type_value = mapped_data.get("outreach_type", "other")
-        if isinstance(outreach_type_value, str):
-            outreach_type_value = html_lib.unescape(outreach_type_value)
-
         settled = normalize_request_preferences(
             org,
             {
-                "outreach_type": outreach_type_value,
+                "outreach_type": mapped_data.get("outreach_type", "other"),
                 "date_flexibility": mapped_data.get("date_flexibility", "flexible"),
                 "venue_preference": mapped_data.get(
                     "venue_preference", "their_location"

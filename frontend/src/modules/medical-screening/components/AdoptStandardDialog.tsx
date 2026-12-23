@@ -189,7 +189,7 @@ export const AdoptStandardDialog: React.FC<AdoptStandardDialogProps> = ({ onAdop
                   const dutyId = `adopt-duty-${component.key}`;
                   return (
                     <li key={component.key} className="flex flex-wrap items-start justify-between gap-3 p-3">
-                      <label htmlFor={pickId} className="flex min-w-0 flex-1 items-start gap-3">
+                      <label htmlFor={pickId} className="flex min-w-0 flex-1 basis-60 items-start gap-3">
                         <input
                           id={pickId}
                           type="checkbox"
@@ -213,7 +213,10 @@ export const AdoptStandardDialog: React.FC<AdoptStandardDialogProps> = ({ onAdop
                         </span>
                       </label>
                       {!adopted && (
-                        <label htmlFor={dutyId} className="text-theme-text-secondary flex items-center gap-2 text-xs">
+                        <label
+                          htmlFor={dutyId}
+                          className="text-theme-text-secondary flex items-center gap-2 pl-7 text-xs sm:pl-0"
+                        >
                           <input
                             id={dutyId}
                             type="checkbox"

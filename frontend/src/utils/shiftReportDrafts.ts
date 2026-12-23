@@ -23,6 +23,8 @@ export interface ShiftReportDraft {
   crewRemarks: Record<string, string>;
   /** Calls the officer typed over a member's derived figure, as typed. */
   memberCalls?: Record<string, string>;
+  /** The same for their hours. */
+  memberHours?: Record<string, string>;
   savedAt: number;
 }
 

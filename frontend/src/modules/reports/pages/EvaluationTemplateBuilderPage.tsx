@@ -20,6 +20,7 @@ import { canLinkCrumb } from '../../../components/ux/breadcrumbRoutes';
 import { useSectionPermission } from '../../../components/layout/useSectionPermission';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
+import { useLeaveGuard } from '../../../hooks/useLeaveGuard';
 import { useUnsavedChanges } from '../../../hooks/useUnsavedChanges';
 import { formatDateTime } from '../../../utils/dateFormatting';
 import { blankToNull } from '../../../utils/formValues';
@@ -96,6 +97,7 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
   // The page tracks unsaved edits and says so, so a refresh or a closed tab
   // must ask before throwing them away, as the evaluation page already does.
   useUnsavedChanges({ hasChanges: dirty || detailsDirty });
+  const guardLinks = useLeaveGuard(dirty || detailsDirty);
   const [tab, setTab] = useState<Tab>('sections');
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -299,7 +301,7 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div data-page-main className="max-w-screen-2xl px-4 pb-8 sm:px-6 lg:px-8">
+      <div data-page-main onClickCapture={guardLinks} className="max-w-screen-2xl px-4 pb-8 sm:px-6 lg:px-8">
         <AdminPageHeader
           title={template.name}
           breadcrumbs={templateCrumbs}

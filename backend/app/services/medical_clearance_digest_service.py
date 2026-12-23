@@ -118,10 +118,6 @@ class _Recipient:
     name: str
 
 
-def _seat_key(position) -> str:
-    return str(getattr(position, "value", position) or "").strip().casefold()
-
-
 def render_members(rows: List[Uncleared]) -> Tuple[str, str]:
     """The listed members as an HTML block and as plain text.
 
@@ -178,7 +174,7 @@ class MedicalClearanceDigestService:
             return []
         last_day = today + timedelta(days=WINDOW_DAYS - 1)
         rows = await self.db.execute(
-            select(Shift.shift_date, ShiftAssignment.position, User)
+            select(Shift, ShiftAssignment.position, User)
             .join(Shift, Shift.id == ShiftAssignment.shift_id)
             .join(User, User.id == ShiftAssignment.user_id)
             .where(
@@ -196,9 +192,9 @@ class MedicalClearanceDigestService:
             )
         )
         by_date: Dict[date, List[Tuple[str, User]]] = defaultdict(list)
-        for shift_date, position, member in rows.all():
-            if _seat_key(position) in gated:
-                by_date[shift_date].append(
+        for shift, position, member in rows.all():
+            if SchedulingService.clearance_seat(shift, position) in gated:
+                by_date[shift.shift_date].append(
                     (str(getattr(position, "value", position)).strip(), member)
                 )
         if not by_date:

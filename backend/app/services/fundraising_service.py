@@ -5,7 +5,7 @@ Business logic for fundraising campaigns, donors, donations, pledges,
 and fundraising events. Provides dashboard aggregation and reporting.
 """
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Dict, List, Optional
 
@@ -31,7 +31,7 @@ from app.models.grant import (
     PledgeStatus,
 )
 from app.models.zeffy import ZeffyCampaignLink
-from app.services.public_site_fundraising import free_campaign_slug
+from app.services.public_site_fundraising import free_campaign_slug, is_campaign_slug
 from app.services.restricted_funds import is_charged
 from app.utils.model_updates import apply_updates, reload_updated_at
 from app.utils.org_timezone import (
@@ -91,6 +91,7 @@ def _public_choices(campaign: FundraisingCampaign) -> Dict[str, Any]:
     choices[PUBLIC_DONOR_DISPLAY_FIELD] = (
         getattr(campaign, PUBLIC_DONOR_DISPLAY_FIELD) or "off"
     )
+    choices["public_slug"] = campaign.public_slug
     return choices
 
 
@@ -207,6 +208,7 @@ class FundraisingService:
             ),
             **_json_safe_amounts(data),
         )
+        self._note_first_listing(campaign)
         self.db.add(campaign)
         try:
             # A savepoint, so an address two people raced to take costs only
@@ -234,6 +236,44 @@ class FundraisingService:
         await self.db.refresh(campaign)
         return campaign
 
+    @staticmethod
+    def _note_first_listing(campaign: FundraisingCampaign) -> None:
+        if campaign.public_first_listed_at is None and campaign.public_address_fixed:
+            campaign.public_first_listed_at = datetime.now(timezone.utc)
+
+    async def _change_public_address(
+        self, campaign: FundraisingCampaign, slug: Optional[str]
+    ) -> None:
+        """Give the campaign another address on the website (GF2-49)."""
+        slug = (slug or "").strip().lower()
+        if slug == campaign.public_slug:
+            return
+        if campaign.public_first_listed_at is not None:
+            raise ValueError(
+                "This campaign has been listed on the public website, so its "
+                "address can no longer be changed."
+            )
+        if not is_campaign_slug(slug):
+            raise ValueError(
+                "The web address may use only lowercase letters, numbers and "
+                "single hyphens between them."
+            )
+        # A deleted campaign keeps its address, so it is looked at too.
+        taken = await self.db.scalar(
+            select(FundraisingCampaign.id).where(
+                FundraisingCampaign.organization_id == campaign.organization_id,
+                FundraisingCampaign.public_slug == slug,
+            )
+        )
+        if taken is not None:
+            raise ValueError("Another campaign already has that web address.")
+        campaign.public_slug = slug
+        try:
+            async with self.db.begin_nested():
+                await self.db.flush()
+        except IntegrityError as exc:
+            raise ValueError("Another campaign already has that web address.") from exc
+
     async def update_campaign(
         self,
         campaign_id: str,
@@ -250,6 +290,11 @@ class FundraisingService:
         if not campaign:
             return None
         public_before = _public_choices(campaign)
+        # Before the edit as well as after it: a campaign its start date brought
+        # onto the website is stamped even by the edit that takes it off.
+        self._note_first_listing(campaign)
+        if "public_slug" in data:
+            await self._change_public_address(campaign, data["public_slug"])
         # A restricted fund that payments are charged to stays restricted:
         # unmarking it would drop those charges out of every fund balance
         # while the donors' restriction still binds the money.
@@ -265,8 +310,9 @@ class FundraisingService:
         apply_updates(
             campaign,
             _json_safe_amounts(data),
-            skip={"organization_id", "id"},
+            skip={"organization_id", "id", "public_slug"},
         )
+        self._note_first_listing(campaign)
         if campaign.is_restricted and not (campaign.restriction_purpose or "").strip():
             raise ValueError("A restricted fund needs the purpose it is for.")
         _check_campaign_dates(campaign.start_date, campaign.end_date)
@@ -445,12 +491,36 @@ class FundraisingService:
         donor = await self.get_donor(donor_id, organization_id)
         if not donor:
             return None
+        was_anonymous = donor.is_anonymous
         apply_updates(donor, data, skip={"organization_id", "id"})
         # Raises before the flush; the request's rollback discards the change.
         self.check_donor_name(donor)
+        if donor.is_anonymous != was_anonymous:
+            await self._review_names_again(donor)
         await self.db.flush()
         await reload_updated_at(self.db, donor)
         return donor
+
+    async def _review_names_again(self, donor: Donor) -> None:
+        """Send every reviewed name on this donor's gifts back to review.
+
+        A donor marked anonymous and later un-marked had a reason to ask for
+        it, and that reason may still stand, so an approval given before does
+        not put the name back on the website by itself.
+        """
+        gifts = await self.db.execute(
+            select(Donation)
+            .where(
+                Donation.donor_id == donor.id,
+                Donation.organization_id == donor.organization_id,
+                Donation.public_name_decision.is_not(None),
+            )
+            .order_by(Donation.id)
+            .with_for_update()
+        )
+        for donation in gifts.scalars().all():
+            donation.public_name = None
+            donation.public_name_decision = None
 
     # ------------------------------------------------------------------
     # Donations
@@ -686,14 +756,22 @@ class FundraisingService:
             if "pledge_id" in data:
                 data = {**data, "pledge_id": new_pledge_id}
 
+        was_anonymous = donation.is_anonymous
         apply_updates(donation, data, skip={"organization_id", "id"})
         # A name approved for the public website was approved for the donor
         # the gift had then. Moved to another donor, the gift goes back to
         # review even where the text it offers has not changed, or the page
         # would go on thanking the first donor for the second one's gift.
+        # Moved to another campaign, nobody has reviewed the name for that
+        # campaign's page; and a change to its anonymity may have had a reason
+        # that still stands.
         # Compared as text: the id arrives from the request as a UUID and is
         # read back from the row as a string.
-        if str(donation.donor_id or "") != str(old_donor_id or ""):
+        if (
+            str(donation.donor_id or "") != str(old_donor_id or "")
+            or str(donation.campaign_id or "") != str(old_campaign_id or "")
+            or donation.is_anonymous != was_anonymous
+        ):
             donation.public_name = None
             donation.public_name_decision = None
         await self.db.flush()

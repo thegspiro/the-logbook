@@ -105,7 +105,14 @@ from app.models.training import (
     TrainingSubmission,
     TrainingType,
 )
-from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User, UserStatus
+from app.models.user import (
+    ACTIVE_ACCOUNT_STATUSES,
+    CURRENT_MEMBER_STATUSES,
+    MemberLeaveOfAbsence,
+    Organization,
+    User,
+    UserStatus,
+)
 from app.schemas.admin_hub import (
     AdminAttentionItem,
     AdminHubSummary,
@@ -126,6 +133,7 @@ from app.services.finance_service import (
 )
 from app.services.inventory_service import InventoryService
 from app.services.medical_screening_service import MedicalScreeningService
+from app.services.member_leave_service import covering_day
 from app.services.organization_service import OrganizationService
 from app.services.pre_shift_work_service import approved_pre_work_minutes
 from app.services.scheduling_service import (
@@ -133,6 +141,7 @@ from app.services.scheduling_service import (
     closeout_backlog_halves,
     open_ended_cushion_hours,
 )
+from app.services.screening_long_gaps import list_long_gaps
 from app.services.skills_testing_service import pending_validation_criteria
 from app.services.storefront_service import cancelled_with_money_criteria
 from app.services.training_compliance import (
@@ -223,6 +232,9 @@ class ModuleSpec:
     requires_module: Optional[str] = None
     #: Additional permission required to resolve this module's attention queue.
     attention_permission: Optional[str] = None
+    #: Attention items gated on a permission of their own, whoever may see the
+    #: queue above: (permission, resolver).
+    extra_attention: tuple[tuple[str, AttentionResolver], ...] = ()
 
 
 # ── Small helpers ───────────────────────────────────────────────────────────
@@ -471,13 +483,19 @@ async def _members_inactive(ctx: MetricContext) -> tuple[str, str]:
 async def _members_on_leave(ctx: MetricContext) -> tuple[str, str]:
     count = await _scalar(
         ctx.db,
-        select(func.count(User.id)).where(
+        # Leave records, not the account status: recording a leave leaves the
+        # status alone. A member with two leaves today is one member.
+        select(func.count(func.distinct(User.id)))
+        .join(MemberLeaveOfAbsence, MemberLeaveOfAbsence.user_id == User.id)
+        .where(
             User.organization_id == ctx.organization_id,
-            User.status == UserStatus.LEAVE,
+            MemberLeaveOfAbsence.organization_id == ctx.organization_id,
+            covering_day(ctx.today),
+            User.status.in_(CURRENT_MEMBER_STATUSES),
             User.deleted_at.is_(None),
         ),
     )
-    return _fmt_int(count), "leave of absence"
+    return _fmt_int(count), "on leave today"
 
 
 async def _members_prospective(ctx: MetricContext) -> tuple[str, str]:
@@ -524,6 +542,29 @@ async def _members_screening_current(ctx: MetricContext) -> tuple[str, str]:
         f"{round(compliant * 100 / len(graded))}%",
         f"{compliant} of {len(graded)} compliant",
     )
+
+
+async def _members_long_gap_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+    """First annuals waiting on the Chief to allow more than 13 months."""
+    if "medical_screening" not in ctx.enabled_modules:
+        return []
+    gaps = await list_long_gaps(ctx.db, ctx.organization_id)
+    waiting = sum(1 for gap in gaps if not gap.approved)
+    if not waiting:
+        return []
+    return [
+        AdminAttentionItem(
+            key="screening_long_gaps",
+            title=(
+                f"{waiting} {_plural(waiting, 'member')} with a first annual "
+                "more than 13 months after entry"
+            ),
+            detail="due at 13 months unless you allow the later date",
+            action_label="Review",
+            href="/medical-screening/first-annuals",
+            count=waiting,
+        )
+    ]
 
 
 async def _members_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
@@ -807,6 +848,8 @@ async def _training_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
         TrainingRecord.expiration_date.isnot(None),
         TrainingRecord.expiration_date >= ctx.today,
         TrainingRecord.expiration_date <= horizon,
+        not_renewed(),
+        held_by_current_member(ctx.organization_id),
         date_column=TrainingRecord.expiration_date,
     )
     if expiring_count:
@@ -1060,7 +1103,11 @@ async def _shift_report_attention(ctx: MetricContext) -> list[AdminAttentionItem
 
 
 def _in_service_criteria():
-    return (InventoryItem.status != ItemStatus.RETIRED,)
+    # ``active`` as well: a lost or stolen item is not in service either.
+    return (
+        InventoryItem.active.is_(True),
+        InventoryItem.status != ItemStatus.RETIRED,
+    )
 
 
 async def _below_par_on_hand(ctx: MetricContext) -> list[int]:
@@ -1799,6 +1846,7 @@ async def _scheduling_pending_requests(ctx: MetricContext) -> tuple[str, str]:
         ShiftSwapRequest,
         ShiftSwapRequest.organization_id == ctx.organization_id,
         ShiftSwapRequest.status == SwapRequestStatus.PENDING,
+        ~ShiftSwapRequest.awaiting_target,
         date_column=ShiftSwapRequest.created_at,
     )
     time_off, oldest_time_off = await _count_and_oldest(
@@ -1861,6 +1909,7 @@ async def _scheduling_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
         ShiftSwapRequest,
         ShiftSwapRequest.organization_id == ctx.organization_id,
         ShiftSwapRequest.status == SwapRequestStatus.PENDING,
+        ~ShiftSwapRequest.awaiting_target,
         date_column=ShiftSwapRequest.created_at,
     )
     if swap_count:
@@ -2665,6 +2714,9 @@ MODULE_REGISTRY: dict[str, ModuleSpec] = {
         default_metrics=("active_members", "probationary_members", "inactive_members"),
         attention=_members_attention,
         attention_permission="medical_screening.view",
+        extra_attention=(
+            ("medical_screening.approve_gap", _members_long_gap_attention),
+        ),
         metrics=(
             MetricSpec(
                 key="active_members",
@@ -3059,6 +3111,9 @@ class AdminHubService:
                 or user_has_permission(user, spec.attention_permission)
                 else []
             )
+            for permission, resolve in spec.extra_attention:
+                if user_has_permission(user, permission):
+                    attention.extend(await resolve(ctx))
         except Exception as exc:
             # A broken exception query must not take the page down with it —
             # the tab body below is still the admin's work.

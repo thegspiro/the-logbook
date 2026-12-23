@@ -38,7 +38,6 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy import text
 
-from app.api.v1.endpoints import training as training_endpoints
 from app.api.v1.endpoints.training import (
     get_compliance_matrix,
     get_member_period_status,
@@ -416,7 +415,6 @@ class TestPeriodRosterFollowsTheProfile:
             return await real(db, org_id)
 
         monkeypatch.setattr(training_compliance, "_load_compliance_config", counting)
-        monkeypatch.setattr(training_endpoints, "_load_compliance_config", counting)
 
         await _roster(db_session, dept.org, dept.today)
 

@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from app.api.public.follow_up_forms import router as public_router
 from app.core.database import get_db
@@ -129,9 +129,7 @@ async def _seed(db, *, auto_advance=True) -> _Seed:
         pipeline_id=pipeline_id,
         current_step_id=seed.step_ids[0],
         first_name="Pat",
-        # Stored escaped, as the interest form leaves it (FormsService escapes
-        # every answer before it reaches the applicant record).
-        last_name="O&#x27;Brien",
+        last_name="O'Brien",
         email=seed.old_email,
         phone="555-0100",
         address_street="12 Old Road",
@@ -334,7 +332,6 @@ class TestTheLink:
         view = await FollowUpFormService(db_session).public_view(_token_from(link))
 
         values = view["values"]
-        # Unescaped: the applicant sees their name, not "O&#x27;Brien".
         assert values[seed.fields["Last Name"]] == "O'Brien"
         assert values[seed.fields["Street Address"]] == "12 Old Road"
         assert seed.fields["Criminal history"] not in values
@@ -435,8 +432,7 @@ class TestSubmitting:
         request = await _request(db_session, seed)
         assert request.submitted_at is not None
         assert request.draft_data is None
-        # The unchanged last name is not a change, though the record held it
-        # escaped and the answer arrived unescaped.
+        # The unchanged last name is not a change.
         assert request.changes == [
             {
                 "field": "address_street",
@@ -447,6 +443,35 @@ class TestSubmitting:
         ]
         assert request.contact_changed is False
         notice.assert_not_awaited()
+
+    async def test_the_forms_own_addresses_are_emailed_once(self, db_session, mail):
+        link, _ = mail
+        seed = await _seed(db_session)
+        await _arrive(db_session, seed)
+        token = _token_from(link)
+        await db_session.execute(
+            update(Form)
+            .where(Form.id == seed.form_id)
+            .values(
+                notify_on_submission=True, notification_emails=["clerk@example.test"]
+            )
+        )
+        await db_session.commit()
+        db_session.expire_all()
+
+        with patch(
+            "app.services.email_service.EmailService.send_email", AsyncMock()
+        ) as send:
+            await FollowUpFormService(db_session).submit(token, _answers(seed))
+
+        to_clerk = [
+            call.kwargs
+            for call in send.await_args_list
+            if call.kwargs["to_emails"] == ["clerk@example.test"]
+        ]
+        assert len(to_clerk) == 1
+        assert to_clerk[0]["template_type"] == "form_submission_notice"
+        assert SECRET not in to_clerk[0]["html_body"]
 
     async def test_the_sensitive_answer_stays_encrypted_and_off_the_record(
         self, db_session, mail

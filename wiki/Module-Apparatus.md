@@ -100,7 +100,7 @@ POST   /api/v1/apparatus/{id}/archive        # Archive with a disposal record
 Sub-resources follow the same pattern: `/types`, `/statuses`,
 `/maintenance-types`, `/maintenance` (and
 `/maintenance/due`), `/fuel-logs`, `/operators`, `/equipment`, `/components`,
-`/component-notes`, `/service-providers`, `/report-configs`,
+`/component-notes`, `/service-providers`,
 `/{id}/photos`, `/{id}/documents`, `/{id}/folders`, `/{id}/service-report`,
 `/nfpa-compliance`, `/nfpa-settings`, `/{id}/nfpa-summary`, `/evoc-levels`,
 `/evoc-check/{apparatus_id}/{user_id}` and `/driver-exceptions`. The full
@@ -219,9 +219,10 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
     -39, -42, -47). An open record with no due date reads "Scheduled _date_"
     or **No due date**, not "Due N/A" (AP2-40). A label link to deleted
     records says they no longer exist (AP2-46).
-  - Open decisions AP2-49 (report configs stored, nothing reads them), AP2-50
-    (maintenance records and component notes hard-deleted with no audit row)
-    and AP2-51 (the label page pairs labels with ids by position) are in
+  - AP2-49 is built _(2026-12-22)_: the report-config routes are gone. So is
+    AP2-51: the label preview returns each label's record id and the print page
+    pairs by it. AP2-50 (maintenance records and component notes hard-deleted
+    with no audit row) is in
     `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Decisions From App Review B2
     Pass 9".
 - **The edit page never saves one vehicle's form onto another** _(AP2-9)_. The
@@ -237,11 +238,10 @@ DELETE /api/v1/scheduling/apparatus/{id}     # Delete basic apparatus
   apparatus's current reading only when it has none or the fill's reading is
   higher, compared inside the `UPDATE` against the row as it stands. The fill
   keeps its own reading. A late receipt at 48,000 no longer rolls a truck at
-  50,000 back. The apparatus edit and a status change that states a reading
-  still set the figure as entered, which is how a wrong reading is corrected.
-  The owner decided on 2026-12-15 that a status change will also only raise
-  the reading, and lowering it will need an officer on the apparatus edit with
-  an audited reason (not yet built).
+  50,000 back. A
+  status change is held to the same rule. Lowering a reading takes the
+  apparatus edit and a reason, which is audited (`apparatus_reading_lowered`,
+  2026-12-22).
 - Custom fields (AP2-15) were retired on 2026-12-12. See
   `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Three Decisions From App Review
   B2 Pass 6".
@@ -297,10 +297,9 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
   caller's org (`User.is_active`); otherwise a 400, "Only current members can be
   added as operators". The Add Operator picker lists only
   `isActiveAccount()` members. Existing operator rows for members who have
-  since left are untouched and stay editable. Editing one back to active or
-  certified skips the current-member check (**AP2-14** in
-  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-15 that it will
-  refuse a member who is not current, as adding does, not yet built).
+  since left are untouched and stay editable. Setting one back
+  to active or certified is refused for a member who is not current, as adding
+  is (AP2-14, 2026-12-22).
 - `GET /apparatus/evoc-check/{apparatus_id}/{user_id}` answers whether a member
   meets a vehicle's requirement (`apparatus.view` or `scheduling.view`).
 - **Deleting a level members hold is refused** _(2026-12-09, AP2-33)_.
@@ -402,15 +401,16 @@ on-truck stock endpoints (`/apparatus/{id}/inventory`,
 
 ### Data Model
 
-| Table                         | Description                                              |
-| ----------------------------- | -------------------------------------------------------- |
-| `equipment_check_templates`   | Master template (name, timing, type, assigned positions) |
-| `check_template_compartments` | Named sections, nested via `parent_compartment_id`       |
-| `check_template_items`        | Items with check type, expiration, serial/lot, quantity  |
-| `check_item_deployed_lots`    | Each lot aboard a position                               |
-| `shift_equipment_checks`      | Submitted check records                                  |
-| `shift_equipment_check_items` | Individual item results                                  |
-| `shift_equipment_check_seals` | Seal readings recorded on a check                        |
+| Table                         | Description                                                               |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `equipment_check_templates`   | Master template (name, timing, type, assigned positions)                  |
+| `check_template_compartments` | Named sections, nested via `parent_compartment_id`                        |
+| `check_template_items`        | Items with check type, expiration, serial/lot, quantity                   |
+| `check_item_deployed_lots`    | Each lot aboard a position                                                |
+| `check_item_truck_stock`      | One truck's count, lot, date and restock on a shared checklist's position |
+| `shift_equipment_checks`      | Submitted check records                                                   |
+| `shift_equipment_check_items` | Individual item results                                                   |
+| `shift_equipment_check_seals` | Seal readings recorded on a check                                         |
 
 ---
 

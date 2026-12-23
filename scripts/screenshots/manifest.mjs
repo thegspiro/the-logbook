@@ -25904,28 +25904,6 @@ export const SHOTS = [
     fullPage: true,
   },
   {
-    // The dialog is opened and left open: nothing is cleared (MSG2-9).
-    id: "07-52-clear-message-for-everyone",
-    doc: "07-documents-forms.md",
-    line: 1002,
-    anchor: "07-52-clear-message-for-everyone.png",
-    alt: "The dashboard's My Updates card with the Clear this message for everyone? dialog over it, offering Keep it and Clear for everyone",
-    route: "/dashboard",
-    expect: "Clear this message for everyone?",
-    prepare: async (page) => {
-      const clear = page
-        .getByRole("button", { name: /^Clear persistent message:/ })
-        .first();
-      await clear.waitFor({ timeout: 30_000 });
-      await clear.evaluate((el) => el.scrollIntoView({ block: "center" }));
-      await clear.click();
-      await page
-        .getByText("Clear this message for everyone?")
-        .waitFor({ timeout: 10_000 });
-      await page.waitForTimeout(400);
-    },
-  },
-  {
     id: "07-12-acknowledgment-report",
     doc: "07-documents-forms.md",
     line: 374,
@@ -27294,7 +27272,7 @@ export const SHOTS = [
     mutatesSeedData: true,
     prepare: async (page) => {
       // The one election whose ballot item restricts eligible_voter_types, so
-      // the send skips the two administrative members rather than nobody.
+      // the send skips the members who are not operational rather than nobody.
       await openFirstFromApi(
         "/elections?limit=50",
         (id) => `/elections/${id}`,
@@ -27307,7 +27285,6 @@ export const SHOTS = [
       // below", and the banner is the part that names who was skipped.
       const banner = page.getByText(/member\(s\) skipped when sending ballots/);
       await banner.waitFor({ timeout: 30_000 });
-      await banner.evaluate((el) => el.scrollIntoView({ block: "center" }));
       // Get the toast out of frame. It reports "N sent, M failed, M skipped",
       // and in a demo with no SMTP configured every send fails — "0 voter(s), 20
       // failed" over a caption about *skipped* members reads as a broken
@@ -27326,6 +27303,10 @@ export const SHOTS = [
         .getByText(/Ballots sent to \d+ voter/)
         .waitFor({ state: "hidden", timeout: 15_000 })
         .catch(() => {});
+      // Scrolled to last: the closing dialog hands focus back to the send
+      // button further down the page, and the browser scrolls that into view
+      // after an earlier scroll, leaving only the banner's last lines showing.
+      await banner.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.waitForTimeout(600);
     },
     // Viewport rather than a selector: the banner is a plain div with no
@@ -31501,7 +31482,7 @@ export const SHOTS = [
     doc: "08-admin-reports.md",
     line: 1552,
     anchor: "populated station board with one pending message, one persistent",
-    alt: "My Updates on the station board: unread notifications and announcements above a standing order badged Persistent, with the clear control only a manager sees",
+    alt: "My Updates on the station board: unread notifications and announcements above a standing order badged Persistent, with the ✕ that clears it from your own dashboard",
     route: "/dashboard",
     prepare: async (page) => {
       await page

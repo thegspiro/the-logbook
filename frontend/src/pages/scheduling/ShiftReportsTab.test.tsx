@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { formatTime } from '../../utils/dateFormatting';
 import { renderWithRouter } from '../../test/utils';
 import { ShiftReportsTab } from './ShiftReportsTab';
 import type { OfficerShiftAnalytics, ShiftCompletionReport } from '../../types/training';
@@ -515,6 +516,58 @@ describe('ShiftReportsTab — calls are counted per member', () => {
     expect(mockBatchCreate).toHaveBeenCalledTimes(1);
     const [payload] = mockBatchCreate.mock.calls[0] as [Record<string, unknown>];
     expect(payload).not.toHaveProperty('member_call_counts');
+    expect(payload).not.toHaveProperty('member_hours');
+  });
+
+  it('shows recorded hours, and sends an officer correction to them', async () => {
+    mockGetShiftCrewStatus.mockResolvedValue([
+      {
+        user_id: 'u2',
+        user_name: 'Sam Ortiz',
+        has_active_enrollment: false,
+        has_existing_report: false,
+        hours_on_shift: 10.25,
+      },
+      {
+        user_id: 'u3',
+        user_name: 'Lee Park',
+        has_active_enrollment: false,
+        has_existing_report: false,
+        hours_on_shift: null,
+      },
+    ]);
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    renderWithRouter(<ShiftReportsTab />);
+
+    const sam = await screen.findByLabelText('Hours for Sam Ortiz');
+    expect(sam).toHaveValue(10.25);
+    // None recorded: the shift's own length stands in.
+    expect(screen.getByLabelText('Hours for Lee Park')).toHaveValue(12);
+    await userEvent.clear(sam);
+    await userEvent.type(sam, '8');
+    await userEvent.click(screen.getByRole('button', { name: /Submit Reports \(2\)/ }));
+
+    expect(mockBatchCreate).toHaveBeenCalledWith(expect.objectContaining({ member_hours: { u2: 8 } }));
+  });
+
+  it('offers no report on a member the shift was closed out without', async () => {
+    mockGetShiftCrewStatus.mockResolvedValue([
+      { user_id: 'u2', user_name: 'Sam Ortiz', has_active_enrollment: false, has_existing_report: false },
+      {
+        user_id: 'u3',
+        user_name: 'Lee Park',
+        has_active_enrollment: false,
+        has_existing_report: false,
+        attendance_missing: true,
+      },
+    ]);
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    renderWithRouter(<ShiftReportsTab />);
+
+    expect(await screen.findByText(/closed out with no attendance for this member/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Hours for Lee Park')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Submit Report/ }));
+    expect(mockBatchCreate).toHaveBeenCalledWith(expect.objectContaining({ crew_member_ids: ['u2'] }));
   });
 });
 
@@ -1010,6 +1063,69 @@ describe('ShiftReportsTab — reports filed by the officer on the rig', () => {
     renderWithRouter(<ShiftReportsTab />);
 
     expect(await screen.findByText(/No recent shifts where you were the Shift Officer/)).toBeInTheDocument();
+  });
+});
+
+describe('ShiftReportsTab — choosing the shift to report on', () => {
+  const day = {
+    id: 'day',
+    shift_date: '2026-12-21',
+    start_time: '2026-12-21T12:00:00Z',
+    apparatus_name: 'Engine 1',
+    apparatus_unit_number: 'E-1',
+    shift_officer_id: 'user-1',
+    shift_officer_name: 'Dana Ruiz',
+    attendee_count: 3,
+    call_count: 0,
+  };
+  const night = { ...day, id: 'night', shift_date: '2026-12-22', start_time: '2026-12-23T00:00:00Z' };
+
+  const offered = () => screen.getAllByRole('button', { name: /Engine 1/ }).map((b) => b.textContent ?? '');
+
+  beforeEach(() => {
+    mockGetRecentShifts.mockReset();
+    // Oldest first, as the list endpoint answers.
+    mockGetRecentShifts.mockResolvedValue({ shifts: [day, night], total: 2 });
+    searchParams = new URLSearchParams('view=create');
+  });
+
+  it('lists the newest shift first, by its date and start time', async () => {
+    renderWithRouter(<ShiftReportsTab />);
+    await screen.findAllByRole('button', { name: /Engine 1/ });
+
+    // The report an officer is here to write is nearly always for the shift
+    // that just ended, which sat at the foot of a scrolling box; and two
+    // shifts on one rig and date could not be told apart without a time.
+    const rows = offered();
+    expect(rows[0]).toContain(`Tue, Dec 22, 2026 · ${formatTime(night.start_time, 'America/New_York')}`);
+    expect(rows[1]).toContain(`Mon, Dec 21, 2026 · ${formatTime(day.start_time, 'America/New_York')}`);
+    expect(rows.join(' ')).not.toContain('2026-12-22');
+  });
+
+  it('finds a shift by its unit number and by the date as it is written', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsTab />);
+    const search = await screen.findByPlaceholderText(/Search shifts/);
+    await screen.findAllByRole('button', { name: /Engine 1/ });
+
+    await user.type(search, 'e-1');
+    expect(offered()).toHaveLength(2);
+
+    await user.clear(search);
+    await user.type(search, 'dec 22');
+    expect(offered()).toHaveLength(1);
+    expect(offered()[0]).toContain('Dec 22');
+  });
+
+  it('says so when no shift matches the search', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsTab />);
+    const search = await screen.findByPlaceholderText(/Search shifts/);
+    await screen.findAllByRole('button', { name: /Engine 1/ });
+
+    await user.type(search, 'tanker');
+
+    expect(screen.getByText('No recent shifts match “tanker”.')).toBeInTheDocument();
   });
 });
 

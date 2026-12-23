@@ -35,11 +35,17 @@ services.
 | 16  | Training Officer, Part 2 — Evaluating, Reporting & Running the Calendar | Training officers, compliance officers | 15–18 min   |
 | 6   | The Member Experience — Your Day-to-Day Guide                           | All members, firefighters, engineers   | 22–26 min   |
 | 7   | Secretary & Administrative Officer Guide                                | Secretaries, treasurers, admin staff   | 20–25 min   |
+| 21  | The Physicals Coordinator's Guide — Booking, Recording, Privacy         | Medical officers, physicals leads      | 17–20 min   |
 | 17  | The Treasurer's Guide — The Department's Money, Start to Finish         | Treasurers, spending approvers         | 26–31 min   |
 | 18  | The Historian's Guide — Keeping the Department's Story                  | Historians, clearance reviewers        | 24–29 min   |
 | 22  | The Quartermaster's Guide — Getting Gear Out and Getting It Back        | Quartermasters, supply officers        | 22–27 min   |
 | 23  | The Inventory Manager's Guide — Know What You Own, and Where It Is      | Inventory managers, supply officers    | 19–23 min   |
 | 26  | The Communications Guide — Say It Once, and Know They Got It            | Communications officers, secretaries   | 20–25 min   |
+
+> **Script 21 is a series of 12 short episodes.** Episodes 1–2 are the job and who can
+> see results, 3–5 set it up, 6–10 are the work, 11 is the money and 12 is the routine.
+> It is the first script to cover Medical Screening from the officer's side; the shorts
+> it builds on are listed at its end.
 
 > **Scripts 5 and 16 are one guide in two parts.** They were a single 26-minute
 > video; it was the longest thing in the series aimed at somebody with a job to do

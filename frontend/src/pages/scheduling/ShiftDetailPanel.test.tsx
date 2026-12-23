@@ -7,7 +7,7 @@ import { ShiftDetailPanel } from './ShiftDetailPanel';
 import { schedulingService } from '../../modules/scheduling/services/api';
 import { medicalScreeningService } from '../../modules/medical-screening/services/api';
 import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
-import { formatTime } from '../../utils/dateFormatting';
+import { formatTime, getTodayLocalDate } from '../../utils/dateFormatting';
 import toast from 'react-hot-toast';
 
 const shift = {
@@ -989,6 +989,8 @@ describe('ShiftDetailPanel member check-in', () => {
     vi.mocked(schedulingService.getShift).mockResolvedValue(null as never);
     vi.mocked(schedulingService.checkIn).mockReset();
     vi.mocked(schedulingService.checkIn).mockResolvedValue({} as never);
+    vi.mocked(schedulingService.getShiftAttendance).mockReset();
+    vi.mocked(schedulingService.getShiftAttendance).mockResolvedValue([]);
     vi.mocked(toast.error).mockReset();
   });
 
@@ -996,6 +998,8 @@ describe('ShiftDetailPanel member check-in', () => {
     vi.mocked(schedulingService.getShiftAssignments).mockResolvedValue([]);
     vi.mocked(schedulingService.getMyAttendance).mockResolvedValue(null);
     vi.mocked(schedulingService.getShift).mockResolvedValue(null as never);
+    vi.mocked(schedulingService.getShiftAttendance).mockReset();
+    vi.mocked(schedulingService.getShiftAttendance).mockResolvedValue([]);
     grantedPermissions.current = null;
   });
 
@@ -1013,6 +1017,36 @@ describe('ShiftDetailPanel member check-in', () => {
     // The whole point: a bare "Failed to check in" threw this sentence away,
     // and the member had no way to learn when check-in opens.
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(reason));
+  });
+
+  it('counts the member on the Readiness line as soon as they check in', async () => {
+    const user = userEvent.setup();
+    // On duty now: the line is not drawn for a shift on a later day.
+    const now = Date.now();
+    const onDuty = {
+      ...futureShift,
+      shift_date: getTodayLocalDate('UTC'),
+      start_time: new Date(now - 3_600_000).toISOString(),
+      end_time: new Date(now + 3_600_000).toISOString(),
+    };
+    const checkedIn = {
+      id: 'att-1',
+      user_id: 'user-1',
+      checked_in_at: new Date(now).toISOString(),
+      checked_out_at: null,
+    };
+    vi.mocked(schedulingService.checkIn).mockResolvedValue(checkedIn as never);
+    vi.mocked(schedulingService.getShiftAttendance)
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([checkedIn as never]);
+
+    renderWithRouter(<ShiftDetailPanel shift={onDuty as never} onClose={vi.fn()} />);
+
+    await user.click(await screen.findByRole('button', { name: /Check In/ }));
+
+    // The count comes from the crew's attendance, loaded when the panel
+    // opened. Left as loaded, the line went on reading nobody checked in.
+    expect(await screen.findByText('1 of 1 crew checked in')).toBeInTheDocument();
   });
 
   it('does not offer check-in the server has already said is closed', async () => {

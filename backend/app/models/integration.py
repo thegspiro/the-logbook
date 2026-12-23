@@ -33,8 +33,8 @@ INTEGRATION_RUN_SUCCESS = "success"
 INTEGRATION_RUN_FAILURE = "failure"
 
 # CalendarSyncMapping.status. A "failed" row with next_attempt_at set is
-# waiting for its next retry; with next_attempt_at empty, retries are spent
-# and the row is left alone until the event changes.
+# waiting for its next retry; with next_attempt_at empty it is due at the next
+# pass.
 CALENDAR_SYNC_SYNCED = "synced"
 CALENDAR_SYNC_PENDING_DELETE = "pending_delete"
 CALENDAR_SYNC_FAILED = "failed"

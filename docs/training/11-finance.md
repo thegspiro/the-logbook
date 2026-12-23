@@ -1429,6 +1429,8 @@ confirmation:
    request reads **Paid**, with **Amount Paid** and **Difference from
    Approved** (such as _"$30.00 under"_).
 
+> **Important — more than 10% over goes back for approval** _(2026-12-22)_. If the amount you enter is more than 10% above the approved amount, the request is **not** marked paid. It returns to **Pending Approval** at the new amount, and what was reserved for it is released until it is approved again. For a request approved at $200, up to $220.00 is paid and $220.01 goes back. The request shows what it was first approved for. Once it is approved, select **Mark Paid** again.
+
 > **Hint:** The amount paid is what the budget line spends. The whole estimate the approval committed is released, so a difference either way lands on the line. For example, if $500 was encumbered but the actual payment was $470, only $470 moves to **Spent**, **Committed** drops by the full $500, and the $30 difference returns to **Remaining**. On the request's page **Mark Paid** is offered only once the request is **Received** _(as of 2026-12-22)_; the API also accepts a payment from Approved or Ordered.
 
 ### Paying Yourself Back for a Purchase

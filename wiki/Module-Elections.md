@@ -1149,10 +1149,11 @@ ballots count. A disputed batch is voided with a reason.
   ballots copy count and **Physical ballots in this stack** (at least 1, or
   blank). A bad entry is named and holds the record button. Escape does not
   close the dialog while a batch is recording.
-- A retried request records the batch again: `record_manual_ballots` takes no
-  idempotency key (ELEC2-31; owner decision 2026-12-16 to add a
-  client-supplied batch key, not yet built). The over-count guard and **Void Batch**
-  limit the damage.
+- A retried request records the batch once _(2026-12-22, ELEC2-31)_. The form
+  sends a `client_batch_key`, new each time it is opened and repeated on every
+  retry; the server answers a repeat with the batch already stored, even after
+  the polls close. The same key with different counts, or for a batch voided
+  since, is refused.
 - Merge, void and batch-void remain allowed after close. _(2026-11-24,
   ELEC2-15)_ The panel now offers **Void Batch** after close too (it hid the
   button once voting ended); **Attest Count** stays open-only.
@@ -1632,12 +1633,10 @@ no meeting, and prints the time zone. An edited template keeps its own text.
 
 ## Known Limitations
 
-- **Two concurrent nominations of the same member can both be stored**
-  (ELEC2-48). Owner decision 2026-12-16, not yet built: a unique key on
-  election, member and position. A merge chain stored before ELEC2-42 still
-  loses votes (ELEC2-50), closed with no change. Both are in
-  `docs/KNOWN_LIMITATIONS.md` under "Elections — Decisions From App Review B5
-  Pass 9 (2026-12-10)".
+- **A merge chain stored before ELEC2-42 still loses votes** (ELEC2-50). The
+  owner closed it on 2026-12-16 with no change, since no stored chain exists.
+  It is in `docs/KNOWN_LIMITATIONS.md` under "Elections — Decisions From App
+  Review B5 Pass 9 (2026-12-10)".
 - Owner decisions still open are tabled in `docs/KNOWN_LIMITATIONS.md` under
   "Elections — Owner Decisions From the W50 Drive".
 

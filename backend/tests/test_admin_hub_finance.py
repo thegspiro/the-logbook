@@ -298,16 +298,6 @@ class TestQueue:
         treasurer = await _officer(db_session, org_id)
         member = await _officer(db_session, org_id, ["finance.request"])
         past = datetime.now(timezone.utc) - timedelta(days=10)
-        schedule = DuesSchedule(
-            organization_id=org_id,
-            name="Annual dues",
-            amount=Decimal("100.00"),
-            frequency=DuesFrequency.ANNUAL,
-            due_date=past,
-            created_by=treasurer.id,
-        )
-        db_session.add(schedule)
-        await db_session.flush()
         future = datetime.now(timezone.utc) + timedelta(days=30)
         # The due date itself may still be paid on, so it is not overdue yet.
         # The department's zone is UTC.
@@ -315,8 +305,19 @@ class TestQueue:
             hour=0, minute=0, second=0, microsecond=0
         )
         # Two overdue bills for one member, one due today and one not yet due;
-        # the last two are in neither the count nor the amount.
-        for due in (past, past, due_today, future):
+        # the last two are in neither the count nor the amount. Each is its own
+        # schedule's: a member has one bill a schedule.
+        for number, due in enumerate((past, past, due_today, future)):
+            schedule = DuesSchedule(
+                organization_id=org_id,
+                name=f"Annual dues {number}",
+                amount=Decimal("100.00"),
+                frequency=DuesFrequency.ANNUAL,
+                due_date=due,
+                created_by=treasurer.id,
+            )
+            db_session.add(schedule)
+            await db_session.flush()
             db_session.add(
                 MemberDues(
                     organization_id=org_id,

@@ -767,6 +767,14 @@ figures you chose, the department's **Give with …** buttons, and, if you chose
 to**. The approved names are printed only there now; before 2026-12-09 they
 were on the Support page.
 
+**Changing the address** _(2026-12-22)_. The address is cut from the name the
+campaign was created under, and renaming the campaign does not change it. Until
+the campaign is first listed you can change it yourself: select **Public
+website** on the campaign's card and edit **Web address**, using lowercase
+letters, numbers and hyphens. Once the campaign has been marked for the
+website, is Active and has reached its start date, the address is fixed, even
+if you unmark it later, so a link you have printed or shared keeps working.
+
 - **The address never changes.** It is made from the campaign's name when the
   campaign is created, and renaming the campaign later keeps the old address,
   so a link printed on a flyer or shared on social media keeps working. A
@@ -781,9 +789,10 @@ were on the Support page.
 
 ![The public Rescue equipment fund page shows the amount raised, progress, giving links and approved donor names](./images/12-25-campaign-public-page.png)
 
-- **It is listed only while it is Active.** A draft, paused, completed or
-  cancelled campaign is not listed, and its card says "Listed there only while
-  the campaign is Active."
+- **It is listed only while it is Active and within its dates.** A draft,
+  paused, completed or cancelled campaign is not listed, and neither is one
+  before its start date or after its end date. Its card says "Listed there
+  only while the campaign is Active and within its dates."
 - **The website must list goals too.** An officer with settings access turns
   on **List fundraising goals** in the Public Website settings. See
   [Administration → Fundraising goals on the Support page](./08-admin-reports.md#fundraising-goals-on-the-support-page-2026-12-05).
@@ -912,7 +921,7 @@ its names before then. Anonymous gifts are never counted.
 | The list cannot be loaded                       | _(2026-12-01)_ The page says _"The campaigns could not be loaded."_ with **Try again**. Before, it looked like you had no campaigns                                                                               |
 | A marked campaign is not on the website         | It must be **Active**, the website's **List fundraising goals** must be on, and the Support page must be on. See [Showing a campaign on the public website](#showing-a-campaign-on-the-public-website-2026-12-05) |
 | Approved names are not on the Support page      | _(2026-12-09)_ Expected. They are printed on the campaign's own page, linked from its card on the Support page                                                                                                    |
-| A campaign's web address still has its old name | _(2026-12-09)_ Expected. The address is fixed when the campaign is created, so links already shared keep working                                                                                                  |
+| A campaign's web address still has its old name | _(2026-12-09)_ Renaming does not change the address. _(2026-12-22)_ Before the campaign is first listed, change it under **Public website**; after that it is fixed, so links already shared keep working         |
 
 ---
 

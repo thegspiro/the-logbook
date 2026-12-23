@@ -88,6 +88,7 @@ class TestTheDocumentedCoverageMatchesTheCode:
             "app/services/course_cohort_service.py",
             "app/services/driver_exception_service.py",
             "app/services/finance_service.py",
+            "app/services/inventory_service.py",
             "app/services/ip_security_service.py",
             "app/services/minute_service.py",
             "app/services/storefront_service.py",
@@ -131,13 +132,13 @@ class TestTheDocumentedCoverageMatchesTheCode:
         )
 
     def test_the_call_site_total_matches_the_documented_count(self):
-        # The table says "28 call sites across 10 modules" -- 9 app modules plus
+        # The table says "29 call sites among 11 modules" -- 10 app modules plus
         # the helper's own definition module, which the sweep above skips.
         # approve_step and manual_approve share one guard,
         # FinanceService._assert_may_approve, so they count once.
         total = sum(self._call_sites().values())
-        assert total == 28, (
-            f"assert_different_person now has {total} call sites, not the 28 "
+        assert total == 29, (
+            f"assert_different_person now has {total} call sites, not the 29 "
             "docs/COMPLIANCE.md claims; update the coverage table"
         )
 
