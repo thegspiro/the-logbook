@@ -290,10 +290,33 @@ export const useTestingChecklist = ({
 
   useEffect(() => {
     const timers = textTimers.current;
+    // Sent, not dropped: a note typed just before opening the page it is about
+    // was lost without a word.
     return () => {
-      for (const pending of Object.values(timers)) clearTimeout(pending.timer);
+      for (const pending of Object.values(timers)) {
+        clearTimeout(pending.timer);
+        pending.flush();
+      }
     };
   }, []);
+
+  /**
+   * The run the department's first mark opened.
+   *
+   * Only the run is taken from the answer: the marks on screen are already
+   * right, and others may be on their way to the server. A failed read leaves
+   * the heading as it was, and the next mark reads again.
+   */
+  const readOpenedRun = useCallback(async () => {
+    try {
+      const loaded = await testingChecklistService.getRun(includeAllTesters);
+      if (runRef.current || !loaded.run) return;
+      setRun(loaded.run);
+      setRuns(loaded.runs);
+    } catch {
+      // The mark itself was saved, which is what the tester needs to know.
+    }
+  }, [includeAllTesters]);
 
   /**
    * Persist one page's row, putting the previous state back if it fails.
@@ -303,21 +326,25 @@ export const useTestingChecklist = ({
    * archived run used to send the archived page's status and note — into the
    * current run, which is the only run the endpoint writes to.
    */
-  const save = useCallback(async (path: string, previous: TestResult | undefined, payload: TestingCheckUpsert) => {
-    try {
-      await testingChecklistService.saveEntry(payload);
-    } catch (err: unknown) {
-      // Reverted rather than left on screen: a mark that looks recorded and is
-      // not turns into a page nobody tests.
-      setResults((state) => {
-        const next = { ...state };
-        if (previous) next[path] = previous;
-        else delete next[path];
-        return next;
-      });
-      toast.error(getErrorMessage(err, 'Could not save that mark'));
-    }
-  }, []);
+  const save = useCallback(
+    async (path: string, previous: TestResult | undefined, payload: TestingCheckUpsert) => {
+      try {
+        await testingChecklistService.saveEntry(payload);
+        if (!runRef.current) await readOpenedRun();
+      } catch (err: unknown) {
+        // Reverted rather than left on screen: a mark that looks recorded and is
+        // not turns into a page nobody tests.
+        setResults((state) => {
+          const next = { ...state };
+          if (previous) next[path] = previous;
+          else delete next[path];
+          return next;
+        });
+        toast.error(getErrorMessage(err, 'Could not save that mark'));
+      }
+    },
+    [readOpenedRun]
+  );
 
   const update = useCallback(
     (path: string, change: (previous: TestResult) => TestResult, debounce: boolean) => {

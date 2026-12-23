@@ -205,6 +205,50 @@ describe('TestingChecklistPage', () => {
     expect(screen.getByText('Event detail')).toBeInTheDocument();
   });
 
+  it('opens the groups that still match when only the openable pages are shown', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<TestingChecklistPage />);
+    expect(screen.queryByRole('group', { name: 'Dashboard' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Only pages I can open/ }));
+
+    expect(cardFor('Dashboard')).toBeInTheDocument();
+  });
+
+  it('can always take the mismatch filter off, even once the last mismatch is gone', async () => {
+    const user = userEvent.setup();
+    savedEntries.push({
+      id: 'mine',
+      routePath: '/events/admin',
+      status: 'pass',
+      note: null,
+      params: null,
+      checkedAt: '2026-08-27T12:00:00Z',
+      userId: 'u1',
+      userName: 'Firefighter Jones',
+      testedAs: ['firefighter'],
+      buildId: null,
+      expectedAccess: 'denied',
+      isMine: true,
+    });
+    renderWithRouter(<TestingChecklistPage />);
+    await user.click(await screen.findByRole('button', { name: 'Gate mismatches (1)' }));
+    await user.click(within(cardFor('Events administration hub')).getByRole('button', { name: 'Blocked' }));
+
+    await user.click(screen.getByRole('button', { name: 'Gate mismatches (0)' }));
+
+    expect(screen.getByRole('heading', { name: /^Events/ })).toBeInTheDocument();
+  });
+
+  it('takes no longer a note or id than can be saved', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<TestingChecklistPage />);
+    await searchPages(user, '/events/:id');
+
+    expect(screen.getByLabelText('Note for Event detail')).toHaveAttribute('maxlength', '2000');
+    expect(screen.getByLabelText('Sample id for Event detail')).toHaveAttribute('maxlength', '200');
+  });
+
   it('asks before clearing the run, and clears only your own marks', async () => {
     const user = userEvent.setup();
     renderWithRouter(<TestingChecklistPage />);
@@ -402,6 +446,15 @@ describe('TestingChecklistPage', () => {
 
       expect(await screen.findByText(/Across 1 tester, 1 of \d+ pages have been checked/)).toBeInTheDocument();
       expect(screen.getByText(/0 of \d+ pages checked by you/)).toBeInTheDocument();
+    });
+
+    it('takes no longer a run name than can be saved', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<TestingChecklistPage />);
+
+      await user.click(screen.getByRole('button', { name: 'Start a new run' }));
+
+      expect(await screen.findByLabelText(/What is this run for/)).toHaveAttribute('maxlength', '120');
     });
 
     it('starts a new run, saying what it costs first', async () => {
