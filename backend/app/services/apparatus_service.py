@@ -912,19 +912,6 @@ class ApparatusService:
             apparatus_id, organization_id, include_relations=True
         )
 
-    @staticmethod
-    def _refuse_archived_return(apparatus: Apparatus, status: ApparatusStatus) -> None:
-        """Keep a unit that has left the fleet from reading In Service.
-
-        The status alone does not bring it back: it stays archived, out of the
-        fleet list, the rosters and every count.
-        """
-        if apparatus.is_archived and not status.is_archived_status:
-            raise ValueError(
-                f"An archived apparatus cannot be set to '{status.name}'. It has "
-                "left the fleet."
-            )
-
     async def change_apparatus_status(
         self,
         apparatus_id: str,
@@ -982,6 +969,19 @@ class ApparatusService:
         await self.db.refresh(apparatus)
 
         return apparatus
+
+    @staticmethod
+    def _refuse_archived_return(apparatus: Apparatus, status: ApparatusStatus) -> None:
+        """Keep a unit that has left the fleet from reading In Service.
+
+        The status alone does not bring it back: it stays archived, out of the
+        fleet list, the rosters and every count.
+        """
+        if apparatus.is_archived and not status.is_archived_status:
+            raise ValueError(
+                f"An archived apparatus cannot be set to '{status.name}'. It has "
+                "left the fleet."
+            )
 
     async def archive_apparatus(
         self,
