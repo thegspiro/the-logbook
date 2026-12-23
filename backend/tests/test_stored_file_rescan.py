@@ -435,6 +435,24 @@ class TestNoVerdict:
         assert row.verdict == ScanVerdict.MISSING.value
         assert scanner.calls == []
 
+    async def test_files_the_scanner_refuses_do_not_hold_up_the_rest(
+        self, db_session, upload_root, scanner
+    ):
+        """A file over clamd's size limit never gets a verdict. Three of them
+        ended every run at the same place, so nothing behind them was ever
+        scanned."""
+        org_id = await _org(db_session)
+        for _ in range(4):
+            await _document(db_session, upload_root, org_id, b"TOO-LARGE")
+        for _ in range(3):
+            await _document(db_session, upload_root, org_id, CLEAN)
+
+        result = await _run(db_session, org_id)
+
+        assert result["scanned"] == 3
+        assert result["scanner_unavailable"] is False
+        assert result["remaining"] == 4
+
 
 @pytest.mark.unit
 class TestWiring:
@@ -455,21 +473,3 @@ class TestWiring:
         assert "stored_file_malware_scan" in TASK_RUNNERS
         assert TASK_INTERVALS_SECONDS["stored_file_malware_scan"] == 3600
         assert "stored_file_malware_scan" in SCHEDULE
-
-    async def test_files_the_scanner_refuses_do_not_hold_up_the_rest(
-        self, db_session, upload_root, scanner
-    ):
-        """A file over clamd's size limit never gets a verdict. Three of them
-        ended every run at the same place, so nothing behind them was ever
-        scanned."""
-        org_id = await _org(db_session)
-        for _ in range(4):
-            await _document(db_session, upload_root, org_id, b"TOO-LARGE")
-        for _ in range(3):
-            await _document(db_session, upload_root, org_id, CLEAN)
-
-        result = await _run(db_session, org_id)
-
-        assert result["scanned"] == 3
-        assert result["scanner_unavailable"] is False
-        assert result["remaining"] == 4
