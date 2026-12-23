@@ -3213,8 +3213,9 @@ sets **Ask for a response … days before the event**: how close a mandatory
 event must be before an unanswered one appears in members' **Needs You** band.
 Enter a whole number from 1 to 365; the default is 60. It saves when you leave
 the box or press Enter, not on every keystroke, and a number outside the range
-shows an error under the box and is not saved. _Screenshot: create one of this
-section._
+shows an error under the box and is not saved.
+
+![Event settings, Attendance: Mandatory event responses with Ask for a response set to 60 days before the event](./images/04-216-mandatory-event-responses.png)
 
 **Public Requests** is the one section with pages of its own, listed in the
 order a request moves through them. It applies only to requests from the

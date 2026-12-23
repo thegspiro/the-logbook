@@ -2041,9 +2041,7 @@ requirement covers them. When all of them are ticked (Senior included, where
 it exists), the button shows a check mark; selecting it again unticks them.
 Requirements scoped with the button before 2026-11-17 do not have Senior
 ticked: open each one and select the button again, or tick **Senior** by hand.
-_Screenshot: `02-135-requirement-operational-members` is still right for a
-department with no Senior tier; create a second one showing Senior ticked and
-the longer hint._ **Retired**, **Administrative**
+**Retired**, **Administrative**
 and **Honorary** are left as you set them either way.
 
 **Your department's own membership tiers are listed too** _(2026-11-14)_.
@@ -6586,9 +6584,6 @@ Select the bin icon beside a file, then **Remove file** to confirm (or
 - A certificate that came with an approved self-report cannot be removed
   here: the approval rests on it. It has no bin icon.
 - A voided record keeps all its files.
-
-_Screenshot: retake `02-79-training-attachments.png` to show the bin icon
-beside a removable file._
 
 ### Edge Cases
 

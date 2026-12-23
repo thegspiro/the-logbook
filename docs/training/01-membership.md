@@ -403,9 +403,6 @@ working), their active cards are suspended automatically and marked
 as suspended by the system. If the member returns, only those cards come back;
 a card an officer suspended or reported lost stays that way.
 
-> **Screenshot to create:** Member ID Cards with the four tabs, and the Coverage
-> tab. See [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
-
 ### Badge Codes
 
 <!-- video: 8bo-new-badge-code-vertical.mp4 -->
@@ -2948,13 +2945,11 @@ The file is named for its dates, for example
 five years, the export is refused with "An export can cover at most 1830
 days; export the rest separately."
 
-> **Screenshots to create:** `01-68-leave-calendar.png`, **Leave Requests**
-> with **Calendar** chosen: a month showing a recorded leave, a request marked
-> **(requested)** and a **… covers …** stand-in, with the key above;
-> `01-69-leave-export.png`, **Export leave records** with **From**, **To** and
-> **Download CSV**; and `01-70-leave-cover-prompt.png`, **Approver cover** for
-> an approver on approved leave, with the "You decide leave requests and you
-> are on leave …" note and **Use these dates**.
+![Leave Requests with Calendar chosen: a month with Jonah Whitfield on leave, Bram Hollis's request marked (requested) and Dana Ruiz covers Marcus Bell, under a key to the three](./images/01-68-leave-calendar.png)
+
+![The Export leave records card under the leave calendar: From and To set to the month on screen, and Download CSV](./images/01-69-leave-export.png)
+
+![The Approver cover card for an approver on approved leave: the note that they decide leave requests and are on leave, asking them to name an officer, with Use these dates, above the form](./images/01-70-leave-cover-prompt.png)
 
 **Leave requested on the schedule** _(2026-11-21)_. When you assign someone
 to a shift, the member list marks anyone with an undecided leave request
@@ -2971,11 +2966,7 @@ dropped. See
 
 ![Members Admin, Settings, Leave of Absence with leave requests on: the approver positions, how they decide, and Tell the Chief about a request still undecided after this many days set to 21](./images/01-62-leave-escalation-setting.png)
 
-> **Screenshot to create:** `01-63-leave-approver-cover.png`, **Leave
-> Requests** with the **Approver cover** card showing one cover ("… stands in
-> for …", **in effect now**, **End cover**) above the **Stand-in**, **First
-> day away** and **Last day away** form. See
-> [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
+![The Approver cover card on Leave Requests: Dana Ruiz stands in for Marcus Bell, in effect now, with End cover, above the form for Approver who is away, Stand-in, First day away and Last day away](./images/01-63-leave-approver-cover.png)
 
 The reason is shown to the member, their approvers and officers who can manage
 member profiles only. No email, from

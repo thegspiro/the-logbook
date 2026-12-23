@@ -1408,9 +1408,7 @@ only two of eight columns showed. Each row is now a labelled card, with the
 first column (usually the member's name) at the top. Nothing is hidden or
 shortened. The **Training Summary** tabs and **Event Attendance** are narrow
 enough to stay a table from tablet width up and become cards only on a phone.
-CSV and PDF downloads are unchanged. _Screenshot: replace any image of a
-report's on-screen results, such as the Certification Expiration or Member
-Roster report._
+CSV and PDF downloads are unchanged.
 
 _Corrected 2026-11-24._ **On a computer or tablet, wide reports are a table
 again** _(since 2026-11-21)_. Cards hide the column headers, and sorting lives
