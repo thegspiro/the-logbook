@@ -641,6 +641,8 @@ export const electionService = {
       notes?: string | undefined;
       allow_over_count?: boolean | undefined;
       ballots_cast?: number | undefined;
+      /** Repeated when the same stack is sent again, so it is counted once. */
+      client_batch_key?: string | undefined;
     }
   ): Promise<{
     recorded: number;

@@ -135,6 +135,7 @@ to document managers in general. Only a full administrator sees every folder.
 | Finance (and Receipts)                                                                                         | Members who can view, manage or approve finance. A member opens their own receipt from the request itself                                                                                                                                                                                       |
 | Member Separations                                                                                             | Officers who can manage members. Property-return reports are filed here, because each names a departed member, the reason and their home address                                                                                                                                                |
 | Member Files                                                                                                   | Each member sees only their own folder                                                                                                                                                                                                                                                          |
+| Form Uploads _(2026-12-22)_                                                                                    | Members who can manage forms. Files and signatures sent with a form; those given to a sensitive question need **sensitive_answers.view**                                                                                                                                                        |
 | History _(2026-11-14)_                                                                                         | Members who can manage History. Filled through History, which catalogues each document; see below                                                                                                                                                                                               |
 
 **When a member is erased** _(2026-11-23)_, anonymizing or permanently
@@ -441,17 +442,23 @@ are:
 - **Multi-Select** shows as tick boxes on the form's link _(2026-11-27; before,
   it was a text box, and the answer was refused unless the option values were
   typed exactly)_.
-- **File Upload** and **Signature** cannot be relied on yet. On the form's link
-  each shows as a plain text box. In **Preview & Submit** they show a file box
-  and a signature pad, but the answer is stored as text and capped at 5,000
-  characters, so most drawn signatures and any file over about 3.5 KB are
-  refused with _"Value for '…' exceeds maximum length of 5000 characters"_,
-  though the file box says "Max file size: 10 MB". Do not make either one
-  required. The owner decided on 2026-12-16 that uploads and signatures will
-  be stored as documents with a link in the answer; that is not built yet
-  (FORM2-4 in `docs/KNOWN_LIMITATIONS.md`). _(2026-12-05)_ A file over 10 MB is no longer
-  dropped without a word: the field says, for example, "scan.pdf is 12.4 MB.
-  Files can be up to 10.0 MB."
+- **File Upload** and **Signature** store a document _(2026-12-22)_. Both work
+  on the form's link, in **Preview & Submit**, on an applicant's follow-up form
+  and on the outreach feedback form, and either can be required. Before, most
+  files and signatures were refused, and the form's link showed a plain text
+  box.
+  - A file can be a PDF, Word, Excel, text, CSV or image file of up to 10 MB,
+    and everything sent with one form can be up to about 40 MB. A larger file is
+    refused with, for example, "scan.pdf is 12.4 MB. Files can be up to
+    10.0 MB."
+  - The file goes to the **Form Uploads** folder in Documents and the answer
+    links to it. A file or signature given to a
+    [sensitive question](#sensitive-fields-2026-10-26) goes to a folder inside
+    it that only members with **sensitive_answers.view** can open.
+  - On an applicant's follow-up form, files and signatures are not kept with
+    the saved draft. They are sent when the applicant selects **Submit**.
+  - Deleting the submission deletes its files. A form's file cannot be deleted
+    or moved from Documents, because the submission still points to it.
 
 **Date, Time and Date & Time answers are checked** _(2026-12-05)_. An answer
 must be a real date or time in the shape the pickers send, so "next Tuesday",
@@ -668,11 +675,9 @@ Some templates are marked **Public**, and some say where they send responses
 > before, a Follow-up Form stage's form could be deleted, and the links
 > already emailed to applicants stopped working)_. The page says "This form
 > cannot be deleted because it is used by pipeline step(s): …. Remove the form
-> reference from those steps first." **Known problem:** archiving such a form
-> is not stopped, and an archived form takes no submissions, so the stage
-> stops working. Change the stage first. (FORM2-38 in
-> `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that archiving
-> will be refused as deleting is, not built yet.)
+> reference from those steps first." Archiving such a form is refused too
+> _(#5568)_, because an archived form takes no submissions and the stage would
+> stop working.
 
 ## Publishing and Sharing Forms
 
@@ -681,6 +686,11 @@ card, select **Publish Form**. Other buttons on a form's card are **Edit
 Fields**, **Submissions**, **Share**, **Integrations**, **Unpublish**,
 **Archive** and **Delete**. **Unpublish** and **Archive** appear on a
 published form only.
+
+**A required choice question needs its choices first** _(2026-12-22)_.
+Publishing is refused while a required dropdown, radio, checkbox or multi-select
+question has none, and the message names the question. Nobody could have
+submitted that form. The starter templates come with their choices filled in.
 
 **Unpublish** _(2026-12-06)_ returns a published form to draft, so it stops
 taking submissions while you change it. **Unpublish this form?** names the
@@ -854,6 +864,18 @@ who can manage events. See
 
 ---
 
+## Emailing Someone About Each Response
+
+_(2026-12-22)_ On the form's **Form Builder** tab, tick **Email someone about
+each response**, enter up to 20 addresses separated by commas, and select **Save
+email setting**. Each new response then sends one email to those addresses,
+whether it came from the app or the form's link.
+
+- The email names the form, who sent the response and when, and links to
+  **Forms**. It never includes the answers, which can hold private information.
+- The addresses do not have to belong to members.
+- A test response from **Preview & Submit** sends the email too.
+
 ## Viewing Submissions
 
 1. Open the **Submissions** tab and choose the form (or select
@@ -876,6 +898,9 @@ who can manage events. See
 5. Answers to [sensitive fields](#sensitive-fields-2026-10-26) appear under a
    lock icon for members who may read them; anyone else sees the _Restricted_
    note instead.
+6. A **File Upload** answer shows the file's name, and a **Signature** answer
+   shows **Signed** _(2026-12-22)_. Select either to download it. The CSV holds
+   the same words, not the file.
 
 ![Form submissions table listing responses with their timestamps](./images/07-07-form-submissions.png)
 
@@ -933,20 +958,19 @@ failed one again.
 - **Equipment Assignment assigns only to a current member** _(2026-11-27)_.
   For a former member the result reads "Assigned member is not a current
   member of this organization".
-- **Known problem: do not reprocess a successful Equipment Assignment.** If
-  the item has since been returned, **Reprocess** assigns it again and sends
-  another notice. (FORM2-39 in `docs/KNOWN_LIMITATIONS.md`; the owner decided
-  on 2026-12-16 that reprocessing a successful assignment will be refused, not
-  built yet.)
+- **A successful Equipment Assignment cannot be reprocessed** _(#5568)_.
+  **Reprocess** is unavailable on that submission. Before, it could assign a
+  returned item again and send another notice.
 
-> **Known problem: an Event Registration form skips the RSVP rules.** It marks
-> the signed-in member as going whenever attendance has not been finalized. It
-> does not check that the event is published and not cancelled or over, the
-> RSVP deadline, the attendee limit or the waitlist. Until this is fixed, do
-> not use a registration form for an event with limited places or a deadline;
-> have members RSVP on the event page. (FORM2-3 in
-> `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that a
-> registration will go through the RSVP rules, not built yet.)
+**An Event Registration form follows the RSVP rules** _(2026-12-22; before, it
+marked the member as going whatever the event's state)_. The answer appears
+under **Integration Results**:
+
+- A full event puts the member on its **waitlist**.
+- An event that is cancelled, not published, over or past its RSVP deadline
+  refuses the registration and says why. The submission itself is kept.
+- An event ahead of the member's training phase refuses with a warning. Someone
+  who can manage forms can select **Register anyway** on that submission.
 
 ---
 
@@ -957,12 +981,12 @@ and, for officers, the department's notification rules.
 
 ### Four tabs
 
-| Tab                    | What it is for                                                                                                        | Who sees it                              |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| **My Notifications**   | Your in-app inbox, with an unread count, a **Show read** switch and **Mark all as read**. Pinned ones stay at the top | Everyone                                 |
-| **Notification Rules** | Switch a built-in notification off for the whole department                                                           | Roles that can view notifications        |
-| **Email Templates**    | A link to change the wording of the emails                                                                            | Administrators with full settings access |
-| **Send Log**           | Your own delivery history, email and in-app, with **All**, **Email** and **In-App** filters                           | Everyone                                 |
+| Tab                    | What it is for                                                                                                                                                                          | Who sees it                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **My Notifications**   | Your in-app inbox, with an unread count, a **Show read** switch and **Mark all as read**. Pinned ones stay at the top of the whole list, not only the part loaded so far _(2026-12-22)_ | Everyone                                                             |
+| **Notification Rules** | Switch a built-in notification off for the whole department                                                                                                                             | Roles that can view notifications                                    |
+| **Email Templates**    | A link to change the wording of the emails                                                                                                                                              | Members with **settings.manage** or **organization.update_settings** |
+| **Send Log**           | Your own delivery history, email and in-app, with **All**, **Email** and **In-App** filters                                                                                             | Everyone                                                             |
 
 **Notifications of the same kind stack.** Two or more in-app notifications of
 one kind fold into one row, such as "5 attendance validations". The row shows
@@ -1002,14 +1026,15 @@ notifications **Sent This Month**.
 
 The trigger list offers only the notifications a rule can actually switch off:
 
-| Trigger                      | What switching it off stops                                                                                                                   |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Event Reminder**           | Reminders before scheduled events                                                                                                             |
-| **Training Expiry**          | Certification expiration alerts, when the training module has them switched on                                                                |
-| **Suggestion Submitted**     | Notices telling a suggestion box's reviewers, and anyone the box notifies, that a submission arrived. Replies and status updates still go out |
-| **Equipment Request Update** | The notice telling a member the quartermaster approved, declined or issued their equipment request. Its status still shows on My Equipment    |
-| **Medical Screening Expiry** | The emails reminding members that a medical screening falls due                                                                               |
-| **Medical Clearance Digest** | _(2026-12-15)_ The morning email to medical screening viewers listing members in seats that need medical clearance who will not be cleared    |
+| Trigger                         | What switching it off stops                                                                                                                                          |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Event Reminder**              | Reminders before scheduled events                                                                                                                                    |
+| **Training Expiry**             | Certification expiration alerts, when the training module has them switched on                                                                                       |
+| **Suggestion Submitted**        | Notices telling a suggestion box's reviewers, and anyone the box notifies, that a submission arrived. Replies and status updates still go out                        |
+| **Equipment Request Update**    | The notice telling a member the quartermaster approved, declined or issued their equipment request. Its status still shows on My Equipment                           |
+| **Inventory Request Submitted** | _(2026-12-22)_ The email and bell notice telling the quartermaster a member asked for gear or is returning some. The request still waits on Inventory Administration |
+| **Medical Screening Expiry**    | The emails reminding members that a medical screening falls due                                                                                                      |
+| **Medical Clearance Digest**    | _(2026-12-15)_ The morning email to medical screening viewers listing members in seats that need medical clearance who will not be cleared                           |
 
 A rule made earlier for another trigger, such as Schedule Change or Form
 Submitted, is still listed, badged **Not enforced**: switching it does
@@ -1026,11 +1051,7 @@ description, at the right.
 Before, they stayed beside the text and squeezed the name and description to
 about one word a line at 390px.
 
-> **Screenshot needed**: `07-59-notification-rules-phone` — at 390px,
-> **Notifications → Notification Rules** with two or three rules, each card
-> showing the rule's name and description across the full width and the
-> **Active**/**Disabled** status, edit and delete icons and on/off switch on
-> the line beneath, at the right.
+![Notification Rules on a phone: each rule's name and description across the full width, with its Active or Disabled status, edit and delete icons and on/off switch on the line beneath, at the right](./images/07-59-notification-rules-phone.png)
 
 ### Creating a Rule
 
@@ -1093,9 +1114,8 @@ department messages in one list, five at a time. **Older Items** opens the
 full inbox — see
 [Administration & Reports → Dashboard Notification Management](./08-admin-reports.md#dashboard-notification-management).
 You mark notifications read on the **My Notifications** tab. Only a persistent
-department message has a clear button on the dashboard, and only for officers
-who manage notification rules. It asks before clearing, because it takes the
-message down for every member (see
+department message has a clear button (✕) on the dashboard. _(2026-12-22)_ It
+clears the message from your own dashboard and nobody else's (see
 [Persistent messages](#persistent-messages)).
 
 ### What if …?
@@ -1137,13 +1157,8 @@ or a chosen group.
 4. Choose the **audience**:
    - **Everyone** — the whole department.
    - **By role** — one or more roles, such as Probationary Members.
-   - **By status** — **Active** or **Probationary**. The list also offers
-     **Leave**, **Inactive** and **Retired**, but messages reach only accounts
-     that can sign in, so **Leave** and **Inactive** reach nobody and
-     **Retired** reaches only a retired member whose account is still active.
-     The message posts with no warning _(checked 2026-11-28; MSG2-13 in
-     `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to remove
-     those statuses from the list, not built yet)_.
+   - **By status** — **Active** or **Probationary**. Messages reach only
+     accounts that can sign in, so no other status is offered _(2026-12-22)_.
    - **Specific members** — people you pick from a searchable list. The list
      offers current members only _(2026-11-20)_. When you edit a saved message
      whose audience already names someone who has since left, they stay
@@ -1176,7 +1191,8 @@ and bell) **and by email**, at every priority. **Urgent** messages also go by
 - A member cannot opt out of a department message email: the department must
   be able to show the member was told. Important and urgent emails start with
   **[IMPORTANT]** or **[URGENT]**.
-- The author is not notified about their own message.
+- The author is not in the audience of their own message, so they are not asked
+  to acknowledge it or counted in its report _(2026-12-22)_.
 
 **Email is tried, and retried when it does not go out:**
 
@@ -1186,6 +1202,9 @@ and bell) **and by email**, at every priority. **Urgent** messages also go by
 - **Delivery failures:** a send the email service refuses, or cannot be
   reached for, is retried five times — 5, 10, 20, 40 and 80 minutes apart.
   After that it is marked failed.
+- **No longer reachable** _(2026-12-22)_: a retry stops when the member's
+  address or number is removed or they withdraw consent to texts. The report
+  says "The member can no longer be reached this way".
 
 The **acknowledgment report** shows each member's email (and text) when it has
 not simply gone out: _"Email not sent yet, trying again …"_ while a retry is
@@ -1233,6 +1252,14 @@ read, such as an SOP change.
   then another's before the first arrives, only the one you opened last is
   shown. Before, the first report could land under the second message.
 - Acknowledgments are recorded in the audit log as evidence.
+- **If you change a message members have acknowledged** _(2026-12-22)_, their
+  acknowledgments still count. When they need to agree to the new wording, tick
+  **Ask everyone to acknowledge again** before you save. Everyone gets a
+  notification and an email, and the report shows who had **Acknowledged the
+  earlier version**, and when.
+- **If you turn on Require acknowledgment after posting** _(2026-12-22)_, the
+  members who already have the message are notified and emailed that it now
+  needs their acknowledgment.
 
 ![Acknowledgment report showing who has and has not acknowledged a message](./images/07-12-acknowledgment-report.png)
 
@@ -1282,14 +1309,17 @@ When **Keep in inbox after it is read** is ticked:
 - It stays on members' dashboard and inbox even after they read it, and
   messages already read never push it off the dashboard card. Pin it too, to
   keep it above newer unread messages.
-- Only officers who can manage notification rules see the ✕ button on the
-  dashboard. It removes the message **for every member**, not only from your
-  own dashboard, and the edit form cannot bring it back. So it asks first
-  _(2026-11-28)_: **Clear this message for everyone?**, with **Clear for
-  everyone** and **Keep it**. Before, one tap cleared it, and the ✕ was also
-  shown to officers with full settings access, for whom it failed.
-
-![The dashboard's My Updates card with the Clear this message for everyone? dialog over it, offering Keep it and Clear for everyone](./images/07-52-clear-message-for-everyone.png)
+- The ✕ button beside it clears it from **your own** dashboard only
+  _(2026-12-22)_. The message stays on your **Messages** page and on every
+  other member's dashboard. If it needs your acknowledgment, the ✕ appears once
+  you have given it. Before, only officers had this button, and it took the
+  message down for everybody.
+- To take the message down for everybody, delete it on **Department Messages**.
+- It follows the roster _(2026-12-22)_. A member who joins later, or is given a
+  role the message was sent to, receives it within about 15 minutes, with the
+  usual email. A member who leaves no longer counts as owing an
+  acknowledgment; one they gave is kept. Other messages stay with the members
+  they were first sent to.
 
 Use it for standing notices, such as "SCBA annual inspection mandatory by March
 31 — contact Lt. Smith to schedule".
@@ -1352,7 +1382,7 @@ requires cannot be made optional. Each change is recorded in the audit log.
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A message targets certain roles                     | Only members holding one of those roles see it                                                                                                                                                                               |
 | A targeted role is renamed                          | The message still reaches that role                                                                                                                                                                                          |
-| A member marks everything read                      | Persistent messages stay. Only an officer can clear them                                                                                                                                                                     |
+| A member marks everything read                      | Persistent messages stay. Each member clears their own with the ✕                                                                                                                                                            |
 | A message targets Leave or Inactive                 | Nobody receives it. Messages reach only accounts that can sign in                                                                                                                                                            |
 | The department is stuck over its hourly email limit | A text or email that can no longer be sent (texting switched off, consent withdrawn, a phone or address removed) keeps being retried and uses up the limit. Tell your administrator (MSG2-12 in `docs/KNOWN_LIMITATIONS.md`) |
 | An acknowledgment message is deleted                | Members no longer see it, but the read and acknowledgment records are kept                                                                                                                                                   |
@@ -1837,8 +1867,9 @@ field: each submission records who sent it.
 | 12  | **Radio Buttons**  | Overall Condition    | Yes      | Options: Ready for Service, Minor Issues (note below), Out of Service (notify officer immediately)                                                                      |
 | 13  | **Text Area**      | Deficiencies / Notes | Yes      | Help text: "Describe any issues found during inspection. Include location and severity." Conditional Visibility: Overall Condition **Does not equal** Ready for Service |
 
-She leaves the paper form's signature line out. Each submission already
-records who sent it, and a **Signature** question cannot be relied on yet (see
+She leaves the paper form's signature line out, because each submission
+already records who sent it. A form filled in by people without an account
+could ask for one with a **Signature** question (see
 [Adding Fields](#adding-fields)).
 
 > **Tip.** The condition on field 13 keeps the form short for routine checks.

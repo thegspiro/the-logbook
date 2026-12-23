@@ -257,12 +257,9 @@ A few more things about red messages:
   none is left on the screen for the next person on a shared station computer.
   The same happens when a different member signs in on the browser.
 
-> **Screenshot needed**: `00-37-error-notice-close` — at 1280px, a red error
-> notice at the top right of a page with its **X** (Close this notice) button
-> beside the message, next to a green success notice for comparison. A second
-> frame at 390px with a long error notice (for example a pattern generation
-> listing several unfilled seats) scrolled part-way, its **X** still pinned at
-> the notice's top.
+![Two notices at the top right of the Shift Patterns page: a red one reading One member was not seated, with an X button beside its message, and below it a green one reading Generated 9 shifts, with no button](./images/00-37-error-notice-close.png)
+
+![The same page on a phone after a run that could not seat fourteen members: the red notice fills most of the screen, scrolled part-way down its list, with its X button still at the top](./images/00-38-error-notice-phone.png)
 
 ### Using a screen reader _(2026-12-16)_
 
@@ -434,7 +431,7 @@ your department uses.
   waiting on your sign-off"_ with a **Review** button.
 - **My Updates.** Department messages and your notifications in one list, with
   a count of unread items. Pinned messages come first, then _persistent_
-  messages (ones that stay until an officer removes them), then the newest.
+  messages (ones that stay until you clear them with the ✕), then the newest.
   Five show at a time; **Older Items** opens your full inbox. A message you
   have read disappears the next time the page loads, unless it is persistent.
   Every department message is also emailed to you, and urgent ones are texted
@@ -878,7 +875,7 @@ moved or been renamed.
 | **User Settings**                                                                             | **My Account**                                                                                                                              |
 | The **Settings** tab on a phone's bottom bar                                                  | Opens **My Account**, not the department's settings                                                                                         |
 
-![The sidebar as an officer, clipped to the navigation: Operations expanded to My Issued Gear, Inventory, Medical Supplies, My Checklists, Fleet Readiness, Apparatus Inventory, Apparatus and Facilities, and below it the Administration section with Scheduling Admin and Inventory Admin](./images/00-26-sidebar-officer-operations.png)
+![The sidebar as an officer, clipped to the navigation: Operations expanded to My Issued Gear, Inventory, Medical Supplies, My Checklists, Fleet Readiness, Apparatus Inventory, Apparatus and Facilities, and below it the Administration section with Scheduling Administration and Inventory Administration](./images/00-26-sidebar-officer-operations.png)
 
 > **⚠️ Old links open the wrong page, not an error.** Fourteen old addresses
 > now go to the dashboard, or to the wrong tab of Scheduling. A bookmark or a

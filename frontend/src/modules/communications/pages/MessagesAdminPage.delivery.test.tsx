@@ -99,4 +99,26 @@ describe('MessagesAdminPage — delivery state in the report (MSG-12)', () => {
     // Nothing is added for the member whose email went out.
     expect(screen.getAllByText(/^Email /)).toHaveLength(2);
   });
+
+  it('shows who had acknowledged before members were asked again (MSG2-16)', async () => {
+    const [ann, ben] = report.recipients;
+    mockGetReport.mockResolvedValue({
+      ...report,
+      requires_acknowledgment: true,
+      recipients: [
+        { ...ann, email_delivery: null, previous_acknowledged_at: '2026-10-01T12:00:00Z' },
+        { ...ben, email_delivery: null, is_acknowledged: true, previous_acknowledged_at: '2026-10-02T12:00:00Z' },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<MessagesAdminPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'View acknowledgments for Roof collapse drill' }));
+
+    // Only for the member who still owes one: Ben has answered the new request.
+    expect(await screen.findAllByText(/^Acknowledged the earlier version on Thursday, October 1, 2026/)).toHaveLength(
+      1
+    );
+    expect(screen.queryByText(/October 2, 2026/)).not.toBeInTheDocument();
+  });
 });

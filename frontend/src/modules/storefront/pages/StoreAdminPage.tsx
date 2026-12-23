@@ -132,6 +132,7 @@ const StoreAdminPage: React.FC = () => {
   const urlPaymentFilter = Object.prototype.hasOwnProperty.call(PAYMENT_STATUS_LABELS, paymentParam)
     ? paymentParam
     : '';
+  const urlCancelledWithMoney = searchParams.get('cancelled') === 'with_money';
 
   // The overview's hand-off into a pre-filtered Orders tab. These stay local
   // rather than joining `?tab=` in the URL: they are one click's worth of
@@ -482,13 +483,14 @@ const StoreAdminPage: React.FC = () => {
       {activeTab === 'catalog' && <StoreCatalogTab />}
       {activeTab === 'orders' && (
         <StoreOrdersTab
-          key={`${ordersStatusFilter}:${ordersPaymentFilter || urlPaymentFilter}:${ordersDetailId}:${ordersRecentHours ?? ''}:${ordersOpenOnly}`}
+          key={`${ordersStatusFilter}:${ordersPaymentFilter || urlPaymentFilter}:${ordersDetailId}:${ordersRecentHours ?? ''}:${ordersOpenOnly}:${urlCancelledWithMoney}`}
           onChanged={handleChanged}
           initialStatusFilter={ordersStatusFilter}
           initialPaymentFilter={ordersPaymentFilter || urlPaymentFilter}
           initialOrderId={ordersDetailId}
           initialSubmittedWithinHours={ordersRecentHours}
           initialOpenOnly={ordersOpenOnly}
+          initialCancelledWithMoney={urlCancelledWithMoney}
         />
       )}
       {activeTab === 'payments' && <StorePaymentsTab onChanged={handleChanged} />}

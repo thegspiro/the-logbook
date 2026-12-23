@@ -55,7 +55,8 @@ Image` workflow publishes when a `v*.*.*` release tag is pushed. **Until the
   Tunnel): production will not start without HTTPS declared, and members
   cannot sign in over plain HTTP
 - **8GB RAM minimum** (16GB recommended for production)
-- **20GB free disk space** (50GB+ recommended)
+- **20GB free disk space** (50GB+ recommended), including a week of
+  [database logs](#disk-used-by-the-database)
 
 ### Recommended (Optional)
 
@@ -540,6 +541,24 @@ EXIT;
    - Host: `%` (any host)
    - Password: Strong password
    - Grant all privileges on `the_logbook.*`
+
+### Disk Used by the Database
+
+`docker-compose-unraid.yml` and `docker-compose-build-from-source.yml` write
+every change to disk before confirming it, and keep MySQL's binary logs for 7
+days. The logs let you recover to a moment before a mistake, and they sit
+beside the database in `/mnt/user/appdata/the-logbook/mysql`
+(`binlog.000001`, `binlog.000002`, …). They hold a copy of everything written,
+so a department that imports a lot in one week uses more space that week.
+
+```bash
+du -ch /mnt/user/appdata/the-logbook/mysql/binlog.* | tail -1
+```
+
+To keep fewer days, set `MYSQL_BINLOG_EXPIRE_SECONDS` in `.env` (259200 is 3
+days) and run `docker compose up -d`. MySQL deletes older logs itself. Do not
+delete the files by hand. If you use your own MySQL container, its settings
+apply instead.
 
 ### Database Connection Testing
 

@@ -41,15 +41,23 @@ import {
   formatTimeOfDay,
 } from '../../utils/dateFormatting';
 import { buildCsv, downloadCsv } from '../../utils/csv';
-import { getErrorMessage } from '../../utils/errorHandling';
+import { getErrorDetail, getErrorMessage } from '../../utils/errorHandling';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import toast from 'react-hot-toast';
+import FileAnswerButton from './FileAnswerButton';
+import { asStoredFile } from './fileAnswers';
 
 /** The list endpoint's largest page (PaginationParams caps `limit` at 1000). */
 const EXPORT_PAGE_SIZE = 500;
 
 /** "2026-12-05T14:30", as a datetime-local control submits it: no zone. */
 const WALL_CLOCK_DATETIME = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?$/;
+
+/** Whether this submission's equipment assignment went through. */
+const hasAssignedItem = (submission: FormSubmission): boolean => {
+  const result = submission.integration_result?.equipment_assignment as { success?: unknown } | null | undefined;
+  return result?.success === true;
+};
 
 /**
  * A Date & Time answer is the time the submitter picked, stored exactly as the
@@ -206,15 +214,17 @@ const SubmissionViewer = ({
     }
   };
 
-  const handleReprocess = async (submissionId: string) => {
+  const handleReprocess = async (submissionId: string, options?: { overridePhaseGate?: boolean }) => {
     if (!formId) return;
     setActionError(null);
     try {
       setReprocessing(submissionId);
-      const updated = await formsService.reprocessSubmission(formId, submissionId);
+      const updated = options
+        ? await formsService.reprocessSubmission(formId, submissionId, options)
+        : await formsService.reprocessSubmission(formId, submissionId);
       setSubmissions((prev) => prev.map((s) => (s.id === submissionId ? updated : s)));
-    } catch {
-      setActionError('Failed to reprocess integrations.');
+    } catch (err: unknown) {
+      setActionError(getErrorDetail(err) || 'Failed to reprocess integrations.');
     } finally {
       setReprocessing(null);
     }
@@ -233,6 +243,8 @@ const SubmissionViewer = ({
   const formatValue = (fieldId: string, value: unknown): string => {
     if (value === null || value === undefined) return '—';
     const type = getFieldType(fieldId);
+    const file = asStoredFile(value);
+    if (file) return type === FieldType.SIGNATURE ? 'Signed' : file.file_name;
     const strVal =
       typeof value === 'string'
         ? value
@@ -257,6 +269,18 @@ const SubmissionViewer = ({
       default:
         return strVal;
     }
+  };
+
+  const renderAnswer = (submission: FormSubmission, fieldId: string, value: unknown) => {
+    const file = asStoredFile(value);
+    if (!file) return formatValue(fieldId, value);
+    return (
+      <FileAnswerButton
+        text={formatValue(fieldId, value)}
+        fileName={file.file_name}
+        load={() => formsService.getSubmissionFile(submission.form_id, submission.id, fieldId)}
+      />
+    );
   };
 
   // Every submission, not the page on screen: the list shows 20 at a time,
@@ -458,7 +482,9 @@ const SubmissionViewer = ({
                     {Object.entries(sub.data).map(([fieldId, value]) => (
                       <div key={fieldId} className="bg-theme-surface-secondary rounded-lg px-3 py-2">
                         <p className="text-theme-text-muted mb-0.5 text-xs font-medium">{getFieldLabel(fieldId)}</p>
-                        <p className="text-theme-text-primary text-sm wrap-break-word">{formatValue(fieldId, value)}</p>
+                        <p className="text-theme-text-primary text-sm wrap-break-word">
+                          {renderAnswer(sub, fieldId, value)}
+                        </p>
                       </div>
                     ))}
                     {Object.entries(sub.sensitive_answers ?? {}).map(([fieldId, value]) => (
@@ -468,7 +494,9 @@ const SubmissionViewer = ({
                           {getFieldLabel(fieldId)}
                           <span className="sr-only">(sensitive)</span>
                         </p>
-                        <p className="text-theme-text-primary text-sm wrap-break-word">{formatValue(fieldId, value)}</p>
+                        <p className="text-theme-text-primary text-sm wrap-break-word">
+                          {renderAnswer(sub, fieldId, value)}
+                        </p>
                       </div>
                     ))}
                   </div>
@@ -523,6 +551,18 @@ const SubmissionViewer = ({
                               {!succeeded && typeof result.error === 'string' && (
                                 <p className="ml-5 text-xs text-red-700 dark:text-red-300">{result.error}</p>
                               )}
+                              {result.warning_type === 'phase_gate' && allowDelete && formId && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    void handleReprocess(sub.id, { overridePhaseGate: true });
+                                  }}
+                                  disabled={reprocessing === sub.id}
+                                  className="btn-secondary mt-2 ml-5 text-xs"
+                                >
+                                  Register anyway
+                                </button>
+                              )}
                             </div>
                           );
                         }
@@ -534,12 +574,15 @@ const SubmissionViewer = ({
                   <div className="mt-3 flex justify-end gap-2">
                     {allowDelete && formId && (
                       <>
+                        {/* The server refuses a second run of an assignment
+                            that worked: it would issue the item again. */}
                         <button
                           type="button"
                           onClick={() => {
                             void handleReprocess(sub.id);
                           }}
-                          disabled={reprocessing === sub.id}
+                          disabled={reprocessing === sub.id || hasAssignedItem(sub)}
+                          title={hasAssignedItem(sub) ? 'The item was already assigned' : undefined}
                           aria-label="Reprocess integrations for this submission"
                           className="flex items-center gap-1.5 rounded-lg bg-orange-500/10 px-3 py-1.5 text-xs text-orange-800 transition-colors hover:bg-orange-500/20 hover:text-orange-700 disabled:opacity-50 dark:text-orange-400 dark:hover:text-orange-300"
                         >

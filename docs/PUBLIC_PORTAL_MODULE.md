@@ -152,6 +152,7 @@ GET /api/public/v1/organization/info
 GET /api/public/v1/organization/stats
 - total_members and apparatus counts
 - stations: Fire Station facilities, not archived
+- apparatus: the fleet, not archived (sold or disposed of)
 - total_calls_ytd: calls in call tracking since 1 January, in the
   department's timezone
 - total_volunteer_hours: whole hours since 1 January in the department's

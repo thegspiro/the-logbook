@@ -115,7 +115,7 @@ frontend/src/modules/apparatus/          (39 files)
 > status-change, archive, EVOC, driver-exception and NFPA schemas did; the
 > sub-resource Create/Update schemas (operators, equipment, maintenance, fuel
 > logs, types, statuses, custom fields (removed 2026-12-12), maintenance types, photos, documents,
-> report configs, service providers, components, component notes) were
+> service providers, components, component notes) were
 > snake_case only, so the modals' creates were 422s and their updates dropped
 > every multi-word key. They now share `_REQUEST_CONFIG` (`loc_by_alias=False`,
 > so a 422 still names the snake_case field). Nested request items use
@@ -177,7 +177,7 @@ documented with it.
 | `apparatus_location_history`  | Station/location assignment history                                          |
 | `apparatus_status_history`    | Status change history with reason and actor                                  |
 | `apparatus_nfpa_compliance`   | NFPA compliance items per apparatus                                          |
-| `apparatus_report_configs`    | Saved report configurations                                                  |
+| `apparatus_report_configs`    | Unused since 2026-12-22 (AP2-49): its routes are gone, nothing writes it     |
 | `evoc_levels`                 | The EVOC certification ladder, per org                                       |
 | `apparatus_operators`         | Operator records — member, level, certification dates and expiry             |
 | `driver_exceptions`           | Time-boxed exceptions to the EVOC requirement, with review chain             |
@@ -336,20 +336,16 @@ moved on:
 | `POST`             | `/driver-exceptions/{exception_id}/review` | `apparatus.approve_driver_exception`                                   | Approve or deny                                                                                                              |
 | `POST`             | `/driver-exceptions/{exception_id}/revoke` | `apparatus.approve_driver_exception`                                   | Revoke an approved exception                                                                                                 |
 
-### Service providers and report configs
+### Service providers
 
-| Method             | Path                                       | Permission                   | Description                                                                      |
-| ------------------ | ------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------- |
-| `GET`              | `/service-providers`                       | `apparatus.view` / `.manage` | List providers                                                                   |
-| `GET`              | `/service-providers/{provider_id}`         | `apparatus.view` / `.manage` | Get one provider                                                                 |
-| `POST`             | `/service-providers`                       | `apparatus.edit` / `.manage` | Create a provider                                                                |
-| `PATCH`            | `/service-providers/{provider_id}`         | `apparatus.edit` / `.manage` | Update a provider. Refuses `isActive`: archive and restore are their own actions |
-| `POST`             | `/service-providers/{provider_id}/archive` | `apparatus.manage`           | Archive (soft-delete)                                                            |
-| `POST`             | `/service-providers/{provider_id}/restore` | `apparatus.manage`           | Restore an archived provider                                                     |
-| `GET`              | `/report-configs`                          | `apparatus.view` / `.manage` | List report configurations                                                       |
-| `GET`              | `/report-configs/{config_id}`              | `apparatus.view` / `.manage` | Get one configuration                                                            |
-| `POST`             | `/report-configs`                          | `apparatus.manage`           | Create a configuration                                                           |
-| `PATCH` / `DELETE` | `/report-configs/{config_id}`              | `apparatus.manage`           | Update / delete a configuration                                                  |
+| Method  | Path                                       | Permission                   | Description                                                                      |
+| ------- | ------------------------------------------ | ---------------------------- | -------------------------------------------------------------------------------- |
+| `GET`   | `/service-providers`                       | `apparatus.view` / `.manage` | List providers                                                                   |
+| `GET`   | `/service-providers/{provider_id}`         | `apparatus.view` / `.manage` | Get one provider                                                                 |
+| `POST`  | `/service-providers`                       | `apparatus.edit` / `.manage` | Create a provider                                                                |
+| `PATCH` | `/service-providers/{provider_id}`         | `apparatus.edit` / `.manage` | Update a provider. Refuses `isActive`: archive and restore are their own actions |
+| `POST`  | `/service-providers/{provider_id}/archive` | `apparatus.manage`           | Archive (soft-delete)                                                            |
+| `POST`  | `/service-providers/{provider_id}/restore` | `apparatus.manage`           | Restore an archived provider                                                     |
 
 ---
 
@@ -493,14 +489,25 @@ bare `date.today()` here.
 
 ---
 
+## Mileage and Engine-Hour Readings
+
+A fuel log and a status change only **raise** the vehicle's reading _(AP2-13,
+2026-12-22)_. A lower figure on a status change is kept on the status history
+and leaves the vehicle alone. `PATCH /apparatus/{id}` can lower or clear a
+reading, for a replaced odometer or a mistyped figure, and refuses it (400)
+without `reading_correction_reason`; the old and new figures and the reason go
+to the audit log as `apparatus_reading_lowered`. The edit form shows **Reason
+for Lowering the Reading** when a lower figure is typed, and leaves an
+untouched reading out of the save so that a fuel log filed meanwhile stands.
+
+---
+
 ## Known Gaps
 
-| Gap                                         | Detail                                                                                                                                                                                                        |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them                                                                                        |
-| Odometer and hours can move backwards       | A status change or edit sets `current_mileage` / `current_hours` as entered, lower or not, on purpose: it is how a wrong reading is corrected. A fuel log only advances them (2026-12-14, #5264) (**AP2-13**) |
-| Report configs are stored, not read         | `/report-configs` saves a schedule and recipients, and no task or sender reads them, so no report is ever sent (**AP2-49**, open)                                                                             |
-| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                                                                                                                 |
+| Gap                                         | Detail                                                                                                                 |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them |
+| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                          |
 
 ---
 
@@ -523,7 +530,7 @@ bare `date.today()` here.
 
 Reviewed by the application-review rotation as **B2** (prefix `AP2`): passes 1–2
 (2026-08-06), 3–4 (2026-08-09), 5 (2026-10-05), … 9 (2026-12-09: 18 fixed,
-AP2-49 to AP2-51 flagged). Findings and verified-good
+AP2-49 to AP2-51 flagged; AP2-49 and AP2-51 built 2026-12-22). Findings and verified-good
 claims are in [docs/app-review/apparatus.md](./app-review/apparatus.md); the
 original security audit is in
 [docs/module-audit/apparatus.md](./module-audit/apparatus.md).

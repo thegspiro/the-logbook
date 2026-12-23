@@ -1129,9 +1129,9 @@ resumes rather than restarting:
 | `/inventory/admin/checklists/catalog-links`         | Catalog Links                    | `inventory.check_manage`                                                     |
 | `/inventory/admin/checklists/settings`              | Checklist Settings               | any of `settings.manage`, `organization.update_settings`                     |
 | `/inventory/checklists/apparatus-inventory`         | Apparatus Inventory              | any of `inventory.check_submit`, `inventory.check_view`, `inventory.view`    |
-| `/inventory/checklists`                             | Fleet Board                      | any of `inventory.check_view`, `scheduling.manage`                           |
+| `/inventory/checklists`                             | Fleet Board                      | `inventory.check_view`                                                       |
 | `/inventory/checklists/log`                         | Check Log                        | any of `inventory.check_submit`, `inventory.check_view`, `scheduling.manage` |
-| `/inventory/checklists/apparatus/:apparatusId`      | Apparatus Detail                 | any of `inventory.check_view`, `scheduling.manage`                           |
+| `/inventory/checklists/apparatus/:apparatusId`      | Apparatus Detail                 | `inventory.check_view`                                                       |
 
 > The **Template Builder** provides a drag-and-drop interface for creating structured checklists with nested compartments and multiple check types (pass/fail, quantity, level, date/lot, reading). Its quick-add bar searches the inventory catalog as you type, so **adding a position and linking it to a catalog item are one act** _(2026-08-10)_ — and the toolbar carries a linked/unlinked count, because everything the supply screens can do hangs off `inventory_item_id`. For checklists that already exist there is a reviewed bulk pass that proposes a catalog item for every unlinked position; **only exact name matches are pre-selected**, since "Oxygen Mask" scores high against both the adult and the pediatric mask. The **Reports** page has three tabs: Compliance Dashboard, Failure/Deficiency Log, and Item Trend History with CSV and PDF export.
 
@@ -1287,13 +1287,16 @@ lot's number or expiration date require `inventory.check_manage` or
 
 ## Medical Screening (2026-03-13)
 
-| URL                       | Page                       | Permission               |
-| ------------------------- | -------------------------- | ------------------------ |
-| `/medical-screening`      | Medical Screening          | `medical_screening.view` |
-| `/medical-screening/info` | Physicals information page | Authenticated            |
-| `/physicals/:token`       | Physicals page (applicant) | None (token-based)       |
+| URL                                | Page                       | Permission                      |
+| ---------------------------------- | -------------------------- | ------------------------------- |
+| `/medical-screening`               | Medical Screening          | `medical_screening.view`        |
+| `/medical-screening/first-annuals` | First Annual Approvals     | `medical_screening.approve_gap` |
+| `/medical-screening/info`          | Physicals information page | Authenticated                   |
+| `/physicals/:token`                | Physicals page (applicant) | None (token-based)              |
 
 > Compliance dashboard for tracking member and prospect medical screenings (physicals, drug tests, fitness assessments, psychological evaluations). Includes screening requirements configuration, individual records management, compliance status per member, and expiring screenings alerts. Availability is controlled per organization via the `enabled_modules` setting in Organization/Admin Settings.
+
+> `/medical-screening/first-annuals` _(2026-12-22)_ lists new members whose first annual would fall more than 13 months after their entry screening, for the Chief to allow or not. It shows names and dates only.
 
 > `/medical-screening/info` _(2026-12-02)_ is the physicals information page every member reads: the office where screenings take place, how to schedule, what to bring, the department's FAQ, and the forms in the **Medical Screening** documents folder. Officers edit it from the **Info Page** tab (`/medical-screening?tab=info`, `medical_screening.manage`). It is gated on the module only. The "screening scheduled" email links to it.
 
@@ -1502,6 +1505,7 @@ switched on under Settings → Modules.
 | `/finance/my-dues`                         | My Dues                      | Authenticated                                                            |
 | `/finance/dues`                            | Dues                         | `finance.view`                                                           |
 | `/finance/reports`                         | Finance Reports              | `finance.view`                                                           |
+| `/finance/screening-invoices`              | Screening Invoices           | `finance.manage` or `medical_screening.manage`                           |
 | `/finance/approvals`                       | Approvals                    | `finance.approve` or `finance.request`                                   |
 | `/finance/settings`                        | Finance Settings             | `finance.manage`                                                         |
 | `/finance/settings/approval-chains`        | Approval Chains              | `finance.configure_approvals`                                            |
@@ -1651,7 +1655,7 @@ A missing or unknown `?tab=` opens Overview.
 | `/messages`                              | Messages                  | Authenticated                                                                                   |
 | `/messages/:messageId`                   | Message Detail            | Authenticated _(2026-08-26)_                                                                    |
 | `/communications/messages`               | Message Administration    | `notifications.manage`                                                                          |
-| `/communications/email-templates`        | Email Template Management | `settings.manage`                                                                               |
+| `/communications/email-templates`        | Email Template Management | `settings.manage` or `organization.update_settings`                                             |
 | `/communications/member-emails`          | Member Emails & Texts     | any of `settings.manage`, `organization.update_settings`, `notifications.manage` _(2026-09-28)_ |
 | `/communications/member-emails/opt-outs` | Member Email Opt-Outs     | any of `settings.manage`, `organization.update_settings`, `notifications.manage` _(2026-11-05)_ |
 | `/communications/photo-use-consent`      | Photo Use Consent         | any of `users.view_consents`, `notifications.manage`, `members.manage`, `users.edit`            |

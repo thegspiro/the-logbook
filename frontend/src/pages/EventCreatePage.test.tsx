@@ -397,6 +397,24 @@ describe('EventCreatePage templates', () => {
     expect(screen.getByLabelText(/title/i)).toHaveValue('Monthly Business Meeting');
   });
 
+  // Typed before the template arrived, a title was wiped by it (EV2-40).
+  it('holds the form until the linked template arrives, and shows it if none does', async () => {
+    let fail: (reason: Error) => void = () => undefined;
+    vi.mocked(eventService.getTemplates).mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = reject;
+      })
+    );
+    window.history.pushState({}, '', '/events/admin?tab=create&template=tpl-meeting');
+    renderWithRouter(<EventCreatePage />);
+
+    expect(await screen.findByText('Loading the template...')).toBeInTheDocument();
+    expect(screen.queryByLabelText(/title/i)).not.toBeInTheDocument();
+
+    fail(new Error('Network Error'));
+    expect(await screen.findByLabelText(/title/i)).toHaveValue('');
+  });
+
   it('starts blank when the link names a template that is not on offer', async () => {
     window.history.pushState({}, '', '/events/admin?tab=create&template=tpl-gone');
     renderWithRouter(<EventCreatePage />);

@@ -15,7 +15,8 @@ steps; choose this layout when you want `./unraid/update.sh` to handle updates.
 - Unraid 6.9.0 or later
 - Git installed on Unraid (usually pre-installed)
 - At least 8GB RAM
-- 20GB free disk space
+- 20GB free disk space, including a week of
+  [database logs](UNRAID-INSTALLATION.md#disk-used-by-the-database)
 
 ---
 

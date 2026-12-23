@@ -312,6 +312,7 @@ export const WaiverManagementPage: React.FC = () => {
       if (!formData.is_permanent && formData.end_date < formData.start_date)
         throw new Error('End date must be after start date');
 
+      let extendedExisting = false;
       const endDate = formData.is_permanent ? undefined : formData.end_date;
       const hasTraining = formData.applies_to.includes('training');
       const hasMeetingsOrShifts = formData.applies_to.includes('leave');
@@ -329,7 +330,7 @@ export const WaiverManagementPage: React.FC = () => {
       } else if (hasMeetingsOrShifts) {
         // Meetings/shifts selected — create leave of absence
         // If training is also selected, the LOA auto-generates a training waiver
-        await memberStatusService.createLeaveOfAbsence({
+        const leave = await memberStatusService.createLeaveOfAbsence({
           user_id: formData.user_id,
           leave_type: formData.waiver_type,
           ...(formData.reason ? { reason: formData.reason } : {}),
@@ -337,10 +338,15 @@ export const WaiverManagementPage: React.FC = () => {
           end_date: endDate,
           exempt_from_training_waiver: !hasTraining || formData.exempt_from_training_waiver,
         });
+        extendedExisting = leave.extended_existing === true;
       }
 
       const memberName = membersById[formData.user_id]?.full_name || 'Member';
-      setCreateSuccess(`Waiver created for ${memberName}`);
+      setCreateSuccess(
+        extendedExisting
+          ? `${memberName} is already on leave around these dates, so that leave now covers them. Its type, reason and training setting are unchanged.`
+          : `Waiver created for ${memberName}`
+      );
       setFormData({
         user_id: '',
         waiver_type: 'leave_of_absence',

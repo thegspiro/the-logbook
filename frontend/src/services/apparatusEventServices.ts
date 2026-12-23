@@ -95,8 +95,12 @@ export const apparatusEventService = {
     return response.data;
   },
 
-  async approveRequest(eventId: string, requestId: string): Promise<CrewBoard> {
-    const response = await api.post<CrewBoard>(`${BASE}/events/${eventId}/requests/${requestId}/approve`);
+  async approveRequest(eventId: string, requestId: string, overrideOverlap = false): Promise<CrewBoard> {
+    const response = await api.post<CrewBoard>(
+      `${BASE}/events/${eventId}/requests/${requestId}/approve`,
+      undefined,
+      overrideOverlap ? { params: { override_overlap: true } } : undefined
+    );
     return response.data;
   },
 
@@ -117,9 +121,15 @@ export const apparatusEventService = {
     return response.data;
   },
 
-  async assignSeat(eventId: string, seatId: string, userId: string | null): Promise<CrewBoard> {
+  async assignSeat(
+    eventId: string,
+    seatId: string,
+    userId: string | null,
+    overrideOverlap = false
+  ): Promise<CrewBoard> {
     const response = await api.put<CrewBoard>(`${BASE}/events/${eventId}/seats/${seatId}/assignment`, {
       user_id: userId,
+      ...(overrideOverlap ? { override_overlap: true } : {}),
     });
     return response.data;
   },

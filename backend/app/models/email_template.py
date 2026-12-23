@@ -9,9 +9,9 @@ import enum
 from datetime import datetime
 from typing import TYPE_CHECKING, Any, Optional
 
-from sqlalchemy import JSON, Boolean, DateTime
+from sqlalchemy import JSON, Boolean, Computed, DateTime
 from sqlalchemy import Enum as SQLEnum
-from sqlalchemy import ForeignKey, Index, Integer, String, Text
+from sqlalchemy import ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
@@ -69,6 +69,7 @@ class EmailTemplateType(str, enum.Enum):
     APPLICATION_WITHDRAWN = "application_withdrawn"
     SUGGESTION_SUBMITTED = "suggestion_submitted"
     EQUIPMENT_REQUEST_UPDATE = "equipment_request_update"
+    INVENTORY_REQUEST_SUBMITTED = "inventory_request_submitted"
     EXTERNAL_COURSE_MATCH = "external_course_match"
     TRAINING_RECORD_VOIDED = "training_record_voided"
     TRAINING_RECORD_CHANGED = "training_record_changed"
@@ -202,6 +203,16 @@ class EmailTemplate(Base):
         SQLEnum(EmailTemplateType, values_callable=lambda x: [e.value for e in x]),
         nullable=False,
     )
+    # What the unique key below is on: the type, or NULL for ``custom``, the one
+    # type a department may have several templates of. MySQL has no partial
+    # unique index, and it treats NULLs as distinct.
+    single_type: Mapped[Optional[str]] = mapped_column(
+        String(64),
+        Computed(
+            "CASE WHEN template_type = 'custom' THEN NULL ELSE template_type END",
+            persisted=True,
+        ),
+    )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[Optional[str]] = mapped_column(Text)
 
@@ -291,6 +302,11 @@ class EmailTemplate(Base):
 
     __table_args__ = (
         Index("idx_email_template_org_type", "organization_id", "template_type"),
+        UniqueConstraint(
+            "organization_id",
+            "single_type",
+            name="uq_email_templates_org_single_type",
+        ),
     )
 
     def __repr__(self):
@@ -395,6 +411,9 @@ class ScheduledEmailStatus(str, enum.Enum):
     """Status of a scheduled email"""
 
     PENDING = "pending"
+    # Handed to the mail server. Committed before the send, so an interrupted
+    # one is never sent twice (MSG2-24).
+    SENDING = "sending"
     SENT = "sent"
     FAILED = "failed"
     CANCELLED = "cancelled"
@@ -520,6 +539,15 @@ class MessageHistory(Base):
     bcc_emails: Mapped[Optional[list[str]]] = mapped_column(
         EncryptedJSON, nullable=True
     )
+    # Ids of the members this message went to, settled when it was sent. A
+    # member's Send Log reads these and never matches on their address: a
+    # member can change their own email, and a match at read time would show
+    # them what had been sent to whoever held the new address before.
+    recipient_user_ids: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
+    # The subset of recipient_user_ids it did not reach. Not readable from
+    # ``status``, which is the To addresses' outcome: a server can take a
+    # ballot for the voter and refuse the proxy copied on it, or the reverse.
+    failed_user_ids: Mapped[Optional[list[str]]] = mapped_column(JSON, nullable=True)
 
     # Content snapshot
     subject: Mapped[str] = mapped_column(String(500), nullable=False)

@@ -75,6 +75,17 @@ describe('ReportContentDisplay call types', () => {
     expect(screen.getByText('fire')).toBeInTheDocument();
   });
 
+  it('shows a type the member ran twice once, with how many', () => {
+    // The column holds one entry per call. Drawn one chip per entry, two EMS
+    // runs read "EMS EMS" and gave React the same key twice.
+    storeState.callTypeLabels = { ems: 'EMS', fire: 'Fire' };
+    render(<ReportContentDisplay report={report(['ems', 'fire', 'ems'], 'org_calls')} />);
+
+    expect(screen.getByText('EMS ×2')).toBeInTheDocument();
+    expect(screen.getByText('Fire')).toBeInTheDocument();
+    expect(screen.queryByText('EMS')).not.toBeInTheDocument();
+  });
+
   it('loads the settings itself rather than assuming a parent did', () => {
     // The member-facing report page mounts none of the scheduling screens
     // that would have.

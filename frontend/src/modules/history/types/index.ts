@@ -184,6 +184,8 @@ export interface HistoricalMemberSummary {
   is_memorial: boolean;
   is_line_of_duty_death: boolean;
   publication_level: PublicationLevel;
+  /** Started automatically when the member left, and untouched since. */
+  added_on_departure?: boolean;
 }
 
 export interface HistoricalMemberList {
@@ -281,6 +283,8 @@ export interface HistoricalMemberFullView extends PersonViewBase {
   updated_at: string;
   /** Set when the record was created by an import. */
   import_id?: string | null;
+  /** Started automatically when the member left, and untouched since. */
+  added_on_departure?: boolean;
 }
 
 export type HistoricalMemberView = HistoricalMemberFullView | HistoricalMemberMemberView;

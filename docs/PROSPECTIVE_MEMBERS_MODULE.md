@@ -125,7 +125,7 @@ keeps the legacy `action`, `checkbox` and `note` types):
 | `automated_email`       | Automated Email       | Mail          | Send an automated email to the applicant                    | Email template selection, variable interpolation, send delay                             |
 | `reference_check`       | Reference Check       | UserCheck     | Collect and verify personal or professional references      | Internal action                                                                          |
 | `checklist`             | Checklist             | ClipboardList | Multi-item checklist (orientation, gear issue, etc.)        | Internal action                                                                          |
-| `interview_requirement` | Interview Requirement | MessageSquare | Require a set number of interviews before advancing         | Interview records                                                                        |
+| `interview_requirement` | Interview Requirement | MessageSquare | Require interviews by a set number of different members     | Interview records                                                                        |
 | `multi_approval`        | Multi-Signer Approval | Users         | Require multiple designated roles to all sign off           | Sign-offs page                                                                           |
 | `medical_screening`     | Medical Screening     | Stethoscope   | Require physical exam or medical clearance before advancing | Medical Screening module                                                                 |
 | `follow_up_form`        | Follow-up Form        | ClipboardPen  | Email the applicant a form, pre-filled with what is on file | Forms module; personal link page `/application-form/:token`                              |
@@ -331,8 +331,11 @@ The mode, message and date can be changed while the pause is in force.
   rather than creating another.
 - **A new application, `closed` mode.** The public form shows the message in
   place of its questions, and `POST /public/v1/forms/{slug}/submit` answers
-  `409` before anything is stored. A guest check-in that would create an
-  applicant creates none.
+  `409` before anything is stored. So does a signed-in submission,
+  `POST /forms/{id}/submit` _(#5568, MP2-47)_. A guest check-in that would
+  create an applicant creates none. A submission already stored when the
+  officer closed recruitment is kept as an `on_hold` applicant, with
+  `recruitment_hold = "new"`, so a coordinator sees it.
 - **An officer adding an applicant by hand** is not affected by either mode.
 - **Applicants in progress, when frozen.** Each active applicant becomes
   `on_hold` with `recruitment_hold = "in_progress"`. They cannot be moved, and
@@ -342,6 +345,10 @@ The mode, message and date can be changed while the pause is in force.
   email. One that arrived during the pause then has its entry work done: a
   stored application form completes its stage, which sends the pipeline's next
   email.
+- **The start is finished if it was interrupted** _(#5568, MP2-46)_. The
+  release changes `recruitment_hold` from `"new"` to `"starting"`, and the
+  entry work clears it in its own commit. The hourly task starts any active
+  applicant still carrying the marker. A second pause turns it back to `"new"`.
 
 `recruitment_hold` is what tells a pause's hold from a coordinator's. Any
 status a coordinator chooses clears it, so re-opening does not reactivate an
@@ -691,6 +698,8 @@ When an applicant reaches the final pipeline stage and is approved, the coordina
 
 **Notes** _(2026-09-30, #2859)_. `notes` (max 2000) is passed through `transfer_to_membership` to `_do_transfer` and recorded on the `transferred_to_membership` activity entry, which the drawer's activity log now renders. Before this the dialog's notes were never sent.
 
+**Same name as a member** _(#5568, MP2-23)_. A member with the applicant's name but another email no longer blocks conversion. The first request answers `409` with `detail.reason` = `"name_match"`, the dialog asks the officer to check, and the request sent again with `confirm_name_match: true` goes through, logged as `name_match_confirmed`. A matching email is still refused.
+
 **Identifier collisions** _(2026-09-29, #2845 / #2823)_. The username, email and department-email checks count deactivated rows, as the unique indexes do; generated usernames and department emails step past a deactivated one. A typed `membership_id` that belonged to a former member is refused unless it goes back to that member.
 
 On success the system creates the member record, applies class/status/role, sets the applicant to `converted`, links `transferred_user_id`, and records the conversion.
@@ -747,6 +756,11 @@ In the Stage Configuration Modal for an `election_vote` stage:
 3. Optionally set a custom coordinator prompt
 
 ### Package Statuses
+
+Withdrawing or rejecting an applicant whose package is `added_to_ballot` calls
+the vote off _(#5568, MP2-23)_. Before voting opens, the item leaves the
+ballot. Once voting is open the item stays, marked `withdrawn_at`, and is left
+out of the results. Either way the package goes back to `ready`.
 
 | Status            | Description                                                             |
 | ----------------- | ----------------------------------------------------------------------- |
@@ -882,12 +896,15 @@ gave as chief, and a member who takes an office later does not count for an
 interview given before. Interviews logged before the snapshot existed have
 none and count by the interviewer's current positions. Values are matched
 trimmed and case-blind; a blank entry keeps the stage closed rather than
-dropping a requirement, as with Multi-Signer approver roles. This replaces the
+dropping a requirement, as with Multi-Signer approver roles. The required count
+is of **different interviewers** _(#5568, MP2-20)_: two interviews by one
+member count once. Where the stage asks for a recommendation, that many
+interviewers must each have given one that good, by their latest interview. This replaces the
 frontend's `interviewer_roles` field, which nothing read.
 
 `GET /prospects/{id}/interview-requirement` reports the stage as the server
-grades it (count recorded, each position done or missing, and whether a
-required recommendation is met), and completion refuses on exactly what it
+grades it (interviewers recorded, how many gave the required recommendation,
+each position done or missing, and whether the recommendation is met), and completion refuses on exactly what it
 reports. The Interview page and the applicant's dialog show it; the dialog's
 section previously read an `interview_count` nothing wrote, and showed "0 of
 N" whatever had been logged. A caller who sees only their own interview is not
@@ -1029,7 +1046,7 @@ reaches the routes their role allows without the permission listed.
 | `GET`    | `/pipelines/{pipeline_id}/stats`              | view                                             | Pipeline statistics — see [below](#statistics-endpoint)            |
 | `POST`   | `/pipelines/{pipeline_id}/purge-inactive`     | `members.manage` \| `prospective_members.manage` | Purge inactive applicants                                          |
 | `GET`    | `/pipelines/{pipeline_id}/recruitment-status` | `members.manage` \| `prospective_members.manage` | Pause settings and counts of held and active applicants            |
-| `POST`   | `/pipelines/{pipeline_id}/recruitment-pause`  | `members.manage` \| `prospective_members.manage` | Pause recruitment, or change the settings of a pause in force      |
+| `POST`   | `/pipelines/{pipeline_id}/recruitment-pause`  | `members.manage` \| `prospective_members.manage` | Pause, or edit a pause; 409 if `expect_paused` no longer matches   |
 | `POST`   | `/pipelines/{pipeline_id}/recruitment-reopen` | `members.manage` \| `prospective_members.manage` | Re-open; held applicants are released and emailed in background    |
 | `GET`    | `/validate-form/{form_id}`                    | `prospective_members.manage`                     | Check a form's fields against the pipeline mapping                 |
 
@@ -1050,7 +1067,7 @@ reaches the routes their role allows without the permission listed.
 | `POST` | `/prospects/{prospect_id}/skip-step`     | `prospective_members.manage`                     | Skip the current step                                                                       |
 | `POST` | `/prospects/{prospect_id}/approve-step`  | any signed-in member                             | Multi-signer sign-off — see [Permissions](#permissions)                                     |
 | `POST` | `/prospects/{prospect_id}/status`        | `members.manage` \| `prospective_members.manage` | Hold, reject, withdraw or reactivate — body `{status, reason?}`                             |
-| `POST` | `/prospects/{prospect_id}/transfer`      | `members.manage` \| `prospective_members.manage` | Convert to member — see [Conversion](#conversion)                                           |
+| `POST` | `/prospects/{prospect_id}/transfer`      | `members.manage` \| `prospective_members.manage` | Convert to member; 409 `name_match` until confirmed — see [Conversion](#conversion)         |
 | `POST` | `/prospects/bulk-advance`                | `members.manage` \| `prospective_members.manage` | See [Bulk Actions](#bulk-actions)                                                           |
 | `POST` | `/prospects/bulk-status`                 | `members.manage` \| `prospective_members.manage` | See [Bulk Actions](#bulk-actions)                                                           |
 | `POST` | `/prospects/process-inactivity`          | `members.manage` \| `prospective_members.manage` | Run the inactivity check                                                                    |
@@ -1065,13 +1082,17 @@ log, not in the coordinator notes.
 
 ### Interview Endpoints
 
-| Method   | Path                                             | Permission                   | Description                                                     |
-| -------- | ------------------------------------------------ | ---------------------------- | --------------------------------------------------------------- |
-| `GET`    | `/prospects/{prospect_id}/interviews`            | view                         | List interviews                                                 |
-| `POST`   | `/prospects/{prospect_id}/interviews`            | `prospective_members.manage` | Record interview                                                |
-| `PUT`    | `/interviews/{interview_id}`                     | `prospective_members.manage` | Update interview                                                |
-| `DELETE` | `/interviews/{interview_id}`                     | `prospective_members.manage` | Delete interview                                                |
-| `GET`    | `/prospects/{prospect_id}/interview-requirement` | `view_all`, or assigned      | The current Interview Requirement stage as graded; null off one |
+| Method   | Path                                                 | Permission                                   | Description                                                     |
+| -------- | ---------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------- |
+| `GET`    | `/prospects/{prospect_id}/interviews`                | view                                         | List interviews                                                 |
+| `POST`   | `/prospects/{prospect_id}/interviews`                | `prospective_members.manage`                 | Record interview                                                |
+| `PUT`    | `/interviews/{interview_id}`                         | `prospective_members.manage`                 | Update interview                                                |
+| `DELETE` | `/interviews/{interview_id}`                         | `prospective_members.manage`                 | Delete interview                                                |
+| `GET`    | `/prospects/{prospect_id}/references`                | view (not an interviewer)                    | List references, with the current stage's progress              |
+| `POST`   | `/prospects/{prospect_id}/references`                | `prospective_members.manage` or case manager | Record a reference                                              |
+| `PUT`    | `/prospects/{prospect_id}/references/{reference_id}` | `prospective_members.manage` or case manager | Update a reference                                              |
+| `DELETE` | `/prospects/{prospect_id}/references/{reference_id}` | `prospective_members.manage` or case manager | Delete a reference                                              |
+| `GET`    | `/prospects/{prospect_id}/interview-requirement`     | `view_all`, or assigned                      | The current Interview Requirement stage as graded; null off one |
 
 ### Follow-up Form Endpoints
 
@@ -1473,12 +1494,12 @@ window, and they are gated differently on purpose.
 
 | Stage type              | Gate                                                                                       | Applies to a coordinator's click? |
 | ----------------------- | ------------------------------------------------------------------------------------------ | --------------------------------- |
-| `election_vote`         | The applicant's latest election package must not read _Added to Ballot_ or _Not Elected_   | **Yes**                           |
+| `election_vote`         | No package _Added to Ballot_, and the latest decided vote is not _Not Elected_             | **Yes**                           |
 | `meeting`               | A settled check-in at an event the stage's config names — see below _(revised 2026-09-16)_ | **Yes**, when the stage names one |
 | `document_upload`       | The configured documents are present                                                       | Yes                               |
-| `reference_check`       | `action_result.references` holds `required_count` entries — **nothing writes that key**    | Yes                               |
+| `reference_check`       | `required_count` references recorded against the stage have answered                       | Yes                               |
 | `checklist`             | Every configured item is matched by a tick (label or id, NFKC, trimmed, case-folded)       | Yes                               |
-| `interview_requirement` | The interview is recorded                                                                  | Yes                               |
+| `interview_requirement` | Enough different interviewers, each with the required recommendation                       | Yes                               |
 | `multi_approval`        | The approvals are recorded                                                                 | Yes                               |
 | `medical_screening`     | The screening is recorded                                                                  | Yes                               |
 
@@ -1494,12 +1515,14 @@ window, and they are gated differently on purpose.
   tick counted any stage's, so it showed green and Advance refused with
   "Missing required documents". `ApplicantDocumentsSection` now filters on
   `stage_id === current_stage_id`.
-- **`reference_check` cannot pass (MP2-18, open).** No screen and no endpoint
-  writes `references`, so with `require_all_before_advance` true (the default)
-  the gate always raises "This step requires at least N reference(s); only 0
-  received", and Skip is refused on a required stage. `auto_advance` on this
-  stage type has no reader. Workaround until capture is built: set
-  `require_all_before_advance` false, or un-tick Required and Skip.
+- **`reference_check` grades recorded references (MP2-18, built 2026-12-22).**
+  `prospect_reference_service.reference_check_progress` counts
+  `prospect_references` rows for the stage whose outcome is `favorable`,
+  `reservations` or `unfavorable`; the applicant's page shows the same
+  figures. A `references` list sent in `action_result` is not read. An
+  unfavorable reference refuses an automated completion (auto-advance, bulk
+  advance), never a coordinator's own click. `contact_info` and `notes` are
+  encrypted, and erasing the member clears them and the name.
 - **`medical_screening`'s drawer panel reads keys nothing writes (MP2-21,
   open).** The gate grades `ScreeningRecord` rows; the panel always shows "No
   screening data recorded yet."
@@ -1525,9 +1548,8 @@ window, and they are gated differently on purpose.
 
 Still open for the owner, in `docs/KNOWN_LIMITATIONS.md` → "Membership
 Pipeline — Decisions From App Review B9 Pass 6": MP2-14 (login email before
-the commit), MP2-19 (a new package passes the gate after _Not Elected_),
-MP2-20 (interview panel counting), MP2-23 (state left by a closed or
-regressed application).
+the commit). MP2-19, MP2-20 and MP2-23 from the same list were built in
+#5568.
 
 **Why `election_vote` binds the coordinator.** A ballot result is a decision the
 department has already made, recorded by the Elections module — a coordinator
@@ -1635,7 +1657,9 @@ Coordinators can move a prospect back to the previous pipeline stage using the "
 2. Optionally enters notes explaining the reason
 3. System moves prospect to the previous step
 4. Previous step's progress is reset to `IN_PROGRESS`
-5. Activity is logged as `prospect_regressed` with source and target stage details
+5. Sign-offs and checklist ticks on that step and every later one are cleared,
+   so each is given again _(#5568, MP2-23)_. Documents and references are kept
+6. Activity is logged as `prospect_regressed` with source and target stage details
 
 ### API
 
