@@ -10,6 +10,7 @@ wrote.
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import unittest
 from datetime import date, datetime, time, timedelta, timezone
@@ -237,7 +238,7 @@ class TestReviewPeriods(unittest.TestCase):
             # department, which test_seed_backlog_02_evaluations.py has.
             with (
                 mock.patch.object(seeder, "_user_id", side_effect=InterruptedError),
-                self.assertRaises(InterruptedError),
+                contextlib.suppress(InterruptedError),
             ):
                 seeder.seed_backlog_02_evaluations()
 

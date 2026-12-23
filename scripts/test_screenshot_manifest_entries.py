@@ -84,17 +84,17 @@ class ManifestEntryTests(unittest.TestCase):
             if shot_id.endswith("-finalize-checklist")
         }
 
-        self.assertIn("02-39-finalize-checklist", shots)
-        self.assertIn("03-45-finalize-checklist", shots)
+        assert "02-39-finalize-checklist" in shots
+        assert "03-45-finalize-checklist" in shots
         missing = [
             shot_id
             for shot_id, source in shots.items()
             if 'setCallTracking("detailed")' not in source
         ]
-        self.assertEqual(missing, [])
+        assert missing == []
 
     def test_no_entry_sets_the_same_key_twice(self) -> None:
-        self.assertEqual(_repeated_keys(), [])
+        assert _repeated_keys() == []
 
 
 if __name__ == "__main__":
