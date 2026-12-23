@@ -1376,7 +1376,7 @@ export const trainingSubmissionService = {
       return {
         ...(data as unknown as TrainingSubmission),
         id: 'pending-sync',
-        status: 'pending_review',
+        status: data.save_as_draft ? 'draft' : 'pending_review',
         offline_pending: true,
       } as unknown as TrainingSubmission;
     }

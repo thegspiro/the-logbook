@@ -579,7 +579,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
     }
   };
 
-  const buildReceipt = (attachedName: string | null, approved: boolean): Receipt => {
+  const buildReceipt = (attachedName: string | null, approved: boolean, waitingToSend = false): Receipt => {
     const typeLabel = TRAINING_TYPE_LABELS[trainingType] ?? trainingType;
     const categoryName = categories.find((c) => c.id === categoryId)?.name;
     const when = `${formatCalendarDate(completionDate, { month: 'short', day: 'numeric' })}, ${formatTimeOfDay(
@@ -593,7 +593,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
       { key: 'Instructor', value: instructor.trim() || '—' },
       { key: 'Attached', value: attachedName ?? 'Nothing attached' },
     ];
-    return { rows, approved };
+    return { rows, approved, waitingToSend };
   };
 
   const resetForm = useCallback(() => {
@@ -707,15 +707,21 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
 
         // Stored on the server now, so the local copy has done its job.
         draft.clear();
-        if (options.asDraft) {
+        if (options.asDraft && queuedOffline) {
+          // Emptied: with no server id there is nothing to go on editing, and
+          // saving the same entry again would file a second draft.
+          toast.success('Draft saved on this device and joins your list when you are back online.');
+          resetForm();
+          onSaved();
+        } else if (options.asDraft) {
           toast.success(`Draft saved. It stays in your list until you submit it.${draftRemainder}`);
-          // A queued offline create has no server id yet, so there is nothing
-          // to keep editing — later saves would PATCH `/pending-sync`.
           const savedDraft = uploaded ? { ...created, attachments: uploaded.attachments } : created;
-          if (!queuedOffline) draftJustSaved.current = savedDraft.id;
-          onSaved(queuedOffline ? undefined : savedDraft);
+          draftJustSaved.current = savedDraft.id;
+          onSaved(savedDraft);
         } else {
-          setReceipt(buildReceipt(attachedName ?? uploaded?.name ?? null, created.status === 'approved'));
+          setReceipt(
+            buildReceipt(attachedName ?? uploaded?.name ?? null, created.status === 'approved', queuedOffline)
+          );
           resetForm();
           onSaved();
         }
@@ -1464,8 +1470,12 @@ const SubmitTrainingPage: React.FC = () => {
     } catch (_error) {
       // A failed background refresh must not replace a form the member is
       // still filling in — or a receipt they are still reading.
-      if (!options.silent) setLoadError('Failed to load the submission form. Try again.');
-      toast.error('Failed to load the submission form');
+      if (options.silent) {
+        toast.error('Your list of submissions could not be refreshed');
+      } else {
+        setLoadError('Failed to load the submission form. Try again.');
+        toast.error('Failed to load the submission form');
+      }
     } finally {
       if (!options.silent) setLoading(false);
     }

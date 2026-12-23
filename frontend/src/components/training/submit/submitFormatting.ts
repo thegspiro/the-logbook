@@ -81,4 +81,6 @@ export interface ChecklistRow {
 export interface Receipt {
   rows: { key: string; value: string }[];
   approved: boolean;
+  /** Held on this device until it is back online; nobody has received it yet. */
+  waitingToSend?: boolean;
 }

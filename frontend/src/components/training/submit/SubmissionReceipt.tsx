@@ -13,9 +13,15 @@ export const SubmissionReceipt: React.FC<{
         <Check className="h-6 w-6" />
       </span>
       <div>
-        <h2 className="text-theme-text-primary text-xl font-semibold">Training Submitted</h2>
+        <h2 className="text-theme-text-primary text-xl font-semibold">
+          {receipt.waitingToSend ? 'Saved on this device' : 'Training Submitted'}
+        </h2>
         <p className="text-theme-text-muted text-sm">
-          {receipt.approved ? 'Recorded on your training record.' : 'Sent to the training officer for review.'}
+          {receipt.waitingToSend
+            ? 'You are offline. It is sent when this device is back online.'
+            : receipt.approved
+              ? 'Recorded on your training record.'
+              : 'Sent to the training officer for review.'}
         </p>
       </div>
     </div>
@@ -32,9 +38,11 @@ export const SubmissionReceipt: React.FC<{
     <div className="alert-info flex items-start gap-2.5">
       <Info className="text-theme-alert-info-icon mt-0.5 h-4 w-4 shrink-0" />
       <p className="text-theme-alert-info-text text-sm">
-        {receipt.approved
-          ? 'It is on your training record now. An officer can still review the entry later.'
-          : 'You can edit or delete it until an officer approves it. The hours go on your training record once approved.'}
+        {receipt.waitingToSend
+          ? 'It is not in your list of submissions until it is sent. Entering it again would send it twice.'
+          : receipt.approved
+            ? 'It is on your training record now. An officer can still review the entry later.'
+            : 'You can edit or delete it until an officer approves it. The hours go on your training record once approved.'}
       </p>
     </div>
 
