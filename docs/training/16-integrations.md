@@ -1164,11 +1164,7 @@ trail above leads back to **Integrations** and **Historical Data Import**
 _(2026-12-14; the **All integrations** and **All historical imports** links
 are gone)_.
 
-> **Screenshot needed**: `16-40-historical-import-upload-zone` — at 1280px,
-> the **Historical Data Import** upload form with a file chosen and a source
-> system typed, and under **Times in the file** "Times are read in the
-> department's time zone, America/New York. Export the file in that time
-> zone."
+![The Historical Data Import upload form with a CSV chosen and Hours database typed as the source system; under Times in the file it says times are read in the department's time zone, America/New York, and to export the file in that time zone](./images/16-40-historical-import-upload-zone.png)
 
 _(2026-12-06)_ If the list of imports cannot be loaded, the page says _"The
 imports could not be loaded."_ with **Try again**, instead of "No imports

@@ -1026,11 +1026,7 @@ description, at the right.
 Before, they stayed beside the text and squeezed the name and description to
 about one word a line at 390px.
 
-> **Screenshot needed**: `07-59-notification-rules-phone` — at 390px,
-> **Notifications → Notification Rules** with two or three rules, each card
-> showing the rule's name and description across the full width and the
-> **Active**/**Disabled** status, edit and delete icons and on/off switch on
-> the line beneath, at the right.
+![Notification Rules on a phone: each rule's name and description across the full width, with its Active or Disabled status, edit and delete icons and on/off switch on the line beneath, at the right](./images/07-59-notification-rules-phone.png)
 
 ### Creating a Rule
 

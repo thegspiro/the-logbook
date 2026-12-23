@@ -1,15 +1,29 @@
 # Online Knowledge Tests
 
-Training officers create and publish tests in **Training Administration → Evaluations → Knowledge Tests**. Members take them in **Training → Knowledge Tests**. Use this guide to build a paper, pick a question type, take a test, or review an attempt. For officer-entered scores, see [Recording a Knowledge Test](./02-training.md#recording-a-knowledge-test).
+Training officers create and publish tests in **Training Administration → Evaluations → Knowledge Tests**. Members take them in **Training → Knowledge Tests**. Use this guide to build a paper, pick a question type, take a test, or review an attempt. For scores from a paper exam, see [Recording a Knowledge Test](./02-training.md#recording-a-knowledge-test).
+
+**Online or on paper: who records the score**
+
+| How the member sat the test                                 | What the officer does                                                                                                                                                             |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Online, and the test is linked to the program's requirement | Nothing. The score records itself on the requirement once grading is final. Do not type it in as well: that uses up another attempt                                               |
+| Online, but the test is not linked to the requirement       | Link it under **Settings → Counts toward requirements** before members start it. The links are fixed when an attempt starts, so linking a test later does not add earlier results |
+| On paper, or in another system                              | Type the score on the member's progress. See [Recording a Knowledge Test](./02-training.md#recording-a-knowledge-test)                                                            |
 
 ## Build and publish a test
 
 <!-- video: 16-training-07-knowledge-tests.mp4 -->
 <!-- /video -->
 
+![The Tests list: each test with its status, how many questions and attempts it has, its passing score, the requirement it counts toward, and the Questions & results and Settings buttons](./images/02-257-knowledge-tests-list.png)
+
 1. In **Tests**, select **New test**. Enter a name; optionally add instructions, a description, a passing score and a time limit. Choose **All or nothing** or **Partial credit** and decide whether members should see the correct answers after grading.
 2. Add questions under **Questions & results**, link reusable banks under **Settings**, or do both. For a question, select the type, enter the prompt and answer key or rubric, and assign points. You can add an explanation and change its scoring mode instead of inheriting the test default.
 3. Check the draw settings and links below, then **Publish**. A test needs an active, drawable paper. If the bank, quotas or draw size cannot make that paper, publication fails. To retire a test that has attempts, **Archive** it rather than deleting its results.
+
+![The top of a test's settings: name, instructions, passing score, time limit, scoring mode and whether members see the correct answers](./images/02-258-knowledge-test-settings.png)
+
+![The question editor open on a single choice question, with its options, the correct one marked, and its points](./images/02-259-knowledge-question-editor.png)
 
 ### Reusable banks, topics and test-specific questions
 
@@ -157,6 +171,8 @@ Ask for a photo of a completed training equipment checklist or a short video of 
 
 In test settings, use **Counts toward requirements** to select up to 25 knowledge-test requirements across training programs. The test detail's **Test usage** shows linked requirements and pipelines, including pipelines that refer to the test through a milestone. A passed test can satisfy a milestone item that names it even if no requirement is linked.
 
+![Counts toward requirements in a test's settings, with a program's written exam requirement ticked](./images/02-260-knowledge-linked-requirement.png)
+
 An explicit **Passing score %** applies to the test result and to the linked requirements for that online attempt. If blank, the test result uses the first linked requirement that has a score, or 70% if none does. Each linked requirement then uses its own threshold if it has one, or the test result threshold otherwise. For example, if the first link requires 70% and another requires 80%, an online score of 75% can pass the test and meet the first but not the second. An officer-entered score still uses the requirement's own threshold.
 
 Once grading is final, the score is recorded against eligible linked requirements for active program enrollments. A passing result counts on the department's date of submission and can complete a linked department requirement in My Training, the compliance matrix, reports and programs that link it. A failing or unfinished attempt can still show **In progress** there, even after the attempt allowance runs out. Check the officer's results list to tell whether the member failed or has not finished.
@@ -174,6 +190,12 @@ The test grade stands even when the score is not recorded on a linked requiremen
 2. Answer the questions. Ordinary answers save as you go: wait for **Saved** before closing the page. If you see **Confirm locked answers to save them**, use **Lock answer and continue** on those questions. If there is a time limit, the server grades what was saved when time expires.
 3. Select **Submit answers** and confirm. If no response needs an officer, the score is available immediately. Otherwise the attempt reads **Awaiting officer review**; the score and requirement credit are pending.
 4. Return to the test card to open the result. If the test was set to **Show correct answers after grading**, the final result can show the key and explanations. Members are not given the keys during an attempt.
+
+![A member's graded result: Passed with the percentage, the points earned out of those possible, the passing score, and whether it was recorded on a training requirement](./images/02-261-knowledge-result.png)
+
+On a phone the paper is one column, and **Submit answers** stays at the bottom of the screen with the saving status beside it.
+
+![Taking a knowledge test on a phone: the first questions in one column, with Submit answers at the bottom of the screen](./images/02-262-knowledge-test-phone.png)
 
 ![Knowledge Tests as a member: Hose Loads and Deployment Quiz reading Retake cooldown with its Next eligible time, and Pump Operations Written Review reading Officer unlock needed, each under a Not passed result](./images/02-254-knowledge-test-retake-states.png)
 
@@ -201,5 +223,8 @@ A finalized attempt can be regraded with **Save regrade** only while it has not 
 
 - **Draw a fresh paper on each retake** draws from the current test and banks, including fresh calculated values. With it off, a retake reuses the previous paper and its values, but not the member’s answers.
 - A **Cooldown in hours** delays the next start after submission. **Require an officer unlock for retakes** makes an unlock necessary after the first attempt. In the **Grading Queue**, select a test to see its history, then use **Unlock retake** on a graded attempt. The one-use unlock bypasses the cooldown and the unlock requirement when needed; it does not bypass pending review or a requirement’s attempt limit.
+
+![The Unlock retake dialog naming the member and the test, with an optional note and Confirm unlock](./images/02-263-knowledge-unlock-retake.png)
+
 - A pending attempt blocks a retake until it is graded. An open, unexpired attempt can be resumed; resuming does not spend an extra attempt.
 - A linked requirement's maximum is separate from the test's retake settings. Officer-entered scores and online attempts both count, including open attempts on published tests and attempts awaiting review. Satisfied requirements are no longer capped. If only some links have exhausted their caps, the member can still start, but the new attempt does not count toward those capped links. If every link is capped, the member cannot start a new attempt.

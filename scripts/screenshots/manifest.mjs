@@ -1063,7 +1063,8 @@ export async function resetBylawDraft(page) {
     // match on, and a reset that leaves four items behind is worse than none.
     if (
       (current.ballot_items ?? []).length === 1 &&
-      current.voting_method === "simple_majority"
+      current.voting_method === "simple_majority" &&
+      current.victory_condition === "supermajority"
     ) {
       return;
     }
@@ -1134,11 +1135,41 @@ async function openBylawSection(page, section) {
 }
 
 /**
+ * Set the open bylaw draft to Majority Required. Since #5482 a ranked template
+ * is refused on a supermajority draft, so the before-and-after shots share a
+ * draft that accepts one. `resetBylawDraft` puts the seeded rule back.
+ */
+async function setBylawMajorityRule(page) {
+  const electionId = new URL(page.url()).pathname.split("/")[2];
+  const status = await page.evaluate(async (id) => {
+    const csrf =
+      document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/)?.[1] ?? "";
+    const response = await fetch(`/api/v1/elections/${id}`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": decodeURIComponent(csrf),
+      },
+      body: JSON.stringify({
+        victory_condition: "majority",
+        victory_percentage: null,
+      }),
+    });
+    return response.status;
+  }, electionId);
+  if (status !== 200) {
+    throw new Error(`could not set the draft to Majority Required (${status})`);
+  }
+}
+
+/**
  * Apply the saved "Annual officer election" ballot to the open bylaw draft
  * through the Use Template picker, as a secretary would, and wait the apply
  * out. Leaves the page on the draft's Ballot section.
  */
 async function applySavedOfficerBallot(page) {
+  await setBylawMajorityRule(page);
   await openBylawSection(page, "ballot");
   const use = page.getByRole("button", { name: /^Use Template$/ });
   await use.waitFor({ timeout: 20_000 });
@@ -5438,7 +5469,7 @@ function demoOutreachGoals() {
   };
 }
 
-function demoApparatusCrew(withRequests, { messaged = false, openSeats = false } = {}) {
+export function demoApparatusCrew(withRequests, { messaged = false, openSeats = false, asMember = false } = {}) {
   return (page) => page.route(/\/api\/v1\/apparatus-events\/events\/([^/?]+)$/, (route) => {
     const eventId = new URL(route.request().url()).pathname.split("/").at(-1);
     const date = (n) => new Date(Date.now() + n * 86400000).toISOString();
@@ -5446,11 +5477,12 @@ function demoApparatusCrew(withRequests, { messaged = false, openSeats = false }
       ["Driver", "Jordan Avery", true], ["Spotter", "Dana Ruiz", true],
       ["Spotter", null, true], ["Elf", "Riley Chen", false], ["Elf", null, false], ["Elf", null, false],
     ].map(([name, seededUser, essential], index) => {
-      const user = openSeats ? null : seededUser;
+      // A member who has not signed up sees Dana's Spotter seat open.
+      const user = openSeats || (asMember && index === 1) ? null : seededUser;
       return {
         id: `demo-seat-${index}`, name, seat_type: index === 0 ? "driver" : "general",
         is_essential: essential, user_id: user ? `demo-member-${index}` : null,
-        user_name: user, is_me: !openSeats && index === 1, checked_in: false,
+        user_name: user, is_me: Boolean(user) && index === 1, checked_in: false,
         assignment_method: user ? "self_signup" : null,
         requests: withRequests && index === 2 ? ["Morgan Lee", "Taylor Reed"].map((name, i) =>
           ({ id: `demo-request-${i}`, user_id: `demo-requester-${i}`, user_name: name, requested_at: date(i - 3) })) : [],
@@ -5460,15 +5492,15 @@ function demoApparatusCrew(withRequests, { messaged = false, openSeats = false }
       event_id: eventId, title: "Santamobile", start_datetime: date(3), end_datetime: date(3.15),
       template_id: "demo-santamobile", template_name: "Santamobile — Full", evoc_mode: "enforce",
       allow_self_signup: true, require_signup_approval: withRequests, show_on_schedule: true,
-      night_number: 2, night_count: 4, my_seat_id: openSeats ? null : "demo-seat-1", my_request: null,
-      can_manage: true, can_sign_up: true, warnings: [], last_seat_call: null,
+      night_number: 2, night_count: 4, my_seat_id: openSeats || asMember ? null : "demo-seat-1", my_request: null,
+      can_manage: !asMember, can_sign_up: true, warnings: [], last_seat_call: null,
       // Jordan, Dana and Riley hold seats, so Message crew reaches three.
       last_crew_message: messaged ? {
         sent_at: date(0), recipients: 3, sent_by_name: "Morgan Bell",
         message: "Meet at Station 1 at 5:30. The suit is in the closet by the bay door.",
       } : null,
       crew_recipients: openSeats ? 0 : 3,
-      series: [[5, 3], [3, 2], [0, 0], [4, 3]].map(([filled, essential], i) => ({
+      series: [[5, 3], asMember ? [2, 1] : [3, 2], [0, 0], [4, 3]].map(([filled, essential], i) => ({
         event_id: i === 1 ? eventId : `demo-night-${i}`, start_datetime: date(i + 2),
         filled: openSeats && i === 1 ? 0 : filled,
         total: 6, essential_filled: openSeats && i === 1 ? 0 : essential, essential_total: 3,
@@ -5742,6 +5774,21 @@ function knowledgeShot(id, alt, fields) {
     alt,
     ...fields,
   };
+}
+
+const KNOWLEDGE_EXAM_NAME = "Firefighter I Written Exam";
+
+function knowledgeTestCard(page, name) {
+  return page.getByRole("listitem").filter({
+    has: page.getByRole("heading", { name, exact: true }),
+  });
+}
+
+async function openKnowledgeExamSettings(page) {
+  await knowledgeTestCard(page, KNOWLEDGE_EXAM_NAME)
+    .getByRole("button", { name: "Settings", exact: true })
+    .click();
+  await page.getByRole("dialog", { name: "Edit test settings" }).waitFor();
 }
 
 async function openKnowledgePaper(page) {
@@ -6962,6 +7009,427 @@ export const SHOTS = [
       await report.getByRole("row", { name: /Bag Valve Mask/ }).waitFor({ timeout: 10_000 });
     },
   }),
+  ...[
+    ["00-37-error-notice-close", 261,
+      "Two notices at the top right of the Shift Patterns page: a red one reading One member was not seated, with an X button beside its message, and below it a green one reading Generated 9 shifts, with no button",
+      { width: 1280, height: 800 }],
+    ["00-38-error-notice-phone", 262,
+      "The same page on a phone after a run that could not seat fourteen members: the red notice fills most of the screen, scrolled part-way down its list, with its X button still at the top",
+      "mobile"],
+  ].map(([id, line, alt, viewport]) => ({
+    id, line, alt, viewport,
+    doc: "00-getting-started.md",
+    anchor: id + ".png",
+    route: "/scheduling/admin/planning/patterns",
+    expect: { selector: '[aria-label="Close this notice"]' },
+    beforeNavigate: (page) => page.route(/\/api\/v1\/scheduling\/patterns\/[^/]+\/generate$/, (route) => {
+      const date = (n) => departmentDate(n * 3);
+      const reasons = ["no open seat they are eligible for", "Member is on leave of absence for this date"];
+      const names = ["Bram Hollis", "Delia Okonkwo", "Riley Chen", "Ingrid Solberg", "Sam Nolan"];
+      const count = id === "00-37-error-notice-close" ? 1 : 14;
+      return route.fulfill({ json: {
+        shifts_created: 9,
+        seat_warnings: Array.from({ length: count }, (_, i) =>
+          `${date(i + 1)}: ${names[i % names.length]} not seated (${reasons[i % 2]})`),
+      } });
+    }),
+    // The answer is supplied, so no shift is generated: a real one would leave
+    // nine more shifts on the demo schedule each time this is taken.
+    prepare: async (page) => {
+      await page.getByRole("button", { name: "Generate shifts from A/B/C Platoon Rotation" })
+        .click({ timeout: 20_000 });
+      await page.locator('input[id^="pattern-generate-start-"]').fill(departmentDate(1));
+      await page.locator('input[id^="pattern-generate-end-"]').fill(departmentDate(9));
+      await page.locator('div:has(> h4:has-text("Generate Shifts"))')
+        .getByRole("button", { name: /Generate/ }).last().click();
+      const close = page.getByRole("button", { name: "Close this notice" });
+      await close.waitFor({ timeout: 15_000 });
+      if (id === "00-38-error-notice-phone") {
+        // The green notice closes itself after a few seconds; the red one stays.
+        await page.getByText("Generated 9 shifts").waitFor({ state: "hidden", timeout: 15_000 });
+        await page.locator(".app-toast--error").evaluate((el) => { el.scrollTop = 140; });
+      }
+      await page.waitForTimeout(400);
+    },
+  })),
+  {
+    id: "01-114-roster-former-tile", doc: "01-membership.md", line: 146,
+    anchor: "01-114-roster-former-tile.png",
+    alt: "The Members page for an officer who manages members: the Total Members, Active, Inactive, On Leave and Former tiles, and the status filter open on All Current with Dropped, Retired and Archived among its choices",
+    route: "/members", viewport: { width: 1280, height: 900 },
+    expect: "Former",
+    nativePopup: 'select[aria-label="Filter by status"]',
+    prepare: (page) => page.getByText("Former", { exact: true }).first().waitFor({ timeout: 15_000 }),
+  },
+  {
+    id: "02-256-evaluation-grade-confirmed", doc: "02-training.md", line: 8159,
+    anchor: "02-256-evaluation-grade-confirmed.png",
+    route: "/reports/evaluations/conduct", viewport: { width: 1280, height: 900 },
+    selector: 'div:has(> p > span:text-is("Section grade:"))',
+    expect: "Confirmed by the evaluator.",
+    alt: "A finalized evaluation's section grade, read-only: the calculated grade, Meets expectations, with Confirmed by the evaluator. beneath it",
+    allowEmptyState: '"No longer applies" is an available goal result.',
+    // The seeded finalized evaluation was not graded by name, and a finalized
+    // record cannot be changed; only the first section's grade is supplied.
+    beforeNavigate: (page) => page.route(/\/api\/v1\/evaluations\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const body = await response.json();
+      if (!body.definition || !body.grades) return route.fulfill({ response });
+      body.grades.sections = body.grades.sections.map((section, index) => index ? section : {
+        ...section, score: 3.2, calculated_level: 3, calculated_label: "Meets expectations",
+        override_level: null, override_label: null, reason: null, confirmed: true,
+        level: 3, label: "Meets expectations",
+      });
+      return route.fulfill({ response, json: body });
+    }),
+    prepare: (page) => openFirstFromApi("/evaluations", (id) => `/reports/evaluations/${id}`, "evaluations",
+      (row) => row.member?.name === "Ingrid Solberg" && row.status === "finalized")(page),
+  },
+  {
+    id: "03-651-history-import-stale-zone", doc: "03-scheduling.md", line: 6216,
+    anchor: "03-651-history-import-stale-zone.png",
+    route: "/scheduling/admin/history-import", viewport: { width: 1280, height: 900 },
+    selector: 'section[aria-labelledby="review-columns-heading"] > div.card:first-child',
+    expect: "Re-read in America/New York",
+    alt: "The Time zone box of a draft's Columns & time zone tab: Times are read in America/Chicago, and a warning that the department's time zone is now America/New York, with the Re-read in America/New York button",
+    // Changing the department's zone would move every date in the demo, so the
+    // two zones are supplied and the rest of the draft is the server's.
+    beforeNavigate: (page) => page.route(/\/api\/v1\/scheduling\/history-imports?\/[^/?]+$/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const body = await response.json();
+      if (!body.import) return route.fulfill({ response });
+      return route.fulfill({ response, json: {
+        ...body, department_timezone: "America/New_York",
+        import: { ...body.import, timezone: "America/Chicago" },
+      } });
+    }),
+    prepare: async (page) => {
+      await page.getByRole("link", { name: /^Review$/ }).first().click({ timeout: 20_000 });
+      await page.getByRole("tab", { name: /^Columns/ }).click({ timeout: 20_000 });
+    },
+  },
+  {
+    id: "07-59-notification-rules-phone", doc: "07-documents-forms.md", line: 1029,
+    anchor: "07-59-notification-rules-phone.png",
+    route: "/notifications?tab=rules", viewport: "mobile", fullPage: true,
+    expect: { selector: 'button[aria-label^="Edit Drill reminder"]' },
+    alt: "Notification Rules on a phone: each rule's name and description across the full width, with its Active or Disabled status, edit and delete icons and on/off switch on the line beneath, at the right",
+  },
+  adminScreenshot("08-207-event-attendance-requirement-editor", 4511, {
+    route: "/training/compliance-config?tab=profiles",
+    viewport: { width: 1280, height: 1000 }, fullPage: true,
+    expect: "Community outreach: 3 events / year, quarterly reminders",
+    alt: "Edit Profile with Required Event Attendance filled in: Community outreach, 3 events per year from January 1, scaled by the time left in the period, Public Education ticked and Email quarterly reminders ticked. The profile's card below carries the green tag Community outreach: 3 events / year, quarterly reminders",
+    allowEmptyState: "An unset filter in the profile form is a choice, not an empty page.",
+    // Saved for real it would grade every member the profile matches and send
+    // the quarterly emails, so the requirement is added to the answer only.
+    beforeNavigate: (page) => page.route(/\/api\/v1\/compliance\/config$/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const body = await response.json();
+      if (!body?.profiles?.length) throw new Error("08-207: no compliance profile is seeded");
+      const [first] = body.profiles;
+      const requirement = {
+        id: "demo-outreach", name: "Community outreach", event_types: ["public_education"],
+        custom_categories: [], required_count: 3, period: "year", period_start_month: 1,
+        period_start_day: 1, proration: "time_left", proration_percent: null, quarterly_reminders: true,
+      };
+      return route.fulfill({ response, json: { ...body,
+        profiles: [{ ...first, eventCountRequirements: [requirement] }],
+      } });
+    }),
+    prepare: async (page) => {
+      await page.getByTitle("Edit", { exact: true }).first().click({ timeout: 15_000 });
+      await page.locator("#event-count-0-name").waitFor();
+    },
+  }),
+  adminScreenshot("08-208-member-event-attendance-card", 4541, {
+    route: "/members", viewport: { width: 1280, height: 900 },
+    selector: 'section[aria-labelledby="event-attendance-requirements"]',
+    expect: "2 of 3 events",
+    alt: "A member's Event Attendance Requirements card: Community outreach at 2 of 3 events with an amber bar, the period's dates and In progress, and Events that counted (2) open on two linked events",
+    beforeNavigate: (page) => page.route(/\/api\/v1\/compliance\/event-requirements\/members\/[^/?]+$/, (route) => {
+      const year = departmentDate(0).slice(0, 4);
+      return route.fulfill({ json: [{
+        requirement_id: "demo-outreach", name: "Community outreach",
+        event_types: ["public_education"], custom_categories: [], period: "year",
+        period_start: `${year}-01-01`, period_end: `${year}-12-31`,
+        required_count: 3, target: 3, prorated: false, attended_count: 2,
+        status: "in_progress", profile_name: "Active Members",
+        events: [
+          { event_id: "demo-fair", title: "School Fire Safety Fair", event_type: "public_education",
+            custom_category: null, start_datetime: `${year}-05-14T14:00:00Z` },
+          { event_id: "demo-station", title: "Station 1 Open House", event_type: "public_education",
+            custom_category: null, start_datetime: `${year}-10-08T15:00:00Z` },
+        ],
+      }] });
+    }),
+    prepare: async (page) => {
+      await openFirstFromApi("/users", (id) => `/members/${id}`, "users",
+        (user) => user.username === "snolan")(page);
+      await page.getByText("Events that counted (2)").click({ timeout: 20_000 });
+      await page.mouse.move(5, 5);
+    },
+  }),
+  adminScreenshot("08-209-event-attendance-requirements-report", 1127, {
+    route: "/reports", viewport: { width: 1280, height: 900 },
+    selector: '[role="dialog"].modal-panel',
+    expect: "Events that counted",
+    alt: "The Event Attendance Requirements report for the year: the Requirements, Members, Met and Not Met cards, and rows for members on Community outreach, such as 1 of 3 In progress and 3 of 3 Met, each with the events that counted",
+    beforeNavigate: (page) => page.route("**/api/v1/reports/generate", (route) => {
+      const request = route.request().postDataJSON();
+      if (request.report_type !== "event_requirements") return route.fallback();
+      const year = departmentDate(0).slice(0, 4);
+      const events = [
+        ["School Fire Safety Fair", `${year}-05-14`],
+        ["Smoke Alarm Canvass", `${year}-08-20`],
+        ["Station 1 Open House", `${year}-10-08`],
+      ];
+      const entries = [["Bram Hollis", 3], ["Delia Okonkwo", 1], ["Ingrid Solberg", 3], ["Riley Chen", 2]]
+        .map(([member_name, attended_count], i) => {
+          const counted = events.slice(0, attended_count)
+            .map(([title, date], n) => ({ event_id: `demo-event-${n}`, title, date }));
+          const met = attended_count >= 3;
+          return {
+            requirement_id: "demo-outreach", requirement_name: "Community outreach",
+            profile_name: "Active Members", user_id: `demo-member-${i}`, member_name,
+            period_start: `${year}-01-01`, period_end: `${year}-12-31`,
+            required_count: 3, target: 3, prorated: false, attended_count,
+            status: met ? "met" : "in_progress", status_label: met ? "Met" : "In progress",
+            events: counted, events_text: counted.map((e) => e.title).join("; "),
+          };
+        });
+      return route.fulfill({ json: {
+        report_type: "event_requirements", generated_at: new Date().toISOString(),
+        period_start: `${year}-01-01`, period_end: `${year}-12-31`,
+        summary: { requirements: 1, members: 4, met: 2, not_met: 0 }, entries,
+      } });
+    }),
+    prepare: (page) => page.getByRole("heading", { name: "Event Attendance Requirements", exact: true })
+      .locator("..").getByRole("button", { name: "Generate Report" }).click({ timeout: 20_000 }),
+  }),
+  adminScreenshot("08-210-inapp-recipients-subjects-hidden", 3522, {
+    route: "/communications/email-templates?tab=recipients&channel=in_app",
+    viewport: { width: 1280, height: 900 },
+    expect: "Subject lines are not shown for this notification",
+    alt: "Recipients on In-app notifications, By message: a Shift Reminder row above an open Member Archived row, which shows its count, position and recipient and says its subject lines are not shown because they can name a member or quote a record",
+    beforeNavigate: async (page) => {
+      await mockLinkDomain({
+        effective_url: "https://logbook.oakvillefd.example.org", source: "frontend_url",
+        is_https: true, is_private_network: false,
+        allowed_hosts: ["logbook.oakvillefd.example.org"],
+      })(page);
+      await page.route("**/api/v1/message-history/recipients?*", (route) => {
+        const date = (days) => new Date(Date.now() + days * 86_400_000).toISOString();
+        const position = { position_id: "demo-fire-chief", name: "Fire Chief" };
+        const chief = { user_id: "demo-chief", name: "Dana Ruiz", positions: [position.name] };
+        return route.fulfill({ json: {
+          channel: "in_app", days: 30, max_days: 90, since: date(-30), until: date(0),
+          total: 6, member_count: 2, non_member_count: 0, hidden_count: 0,
+          messages: [
+            { key: "shift_reminder", label: "Shift Reminder", last_sent_at: date(-1), sensitive: false,
+              total: 5, member_count: 2, non_member_count: 0, subjects_hidden: false,
+              subjects: [{ subject: "Upcoming shift reminder", count: 5 }],
+              recipients: [
+                { ...chief, count: 2, last_sent_at: date(-1) },
+                { user_id: "demo-officer", name: "Riley Chen", positions: ["Duty Officer"], count: 3, last_sent_at: date(-2) },
+              ],
+              positions: [{ ...position, count: 2 }, { position_id: "demo-duty-officer", name: "Duty Officer", count: 3 }] },
+            { key: "member_archived", label: "Member Archived", last_sent_at: date(-6), sensitive: false,
+              total: 1, member_count: 1, non_member_count: 0, subjects_hidden: true, subjects: [],
+              recipients: [{ ...chief, count: 1, last_sent_at: date(-6) }],
+              positions: [{ ...position, count: 1 }] },
+          ],
+          positions: [],
+        } });
+      });
+    },
+    prepare: async (page) => {
+      // One row opens at a time, so the row that hides its subjects is the one open.
+      await page.getByRole("button", { name: /Member Archived/ }).click({ timeout: 15_000 });
+    },
+  }),
+  ...[
+    ["11-40-reimbursement-completion-claim", 1903, "Completion", "Attach proof for this under Files.",
+      "The Completion section of a member's approved reimbursement request: the deadline to send the claim, Did you pass the course? answered Yes, a certification date marked Attach proof for this under Files, and a box listing the missing proof above the disabled Send completion claim button"],
+    ["11-41-reimbursement-payouts", 1951, "Payouts", "Claim this payment",
+      "The Payouts section of a member's approved request: Enrollment, once approved, to the vendor, Being paid by a linked check request, and Certification, once completion is verified, to the member, Ready to pay with a Claim this payment button"],
+  ].map(([id, line, heading, expect, alt]) => ({
+    id, line, expect, alt,
+    doc: "11-finance.md", anchor: id + ".png",
+    route: "/finance/reimbursement-requests", auth: "member",
+    viewport: { width: 1280, height: 1000 },
+    selector: `section.card:has(> h2:text-is("${heading}"))`,
+    // An approval holds budget and cannot be undone, so the member's own draft
+    // (11-37's) is shown as it reads once approved.
+    prepare: async (page, helpers) => {
+      const draft = await blockedReimbursementDraft(page, helpers);
+      const claim = id.startsWith("11-40");
+      await page.route(new RegExp(`/api/v1/finance/reimbursement-requests/${draft.id}(\\?.*)?$`), async (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        const response = await route.fetch();
+        const body = await response.json();
+        const questions = [
+          { label: "Did you pass the course?", kind: "yes_no", required: true, proof_required: false },
+          { label: "Date certified", kind: "date", required: true, proof_required: true },
+        ];
+        const answers = [
+          { label: questions[0].label, kind: "yes_no", value: "yes" },
+          { label: questions[1].label, kind: "date", value: departmentDate(-4) },
+        ];
+        return route.fulfill({ response, json: {
+          ...body, status: "approved", approvedAt: new Date().toISOString(),
+          missingDocuments: [], missingCostLines: [], retiredCostLines: [], gateResults: [], gateWarnings: [],
+          canEdit: false, canSubmit: false, canCancel: false, canVerify: false, canExtendDeadline: false,
+          completionQuestions: questions,
+          completionAnswers: claim ? [] : answers,
+          completionState: claim ? null : "verified",
+          completionClaimNumber: claim ? 0 : 1,
+          completionDueOn: claim ? departmentDate(180) : null,
+          missingProof: claim ? [questions[1].label] : [],
+          canClaim: claim,
+          payouts: claim ? [] : [
+            { position: 1, label: "Enrollment", amount: "1000.00", after: "approval", payee: "vendor",
+              state: "in_progress", paymentKind: "check_request", paymentId: "demo-check",
+              paymentNumber: `CR-${departmentDate(0).slice(0, 4)}-0031`, canPayMember: false, canPayVendor: false },
+            { position: 2, label: "Certification", amount: "1000.00", after: "completion", payee: "member",
+              state: "ready", canPayMember: true, canPayVendor: false },
+          ],
+        } });
+      });
+      await page.goto(new URL(`/finance/reimbursement-requests/${draft.id}`, page.url()).href);
+      await page.getByRole("heading", { name: heading, exact: true }).waitFor({ timeout: 15_000 });
+      if (claim) {
+        await page.getByLabel("Did you pass the course?").selectOption("yes");
+        await page.getByLabel("Date certified").fill(departmentDate(-4));
+        await page.mouse.move(5, 5);
+        await page.evaluate(() => document.activeElement?.blur());
+      }
+    },
+  })),
+  {
+    id: "11-42-grant-cover-picker", doc: "11-finance.md", line: 1729,
+    anchor: "11-42-grant-cover-picker.png",
+    alt: "A member's New Purchase Request charged to a grant line for more than the line has left: the warning asking for a second account, and the Cover the difference from list open on the department's budget lines",
+    route: "/finance/purchase-requests/new", auth: "member",
+    viewport: { width: 1280, height: 900 },
+    expect: "Add a second account to cover the difference.",
+    nativePopup: "#pr-coverBudgetId",
+    beforeNavigate: async (page) => {
+      // The form saves a draft by itself, as in 11-35; the save is answered
+      // here so the demo gains none.
+      await page.route(/\/api\/v1\/finance\/purchase-requests(\/demo-draft)?(\?.*)?$/, async (route) => {
+        const method = route.request().method();
+        if (method !== "POST" && method !== "PUT") return route.fallback();
+        await route.fulfill({ status: method === "POST" ? 201 : 200, json: {
+          ...(route.request().postDataJSON() ?? {}), id: "demo-draft", status: "draft", requestNumber: "PR-DRAFT",
+        } });
+      });
+      // The demo's budget lines have no owner to approve a cover, so the
+      // server offers none of them.
+      await page.route(/\/api\/v1\/finance\/cover-lines(\?.*)?$/, (route) => route.fulfill({ json: [
+        { id: "demo-equipment", name: "Equipment & Tools", categoryName: "Equipment & Tools" },
+        { id: "demo-training", name: "Training & Certification", categoryName: "Training & Certification" },
+        { id: "demo-fleet", name: "Vehicle Maintenance", categoryName: "Vehicle Maintenance" },
+      ] }));
+    },
+    prepare: async (page) => {
+      await page.locator("#pr-title").fill("Thermal imaging cameras for Engine 2");
+      await page.locator("#pr-vendor").fill("Atlantic Fire Equipment");
+      await page.locator("#pr-estimatedAmount").fill("98000");
+      await page.locator("#pr-grantBudgetItemId").selectOption({ label: "Fire Prevention & Safety Grant" });
+      await page.locator("#pr-grantBudgetItemId-line")
+        .selectOption({ label: "Thermal imaging cameras (4) (Equipment)" });
+      const cover = page.locator("#pr-coverBudgetId");
+      await cover.locator("option", { hasText: "Vehicle Maintenance" }).waitFor({ state: "attached", timeout: 15_000 });
+      await cover.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    },
+  },
+  {
+    id: "11-44-covered-request-detail", doc: "11-finance.md", line: 1736,
+    anchor: "11-44-covered-request-detail.png",
+    alt: "An approved purchase request seen by the Treasurer: Paid from grant, and Covered by Equipment & Tools with Approved by the line’s owner and the split between the grant and the cover line",
+    route: "/finance/purchase-requests", auth: "treasurer",
+    viewport: { width: 1280, height: 900 }, fullPage: true,
+    expect: "Approved by the line’s owner",
+    // Final approval commits money and cannot be undone; the request is the
+    // seeded one, shown as it reads once both sides have approved it.
+    beforeNavigate: (page) => page.route(/\/api\/v1\/finance\/purchase-requests\/[^/?]+$/, async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const response = await route.fetch();
+      const body = await response.json();
+      const amount = Number(body.estimatedAmount);
+      const grantPortion = Math.round(amount * 0.75);
+      return route.fulfill({ response, json: {
+        ...body, status: "approved", approvedAt: new Date().toISOString(), budgetId: null,
+        approvalSteps: (body.approvalSteps ?? []).map((step) => ({
+          ...step, status: "approved", actedAt: new Date().toISOString(),
+        })), awaitingSecondApproval: false, grantWarnings: [],
+        grantBudgetItemId: "demo-grant-line", grantTitle: "Fire Prevention & Safety Grant",
+        grantLineName: "Thermal imaging cameras (4)",
+        coverBudgetId: "demo-cover", coverBudgetName: "Equipment & Tools",
+        grantPortion: grantPortion.toFixed(2), coverPortion: (amount - grantPortion).toFixed(2),
+        coverApproval: { id: "demo-approval", status: "approved", entityType: "purchase_request",
+          entityId: body.id, coverBudgetId: "demo-cover", overridden: false },
+      } });
+    }),
+    prepare: openFirstFromApi("/finance/purchase-requests", (id) => `/finance/purchase-requests/${id}`,
+      "purchase_requests", (request) => request.title === "Thermal Imaging Camera"),
+  },
+  {
+    id: "13-52-record-visit-cost", doc: "13-medical-screening.md", line: 815,
+    anchor: "13-52-record-visit-cost.png",
+    alt: "The Visit cost box on a Passed physical's record: Priced at $150.00 when the visit was recorded, This visit's cost set to 175.00, Who paid the clinic set to The member paid, to be reimbursed, and Cost saved: $175.00 beside Save cost",
+    route: "/medical-screening", viewport: { width: 1280, height: 900 },
+    selector: '[aria-labelledby="screening-record-dialog-title"] .modal-panel',
+    expect: "Cost saved: $175.00.",
+    beforeNavigate: (page) => {
+      let charge = { screening_record_id: "demo", visit_date: departmentDate(-20), standard_cost: "150.00",
+        cost_override: null, cost: "150.00", paid_by: "department" };
+      // A saved cost reaches the finance reports, so the visit's is held here.
+      return page.route(/\/api\/v1\/medical-screening\/records\/[^/]+\/charge$/, (route) => {
+        if (route.request().method() === "PUT") {
+          const sent = route.request().postDataJSON();
+          charge = { ...charge, ...sent, cost: sent.cost_override ?? charge.standard_cost };
+        }
+        return route.fulfill({ json: charge });
+      });
+    },
+    prepare: async (page) => {
+      await clickByName(/records/i)(page);
+      const records = await checkedApi(page, "GET", "/medical-screening/records");
+      const visit = records.find((r) => r.status === "passed" && r.screening_type === "physical_exam" && r.user_name);
+      if (!visit) throw new Error("13-52: no passed physical is seeded");
+      await page.getByRole("button", { name: new RegExp(`^Edit ${visit.user_name} Physical.* record$`) })
+        .first().click({ timeout: 15_000 });
+      await page.locator("#rec-charge-override").fill("175.00");
+      await page.locator("#rec-charge-payer").selectOption("member");
+      await page.getByRole("button", { name: "Save cost" }).click();
+      const saved = page.getByText("Cost saved: $175.00.");
+      await saved.waitFor({ timeout: 10_000 });
+      await saved.evaluate((el) => el.closest("fieldset").scrollIntoView({ block: "center" }));
+      await page.evaluate(() => document.activeElement?.blur());
+    },
+  },
+  {
+    id: "16-40-historical-import-upload-zone", doc: "16-integrations.md", line: 1161,
+    anchor: "16-40-historical-import-upload-zone.png",
+    alt: "The Historical Data Import upload form with a CSV chosen and Hours database typed as the source system; under Times in the file it says times are read in the department's time zone, America/New York, and to export the file in that time zone",
+    route: "/integrations/historical-import", viewport: { width: 1280, height: 900 },
+    selector: 'section[aria-labelledby="historical-upload-heading"]',
+    expect: "Times are read in the department's time zone, America/New York",
+    // Chosen and typed only; nothing is uploaded.
+    prepare: async (page) => {
+      await page.locator('section[aria-labelledby="historical-upload-heading"] input[type="file"]').setInputFiles({
+        name: "hours-export-2025.csv", mimeType: "text/csv",
+        buffer: Buffer.from("Member,Start,End,Shift hours\nBram Hollis,2025-03-04 07:00,2025-03-04 19:00,12\n"),
+      });
+      await page.locator("#historical-source-system").fill("Hours database");
+      await page.evaluate(() => document.activeElement?.blur());
+    },
+  },
   {
     id: "16-39-integrations-key-manager-only",
     doc: "16-integrations.md",
@@ -7285,6 +7753,122 @@ export const SHOTS = [
         await page.getByLabel("Filter by test").selectOption({ label: KNOWLEDGE_TEST_NAME });
         await page.getByRole("button", { name: /^Unlock retake for / }).first().waitFor({ timeout: 20_000 });
         await page.getByText(/^Pending review/).first().waitFor({ timeout: 20_000 });
+      },
+    },
+  ),
+  knowledgeShot(
+    "257-knowledge-tests-list",
+    "The Tests list: each test with its status, how many questions and attempts it has, its passing score, the requirement it counts toward, and the Questions & results and Settings buttons",
+    {
+      line: 25,
+      route: KNOWLEDGE_ADMIN,
+      viewport: { width: 1280, height: 900 },
+      expect: { selector: `h3:text-is("${KNOWLEDGE_EXAM_NAME}")` },
+      prepare: (page) => knowledgeTestCard(page, KNOWLEDGE_EXAM_NAME)
+        .evaluate((el) => el.scrollIntoView({ block: "center" })),
+    },
+  ),
+  knowledgeShot(
+    "258-knowledge-test-settings",
+    "The top of a test's settings: name, instructions, passing score, time limit, scoring mode and whether members see the correct answers",
+    {
+      line: 32,
+      route: KNOWLEDGE_ADMIN,
+      viewport: { width: 1280, height: 860 },
+      selector: '[role="dialog"]',
+      expect: "Passing score % (optional)",
+      prepare: openKnowledgeExamSettings,
+    },
+  ),
+  knowledgeShot(
+    "259-knowledge-question-editor",
+    "The question editor open on a single choice question, with its options, the correct one marked, and its points",
+    {
+      line: 34,
+      route: KNOWLEDGE_ADMIN,
+      viewport: { width: 1280, height: 1000 },
+      selector: '[role="dialog"]',
+      expect: "Points (more than 0)",
+      allowEmptyState: '"No topic" is a choice in the Topic category list.',
+      prepare: async (page) => {
+        await knowledgeTestCard(page, KNOWLEDGE_EXAM_NAME)
+          .getByRole("button", { name: "Questions & results" })
+          .click();
+        await page.getByRole("button", { name: "Edit question 1", exact: true }).click();
+        await page.getByRole("dialog", { name: "Edit question" }).waitFor();
+      },
+    },
+  ),
+  knowledgeShot(
+    "260-knowledge-linked-requirement",
+    "Counts toward requirements in a test's settings, with a program's written exam requirement ticked",
+    {
+      line: 190,
+      route: KNOWLEDGE_ADMIN,
+      viewport: { width: 1280, height: 900 },
+      selector: 'fieldset:has(> legend:text-is("Counts toward requirements"))',
+      expect: `${KNOWLEDGE_EXAM_NAME} (pass at 70%)`,
+      prepare: openKnowledgeExamSettings,
+    },
+  ),
+  knowledgeShot(
+    "261-knowledge-result",
+    "A member's graded result: Passed with the percentage, the points earned out of those possible, the passing score, and whether it was recorded on a training requirement",
+    {
+      line: 210,
+      route: KNOWLEDGE_MEMBER,
+      auth: "second-member",
+      viewport: { width: 1280, height: 900 },
+      expect: "This result was recorded on your training requirement.",
+      prepare: async (page) => {
+        const tests = await checkedApi(page, "GET", "/training/knowledge-tests");
+        const latest = tests.find((t) => t.name === KNOWLEDGE_EXAM_NAME)?.my_latest_attempt;
+        if (!latest) throw new Error("the seeded written exam attempt is missing");
+        // This member's requirement was already met by a paper score, which
+        // 02-95 pictures, so the attempt itself carries "already satisfied".
+        await page.route(`**/api/v1/training/knowledge-tests/attempts/${latest.id}`, async (route) => {
+          const response = await route.fetch();
+          await route.fulfill({
+            response,
+            json: { ...(await response.json()), credited: true, credit_note: null },
+          });
+        });
+        await page.goto(`${new URL(page.url()).origin}${KNOWLEDGE_MEMBER}/attempts/${latest.id}`, {
+          waitUntil: "domcontentloaded",
+        });
+        await page.getByText(/^Passed — /).waitFor();
+      },
+    },
+  ),
+  knowledgeShot(
+    "262-knowledge-test-phone",
+    "Taking a knowledge test on a phone: the first questions in one column, with Submit answers at the bottom of the screen",
+    {
+      line: 214,
+      route: KNOWLEDGE_MEMBER,
+      auth: "member",
+      viewport: "mobile",
+      expect: { selector: 'button:text-is("Submit answers")' },
+      allowEmptyState: '"No files uploaded." is the evidence question further down the paper.',
+      prepare: async (page) => {
+        await openKnowledgePaper(page);
+        await page.locator("ol > li fieldset").first().waitFor();
+      },
+    },
+  ),
+  knowledgeShot(
+    "263-knowledge-unlock-retake",
+    "The Unlock retake dialog naming the member and the test, with an optional note and Confirm unlock",
+    {
+      line: 260,
+      route: KNOWLEDGE_ADMIN,
+      selector: '[role="dialog"]',
+      expect: "Confirm unlock",
+      prepare: async (page) => {
+        await page.getByRole("button", { name: "Grading Queue", exact: true }).click();
+        await page.getByLabel("Filter by test").selectOption({ label: KNOWLEDGE_EXAM_NAME });
+        await page.getByRole("button", { name: /^Unlock retake for / }).first().click();
+        await page.getByLabel("Retake note (optional)").fill("Reviewed the missed questions together.");
       },
     },
   ),
@@ -8816,7 +9400,7 @@ export const SHOTS = [
         if (byPosition) {
           await page.getByRole("list", { name: "Messages received as Fire Chief" }).waitFor();
         } else {
-          await page.getByText("Recipients are not shown for evaluation, medical screening and leave messages.").waitFor();
+          await page.getByText("Recipients are not shown for evaluation, medical screening, leave and waiver messages.").waitFor();
         }
       },
     },
@@ -9010,7 +9594,7 @@ export const SHOTS = [
   adminScreenshot("08-130-report-signature-lines", 1069, {
     route: "/reports", beforeNavigate: demoPositionHours, selector: '[role="dialog"]',
     expect: 'Add signature lines to PDF',
-    alt: "The report's Add signature lines to PDF checkbox is checked alongside the CSV and PDF export buttons",
+    alt: "The report's Add signature lines to PDF checkbox is checked alongside the CSV, Excel and PDF export buttons",
     prepare: async (page) => {
       await generateHoursReport(page);
       await page.getByRole("checkbox", { name: "Add signature lines to PDF" }).check();
@@ -10794,6 +11378,37 @@ export const SHOTS = [
     },
   },
   {
+    id: "history-import-upload",
+    wiki: true,
+    route: "/scheduling/admin/history-import",
+    alt: "The Upload a file box of Shift History Import with sample.csv chosen, the note naming the department's time zone, and the Upload and review button",
+    selector: 'section[aria-labelledby="history-upload-heading"]',
+    expect: "sample.csv",
+    // Chosen, not uploaded: the button is left for the reader.
+    prepare: async (page) => {
+      await page.locator('input[type="file"]').first().setInputFiles({
+        name: "sample.csv",
+        mimeType: "text/csv",
+        buffer: Buffer.from(
+          "member_name,unit,date,start_time,end_time\nNadia Belhaj,E-1,2026-08-03,07:00,19:00\n",
+        ),
+      });
+    },
+  },
+  {
+    id: "history-import-columns",
+    wiki: true,
+    route: "/scheduling/admin/history-import",
+    alt: "The Columns & time zone tab: times read in America/New York, and each import field mapped to the matching column of the file",
+    selector: 'section[aria-labelledby="review-columns-heading"]',
+    expect: { selector: "#review-columns-heading" },
+    prepare: async (page) => {
+      await page.getByRole("link", { name: /^Review$/ }).first().click();
+      await page.getByRole("tab", { name: /^Columns/ }).click();
+      await page.locator("#review-columns-heading").waitFor();
+    },
+  },
+  {
     id: "training-member-print",
     wiki: true,
     route: "/members",
@@ -11451,7 +12066,7 @@ export const SHOTS = [
     doc: "03-scheduling.md",
     line: 633,
     anchor: "the shift detail page as a scheduler with the",
-    alt: "Platoon A's roster on a shift, as a scheduler: six members on shift, one on leave, and one available with an Assign control beside them",
+    alt: "Platoon A's roster on a shift, as a scheduler: five members on shift, two available with an Assign button beside them, and one on time off",
     route: "/scheduling",
     prepare: async (page) => {
       await openPlatoonShift(page);
@@ -11880,6 +12495,8 @@ export const SHOTS = [
     anchor: "Screenshot of a shift's Crew Board with one position filled",
     alt: "A shift's crew board — open positions each offering Assign someone and Sign myself up, with the bulk Fill All Open action beneath them",
     route: "/scheduling",
+    // Tall enough that the bulk action below the training seats is in frame.
+    viewport: { width: 1440, height: 1200 },
     prepare: async (page) => {
       // A shift with several slots still open: that is what puts open-position
       // rows on the board and brings up the bulk "Fill All Open" action, which
@@ -13253,7 +13870,7 @@ export const SHOTS = [
     line: 1855,
     anchor:
       "Training officer on the Training dashboard Overview: the Department Compliance",
-    alt: "The Training dashboard Overview: the Compliance figure in the header and the Department Compliance card both read 91%, with the Compliance Matrix tab beside the Dashboard tab",
+    alt: "The Training dashboard Overview: the Compliance figure in the header and the Department Compliance card both read 95%, with the Compliance Matrix tab beside the Dashboard tab",
     route: "/training/admin?page=dashboard&tab=overview",
     expect: "Department Compliance",
     viewport: { width: 1440, height: 1400 },
@@ -14822,7 +15439,7 @@ export const SHOTS = [
     // sections as a segmented strip -- its own comment says the hint text "no
     // longer sits in a sidebar that this shell does not have". Only SUB-sections
     // get the md:w-52 rail.
-    alt: "Members Administration → Settings with its five sections across the top and Operational Ranks open",
+    alt: "Members Administration → Settings with its eight sections across the top and Operational Ranks open",
     route: "/members/admin/settings/ranks",
     expect: "Operational Ranks",
     fullPage: true,
@@ -15239,9 +15856,11 @@ export const SHOTS = [
     alt: "Member profile page with the photo, compliance summary, and detail panels",
     route: "/members",
     prepare: openFirstFromApi(
-      "/users?limit=1",
+      "/users",
       (id) => `/members/${id}`,
       "users",
+      // A former member lists first and has an almost empty record.
+      (user) => user.status === "active",
     ),
     fullPage: true,
     // The whole profile, panel by panel, as an ordinary member's reads: most
@@ -24401,17 +25020,17 @@ export const SHOTS = [
     alt: "Assignment form in the shift panel with member and position selectors",
     route: "/scheduling",
     prepare: async (page) => {
-      await withQueryFromApi(
-        "/scheduling/shifts?limit=100",
-        "shifts",
-        (shift) => ({ shift: shift.id }),
-        isFutureShift,
-      )(page);
+      // By an open seat: the first future shift can be fully crewed, and a full
+      // crew board has no assign button to press.
+      await openPartStaffedShift("03-05")(page);
       // The open seat's button reads "Assign someone" since the crew-board
       // redesign; "Assign" alone is its phone-width label, hidden on desktop.
       await clickByName(/^assign someone$/i)(page);
+      await page
+        .getByText("Assign someone to this shift")
+        .evaluate((element) => element.scrollIntoView({ block: "center" }));
     },
-    fullPage: true,
+    fullPage: false,
     // "No calls logged for this shift." is the Calls sub-panel on a shift
     // that is deliberately in the future; the assign form is the subject.
     allowEmptyState: true,
@@ -24512,6 +25131,12 @@ export const SHOTS = [
         "/training/programs/enrollments/me",
         (id) => `/training/my-progress/${id}`,
         "enrollments",
+        // The program with several phases; the one-phase internship is newer
+        // and lists first.
+        (enrollment) =>
+          (enrollment.program_name ?? enrollment.program?.name)?.startsWith(
+            "Recruit School",
+          ),
       )(page);
       await page.waitForTimeout(1800);
     },
@@ -25133,9 +25758,11 @@ export const SHOTS = [
     alt: "The Edit Member page: Personal Information, Department Information with Member Class and Membership Status, Contact Information, Address and Emergency Contacts, with Save Changes at the foot",
     route: "/members",
     prepare: openFirstFromApi(
-      "/users?limit=1",
+      "/users",
       (id) => `/members/admin/edit/${id}`,
       "users",
+      // A former member lists first and has an almost empty record.
+      (user) => user.status === "active",
     ),
     fullPage: true,
   },
@@ -26252,7 +26879,7 @@ export const SHOTS = [
     line: 639,
     anchor:
       "Screenshot of the Forensics & Integrity panel showing the integrity check verdict",
-    alt: "The Integrity & Audit section — the signature check verdict over the ballot box, with the deleted-vote and anomaly sections beneath",
+    alt: "The Integrity & Audit section — the signature check verdict over the ballot box, with Void a Vote, the voiding history, the voting timeline, ballot tokens and the audit log beneath",
     route: "/elections",
     prepare: async (page) => {
       // Integrity & Audit is its own section since #4297, and loads its
@@ -28507,7 +29134,7 @@ export const SHOTS = [
     line: 2618,
     anchor:
       "Screenshot of the Compliance Matrix showing a grid with member names on rows",
-    alt: "The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 44 of 24 hours, Not recorded, 0 of 1 shifts",
+    alt: "The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 208 of 24 hours, Not recorded, 0 of 1 shifts",
     // Re-shot 2026-09-24: the icon grid this pictured was replaced by the
     // triage rail. Opened through the dashboard's deep link so the status chip
     // it adds is in frame; the same image fills the two placeholders that asked
@@ -29310,13 +29937,12 @@ export const SHOTS = [
     line: 2141,
     anchor: "the organization dashboard under two accounts side by",
     alt: "The dashboard's Department pulse as an administrator holding finance.manage: dues, cash flow, budget and grant cards among the operational ones",
-    // The default tab, not ?tab=department. Department pulse is where the
-    // money cards live -- the My Department tab carries readiness, exceptions
-    // and asset counts and has no finance section on it for either account, so
-    // a pair shot there compares two screens that are identical in the one
-    // respect the marker is about.
-    route: "/dashboard",
-    fullPage: true,
+    // Department pulse, where the money cards are, is on My Department for
+    // someone who can see that tab, and on the only tab for everybody else, so
+    // this shot and 08-76 open different addresses.
+    route: "/dashboard?tab=department",
+    expect: "Department pulse",
+    selector: 'section:has(h2:text-is("Department pulse"))',
   },
   {
     // The same tab as an ordinary member. The point is that the finance
@@ -31126,10 +31752,12 @@ export const SHOTS = [
     route: "/elections",
     prepare: async (page) => {
       await openBylawDraft(page);
+      await setBylawMajorityRule(page);
       await openBylawSection(page, "ballot");
       await page.getByText("Ballot Items (1)").waitFor({ timeout: 20_000 });
       await page.waitForTimeout(500);
     },
+    cleanup: resetBylawDraft,
     expect: "Ballot Items (1)",
     fullPage: true,
   },
@@ -31285,7 +31913,7 @@ export const SHOTS = [
     doc: "03-scheduling.md",
     line: 423,
     anchor: "__paired-with-03-82__",
-    alt: "The same department and period in detailed mode: the identical cards read Total Calls, Avg Calls/Day and Peak Calls, and the per-unit footnote is gone",
+    alt: "The same department and period in detailed mode: the cards read Member-Reported Calls, Avg Member-Reported/Day and Peak Member-Reported, with a note that a shift two members reported is counted once for each",
     route: "/reports",
     prepare: openCallVolumeReport("detailed"),
     fullPage: false,
@@ -31307,7 +31935,7 @@ export const SHOTS = [
     doc: "00-getting-started.md",
     line: 492,
     anchor: "The sidebar as an officer, showing the Operations section",
-    alt: "The sidebar as an officer, clipped to the navigation: Operations expanded to My Issued Gear, Inventory, Medical Supplies, My Checklists, Fleet Readiness, Apparatus Inventory, Apparatus and Facilities, and below it the Administration section with Scheduling Admin and Inventory Admin",
+    alt: "The sidebar as an officer, clipped to the navigation: Operations expanded to My Issued Gear, Inventory, Medical Supplies, My Checklists, Fleet Readiness, Apparatus Inventory, Apparatus and Facilities, and below it the Administration section with Scheduling Administration and Inventory Administration",
     route: "/dashboard",
     // Tall enough that the whole navigation fits without its own scroll, so
     // Operations and Administration share one frame. Raised from 1700 when
@@ -32631,7 +33259,7 @@ export const SHOTS = [
     doc: "03-scheduling.md",
     line: 4414,
     anchor: "the Shift History Import list (upload form with the time",
-    alt: "Shift History Import: the upload form with its time zone picker above the list of imports, one draft waiting for review",
+    alt: "Shift History Import: the upload form, with its note naming the time zone the file is read in, above the list of imports, one draft waiting for review",
     route: "/scheduling/admin/history-import",
     fullPage: true,
     expect: { selector: "#history-imports-heading" },

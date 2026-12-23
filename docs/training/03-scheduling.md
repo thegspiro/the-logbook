@@ -1471,7 +1471,7 @@ Member credit is different again. A member who came on at 0300 was not on the
 
 ![Call Volume for a count-only department: Total Calls, Avg Calls/Day and Peak Calls, with no per-unit footnote](./images/03-82-call-volume-count-only.png)
 
-![The same department and period in detailed mode: the identical cards read Total Calls, Avg Calls/Day and Peak Calls, and the per-unit footnote is gone](./images/03-83-call-volume-detailed.png)
+![The same department and period in detailed mode: the cards read Member-Reported Calls, Avg Member-Reported/Day and Peak Member-Reported, with a note that a shift two members reported is counted once for each](./images/03-83-call-volume-detailed.png)
 
 In count-only mode the report cards read **Total Calls**, **Avg Calls/Day**
 and **Peak Calls**. When you log individual calls, they read **Member-Reported
@@ -4947,7 +4947,7 @@ Members on leave are listed, not hidden, because "why is this shift short?"
 and "who can I call?" are the same question. The **Assign** button shows only
 to officers who can assign, and not on a shift that has been closed out.
 
-![Platoon A's roster on a shift, as a scheduler: six members on shift, one on leave, and one available with an Assign control beside them](./images/03-84-platoon-roster-scheduler.png)
+![Platoon A's roster on a shift, as a scheduler: five members on shift, two available with an Assign button beside them, and one on time off](./images/03-84-platoon-roster-scheduler.png)
 
 _As a scheduler: six on shift, one on leave, and one available with
 **Assign** beside them._
@@ -6195,7 +6195,7 @@ dates its end in the card heading, so a 25.5-hour attendance no longer reads as
 "6:00 AM - 7:30 AM". Counts read "1 shift", "1 entry" and "1 archived
 former-member record".
 
-![Shift History Import: the upload form with its time zone picker above the list of imports, one draft waiting for review](./images/03-120-history-import-list.png)
+![Shift History Import: the upload form, with its note naming the time zone the file is read in, above the list of imports, one draft waiting for review](./images/03-120-history-import-list.png)
 
 _(2026-12-21)_ The upload form no longer offers a time zone. Every file is read
 in the department's time zone, which the form names; export the file in that
@@ -6219,9 +6219,6 @@ matches with shifts already on the schedule (**Add to that shift** /
 pair a row with a different shift. Batches sent from a **Historical Data
 Import** keep that import's zone and show no such warning.
 
-> **Screenshot needed**: `03-651-history-import-stale-zone` — at 1280px, a
-> draft's **Columns & time zone** tab after the department's zone was changed
-> from America/Chicago to America/New_York: "Times are read in
-> America/Chicago." and the warning with **Re-read in America/New York**.
+![The Time zone box of a draft's Columns & time zone tab: Times are read in America/Chicago, and a warning that the department's time zone is now America/New York, with the Re-read in America/New York button](./images/03-651-history-import-stale-zone.png)
 
 ![A draft import's Members tab with Show settled ticked: three names from the file marked No match, each with a Choose… picker, above the names matched automatically to members on file](./images/03-121-history-import-members.png)

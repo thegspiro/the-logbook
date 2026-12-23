@@ -507,7 +507,8 @@ templates". Delete one you no longer use first.
 Below is one draft before and after applying "Annual officer election", a
 template saved from a ranked-choice officer ballot. One item becomes four,
 which the confirmation warned about. The voting method changes from one choice
-per voter to ranked choice, which nothing warned about.
+per voter to ranked choice, which nothing warned about. The draft's winning
+rule is **Majority Required** in both.
 
 Before, on the draft's **Ballot** page and on its **Overview**:
 
@@ -2165,7 +2166,7 @@ links to it:
 > with the anonymity key. Run any address-based investigation while voting is
 > open.
 
-![The Integrity & Audit section — the signature check verdict over the ballot box, with the deleted-vote and anomaly sections beneath](./images/14-19-forensics-report.png)
+![The Integrity & Audit section — the signature check verdict over the ballot box, with Void a Vote, the voiding history, the voting timeline, ballot tokens and the audit log beneath](./images/14-19-forensics-report.png)
 
 ### What if …?
 
