@@ -98,6 +98,31 @@ describe('MembershipIdSection', () => {
     await waitFor(() => expect(lastWrite().pattern).toBe('Station 4/{SEQ}'));
   });
 
+  it('lets a number be cleared and typed again, saving only the new one', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    const next = await screen.findByLabelText(/next id number/i);
+
+    await user.clear(next);
+    expect(next).toHaveValue(null);
+    expect(mockUpdate).not.toHaveBeenCalled();
+    await user.type(next, '42');
+
+    expect(next).toHaveValue(42);
+    expect(lastWrite().next_number).toBe(42);
+  });
+
+  it('puts back the saved number when a box is left empty or out of range', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    const digits = await screen.findByLabelText('Minimum digits');
+
+    await user.clear(digits);
+    await user.tab();
+    expect(digits).toHaveValue(4);
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
   it('offers the prefix only when the pattern uses it', async () => {
     const user = userEvent.setup();
     renderSection();

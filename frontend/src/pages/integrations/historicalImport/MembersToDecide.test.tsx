@@ -50,6 +50,20 @@ describe('MembersToDecide', () => {
     expect(screen.getByLabelText('Who is Pat Doe?')).not.toBeVisible();
   });
 
+  it('counts a single row in the singular', () => {
+    renderWithRouter(
+      <MembersToDecide
+        members={[member({ display_name: 'Zed Quinn', row_count: 1 })]}
+        options={options}
+        busy={false}
+        idPrefix="t"
+        onDecide={onDecide}
+      />
+    );
+
+    expect(screen.getByText(/· 1 row$/)).toBeInTheDocument();
+  });
+
   it('keeps a folded member editable once opened', async () => {
     const user = userEvent.setup();
     renderWithRouter(

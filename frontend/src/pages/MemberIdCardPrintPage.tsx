@@ -219,10 +219,9 @@ const MemberIdCardPrintPage: React.FC = () => {
   }, [load]);
 
   const download = async (testOnly: boolean) => {
-    const selection = testOnly ? ids.slice(0, 1) : ids;
     setGenerating(testOnly ? 'test' : 'all');
     try {
-      const blob = await memberIdCardService.generatePdf(selection, layout);
+      const blob = await memberIdCardService.generatePdf(ids, layout, testOnly);
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;

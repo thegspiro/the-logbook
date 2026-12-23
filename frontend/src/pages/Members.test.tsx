@@ -207,6 +207,21 @@ describe('Members roster — regular member (no members.manage)', () => {
     expect(mockGetUsers).not.toHaveBeenCalled();
   });
 
+  it('shows a mobile number, and never a phone the department hides', async () => {
+    mockCheckContactInfoEnabled.mockResolvedValue({
+      enabled: true,
+      show_email: false,
+      show_phone: false,
+      show_mobile: true,
+    });
+    mockRoster.mockResolvedValue([makeMember({ phone: '703-555-0100', mobile: '703-555-0199' })]);
+    renderWithRouter(<Members />);
+
+    // Once on the phone card and once in the table.
+    expect(await screen.findAllByText('703-555-0199')).toHaveLength(2);
+    expect(screen.queryByText('703-555-0100')).not.toBeInTheDocument();
+  });
+
   // The tier config answers members.manage only, so asking for it on a
   // member's directory put a 403 in every member's console for nothing.
   it('does not ask for the tier config it would be refused', async () => {

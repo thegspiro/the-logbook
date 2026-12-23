@@ -97,23 +97,28 @@ describe('MemberIdCardPrintPage', () => {
     await user.click(screen.getByRole('radio', { name: /Landscape/ }));
     await user.click(screen.getByRole('button', { name: /Download 2 cards/ }));
 
-    expect(mockGeneratePdf).toHaveBeenCalledWith(['u1', 'u2'], {
-      orientation: 'landscape',
-      sides: 'both',
-      symbology: 'qr',
-    });
+    expect(mockGeneratePdf).toHaveBeenCalledWith(
+      ['u1', 'u2'],
+      {
+        orientation: 'landscape',
+        sides: 'both',
+        symbology: 'qr',
+      },
+      false
+    );
     // Choosing an option for one print does not change the department's.
     expect(mockSaveLayout).not.toHaveBeenCalled();
   });
 
-  it('prints a single test card for the first member', async () => {
+  // Which ids no longer exist is the server's to know, so it picks the card.
+  it('asks for one test card out of everyone selected', async () => {
     const user = userEvent.setup();
     renderAt('?ids=u1,u2');
     await screen.findByText('Laura Adams');
 
     await user.click(screen.getByRole('button', { name: /Test card/ }));
 
-    expect(mockGeneratePdf).toHaveBeenCalledWith(['u1'], SAVED);
+    expect(mockGeneratePdf).toHaveBeenCalledWith(['u1', 'u2'], SAVED, true);
   });
 
   it('saves a changed layout as the department layout only when asked', async () => {
@@ -152,7 +157,7 @@ describe('MemberIdCardPrintPage', () => {
       expect(checkbox()).toBeChecked();
       await user.click(screen.getByRole('button', { name: /Download 2 cards/ }));
 
-      expect(mockGeneratePdf).toHaveBeenCalledWith(['u1', 'u2'], { ...SAVED, certifications: true });
+      expect(mockGeneratePdf).toHaveBeenCalledWith(['u1', 'u2'], { ...SAVED, certifications: true }, false);
     });
 
     it('is off for a department that never chose, and saving it on saves it with the layout', async () => {

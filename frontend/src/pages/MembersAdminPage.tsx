@@ -30,10 +30,8 @@
 
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { userService, roleService, locationsService } from '../services/api';
-import type { Location } from '../services/api';
+import { userService, roleService } from '../services/api';
 import type { UserWithRoles, Role } from '../types/role';
-import type { UserProfileUpdate } from '../types/user';
 import { useAuthStore } from '../stores/authStore';
 import toast from 'react-hot-toast';
 import { PASSWORD_CHECKLIST, validatePasswordStrength } from '../utils/passwordValidation';
@@ -49,14 +47,7 @@ import { DeleteMemberModal } from '../components/DeleteMemberModal';
 import { useRanks } from '../hooks/useRanks';
 import { UserStatus, userStatusLabel } from '../constants/enums';
 import { useConfirm } from '../contexts/ConfirmContext';
-import {
-  ADMINISTRATIVE_RANK_HINT,
-  effectiveMemberClass,
-  isAdministrativeMember,
-  memberClassLabel,
-  memberStatusLabel,
-  membershipTypeLabel,
-} from '../utils/membership';
+import { effectiveMemberClass, memberClassLabel, memberStatusLabel, membershipTypeLabel } from '../utils/membership';
 import { useTimezone } from '../hooks/useTimezone';
 import { OverduePropertyReturnsPanel } from '../components/members/OverduePropertyReturnsPanel';
 import { RowActionsMenu } from '../components/members/RowActionsMenu';
@@ -117,17 +108,6 @@ function repeatsMemberClass(
   return !!cls && standingKey(roleName) === standingKey(cls);
 }
 
-interface EditProfileForm {
-  first_name: string;
-  middle_name: string;
-  last_name: string;
-  phone: string;
-  mobile: string;
-  membership_number: string;
-  rank: string;
-  station: string;
-}
-
 /**
  * "Administrative · Life member", or the legacy label for a row written before
  * the pair existed. The class is omitted when it only repeats the status.
@@ -153,7 +133,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
   const { confirm } = useConfirm();
   const navigate = useNavigate();
   const { checkPermission, user: currentUser } = useAuthStore();
-  const { rankOptions, formatRank } = useRanks();
+  const { formatRank } = useRanks();
   const tz = useTimezone();
   const [unlockingUserId, setUnlockingUserId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('by-member');
@@ -173,21 +153,6 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
   const [selectedUserIds, setSelectedUserIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
-  // Edit contact info state
-  const [editingProfile, setEditingProfile] = useState(false);
-  const [profileUser, setProfileUser] = useState<UserWithRoles | null>(null);
-  const [profileForm, setProfileForm] = useState<EditProfileForm>({
-    first_name: '',
-    middle_name: '',
-    last_name: '',
-    phone: '',
-    mobile: '',
-    membership_number: '',
-    rank: '',
-    station: '',
-  });
-  const [savingProfile, setSavingProfile] = useState(false);
-
   // Reset password state
   const [resetPasswordUser, setResetPasswordUser] = useState<UserWithRoles | null>(null);
   const [resetNewPassword, setResetNewPassword] = useState('');
@@ -206,21 +171,8 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
   // Delete modal state
   const [deleteModalUser, setDeleteModalUser] = useState<UserWithRoles | null>(null);
 
-  // Station lookup
-  const [availableStations, setAvailableStations] = useState<Location[]>([]);
-
   useEffect(() => {
     void fetchData();
-
-    // Load stations for dropdown (exclude rooms — they belong to facilities)
-    locationsService
-      .getLocations({ is_active: true, exclude_rooms: true })
-      .then((locs) => {
-        setAvailableStations(locs.filter((l: Location) => l.address));
-      })
-      .catch(() => {
-        /* non-critical UI data */
-      });
   }, []);
 
   const fetchData = async () => {
@@ -285,50 +237,6 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
     const usersWithRole = users.filter((user) => user.roles.some((r) => r.id === role.id));
     setSelectedUserIds(usersWithRole.map((u) => u.id));
     setEditingMembers(true);
-  };
-
-  // This drawer edits the profile but not the membership type, so the class is
-  // read-only here: the rank field is greyed rather than cleared. Changing an
-  // administrative member's class is done on the full edit page.
-  const profileIsAdministrative = isAdministrativeMember(undefined, profileUser?.membership_type);
-
-  const handleSaveProfile = async () => {
-    if (!profileUser) return;
-
-    try {
-      setSavingProfile(true);
-      setError(null);
-
-      const updateData: UserProfileUpdate = {};
-      // Only send changed fields
-      if (profileForm.first_name !== (profileUser.first_name || '')) updateData.first_name = profileForm.first_name;
-      if (profileForm.middle_name !== (profileUser.middle_name || '')) updateData.middle_name = profileForm.middle_name;
-      if (profileForm.last_name !== (profileUser.last_name || '')) updateData.last_name = profileForm.last_name;
-      if (profileForm.phone !== (profileUser.phone || '')) updateData.phone = profileForm.phone;
-      if (profileForm.mobile !== (profileUser.mobile || '')) updateData.mobile = profileForm.mobile;
-      if (profileForm.membership_number !== (profileUser.membership_number || ''))
-        updateData.membership_number = profileForm.membership_number;
-      if (profileForm.rank !== (profileUser.rank || '')) updateData.rank = profileForm.rank;
-      if (profileForm.station !== (profileUser.station || '')) updateData.station = profileForm.station;
-
-      await userService.updateUserProfile(profileUser.id, updateData);
-
-      // Refresh the user list
-      await fetchData();
-
-      setEditingProfile(false);
-      setProfileUser(null);
-    } catch (err: unknown) {
-      const detail = getErrorDetail(err);
-      const status = (err as { response?: { status?: number } })?.response?.status;
-      if (status === 403) {
-        setError('You do not have permission to update member information. Contact an administrator.');
-      } else {
-        setError(detail || 'Unable to update member information. Try again.');
-      }
-    } finally {
-      setSavingProfile(false);
-    }
   };
 
   const handleSaveRoles = async () => {
@@ -1028,152 +936,6 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
             })}
           </div>
         )}
-
-        {/* Edit Profile Modal */}
-        <Modal
-          isOpen={editingProfile && !!profileUser}
-          onClose={() => {
-            setEditingProfile(false);
-            setProfileUser(null);
-            setError(null);
-          }}
-          title={`Edit Information for ${profileUser?.full_name || profileUser?.username}`}
-          footer={
-            <>
-              <button
-                onClick={() => {
-                  void handleSaveProfile();
-                }}
-                disabled={savingProfile}
-                className="btn-info w-full rounded-md text-sm font-medium focus:ring-offset-(--ring-offset-bg) sm:ml-3 sm:w-auto"
-              >
-                {savingProfile ? 'Saving...' : 'Save Changes'}
-              </button>
-              <button
-                onClick={() => {
-                  setEditingProfile(false);
-                  setProfileUser(null);
-                  setError(null);
-                }}
-                disabled={savingProfile}
-                className="btn-secondary text-theme-text-secondary w-full text-sm font-medium focus:ring-offset-2 focus:ring-offset-(--ring-offset-bg) sm:w-auto"
-              >
-                Cancel
-              </button>
-            </>
-          }
-        >
-          <div className="space-y-4">
-            {/* Name Fields */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
-                <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">First Name</label>
-                <input
-                  type="text"
-                  value={profileForm.first_name}
-                  onChange={(e) => setProfileForm((prev) => ({ ...prev, first_name: e.target.value }))}
-                  className="form-input px-3 text-sm"
-                  disabled={savingProfile}
-                />
-              </div>
-              <div>
-                <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Middle Name</label>
-                <input
-                  type="text"
-                  value={profileForm.middle_name}
-                  onChange={(e) => setProfileForm((prev) => ({ ...prev, middle_name: e.target.value }))}
-                  className="form-input px-3 text-sm"
-                  disabled={savingProfile}
-                />
-              </div>
-              <div>
-                <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Last Name</label>
-                <input
-                  type="text"
-                  value={profileForm.last_name}
-                  onChange={(e) => setProfileForm((prev) => ({ ...prev, last_name: e.target.value }))}
-                  className="form-input px-3 text-sm"
-                  disabled={savingProfile}
-                />
-              </div>
-            </div>
-
-            {/* Contact Fields */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Phone</label>
-                <input
-                  type="tel"
-                  value={profileForm.phone}
-                  onChange={(e) => setProfileForm((prev) => ({ ...prev, phone: e.target.value }))}
-                  className="form-input px-3 text-sm"
-                  disabled={savingProfile}
-                />
-              </div>
-              <div>
-                <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Mobile</label>
-                <input
-                  type="tel"
-                  value={profileForm.mobile}
-                  onChange={(e) => setProfileForm((prev) => ({ ...prev, mobile: e.target.value }))}
-                  className="form-input px-3 text-sm"
-                  disabled={savingProfile}
-                />
-              </div>
-            </div>
-
-            {/* Department Fields */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div>
-                <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Membership #</label>
-                <input
-                  type="text"
-                  value={profileForm.membership_number}
-                  onChange={(e) => setProfileForm((prev) => ({ ...prev, membership_number: e.target.value }))}
-                  className="form-input px-3 text-sm"
-                  disabled={savingProfile}
-                />
-              </div>
-              <div>
-                <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Rank</label>
-                <select
-                  value={profileForm.rank}
-                  onChange={(e) => setProfileForm((prev) => ({ ...prev, rank: e.target.value }))}
-                  className="form-input px-3 text-sm"
-                  disabled={savingProfile || profileIsAdministrative}
-                >
-                  <option value="">Select Rank</option>
-                  {rankOptions.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-                {profileIsAdministrative && (
-                  <p className="text-theme-text-muted mt-1 text-[11px]">{ADMINISTRATIVE_RANK_HINT}</p>
-                )}
-              </div>
-              <div>
-                <label className="text-theme-text-muted mb-1 block text-xs font-medium uppercase">Station</label>
-                <select
-                  value={profileForm.station}
-                  onChange={(e) => setProfileForm((prev) => ({ ...prev, station: e.target.value }))}
-                  className="form-input px-3 text-sm"
-                  disabled={savingProfile}
-                >
-                  <option value="">Select Station</option>
-                  {availableStations.map((s) => (
-                    <option key={s.id} value={s.name}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {error && <div className="text-sm text-red-700 dark:text-red-400">{error}</div>}
-          </div>
-        </Modal>
 
         {/* Reset Password Modal */}
         <Modal

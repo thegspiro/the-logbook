@@ -104,7 +104,12 @@ export const MemberIdCardPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Only the latest request may answer, so one member's badge can never land
+  // on another's card.
+  const requestRef = useRef(0);
+
   const fetchData = useCallback(async () => {
+    const request = ++requestRef.current;
     if (!userId || !allowed) {
       setLoading(false);
       return;
@@ -118,13 +123,14 @@ export const MemberIdCardPage: React.FC = () => {
         organizationService.getProfile(),
         memberBadgeService.getBadge(userId),
       ]);
+      if (request !== requestRef.current) return;
       setMember(userData);
       setOrg(orgData);
       setBadgeCode(badge.badge_code);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Unable to load the ID card.'));
+      if (request === requestRef.current) setError(getErrorMessage(err, 'Unable to load the ID card.'));
     } finally {
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
   }, [userId, allowed]);
 

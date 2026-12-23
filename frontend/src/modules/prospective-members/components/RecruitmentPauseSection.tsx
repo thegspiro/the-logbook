@@ -331,7 +331,7 @@ export const RecruitmentPauseSection: React.FC<Props> = ({ pipelineId }) => {
             label="Keep applications on file for (days)"
             optional
             error={retentionError}
-            hint="Left blank, they are kept until recruitment re-opens. Past the limit an application becomes inactive, not deleted: coordinators are emailed a week ahead and can reactivate it afterwards. Applicants already in the pipeline are not affected."
+            hint="Left blank, they are kept until recruitment re-opens. Past the limit an application becomes inactive, not deleted: coordinators are emailed a week ahead and can reactivate it afterwards. An application already older than the limit becomes inactive within the hour, with no email first. Applicants already in the pipeline are not affected."
           >
             {(field) => (
               <input

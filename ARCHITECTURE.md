@@ -821,7 +821,6 @@ Creates axios instances with:
 | communications      | `store/emailTemplatesStore.ts`     | `useEmailTemplatesStore`     | templates, selectedTemplate, isLoading                                    |
 | communications      | `store/scheduledEmailsStore.ts`    | `useScheduledEmailsStore`    | scheduledEmails, isLoading                                                |
 | communications      | `store/footersStore.ts`            | `useFootersStore`            | footers, defaultKey, variables, usage counts _(2026-08-10)_               |
-| membership          | `store/membershipStore.ts`         | `useMembershipStore`         | members, stats, filters, pagination                                       |
 | onboarding          | `store/onboardingStore.ts`         | `useOnboardingStore`         | currentStep, organizationData, sessionId                                  |
 | prospective-members | `store/prospectiveMembersStore.ts` | `useProspectiveMembersStore` | pipelines, applicants, kanbanData, stats, inactivitySettings              |
 | scheduling          | `store/schedulingStore.ts`         | `useSchedulingStore`         | shifts, templates, patterns, assignments, swapRequests, timeOff, calendar |

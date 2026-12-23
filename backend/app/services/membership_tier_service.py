@@ -428,7 +428,8 @@ def wait_ineligibility_reason(outcome: WaitOutcome) -> Optional[str]:
         # Month first ("Apr 30, 2027"), as the profile card's
         # formatCalendarDate shows the same date; %-d is not portable.
         return (
-            f"{label} members may vote {outcome.months} months after becoming "
+            f"{label} members may vote {outcome.months} "
+            f"{'month' if outcome.months == 1 else 'months'} after becoming "
             f"{label.lower()}; eligible from {day:%b} {day.day}, {day.year}"
         )
     return None

@@ -38,7 +38,7 @@ const MembersToDecide: React.FC<MembersToDecideProps> = ({ members, options, bus
           </span>
           <span className="text-theme-text-secondary">
             {' '}
-            · {member.row_count} rows
+            · {member.row_count} {member.row_count === 1 ? 'row' : 'rows'}
             {member.reason ? ` · ${member.reason}` : ''}
             {member.status === 'create'
               ? ` · will be created as ${
