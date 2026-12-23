@@ -669,6 +669,39 @@ async def test_accepting_a_candidate_is_named_in_the_audit(world: World):
     assert row.event_data["updated_fields"] == ["accepted"]
 
 
+@pytest.mark.parametrize(
+    ("rules", "expected"),
+    [
+        (
+            {"position_eligibility": {"Chief": {"voter_types": ["life", "treasurer"]}}},
+            "Voting for Chief is open only to: Life, Treasurer. You are: Regular.",
+        ),
+        (
+            {
+                "ballot_items": [
+                    {
+                        "id": "chief",
+                        "title": "Chief",
+                        "position": "Chief",
+                        "eligible_voter_types": ["life"],
+                    }
+                ]
+            },
+            "This ballot item is open only to: Life. You are: Regular.",
+        ),
+    ],
+)
+async def test_a_refused_voter_reads_words_not_stored_values(
+    world: World, rules: dict[str, Any], expected: str
+):
+    election = await world.election(**rules)
+    member = await world.member("Rae", membership_type="regular")
+    verdict = await ElectionService(world.db).check_voter_eligibility(
+        member.id, uuid.UUID(election.id), world.org_id, position="Chief"
+    )
+    assert verdict.reason == expected
+
+
 async def test_the_preview_counts_the_plain_positions(world: World):
     election = await world.election()
     await world.candidate(election, "Casey")

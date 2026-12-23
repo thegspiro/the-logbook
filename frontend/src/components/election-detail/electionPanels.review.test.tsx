@@ -87,6 +87,11 @@ describe('BallotPreviewModal draws the ballot voters get', () => {
     expect(screen.getAllByRole('checkbox', { name: /Alex|Blair/ })).toHaveLength(2);
   });
 
+  it('leaves out a vote that was called off', () => {
+    preview({ ballot_items: [{ ...chiefRace, withdrawn_at: '2026-09-01T00:00:00Z' }] });
+    expect(screen.queryByText(/Election for Chief/)).not.toBeInTheDocument();
+  });
+
   it('lets nothing in it be chosen', () => {
     preview({});
     for (const radio of screen.getAllByRole('radio')) expect(radio).toBeDisabled();

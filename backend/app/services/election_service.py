@@ -2320,19 +2320,17 @@ class ElectionService:
         # A secretary override admits the member to every position and item,
         # past their voter types and attendance rules, as the roster, the
         # preview and the emailed ballot already treat it
-        # (annotate_ballot_items_for_user, _eligible_plain_positions).
+        # (annotate_ballot_items_for_user, eligible_plain_positions).
         # Check position-specific eligibility (if checking for a specific position)
         if position and election.position_eligibility and not _has_override:
             position_rules = election.position_eligibility.get(position)
             if position_rules:
                 voter_types = position_rules.get("voter_types", ["all"])
                 if not await self._user_has_role_type(user, voter_types):
-                    eligible_label = ", ".join(voter_types)
-                    member_type = getattr(user, "membership_type", None) or "active"
                     return (
-                        f"Voting for the {position} position requires one of "
-                        f"these voter types: {eligible_label}. Your current "
-                        f"membership type ({member_type}) does not qualify."
+                        f"Voting for {position} is open only to: "
+                        f"{voter_groups_text(voter_types)}. You are: "
+                        f"{member_type_text(user)}."
                     )
 
         if position and any(
@@ -2348,12 +2346,10 @@ class ElectionService:
                 # Check member class / role eligibility
                 eligible_types = item.get("eligible_voter_types", ["all"])
                 if not await self._user_has_role_type(user, eligible_types):
-                    eligible_label = ", ".join(eligible_types)
-                    member_type = getattr(user, "membership_type", None) or "active"
                     return (
-                        f"This ballot item requires one of these voter types: "
-                        f"{eligible_label}. Your current membership type "
-                        f"({member_type}) does not qualify."
+                        f"This ballot item is open only to: "
+                        f"{voter_groups_text(eligible_types)}. You are: "
+                        f"{member_type_text(user)}."
                     )
                 # Check attendance requirement
                 if item.get("require_attendance", False):

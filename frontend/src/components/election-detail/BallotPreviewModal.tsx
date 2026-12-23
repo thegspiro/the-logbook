@@ -31,7 +31,8 @@ const BallotPreviewModal: React.FC<BallotPreviewModalProps> = ({ election, candi
   const storedItems = election.ballot_items || [];
   const claimed = new Set(storedItems.flatMap((item) => (item.position ? [item.position] : [item.title, item.id])));
   const previewItems: BallotItem[] = [
-    ...storedItems,
+    // A vote called off is on no ballot; its item is kept only for the record.
+    ...storedItems.filter((item) => !item.withdrawn_at),
     ...(election.positions || [])
       .filter((name) => !claimed.has(name))
       .map((name) => ({
