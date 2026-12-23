@@ -36,6 +36,7 @@ MY_APPLICANTS_PATH = "/prospective-members/my-applicants"
 # the form or stage the event names.
 ATTENTION_EVENTS = {
     "follow_up_submitted": "{applicant} submitted their follow-up form, {detail}.",
+    "document_received": "{applicant} uploaded a document: {detail}.",
     "withdrew": (
         "{applicant} withdrew their application from their application status page."
     ),

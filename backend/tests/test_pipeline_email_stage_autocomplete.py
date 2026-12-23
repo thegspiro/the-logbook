@@ -9,7 +9,7 @@ see the applicant never received it.
 
 import uuid
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -46,7 +46,7 @@ def _prospect(steps):
 
 
 def _service():
-    db = SimpleNamespace(flush=AsyncMock())
+    db = SimpleNamespace(add=MagicMock(), flush=AsyncMock())
     svc = MembershipPipelineService(db)
     svc._auto_link_event_for_step = AsyncMock()
     return svc

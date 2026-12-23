@@ -80,6 +80,17 @@ describe('TopNavigation communications entries (W55)', () => {
     expect(within(menu).queryByRole('link', { name: 'Suggestion Boxes' })).not.toBeInTheDocument();
   });
 
+  it.each(['settings.manage', 'organization.update_settings'])('lists Email Templates for %s', async (grant) => {
+    const user = userEvent.setup();
+    granted = new Set([grant]);
+    const menu = openMenu();
+    await user.click(within(menu).getByRole('button', { name: /^Admin/ }));
+    expect(within(menu).getByRole('link', { name: 'Email Templates' })).toHaveAttribute(
+      'href',
+      '/communications/email-templates'
+    );
+  });
+
   it('offers no Department Messages to a member without the permission', () => {
     const menu = openMenu();
 

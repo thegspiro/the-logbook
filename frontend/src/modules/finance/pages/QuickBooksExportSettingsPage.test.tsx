@@ -556,7 +556,7 @@ describe('QuickBooksExportSettingsPage running an export', () => {
 
     await user.click(within(section).getByLabelText('Include payments already sent to QuickBooks'));
     await user.click(within(section).getByRole('button', { name: /Download QuickBooks file/ }));
-    await user.click(await screen.findByRole('button', { name: 'Leave them out' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
 
     expect(runExport).not.toHaveBeenCalled();
 
@@ -894,7 +894,7 @@ describe('QuickBooksExportSettingsPage resending an imported file', () => {
     renderPage();
 
     const section = await resend(user);
-    await user.click(await screen.findByRole('button', { name: 'Leave them out' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
 
     expect(runExport).toHaveBeenCalledTimes(1);
     expect(mockSaveFile).not.toHaveBeenCalled();

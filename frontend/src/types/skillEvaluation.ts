@@ -39,6 +39,20 @@ export interface SkillEvaluation {
   created_by: string | null;
 }
 
+/** A shift-report sign-off waiting for one of the skill's named evaluators. */
+export interface PendingSkillSignoff {
+  id: string;
+  skill_id: string;
+  skill_name: string;
+  member_id: string;
+  member_name: string;
+  recorded_by_name: string | null;
+  recorded_at: string | null;
+  notes: string | null;
+  /** False for a training officer who can see it but is not an evaluator. */
+  can_sign: boolean;
+}
+
 export interface SkillEvaluationCreate {
   name: string;
   description?: string | undefined;

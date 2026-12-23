@@ -286,8 +286,14 @@ class EncryptedDate(TypeDecorator):
         return date.fromisoformat(plain.strip()[:10])
 
 
-def keep_email_fingerprint(email_attribute, fingerprint_name: str) -> None:
+def keep_email_fingerprint(
+    email_attribute, fingerprint_name: str, canonical=None
+) -> None:
     """Recompute ``fingerprint_name`` whenever the email attribute is assigned.
+
+    ``canonical``, when given, maps the value to the form two equal values
+    share before it is fingerprinted (``canonical_name`` for a clinic's
+    name). rotate_encryption_key.py must apply the same one for that table.
 
     The fingerprint is what SQL matches on once the email is ciphertext, so it
     has to change with every ORM write of the address, including the one in
@@ -299,4 +305,6 @@ def keep_email_fingerprint(email_attribute, fingerprint_name: str) -> None:
     def _refresh(target, value, _oldvalue, _initiator):
         from app.core.security import email_fingerprint
 
+        if canonical is not None and value is not None:
+            value = canonical(value)
         setattr(target, fingerprint_name, email_fingerprint(value))

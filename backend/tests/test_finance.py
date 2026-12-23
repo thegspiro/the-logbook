@@ -20,6 +20,7 @@ from app.models.finance import (
     ApprovalStepStatus,
     ApprovalStepType,
     ApproverType,
+    FiscalYear,
     FiscalYearStatus,
     PurchaseRequestStatus,
 )
@@ -180,10 +181,14 @@ class TestFiscalYearService:
             "start_date": datetime(2026, 1, 1, tzinfo=timezone.utc),
             "end_date": datetime(2026, 12, 31, tzinfo=timezone.utc),
         }
+        # Written straight to the table: the service refuses years that share a
+        # day, and only equal start dates put the list's tie-breaker to work.
         own = [
-            await service.create_fiscal_year(org_id=org_id, name=f"FY {i}", **common)
+            FiscalYear(organization_id=org_id, name=f"FY {i}", **common)
             for i in range(3)
         ]
+        db_session.add_all(own)
+        await db_session.flush()
 
         other_org = str(uuid.uuid4())
         await db_session.execute(
@@ -1352,9 +1357,9 @@ class TestApprovalChainService:
     async def test_current_step_tiebreak_matches_the_pending_approvals_list(
         self, db_session: AsyncSession, sample_org_data
     ):
-        """Nothing stops two steps in one chain from sharing a step_order,
-        and records for one entity are created in the same instant, so a
-        step_order+created_at tie is possible. get_pending_approvals'
+        """Saving refuses two steps that share a step_order, so the tie is
+        written to the table here: the two queries below must still agree if
+        one is ever found. get_pending_approvals'
         has_earlier_pending_step subquery breaks such a tie with the
         record id; get_current_pending_step must break it the same way, or
         it can reject the exact step that list presented to the user as
@@ -1380,7 +1385,7 @@ class TestApprovalChainService:
                     "approver_value": "finance.approve",
                 },
                 {
-                    "step_order": 1,
+                    "step_order": 2,
                     "name": "Reviewer B",
                     "step_type": ApprovalStepType.APPROVAL,
                     "approver_type": ApproverType.PERMISSION,
@@ -1395,6 +1400,8 @@ class TestApprovalChainService:
             1000.00,
             user_id,
         )
+        for step in chain.steps:
+            step.step_order = 1
         # Force the tie the DB might otherwise avoid by microseconds.
         tied_at = datetime.now(timezone.utc)
         for record in records:

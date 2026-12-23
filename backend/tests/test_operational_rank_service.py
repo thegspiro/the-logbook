@@ -16,7 +16,6 @@ from uuid import uuid4
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy.exc import IntegrityError
 
 from app.api.v1.endpoints import operational_ranks as ranks_ep
 from app.core.permissions import get_rank_default_permissions
@@ -88,12 +87,11 @@ def _db(side_effect):
 
 
 def _seed_db(org_type="fire_department", count=0):
-    """A db whose first execute answers the count, the second the agency type.
-
-    ``seed_defaults`` reads ``Organization.organization_type`` to choose which
-    ranks to write, so the order of these two matters.
+    """A db answering ``seed_defaults``'s statements in order: the count, the
+    department's lock, the count again under it, and
+    ``Organization.organization_type``, which chooses the ranks to write.
     """
-    return _db([_scalar(count), _one(org_type)])
+    return _db([_scalar(count), MagicMock(), _scalar(count), _one(org_type)])
 
 
 class TestSeedDefaults:
@@ -124,38 +122,15 @@ class TestSeedDefaults:
         chief.eligible_positions.append("mutated")
         assert "mutated" not in deputy.eligible_positions
 
-    async def test_concurrent_first_seed_rolls_back_instead_of_500(self):
-        # Regression: two concurrent first-loads for a brand-new org can both
-        # pass the count==0 check; the loser's flush hits the unique
-        # constraint. Must return [] rather than let an IntegrityError escape
-        # as an uncaught 500.
-        db = _seed_db()
-        db.flush = AsyncMock(side_effect=IntegrityError("stmt", {}, Exception("dup")))
+    async def test_a_first_load_that_waited_for_another_seeds_nothing(self):
+        # Empty when first counted, seeded by the time the lock was free.
+        # tests/test_first_use_defaults_race.py drives the race itself.
+        db = _db([_scalar(0), MagicMock(), _scalar(len(DEFAULT_RANKS))])
 
         out = await OperationalRankService(db).seed_defaults("org-1")
 
         assert out == []
-        db.refresh.assert_not_called()
-
-    async def test_concurrent_first_seed_uses_savepoint_not_full_rollback(self):
-        # A plain session-wide db.rollback() here would expire every object
-        # in the request's identity map, including `current_user` loaded
-        # earlier by get_current_user on the same request-scoped session --
-        # the endpoint's next access to current_user.organization_id would
-        # then need an implicit refresh outside the async greenlet context
-        # and raise MissingGreenlet (the same bug class as the
-        # reopen-attendance 500). The fix must use a SAVEPOINT
-        # (begin_nested), which only expires objects modified within it, and
-        # must never call the full session rollback() directly.
-        db = _seed_db()
-        db.flush = AsyncMock(side_effect=IntegrityError("stmt", {}, Exception("dup")))
-        db.rollback = AsyncMock()
-
-        out = await OperationalRankService(db).seed_defaults("org-1")
-
-        assert out == []
-        db.begin_nested.assert_called_once()
-        db.rollback.assert_not_awaited()
+        db.add.assert_not_called()
 
 
 class TestCrud:

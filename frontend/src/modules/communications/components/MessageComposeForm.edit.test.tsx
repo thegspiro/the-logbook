@@ -62,6 +62,23 @@ describe('MessageComposeForm editing a published message', () => {
     expect(payload).not.toHaveProperty('scheduled_at');
   });
 
+  it('offers only the statuses a message reaches, and drops a stored one it does not', async () => {
+    const user = userEvent.setup();
+    const message = { ...published, target_type: 'statuses', target_statuses: ['active', 'retired'] };
+    render(<MessageComposeForm message={message as never} onSaved={vi.fn()} onCancel={vi.fn()} />);
+
+    expect(screen.getByRole('checkbox', { name: 'Active' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Probationary' })).toBeInTheDocument();
+    for (const name of ['Leave', 'Inactive', 'Retired']) {
+      expect(screen.queryByRole('checkbox', { name })).not.toBeInTheDocument();
+    }
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+    const [, payload] = mockUpdate.mock.calls[0] as [string, Record<string, unknown>];
+    expect(payload.target_statuses).toEqual(['active']);
+  });
+
   it('still clears an expiry the officer removed', async () => {
     const user = userEvent.setup();
     render(<MessageComposeForm message={published as never} onSaved={vi.fn()} onCancel={vi.fn()} />);
@@ -78,5 +95,67 @@ describe('MessageComposeForm editing a published message', () => {
     render(<MessageComposeForm message={published as never} onSaved={vi.fn()} onCancel={vi.fn()} />);
 
     expect(screen.queryByLabelText(/^Schedule for later/)).not.toBeInTheDocument();
+  });
+});
+
+describe('MessageComposeForm asking for acknowledgment again (MSG2-16)', () => {
+  const ASK_AGAIN = 'Ask everyone to acknowledge again';
+  const acknowledged = { ...published, requires_acknowledgment: true };
+
+  beforeEach(() => {
+    mockUpdate.mockReset();
+    mockUpdate.mockResolvedValue({ id: 'm1' });
+  });
+
+  const save = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+    return (mockUpdate.mock.calls[0] as [string, Record<string, unknown>])[1];
+  };
+
+  it('asks only when the editor ticks the box', async () => {
+    const user = userEvent.setup();
+    render(<MessageComposeForm message={acknowledged as never} onSaved={vi.fn()} onCancel={vi.fn()} />);
+
+    expect(screen.getByRole('checkbox', { name: ASK_AGAIN })).not.toBeChecked();
+
+    expect(await save(user)).not.toHaveProperty('ask_again');
+  });
+
+  it('sends the request when it is ticked', async () => {
+    const user = userEvent.setup();
+    render(<MessageComposeForm message={acknowledged as never} onSaved={vi.fn()} onCancel={vi.fn()} />);
+
+    await user.click(screen.getByRole('checkbox', { name: ASK_AGAIN }));
+
+    expect(await save(user)).toMatchObject({ ask_again: true, requires_acknowledgment: true });
+  });
+
+  it('drops the request when acknowledgment is turned off after ticking it', async () => {
+    const user = userEvent.setup();
+    render(<MessageComposeForm message={acknowledged as never} onSaved={vi.fn()} onCancel={vi.fn()} />);
+
+    await user.click(screen.getByRole('checkbox', { name: ASK_AGAIN }));
+    await user.click(screen.getByRole('checkbox', { name: 'Require acknowledgment' }));
+
+    expect(screen.queryByRole('checkbox', { name: ASK_AGAIN })).not.toBeInTheDocument();
+    expect(await save(user)).not.toHaveProperty('ask_again');
+  });
+
+  it('says members are told when acknowledgment becomes required', async () => {
+    const user = userEvent.setup();
+    render(<MessageComposeForm message={published as never} onSaved={vi.fn()} onCancel={vi.fn()} />);
+
+    await user.click(screen.getByRole('checkbox', { name: 'Require acknowledgment' }));
+
+    expect(screen.getByText(/are emailed that it now needs their acknowledgment/)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: ASK_AGAIN })).not.toBeInTheDocument();
+  });
+
+  it('does not offer it on a message still waiting to be sent', () => {
+    const scheduled = { ...acknowledged, scheduled_at: '2027-11-01T12:00:00Z' };
+    render(<MessageComposeForm message={scheduled as never} onSaved={vi.fn()} onCancel={vi.fn()} />);
+
+    expect(screen.queryByRole('checkbox', { name: ASK_AGAIN })).not.toBeInTheDocument();
   });
 });
