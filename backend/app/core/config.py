@@ -153,6 +153,9 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
+        # backend/.env is a copy of the root .env.example (backend/setup.sh),
+        # which also holds settings only Docker Compose reads.
+        extra="ignore",
     )
 
     # ============================================
