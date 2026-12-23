@@ -277,12 +277,26 @@ export const toLocalDateString = (date: Date, timezone?: string): string => {
   return new Intl.DateTimeFormat('en-CA', opts).format(date);
 };
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Days from today to a `YYYY-MM-DD` value on the department's calendar, or null
+ * for anything else. `new Date('2026-10-15')` is midnight UTC, the evening before
+ * in New York, so comparing it with now read a due date as past on its own day.
+ */
+const calendarDaysAhead = (value: string | Date, timezone?: string): number | null =>
+  typeof value === 'string' && DATE_ONLY.test(value) ? calendarDaysFromToday(value, timezone) : null;
+
 /**
  * Calculate days until a date
- * @param dateString - ISO date string or Date object
+ * @param dateString - ISO date string or Date object. A date-only value counts
+ * whole calendar days, so it is 0 on the day itself.
+ * @param timezone - The department's IANA timezone, which decides what day it is
  * @returns Number of days until the date (negative if past), or NaN if the date is invalid
  */
-export const daysUntil = (dateString: string | Date): number => {
+export const daysUntil = (dateString: string | Date, timezone?: string): number => {
+  const calendarDays = calendarDaysAhead(dateString, timezone);
+  if (calendarDays !== null) return calendarDays;
   const targetDate = parseDate(dateString);
   if (!targetDate) return NaN;
   const today = new Date();
@@ -305,10 +319,14 @@ export const calculateDurationMinutes = (startDate: string | Date, endDate: stri
 
 /**
  * Check if a date is in the past
- * @param dateString - ISO date string or Date object
+ * @param dateString - ISO date string or Date object. A date-only value is a
+ * whole day in the department's timezone, neither past nor future on that day.
+ * @param timezone - The department's IANA timezone
  * @returns True if the date is in the past, false if in the future or invalid
  */
-export const isPastDate = (dateString: string | Date): boolean => {
+export const isPastDate = (dateString: string | Date, timezone?: string): boolean => {
+  const calendarDays = calendarDaysAhead(dateString, timezone);
+  if (calendarDays !== null) return calendarDays < 0;
   const date = parseDate(dateString);
   if (!date) return false;
   return date < new Date();
@@ -316,10 +334,14 @@ export const isPastDate = (dateString: string | Date): boolean => {
 
 /**
  * Check if a date is in the future
- * @param dateString - ISO date string or Date object
+ * @param dateString - ISO date string or Date object. A date-only value is a
+ * whole day in the department's timezone, neither past nor future on that day.
+ * @param timezone - The department's IANA timezone
  * @returns True if the date is in the future, false if in the past or invalid
  */
-export const isFutureDate = (dateString: string | Date): boolean => {
+export const isFutureDate = (dateString: string | Date, timezone?: string): boolean => {
+  const calendarDays = calendarDaysAhead(dateString, timezone);
+  if (calendarDays !== null) return calendarDays > 0;
   const date = parseDate(dateString);
   if (!date) return false;
   return date > new Date();

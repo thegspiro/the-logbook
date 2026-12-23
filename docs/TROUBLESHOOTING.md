@@ -1496,16 +1496,10 @@ Onboarding sessions now expire after **30 minutes of inactivity** (previously 2 
 **Solutions**:
 
 1. Refresh the page to start a new session
-2. The organization, stations and apparatus already saved carry over to the new
-   session _(stations and apparatus since 2026-12-05)_. Saving Stations or
-   Apparatus again no longer creates them twice.
-3. Module choices, email and file storage settings, the sign-in method and the
-   IT and backup contacts saved before the lapse do **not** carry over, although
-   the message says saved progress is retained (ONB2-11, an open owner decision
-   in `docs/KNOWN_LIMITATIONS.md`). Press **Continue** on each of those steps
-   again before finishing setup, or setup completes with default modules, no
-   email and no IT accounts.
-4. Complete each step promptly to avoid timeout: gather credentials first.
+2. Every step already saved carries over to the new session _(stations and
+   apparatus since 2026-12-05, the rest since 2026-12-22)_. Saving Stations or
+   Apparatus again does not create them twice.
+3. Complete each step promptly to avoid timeout: gather credentials first.
 
 If Stations or Apparatus then refuses with _"… matches …, saved earlier and
 changed elsewhere since"_, remove that row and continue; the saved station or

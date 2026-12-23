@@ -216,7 +216,7 @@ export const HistoryEventsPage: React.FC = () => {
           ))}
         </ul>
       )}
-      {total > PAGE_SIZE && (
+      {(total > PAGE_SIZE || page > 1) && (
         <div className="mt-4">
           <Pagination currentPage={page} totalItems={total} pageSize={PAGE_SIZE} onPageChange={setPage} />
         </div>

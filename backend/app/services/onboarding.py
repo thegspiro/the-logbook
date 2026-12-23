@@ -5,7 +5,6 @@ Handles first-time system setup and configuration.
 This module guides users through initial setup and can be disabled once complete.
 """
 
-import copy
 from datetime import UTC, datetime
 from typing import Any, Dict, Iterable, List, Optional
 from uuid import UUID
@@ -24,7 +23,6 @@ from app.core.seed_admin_hours import seed_admin_hours_data
 from app.core.utils import (
     generate_display_code,
     generate_uuid,
-    list_within_detail_limit,
 )
 from app.models.facilities import Facility, FacilityStatus, FacilityType
 from app.models.location import Location
@@ -62,8 +60,6 @@ ONBOARDING_CORE_MODULES = ["members", "events", "documents", "forms"]
 # as "Always on" (ALWAYS_ON_MODULE_IDS in the frontend registry). Custom Forms
 # is core (shown with the others) but not always on: the step offers Skip, it
 # is a stored ModuleSettings field, and Settings → Modules can turn it off.
-# configure_modules used to force the whole core list on, so it stored Forms on
-# where the completion step honoured the skip.
 # tests/test_onboarding_module_defaults.py holds it to both of those.
 ONBOARDING_ALWAYS_ON_MODULES = ["members", "events", "documents"]
 
@@ -169,10 +165,9 @@ def modules_from_setup_answers(enabled: Iterable[str]) -> dict[str, bool]:
     answers do name stays on even if today's wizard no longer offers it, so a
     choice recorded by an older setup is not dropped.
 
-    The one rule for every writer of setup answers:
-    ``OnboardingService.configure_modules``, the completion step's copy of the
-    session into the organization, and ``OrganizationService``'s one-time build
-    from the legacy onboarding record.
+    The one rule for every writer of setup answers: the completion step's copy
+    of the session into the organization, and ``OrganizationService``'s
+    one-time build from the legacy onboarding record.
     """
     from app.schemas.organization import ModuleSettings
 
@@ -1611,55 +1606,6 @@ class OnboardingService:
         # if the caller serializes this user object.
         await self.db.refresh(user, attribute_names=["updated_at"])
         return user
-
-    async def configure_modules(self, enabled_modules: List[str]) -> Dict[str, bool]:
-        """
-        Configure which modules are enabled.
-
-        Writes to **both** OnboardingStatus.enabled_modules (for onboarding
-        state tracking) and Organization.settings.modules (the canonical
-        source of truth used by the rest of the application).
-
-        Args:
-            enabled_modules: List of module names to enable
-
-        Returns:
-            Dictionary of module name to enabled status
-        """
-        # Only the modules the server keeps on regardless are forced; a
-        # skipped Custom Forms stays skipped, as it does on completion.
-        always_on_modules = list(ONBOARDING_ALWAYS_ON_MODULES)
-        available_modules = sorted(ONBOARDING_ACCEPTED_MODULE_IDS)
-
-        # Validate modules
-        invalid_modules = [m for m in enabled_modules if m not in available_modules]
-        if invalid_modules:
-            raise ValueError(
-                list_within_detail_limit("Invalid modules: ", invalid_modules)
-            )
-
-        final_modules = list(set(enabled_modules) | set(always_on_modules))
-
-        # Update onboarding status
-        status = await self.get_onboarding_status()
-        if status:
-            status.enabled_modules = final_modules
-            await self._mark_step_completed(status, "modules")
-
-        # ── Also persist to Organization.settings.modules (canonical store) ──
-        modules_dict = modules_from_setup_answers(final_modules)
-
-        result = await self.db.execute(
-            select(Organization).order_by(Organization.created_at.asc()).limit(1)
-        )
-        org = result.scalar_one_or_none()
-        if org:
-            settings_dict = copy.deepcopy(org.settings or {})
-            settings_dict["modules"] = modules_dict
-            org.settings = settings_dict
-            await self.db.flush()
-
-        return {module: module in final_modules for module in available_modules}
 
     async def verify_database_connection(self) -> Dict[str, Any]:
         """

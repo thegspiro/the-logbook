@@ -367,7 +367,7 @@ const IPSecurityAdminPage: React.FC = () => {
                     onReject={openReject}
                     onRevoke={openRevoke}
                   />
-                  {allExceptionsTotal > IP_LIST_PAGE_SIZE && (
+                  {(allExceptionsTotal > IP_LIST_PAGE_SIZE || allPage > 1) && (
                     <Pagination
                       currentPage={allPage}
                       totalItems={allExceptionsTotal}
@@ -382,7 +382,7 @@ const IPSecurityAdminPage: React.FC = () => {
               {activeTab === 'blocked-attempts' && (
                 <>
                   <BlockedAttemptsTable attempts={blockedAttempts} />
-                  {blockedAttemptsTotal > IP_LIST_PAGE_SIZE && (
+                  {(blockedAttemptsTotal > IP_LIST_PAGE_SIZE || attemptsPage > 1) && (
                     <Pagination
                       currentPage={attemptsPage}
                       totalItems={blockedAttemptsTotal}

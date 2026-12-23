@@ -176,6 +176,7 @@ class TestAuditTrailReads:
                 search=None,
                 start_date=None,
                 end_date=None,
+                up_to_id=None,
                 skip=0,
                 limit=50,
                 db=self._db(),

@@ -220,11 +220,16 @@ removes it.
 >
 > A refused save names the position, and nothing from that save is stored.
 
-**IT & Backup Contacts cannot be changed after setup (step 7).** The step asks
-you to keep these contacts current, and they are emailed whenever a member asks
-for a password reset. But no screen shows or edits them once setup is finished.
-If a contact leaves, ask whoever runs the server to change the organization's
-settings by hand. This is a known gap, awaiting a decision.
+**Keep IT & Backup Contacts current (step 7).** Everyone listed is emailed
+whenever a member asks for a password reset. After setup, open **Organization
+Settings → IT & Backup Contacts** to add, change or remove them, then **Save**
+_(2026-12-22)_. Remove anyone who has left. Adding someone there does not give
+them an account, and with nobody listed, nobody is told. The backup email and
+phone below the list are kept on record only; nothing is sent to them.
+
+**Coming back to File Storage.** Once credentials are saved, the step says
+**Credentials already saved**. **Keep saved credentials** moves on and changes
+nothing; **Replace them** opens the form _(2026-12-22)_.
 
 **Testing an email server (step 8).** When you test **SMTP (any provider)** and
 no mail server answers — a wrong address, a closed port, a server that does not
@@ -3611,7 +3616,9 @@ The log records significant actions, including:
    the report, the review status, the member affected, and the old and new
    values.
 4. Use the page controls at the bottom to see older entries, and choose how
-   many rows show on a page.
+   many rows show on a page. Pages stay put while you read: events recorded
+   since you opened the list appear after **Refresh** or a new filter, not by
+   pushing entries from one page to the next _(2026-12-22)_.
 
 If the log cannot be loaded, the red message now has a **Try again** button
 beside it, and screen readers announce it _(2026-12-01)_.
@@ -3913,6 +3920,9 @@ email means the scheduler or mail is broken, not that the week was calm.
 - **It needs the scheduler.** A server that does not run scheduled tasks sends
   nothing. After an upgrade the first report waits for the next scheduled day and
   hour.
+- **Changing the schedule** takes effect at the next occurrence of the new day
+  and hour. Saving a time that has already passed this week no longer sends a
+  report at once _(2026-12-22)_.
 
 ![Settings → Authentication → Security Report with the weekday and hour pickers, the recipient line naming administrators, the notice that no one holds the IT Manager position, and Last sent](./images/08-114-security-report-fallback.png)
 
@@ -4287,12 +4297,15 @@ top seat and work down.
 <!-- /video -->
 
 **Module:** Testing Checklist (an Additional Module, **off by default**).
-**Who:** officers with **settings.manage**.
+**Who:** officers with **settings.manage** turn it on; while it is on, any member
+can use it.
 
 The **Testing Home** lists every page in The Logbook, with the permission each
 page needs, so you can walk through them before going live. Turn it on in
 **Settings → Modules → Additional Modules → Testing Checklist**; it then appears
-as **Testing Home** under **Organization Settings**. It is not offered during
+as **Testing Home** in the menu for every member, not only officers, so anyone
+can help test _(2026-12-22)_: under **Administration** for those who have that
+section, and as its own entry for everyone else. It is not offered during
 first-time setup: it is for checking an installation, not a decision to make
 while setting one up.
 

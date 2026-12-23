@@ -89,12 +89,25 @@ const AuditLogPage: React.FC = () => {
   // would otherwise put the unfiltered log under the filter just chosen.
   const loadRequest = useRef(0);
 
+  // Reading the log writes a row at the top of it, so pages counted from the
+  // live top repeat an entry and the total rises on every page turn. The first
+  // load of a list fixes where it ends and its other pages are read behind
+  // that. A new search or filter is a new list, and Refresh starts one too.
+  const listKey = JSON.stringify([search, severity, category]);
+  const anchor = useRef<{ listKey: string; id: number } | null>(null);
+
   const load = useCallback(async () => {
     const request = ++loadRequest.current;
     setLoading(true);
     setError(null);
     try {
-      const [list, statsData] = await Promise.all([auditLogService.list(filters), auditLogService.getStats()]);
+      const [list, statsData] = await Promise.all([
+        auditLogService.list({
+          ...filters,
+          up_to_id: anchor.current?.listKey === listKey ? anchor.current.id : undefined,
+        }),
+        auditLogService.getStats(),
+      ]);
       if (request !== loadRequest.current) return;
       // `api.get<T>` asserts the wire format rather than verifying it, so a
       // response that is merely well-formed JSON — a captive portal on station
@@ -124,6 +137,7 @@ const AuditLogPage: React.FC = () => {
       if (!isMap(statsData?.by_category) || !isMap(statsData?.by_severity) || typeof statsData?.total !== 'number') {
         throw new Error('The audit log statistics service returned an unexpected response.');
       }
+      anchor.current = { listKey, id: list.anchor_id };
       setEntries(list.logs);
       setTotal(list.total);
       setStats(statsData);
@@ -132,11 +146,16 @@ const AuditLogPage: React.FC = () => {
       setError(getErrorMessage(err, 'Failed to load audit log'));
     }
     setLoading(false);
-  }, [filters]);
+  }, [filters, listKey]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const refresh = () => {
+    anchor.current = null;
+    void load();
+  };
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -203,7 +222,7 @@ const AuditLogPage: React.FC = () => {
               </button>
             )}
             <button
-              onClick={() => void load()}
+              onClick={refresh}
               className="btn-secondary btn-md inline-flex items-center gap-1.5 text-sm"
               aria-label="Refresh audit log"
             >
@@ -319,7 +338,7 @@ const AuditLogPage: React.FC = () => {
           className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300"
         >
           <p className="min-w-0">{error}</p>
-          <button type="button" onClick={() => void load()} className="btn-secondary btn-md text-sm">
+          <button type="button" onClick={refresh} className="btn-secondary btn-md text-sm">
             Try again
           </button>
         </div>
@@ -503,7 +522,7 @@ const AuditLogPage: React.FC = () => {
       )}
 
       {/* Pagination */}
-      {entries.length > 0 && (
+      {(entries.length > 0 || page > 1) && (
         <Pagination
           currentPage={page}
           totalItems={total}

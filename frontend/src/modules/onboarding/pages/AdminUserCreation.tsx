@@ -186,7 +186,10 @@ const SystemOwnerCreation: React.FC = () => {
     setErrors({});
     clearError();
 
-    const { data: _data, error: apiError } = await execute(
+    // Both password fields stay filled in after a failure, so Retry sends the
+    // same account again rather than reporting "Password is required"
+    // (ONB2-25). A successful save clears them.
+    await execute(
       async () => {
         // SECURITY CRITICAL: Send password to server (NEVER sessionStorage!)
         // Password will be hashed with Argon2id server-side
@@ -263,15 +266,6 @@ const SystemOwnerCreation: React.FC = () => {
         userContext: `Username: ${formData.username}, Email: ${formData.email}`,
       }
     );
-
-    if (apiError) {
-      // SECURITY: Clear passwords on error
-      setFormData((prev) => ({
-        ...prev,
-        password: '',
-        confirmPassword: '',
-      }));
-    }
   };
 
   const currentYear = new Date().getFullYear();

@@ -113,10 +113,7 @@ class TestStepBookkeepingSurvivesALapse:
         assert fresh.data["stations"]["facility_ids"] == [facility_id]
         assert fresh.data["apparatus"]["apparatus_ids"] == [apparatus_id]
 
-    async def test_nothing_else_is_carried(self, db_session: AsyncSession):
-        """Only the row bookkeeping: not the old CSRF token, and not the
-        encrypted configuration a session holds (that is ONB2-11, an owner
-        decision)."""
+    async def test_the_old_csrf_token_is_not_carried(self, db_session: AsyncSession):
         org_id = await _setup_org_id(db_session)
         await _lapsed_session(
             db_session,
@@ -124,14 +121,11 @@ class TestStepBookkeepingSurvivesALapse:
                 "csrf_token": "old-token",
                 "department": {"organization_id": org_id},
                 "stations": {"facility_ids": [str(uuid.uuid4())], "count": 1},
-                "email": {"platform": "gmail", "config_encrypted": "ciphertext"},
             },
         )
 
         fresh = await _mint(db_session)
 
-        assert "csrf_token" not in fresh.data
-        assert "email" not in fresh.data
         assert set(fresh.data) == {"department", "stations"}
 
     async def test_another_organizations_session_is_not_adopted(
@@ -150,6 +144,94 @@ class TestStepBookkeepingSurvivesALapse:
 
         assert fresh.data["department"]["organization_id"] == org_id
         assert "stations" not in fresh.data
+
+
+def _at(minute: int) -> str:
+    return datetime(2026, 12, 22, 9, minute, tzinfo=timezone.utc).isoformat()
+
+
+class TestSavedAnswersSurviveALapse:
+    """ONB2-11: setup used to finish with defaults after a lapse, in silence."""
+
+    async def test_every_saved_step_is_in_the_new_session(
+        self, db_session: AsyncSession
+    ):
+        org_id = await _setup_org_id(db_session)
+        answers = {
+            "email": {
+                "platform": "gmail",
+                "config_encrypted": "ciphertext",
+                "saved_at": _at(1),
+            },
+            "file_storage": {
+                "platform": "s3",
+                "config_encrypted": "ciphertext-2",
+                "saved_at": _at(2),
+            },
+            "auth": {"platform": "google", "saved_at": _at(3)},
+            "it_team": {
+                "members": [{"name": "Robin Okafor"}],
+                "backup_access": {"email": "backup@example.com"},
+                "saved_at": _at(4),
+            },
+            "modules": {"enabled": ["members", "training"], "saved_at": _at(5)},
+            "roles": {"configured": True, "saved_at": _at(6)},
+        }
+        await _lapsed_session(
+            db_session,
+            {
+                "csrf_token": "old-token",
+                "department": {
+                    "organization_id": org_id,
+                    "name": "Carryover FD",
+                    "navigation_layout": "left",
+                    "saved_at": _at(0),
+                },
+                **answers,
+            },
+        )
+
+        fresh = await _mint(db_session)
+
+        assert {key: fresh.data.get(key) for key in answers} == answers
+        assert fresh.data["department"]["navigation_layout"] == "left"
+        assert fresh.data["department"]["organization_id"] == org_id
+        assert "csrf_token" not in fresh.data
+
+    async def test_the_latest_save_of_a_step_wins(self, db_session: AsyncSession):
+        org_id = await _setup_org_id(db_session)
+        for platform, minute in (("google", 30), ("microsoft", 10)):
+            await _lapsed_session(
+                db_session,
+                {
+                    "department": {"organization_id": org_id},
+                    "auth": {"platform": platform, "saved_at": _at(minute)},
+                },
+            )
+
+        fresh = await _mint(db_session)
+
+        assert fresh.data["auth"]["platform"] == "google"
+
+    async def test_another_setups_credentials_are_not_picked_up(
+        self, db_session: AsyncSession
+    ):
+        await _setup_org_id(db_session)
+        await _lapsed_session(
+            db_session,
+            {
+                "department": {"organization_id": str(uuid.uuid4())},
+                "email": {
+                    "platform": "gmail",
+                    "config_encrypted": "ciphertext",
+                    "saved_at": _at(1),
+                },
+            },
+        )
+
+        fresh = await _mint(db_session)
+
+        assert "email" not in fresh.data
 
 
 async def _saved_stations(db: AsyncSession, org_id: str, *names: str) -> list[str]:

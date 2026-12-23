@@ -309,6 +309,7 @@ async def test_date_filters_are_the_departments_calendar_days(db_session):
         search=None,
         start_date=_query_value("start_date", "2026-12-04"),
         end_date=_query_value("end_date", "2026-12-04"),
+        up_to_id=None,
         skip=0,
         limit=50,
         db=db_session,

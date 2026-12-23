@@ -22,14 +22,17 @@ serves one re-checks the record with :meth:`HistoryPublicService.file_allowed`.
 
 import calendar
 import hashlib
+import json
 import secrets
 from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Optional, Sequence
 
-from sqlalchemy import select
+from sqlalchemy import and_, case, collate, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.models.history import (
     ApparatusDisposition,
@@ -110,29 +113,6 @@ def _iso_date(value: Any) -> Optional[date]:
         except ValueError:
             return None
     return None
-
-
-def _year_span(start: Any, end: Any) -> Optional[tuple[int, int]]:
-    """The years a record covers; one end stands for both when the other is
-    missing."""
-    first, last = _iso_date(start), _iso_date(end)
-    if first is None and last is None:
-        return None
-    if first is None:
-        first = last
-    if last is None:
-        last = first
-    if first is None or last is None:
-        return None
-    return first.year, last.year
-
-
-def _in_decade(span: Optional[tuple[int, int]], decade: Optional[int]) -> bool:
-    if decade is None:
-        return True
-    if span is None:
-        return False
-    return span[0] <= decade + 9 and span[1] >= decade
 
 
 def _pick(snapshot: dict[str, Any], fields: Iterable[str]) -> dict[str, Any]:
@@ -260,17 +240,131 @@ _STATION_NAME_FIELDS = ("name", "number", *_PERIOD_FIELDS[:-1])
 
 @dataclass
 class PublicRecords:
-    """Every record of the department the website may show right now, by
-    kind, each with its cleared copy. Loaded once per request."""
+    """The records one request needs, of those the website may show right
+    now, by kind, each with its cleared copy. A kind nobody asked for, and one
+    that is switched off, is empty."""
 
     settings: HistoryPublicSettings
-    people: dict[str, HistoricalMember]
-    media: dict[str, HistoryMedia]
-    documents: dict[str, HistoryDocument]
-    events: dict[str, HistoryEvent]
-    apparatus: dict[str, HistoryApparatus]
-    articles: dict[str, HistoryArticle]
-    stations: dict[str, HistoryStation]
+    people: dict[str, HistoricalMember] = dataclass_field(default_factory=dict)
+    media: dict[str, HistoryMedia] = dataclass_field(default_factory=dict)
+    documents: dict[str, HistoryDocument] = dataclass_field(default_factory=dict)
+    events: dict[str, HistoryEvent] = dataclass_field(default_factory=dict)
+    apparatus: dict[str, HistoryApparatus] = dataclass_field(default_factory=dict)
+    articles: dict[str, HistoryArticle] = dataclass_field(default_factory=dict)
+    stations: dict[str, HistoryStation] = dataclass_field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class _Kind:
+    """How one kind of record is stored: its model, the attribute holding its
+    record id, and the part of :class:`PublicRecords` it loads into."""
+
+    model: Any
+    key: str
+    attribute: str
+    options: tuple[Any, ...] = ()
+
+    @property
+    def id(self) -> Any:
+        return getattr(self.model, self.key)
+
+
+_KINDS = {
+    TYPE_PEOPLE: _Kind(HistoricalMember, "id", "people"),
+    TYPE_PHOTOS: _Kind(
+        HistoryMedia, "id", "media", (selectinload(HistoryMedia.files),)
+    ),
+    TYPE_DOCUMENTS: _Kind(
+        HistoryDocument,
+        "document_id",
+        "documents",
+        (selectinload(HistoryDocument.files),),
+    ),
+    TYPE_EVENTS: _Kind(HistoryEvent, "id", "events"),
+    TYPE_APPARATUS: _Kind(HistoryApparatus, "id", "apparatus"),
+    TYPE_ARTICLES: _Kind(HistoryArticle, "id", "articles"),
+    TYPE_STATIONS: _Kind(HistoryStation, "id", "stations"),
+}
+
+#: The kinds whose dated entries make up the timeline and "Today".
+TIMELINE_KINDS = (TYPE_PEOPLE, TYPE_EVENTS, TYPE_APPARATUS, TYPE_STATIONS)
+
+# ----------------------------------------------------------------------
+# Reading a cleared copy in SQL
+#
+# Lists are ordered and filtered by what the copy says, never by the live
+# columns, which may hold an edit nobody has cleared. Dates in a copy are ISO
+# text, so their text order is their date order.
+# ----------------------------------------------------------------------
+
+#: Sorts an undated record last, as ``date.max`` does.
+_NO_DATE = "9999-12-31"
+
+
+def _copy_text(model: Any, name: str) -> ColumnElement[str]:
+    return func.coalesce(model.public_snapshot[name].as_string(), "")
+
+
+def _copy_name(model: Any, name: str) -> ColumnElement[str]:
+    """A name to sort by, whatever its capitals. Compared by code point, as
+    Python compares text, so every page agrees on the order."""
+    return collate(func.lower(_copy_text(model, name)), "utf8mb4_bin")
+
+
+def _copy_date(model: Any, name: str) -> ColumnElement[Any]:
+    """A date's first ten characters, or NULL when the copy has none."""
+    return func.nullif(func.left(_copy_text(model, name), 10), "")
+
+
+def _dated(model: Any, name: str) -> ColumnElement[Any]:
+    return func.coalesce(_copy_date(model, name), _NO_DATE)
+
+
+def _covers_decade(
+    start: ColumnElement[Any], end: ColumnElement[Any], decade: int
+) -> ColumnElement[bool]:
+    """Whether the span touches the decade; one end stands for both when the
+    other is missing, and a record with neither is in no decade."""
+    return and_(
+        func.coalesce(start, end) <= f"{decade + 9}-12-31",
+        func.coalesce(end, start) >= f"{decade}-01-01",
+    )
+
+
+def _copy_has(model: Any, value: Any, path: str) -> ColumnElement[bool]:
+    """Whether the array (or value) at *path* of the copy holds *value*. NULL
+    where the path is missing, which ``== 1`` makes false."""
+    return func.json_contains(model.public_snapshot, json.dumps(value), path) == 1
+
+
+def _is_line_of_duty() -> ColumnElement[bool]:
+    return _copy_has(HistoricalMember, True, "$.is_line_of_duty_death")
+
+
+def _served_in(decade: int) -> ColumnElement[bool]:
+    """People whose service, first day to last across every period, touches
+    the decade. The periods are a list inside the copy, so they are read as
+    rows."""
+    return HistoricalMember.id.in_(
+        text("""
+            SELECT m.id
+            FROM historical_members AS m,
+                 JSON_TABLE(
+                     m.public_snapshot, '$.service_periods[*]'
+                     COLUMNS (
+                         starts VARCHAR(10) PATH '$.start_date' NULL ON ERROR,
+                         ends VARCHAR(10) PATH '$.end_date' NULL ON ERROR
+                     )
+                 ) AS period
+            WHERE m.public_snapshot IS NOT NULL
+            GROUP BY m.id
+            HAVING MIN(COALESCE(period.starts, period.ends)) <= :decade_end
+               AND MAX(COALESCE(period.ends, period.starts)) >= :decade_start
+            """).bindparams(
+            decade_start=f"{decade}-01-01",
+            decade_end=f"{decade + 9}-12-31",
+        )
+    )
 
 
 class HistoryPublicService:
@@ -356,55 +450,124 @@ class HistoryPublicService:
     # Loading what is public
     # ------------------------------------------------------------------
 
-    async def _public(self, model: Any, organization_id: str, *options: Any) -> Any:
+    def _may_load(self, settings: HistoryPublicSettings, kind: str) -> bool:
+        # The Honor Roll and the timeline's line-of-duty entries read people
+        # while the people section itself is off.
+        return self.is_on(settings, kind) or (
+            kind == TYPE_PEOPLE and self.is_on(settings, TYPE_HONOR_ROLL)
+        )
+
+    @staticmethod
+    def _is_public(kind: _Kind, organization_id: str) -> tuple[Any, ...]:
+        return (
+            kind.model.organization_id == str(organization_id),
+            kind.model.publication_level == PUBLIC,
+            kind.model.public_snapshot.is_not(None),
+        )
+
+    async def _load(
+        self, records: PublicRecords, name: str, *where: ColumnElement[bool]
+    ) -> None:
+        """Add a kind's public records matching *where* to *records*, or
+        nothing while the kind is switched off."""
+        if not self._may_load(records.settings, name):
+            return
+        kind = _KINDS[name]
         result = await self.db.execute(
-            select(model)
-            .options(*options)
-            .where(
-                model.organization_id == str(organization_id),
-                model.publication_level == PUBLIC,
-                model.public_snapshot.is_not(None),
+            select(kind.model)
+            .options(*kind.options)
+            .where(*self._is_public(kind, records.settings.organization_id), *where)
+        )
+        getattr(records, kind.attribute).update(
+            {str(getattr(row, kind.key)): row for row in result.scalars()}
+        )
+
+    async def _load_ids(
+        self, records: PublicRecords, name: str, ids: Iterable[Any]
+    ) -> None:
+        wanted = {str(i) for i in ids if i}
+        if wanted:
+            await self._load(records, name, _KINDS[name].id.in_(wanted))
+
+    async def records(
+        self, organization_id: str, kinds: Iterable[str]
+    ) -> PublicRecords:
+        """Every public record of the *kinds* named. For what reads a whole
+        kind at once, such as the timeline; a list pages in SQL and a page
+        about one record uses :meth:`records_for`. With no kinds, only the
+        settings."""
+        records = PublicRecords(settings=await self.settings(organization_id))
+        for name in kinds:
+            await self._load(records, name)
+        return records
+
+    async def records_for(
+        self, organization_id: str, name: str, record_id: str
+    ) -> PublicRecords:
+        """One public record, and the public records its page links to."""
+        records = PublicRecords(settings=await self.settings(organization_id))
+        await self._load_ids(records, name, [record_id])
+        found = getattr(records, _KINDS[name].attribute).get(record_id)
+        if found is None:
+            return records
+        snap = found.public_snapshot or {}
+        if name == TYPE_EVENTS:
+            await self._load_ids(records, TYPE_STATIONS, [snap.get("station_id")])
+            await self._load_ids(records, TYPE_PHOTOS, snap.get("media_ids") or [])
+            await self._load_ids(
+                records, TYPE_DOCUMENTS, snap.get("document_ids") or []
             )
-        )
-        return result.scalars().all()
+        elif name == TYPE_APPARATUS:
+            await self._load_ids(
+                records,
+                TYPE_STATIONS,
+                [
+                    d.get("station_id")
+                    for d in snap.get("designations") or []
+                    if isinstance(d, dict)
+                ],
+            )
+        elif name == TYPE_ARTICLES:
+            await self._load_ids(records, TYPE_EVENTS, snap.get("event_ids") or [])
+            await self._load_ids(
+                records, TYPE_DOCUMENTS, snap.get("document_ids") or []
+            )
+        elif name == TYPE_STATIONS:
+            await self._load(
+                records,
+                TYPE_EVENTS,
+                _copy_text(HistoryEvent, "station_id") == record_id,
+            )
+            await self._load(
+                records,
+                TYPE_APPARATUS,
+                _copy_has(
+                    HistoryApparatus, {"station_id": record_id}, "$.designations"
+                ),
+            )
+            for tagged in (TYPE_PHOTOS, TYPE_DOCUMENTS, TYPE_ARTICLES):
+                await self._load(
+                    records,
+                    tagged,
+                    _copy_has(_KINDS[tagged].model, record_id, "$.station_ids"),
+                )
+        return records
 
-    async def records(self, organization_id: str) -> PublicRecords:
-        """Each switched-on kind's public records; a kind switched off loads
-        as empty, so nothing below can link to it."""
-        settings = await self.settings(organization_id)
-        org = str(organization_id)
-
-        async def load(kind: str, model: Any, key: str, *options: Any) -> dict:
-            if not self.is_on(settings, kind):
-                return {}
-            rows = await self._public(model, org, *options)
-            return {str(getattr(row, key)): row for row in rows}
-
-        people_on = self.is_on(settings, TYPE_PEOPLE) or self.is_on(
-            settings, TYPE_HONOR_ROLL
+    async def public_ids(
+        self, settings: HistoryPublicSettings, name: str, limit: int
+    ) -> list[str]:
+        """The ids of a kind's public records, for a sitemap. Unlike
+        :meth:`_load`, the kind's own switch must be on."""
+        if not self.is_on(settings, name):
+            return []
+        kind = _KINDS[name]
+        result = await self.db.scalars(
+            select(kind.id)
+            .where(*self._is_public(kind, settings.organization_id))
+            .order_by(kind.id)
+            .limit(limit)
         )
-        people = (
-            {str(p.id): p for p in await self._public(HistoricalMember, org)}
-            if people_on
-            else {}
-        )
-        return PublicRecords(
-            settings=settings,
-            people=people,
-            media=await load(
-                TYPE_PHOTOS, HistoryMedia, "id", selectinload(HistoryMedia.files)
-            ),
-            documents=await load(
-                TYPE_DOCUMENTS,
-                HistoryDocument,
-                "document_id",
-                selectinload(HistoryDocument.files),
-            ),
-            events=await load(TYPE_EVENTS, HistoryEvent, "id"),
-            apparatus=await load(TYPE_APPARATUS, HistoryApparatus, "id"),
-            articles=await load(TYPE_ARTICLES, HistoryArticle, "id"),
-            stations=await load(TYPE_STATIONS, HistoryStation, "id"),
-        )
+        return [str(record_id) for record_id in result]
 
     # ------------------------------------------------------------------
     # Views, one per kind
@@ -654,11 +817,13 @@ class HistoryPublicService:
             )
             if self._tagged(d, item.id)
         ]
-        view["articles"] = [
-            await self.article_summary(a)
-            for a in sorted(records.articles.values(), key=lambda a: a.id)
-            if self._tagged(a, item.id)
-        ]
+        view["articles"] = await self.article_summaries(
+            [
+                a
+                for a in sorted(records.articles.values(), key=lambda a: a.id)
+                if self._tagged(a, item.id)
+            ]
+        )
         return view
 
     def _article_photo(
@@ -673,25 +838,31 @@ class HistoryPublicService:
             return None
         return self.media_summary(item, context=article.id)
 
-    async def _article_media(self, article: HistoryArticle) -> dict[str, HistoryMedia]:
-        """The public photos an article shows, whether or not the photo
-        section is switched on: they are part of the article."""
-        snap = article.public_snapshot or {}
-        wanted = {
-            b.get("media_id")
-            for b in snap.get("blocks") or []
-            if isinstance(b, dict) and b.get("media_id")
-        }
-        if snap.get("cover_media_id"):
-            wanted.add(snap["cover_media_id"])
+    async def _article_media(
+        self, *articles: HistoryArticle, covers_only: bool = False
+    ) -> dict[str, HistoryMedia]:
+        """The public photos the articles show, whether or not the photo
+        section is switched on: they are part of the article. All of one
+        department's; loaded together, so a list asks once."""
+        wanted: set[str] = set()
+        for article in articles:
+            snap = article.public_snapshot or {}
+            if snap.get("cover_media_id"):
+                wanted.add(str(snap["cover_media_id"]))
+            if not covers_only:
+                wanted.update(
+                    str(b["media_id"])
+                    for b in snap.get("blocks") or []
+                    if isinstance(b, dict) and b.get("media_id")
+                )
         if not wanted:
             return {}
         result = await self.db.execute(
             select(HistoryMedia)
             .options(selectinload(HistoryMedia.files))
             .where(
-                HistoryMedia.organization_id == article.organization_id,
-                HistoryMedia.id.in_([str(w) for w in wanted]),
+                HistoryMedia.organization_id == articles[0].organization_id,
+                HistoryMedia.id.in_(wanted),
                 HistoryMedia.publication_level == PUBLIC,
                 HistoryMedia.public_snapshot.is_not(None),
                 HistoryMedia.kind == MediaKind.PHOTO,
@@ -699,9 +870,16 @@ class HistoryPublicService:
         )
         return {item.id: item for item in result.scalars().all()}
 
-    async def article_summary(self, article: HistoryArticle) -> dict[str, Any]:
+    async def article_summaries(
+        self, articles: Sequence[HistoryArticle]
+    ) -> list[dict[str, Any]]:
+        media = await self._article_media(*articles, covers_only=True)
+        return [self._article_summary(article, media) for article in articles]
+
+    def _article_summary(
+        self, article: HistoryArticle, media: dict[str, HistoryMedia]
+    ) -> dict[str, Any]:
         snap = article.public_snapshot or {}
-        media = await self._article_media(article)
         return {
             "id": article.id,
             **_pick(snap, _ARTICLE_FIELDS),
@@ -764,39 +942,57 @@ class HistoryPublicService:
     # Lists
     # ------------------------------------------------------------------
 
-    @staticmethod
-    def _page(items: list[Any], limit: int, offset: int) -> dict[str, Any]:
-        return {"items": items[offset : offset + limit], "total": len(items)}
+    async def _page(
+        self,
+        records: PublicRecords,
+        name: str,
+        order_by: Iterable[Any],
+        limit: int,
+        offset: int,
+        where: Optional[ColumnElement[bool]] = None,
+    ) -> tuple[Sequence[Any], int]:
+        """One page of a kind's public records, and how many there are in
+        all. Only the page's own records are loaded."""
+        if not self._may_load(records.settings, name):
+            return [], 0
+        kind = _KINDS[name]
+        matching = [*self._is_public(kind, records.settings.organization_id)]
+        if where is not None:
+            matching.append(where)
+        total = await self.db.scalar(
+            select(func.count()).select_from(kind.model).where(*matching)
+        )
+        result = await self.db.scalars(
+            select(kind.model)
+            .options(*kind.options)
+            .where(*matching)
+            .order_by(*order_by)
+            .limit(limit)
+            .offset(offset)
+        )
+        return result.all(), total or 0
 
     async def list_people(
         self, records: PublicRecords, decade: Optional[int], limit: int, offset: int
     ) -> dict[str, Any]:
-        def span(person: HistoricalMember) -> Optional[tuple[int, int]]:
-            periods = (person.public_snapshot or {}).get("service_periods") or []
-            years = [
-                y
-                for p in periods
-                if isinstance(p, dict)
-                for y in (_year_span(p.get("start_date"), p.get("end_date")) or ())
-            ]
-            return (min(years), max(years)) if years else None
-
-        people = sorted(
-            (p for p in records.people.values() if _in_decade(span(p), decade)),
-            key=lambda p: (
-                str((p.public_snapshot or {}).get("last_name") or "").casefold(),
-                str((p.public_snapshot or {}).get("first_name") or "").casefold(),
-                p.id,
+        people, total = await self._page(
+            records,
+            TYPE_PEOPLE,
+            (
+                _copy_name(HistoricalMember, "last_name"),
+                _copy_name(HistoricalMember, "first_name"),
+                HistoricalMember.id,
             ),
+            limit,
+            offset,
+            None if decade is None else _served_in(decade),
         )
-        return self._page([self.person_summary(p) for p in people], limit, offset)
+        return {"items": [self.person_summary(p) for p in people], "total": total}
 
     async def honor_roll(self, records: PublicRecords) -> list[dict[str, Any]]:
-        fallen = [
-            p
-            for p in records.people.values()
-            if (p.public_snapshot or {}).get("is_line_of_duty_death")
-        ]
+        loaded = PublicRecords(settings=records.settings)
+        await self._load(loaded, TYPE_PEOPLE, _is_line_of_duty())
+        fallen = list(loaded.people.values())
         fallen.sort(
             key=lambda p: (
                 _iso_date((p.public_snapshot or {}).get("death_date")) or date.max,
@@ -826,117 +1022,134 @@ class HistoryPublicService:
             str(snap.get("title") or "").casefold(),
         )
 
+    async def _list_dated(
+        self,
+        records: PublicRecords,
+        name: str,
+        dates: tuple[str, str],
+        title: str,
+        decade: Optional[int],
+        limit: int,
+        offset: int,
+    ) -> tuple[Sequence[Any], int]:
+        """A page of a kind in the order of its first date, undated last, then
+        by *title*. ``decade`` keeps the records whose dates touch it."""
+        kind = _KINDS[name]
+        start, end = (_copy_date(kind.model, field_name) for field_name in dates)
+        return await self._page(
+            records,
+            name,
+            (_dated(kind.model, dates[0]), _copy_name(kind.model, title), kind.id),
+            limit,
+            offset,
+            None if decade is None else _covers_decade(start, end, decade),
+        )
+
     async def list_media(
         self, records: PublicRecords, decade: Optional[int], limit: int, offset: int
     ) -> dict[str, Any]:
-        items = sorted(
-            (
-                m
-                for m in records.media.values()
-                if _in_decade(
-                    _year_span((m.public_snapshot or {}).get("taken_date"), None),
-                    decade,
-                )
-            ),
-            key=lambda m: (*self._dated_title(m.public_snapshot or {}), m.id),
+        items, total = await self._list_dated(
+            records,
+            TYPE_PHOTOS,
+            ("taken_date", "taken_date"),
+            "title",
+            decade,
+            limit,
+            offset,
         )
-        return self._page([self.media_summary(m) for m in items], limit, offset)
+        return {"items": [self.media_summary(m) for m in items], "total": total}
 
     async def list_documents(
         self, records: PublicRecords, decade: Optional[int], limit: int, offset: int
     ) -> dict[str, Any]:
-        items = sorted(
-            (
-                d
-                for d in records.documents.values()
-                if _in_decade(
-                    _year_span((d.public_snapshot or {}).get("taken_date"), None),
-                    decade,
-                )
-            ),
-            key=lambda d: (*self._dated_title(d.public_snapshot or {}), d.document_id),
+        items, total = await self._list_dated(
+            records,
+            TYPE_DOCUMENTS,
+            ("taken_date", "taken_date"),
+            "title",
+            decade,
+            limit,
+            offset,
         )
-        return self._page([self.document_summary(d) for d in items], limit, offset)
+        return {"items": [self.document_summary(d) for d in items], "total": total}
 
     async def list_events(
         self, records: PublicRecords, decade: Optional[int], limit: int, offset: int
     ) -> dict[str, Any]:
-        def span(item: HistoryEvent) -> Optional[tuple[int, int]]:
-            snap = item.public_snapshot or {}
-            return _year_span(snap.get("start_date"), snap.get("end_date"))
-
-        items = sorted(
-            (e for e in records.events.values() if _in_decade(span(e), decade)),
-            key=lambda e: (
-                _iso_date((e.public_snapshot or {}).get("start_date")) or date.max,
-                str((e.public_snapshot or {}).get("title") or "").casefold(),
-                e.id,
-            ),
+        items, total = await self._list_dated(
+            records,
+            TYPE_EVENTS,
+            ("start_date", "end_date"),
+            "title",
+            decade,
+            limit,
+            offset,
         )
-        return self._page([self.event_summary(e) for e in items], limit, offset)
+        return {"items": [self.event_summary(e) for e in items], "total": total}
 
     async def list_apparatus(
         self, records: PublicRecords, decade: Optional[int], limit: int, offset: int
     ) -> dict[str, Any]:
-        def span(item: HistoryApparatus) -> Optional[tuple[int, int]]:
-            snap = item.public_snapshot or {}
-            return _year_span(
-                snap.get("in_service_date"), snap.get("out_of_service_date")
-            )
-
-        items = sorted(
-            (a for a in records.apparatus.values() if _in_decade(span(a), decade)),
-            key=lambda a: (
-                _iso_date((a.public_snapshot or {}).get("in_service_date")) or date.max,
-                str((a.public_snapshot or {}).get("name") or "").casefold(),
-                a.id,
-            ),
+        items, total = await self._list_dated(
+            records,
+            TYPE_APPARATUS,
+            ("in_service_date", "out_of_service_date"),
+            "name",
+            decade,
+            limit,
+            offset,
         )
-        return self._page([self.apparatus_summary(a) for a in items], limit, offset)
+        return {"items": [self.apparatus_summary(a) for a in items], "total": total}
 
     async def list_stations(
         self, records: PublicRecords, decade: Optional[int], limit: int, offset: int
     ) -> dict[str, Any]:
         """Public stations, by the date each opened. ``decade`` keeps those
         open during it."""
-
-        def span(item: HistoryStation) -> Optional[tuple[int, int]]:
-            snap = item.public_snapshot or {}
-            opened = _iso_date(snap.get("opened_date"))
-            if opened is None:
-                return None
-            closed = _iso_date(snap.get("closed_date"))
-            if closed is not None:
-                return opened.year, closed.year
-            # Still standing as a station: open to this day. Otherwise only
-            # its opening year is known.
-            in_use = snap.get("fate") == StationFate.IN_USE.value
-            return opened.year, (date.max.year if in_use else opened.year)
-
-        items = sorted(
-            (s for s in records.stations.values() if _in_decade(span(s), decade)),
-            key=lambda s: (
-                _iso_date((s.public_snapshot or {}).get("opened_date")) or date.max,
-                str((s.public_snapshot or {}).get("name") or "").casefold(),
-                s.id,
+        opened = _copy_date(HistoryStation, "opened_date")
+        # Still standing as a station: open to this day. Otherwise, with no
+        # closing date, only its opening year is known.
+        closed = func.coalesce(
+            _copy_date(HistoryStation, "closed_date"),
+            case(
+                (
+                    _copy_text(HistoryStation, "fate") == StationFate.IN_USE.value,
+                    _NO_DATE,
+                ),
+                else_=opened,
             ),
         )
-        return self._page([self.station_summary(s) for s in items], limit, offset)
+        items, total = await self._page(
+            records,
+            TYPE_STATIONS,
+            (
+                _dated(HistoryStation, "opened_date"),
+                _copy_name(HistoryStation, "name"),
+                HistoryStation.id,
+            ),
+            limit,
+            offset,
+            (
+                None
+                if decade is None
+                else and_(opened.is_not(None), _covers_decade(opened, closed, decade))
+            ),
+        )
+        return {"items": [self.station_summary(s) for s in items], "total": total}
 
     async def list_articles(
         self, records: PublicRecords, limit: int, offset: int
     ) -> dict[str, Any]:
-        epoch = datetime.min.replace(tzinfo=timezone.utc)
-        items = sorted(
-            records.articles.values(),
-            key=lambda a: (a.published_at or epoch, a.id),
-            reverse=True,
+        """Public articles, newest first; MySQL sorts one with no publishing
+        time last in this order."""
+        page, total = await self._page(
+            records,
+            TYPE_ARTICLES,
+            (HistoryArticle.published_at.desc(), HistoryArticle.id.desc()),
+            limit,
+            offset,
         )
-        page = items[offset : offset + limit]
-        return {
-            "items": [await self.article_summary(a) for a in page],
-            "total": len(items),
-        }
+        return {"items": await self.article_summaries(page), "total": total}
 
     # ------------------------------------------------------------------
     # What's new
@@ -949,14 +1162,28 @@ class HistoryPublicService:
         switched-on kind, newest first."""
         entries: list[tuple[datetime, dict[str, Any]]] = []
 
+        async def newest(name: str) -> Sequence[Any]:
+            """The most a kind could add: its own newest *limit*."""
+            if not self.is_on(records.settings, name):
+                return []
+            published_at = _KINDS[name].model.published_at
+            where = published_at.is_not(None)
+            if before is not None:
+                where = and_(where, published_at < before.astimezone(timezone.utc))
+            page, _ = await self._page(
+                records,
+                name,
+                (published_at.desc(), _KINDS[name].id.desc()),
+                limit,
+                0,
+                where,
+            )
+            return page
+
         def add(record: Any, kind: str, title: Any, extra: dict[str, Any]) -> None:
             when = record.published_at
-            if when is None:
-                return
             if when.tzinfo is None:
                 when = when.replace(tzinfo=timezone.utc)
-            if before is not None and when >= before:
-                return
             entries.append(
                 (
                     when,
@@ -970,26 +1197,25 @@ class HistoryPublicService:
                 )
             )
 
-        if self.is_on(records.settings, TYPE_PEOPLE):
-            for person in records.people.values():
-                summary = self.person_summary(person)
-                add(person, "person", summary.pop("display_name"), summary)
-        for item in records.media.values():
+        for person in await newest(TYPE_PEOPLE):
+            summary = self.person_summary(person)
+            add(person, "person", summary.pop("display_name"), summary)
+        for item in await newest(TYPE_PHOTOS):
             summary = self.media_summary(item)
             add(item, "photo", summary.pop("title"), summary)
-        for paper in records.documents.values():
+        for paper in await newest(TYPE_DOCUMENTS):
             summary = self.document_summary(paper)
             add(paper, "document", summary.pop("title"), summary)
-        for event in records.events.values():
+        for event in await newest(TYPE_EVENTS):
             summary = self.event_summary(event)
             add(event, "event", summary.pop("title"), summary)
-        for truck in records.apparatus.values():
+        for truck in await newest(TYPE_APPARATUS):
             summary = self.apparatus_summary(truck)
             add(truck, "apparatus", summary.pop("name"), summary)
-        for article in records.articles.values():
-            summary = await self.article_summary(article)
+        articles = await newest(TYPE_ARTICLES)
+        for article, summary in zip(articles, await self.article_summaries(articles)):
             add(article, "article", summary.pop("title"), summary)
-        for station in records.stations.values():
+        for station in await newest(TYPE_STATIONS):
             summary = self.station_summary(station)
             add(station, "station", summary.pop("name"), summary)
         entries.sort(key=lambda pair: (pair[0], pair[1]["id"]), reverse=True)
@@ -1289,7 +1515,9 @@ class HistoryPublicService:
     ) -> tuple[dict[str, Any], dict[str, HistoryMedia]]:
         """The public article in the shape the phase 6 exporter prints, and
         the public photos it shows."""
-        records = await self.records(article.organization_id)
+        records = await self.records_for(
+            article.organization_id, TYPE_ARTICLES, article.id
+        )
         view = await self.article_view(article, records)
         media = await self._article_media(article)
 

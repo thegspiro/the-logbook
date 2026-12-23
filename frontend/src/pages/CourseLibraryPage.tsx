@@ -1088,7 +1088,7 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                 </div>
               ))}
             </div>
-            {filteredCourses.length > pageSize && (
+            {(filteredCourses.length > pageSize || currentPage > 1) && (
               <Pagination
                 currentPage={currentPage}
                 totalItems={filteredCourses.length}

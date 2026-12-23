@@ -653,7 +653,6 @@ DOMAIN_BOUNDED = {
     "app.api.v1.endpoints.elections:ElectionSettingsUpdate.default_victory_percentage": _RANGES[
         "pct"
     ],
-    "app.api.v1.onboarding:NotificationsConfig.smtp_port": _RANGES["port"],
     "app.schemas.organization:EmailServiceSettings.smtp_port": _RANGES["port"],
     "app.schemas.course_cohort:CohortScheduleConfig.meeting_days": _RANGES["weekday"],
     "app.schemas.course_cohort:CourseClassAutofill.meeting_days": _RANGES["weekday"],

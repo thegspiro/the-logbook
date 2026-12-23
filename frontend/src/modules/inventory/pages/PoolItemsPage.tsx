@@ -618,7 +618,7 @@ const PoolItemsPage: React.FC = () => {
                   />
                 ))}
               </div>
-              {filtered.length > pageSize && (
+              {(filtered.length > pageSize || page > 1) && (
                 <Pagination
                   currentPage={page}
                   totalItems={filtered.length}

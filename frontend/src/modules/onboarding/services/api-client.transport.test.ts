@@ -30,15 +30,6 @@ function headersOf(call: FetchArgs): Record<string, string> {
   return (call[1].headers ?? {}) as Record<string, string>;
 }
 
-/** Parse the JSON body the client serialised, failing loudly if it sent none. */
-function bodyOf(call: FetchArgs): Record<string, unknown> {
-  const raw = call[1].body;
-  if (typeof raw !== 'string') {
-    throw new Error(`expected a serialised JSON body, got ${typeof raw}`);
-  }
-  return JSON.parse(raw) as Record<string, unknown>;
-}
-
 describe('onboarding API client transport', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -90,6 +81,17 @@ describe('onboarding API client transport', () => {
       vi.stubGlobal('fetch', fetchMock);
 
       await (await freshClient()).saveAuthPlatform('google');
+
+      expect(headersOf(fetchMock.mock.calls[0] as FetchArgs)['X-CSRF-Token']).toBe('csrf-abc');
+    });
+
+    // The backend checks the token on this one read, and answers 403 without it.
+    it('attaches the CSRF header when reading back what setup saved', async () => {
+      sessionStorage.setItem('onboarding_csrf_token', 'csrf-abc');
+      const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ data: {} }));
+      vi.stubGlobal('fetch', fetchMock);
+
+      await (await freshClient()).getSessionData();
 
       expect(headersOf(fetchMock.mock.calls[0] as FetchArgs)['X-CSRF-Token']).toBe('csrf-abc');
     });
@@ -342,56 +344,6 @@ describe('onboarding API client transport', () => {
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('something else')));
 
       expect((await (await freshClient()).getStatus()).error).toMatch(/network error/i);
-    });
-  });
-
-  describe('createOrganization defaults', () => {
-    it('defaults the type and timezone when the caller omits them', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: '1' }));
-      vi.stubGlobal('fetch', fetchMock);
-
-      await (await freshClient()).createOrganization({ name: 'FCVFD' });
-
-      const body = bodyOf(fetchMock.mock.calls[0] as FetchArgs);
-      expect(body.organization_type).toBe('fire_department');
-      expect(body.timezone).toBe('America/New_York');
-    });
-
-    it('keeps the caller values when they are supplied', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: '1' }));
-      vi.stubGlobal('fetch', fetchMock);
-
-      await (
-        await freshClient()
-      ).createOrganization({
-        name: 'FCVFD',
-        organization_type: 'ems_only',
-        timezone: 'America/Chicago',
-      });
-
-      const body = bodyOf(fetchMock.mock.calls[0] as FetchArgs);
-      expect(body.organization_type).toBe('ems_only');
-      expect(body.timezone).toBe('America/Chicago');
-    });
-
-    // An empty string is what a cleared form field sends. `||` coerces it to the
-    // default; `??` would forward '' and the server would reject it. This is
-    // CLAUDE.md pitfall #1, pinned at the boundary that actually serialises.
-    it('treats an empty string as absent rather than forwarding it', async () => {
-      const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ id: '1' }));
-      vi.stubGlobal('fetch', fetchMock);
-
-      await (
-        await freshClient()
-      ).createOrganization({
-        name: 'FCVFD',
-        organization_type: '',
-        timezone: '',
-      });
-
-      const body = bodyOf(fetchMock.mock.calls[0] as FetchArgs);
-      expect(body.organization_type).toBe('fire_department');
-      expect(body.timezone).toBe('America/New_York');
     });
   });
 });

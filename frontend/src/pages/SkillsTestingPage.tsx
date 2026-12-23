@@ -334,7 +334,7 @@ export const SkillsTestingPage: React.FC = () => {
             ) : testsError ? (
               // Not "You haven't taken any tests yet": nothing says they haven't.
               <LoadFailedNotice message={testsError} onRetry={() => void reloadHistory()} />
-            ) : tests.length === 0 ? (
+            ) : tests.length === 0 && (testsTotal === 0 || historyPage === 1) ? (
               <div className="card px-4 py-12 text-center">
                 <ClipboardCheck className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
                 <p className="text-theme-text-muted">
@@ -351,7 +351,7 @@ export const SkillsTestingPage: React.FC = () => {
                     <TestHistoryCard key={test.id} test={test} onClick={() => void navigate(myTestPath(test))} />
                   ))}
                 </div>
-                {testsTotal > DEFAULT_PAGE_SIZE && (
+                {(testsTotal > DEFAULT_PAGE_SIZE || historyPage > 1) && (
                   <Pagination
                     currentPage={historyPage}
                     totalItems={testsTotal}

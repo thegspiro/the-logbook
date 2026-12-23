@@ -471,7 +471,7 @@ const MessagesAdminPage: React.FC = () => {
         )}
       </div>
 
-      {!loadFailed && total > pageSize && (
+      {!loadFailed && (total > pageSize || page > 1) && (
         <Pagination
           currentPage={page}
           totalItems={total}

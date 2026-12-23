@@ -71,7 +71,7 @@ cannot fall out of step with this.
 ┌─ 4. Ranks & Positions ───────────────── /onboarding/positions
 │  GET/POST/PATCH/DELETE /operational-ranks   (the rank ladder)
 │  PATCH /users/{id}/profile                  (the System Owner's own rank)
-│  POST /onboarding/session/roles             (the positions)
+│  POST /onboarding/session/positions         (the positions)
 │  The department's rank ladder first — rename, reorder, remove, add, and set
 │  each rank's shift eligibility — then the two-tier permission model
 │  (view / manage) across position templates: leadership, officers,
@@ -630,6 +630,13 @@ Amazon S3, or a local storage path). Secrets are encrypted with AES-256 before
 being written to the session, and are persisted into
 `Organization.settings.file_storage` at completion.
 
+**Coming back to a saved platform** _(2026-12-22, ONB2-10)_: the page says
+**Credentials already saved** and offers **Keep saved credentials**, which moves
+on without writing, or **Replace them**, which opens the form. Until then the
+form opened empty with nothing said, and **I'll add these later** overwrote what
+was stored. If the page cannot check, it opens the form with a warning that
+continuing replaces anything already saved.
+
 **API Call**:
 
 ```
@@ -983,9 +990,9 @@ be the department's own, before there is a right answer.
 **API Call**:
 
 ```
-POST /api/v1/onboarding/session/roles
+POST /api/v1/onboarding/session/positions
 Body: {
-  roles: [{
+  positions: [{
     id: string,
     name: string,
     description?: string,
@@ -996,23 +1003,11 @@ Body: {
 }
 ```
 
-`POST /api/v1/onboarding/session/positions` is the same submission under the
-name the wizard actually uses, and its body is keyed `positions` rather than
-`roles`:
+`POST /session/roles`, the same submission under an older name and keyed
+`roles`, was removed on 2026-12-22 (ONB2-14): the wizard never called it.
 
-```
-POST /api/v1/onboarding/session/positions
-Body: {
-  positions: [{ ...same item shape as above }]
-}
-```
-
-Copying the `roles` body to the `positions` route returns a 422:
-`PositionsSetupRequest` requires the `positions` key.
-
-**Neither list may be empty.** Both `RolesSetupRequest.roles` and
-`PositionsSetupRequest.positions` declare `min_length=1` (and `max_length=200`),
-so `{positions: []}` — the natural way to ask for "none of these" — is refused
+**The list may not be empty.** `PositionsSetupRequest.positions` declares
+`min_length=1` (and `max_length=200`), so `{positions: []}` — the natural way to ask for "none of these" — is refused
 by Pydantic before the handler runs, and none of the retention logic below is
 reached. Unticking every configurable position is expressed by submitting the
 ones that remain, not by submitting nothing; the System Owner and Member
@@ -1137,7 +1132,7 @@ held it. An administrator who used it to restrict a module during setup was told
 the restriction was in place when it was not.
 
 Who may manage a module is decided one step earlier, on the Positions step,
-which does save to the backend (`POST /onboarding/session/roles`). A second
+which does save to the backend (`POST /onboarding/session/positions`). A second
 editor for the same decision would be a second answer to a question that already
 has one, so the step was removed rather than wired up. The route remains as a
 redirect to `/onboarding/modules` for a session restored from an older client.
@@ -1225,13 +1220,10 @@ to document an organization body the route had stopped accepting.
 | `GET /onboarding/system-info`                                            | `SystemInfoResponse` — `app_name`, `version`, `environment`, `database`, `security`, `features`                                                                                                                                                                                                        |
 | `GET /onboarding/security-check`                                         | `SecurityCheckResponse` — `passed`, `issues`, `warnings`, `total_issues`, `total_warnings`                                                                                                                                                                                                             |
 | `GET /onboarding/database-check`                                         | `DatabaseCheckResponse` — `connected`, `database`, `host`, `port`, `server_time?`, `organizations_count?`, `error?`                                                                                                                                                                                    |
-| `POST /onboarding/organization`, `POST /onboarding/session/organization` | `OrganizationSetupResponse` — `id`, `name`, `slug`, `organization_type`, `timezone`, `active`, `created_at`                                                                                                                                                                                            |
+| `POST /onboarding/session/organization`                                  | `OrganizationSetupResponse` — `id`, `name`, `slug`, `organization_type`, `timezone`, `active`, `created_at`                                                                                                                                                                                            |
 | `POST /onboarding/system-owner`                                          | `SystemOwnerResponse` — `id`, `username`, `email`, `first_name`, `last_name`, `membership_number`, `status`, `authenticated`. Also sets the auth cookies; `authenticated` is the signal the frontend uses to set its `has_session` hint, since the cookies themselves are httpOnly and invisible to it |
-| `POST /onboarding/modules`                                               | `{ message, modules }` — every accepted id, not only the enabled ones. The boolean is the **stored** value only for the ids the wizard asks about; for settings-only and legacy ids it echoes the request, so `finance: true` can come back with the setting untouched (see Configure Modules)         |
-| `POST /onboarding/notifications`                                         | `{ message, email_enabled, sms_enabled }` — the two booleans it was given                                                                                                                                                                                                                              |
 | `POST /onboarding/reset`                                                 | `{ success, message, next_step }` — **destructive**: empties the user, organization, role, facility and onboarding tables. Refused after completion, and restricted to the System Owner once one exists (see Reset Onboarding)                                                                         |
 | `POST /onboarding/complete`                                              | `{ message, organization, admin_user, completed_at, next_steps }`                                                                                                                                                                                                                                      |
-| `POST /onboarding/session/roles`                                         | `RolesSetupResponse`                                                                                                                                                                                                                                                                                   |
 | `POST /onboarding/session/positions`                                     | `PositionsSetupResponse`                                                                                                                                                                                                                                                                               |
 | `GET /onboarding/session/data`                                           | `{ session_id, expires_at, data }` — no response model; `data` is a **sanitised** subset (see Read Session Data). Unusually for a read, it requires the `X-CSRF-Token` header as well as `X-Session-ID`                                                                                                |
 | `POST /onboarding/test/email`                                            | `EmailTestResponse` — `success`, `message`, `details?`. Tests the connection without saving anything, and is rate-limited on its own scope so a department retrying it while fixing an SMTP typo cannot lock itself out of `/system-owner`                                                             |
@@ -1272,11 +1264,9 @@ GET /api/v1/onboarding/session/data
 Returns what a resumable session already holds. It is the router's only GET over
 session state — the other four read system, security and database status.
 
-**Nothing in the frontend calls it.** A repo-wide search of
-`frontend/src/modules/onboarding/` finds no reference to the path and no
-`getSessionData` on the API client; the wizard restores a refreshed step from its
-persisted Zustand store instead. So this route exists for API consumers, and its
-behaviour is not exercised by the screens.
+The File Storage Configuration page calls it on opening _(2026-12-22)_, to offer
+to keep credentials already saved instead of asking for them again. The other
+steps restore themselves from the wizard's own store in the browser.
 
 **It requires `X-CSRF-Token` as well as `X-Session-ID`**, which is unusual for a
 GET and easy to miss: `get_session_data` calls `validate_session(request, db)`
@@ -1298,7 +1288,11 @@ There is no response model. The shape is:
       "saved_at": "..."
     },
     "email": { "platform": "gmail", "configured": true },
-    "file_storage": { "platform": "s3", "configured": true },
+    "file_storage": {
+      "platform": "s3",
+      "configured": true,
+      "has_credentials": true
+    },
     "auth": { "platform": "local", "saved_at": "..." },
     "it_team": { "members_count": 2, "has_backup_access": true },
     "modules": { "enabled": ["events", "inventory"], "saved_at": "..." }
@@ -1306,7 +1300,8 @@ There is no response model. The shape is:
 }
 ```
 
-Every key inside `data` is omitted when the corresponding step has not been
+`has_credentials` is false when the platform was saved with "I'll add these
+later". Every key inside `data` is omitted when the corresponding step has not been
 saved, so an early-stage session returns `"data": {}`.
 
 **`data` is sanitised, but not uniformly — each section is treated differently.** For
@@ -1348,26 +1343,13 @@ Tests database connectivity.
 
 ### Create Organization
 
-Two routes accept this, and they take the **same** body — both bind
-`OrganizationSetupCreate`:
+`POST /api/v1/onboarding/session/organization` creates the organization and
+associates it with the onboarding session. It is the only route that does:
+`POST /onboarding/organization`, which created the row without that association,
+was removed on 2026-12-22 (ONB2-14). Nothing called it, and a caller who did got
+an organization that stations and apparatus could not then be attached to.
 
-- `POST /api/v1/onboarding/session/organization` — what the wizard calls. Also
-  associates the new organization with the onboarding session.
-- `POST /api/v1/onboarding/organization` — the same creation without that
-  association. It was once a five-field "simple" variant and this document
-  described it that way until 2026-09-10; it has taken the full schema for some
-  time, so the old minimal body now fails validation with a 422.
-
-**Use the session route.** The direct one validates the session and then
-discards it — it never writes `session.data["department"]`. `/session/stations`
-and `/session/apparatus` read `session.data["department"]["organization_id"]`
-and nothing else, so after the direct route they answer
-`400 Organization must be created before adding stations` even though the
-organization row exists and is otherwise complete. A caller who takes the
-direct route gets an organization it cannot then attach stations or apparatus
-to, and no error names the reason.
-
-**The wizard loses the same id at step 6, and this one is reachable from the
+**The wizard loses the organization id at step 6, and this one is reachable from the
 UI.** `save_department_info` replaces `session.data["department"]` wholesale —
 `{name, logo, navigation_layout, saved_at}` — and `organization_id` is not
 among the keys it writes back. Navigation Choice is step 6, straight after
@@ -1509,82 +1491,22 @@ Body: {
 
 Saves enabled module configuration.
 
-### Configure Modules (Direct)
+`POST /onboarding/modules`, a second route for the same answer that the wizard
+never called, was removed on 2026-12-22 (ONB2-14).
 
-```
-POST /api/v1/onboarding/modules
-Body: {
-  enabled_modules: string[]   // e.g. ["training", "inventory", "scheduling"]
-}
-```
+Ids are accepted in either spelling (`medical-supplies` or
+`medical_supplies`). At completion the answers become the organization's module
+settings through `modules_from_setup_answers`:
 
-The non-session counterpart. It validates the onboarding session and refuses
-once onboarding is complete, so a still-valid session cannot be replayed to
-change module settings after setup. The response reports every module with its
-resulting boolean, not only the ones enabled — with the caveat below.
+- a module named in the answers is on;
+- a module the wizard asks about and the answers do not name is off;
+- every other module (`communications`, `finance`, `grants` and the rest that
+  are turned on from Settings → Modules) keeps its default.
 
-Only the ids the wizard asks about are applied to the organization —
-`ONBOARDING_CORE_MODULES` (`members`, `events`, `documents`, `forms`) and
-`ONBOARDING_OFFERED_MODULES` (`training`, `inventory`, `medical_supplies`,
-`scheduling`, `apparatus`, `facilities`, `storefront`, `elections`, `minutes`,
-`reports`, `notifications`, `mobile`, `integrations`, `prospective_members`). Two other groups are accepted by validation and go nowhere:
-
-- **Settings-only** (`communications`, `finance`, `grants`, `hr_payroll`,
-  `incidents`, `medical_screening`, `public_info`, `testing`) — real
-  `ModuleSettings` fields, but `configure_modules` writes
-  `key in normalized if key in asked_about else <default>`, so these keep their
-  default. **The response disagrees with what is stored**: it is built as
-  `{module: module in final_modules}` over every accepted id, so submitting
-  `finance` returns `finance: true` while `settings.modules.finance` stays at
-  its default. Turn these on from Settings → Modules after setup.
-- **Legacy** (`compliance`, `meetings`, `fundraising`, `equipment`, `vehicles`,
-  `budget`) — accepted so an older saved session still loads, but not
-  `ModuleSettings` fields at all: recorded on `OnboardingStatus` and no further.
-
-**A sixth spelling group: hyphenated aliases.** `ONBOARDING_ACCEPTED_MODULE_IDS`
-runs every id through `_with_hyphenated()`, so wherever an underscored id is
-accepted its hyphenated twin is too — `medical-supplies`,
-`prospective-members`, `hr-payroll`, `medical-screening` and `public-info`.
-They exist because saved sessions carry both spellings and the wizard's own
-config routes were hyphenated.
-
-Persistence normalizes them (`mid.replace("-", "_")`), so submitting
-`medical-supplies` correctly stores `medical_supplies: true`. **The response
-does not normalize.** It is keyed off `available_modules`, which holds both
-spellings, and tested against `final_modules`, which holds the literal id you
-sent — so the same response carries `"medical-supplies": true` _and_
-`"medical_supplies": false`, describing one module twice with opposite answers.
-The underscored key is the one that is wrong. Prefer the underscored spelling
-on the way in and the stored settings on the way out.
-
-So the response reports the resulting boolean **for the asked-about ids only**;
-for the other two groups it echoes the request, and for a hyphenated alias it
-answers under a key nothing reads.
-
-**The wizard's own path does not behave this way.** The screens call
-`POST /onboarding/session/modules`, and completion rebuilds the whole map as
-`{k: k in normalized for k in ModuleSettings.model_fields}` — with no
-`else <default>` branch. Every settings-only module is therefore written
-`false` by finishing setup, rather than keeping its default. Exactly one is
-affected today, and it is a live regression rather than a hypothetical:
-`public_info` defaults to **true** and the wizard never offers it, so
-completing onboarding turns the Public Information module off. _(Since
-fixed: both writers share `modules_from_setup_answers`, and from 2026-11-04
-the Modules step asks about Public Information, so its answer is stored.)_ The other seven
-default to false, so the two paths agree on them by coincidence.
-
-That holds only when something was submitted. `_persist_session_data_to_org()`
-guards the rebuild with `if modules_data and modules_data.get("enabled")`, and
-an empty list is falsy — so a caller who posts `{modules: []}` to
-`/session/modules` has it stored, and completion then skips the whole block.
-`Organization.settings.modules` is never written, every declared default
-survives, and `public_info` stays **true**. Selecting nothing and selecting
-everything-but therefore diverge sharply, and the empty case is the one that
-leaves defaults intact.
-
-Both halves of this are worth knowing before relying on either route: the
-direct route preserves defaults and misreports the result, the session route
-reports nothing per-module and silently overwrites defaults.
+An older id the settings do not have (`compliance`, `meetings`, `fundraising`,
+`equipment`, `vehicles`, `budget`) is accepted so an older saved session still
+loads, and has no effect. An empty list writes nothing: every module keeps its
+default.
 
 ### Save Department Info
 
@@ -1606,23 +1528,10 @@ This is the one session group `/complete` does **not** copy into
 the name recorded here stay on the session row. The organization's own name and
 logo come from the organization routes, not from this call.
 
-### Configure Roles
+### Configure Positions
 
-```
-POST /api/v1/onboarding/session/roles
-Body: {
-  roles: [{
-    id: string,
-    name: string,
-    description?: string,
-    priority: number,
-    permissions: Record<string, { view: boolean, manage: boolean }>,
-    is_custom?: boolean
-  }]
-}
-```
-
-Configures roles with two-tier permissions during onboarding.
+`POST /api/v1/onboarding/session/positions`, with the body shown under
+**Positions** above.
 
 ### Save Email Configuration
 
@@ -1734,29 +1643,8 @@ text. `POST /onboarding/complete` later persists the result into the
 organization's settings. Rejected once onboarding is complete, so a still-valid
 session cannot keep rewriting a finished organization's data.
 
-### Configure Notifications
-
-```
-POST /api/v1/onboarding/notifications
-Body: {
-  email_enabled: boolean,
-  smtp_host?: string,
-  smtp_port?: number,
-  smtp_user?: string,
-  smtp_from_email?: string,
-  sms_enabled: boolean,
-  twilio_account_sid?: string,
-  twilio_phone_number?: string
-}
-```
-
-**Records that the step happened; it does not store credentials.** The handler
-sets `email_configured` from `email_enabled`, marks the `email_config` step
-complete, and returns the two booleans it was given. Every other field in the
-body — the SMTP host, user and from-address, the Twilio SID and number — is
-discarded. A caller that sends credentials here gets a success response and has
-configured nothing; **Save Email Configuration** above is the endpoint that
-stores them.
+`POST /onboarding/notifications`, which only recorded that the step had happened
+and discarded the credentials sent to it, was removed on 2026-12-22 (ONB2-14).
 
 ### Reset Onboarding
 
@@ -1850,12 +1738,12 @@ Marks onboarding as finished, and does three further things worth knowing:
 
   This is **not** true of `/session/*` generally, and assuming it is gets the
   picture backwards in both directions. `/session/organization`,
-  `/session/stations`, `/session/apparatus`, `/session/roles` and
+  `/session/stations`, `/session/apparatus` and
   `/session/positions` commit their rows when they are called, so those writes
   are already durable before `/complete` runs. What the session keeps
   afterwards differs by step: `/session/stations` and `/session/apparatus`
   record only `facility_ids` / `apparatus_ids` and a count, while
-  `/session/roles` — and `/session/positions`, which delegates to it — record
+  `/session/positions` records
   `{id, name, priority}` for every submitted role. Descriptions and permission
   lists are written to the `Role` rows and are **not** copied into the session. In the other direction, `/session/department` is never
   copied into settings at all: `_persist_session_data_to_org()` reads

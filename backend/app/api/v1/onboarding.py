@@ -351,26 +351,6 @@ class SystemOwnerResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
-class ModulesConfig(BaseModel):
-    """Request model for module configuration"""
-
-    enabled_modules: list[str] = Field(default_factory=list)
-
-
-class NotificationsConfig(BaseModel):
-    """Request model for notifications configuration"""
-
-    email_enabled: bool = False
-    smtp_host: str | None = None
-    smtp_port: int | None = Field(None, ge=1, le=65535)
-    smtp_user: str | None = None
-    smtp_from_email: EmailStr | None = None
-
-    sms_enabled: bool = False
-    twilio_account_sid: str | None = None
-    twilio_phone_number: str | None = None
-
-
 class CompleteOnboardingRequest(BaseModel):
     """Request model for completing onboarding"""
 
@@ -797,9 +777,7 @@ async def _rehydrate_department_org_id(
 
 
 # Steps that write real rows and replace their own on a re-save, keyed by the
-# ids they recorded in the session. Only this bookkeeping crosses into a fresh
-# session: the configuration other steps saved (some of it encrypted
-# credentials) does not, which is ONB2-11 and an owner decision.
+# ids they recorded in the session.
 _ROW_STEP_KEYS = {"stations": "facility_ids", "apparatus": "apparatus_ids"}
 
 
@@ -853,6 +831,68 @@ async def _carry_row_step_ids(
         return
 
     session.data = {**data, **carried}
+    await db.commit()
+
+
+# Steps whose answers live only in the session until ``/complete`` copies them
+# onto the organization. The email and storage entries hold credentials, which
+# are encrypted already and are copied as they are stored.
+_ANSWER_STEPS = ("email", "file_storage", "auth", "it_team", "modules", "roles")
+_DEPARTMENT_ANSWERS = ("name", "logo", "navigation_layout", "saved_at")
+
+
+async def _carry_saved_answers(
+    session: OnboardingSessionModel, db: AsyncSession
+) -> None:
+    """Give a freshly minted session the answers a lapsed one had saved.
+
+    Without this, returning after the 30-minute limit finished setup with
+    default modules, no email and no IT accounts, and said nothing (ONB2-11).
+
+    Each step's latest save wins, whichever session it was made in. Only
+    sessions of the organization this one was pointed at count, so what an
+    abandoned setup left behind before a reset is never picked up.
+    """
+    data = session.data or {}
+    organization_id = (data.get("department") or {}).get("organization_id")
+    if not organization_id:
+        return
+
+    earlier = await db.execute(
+        select(OnboardingSessionModel.data).where(
+            OnboardingSessionModel.id != session.id
+        )
+    )
+    latest: dict[str, dict[str, Any]] = {}
+    for earlier_data in earlier.scalars():
+        earlier_data = earlier_data or {}
+        department = earlier_data.get("department") or {}
+        if department.get("organization_id") != organization_id:
+            continue
+        for key in ("department", *_ANSWER_STEPS):
+            answer = earlier_data.get(key)
+            if not isinstance(answer, dict) or not answer.get("saved_at"):
+                continue
+            # ISO 8601 in UTC, all written by this module, so text order is
+            # time order.
+            if key not in latest or answer["saved_at"] > latest[key]["saved_at"]:
+                latest[key] = answer
+
+    carried = {
+        key: copy.deepcopy(latest[key])
+        for key in _ANSWER_STEPS
+        if key in latest and key not in data
+    }
+    saved_department = latest.get("department", {})
+    department = {
+        **{
+            key: saved_department[key]
+            for key in _DEPARTMENT_ANSWERS
+            if key in saved_department
+        },
+        **(data.get("department") or {}),
+    }
+    session.data = {**data, **carried, "department": department}
     await db.commit()
 
 
@@ -1165,6 +1205,7 @@ async def get_or_create_session(
 
     await _rehydrate_department_org_id(new_session, db)
     await _carry_row_step_ids(new_session, db)
+    await _carry_saved_answers(new_session, db)
 
     return new_session
 
@@ -1701,111 +1742,6 @@ def _slug_from_name(name: str) -> str:
     return slug[:100].strip("-") or "department"
 
 
-@router.post("/organization", response_model=OrganizationSetupResponse)
-async def create_organization(
-    request: Request,
-    org_data: OrganizationSetupCreate,
-    db: AsyncSession = Depends(get_db),
-):
-    """
-    Create the first organization
-
-    This creates the organization and default roles.
-    Can only be called during onboarding.
-
-    Accepts the full OrganizationSetupCreate schema so all fields
-    (address, contact info, identifiers, etc.) are properly persisted
-    and flow through to the auto-created headquarters facility.
-    """
-    # Validate session
-    await validate_session(request, db)
-
-    service = OnboardingService(db)
-
-    # Verify onboarding is in progress
-    if not await service.needs_onboarding():
-        raise CodedHTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Onboarding has already been completed",
-            error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
-        )
-
-    slug = org_data.slug or _slug_from_name(org_data.name)
-
-    try:
-        # Extract address fields
-        mailing = org_data.mailing_address
-        physical = (
-            org_data.physical_address if not org_data.physical_address_same else None
-        )
-
-        org = await service.create_organization(
-            name=org_data.name,
-            slug=slug,
-            organization_type=org_data.organization_type.value,
-            description=None,
-            timezone=org_data.timezone,
-            # Contact info
-            phone=org_data.phone,
-            fax=org_data.fax,
-            email=org_data.email,
-            website=org_data.website,
-            # Mailing address
-            mailing_address_line1=mailing.line1,
-            mailing_address_line2=mailing.line2,
-            mailing_city=mailing.city,
-            mailing_state=mailing.state,
-            mailing_zip=mailing.zip_code,
-            mailing_country=mailing.country,
-            # Physical address
-            physical_address_same=org_data.physical_address_same,
-            physical_address_line1=physical.line1 if physical else None,
-            physical_address_line2=physical.line2 if physical else None,
-            physical_city=physical.city if physical else None,
-            physical_state=physical.state if physical else None,
-            physical_zip=physical.zip_code if physical else None,
-            physical_country=physical.country if physical else None,
-            # Identifiers
-            identifier_type=org_data.identifier_type.value,
-            fdid=org_data.fdid,
-            state_id=org_data.state_id,
-            department_id=org_data.department_id,
-            # Additional info
-            county=org_data.county,
-            founded_year=org_data.founded_year,
-            # Before an account exists, so no user is recorded with a detection.
-            logo=await scan_and_validate_logo(db, org_data.logo, user=None),
-            settings_dict=_membership_id_settings(org_data),
-        )
-
-        await db.commit()
-
-        return OrganizationSetupResponse(
-            id=org.id,
-            name=org.name,
-            slug=org.slug,
-            organization_type=(
-                org.organization_type.value if org.organization_type else org.type
-            ),
-            timezone=org.timezone,
-            active=org.active,
-            created_at=org.created_at,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-    except HTTPException:
-        # The logo scan refuses with its own 400; a blanket 500 would bury why.
-        raise
-    except Exception as e:
-        logger.error(f"Error creating organization during onboarding: {e}")
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Failed to create organization. Please check the server logs for details.",
-        )
-
-
 @router.post(
     "/system-owner", dependencies=[Depends(_rate_limit_onboarding_system_owner)]
 )
@@ -1922,72 +1858,6 @@ async def create_system_owner(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Failed to create admin user due to an unexpected error. Please try again. If the problem persists, check the server logs or contact support.",
         )
-
-
-@router.post("/modules")
-async def configure_modules(
-    request: Request, modules: ModulesConfig, db: AsyncSession = Depends(get_db)
-):
-    """
-    Configure enabled modules
-
-    Select which modules to enable for the organization.
-    """
-    # Validate session
-    await validate_session(request, db)
-
-    service = OnboardingService(db)
-
-    # Reject once onboarding is complete — a still-valid session must not be
-    # replayable to mutate org settings after setup.
-    if not await service.needs_onboarding():
-        raise CodedHTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Onboarding has already been completed",
-            error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
-        )
-
-    try:
-        result = await service.configure_modules(modules.enabled_modules)
-        return {"message": "Modules configured successfully", "modules": result}
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-
-
-@router.post("/notifications")
-async def configure_notifications(
-    request: Request, config: NotificationsConfig, db: AsyncSession = Depends(get_db)
-):
-    """
-    Configure notification settings (optional)
-
-    Sets up email and SMS notifications.
-    This step is optional and can be skipped.
-    """
-    # Validate session
-    await validate_session(request, db)
-
-    service = OnboardingService(db)
-
-    if not await service.needs_onboarding():
-        raise CodedHTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Onboarding has already been completed",
-            error_code=ErrorCode.ONBD_ALREADY_COMPLETED,
-        )
-
-    onboarding_status = await service.get_onboarding_status()
-    if onboarding_status:
-        onboarding_status.email_configured = config.email_enabled
-        await service._mark_step_completed(onboarding_status, "email_config")
-
-    return {
-        "message": "Notifications configured successfully",
-        "email_enabled": config.email_enabled,
-        "sms_enabled": config.sms_enabled,
-    }
 
 
 @router.post("/complete")
@@ -2379,6 +2249,9 @@ async def save_file_storage_config(
     session.data["file_storage"] = {
         "platform": data.platform,
         "config_encrypted": encrypted_config,
+        # Lets the page offer to keep what is stored without decrypting it. An
+        # administrator who chose "add these later" stored an empty config.
+        "has_credentials": bool(data.config),
         "saved_at": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -3144,7 +3017,6 @@ def _stored_priority(role_data: RoleSetupItem, existing: Optional[Any]) -> int:
     return min(role_data.priority, _custom_priority_ceiling())
 
 
-@router.post("/session/roles", response_model=RolesSetupResponse)
 async def save_session_roles(
     request: Request, data: RolesSetupRequest, db: AsyncSession = Depends(get_db)
 ):
@@ -3152,7 +3024,7 @@ async def save_session_roles(
     Save role configuration during onboarding.
 
     Creates or updates roles for the organization based on user selections.
-    This endpoint should be called after the organization is created.
+    ``/session/positions`` is its route; the organization must exist first.
 
     The roles data includes:
     - id: Unique identifier (slug) for the role
@@ -3401,9 +3273,8 @@ async def save_session_positions(
     """
     Save position configuration during onboarding.
 
-    This is the canonical endpoint used by the frontend PositionSetup page.
-    It accepts a ``positions`` key and delegates to the same role-creation
-    logic used by ``/session/roles``.
+    Used by the frontend PositionSetup page. It accepts a ``positions`` key
+    and hands it to ``save_session_roles``.
     """
     # Delegate to save_session_roles by converting positions -> roles
     roles_request = RolesSetupRequest(roles=data.positions)
@@ -3449,6 +3320,9 @@ async def get_session_data(request: Request, db: AsyncSession = Depends(get_db))
             safe_data["file_storage"] = {
                 "platform": session.data["file_storage"].get("platform"),
                 "configured": True,
+                "has_credentials": bool(
+                    session.data["file_storage"].get("has_credentials")
+                ),
             }
 
         if "auth" in session.data:

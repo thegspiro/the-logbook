@@ -704,6 +704,25 @@ export const organizationService = {
     return response.data;
   },
 
+  /** The IT & Backup Contacts, which `getSettings()` leaves out. */
+  async getITTeamSettings(): Promise<import('../types/user').ITTeamSettings> {
+    const response = await api.get<import('../types/user').ITTeamSettings>('/organization/settings/it-team');
+    return response.data;
+  },
+
+  /**
+   * Update the IT & Backup Contacts. The list sent replaces the stored one.
+   */
+  async updateITTeamSettings(
+    settings: import('../types/user').ITTeamSettings
+  ): Promise<import('../types/user').ITTeamSettings> {
+    const response = await api.patch<import('../types/user').ITTeamSettings>(
+      '/organization/settings/it-team',
+      settings
+    );
+    return response.data;
+  },
+
   /**
    * Update membership ID settings
    */

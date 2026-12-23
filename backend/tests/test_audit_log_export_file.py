@@ -239,7 +239,9 @@ class TestExportFile:
     async def test_one_org_scoped_select_carries_the_filters(self):
         events: list = []
         rows = _Rows([[_row(1)]], events)
-        await _download(rows, events, event_category="security", severity="warning")
+        await _download(
+            rows, events, event_category="security", severity=SeverityLevel.WARNING
+        )
 
         assert events.count("select") == 1
         sql = str(
@@ -255,7 +257,7 @@ class TestExportFile:
     async def test_the_export_is_recorded_and_committed_before_rows_stream(self):
         events: list = []
         rows = _Rows([[_row(1)]], events)
-        _, _, audit = await _download(rows, events, severity="critical")
+        _, _, audit = await _download(rows, events, severity=SeverityLevel.CRITICAL)
 
         assert events == ["bound", "audit", "commit", "select"]
         recorded = audit.await_args.kwargs

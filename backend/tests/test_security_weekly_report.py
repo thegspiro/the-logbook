@@ -24,6 +24,10 @@ def _schedule(**overrides):
     return report.ReportSchedule(**values)
 
 
+def _stored(weekly_report):
+    return _org({"security": {"weekly_report": weekly_report}})
+
+
 def _org(settings=None, timezone_name="America/New_York"):
     return SimpleNamespace(settings=settings, timezone=timezone_name, name="Test FD")
 
@@ -41,6 +45,7 @@ class TestReadSchedule:
             {"weekday": 9, "hour": 99, "enabled": "yes"},
             {"weekday": True, "hour": -1},
             {"last_sent_at": "not a date"},
+            {"changed_at": "not a date"},
             [],
         ],
     )
@@ -77,12 +82,19 @@ class TestReadSchedule:
                 },
             }
         )
-        report.write_schedule(org, enabled=False, weekday=2, hour=9)
+        report.write_schedule(
+            org,
+            enabled=False,
+            weekday=2,
+            hour=9,
+            now=datetime(2026, 10, 14, 15, 0, tzinfo=timezone.utc),
+        )
         assert org.settings["other"] == 1
         assert org.settings["security"]["mfa_required"] is True
         stored = org.settings["security"]["weekly_report"]
         assert stored == {
             "last_sent_at": "2026-10-12T11:00:00+00:00",
+            "changed_at": "2026-10-14T15:00:00+00:00",
             "enabled": False,
             "weekday": 2,
             "hour": 9,
@@ -117,6 +129,54 @@ class TestIsDue:
     def test_a_missed_slot_is_caught_up_whenever_the_task_next_runs(self):
         last_week = self._at(5, 7, 5).astimezone(timezone.utc)
         assert report.is_due(_schedule(last_sent_at=last_week), self._at(14, 12))
+
+    def test_turning_it_back_on_waits_for_the_next_slot(self):
+        # SEC2-14: paused for weeks, switched on on a Wednesday afternoon.
+        org = _stored(
+            {
+                "enabled": False,
+                "weekday": 0,
+                "hour": 7,
+                "last_sent_at": self._at(1, 7).isoformat(),
+            }
+        )
+        report.write_schedule(
+            org, enabled=True, weekday=0, hour=7, now=self._at(14, 15)
+        )
+        schedule = report.read_schedule(org)
+        assert not report.is_due(schedule, self._at(14, 16))
+        assert not report.is_due(schedule, self._at(19, 6))
+        assert report.is_due(schedule, self._at(19, 7))
+
+    def test_moving_it_earlier_in_the_week_waits_for_the_next_slot(self):
+        org = _stored(
+            {
+                "enabled": True,
+                "weekday": 4,
+                "hour": 7,
+                "last_sent_at": self._at(9, 7).isoformat(),
+            }
+        )
+        report.write_schedule(
+            org, enabled=True, weekday=0, hour=7, now=self._at(14, 15)
+        )
+        schedule = report.read_schedule(org)
+        assert not report.is_due(schedule, self._at(14, 16))
+        assert report.is_due(schedule, self._at(19, 7))
+
+    def test_saving_the_same_schedule_does_not_cancel_a_report_that_is_due(self):
+        org = _stored(
+            {
+                "enabled": True,
+                "weekday": 0,
+                "hour": 7,
+                "last_sent_at": self._at(5, 7).isoformat(),
+            }
+        )
+        report.write_schedule(
+            org, enabled=True, weekday=0, hour=7, now=self._at(12, 7, 30)
+        )
+        assert report.is_due(report.read_schedule(org), self._at(12, 8))
 
     def test_the_hour_is_the_departments_not_utc(self):
         # 07:00 Eastern is 11:00 UTC in October (EDT).

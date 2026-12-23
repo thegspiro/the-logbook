@@ -329,7 +329,7 @@ export const StaffingLeftovers: React.FC<Props> = ({ importId, tz, onChanged }) 
         view && <p className="text-theme-text-muted text-sm">Nothing left to review here.</p>
       )}
 
-      {view && view.total > PAGE_SIZE && (
+      {view && (view.total > PAGE_SIZE || page > 1) && (
         <Pagination currentPage={page} totalItems={view.total} pageSize={PAGE_SIZE} onPageChange={setPage} />
       )}
     </div>

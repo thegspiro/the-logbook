@@ -291,6 +291,24 @@ export interface SuspensionSettings {
   may_work_shifts: boolean;
 }
 
+/** One IT contact, emailed whenever a member asks to reset their password. */
+export interface ITContact {
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  role?: string | null;
+}
+
+/** The department's IT & Backup Contacts, first collected by the setup wizard. */
+export interface ITTeamSettings {
+  members: ITContact[];
+  backup_access: {
+    email?: string | null;
+    phone?: string | null;
+    secondary_admin_email?: string | null;
+  };
+}
+
 /** Department-wide Forms settings. */
 export interface FormsSettings {
   /** The department's own websites (exact https origins) allowed to embed its forms. */

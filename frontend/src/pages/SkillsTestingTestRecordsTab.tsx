@@ -714,7 +714,7 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
         </div>
       )}
 
-      {!testsLoading && testsTotal > pageSize && (
+      {!testsLoading && (testsTotal > pageSize || page > 1) && (
         <Pagination
           currentPage={page}
           totalItems={testsTotal}
