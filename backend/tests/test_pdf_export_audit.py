@@ -201,6 +201,7 @@ async def test_equipment_check_pdf_export_is_audited(db_session: AsyncSession):
         "format": "pdf",
         "check_id": None,
         "apparatus_id": None,
+        "item_name": None,
         "date_from": "2026-01-01",
         "date_to": None,
     }
@@ -243,6 +244,7 @@ async def test_equipment_check_csv_export_is_audited(db_session: AsyncSession):
             "report_type": "compliance",
             "format": "csv",
             "apparatus_id": None,
+            "item_name": None,
             "template_item_id": None,
             "date_from": None,
             "date_to": None,
