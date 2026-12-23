@@ -384,6 +384,13 @@ class RecruitmentPauseRequest(BaseModel):
             "is made inactive; null keeps it until recruitment re-opens"
         ),
     )
+    expect_paused: Optional[bool] = Field(
+        None,
+        description=(
+            "Whether the caller last saw recruitment paused. When that is no "
+            "longer so, the request is refused with 409 and changes nothing"
+        ),
+    )
 
 
 class RecruitmentStatusResponse(UTCResponseBase):
@@ -988,6 +995,13 @@ class TransferProspectRequest(BaseModel):
         max_length=2000,
         description="Coordinator's notes on the conversion, kept in the activity log",
     )
+    confirm_name_match: bool = Field(
+        default=False,
+        description=(
+            "The officer has checked that a member with the same name is a "
+            "different person. A matching email is refused regardless"
+        ),
+    )
 
     @model_validator(mode="after")
     def _class_and_status_together(self) -> "TransferProspectRequest":
@@ -1305,15 +1319,19 @@ class InterviewPositionProgress(BaseModel):
 class InterviewRequirementProgress(BaseModel):
     """Where the applicant's current Interview Requirement stage stands.
 
-    ``recommendation_met`` is None when the stage asks for no recommendation,
-    and also for a caller who sees only their own interview: whether another
-    interviewer recommended the applicant is part of their assessment.
+    ``recorded_count`` is how many different members have interviewed, and
+    ``recommended_count`` how many of them gave the recommendation the stage
+    asks for. ``recommended_count`` and ``recommendation_met`` are None when
+    the stage asks for no recommendation, and also for a caller who sees only
+    their own interview: whether another interviewer recommended the applicant
+    is part of their assessment.
     """
 
     step_id: str
     required_count: int
     recorded_count: int
     required_recommendation: Optional[str] = None
+    recommended_count: Optional[int] = None
     recommendation_met: Optional[bool] = None
     positions: List[InterviewPositionProgress] = []
     complete: bool

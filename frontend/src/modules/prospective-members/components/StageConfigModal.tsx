@@ -283,7 +283,7 @@ const STAGE_PRESETS: StagePreset[] = [
   {
     label: 'Interview Panel',
     name: 'Interview Panel',
-    description: 'Require two interviews with positive recommendations.',
+    description: 'Require interviews by two different members, each recommending the applicant.',
     stageType: 'interview_requirement',
     config: () => ({
       required_count: 2,
@@ -1310,7 +1310,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                 <div className="space-y-4">
                   <div>
                     <label htmlFor="stage-interview-count" className="text-theme-text-muted mb-2 block text-sm">
-                      Required Number of Interviews
+                      Required Number of Interviewers
                     </label>
                     <input
                       id="stage-interview-count"
@@ -1349,7 +1349,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                       <option value="recommend_with_reservations">Recommend with Reservations</option>
                     </select>
                     <p className="text-theme-text-muted mt-1 text-xs">
-                      If set, at least one interview must have this recommendation (or better) to advance.
+                      If set, that many different interviewers must each give this recommendation (or better) before the
+                      applicant can advance. A member&apos;s latest recommendation is the one that counts.
                     </p>
                   </div>
                   <InterviewerPositionsConfig
@@ -1360,7 +1361,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                   />
                   <p className="text-theme-text-muted text-xs">
                     Interviews are recorded on the applicant&apos;s Interview page. The applicant cannot advance past
-                    this stage until the required number is recorded, and an interview from each required position.
+                    this stage until that many different members have interviewed them, including one from each required
+                    position. Two interviews by the same member count once.
                   </p>
                   <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
                     <input
@@ -1372,8 +1374,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                     Auto-advance when interview requirement is met
                   </label>
                   <p className="text-theme-text-muted ml-6 text-xs">
-                    Automatically complete this step and advance the prospect when the required number of interviews are
-                    recorded.
+                    Automatically complete this step and advance the prospect when enough different members have
+                    interviewed them.
                   </p>
                 </div>
               )}

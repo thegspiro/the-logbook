@@ -264,7 +264,9 @@ class TestPackageStatusFollowsTheResult:
         )
 
     async def _sync(self, approve_wins: bool):
-        package = SimpleNamespace(id="pkg-1", prospect_id="p-1", status="on_ballot")
+        package = SimpleNamespace(
+            id="pkg-1", prospect_id="p-1", status="on_ballot", election_id="e-1"
+        )
         db = MagicMock()
         packages = MagicMock()
         packages.scalars.return_value.all.return_value = [package]

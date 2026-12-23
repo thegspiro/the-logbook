@@ -24,17 +24,26 @@ import {
   Briefcase,
   Users,
 } from 'lucide-react';
+import { isAxiosError } from 'axios';
 import toast from 'react-hot-toast';
-import type { Applicant, ConvertGoogleAccountOutcome, EmergencyContact, PipelineConversionConfig } from '../types';
+import type {
+  Applicant,
+  ConvertApplicantRequest,
+  ConvertApplicantResponse,
+  ConvertGoogleAccountOutcome,
+  EmergencyContact,
+  PipelineConversionConfig,
+} from '../types';
 import { StageType } from '../../../constants/enums';
 import { StepProgressStatus } from '../types';
 import { applicantService, pipelineService } from '../services/api';
 import { userService } from '../../../services/api';
 import { useProspectiveMembersStore } from '../store/prospectiveMembersStore';
 import TargetRolePicker from './TargetRolePicker';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, getTodayLocalDate } from '../../../utils/dateFormatting';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { getErrorDetail, getErrorMessage } from '../../../utils/errorHandling';
 import { ADMINISTRATIVE_RANK_HINT, canonicalMemberStatus } from '../../../utils/membership';
 import { useMembershipTierOptions } from '../../../hooks/useMembershipTierOptions';
 import type { MembershipTierName } from '../../../types/user';
@@ -130,6 +139,16 @@ const GoogleOutcome: React.FC<{ outcome: ConvertGoogleAccountOutcome }> = ({ out
   );
 };
 
+/**
+ * Whether a refused conversion is the same-name warning, which the coordinator
+ * may answer, rather than a refusal. An email match is a refusal.
+ */
+const isNameMatch = (err: unknown): boolean => {
+  if (!isAxiosError<{ detail?: unknown }>(err) || err.response?.status !== 409) return false;
+  const detail = err.response.data?.detail;
+  return typeof detail === 'object' && detail !== null && 'reason' in detail && detail.reason === 'name_match';
+};
+
 interface ConversionModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -138,6 +157,7 @@ interface ConversionModalProps {
 
 export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClose, applicant }) => {
   const tz = useTimezone();
+  const { confirm } = useConfirm();
   const { refreshPipelineView, currentPipeline } = useProspectiveMembersStore();
 
   // Wizard state
@@ -310,7 +330,7 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
         emergencyContacts.push({ ...emergencyContact, is_primary: true });
       }
 
-      const result = await applicantService.convertToMember(applicant.id, {
+      const request: ConvertApplicantRequest = {
         target_membership_type: applicant.target_membership_type || 'regular',
         member_class: memberClass,
         member_status: memberStatus,
@@ -323,7 +343,24 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
         rank: rank || undefined,
         station: station || undefined,
         emergency_contacts: emergencyContacts.length > 0 ? emergencyContacts : undefined,
-      });
+      };
+      let result: ConvertApplicantResponse;
+      try {
+        result = await applicantService.convertToMember(applicant.id, request);
+      } catch (err: unknown) {
+        if (!isNameMatch(err)) throw err;
+        const differentPerson = await confirm({
+          title: 'Same name as an existing member',
+          message:
+            getErrorDetail(err) ??
+            'A member with this name is already on file. Convert only if this is another person.',
+          confirmLabel: 'Different person, convert',
+          cancelLabel: 'Go back and check',
+          variant: 'warning',
+        });
+        if (!differentPerson) return;
+        result = await applicantService.convertToMember(applicant.id, { ...request, confirm_name_match: true });
+      }
       setConversionResult({ ...result, delivery: passwordDelivery });
       // Both halves: a conversion empties the applicant out of the open list
       // and moves two header counts (active down, converted up). Refreshing

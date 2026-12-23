@@ -119,6 +119,14 @@ describe('RecipientsPanel', () => {
     expect(screen.getByText(/the log is kept for 90 days/)).toBeInTheDocument();
   });
 
+  it('counts one member as "1 member" in the summary and on a message', async () => {
+    mockRecipients.mockResolvedValue(report({ member_count: 1 }));
+    renderPanel();
+
+    expect(await screen.findByText('1 member')).toBeInTheDocument();
+    expect(screen.getByText(/^14 sent to 1 member$/)).toBeInTheDocument();
+  });
+
   it('opens a message to list who received it and where to change it', async () => {
     const user = userEvent.setup();
     renderPanel();

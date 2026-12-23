@@ -26,6 +26,7 @@ from app.schemas.meetings import (
     MeetingAttendeeResponse,
     MeetingCreate,
     MeetingDetailResponse,
+    MeetingReopen,
     MeetingResponse,
     MeetingsListResponse,
     MeetingsSummary,
@@ -295,6 +296,48 @@ async def approve_meeting(
     return result
 
 
+@router.post("/{meeting_id}/reopen", response_model=MeetingResponse)
+async def reopen_meeting(
+    meeting_id: UUID,
+    data: MeetingReopen,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("meetings.manage")),
+):
+    """Reopen an approved meeting so its attendance can be corrected.
+
+    The meeting returns to pending approval and must be approved again. The
+    reason and the approval it had are kept in the audit trail. A meeting
+    approved with its minutes is reopened by reopening the minutes.
+
+    **Requires permission: meetings.manage**
+    """
+    service = MeetingsService(db)
+    result, prior, error = await service.reopen_meeting(
+        meeting_id, current_user.organization_id
+    )
+    if error or result is None:
+        raise HTTPException(
+            status_code=400, detail=safe_error_detail(ValueError(error))
+        )
+
+    await log_audit_event(
+        db=db,
+        event_type="meeting_reopened",
+        event_category="meetings",
+        severity="warning",
+        event_data={
+            "meeting_id": str(meeting_id),
+            "title": result.title,
+            "reason": data.reason,
+            **(prior or {}),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+    return result
+
+
 # ============================================
 # Attendee Endpoints
 # ============================================
@@ -311,7 +354,7 @@ async def add_attendee(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("meetings.manage")),
 ):
-    """Add an attendee to a meeting"""
+    """Add an attendee to a meeting. An approved meeting must be reopened first."""
     service = MeetingsService(db)
     result, error = await service.add_attendee(
         meeting_id,
@@ -349,7 +392,7 @@ async def remove_attendee(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("meetings.manage")),
 ):
-    """Remove an attendee from a meeting"""
+    """Remove an attendee. An approved meeting must be reopened first."""
     service = MeetingsService(db)
     success, error = await service.remove_attendee(
         meeting_id, attendee_id, current_user.organization_id

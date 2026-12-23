@@ -582,6 +582,15 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
         </div>
       )}
 
+      {applicant.status === ApplicantStatus.ACTIVE && applicant.recruitment_hold === RecruitmentHold.STARTING && (
+        <div className="border-theme-surface-border border-t p-4">
+          <p className="alert-info text-sm" role="note">
+            This application was released from the recruitment pause, but its first stage has not been started yet. It
+            is tried again every hour, or you can advance the applicant yourself.
+          </p>
+        </div>
+      )}
+
       {/* On Hold Actions */}
       {applicant.status === ApplicantStatus.ON_HOLD && (
         <div className="border-theme-surface-border space-y-3 border-t p-4">

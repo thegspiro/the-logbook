@@ -627,6 +627,8 @@ export const RecruitmentHold = {
   NEW: 'new',
   /** Was already in the pipeline when the pause froze it. */
   IN_PROGRESS: 'in_progress',
+  /** Released, and active, but its first stage has not been started yet. */
+  STARTING: 'starting',
 } as const;
 export type RecruitmentHold = (typeof RecruitmentHold)[keyof typeof RecruitmentHold];
 
@@ -655,6 +657,8 @@ export interface RecruitmentPauseRequest {
   message: string | null;
   reopens_at: string | null;
   retention_days: number | null;
+  /** What the screen last showed; the server answers 409 when it has changed. */
+  expect_paused: boolean;
 }
 
 export interface PipelineCreate {
@@ -943,6 +947,8 @@ export interface ConvertApplicantRequest {
   rank?: string | undefined;
   station?: string | undefined;
   emergency_contacts?: EmergencyContact[] | undefined;
+  /** The coordinator checked that a member with the same name is somebody else. */
+  confirm_name_match?: boolean | undefined;
 }
 
 export interface EmergencyContact {
@@ -1626,14 +1632,17 @@ export interface InterviewPositionProgress {
 /**
  * Where the applicant's current Interview Requirement stage stands, as the
  * server grades it — the same grading that decides whether the stage may
- * complete. `recommendation_met` is null when the stage asks for none, and
- * for a caller who sees only their own interview.
+ * complete. `recorded_count` counts different interviewers, and
+ * `recommended_count` those whose recommendation is the one the stage asks
+ * for or better. The two recommendation fields are null when the stage asks
+ * for none, and for a caller who sees only their own interview.
  */
 export interface InterviewRequirementProgress {
   step_id: string;
   required_count: number;
   recorded_count: number;
   required_recommendation: string | null;
+  recommended_count: number | null;
   recommendation_met: boolean | null;
   positions: InterviewPositionProgress[];
   complete: boolean;
