@@ -19,6 +19,26 @@ guide.**
   which are dialogs or cards cropped from the page, and `04-46`, `04-47`,
   `04-167`, `04-168`, `04-187`.
 
+## Queued by the December 22 – 23 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-22--23-2026).
+Nothing was captured by this pass. The Replace images were opened and show the
+old screen; the Check rows were not opened. The finance pictures were retaken in
+#5623, so they are not listed.
+
+| Guide | Screen | Action |
+| --- | --- | --- |
+| 04 | Event template form, **Who Can See It** with positions ticked and a **Meeting Link** (#5537) | Create `04-201-event-template-who-can-see-it` |
+| 05 | Reorder Requests: **Est. Outstanding** shows two dollar signs (#5544) | Replace `05-14-reorder-requests` |
+| 05 | Variant Groups: a dollar icon beside each price (#5544) | Replace `05-32-variant-groups` |
+| 06 | Facility maintenance records: a dollar icon beside each cost (#5544) | Replace `06-13-facility-maintenance` |
+| 01 | Roster on a tablet: the third filter is cut off at "All Membership S" (#5579) | Replace `01-75-member-roster-tablet` |
+| 15 | Pipeline Settings: "Background & Medi…" is cut short; names now wrap (#5579) | Replace `15-10-pipeline-settings` |
+| 01, 05 | ID card and NFC tag lists: the table stacks when its card is narrow (#5579) | Check `01-53-id-cards-roster`, `05-140-nfc-tag-register` |
+| 07, 08, 09 | Share Form switch, email footers, skill sheet builder at phone width (#5579) | Check `07-05-form-sharing`, `08-64-email-footers-tab`, `09-04-template-builder` |
+| 11, 18 | Approval chain steps; My Orders with a payment recorded has no **Cancel order** (#5561) | Check `11-17-approval-step-delete`, `18-04-my-orders-unpaid` |
+| 15 | Convert dialog and interview stage (#5568) | Check `15-09-convert-modal` |
+
 ## Captured 2026-12-22: the missing screenshots, and the ones the app outgrew
 
 Every open placeholder in the guides was captured except
@@ -176,8 +196,8 @@ were not opened.
 | 04 | Edit Event as a training manager: the read-only **Who Can See It** note (#5524) | Create `04-198-event-form-who-can-see-it-read-only` |
 | 04 | Create Event, **How members attend** on **Both** with a **Meeting Link** (#5524) | Create `04-199-event-form-how-members-attend` |
 | 04 | An event page with **Join the meeting** (#5524) | Create `04-200-event-page-join-the-meeting` |
-| 04 | The whole Create Event form: it lacks **How members attend** and **Who Can See It** (#5524) | Replace `04-05-create-event` |
-| 04 | The recurring event form, same two gaps (#5524) | Replace `04-35-recurring-event-form` |
+| 04 | The whole Create Event form: it lacks **How members attend** and **Who Can See It** (#5524) | Replaced 2026-12-22 (#5566): `04-05-create-event` |
+| 04 | The recurring event form, same two gaps (#5524) | Replaced 2026-12-22 (#5566): `04-35-recurring-event-form` |
 | 10 | **Phone navigation bar** at 390px: "All changes saved" now sits under the description, which is full width (#5546) | Replace `10-27-phone-nav-bar-setting` |
 | 04, 06 | Create Event shots whose frame may include **Location** (#5524) | Check `04-41-event-create-layout`, `06-27-event-room-picker-path`, `04-38-rolling-recurrence` |
 | 00, 04 | Phone-width RSVP dialogs only: Going / Not Going / Maybe now line up on the left (#5546); laptop shots are unchanged | Check any retaken at 390px |

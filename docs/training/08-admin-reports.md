@@ -836,8 +836,8 @@ the position carries more access than you hold.
 
 ## Administration Hubs
 
-The **Members**, **Training**, **Events**, **Inventory** and **Scheduling**
-administration pages, and the **Department Store** admin page, all open the
+The **Members**, **Training**, **Events**, **Inventory**, **Scheduling** and
+_(2026-12-22)_ **Finance** administration pages, and the **Department Store** admin page, all open the
 same way:
 
 1. A header naming the module.
@@ -869,6 +869,11 @@ There are two levels of choice: a **department default** everyone sees, and,
 if the department allows it, each officer's **personal** choice. Turn personal
 choices off and every administrator sees the same numbers. A department that
 changes nothing keeps the built-in metrics.
+
+Finance starts with **Total budgeted**, **Total spent** and **Pending
+approvals**; **Dues collection**, **Encumbered** and **Remaining** can be chosen
+instead, under **Overview > Headline Metrics**. The budget figures are for the
+active fiscal year.
 
 On a phone the metrics row shows the two metrics set for **phone**, and leaves
 out the attention count when the list above already shows it.
@@ -914,6 +919,7 @@ general administrator permission:
 | Training  | Permission to manage training   | The Training module turned on                                                                       |
 | Inventory | Permission to manage inventory  | The Inventory module turned on                                                                      |
 | Events    | Permission to manage all events | —                                                                                                   |
+| Finance   | Permission to manage finance    | The Finance module turned on. Each row shows only if you can also open the page it leads to         |
 
 **Medical screening is health information.** An officer who manages members but
 cannot view medical screenings sees the screening metric read **unknown** and
@@ -932,7 +938,12 @@ Needs attention also shows:
 - **Events:** members' "I was there" requests from across the department (opens
   **All events**).
 - **Store:** order windows still open more than an hour after they were meant
-  to close.
+  to close, and _(2026-12-22)_ cancelled orders still holding a member's money.
+- **Finance** _(2026-12-22)_: requests waiting for you on **Approvals**, budget
+  amendments waiting for a second officer, submitted budget requests for next
+  year, and members overdue on dues. The approvals row counts only what **you**
+  can decide, so it can be lower than the department-wide **Pending approvals**
+  metric above it.
 
 ### Scheduling Administration
 

@@ -1539,7 +1539,8 @@ the finance office records: `POST /finance/advances/{id}/returns`
 method, reference, notes), refused over what is outstanding and for the member
 who owes it, audit-logged `finance.advance_return_recorded`. A return recorded
 by mistake can be removed (`DELETE …/returns/{return_id}`, audit-logged) until
-an export carries it. An advance with a report or return against it cannot be
+an export carries it, and not while an export is being prepared (409,
+_2026-12-22, FIN2-33_). An advance with a report or return against it cannot be
 voided; since 2026-12-01 (FIN2-26) the void checks with locking reads, so a
 report or return committed while the void waited is seen.
 
@@ -1851,7 +1852,7 @@ Budget categories are the department's own; none are seeded.
 **New endpoint file:** `backend/app/api/v1/endpoints/finance.py`
 
 - `GET/POST /finance/fiscal-years`
-- `GET/PUT /finance/fiscal-years/{id}` — create and update refuse (400) an end date before the start date, "A fiscal year's end date cannot be before its start date." _(2026-11-27)_. Overlapping years are accepted
+- `GET/PUT /finance/fiscal-years/{id}` — create and update refuse (400) an end date before the start date, "A fiscal year's end date cannot be before its start date." _(2026-11-27)_, and dates that share a day with another year _(2026-12-22, FIN2-8)_
 - `POST /finance/fiscal-years/{id}/adopt`, `/activate`, `/begin-close`, `/lock`
   and `GET /finance/fiscal-years/{id}/open-items` — see "Starting, closing and
   locking a year"
@@ -2014,6 +2015,7 @@ Approve and deny check the caller against the step's named approver. **Being nam
 - `GET/POST /finance/approval-chains`
 - `GET/PUT/DELETE /finance/approval-chains/{id}` (`DELETE` returns 400 when any request has been routed through the chain; turn it off with `PUT {is_active: false}` instead)
 - `POST /finance/approval-chains/{id}/steps` and `PUT/DELETE /finance/approval-chains/{id}/steps/{step_id}` (manage steps within a chain; a chain's steps come back on `GET /finance/approval-chains/{id}`)
+- `PUT /finance/approval-chains/{id}/step-order` _(2026-12-22, FIN2-34, FIN2-36)_ — `{step_ids}`, the chain's steps in their new order, saved in one transaction; 400 when the list is not exactly the chain's steps. Two steps cannot share a place, and deleting one closes the gap in the same transaction
 - `GET /finance/approval-chains/preview?entity_type=purchase_request&amount=3000&category_id=X` (preview which chain would be selected — useful for the UI)
 - `GET /finance/approval-chains/approver-coverage` (every approval step and who can act on it; `finance.configure_approvals`)
 - `GET /finance/approvals/pending` (the step each request is currently waiting on, one row per request, across all entity types, limited to the steps the caller is the named approver of; an approvals admin also sees the rest, flagged `requiresOverride`. Each row carries `approverType`, `approverValue`, `assigneeLabel`, `canAct`, `requiresOverride`; powers the Approvals page)
@@ -2330,7 +2332,7 @@ Enums:
 
 - **Membership types** — generation bills a member only when their standing is one of the listed tier ids (`member_holds_tier`, the rule an event's "mandatory for" list uses). Empty or absent bills everyone; the stored list is cleaned to trimmed, de-duplicated ids, or NULL.
 - **Fiscal year** — create and update refuse a due date outside the year, on the department's calendar (the year's bounds read as stored dates); generation is refused once the year is closing or locked.
-- **Late fee** — the daily `dues_late_fees` task (`apply_late_fees`) charges dues still owing (`PENDING`, `OVERDUE`, `PARTIAL` with a balance) once their due date plus `grace_period_days` has passed and that instant is after `terms_effective_at`: `late_fee_applied` is set and `amount_due` grows by the fee. A stored charge, not an on-read rule, so every reader that totals `amount_due` agrees. The UPDATE requires `late_fee_applied IS NULL`, so a second or concurrent run is a no-op (pitfall #36). A charged fee is not re-priced when the schedule's fee changes.
+- **Late fee** — the daily `dues_late_fees` task (`apply_late_fees`) charges dues still owing (`PENDING`, `OVERDUE`, `PARTIAL` with a balance) once the last grace day (due date plus `grace_period_days`) has ended on the department's calendar and that day had not already ended when `terms_effective_at` was set _(2026-12-22, FIN2-6; it was the start of that day)_: `late_fee_applied` is set and `amount_due` grows by the fee. A stored charge, not an on-read rule, so every reader that totals `amount_due` agrees. The UPDATE requires `late_fee_applied IS NULL`, so a second or concurrent run is a no-op (pitfall #36). A charged fee is not re-priced when the schedule's fee changes.
 
 **Reminders** _(2026-11-06; `app/services/dues_reminders.py`)_. The daily `dues_reminders` task emails the member once when their dues fall due within 7 days and once when they become overdue (only for dues overdue 30 days or less). Email only, never SMS; the optional `dues_reminders` email kind ("Your dues"), on by default. Markers `member_dues.due_reminder_sent_at` / `overdue_reminder_sent_at`; send-then-stamp (at least once), a failed send left unstamped for the next run, a member who opted out stamped without an email.
 
@@ -2363,6 +2365,14 @@ Pages:
 ## Phase 5: Dashboard, Reports & QuickBooks Export
 
 ### Backend
+
+**Administration hub** _(2026-12-22, #5536)_. The eleven officer pages are
+wrapped in `FinanceAdminLayout` (`modules/finance/hub/`): the shared
+administration header, with area cards from `financeHubCards.ts`, each carrying
+the gate of the route it opens. The metrics and attention queue come from
+`GET /admin-hub/finance/summary` (`finance.manage`), which reads the same
+`FinanceService` figures as the dashboard. A viewer with no finance officer grant
+gets the page without the header.
 
 **Dashboard endpoint:** `GET /finance/dashboard`
 

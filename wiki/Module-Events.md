@@ -194,8 +194,14 @@ changed, so a later date's own invitations survive a list left unchanged. The
 two exceptions send every field in the group: opening a series up sends all
 three lists, and making it virtual sends the room clears.
 
-**Not built yet:** event templates do not carry the restriction, mode or link,
-and the calendar draws no marker or busy block for a restricted event.
+The position picker, here and on the template form, leaves out the seeded rank
+mirrors (`mirrors_rank` on each option, #5537): a member carries the rank, not
+the mirrored position, and the audience matches positions held. One already
+saved stays listed (`useAudienceChoices`). When a restricted series is edited,
+the scope choice says which lists replace later dates' own.
+
+**Not built yet:** the calendar draws no marker or busy block for a restricted
+event.
 
 **Who sees it** (`app/core/event_audience.py`, in this order):
 
@@ -1777,6 +1783,15 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   member is cleared, and a category, program, phase or requirement no longer
   active is dropped (`reconcileTemplateLinks`, against
   `useTrainingLinkageData`'s lists), each with a note on Training Info.
+- **A template carries a restricted or online meeting** _(2026-12-22, #5537)_:
+  `is_restricted`, `audience_position_ids`, `attendance_mode` and
+  `virtual_meeting_url` on `event_templates` (migration `4e54a410f5a1`; existing
+  templates stay open and in person). Positions only: members added or left out
+  belong to one date. `EventService._settle_template_audience` holds a template
+  to the event rules: positions in the department, no signup sheet when
+  restricted, no room when virtual, no link when in person. A deleted position is
+  left out when the template is read. The department template export blanks the
+  meeting link and the positions, so set both again after an import.
 - **An outreach template carries the volunteer signup sheet** _(owner request
   2026-12-11)_ in `event_templates.staffing_roles`, the same
   `[{role, count, essential}]` list an event keeps, checked against the

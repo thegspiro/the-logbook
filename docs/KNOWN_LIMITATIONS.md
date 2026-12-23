@@ -1164,21 +1164,18 @@ is. Each was read from the code, not run.
 
 **Needs a fix or a decision:**
 
-- **Event templates do not carry a restriction or attendance mode** (#5524).
-  An event made from a template for a private meeting starts open to every
-  member, so an officer who trusts the template publishes it to everyone. #5537
-  (open when this was written) adds them to templates.
+- ✅ **Resolved 2026-12-22 (#5537). Event templates did not carry a restriction
+  or attendance mode** (#5524). They now do. A template made before then stays
+  open to everyone until it is edited.
 - **The restricted-event hint is ahead of the calendar** (#5524).
   `AudienceSection.tsx` says members outside the audience "see only that the
   room is busy", but no calendar or room schedule shows a busy block; they learn
   of it only as "Private meeting" when their own booking clashes. The pull
   request plans the blocks as a later change. **Fix needed:** build them, or
   reword the hint. An event manager gets no marker on the calendar either.
-- **A series' audience edit cannot be previewed** (#5524). The pickers show
-  this occurrence's lists. If a later date has its own added or removed members
-  and the officer changes that list with **This and all future events**, the new
-  list replaces theirs on every later date without saying so. **Owner check:**
-  whether the scope choice should warn.
+- ✅ **Resolved 2026-12-22 (#5537). A series' audience edit gave no warning**
+  (#5524). The series choice on a restricted event now says that a list you
+  change replaces that list on every later date.
 
 ## Found by the December 20 – 21 Documentation Pass (2026-12-21)
 
