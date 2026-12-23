@@ -5,6 +5,7 @@ from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.base import UTCDateTime
 from app.services.short_link_service import (
     MAX_CODE_LENGTH,
     MAX_DESTINATION_LENGTH,
@@ -17,7 +18,7 @@ class ShortLinkCreate(BaseModel):
     title: Optional[str] = Field(default=None, max_length=MAX_TITLE_LENGTH)
     # Omitted: the server generates one.
     code: Optional[str] = Field(default=None, max_length=MAX_CODE_LENGTH)
-    expires_at: Optional[datetime] = None
+    expires_at: Optional[UTCDateTime] = None
 
 
 class ShortLinkUpdate(BaseModel):
@@ -32,7 +33,7 @@ class ShortLinkUpdate(BaseModel):
     )
     title: Optional[str] = Field(default=None, max_length=MAX_TITLE_LENGTH)
     is_active: Optional[bool] = None
-    expires_at: Optional[datetime] = None
+    expires_at: Optional[UTCDateTime] = None
 
 
 class ShortLinkResponse(BaseModel):

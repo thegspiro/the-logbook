@@ -7,6 +7,7 @@ integration-must-be-connected rule, the one-time plaintext and the audit
 entries are.
 """
 
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -14,6 +15,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from starlette.requests import Request
 
+from app.api.v1.endpoints.integrations import _test_mcp_connection
 from app.api.v1.endpoints.mcp_keys import (
     McpKeyCreateRequest,
     create_mcp_key,
@@ -24,6 +26,8 @@ from app.api.v1.endpoints.mcp_keys import (
 from app.mcp.constants import MCP_INTEGRATION_TYPE, MCP_MOUNT_PATH
 from app.models.audit import AuditLog
 from app.models.integration import Integration
+from app.models.mcp_service_key import McpServiceKey
+from app.models.user import Organization
 
 # Every test here needs the database: CI's unit job runs without one and
 # deselects this marker; the integration job selects it.
@@ -72,6 +76,35 @@ class TestInstants:
         assert _instant(datetime(2026, 9, 3, 10, 0, 0)) == "2026-09-03T10:00:00+00:00"
         aware = datetime(2026, 9, 3, 6, 0, 0, tzinfo=timezone(timedelta(hours=-4)))
         assert _instant(aware) == "2026-09-03T10:00:00+00:00"
+
+
+class TestConnectionTest:
+    async def test_the_expiry_is_a_readable_day_in_the_departments_timezone(
+        self, db_session, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        org = await db_session.get(Organization, org_id)
+        org.timezone = "America/New_York"
+        row = await _connect(db_session, org_id)
+        await create_mcp_key(
+            body=McpKeyCreateRequest(name="Office"),
+            request=_request(),
+            db=db_session,
+            current_user=_user(org_id, admin_id),
+        )
+        key = (
+            await db_session.execute(
+                select(McpServiceKey).where(McpServiceKey.organization_id == org_id)
+            )
+        ).scalar_one()
+        # 9 PM on March 9 in New York.
+        key.expires_at = datetime(2090, 3, 10, 2, 0, tzinfo=timezone.utc)
+        await db_session.flush()
+
+        outcome = await _test_mcp_connection(db_session, row)
+
+        assert outcome["success"] is True
+        assert "expires March 9, 2090" in outcome["message"]
 
 
 class TestStatus:

@@ -284,6 +284,25 @@ class TestGating:
         assert any(e["id"] == created["id"] and e["is_draft"] for e in listed["items"])
 
     @pytest.mark.usefixtures("_use_test_session")
+    async def test_a_refused_event_draft_names_the_field_in_plain_words(
+        self, server, org_with_members
+    ):
+        org_id, admin_id, _ = org_with_members
+        with pytest.raises(ToolError) as refused:
+            await _call(
+                server,
+                _principal(org_id, admin_id, access_mode="read_write"),
+                "create_event_draft",
+                title="x" * 300,
+                start_datetime="2030-01-01T10:00:00Z",
+                end_datetime="2030-01-01T11:00:00Z",
+            )
+        text = str(refused.value)
+        assert "title: String should have at most" in text
+        assert "pydantic" not in text
+        assert "input_value" not in text
+
+    @pytest.mark.usefixtures("_use_test_session")
     async def test_write_refuses_when_the_issuer_is_gone(
         self, server, org_with_members
     ):

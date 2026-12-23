@@ -373,19 +373,21 @@ async def update_api_key(
     if key_update.name is not None and key_update.name != api_key.name:
         changes["name"] = {"old": api_key.name, "new": key_update.name}
         api_key.name = key_update.name
-    if key_update.rate_limit_override is not None:
+    # An explicit null clears these two: back to the department's default rate
+    # limit, and back to never expiring. An omitted field is left alone.
+    if "rate_limit_override" in key_update.model_fields_set:
         if key_update.rate_limit_override != api_key.rate_limit_override:
             changes["rate_limit_override"] = {
                 "old": api_key.rate_limit_override,
                 "new": key_update.rate_limit_override,
             }
         api_key.rate_limit_override = key_update.rate_limit_override
-    if key_update.expires_at is not None:
-        new_expiry = as_utc(key_update.expires_at)
+    if "expires_at" in key_update.model_fields_set:
+        new_expiry = as_utc(key_update.expires_at) if key_update.expires_at else None
         old_expiry = api_key.expires_at
         changes["expires_at"] = {
             "old": as_utc(old_expiry).isoformat() if old_expiry else None,
-            "new": new_expiry.isoformat(),
+            "new": new_expiry.isoformat() if new_expiry else None,
         }
         api_key.expires_at = new_expiry
     revoked = was_active and key_update.is_active is False

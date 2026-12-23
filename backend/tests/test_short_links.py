@@ -230,6 +230,14 @@ class TestCreating:
             await _create(db_session, user, expires_at=yesterday)
         assert refused.value.status_code == 400
 
+    async def test_an_expiry_with_an_offset_is_stored_as_that_moment(
+        self, db_session, dept
+    ):
+        _, user = dept
+        link = await _create(db_session, user, expires_at="2090-01-01T20:00:00-05:00")
+        row = await _stored(db_session, link.id)
+        assert row.expires_at == datetime(2090, 1, 2, 1, 0, tzinfo=timezone.utc)
+
 
 class TestUpdating:
     async def test_an_omitted_field_is_left_alone_and_a_null_clears(
