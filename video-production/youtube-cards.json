@@ -104,6 +104,11 @@
       "name": "Quartermaster Guide",
       "tag": "Quartermaster",
       "description": "Getting gear out, and getting it back"
+    },
+    "27": {
+      "name": "Knowledge & Skills Tests",
+      "tag": "Testing",
+      "description": "Make a test, give it, and prove it later"
     }
   },
   "thumbnails": {
@@ -315,6 +320,27 @@
     "22-quartermaster-15-routine": {
       "title": "Your Quartermaster Routine",
       "shot": "monthly"
+    },
+    "27-testing-01-make-knowledge-test": {
+      "shot": "more"
+    },
+    "27-testing-02-knowledge-test": {
+      "title": "Take It, Grade It, Done",
+      "shot": "result"
+    },
+    "27-testing-03-make-skills-test": {
+      "shot": "timed"
+    },
+    "27-testing-04-skills-test-phone": {
+      "title": "Run a Skills Test on Your Phone",
+      "shot": "stop"
+    },
+    "27-testing-05-test-day": {
+      "shot": "done"
+    },
+    "27-testing-06-audit-day": {
+      "title": "Prove They're Qualified",
+      "shot": "matrix"
     }
   }
 }
