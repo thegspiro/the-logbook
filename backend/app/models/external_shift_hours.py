@@ -183,6 +183,10 @@ class ExternalShiftHours(Base):
         DateTime(timezone=True), nullable=True
     )
     rejection_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Chosen by the member's device for one entry and repeated on every
+    # resend, so a retry returns the first entry while two real shifts on one
+    # unit and day still both log (SCH2-41). NULL when the client sent none.
+    client_request_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
@@ -203,6 +207,11 @@ class ExternalShiftHours(Base):
         ),
         Index("ix_external_shift_hours_org_date", "organization_id", "shift_date"),
         Index("ix_external_shift_hours_apparatus", "external_apparatus_id"),
+        UniqueConstraint(
+            "user_id",
+            "client_request_id",
+            name="uq_external_shift_hours_client_request",
+        ),
         CheckConstraint(
             "status IN ('pending', 'counted', 'rejected')",
             name="ck_external_shift_hours_status",

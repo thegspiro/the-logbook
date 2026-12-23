@@ -51,6 +51,86 @@ class TestNthWeekdayOfMonth:
         assert EventService._nth_weekday_of_month(2026, 2, MON, 5, self.REF) is None
 
 
+class TestTheStartIsNoEarlierThan:
+    """EV2-74: a pattern that names weekdays begins on the first date that
+    fits it, not on whatever day the form's start held."""
+
+    def test_monthly_weekday_waits_for_the_first_fitting_date(self):
+        # Wednesday 16 December: the next 2nd Tuesday is 12 January.
+        start = datetime(2026, 12, 16, 19, 0)
+        out = _gen(
+            start,
+            start,
+            "monthly_weekday",
+            datetime(2027, 2, 28),
+            weekday=TUE,
+            week_ordinal=2,
+        )
+        assert [s for s, _ in out] == [
+            datetime(2027, 1, 12, 19, 0),
+            datetime(2027, 2, 9, 19, 0),
+        ]
+
+    def test_a_start_that_fits_is_the_first_date(self):
+        start = datetime(2026, 12, 8, 19, 0)
+        out = _gen(
+            start,
+            start,
+            "monthly_weekday",
+            datetime(2027, 1, 31),
+            weekday=TUE,
+            week_ordinal=2,
+        )
+        assert [s.date().isoformat() for s, _ in out] == ["2026-12-08", "2027-01-12"]
+
+    def test_custom_days_skip_a_start_on_another_day(self):
+        start = datetime(2026, 12, 15, 19, 0)  # a Tuesday
+        out = _gen(start, start, "custom", datetime(2026, 12, 22), custom_days=[0, 2])
+        assert [s.day for s, _ in out] == [16, 21]
+
+    def test_a_yearly_weekday_later_this_year_is_not_skipped(self):
+        # 4th Monday of July, entered in January 2027: July 2027 comes first.
+        start = datetime(2027, 1, 5, 19, 0)
+        out = _gen(
+            start,
+            start,
+            "annually_weekday",
+            datetime(2028, 12, 31),
+            weekday=MON,
+            week_ordinal=4,
+            month=7,
+        )
+        assert [s.date().isoformat() for s, _ in out] == ["2027-07-26", "2028-07-24"]
+
+    def test_no_fitting_date_before_the_end_makes_no_events(self):
+        start = datetime(2026, 12, 16, 19, 0)
+        assert (
+            _gen(
+                start,
+                start,
+                "monthly_weekday",
+                datetime(2026, 12, 31),
+                weekday=TUE,
+                week_ordinal=2,
+            )
+            == []
+        )
+
+    def test_an_extension_steps_from_the_occurrence_it_is_given(self):
+        # December's meeting was moved a day early; December is still done.
+        start = datetime(2026, 12, 7, 19, 0)
+        out = _gen(
+            start,
+            start,
+            "monthly_weekday",
+            datetime(2027, 1, 31),
+            weekday=TUE,
+            week_ordinal=2,
+            align_start=False,
+        )
+        assert [s.date().isoformat() for s, _ in out] == ["2026-12-07", "2027-01-12"]
+
+
 class TestRecurrenceCadences:
     def test_daily(self):
         start = datetime(2026, 6, 1, 9, 0)

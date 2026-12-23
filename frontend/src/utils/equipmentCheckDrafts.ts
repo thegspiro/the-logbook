@@ -6,6 +6,7 @@
  * a shared station. Ownership and template revision are checked before any
  * payload is returned to the caller.
  */
+import { isStandaloneDraft } from './equipmentCheckDraftKey';
 import { openOfflineDb, STORE_EQUIPMENT_CHECK_DRAFTS } from './offlineDb';
 
 export const EQUIPMENT_CHECK_DRAFT_RETENTION_MS = 7 * 24 * 60 * 60 * 1_000;
@@ -116,6 +117,84 @@ export async function loadEquipmentCheckDraft<T>(
       resolve(match ?? supersededRevision);
     };
   });
+}
+
+/**
+ * The checklist version this member's unfinished check on this device began on.
+ *
+ * Asked before the checklist is loaded, so a check begun before an edit reopens
+ * on the questions it was answering. Undefined when there is no draft, or when
+ * the device store cannot be read: the check then opens on the current version.
+ */
+export async function startedDraftRevision(
+  identity: Omit<EquipmentCheckDraftIdentity, 'templateRevision'>
+): Promise<number | undefined> {
+  try {
+    const draft = await loadEquipmentCheckDraft({ ...identity, templateRevision: '' });
+    const revision = Number(draft?.templateRevision || NaN);
+    return Number.isInteger(revision) && revision > 0 ? revision : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export interface StartedDraft {
+  /** Null for a check that belongs to no shift. */
+  shiftId: string | null;
+  templateId: string;
+  /** The truck being checked, where the checklist is one several trucks share. */
+  apparatusId?: string | undefined;
+  apparatusName?: string | undefined;
+  updatedAt: number;
+}
+
+interface DraftAnswers {
+  results?: Record<string, { status?: string; notes?: string }>;
+  seals?: Record<string, { confirmed?: boolean }>;
+  overallNotes?: string;
+  apparatusId?: string | undefined;
+  apparatusName?: string | undefined;
+}
+
+/** Opening a checklist saves its carried counts, which are nobody's answer yet. */
+function hasAnswers(contents: DraftAnswers | null | undefined): boolean {
+  return (
+    Object.values(contents?.results ?? {}).some(
+      (r) => (r.status != null && r.status !== 'not_checked') || Boolean(r.notes?.trim())
+    ) ||
+    Object.values(contents?.seals ?? {}).some((s) => s.confirmed) ||
+    Boolean(contents?.overallNotes?.trim())
+  );
+}
+
+/** The checks this member has answered part of on this device, newest first. */
+export async function listStartedDrafts(
+  owner: Pick<EquipmentCheckDraftIdentity, 'organizationId' | 'userId'>,
+  now = Date.now()
+): Promise<StartedDraft[]> {
+  const db = await openOfflineDb();
+  const drafts = await new Promise<EquipmentCheckDraft<DraftAnswers>[]>((resolve, reject) => {
+    const request = db
+      .transaction(STORE_EQUIPMENT_CHECK_DRAFTS, 'readonly')
+      .objectStore(STORE_EQUIPMENT_CHECK_DRAFTS)
+      .getAll();
+    request.onerror = () => reject(request.error ?? new Error('Failed to list equipment-check drafts'));
+    request.onsuccess = () => resolve(request.result as EquipmentCheckDraft<DraftAnswers>[]);
+  });
+  const newest = new Map<string, StartedDraft>();
+  for (const draft of drafts.sort((a, b) => b.updatedAt - a.updatedAt)) {
+    const mine = draft.organizationId === owner.organizationId && draft.userId === owner.userId;
+    const key = `${draft.shiftId}|${draft.templateId}`;
+    if (!mine || draft.expiresAt <= now || newest.has(key) || !hasAnswers(draft.contents)) continue;
+    newest.set(key, {
+      shiftId: isStandaloneDraft(draft.shiftId) ? null : draft.shiftId,
+      templateId: draft.templateId,
+      apparatusId: draft.contents?.apparatusId,
+      apparatusName: draft.contents?.apparatusName,
+      updatedAt: draft.updatedAt,
+    });
+  }
+  return [...newest.values()];
 }
 
 /**

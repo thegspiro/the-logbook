@@ -576,7 +576,8 @@ class TestLinkedDepartmentRequirement:
         assert "Maximum attempts" in second.json()["detail"]
 
         await db_session.refresh(dept["progress"])
-        assert dept["progress"].status == RequirementProgressStatus.IN_PROGRESS
+        # No attempts left, so it no longer reads as under way (CS9-2).
+        assert dept["progress"].status == RequirementProgressStatus.NOT_STARTED
 
     def test_online_pass_in_excluded_current_month_is_not_credited_early(self):
         from datetime import date

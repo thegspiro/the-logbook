@@ -131,3 +131,59 @@ describe('resuming an incomplete check with a newer draft', () => {
     expect(qty).toHaveValue(7);
   });
 });
+
+describe('resuming a check with a date the crew entered', () => {
+  const dateLine = (over: Record<string, unknown>) => ({
+    ...template,
+    compartments: [
+      {
+        ...template.compartments[0],
+        items: [
+          {
+            id: 'pads',
+            compartmentId: 'comp-1',
+            name: 'AED pads',
+            sortOrder: 0,
+            checkType: 'expiry',
+            isRequired: true,
+            hasExpiration: true,
+            expirationWarningDays: 30,
+            ...over,
+          },
+        ],
+      },
+    ],
+  });
+
+  beforeEach(() => {
+    localStorage.clear();
+    localStorage.setItem('has_session', '1');
+    loadEquipmentCheckDraft.mockReset();
+    getLastCheckResults.mockReset();
+    getEquipmentCheck.mockReset();
+    loadEquipmentCheckDraft.mockResolvedValue(null);
+    getLastCheckResults.mockResolvedValue({});
+    getEquipmentCheck.mockResolvedValue({
+      id: 'check-1',
+      notes: null,
+      items: [
+        { templateItemId: 'pads', status: 'pass', expirationFound: '2099-05-01', lotFound: 'LOT-A', notes: null },
+      ],
+    });
+  });
+
+  it('keeps the date, and the pass it supports, where no date is on record', async () => {
+    const undated = dateLine({});
+    renderWithRouter(<EquipmentCheckForm template={undated as never} existingCheckId="check-1" />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pass' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(screen.getByDisplayValue('2099-05-01')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('LOT-A')).toBeInTheDocument();
+  });
+
+  it('leaves the date now on record alone', async () => {
+    const dated = dateLine({ expirationDate: '2099-08-01' });
+    renderWithRouter(<EquipmentCheckForm template={dated as never} existingCheckId="check-1" />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Pass' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(screen.queryByDisplayValue('2099-05-01')).not.toBeInTheDocument();
+  });
+});

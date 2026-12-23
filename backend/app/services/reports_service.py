@@ -56,12 +56,14 @@ from app.services.inventory_service import InventoryService
 from app.services.period_roster import members_during
 from app.services.training_compliance import (
     catch_up_deadline,
+    load_tier_exemptions,
     member_join_date,
     requirement_applies_to_user,
 )
 from app.services.training_record_source import record_sources
 from app.services.training_waiver_service import fetch_org_waivers, leave_months_in
 from app.utils.apparatus_ref import resolve_apparatus_labels
+from app.utils.certification_currency import certificate_clause, not_renewed
 from app.utils.event_queries import published_event_clause
 from app.utils.hours import (
     hours_from_minutes,
@@ -482,6 +484,7 @@ class ReportsService:
         requirements = req_result.scalars().all()
 
         requirement_breakdown = []
+        exemptions = await load_tier_exemptions(self.db, str(organization_id))
         if requirements:
             enrollments_result = await self.db.execute(
                 select(ProgramEnrollment)
@@ -526,7 +529,9 @@ class ReportsService:
                 graded = 0
                 met = 0
                 for member in population:
-                    if not requirement_applies_to_user(req, member):
+                    if not requirement_applies_to_user(
+                        req, member
+                    ) or exemptions.exempts(member, req):
                         continue
                     is_met = rid in completed_by_user.get(str(member.id), set())
                     if (
@@ -1082,6 +1087,10 @@ class ReportsService:
             .where(
                 TrainingRecord.organization_id == str(organization_id),
                 TrainingRecord.status == TrainingStatus.COMPLETED,
+                # Each member's current card per course, certificates only
+                # (owner decision 2026-12-16, RPT2-59).
+                certificate_clause(),
+                not_renewed(),
             )
             .order_by(*nulls_last_asc(TrainingRecord.expiration_date))
         )
@@ -1416,6 +1425,7 @@ class ReportsService:
         )
         requirements = req_result.scalars().all()
         req_map = {str(r.id): r for r in requirements}
+        exemptions = await load_tier_exemptions(self.db, str(organization_id))
 
         # positions eager-loaded for the per-member applicability check.
         users_result = await self.db.execute(
@@ -1495,7 +1505,9 @@ class ReportsService:
             graded = []
             upcoming_deadlines = []
             for rid, req in req_map.items():
-                if not requirement_applies_to_user(req, user):
+                if not requirement_applies_to_user(req, user) or exemptions.exempts(
+                    user, req
+                ):
                     continue
                 deadline = (
                     None
@@ -1662,13 +1674,18 @@ class ReportsService:
         period_end: date,
         call_service: "CallTrackingService",
     ) -> Dict[str, Any]:
-        """Call volume for a department on detailed tracking."""
+        """Call volume for a department on detailed tracking.
+
+        Approved reports only, as every other figure taken from a shift report
+        is: a draft, pending or flagged one has not been vouched for.
+        """
 
         reports_result = await self.db.execute(
             select(ShiftCompletionReport).where(
                 ShiftCompletionReport.organization_id == str(organization_id),
                 ShiftCompletionReport.shift_date >= period_start,
                 ShiftCompletionReport.shift_date <= period_end,
+                ShiftCompletionReport.review_status == "approved",
             )
         )
         shift_reports = reports_result.scalars().all()
@@ -2607,6 +2624,8 @@ class ReportsService:
             return {
                 "report_type": "pipeline_overview",
                 "generated_at": datetime.now(timezone.utc).isoformat(),
+                "period_start": str(start_date) if start_date else None,
+                "period_end": str(end_date) if end_date else None,
                 "pipeline_name": "No pipeline found",
                 "pipeline_id": None,
                 "total_applicants": 0,
@@ -2800,7 +2819,7 @@ class ReportsService:
                 progress_map[key] = {
                     "status": getattr(record.status, "value", record.status),
                     "completed_at": record.completed_at,
-                    "created_at": record.created_at,
+                    "entered_at": record.entered_at,
                 }
 
         # Build group data
@@ -2833,10 +2852,10 @@ class ReportsService:
                 for sid in group_step_ids:
                     prog = progress_map.get(f"{p.id}:{sid}")
                     if prog:
-                        if prog["created_at"] and (
-                            first_entry is None or prog["created_at"] < first_entry
+                        if prog["entered_at"] and (
+                            first_entry is None or prog["entered_at"] < first_entry
                         ):
-                            first_entry = prog["created_at"]
+                            first_entry = prog["entered_at"]
                         if prog["completed_at"] and (
                             last_completion is None
                             or prog["completed_at"] > last_completion
@@ -2859,7 +2878,9 @@ class ReportsService:
                 all_completed = True
                 for sid in group_step_ids:
                     prog = progress_map.get(f"{p.id}:{sid}")
-                    if prog:
+                    # A row alone is not arrival: every stage has one from the
+                    # day the applicant is added.
+                    if prog and prog["entered_at"]:
                         reached = True
                         if prog["status"] != StepProgressStatus.COMPLETED.value:
                             all_completed = False
@@ -2914,9 +2935,9 @@ class ReportsService:
                 days_list = []
                 for p in prospects:
                     prog = progress_map.get(f"{p.id}:{step.id}")
-                    if prog and prog["created_at"] and prog["completed_at"]:
+                    if prog and prog["entered_at"] and prog["completed_at"]:
                         days_list.append(
-                            (prog["completed_at"] - prog["created_at"]).days
+                            (prog["completed_at"] - prog["entered_at"]).days
                         )
                 avg_step_days = (
                     round(sum(days_list) / len(days_list), 1) if days_list else 0
@@ -2930,7 +2951,9 @@ class ReportsService:
                     == StepProgressStatus.COMPLETED.value
                 )
                 reached_count = sum(
-                    1 for p in prospects if f"{p.id}:{step.id}" in progress_map
+                    1
+                    for p in prospects
+                    if progress_map.get(f"{p.id}:{step.id}", {}).get("entered_at")
                 )
                 rate = (
                     round(completed / reached_count * 100, 1)
@@ -2992,6 +3015,8 @@ class ReportsService:
         return {
             "report_type": "pipeline_overview",
             "generated_at": datetime.now(timezone.utc).isoformat(),
+            "period_start": str(start_date) if start_date else None,
+            "period_end": str(end_date) if end_date else None,
             "pipeline_name": pipeline.name,
             "pipeline_id": pipeline.id,
             "total_applicants": total,

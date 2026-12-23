@@ -32,7 +32,12 @@ from app.models.minute import (
     MinutesStatus,
 )
 from app.models.user import Organization
-from app.utils.minutes_attendance import derive_status, effective_listing, is_listed
+from app.utils.minutes_attendance import (
+    derive_status,
+    effective_listing,
+    is_listed,
+    quorum_text,
+)
 from app.utils.minutes_election_corrections import replaced_corrections
 from app.utils.minutes_settings import attendance_listing_in
 from app.utils.motion_votes import acceptance_label, recorded_motions, vote_summary
@@ -835,9 +840,7 @@ class DocumentService:
                     f'<p style="font-size:13px;{colour}"><strong>{label} ({len(entries)}):</strong> {names}</p>'
                 )
             if minutes.quorum_met is not None:
-                q_text = "Quorum met" if minutes.quorum_met else "Quorum NOT met"
-                if minutes.quorum_count:
-                    q_text += f" ({minutes.quorum_count} members)"
+                q_text = escape(quorum_text(minutes, "members") or "")
                 parts.append(
                     f'<p style="font-size:13px;"><strong>{q_text}</strong></p>'
                 )

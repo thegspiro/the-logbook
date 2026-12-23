@@ -1636,3 +1636,85 @@ describe('StageConfigModal follow-up form stage', () => {
     expect(defaultProps.onSave).not.toHaveBeenCalled();
   });
 });
+
+describe('StageConfigModal documents the applicant can upload', () => {
+  const onSave = vi.fn();
+  const stage = (config: object): PipelineStage => ({
+    id: 'stage-1',
+    pipeline_id: 'pipe-1',
+    name: 'Paperwork',
+    stage_type: 'document_upload',
+    config: { required_document_types: ['Photo ID', 'Background Check'], allow_multiple: true, ...config },
+    sort_order: 3,
+    is_required: true,
+    public_visible: true,
+    notify_prospect_on_completion: false,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  });
+  const open = (config: object = {}) =>
+    render(<StageConfigModal isOpen onClose={vi.fn()} onSave={onSave} editingStage={stage(config)} />);
+  const saved = () => (onSave.mock.calls[0]?.[0] as PipelineStageCreate | undefined)?.config;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    onSave.mockReset();
+    onSave.mockResolvedValue(true);
+    mockGetTemplates.mockReset();
+    mockGetTemplates.mockResolvedValue([]);
+    mockGetForms.mockReset();
+    mockGetForms.mockResolvedValue(mockForms);
+    mockGetEvents.mockReset();
+    mockGetEvents.mockResolvedValue(mockUpcomingEvents);
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  it('asks the applicant for nothing until a document is ticked', async () => {
+    const user = userEvent.setup();
+    open();
+
+    expect(screen.getByRole('checkbox', { name: 'Applicant can upload document type 1' })).not.toBeChecked();
+    await user.click(screen.getByRole('checkbox', { name: 'Applicant can upload document type 1' }));
+    await user.click(screen.getByRole('button', { name: /Save|Update/ }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(saved()).toMatchObject({ applicant_document_types: ['Photo ID'] });
+  });
+
+  it('keeps the tick on a document that is renamed', async () => {
+    const user = userEvent.setup();
+    open({ applicant_document_types: ['Photo ID'] });
+
+    const name = screen.getByRole('textbox', { name: 'Document type 1' });
+    await user.type(name, ' card');
+    await user.click(screen.getByRole('button', { name: /Save|Update/ }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(saved()).toMatchObject({
+      required_document_types: ['Photo ID card', 'Background Check'],
+      applicant_document_types: ['Photo ID card'],
+    });
+  });
+
+  it('drops the tick with the document it was on', async () => {
+    const user = userEvent.setup();
+    open({ applicant_document_types: ['Photo ID', 'Background Check'] });
+
+    await user.click(screen.getByRole('button', { name: 'Remove document type 1' }));
+    await user.click(screen.getByRole('button', { name: /Save|Update/ }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(saved()).toMatchObject({ applicant_document_types: ['Background Check'] });
+  });
+
+  it('does not require a document whose row was left blank', async () => {
+    const user = userEvent.setup();
+    open({ applicant_document_types: ['Photo ID'] });
+
+    await user.click(screen.getByRole('button', { name: 'Add document type' }));
+    await user.click(screen.getByRole('button', { name: /Save|Update/ }));
+
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(saved()).toMatchObject({ required_document_types: ['Photo ID', 'Background Check'] });
+  });
+});

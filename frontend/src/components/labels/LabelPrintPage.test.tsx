@@ -56,7 +56,7 @@ describe('LabelPrintPage', () => {
     vi.clearAllMocks();
     localStorage.clear();
     mockPreview.mockResolvedValue({
-      items: [{ name: 'Engine 5', barcode_value: 'E5', subtitle: 'Unit 5' }],
+      items: [{ id: 'a1', name: 'Engine 5', barcode_value: 'E5', subtitle: 'Unit 5' }],
     });
     mockGetPreset.mockResolvedValue({ preset: null });
     mockSetPreset.mockResolvedValue({ preset: null });
@@ -312,7 +312,7 @@ describe('LabelPrintPage barcode style', () => {
     vi.clearAllMocks();
     localStorage.clear();
     mockPreview.mockResolvedValue({
-      items: [{ name: 'Engine 5', barcode_value: 'E5', subtitle: 'Unit 5' }],
+      items: [{ id: 'a1', name: 'Engine 5', barcode_value: 'E5', subtitle: 'Unit 5' }],
     });
     mockGetPreset.mockResolvedValue({ preset: null });
     mockSetPreset.mockResolvedValue({ preset: null });
@@ -370,7 +370,7 @@ describe('LabelPrintPage sheet start position', () => {
     localStorage.clear();
     mockPreview.mockReset();
     mockPreview.mockResolvedValue({
-      items: [{ name: 'Engine 5', barcode_value: 'E5', subtitle: 'Unit 5' }],
+      items: [{ id: 'a1', name: 'Engine 5', barcode_value: 'E5', subtitle: 'Unit 5' }],
     });
     mockGetPreset.mockReset();
     mockGetPreset.mockResolvedValue({ preset: 'letter' });
@@ -431,7 +431,7 @@ describe('LabelPrintPage browser printing', () => {
     vi.clearAllMocks();
     localStorage.clear();
     for (const m of [mockPreview, mockGetPreset, mockSetPreset, mockListPrinters]) m.mockReset();
-    mockPreview.mockResolvedValue({ items: [{ name: LONG_NAME, barcode_value: 'INV-000381' }] });
+    mockPreview.mockResolvedValue({ items: [{ id: 'a1', name: LONG_NAME, barcode_value: 'INV-000381' }] });
     mockGetPreset.mockResolvedValue({ preset: 'rollo_2x1' });
     mockSetPreset.mockResolvedValue({ preset: null });
     mockListPrinters.mockResolvedValue([]);

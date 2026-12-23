@@ -91,6 +91,13 @@ export const DEFAULT_INACTIVITY_CONFIG: InactivityConfig = {
 };
 
 /** Allowed file upload constraints. */
+/** What the public status page accepts; see APPLICANT_UPLOAD_RULES in portal.py. */
+export const APPLICANT_UPLOAD_LIMITS = {
+  maxSizeBytes: 20 * 1024 * 1024,
+  maxSizeLabel: '20 MB',
+  allowedExtensions: ['.pdf', '.jpg', '.jpeg', '.png', '.heic', '.heif'],
+} as const;
+
 export const FILE_UPLOAD_LIMITS = {
   maxSizeBytes: 50 * 1024 * 1024, // 50 MB
   maxSizeLabel: '50 MB',
@@ -129,6 +136,8 @@ export type DocumentCollectionMethod = 'upload' | 'documenso';
 
 export interface DocumentStageConfig {
   required_document_types: string[];
+  /** Which of them the applicant may upload from their status page. None by default. */
+  applicant_document_types?: string[] | undefined;
   allow_multiple: boolean;
   auto_advance?: boolean | undefined;
   // Optional Documenso e-signature settings. Only usable when the org has the
@@ -237,7 +246,6 @@ export interface AutomatedEmailStageConfig {
 export interface ReferenceCheckConfig {
   required_count: number;
   reference_types: string[];
-  collect_method: 'form' | 'manual';
   require_all_before_advance: boolean;
   auto_advance?: boolean | undefined;
 }
@@ -351,7 +359,6 @@ export const DEFAULT_STAGE_CONFIGS: Record<StageType, () => StageConfig> = {
   reference_check: () => ({
     required_count: 3,
     reference_types: ['Professional', 'Personal'],
-    collect_method: 'manual',
     require_all_before_advance: true,
   }),
   checklist: () => ({
@@ -470,6 +477,8 @@ export interface FollowUpAnswer {
   field_id: string;
   label: string;
   answer?: string | null | undefined;
+  /** The answer is a file or signature that can be downloaded. */
+  has_file?: boolean | undefined;
   is_sensitive: boolean;
   withheld: boolean;
 }
@@ -725,7 +734,8 @@ export interface StageHistoryEntry {
    * been moved back out of.
    */
   status: StepProgressStatus;
-  entered_at: string;
+  /** When the applicant last moved onto this stage. */
+  entered_at?: string | undefined;
   completed_at?: string | undefined;
   completed_by?: string | undefined;
   completed_by_name?: string | undefined;
@@ -765,7 +775,8 @@ export interface Applicant {
   current_stage_approver_labels?: Record<string, string> | undefined;
   /** Whether the stage is marked Required. A required stage cannot be skipped. */
   current_stage_required?: boolean | undefined;
-  stage_entered_at: string;
+  /** When the applicant last moved onto the current stage; absent when they are on none. */
+  stage_entered_at?: string | undefined;
   target_membership_type: TargetMembershipType;
   target_role_id?: string | undefined;
   target_role_name?: string | undefined;
@@ -1024,10 +1035,14 @@ export interface SignOffResult {
  * documents will be sent for e-signature via Documenso).
  */
 export interface CurrentStageAction {
-  type: 'calcom_scheduling' | 'documenso_signature' | 'follow_up_form';
+  type: 'calcom_scheduling' | 'documenso_signature' | 'follow_up_form' | 'document_upload';
   label: string;
   url?: string | undefined;
   message?: string | undefined;
+  /** For `document_upload`: the stage asking, which an upload must name. */
+  stage_id?: string | undefined;
+  /** For `document_upload`: what the applicant may send, and what has arrived. */
+  documents?: { name: string; received: boolean }[] | undefined;
 }
 
 /** The meeting an applicant's public status page tells them to attend. */
@@ -1132,6 +1147,8 @@ export interface ApplicantDocument {
   file_size: number;
   mime_type: string;
   uploaded_by: string;
+  /** Sent by the applicant from their status page, not filed by a member. */
+  uploaded_by_applicant: boolean;
   uploaded_at: string;
 }
 
@@ -1305,6 +1322,8 @@ export interface BackendStepProgressResponse {
   prospect_id: string;
   step_id: string;
   status: StepProgressStatus;
+  /** Null for a stage not reached. `created_at` is the application date on every stage. */
+  entered_at: string | null;
   completed_at: string | null;
   completed_by: string | null;
   completed_by_name?: string | null | undefined;
@@ -1465,6 +1484,7 @@ export interface BackendDocumentResponse {
   file_size: number;
   mime_type: string | null;
   uploaded_by: string | null;
+  uploaded_by_applicant?: boolean | undefined;
   created_at: string;
 }
 
@@ -1637,6 +1657,60 @@ export interface InterviewPositionProgress {
  * for or better. The two recommendation fields are null when the stage asks
  * for none, and for a caller who sees only their own interview.
  */
+export const ReferenceOutcome = {
+  FAVORABLE: 'favorable',
+  RESERVATIONS: 'reservations',
+  UNFAVORABLE: 'unfavorable',
+  NOT_REACHED: 'not_reached',
+} as const;
+export type ReferenceOutcome = (typeof ReferenceOutcome)[keyof typeof ReferenceOutcome];
+
+export const REFERENCE_OUTCOME_LABELS: Record<ReferenceOutcome, string> = {
+  favorable: 'Favorable',
+  reservations: 'Favorable with reservations',
+  unfavorable: 'Unfavorable',
+  not_reached: 'Could not reach them',
+};
+
+export interface ApplicantReference {
+  id: string;
+  prospect_id: string;
+  step_id?: string | null;
+  name: string;
+  reference_type?: string | null;
+  contact_info?: string | null;
+  /** A calendar date, YYYY-MM-DD. */
+  contacted_on?: string | null;
+  outcome?: ReferenceOutcome | null;
+  notes?: string | null;
+  recorded_by_name?: string | null;
+}
+
+/** The server's grading of the applicant's current Reference Check stage. */
+export interface ReferenceCheckProgress {
+  step_id: string;
+  required_count: number;
+  answered_count: number;
+  unfavorable_count: number;
+  required_before_advance: boolean;
+  complete: boolean;
+}
+
+export interface ApplicantReferences {
+  references: ApplicantReference[];
+  /** Null when the current stage is not a Reference Check. */
+  stage: ReferenceCheckProgress | null;
+}
+
+export interface ReferenceInput {
+  name: string;
+  reference_type: string | null;
+  contact_info: string | null;
+  contacted_on: string | null;
+  outcome: ReferenceOutcome | null;
+  notes: string | null;
+}
+
 export interface InterviewRequirementProgress {
   step_id: string;
   required_count: number;

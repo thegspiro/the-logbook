@@ -90,6 +90,8 @@ async def _breakdown(requirement, members, enrollments, monkeypatch, today=None)
             reports_service, "resolve_org_today", AsyncMock(return_value=today)
         )
     db = MagicMock()
+    # The department's settings, read for tier exemptions: none here.
+    db.scalar = AsyncMock(return_value=None)
     # records, current users, members who have left (none), course count,
     # requirements, enrollments, population
     db.execute = AsyncMock(
@@ -177,6 +179,7 @@ async def test_a_member_who_is_not_current_is_not_graded(monkeypatch):
     current = _member("current", VETERAN)
     dropped = _member("dropped", VETERAN)
     db = MagicMock()
+    db.scalar = AsyncMock(return_value=None)
     # records, users (current, non-exempt only), members who have left
     # (none in this period), course count, requirements, enrollments, and
     # the population the old code queried separately.

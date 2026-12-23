@@ -392,9 +392,12 @@ class AttendanceWaiverDeclineReminder(Base):
     2026-11-30: 24 hours before the request deadline, or at once when the
     decline comes later).
 
-    **The idempotency key is ``(event_id, user_id, workflow)``**, unique: a
-    member is reminded about a session once, however often their RSVP changes
-    and however many sweeps or workers see it (CLAUDE.md pitfall #36). The
+    **The idempotency key is ``(event_id, user_id, workflow, deadline_at)``**,
+    unique: a member is reminded about a session once for each request
+    deadline, however often their RSVP changes and however many sweeps or
+    workers see it (CLAUDE.md pitfall #36). A session that moves has a new
+    deadline, so it is reminded about again (owner decision MM7-10,
+    2026-12-16): the time the first reminder stated is no longer true. The
     sweep claims the row before the email goes out, so a second run, or a
     second worker racing the first, finds the claim and sends nothing.
     ``sent_at`` is NULL while the send is in flight; a process that dies
@@ -405,7 +408,8 @@ class AttendanceWaiverDeclineReminder(Base):
     A member who declines and unticks "Ask to be excused" is recorded the
     same way, with ``sent_at`` left NULL (owner decision 2026-12-05): they
     answered the question the reminder would ask
-    (``record_declined_without_asking``).
+    (``record_declined_without_asking``). That answer too is about the session
+    as it stood, and a moved session asks it again.
 
     There is no request row to hang this on, which is why it is not an
     ``AttendanceWaiverEmailSend``: the member has, by definition, not asked.
@@ -429,6 +433,10 @@ class AttendanceWaiverDeclineReminder(Base):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
+    # The request deadline the reminder was about, in UTC.
+    deadline_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
     sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -442,7 +450,8 @@ class AttendanceWaiverDeclineReminder(Base):
             "event_id",
             "user_id",
             "workflow",
-            name="uq_attendance_waiver_decline_reminders_session_member",
+            "deadline_at",
+            name="uq_attendance_waiver_decline_reminders_member_deadline",
         ),
         Index("ix_attendance_waiver_decline_reminders_org", "organization_id"),
         Index("ix_attendance_waiver_decline_reminders_user", "user_id"),

@@ -75,6 +75,9 @@ import InterviewerPositionsConfig from './stage-config/InterviewerPositionsConfi
 /** The longest a stage may hold an applicant before the sweep; the server's own limit. */
 const MAX_TIMEOUT_OVERRIDE_DAYS = 730;
 
+/** The server files a document under this name, and refuses a longer one. */
+const DOCUMENT_NAME_MAX_LENGTH = 100;
+
 interface StageConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -260,7 +263,6 @@ const STAGE_PRESETS: StagePreset[] = [
     config: () => ({
       required_count: 3,
       reference_types: ['Professional', 'Personal'],
-      collect_method: 'manual' as const,
       require_all_before_advance: true,
     }),
   },
@@ -783,6 +785,16 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
       };
     }
 
+    if (stageType === StageTypeConst.DOCUMENT_UPLOAD) {
+      // A row left blank names nothing to upload, so it is not a requirement.
+      const docCfg = config as DocumentStageConfig;
+      finalConfig = {
+        ...docCfg,
+        required_document_types: docCfg.required_document_types.filter((name) => name.trim()),
+        applicant_document_types: (docCfg.applicant_document_types ?? []).filter((name) => name.trim()),
+      };
+    }
+
     const stageData: PipelineStageCreate = {
       name: name.trim(),
       description: description.trim() || undefined,
@@ -980,25 +992,60 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                   <div>
                     <label className="text-theme-text-muted mb-2 block text-sm">Required Document Types</label>
                     {docConfig.required_document_types.map((docType, idx) => (
-                      <div key={idx} className="mb-2 flex items-center gap-2">
+                      <div key={idx} className="mb-2 flex flex-wrap items-center gap-2">
                         <input
                           type="text"
+                          maxLength={DOCUMENT_NAME_MAX_LENGTH}
                           value={docType}
                           onChange={(e) => {
                             const updated = [...docConfig.required_document_types];
                             updated[idx] = e.target.value;
-                            setConfig({ ...docConfig, required_document_types: updated });
+                            // The tick is kept by name, so it follows a rename.
+                            setConfig({
+                              ...docConfig,
+                              required_document_types: updated,
+                              applicant_document_types: (docConfig.applicant_document_types ?? []).map((name) =>
+                                name === docType ? e.target.value : name
+                              ),
+                            });
                           }}
                           placeholder="e.g., Photo ID, Background Check"
                           aria-label={`Document type ${idx + 1}`}
-                          className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring flex-1 rounded-lg border px-4 py-2 focus:ring-2 focus:outline-hidden"
+                          className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring min-w-40 flex-1 rounded-lg border px-4 py-2 focus:ring-2 focus:outline-hidden"
                         />
+                        {docConfig.signing_provider !== 'documenso' && (
+                          <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
+                            <input
+                              type="checkbox"
+                              checked={(docConfig.applicant_document_types ?? []).includes(docType)}
+                              disabled={!docType.trim()}
+                              onChange={(e) => {
+                                const others = (docConfig.applicant_document_types ?? []).filter(
+                                  (name) => name !== docType
+                                );
+                                setConfig({
+                                  ...docConfig,
+                                  applicant_document_types: e.target.checked ? [...others, docType] : others,
+                                });
+                              }}
+                              aria-label={`Applicant can upload document type ${idx + 1}`}
+                              className="form-checkbox"
+                            />
+                            Applicant can upload
+                          </label>
+                        )}
                         {docConfig.required_document_types.length > 1 && (
                           <button
                             type="button"
                             onClick={() => {
                               const updated = docConfig.required_document_types.filter((_, i) => i !== idx);
-                              setConfig({ ...docConfig, required_document_types: updated });
+                              setConfig({
+                                ...docConfig,
+                                required_document_types: updated,
+                                applicant_document_types: (docConfig.applicant_document_types ?? []).filter((name) =>
+                                  updated.includes(name)
+                                ),
+                              });
                             }}
                             className="text-theme-text-muted transition-colors hover:text-red-700 dark:hover:text-red-400"
                             aria-label={`Remove document type ${idx + 1}`}
@@ -1020,6 +1067,13 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                     >
                       <Plus className="h-3 w-3" aria-hidden="true" /> Add document type
                     </button>
+                    {docConfig.signing_provider !== 'documenso' && (
+                      <p className="text-theme-text-muted mt-2 text-xs">
+                        Tick a document to ask the applicant for it on their status page, while they are on this stage.
+                        The department can upload any of them.
+                        {!publicVisible && ' This stage is hidden from the status page, so the applicant is not asked.'}
+                      </p>
+                    )}
                     {errors.document_types && (
                       <p className="mt-1 text-sm text-red-700 dark:text-red-400">{errors.document_types}</p>
                     )}
@@ -1043,7 +1097,8 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                     Auto-advance when documents are uploaded
                   </label>
                   <p className="text-theme-text-muted ml-6 text-xs">
-                    Automatically complete this step and advance the prospect when documents are uploaded.
+                    Automatically complete this step and advance the prospect once every required document is on file,
+                    including any the applicant uploads. Leave this off to look at them first.
                   </p>
                   {isIntegrationConnected('documenso') && (
                     <div className="border-theme-surface-border mt-2 rounded-lg border border-dashed p-3">
@@ -1064,7 +1119,7 @@ export const StageConfigModal: React.FC<StageConfigModalProps> = ({ isOpen, onCl
                         }}
                         className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary focus:ring-theme-focus-ring w-full rounded-lg border px-4 py-2.5 focus:ring-2 focus:outline-hidden"
                       >
-                        <option value="upload">Upload — applicant uploads files</option>
+                        <option value="upload">Upload — files are uploaded here</option>
                         <option value="documenso">Documenso — send for e-signature</option>
                       </select>
                       {docConfig.signing_provider === 'documenso' && (

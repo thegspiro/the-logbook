@@ -274,6 +274,61 @@ class TestInspection:
         assert issuance.charge_status == "pending"
         assert await _snapshot(db_session, item) == before
 
+    @pytest.mark.parametrize("received_first", [False, True])
+    async def test_charge_review_does_not_reopen_an_applied_charge(
+        self, db_session, received_first
+    ):
+        """The first of two units was charged; the second comes back damaged."""
+        org = await _org(db_session)
+        member = await _user(db_session, org)
+        qm = await _user(db_session, org, "Sam")
+        item = await _item(db_session, org, TrackingType.POOL, quantity=10)
+        service = InventoryService(db_session)
+        issuance, err = await service.issue_from_pool(
+            _uid(item.id), _uid(member.id), _uid(org.id), _uid(qm.id), 2
+        )
+        assert err is None, err
+        issuance.charge_status = "charged"
+        issuance.charge_amount = 45
+        notice = await _notice(
+            service,
+            org,
+            member,
+            item,
+            "issuance",
+            issuance_id=_uid(issuance.id),
+            quantity_returning=1,
+        )
+        if received_first:
+            ok, err = await service.return_to_pool(
+                _uid(issuance.id),
+                _uid(org.id),
+                _uid(qm.id),
+                ItemCondition.GOOD,
+                quantity_returned=1,
+            )
+            assert ok, err
+        # Committed: the refusal rolls back, and must not take these with it.
+        await db_session.commit()
+        before = await _snapshot(db_session, item)
+
+        ok, error = await service.review_return_request(
+            _uid(notice.id),
+            _uid(org.id),
+            _uid(qm.id),
+            "inspected" if received_first else "received",
+            observed_condition="damaged",
+            follow_up="charge_review",
+            received_quantity=None if received_first else 1,
+        )
+
+        assert not ok
+        assert error is not None
+        assert "Reverse it under Charges first" in error
+        await db_session.refresh(issuance)
+        assert (issuance.charge_status, issuance.charge_amount) == ("charged", 45)
+        assert await _snapshot(db_session, item) == before
+
 
 class TestRefusals:
     async def test_a_requested_notice_cannot_be_inspected(self, db_session):

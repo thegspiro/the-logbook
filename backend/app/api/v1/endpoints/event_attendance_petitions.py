@@ -12,7 +12,10 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.attendance_lock import attendance_lock_http_error
+from app.api.attendance_lock import (
+    attendance_lock_http_error,
+    correction_confirm_http_error,
+)
 from app.api.dependencies import get_current_user
 from app.core.audit import log_audit_event
 from app.core.database import get_db
@@ -69,8 +72,12 @@ def _http_error(exc: Exception) -> HTTPException:
         return HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=safe_error_detail(exc)
         )
-    return attendance_lock_http_error(exc) or HTTPException(
-        status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(exc)
+    return (
+        attendance_lock_http_error(exc)
+        or correction_confirm_http_error(exc)
+        or HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(exc)
+        )
     )
 
 

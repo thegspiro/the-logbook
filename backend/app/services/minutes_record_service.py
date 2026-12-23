@@ -20,7 +20,7 @@ from uuid import UUID
 
 from fastapi import HTTPException, Response, UploadFile, status
 from loguru import logger
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.election import Election, ElectionStatus
@@ -98,6 +98,23 @@ OPEN_ITEM_STATUSES = (
     MinutesActionItemStatus.IN_PROGRESS.value,
     MinutesActionItemStatus.OVERDUE.value,
 )
+
+
+def is_commitment() -> ColumnElement[bool]:
+    """Whether an action item is its assignee's to act on, for a query joined
+    to ``MeetingMinutes``.
+
+    Items of draft or submitted minutes may still change, so only approved
+    minutes commit anybody, with one exception: a copy carried forward was
+    already a commitment in the minutes it came from. Waiting for the next
+    meeting's approval hid it from its assignee for the month in between
+    (MM6-21).
+    """
+    return or_(
+        MeetingMinutes.status == MinutesStatus.APPROVED.value,
+        ActionItem.carried_from_id.is_not(None),
+    )
+
 
 # Reports, handouts and the signed copy: the documents a meeting is run from.
 # Narrower than the shared Documents rules on purpose — no archives, no
@@ -1424,17 +1441,16 @@ class MinutesRecordService:
         user_id: UUID | str,
         organization_id: UUID | str,
         include_closed: bool = False,
-    ) -> List[Tuple[ActionItem, str, datetime, str]]:
-        """Action items assigned to *user_id* in approved minutes.
-
-        Items of draft or submitted minutes are not shown: they are not yet a
-        commitment and may still change. Items an officer carried forward are
-        hidden with the open ones, since the copy in the newer minutes is the
-        one to act on.
+    ) -> List[Tuple[ActionItem, MeetingMinutes]]:
+        """Action items assigned to *user_id* that they are committed to
+        (``is_commitment``), each with the minutes it is in: those of approved
+        minutes, and those carried forward from them into minutes still being
+        written. Items an officer carried forward are hidden with the open
+        ones, since the copy in the newer minutes is the one to act on.
         """
         conditions = [
             MeetingMinutes.organization_id == str(organization_id),
-            MeetingMinutes.status == MinutesStatus.APPROVED.value,
+            is_commitment(),
             ActionItem.assignee_id == str(user_id),
         ]
         if not include_closed:
@@ -1443,23 +1459,10 @@ class MinutesRecordService:
                 ActionItem.carried_forward_at.is_(None),
             ]
         rows = await self.db.execute(
-            select(
-                ActionItem,
-                MeetingMinutes.title,
-                MeetingMinutes.meeting_date,
-                MeetingMinutes.status,
-            )
+            select(ActionItem, MeetingMinutes)
             .join(MeetingMinutes, ActionItem.minutes_id == MeetingMinutes.id)
             .where(*conditions)
             .order_by(ActionItem.due_date.is_(None), ActionItem.due_date.asc())
             .limit(500)
         )
-        return [
-            (
-                item,
-                title,
-                date,
-                state if isinstance(state, str) else state.value,
-            )
-            for item, title, date, state in rows.all()
-        ]
+        return [(item, minutes) for item, minutes in rows.all()]

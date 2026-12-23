@@ -208,6 +208,30 @@ describe('FollowUpFormPage', () => {
     expect(mockSaveDraft).toHaveBeenCalledWith(TOKEN, { street: '9 New Lane' });
   });
 
+  it('leaves a chosen file out of the draft, says so, and sends it on submit (FORM2-4)', async () => {
+    mockGetForm.mockResolvedValue({
+      ...structuredClone(form),
+      fields: [field('street', 'Street Address'), field('resume', 'Resume', { field_type: 'file', sort_order: 1 })],
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByLabelText('Street Address');
+    expect(screen.getByText(/Files and signatures are sent only when you submit\./)).toBeInTheDocument();
+
+    await user.upload(
+      screen.getByLabelText(/Click to upload/),
+      new File(['hello'], 'resume.pdf', { type: 'application/pdf' })
+    );
+    await screen.findByText('resume.pdf');
+    await user.click(screen.getByRole('button', { name: 'Save and finish later' }));
+    expect(mockSaveDraft).toHaveBeenCalledWith(TOKEN, { street: '12 Old Road' });
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+    await waitFor(() => expect(mockSubmit).toHaveBeenCalledTimes(1));
+    const [, answers] = mockSubmit.mock.calls[0] as [string, Record<string, string>];
+    expect(answers.resume).toContain(btoa('hello'));
+  });
+
   it('saves straight away when asked to finish later', async () => {
     const user = userEvent.setup();
     renderPage();

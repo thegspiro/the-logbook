@@ -28,6 +28,7 @@ import { formatDate, formatDateCustom } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { isSafeExternalUrl } from '../../../utils/safeUrl';
 import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
+import ApplicantUploadCard from '../components/ApplicantUploadCard';
 
 const FOLLOW_UP_FORM_PATH = /^\/application-form\/[A-Za-z0-9_-]{10,64}$/;
 
@@ -231,10 +232,16 @@ export const ApplicationStatusPage: React.FC = () => {
           )}
         </div>
 
-        {/* Current stage action (self-scheduling / e-signature / follow-up form) */}
+        {/* Current stage action (self-scheduling / e-signature / follow-up form / documents) */}
         {data.current_stage_action && (
           <div className="card mb-4 border-blue-500/30 p-5 shadow-xs">
-            {data.current_stage_action.type === 'calcom_scheduling' ? (
+            {data.current_stage_action.type === 'document_upload' && token ? (
+              <ApplicantUploadCard
+                action={data.current_stage_action}
+                token={token}
+                onReceived={async () => setData(await publicStatusService.getApplicationStatus(token))}
+              />
+            ) : data.current_stage_action.type === 'calcom_scheduling' ? (
               <div className="flex items-start gap-3">
                 <CalendarClock className="h-6 w-6 shrink-0 text-blue-700 dark:text-blue-400" aria-hidden="true" />
                 <div className="flex-1">

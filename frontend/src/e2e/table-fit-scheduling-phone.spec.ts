@@ -30,7 +30,7 @@ const COVERAGE = [0, 1, 2, 3].map((i) => ({
   understaffed_shifts: 24,
 }));
 
-const CALL_VOLUME = [0, 1, 2, 3].map((i) => ({
+const CALL_VOLUME_PERIODS = [0, 1, 2, 3].map((i) => ({
   period: `2026-W4${i} (October 12 - October 18)`,
   total_calls: 1284,
   by_type: {
@@ -43,6 +43,7 @@ const CALL_VOLUME = [0, 1, 2, 3].map((i) => ({
   },
   avg_response_seconds: 384,
 }));
+const CALL_VOLUME = { periods: CALL_VOLUME_PERIODS, avg_response_seconds: 384 };
 
 const VIEWPORTS = [{ name: 'iPhone 390x844', width: 390, height: 844 }, ...TABLE_FIT_VIEWPORTS];
 

@@ -1082,13 +1082,17 @@ log, not in the coordinator notes.
 
 ### Interview Endpoints
 
-| Method   | Path                                             | Permission                   | Description                                                     |
-| -------- | ------------------------------------------------ | ---------------------------- | --------------------------------------------------------------- |
-| `GET`    | `/prospects/{prospect_id}/interviews`            | view                         | List interviews                                                 |
-| `POST`   | `/prospects/{prospect_id}/interviews`            | `prospective_members.manage` | Record interview                                                |
-| `PUT`    | `/interviews/{interview_id}`                     | `prospective_members.manage` | Update interview                                                |
-| `DELETE` | `/interviews/{interview_id}`                     | `prospective_members.manage` | Delete interview                                                |
-| `GET`    | `/prospects/{prospect_id}/interview-requirement` | `view_all`, or assigned      | The current Interview Requirement stage as graded; null off one |
+| Method   | Path                                                 | Permission                                   | Description                                                     |
+| -------- | ---------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------- |
+| `GET`    | `/prospects/{prospect_id}/interviews`                | view                                         | List interviews                                                 |
+| `POST`   | `/prospects/{prospect_id}/interviews`                | `prospective_members.manage`                 | Record interview                                                |
+| `PUT`    | `/interviews/{interview_id}`                         | `prospective_members.manage`                 | Update interview                                                |
+| `DELETE` | `/interviews/{interview_id}`                         | `prospective_members.manage`                 | Delete interview                                                |
+| `GET`    | `/prospects/{prospect_id}/references`                | view (not an interviewer)                    | List references, with the current stage's progress              |
+| `POST`   | `/prospects/{prospect_id}/references`                | `prospective_members.manage` or case manager | Record a reference                                              |
+| `PUT`    | `/prospects/{prospect_id}/references/{reference_id}` | `prospective_members.manage` or case manager | Update a reference                                              |
+| `DELETE` | `/prospects/{prospect_id}/references/{reference_id}` | `prospective_members.manage` or case manager | Delete a reference                                              |
+| `GET`    | `/prospects/{prospect_id}/interview-requirement`     | `view_all`, or assigned                      | The current Interview Requirement stage as graded; null off one |
 
 ### Follow-up Form Endpoints
 
@@ -1493,7 +1497,7 @@ window, and they are gated differently on purpose.
 | `election_vote`         | No package _Added to Ballot_, and the latest decided vote is not _Not Elected_             | **Yes**                           |
 | `meeting`               | A settled check-in at an event the stage's config names — see below _(revised 2026-09-16)_ | **Yes**, when the stage names one |
 | `document_upload`       | The configured documents are present                                                       | Yes                               |
-| `reference_check`       | `action_result.references` holds `required_count` entries — **nothing writes that key**    | Yes                               |
+| `reference_check`       | `required_count` references recorded against the stage have answered                       | Yes                               |
 | `checklist`             | Every configured item is matched by a tick (label or id, NFKC, trimmed, case-folded)       | Yes                               |
 | `interview_requirement` | Enough different interviewers, each with the required recommendation                       | Yes                               |
 | `multi_approval`        | The approvals are recorded                                                                 | Yes                               |
@@ -1511,12 +1515,14 @@ window, and they are gated differently on purpose.
   tick counted any stage's, so it showed green and Advance refused with
   "Missing required documents". `ApplicantDocumentsSection` now filters on
   `stage_id === current_stage_id`.
-- **`reference_check` cannot pass (MP2-18, open).** No screen and no endpoint
-  writes `references`, so with `require_all_before_advance` true (the default)
-  the gate always raises "This step requires at least N reference(s); only 0
-  received", and Skip is refused on a required stage. `auto_advance` on this
-  stage type has no reader. Workaround until capture is built: set
-  `require_all_before_advance` false, or un-tick Required and Skip.
+- **`reference_check` grades recorded references (MP2-18, built 2026-12-22).**
+  `prospect_reference_service.reference_check_progress` counts
+  `prospect_references` rows for the stage whose outcome is `favorable`,
+  `reservations` or `unfavorable`; the applicant's page shows the same
+  figures. A `references` list sent in `action_result` is not read. An
+  unfavorable reference refuses an automated completion (auto-advance, bulk
+  advance), never a coordinator's own click. `contact_info` and `notes` are
+  encrypted, and erasing the member clears them and the name.
 - **`medical_screening`'s drawer panel reads keys nothing writes (MP2-21,
   open).** The gate grades `ScreeningRecord` rows; the panel always shows "No
   screening data recorded yet."

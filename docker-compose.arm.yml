@@ -16,7 +16,9 @@ services:
   mysql:
     image: mariadb:10.11
     platform: linux/arm64
-    # MariaDB-specific optimizations for ARM
+    # MariaDB-specific optimizations for ARM. A command replaces the one in
+    # docker-compose.prod.yml, so its durability flags are repeated here; and
+    # MariaDB, unlike MySQL, keeps no binary log unless --log-bin asks for one.
     command: >
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_unicode_ci
@@ -25,6 +27,10 @@ services:
       --innodb_buffer_pool_size=${MYSQL_BUFFER_POOL_SIZE:-256M}
       --skip-name-resolve
       --performance_schema=OFF
+      --innodb_flush_log_at_trx_commit=1
+      --log-bin=mysql-bin
+      --sync_binlog=1
+      --binlog_expire_logs_seconds=${MYSQL_BINLOG_EXPIRE_SECONDS:-604800}
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s

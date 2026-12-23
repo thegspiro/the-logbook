@@ -183,6 +183,8 @@ def _entry_row(status="pending"):
         clock_out_at=None,
         duration_minutes=60,
         description=None,
+        system_note=None,
+        times_changed_by_member=False,
         entry_method=SimpleNamespace(value="manual"),
         status=SimpleNamespace(value=status),
         approved_by=None,
