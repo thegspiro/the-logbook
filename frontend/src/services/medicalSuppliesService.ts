@@ -129,6 +129,8 @@ export interface MedicalItemUpdate {
   manufacturer?: string | null;
   also_called?: string[] | null;
   quantity?: number | null;
+  /** The count the form loaded, sent with a changed one so a stale edit is refused. */
+  expected_quantity?: number | undefined;
   unit_of_measure?: string | null;
   reorder_point?: number | null;
   apparatus_only?: boolean;

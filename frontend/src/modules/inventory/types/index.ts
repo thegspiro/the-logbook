@@ -397,6 +397,8 @@ export const ITEM_TYPE_FIELDS: Record<string, string[]> = {
     'color',
     'style',
     'serial_number',
+    'model_number',
+    'manufacturer',
     'inspection_interval_days',
     'last_inspection_date',
     'next_inspection_due',

@@ -159,6 +159,50 @@ describe('InventoryMatchModal', () => {
 
   // A failed load read "Everything is already linked." — the all-done message
   // for a checklist whose matches were never fetched.
+  it('leaves two catalog items with the same name for the reviewer', async () => {
+    mockGetInventoryMatches.mockResolvedValue({
+      coverage: { linkable: 1, linked: 0, unlinked: 1 },
+      matches: [
+        match({
+          suggestions: [
+            { id: 'inv-1', name: '4x4 Gauze', score: 1, confidence: 'exact' },
+            { id: 'inv-2', name: '4x4 Gauze', score: 1, confidence: 'exact' },
+          ],
+        }),
+      ],
+    });
+    open();
+
+    expect((await screen.findAllByText('4x4 Gauze')).length).toBeGreaterThan(1);
+    expect(screen.getByRole('button', { name: /Link 0 items/ })).toBeDisabled();
+  });
+
+  it('does not call a checklist with nothing to link fully linked', async () => {
+    mockGetInventoryMatches.mockResolvedValue({ coverage: { linkable: 0, linked: 0, unlinked: 0 }, matches: [] });
+    open();
+
+    expect(await screen.findByText('This checklist has no items to link.')).toBeInTheDocument();
+    expect(screen.queryByText(/already linked/)).not.toBeInTheDocument();
+  });
+
+  it('asks before Cancel drops a changed choice, and not before dropping its own', async () => {
+    const user = userEvent.setup();
+    const view = open();
+    await screen.findByRole('button', { name: /Link 1 item/ });
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    view.unmount();
+    onClose.mockClear();
+
+    open();
+    await screen.findByRole('button', { name: /Link 1 item/ });
+    await user.click(screen.getByRole('button', { name: /4x4 Gauze/ }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('shows a failed load as a failure, not as everything linked, and retries', async () => {
     const user = userEvent.setup();
     mockGetInventoryMatches.mockRejectedValueOnce(new Error('Network Error'));

@@ -129,6 +129,17 @@ describe('CatalogLinkReportPage', () => {
     });
   });
 
+  it('leaves two catalog items with the same name for a person to choose between', async () => {
+    const tied = report();
+    const gauze = tied.groups[0];
+    gauze?.suggestions.push({ id: 'inv-gauze-2', name: 'Gauze Pads 4x4', score: 1, confidence: 'exact' });
+    mockGetLinkReport.mockResolvedValue(tied);
+    renderWithRouter(<CatalogLinkReportPage />);
+
+    await screen.findAllByText('Gauze Pads 4x4');
+    expect(screen.getByRole('button', { name: /^Link 0/ })).toBeInTheDocument();
+  });
+
   describe('linking automatically', () => {
     it('links after confirmation, then lists what it linked and flags the close matches', async () => {
       const user = userEvent.setup();

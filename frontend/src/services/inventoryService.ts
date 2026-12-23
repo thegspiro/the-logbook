@@ -648,7 +648,9 @@ export const inventoryService = {
   },
 
   // Size variant quick-create
-  async createSizeVariants(data: SizeVariantCreate): Promise<{ created_count: number; items: InventoryItem[] }> {
+  async createSizeVariants(
+    data: SizeVariantCreate
+  ): Promise<{ created_count: number; skipped_count?: number; items: InventoryItem[] }> {
     const response = await api.post<{ created_count: number; items: InventoryItem[] }>(
       '/inventory/items/create-variants',
       data

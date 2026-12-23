@@ -37,6 +37,17 @@ describe('AuditScheduleField', () => {
     expect(await screen.findByLabelText('Shelf audit schedule')).toHaveValue('');
   });
 
+  it('says a schedule did not load instead of calling it not scheduled', async () => {
+    service.getAuditSchedule.mockRejectedValueOnce(new Error('Network Error'));
+    service.getAuditSchedule.mockResolvedValue({ items: [row()], total: 1 });
+    renderWithRouter(<AuditScheduleField storageAreaId="area-1" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    expect(screen.queryByLabelText('Shelf audit schedule')).not.toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByLabelText('Shelf audit schedule')).toHaveValue('monthly');
+  });
+
   it('shows the current schedule and when it is next due', async () => {
     service.getAuditSchedule.mockResolvedValue({ items: [row()], total: 1 });
     renderWithRouter(<AuditScheduleField storageAreaId="area-1" />);

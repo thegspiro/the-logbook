@@ -3819,7 +3819,12 @@ class InventoryService:
         lock that the item — and the category it is moving to, if any — is
         in that domain (see ``_items_in_domain_locked``). A miss reads as
         "Item not found", matching the domain routes' 404.
+
+        ``expected_quantity`` in the payload is the count the editor loaded: a
+        new ``quantity`` is refused when the stored one has moved since, or
+        units issued while the form was open would come back as stock.
         """
+        expected_quantity = update_data.pop("expected_quantity", None)
         try:
             # Lock the row when status, condition, or assignment changes to
             # prevent concurrent mutations from creating inconsistent state —
@@ -3916,6 +3921,17 @@ class InventoryService:
                     )
                     if id_err:
                         return None, id_err
+
+            if (
+                expected_quantity is not None
+                and "quantity" in update_data
+                and item.quantity != expected_quantity
+            ):
+                return None, (
+                    f"There are now {item.quantity} in stock, not "
+                    f"{expected_quantity}. Nothing was saved. Close this form "
+                    "and open it again to change the count."
+                )
 
             # An individually tracked item is held by one member and a pool is
             # issued out in quantity; flipping the mode under a live

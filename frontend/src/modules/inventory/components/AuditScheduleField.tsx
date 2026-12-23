@@ -32,16 +32,20 @@ export const AuditScheduleField: React.FC<AuditScheduleFieldProps> = ({ storageA
   const [row, setRow] = useState<InventoryAuditScheduleRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
     inventoryService
       .getAuditSchedule()
       .then((response) => {
         if (!cancelled) setRow(response.items.find((r) => r.storage_area_id === storageAreaId) ?? null);
       })
       .catch((err: unknown) => {
-        if (!cancelled) toast.error(getErrorMessage(err, 'Could not load the audit schedule.'));
+        if (!cancelled) setLoadError(getErrorMessage(err, 'Could not load the audit schedule.'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -49,7 +53,7 @@ export const AuditScheduleField: React.FC<AuditScheduleFieldProps> = ({ storageA
     return () => {
       cancelled = true;
     };
-  }, [storageAreaId]);
+  }, [storageAreaId, attempt]);
 
   const save = async (value: string) => {
     const frequency = (OPTIONS as string[]).includes(value) ? (value as InventoryAuditFrequency) : null;
@@ -80,6 +84,15 @@ export const AuditScheduleField: React.FC<AuditScheduleFieldProps> = ({ storageA
       </label>
       {loading ? (
         <Loader2 className="text-theme-text-muted h-4 w-4 animate-spin" aria-label="Loading" />
+      ) : loadError ? (
+        // Not the select on "Not scheduled": that is an answer nobody gave, and
+        // choosing from it would overwrite a schedule that did not load.
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-red-700 dark:text-red-400">{loadError}</span>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </div>
       ) : (
         <select
           id={`audit-schedule-select-${storageAreaId}`}

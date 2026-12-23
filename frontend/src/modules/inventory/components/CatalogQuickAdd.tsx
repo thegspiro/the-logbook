@@ -208,7 +208,12 @@ const CatalogQuickAdd: React.FC<CatalogQuickAddProps> = ({
     }
     submittingRef.current = true;
     reset();
-    await onAdd({ name });
+    try {
+      await onAdd({ name });
+    } finally {
+      // Left set, a second press on the now empty box did nothing and said nothing.
+      submittingRef.current = false;
+    }
     inputRef.current?.focus();
   };
 
@@ -235,14 +240,19 @@ const CatalogQuickAdd: React.FC<CatalogQuickAddProps> = ({
     reset();
     const hasExpiration = await hasDatedStock(result.id, result.domain);
 
-    await onAdd({
-      // The catalog's name, not the typed one: two records that read
-      // differently are what made the link invisible in the first place.
-      name: result.name,
-      inventoryItemId: result.id,
-      ...(result.trackingType === 'pool' ? { checkType: 'count' as const } : {}),
-      ...(hasExpiration ? { hasExpiration: true } : {}),
-    });
+    try {
+      await onAdd({
+        // The catalog's name, not the typed one: two records that read
+        // differently are what made the link invisible in the first place. Cut
+        // to what a checklist line holds; the link still names the item in full.
+        name: result.name.slice(0, ITEM_NAME_MAX),
+        inventoryItemId: result.id,
+        ...(result.trackingType === 'pool' ? { checkType: 'count' as const } : {}),
+        ...(hasExpiration ? { hasExpiration: true } : {}),
+      });
+    } finally {
+      submittingRef.current = false;
+    }
     inputRef.current?.focus();
   };
 
@@ -277,6 +287,7 @@ const CatalogQuickAdd: React.FC<CatalogQuickAddProps> = ({
         ...(hasExpiration ? { hasExpiration: true } : {}),
       });
       inputRef.current?.focus();
+      submittingRef.current = false;
       toast.success(
         created ? `Added “${item.name}” to inventory` : `“${item.name}” was already in the catalog — linked it`
       );

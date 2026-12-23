@@ -29,6 +29,7 @@ import type {
   SizeVariantCreate,
 } from '../types';
 import GarmentStyleAxisPicker from './GarmentStyleAxisPicker';
+import { areaRoomId } from '../utils/storageRooms';
 import {
   ITEM_TYPE_FIELDS,
   getItemTypeFromCategory,
@@ -50,6 +51,8 @@ interface FD {
   serial_number: string;
   asset_tag: string;
   barcode: string;
+  manufacturer: string;
+  model_number: string;
   /** Chosen `StandardSize` code, or `CUSTOM_SIZE_OPTION` when `size` holds free text. */
   standard_size: string;
   /** Garment style attributes, flat across the four axes. */
@@ -85,6 +88,8 @@ const EMPTY: FD = {
   serial_number: '',
   asset_tag: '',
   barcode: '',
+  manufacturer: '',
+  model_number: '',
   standard_size: '',
   style_attributes: [],
   size: '',
@@ -178,6 +183,8 @@ const ITEM_FIELDS: FieldSpecs<ItemField> = {
   serial_number: { id: 'item-serial_number', label: 'Serial number' },
   asset_tag: { id: 'item-asset_tag', label: 'Asset tag' },
   barcode: { id: 'item-barcode', label: 'Barcode' },
+  manufacturer: { id: 'item-manufacturer', label: 'Manufacturer' },
+  model_number: { id: 'item-model_number', label: 'Model number' },
   sizes: { id: 'item-sizes', label: 'Sizes' },
   variant_colors: { id: 'item-variant_colors', label: 'Colors', apiKeys: ['colors'] },
   standard_size: { id: 'item-standard_size', label: 'Size' },
@@ -206,6 +213,8 @@ const ITEM_MAX_LENGTH = {
   serial_number: 255,
   asset_tag: 255,
   barcode: 255,
+  manufacturer: 255,
+  model_number: 255,
   size: 50,
   color: 50,
   vendor: 255,
@@ -336,6 +345,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         serial_number: editItem.serial_number ?? '',
         asset_tag: editItem.asset_tag ?? '',
         barcode: editItem.barcode ?? '',
+        manufacturer: editItem.manufacturer ?? '',
+        model_number: editItem.model_number ?? '',
         standard_size: sizeCode || (editItem.size ? CUSTOM_SIZE_OPTION : ''),
         // Fall back to the single `style` for a row written before the axes
         // existed, so opening one does not silently blank its style on save.
@@ -416,11 +427,33 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   const intervalRequired = cat?.requires_maintenance === true;
   const itemType = getItemTypeFromCategory(cat);
   const tf = ITEM_TYPE_FIELDS[itemType] ?? [];
-  const areas = useMemo(
-    () => (f.location_id ? storageAreas.filter((a) => a.location_id === f.location_id) : storageAreas),
-    [storageAreas, f.location_id]
-  );
+  const areas = useMemo(() => {
+    if (!f.location_id) return storageAreas;
+    const byId = new Map(storageAreas.map((a) => [a.id, a]));
+    // The one already chosen stays listed, or the box would read "Select" for
+    // an item that is filed.
+    return storageAreas.filter((a) => a.id === f.storage_area_id || areaRoomId(a, byId) === f.location_id);
+  }, [storageAreas, f.location_id, f.storage_area_id]);
   const has = (k: string) => tf.includes(k);
+  // Shown for what the category requires and for what the item already holds,
+  // whatever its type: a tool category marked "requires maintenance" was
+  // refused by the server for a field the form never offered.
+  const showSerial = has('serial_number') || serialRequired || Boolean(editItem?.serial_number);
+  const showMaintenance =
+    has('inspection_interval_days') ||
+    intervalRequired ||
+    f.tracking_type === 'individual' ||
+    editItem?.inspection_interval_days != null;
+  const showManufacturer = has('manufacturer') || Boolean(editItem?.manufacturer);
+  const showModel = has('model_number') || Boolean(editItem?.model_number);
+  /** The colors the generator will use: the server folds two spellings of one into one. */
+  const colorList = useMemo(() => {
+    const seen = new Set<string>();
+    return variantColors
+      .split(',')
+      .map((c) => c.trim())
+      .filter((c) => c && !seen.has(c.toLowerCase()) && seen.add(c.toLowerCase()));
+  }, [variantColors]);
   const up = (k: keyof FD, v: string) => {
     setF((p) => ({ ...p, [k]: v }));
     if (k in ITEM_FIELDS) setItemError(k as ItemField, null);
@@ -508,15 +541,11 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
   /** Compute how many items will be generated for the preview label */
   const variantCount = useMemo(() => {
     if (!generateVariants || selectedSizes.length === 0) return 0;
-    const colorList = variantColors
-      .split(',')
-      .map((c) => c.trim())
-      .filter(Boolean);
     const colorMult = colorList.length || 1;
     // Across axes, not over the flat chip list: Long Sleeve + Men's + Polo is
     // one men's long-sleeve polo, which this used to report as three items.
     return selectedSizes.length * colorMult * styleCombinationCount(selectedStyles);
-  }, [generateVariants, selectedSizes, selectedStyles, variantColors]);
+  }, [generateVariants, selectedSizes, selectedStyles, colorList]);
 
   /**
    * After an edit that wrote everything but `refused`: the form stays open with
@@ -543,20 +572,14 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
     // Checked here rather than by the browser's required bubble and a toast,
     // which vanished after a few seconds and named no field (forms review
     // F-3). The serial and interval checks mirror the server's
-    // `_validate_category_requirements`, and apply only where the field is
-    // on screen.
+    // `_validate_category_requirements`.
     const missing: FieldErrors<ItemField> = {};
     if (!f.name.trim()) missing.name = 'Enter a name for the item.';
     if (generateVariants && selectedSizes.length === 0) missing.sizes = 'Select at least one size.';
-    if (!generateVariants && serialRequired && has('serial_number') && !f.serial_number.trim()) {
+    if (!generateVariants && serialRequired && !f.serial_number.trim()) {
       missing.serial_number = 'This category requires a serial number.';
     }
-    if (
-      !generateVariants &&
-      intervalRequired &&
-      has('inspection_interval_days') &&
-      !(Number(f.inspection_interval_days) >= 1)
-    ) {
+    if (!generateVariants && intervalRequired && !(Number(f.inspection_interval_days) >= 1)) {
       missing.inspection_interval_days = f.inspection_interval_days.trim()
         ? 'Enter an inspection interval of at least 1 day.'
         : 'This category requires an inspection interval.';
@@ -575,10 +598,6 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
     if (generateVariants) {
       setSaving(true);
       try {
-        const colorList = variantColors
-          .split(',')
-          .map((c) => c.trim())
-          .filter(Boolean);
         const data: SizeVariantCreate = {
           base_name: f.name.trim(),
           sizes: selectedSizes,
@@ -586,7 +605,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           styles: selectedStyles.length > 0 ? selectedStyles : undefined,
           category_id: f.category_id || undefined,
           quantity_per_variant: f.quantity ? Number(f.quantity) : 0,
-          tracking_type: f.tracking_type,
+          // The generator makes one counted record per size, never serialized ones.
+          tracking_type: 'pool',
           replacement_cost: f.replacement_cost ? Number(f.replacement_cost) : undefined,
           purchase_price: f.purchase_price ? Number(f.purchase_price) : undefined,
           unit_of_measure: f.unit_of_measure.trim() || undefined,
@@ -596,7 +616,17 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           create_variant_group: true,
         };
         const result = await inventoryService.createSizeVariants(data);
-        toast.success(`Created ${result.created_count} variant item${result.created_count !== 1 ? 's' : ''}`);
+        const skipped = result.skipped_count ?? 0;
+        const already = skipped > 0 ? `${skipped} already in inventory and left alone` : '';
+        if (result.created_count > 0 || !already) {
+          toast.success(
+            `Created ${result.created_count} variant item${result.created_count !== 1 ? 's' : ''}${already ? `. ${already}.` : ''}`
+          );
+        } else {
+          // Nothing was made, so the form stays open to change the choice.
+          itemErrors.setFormError(`Nothing to create: every one of these is already in inventory.`);
+          return;
+        }
         onSaved(result.items.map((item) => item.id));
         onClose();
       } catch (err: unknown) {
@@ -617,6 +647,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
       // an omitted key means "leave this alone" — the clear was being lost
       // behind a success toast (CLAUDE.md pitfall #1).
       const isEdit = Boolean(editItem);
+      const loadedQuantity = isEdit ? (JSON.parse(baseline) as [FD])[0].quantity : '';
       const { text, pick, num } = formCoercions(isEdit);
 
       // One control writes both size columns, so they cannot drift: the
@@ -639,6 +670,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         serial_number: text(f.serial_number),
         asset_tag: text(f.asset_tag),
         barcode: text(f.barcode),
+        manufacturer: text(f.manufacturer),
+        model_number: text(f.model_number),
         size: text(sizeText),
         standard_size: pick(sizeCode),
         color: text(f.color),
@@ -669,7 +702,19 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         // `tracking_type` re-shapes how the item is counted and is not a field
         // a blank box should clear.
         tracking_type: f.tracking_type || undefined,
-        quantity: isLotStocked ? undefined : f.quantity ? Number(f.quantity) : undefined,
+        //
+        // A count left as it was loaded is omitted too: sent back, it would
+        // undo whatever was issued or received while the form was open. A new
+        // pool item with the box emptied has none on hand; omitting it there
+        // would take the API's default of 1.
+        quantity:
+          isLotStocked || (isEdit && f.quantity === loadedQuantity)
+            ? undefined
+            : f.quantity
+              ? Number(f.quantity)
+              : !isEdit && f.tracking_type === 'pool'
+                ? 0
+                : undefined,
         condition: f.condition || undefined,
         // This form has no Status control, but the backend requires an
         // AVAILABLE item to be in excellent/good/fair condition — so the last
@@ -692,6 +737,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         let refused: FieldErrors<ItemField> = missing;
         const send = (skip: FieldErrors<ItemField>) => {
           const rest: Record<string, unknown> = { ...p };
+          // The count this edit replaces, so the server can refuse a stale one.
+          if (p.quantity !== undefined && loadedQuantity) rest.expected_quantity = Number(loadedQuantity);
           for (const key of Object.keys(skip)) delete rest[key];
           return inventoryService.updateItem(editItem.id, rest);
         };
@@ -748,7 +795,9 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
               : editItem
                 ? 'Update'
                 : generateVariants
-                  ? `Create ${variantCount} Item${variantCount === 1 ? '' : 's'}`
+                  ? variantCount > 0
+                    ? `Create ${variantCount} Item${variantCount === 1 ? '' : 's'}`
+                    : 'Create Items'
                   : 'Create'}
           </button>
           <button type="button" onClick={requestClose} className="btn-secondary btn-md">
@@ -839,31 +888,33 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                 </select>
               )}
             </FormField>
-            <FormField
-              label="Tracking Type"
-              error={itemErrors.errors.tracking_type}
-              id="item-tracking_type"
-              hint={
-                f.tracking_type === 'pool'
-                  ? 'Pool: one record for a stock of identical items, such as gloves or T-shirts, counted by quantity and handed out a few at a time.'
-                  : 'Individual: one record per physical item, such as a radio or an SCBA pack, tracked on its own, usually by serial number.'
-              }
-            >
-              {(field) => (
-                <select
-                  {...field}
-                  className={inp}
-                  value={f.tracking_type}
-                  onChange={(e) => {
-                    trackingChosen.current = true;
-                    up('tracking_type', e.target.value);
-                  }}
-                >
-                  <option value="individual">Individual</option>
-                  <option value="pool">Pool</option>
-                </select>
-              )}
-            </FormField>
+            {!generateVariants && (
+              <FormField
+                label="Tracking Type"
+                error={itemErrors.errors.tracking_type}
+                id="item-tracking_type"
+                hint={
+                  f.tracking_type === 'pool'
+                    ? 'Pool: one record for a stock of identical items, such as gloves or T-shirts, counted by quantity and handed out a few at a time.'
+                    : 'Individual: one record per physical item, such as a radio or an SCBA pack, tracked on its own, usually by serial number.'
+                }
+              >
+                {(field) => (
+                  <select
+                    {...field}
+                    className={inp}
+                    value={f.tracking_type}
+                    onChange={(e) => {
+                      trackingChosen.current = true;
+                      up('tracking_type', e.target.value);
+                    }}
+                  >
+                    <option value="individual">Individual</option>
+                    <option value="pool">Pool</option>
+                  </select>
+                )}
+              </FormField>
+            )}
             {/* Generating variants creates and fills a group of its own. */}
             {!generateVariants && (
               <FormField
@@ -885,6 +936,9 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                     onChange={(e) => up('variant_group_id', e.target.value)}
                   >
                     <option value="">— None —</option>
+                    {f.variant_group_id && !variantGroups.some((g) => g.id === f.variant_group_id) && (
+                      <option value={f.variant_group_id}>Current group</option>
+                    )}
                     {variantGroups
                       .filter((g) => g.active || g.id === f.variant_group_id)
                       .map((g) => (
@@ -905,7 +959,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
           <fieldset>
             <legend className="text-theme-text-primary mb-2 text-sm font-semibold">Identity</legend>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {has('serial_number') && (
+              {showSerial && (
                 <FormField
                   label="Serial #"
                   required={serialRequired}
@@ -953,6 +1007,42 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                   <input {...field} className={inp} value={f.barcode} onChange={(e) => up('barcode', e.target.value)} />
                 )}
               </FormField>
+              {showManufacturer && (
+                <FormField
+                  label="Manufacturer"
+                  error={itemErrors.errors.manufacturer}
+                  id="item-manufacturer"
+                  maxLength={ITEM_MAX_LENGTH.manufacturer}
+                  count={f.manufacturer.length}
+                >
+                  {(field) => (
+                    <input
+                      {...field}
+                      className={inp}
+                      value={f.manufacturer}
+                      onChange={(e) => up('manufacturer', e.target.value)}
+                    />
+                  )}
+                </FormField>
+              )}
+              {showModel && (
+                <FormField
+                  label="Model #"
+                  error={itemErrors.errors.model_number}
+                  id="item-model_number"
+                  maxLength={ITEM_MAX_LENGTH.model_number}
+                  count={f.model_number.length}
+                >
+                  {(field) => (
+                    <input
+                      {...field}
+                      className={inp}
+                      value={f.model_number}
+                      onChange={(e) => up('model_number', e.target.value)}
+                    />
+                  )}
+                </FormField>
+              )}
             </div>
           </fieldset>
         )}
@@ -989,7 +1079,8 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
             {generateVariants && (
               <p className="text-theme-text-muted mb-3 text-xs">
                 Pick the sizes and styles below. Each style row describes a different property of the same garment, so
-                one pick per row creates one item; picking two in a row creates one item for each.
+                one pick per row creates one item; picking two in a row creates one item for each. Each one is a pool
+                item, counted by quantity.
               </p>
             )}
           </fieldset>
@@ -1040,6 +1131,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                         <button
                           key={o.value}
                           type="button"
+                          aria-pressed={selectedSizes.includes(o.value)}
                           className={`${chipBase} ${selectedSizes.includes(o.value) ? chipOn : chipOff}`}
                           onClick={() => toggleSize(o.value)}
                         >
@@ -1098,10 +1190,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                     const n = selectedStyles.filter((v) => axis.options.some((o) => o.value === v)).length;
                     return n > 1 ? ` × ${n} ${axis.label.toLowerCase()} options` : '';
                   }).join('')}
-                  {(() => {
-                    const n = variantColors.split(',').filter((c) => c.trim()).length;
-                    return n > 0 ? ` × ${n} color${n !== 1 ? 's' : ''}` : '';
-                  })()}
+                  {colorList.length > 0 && ` × ${colorList.length} color${colorList.length !== 1 ? 's' : ''}`}
                 </p>
               </div>
             )}
@@ -1213,6 +1302,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                   <input
                     {...field}
                     type="number"
+                    min="0"
                     step="0.01"
                     className={inp}
                     value={f.purchase_price}
@@ -1227,6 +1317,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                       <input
                         {...field}
                         type="number"
+                        min="0"
                         step="0.01"
                         className={inp}
                         value={f.current_value}
@@ -1262,6 +1353,11 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                       }}
                     >
                       <option value="">— Not linked —</option>
+                      {f.vendor_id && !vendors.some((v) => v.id === f.vendor_id) && (
+                        <option value={f.vendor_id}>
+                          {(f.vendor_id === editItem?.vendor_id && editItem.vendor_name) || 'Linked vendor'}
+                        </option>
+                      )}
                       {vendors
                         .filter((v) => v.is_active || v.id === f.vendor_id)
                         .map((v) => (
@@ -1317,6 +1413,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
                   <input
                     {...field}
                     type="number"
+                    min="0"
                     step="0.01"
                     className={inp}
                     value={f.replacement_cost}
@@ -1455,7 +1552,7 @@ export const ItemFormModal: React.FC<ItemFormModalProps> = ({
         )}
 
         {/* Maintenance */}
-        {!generateVariants && has('inspection_interval_days') && (
+        {!generateVariants && showMaintenance && (
           <fieldset>
             <legend className="text-theme-text-primary mb-2 text-sm font-semibold">Maintenance</legend>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

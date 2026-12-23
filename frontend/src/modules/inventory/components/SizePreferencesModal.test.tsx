@@ -139,6 +139,21 @@ describe('SizePreferencesModal', () => {
     expect(mockUpsertMy).not.toHaveBeenCalled();
   });
 
+  it("does not leave one member's sizes under the next member's name when the load fails", async () => {
+    mockGetMember.mockResolvedValueOnce({ pant_waist: '34' });
+    const { rerender } = render(<SizePreferencesModal isOpen onClose={onClose} userId="u-1" memberName="Ash" />);
+    await waitFor(() => expect(pantWaist()).resolves.toHaveValue('34'));
+
+    mockGetMember.mockRejectedValueOnce({ response: { status: 500, data: { detail: 'boom' } } });
+    rerender(
+      <ConfirmProvider>
+        <SizePreferencesModal isOpen onClose={onClose} userId="u-2" memberName="Bo" />
+      </ConfirmProvider>
+    );
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(await pantWaist()).toHaveValue('');
+  });
+
   it('recovers from a blocked save once "Try again" succeeds', async () => {
     mockGetMy.mockRejectedValueOnce({ response: { status: 500, data: { detail: 'boom' } } });
     mockGetMy.mockResolvedValueOnce({ pant_waist: '34' });

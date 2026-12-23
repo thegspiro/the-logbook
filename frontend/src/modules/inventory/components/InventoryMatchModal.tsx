@@ -21,6 +21,8 @@ import toast from 'react-hot-toast';
 import { Modal } from '@/components/Modal';
 import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
 import { getErrorMessage } from '@/utils/errorHandling';
+import { useDiscardGuard } from '@/hooks/useDiscardGuard';
+import { clearExactMatch } from '../utils/clearMatch';
 import type { InventoryMatch, LinkCoverage } from '@/modules/inventory/types/equipmentCheck';
 
 interface InventoryMatchModalProps {
@@ -50,6 +52,8 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
   const [coverage, setCoverage] = useState<LinkCoverage | null>(null);
   /** template item id -> chosen inventory item id. Absent means "leave it". */
   const [choices, setChoices] = useState<Record<string, string>>({});
+  /** What the dialog chose itself, so Cancel asks only about changes to it. */
+  const [preselected, setPreselected] = useState<Record<string, string>>({});
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
@@ -62,6 +66,7 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
     setMatches([]);
     setCoverage(null);
     setChoices({});
+    setPreselected({});
     setLoadError(null);
     setLoading(true);
     void equipmentCheckService
@@ -70,12 +75,13 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
         if (cancelled) return;
         setMatches(result.matches);
         setCoverage(result.coverage);
-        const preselected: Record<string, string> = {};
+        const initial: Record<string, string> = {};
         for (const match of result.matches) {
-          const top = match.suggestions[0];
-          if (top && top.confidence === 'exact') preselected[match.templateItemId] = top.id;
+          const clear = clearExactMatch(match.suggestions);
+          if (clear) initial[match.templateItemId] = clear.id;
         }
-        setChoices(preselected);
+        setChoices(initial);
+        setPreselected(initial);
       })
       .catch((err: unknown) => {
         if (!cancelled) setLoadError(getErrorMessage(err, 'Failed to load inventory matches'));
@@ -89,9 +95,13 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
   }, [isOpen, templateId, attempt]);
 
   const selectedCount = Object.keys(choices).length;
+  const isDirty =
+    selectedCount !== Object.keys(preselected).length ||
+    Object.entries(choices).some(([key, id]) => preselected[key] !== id);
+  const requestClose = useDiscardGuard({ isDirty: isOpen && isDirty, onClose });
   const withSuggestions = useMemo(() => matches.filter((m) => m.suggestions.length > 0), [matches]);
   const withoutSuggestions = useMemo(() => matches.filter((m) => m.suggestions.length === 0), [matches]);
-  const exactCount = useMemo(() => matches.filter((m) => m.suggestions[0]?.confidence === 'exact').length, [matches]);
+  const exactCount = useMemo(() => matches.filter((m) => clearExactMatch(m.suggestions)).length, [matches]);
 
   const choose = (templateItemId: string, inventoryItemId: string) => {
     setChoices((prev) => {
@@ -124,7 +134,7 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
     <div className="flex items-center justify-end gap-2">
       <button
         type="button"
-        onClick={onClose}
+        onClick={requestClose}
         className="border-theme-surface-border text-theme-text-secondary hover:text-theme-text-primary rounded-md border px-4 py-2 text-sm"
       >
         <X className="mr-1 inline h-3.5 w-3.5" />
@@ -143,7 +153,7 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
   );
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Link items to inventory" size="lg" footer={footer}>
+    <Modal isOpen={isOpen} onClose={requestClose} title="Link items to inventory" size="lg" footer={footer}>
       <div className="space-y-4">
         {loading ? (
           <div className="text-theme-text-muted flex items-center justify-center gap-2 py-10 text-sm">
@@ -174,7 +184,9 @@ const InventoryMatchModal: React.FC<InventoryMatchModalProps> = ({ templateId, i
             {matches.length === 0 ? (
               <div className="py-8 text-center">
                 <Check className="mx-auto mb-2 h-8 w-8 text-green-700 dark:text-green-400" />
-                <p className="text-theme-text-primary text-sm font-medium">Everything is already linked.</p>
+                <p className="text-theme-text-primary text-sm font-medium">
+                  {coverage?.linkable === 0 ? 'This checklist has no items to link.' : 'Everything is already linked.'}
+                </p>
               </div>
             ) : (
               <>

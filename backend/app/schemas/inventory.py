@@ -830,6 +830,9 @@ class InventoryItemUpdate(BaseModel):
     status_notes: Optional[FreeText] = None
     tracking_type: Optional[TrackingTypeLiteral] = None
     quantity: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    # The count the editor loaded. Sent with ``quantity``, it refuses the write
+    # when stock was issued or received while the form was open. Not a column.
+    expected_quantity: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     unit_of_measure: Optional[str] = Field(None, max_length=50)
     reorder_point: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     apparatus_only: Optional[bool] = None
