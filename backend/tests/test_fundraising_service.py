@@ -378,6 +378,9 @@ class TestCrudGuards:
             start_date=date(2026, 12, 21),
             end_date=None,
             public_donor_display="off",
+            public_slug=None,
+            public_first_listed_at=None,
+            public_address_fixed=False,
             **{field: False for field in PUBLIC_WEBSITE_FIELDS},
         )
         db = _db([_one(campaign)])
@@ -399,6 +402,9 @@ class TestCrudGuards:
             start_date=date(2026, 6, 1),
             end_date=None,
             public_donor_display="off",
+            public_slug=None,
+            public_first_listed_at=None,
+            public_address_fixed=False,
             **{field: False for field in PUBLIC_WEBSITE_FIELDS},
         )
         db = _db([_one(campaign)])
