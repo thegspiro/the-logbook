@@ -124,10 +124,10 @@ describe('PoolItemsPage', () => {
     expect(await screen.findByText('No pool items found')).toBeInTheDocument();
   });
 
-  it('shows an error toast when loading fails', async () => {
+  it('reports a failed load', async () => {
     mockGetItems.mockRejectedValue(new Error('boom'));
     renderWithRouter(<PoolItemsPage />);
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('boom')).toBeInTheDocument();
   });
 
   it('renders pool item cards (filtering out non-pool items)', async () => {
@@ -399,5 +399,149 @@ describe('PoolItemsPage after a return', () => {
     await waitFor(() => expect(mockReturnToPool).toHaveBeenCalled());
     expect(await screen.findByRole('button', { name: 'Return 1 from Jane Doe' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Return 3 from Jane Doe' })).not.toBeInTheDocument();
+  });
+});
+
+describe('PoolItemsPage lists, filters and bulk issue', () => {
+  const second: MemberInventorySummary = { ...member, user_id: 'u-2', username: 'sam', full_name: 'Sam Lee' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    for (const m of [mockGetItems, mockGetCategories, mockGetMembersSummary, mockGetItemIssuances, mockCheckAllowance])
+      m.mockReset();
+    mockBulkIssueFromPool.mockReset();
+    mockGetItems.mockResolvedValue({ items: [poolItem()], total: 1 });
+    mockGetCategories.mockResolvedValue([category]);
+    mockGetMembersSummary.mockResolvedValue({ members: [member, second], total: 2 });
+    mockGetItemIssuances.mockResolvedValue([]);
+  });
+
+  it('counts pool items past the first 500 of the catalog', async () => {
+    const gear = Array.from({ length: 500 }, (_, i) =>
+      poolItem({ id: `g-${i}`, name: `Axe ${i}`, tracking_type: 'individual' })
+    );
+    mockGetItems.mockImplementation(({ skip = 0, low_stock }: { skip?: number; low_stock?: boolean }) => {
+      if (low_stock) return Promise.resolve({ items: [], total: 0 });
+      return Promise.resolve({ items: skip === 0 ? gear : [poolItem({ name: 'Zip Hoodie' })], total: 501 });
+    });
+    renderWithRouter(<PoolItemsPage />);
+
+    expect(await screen.findByText('Zip Hoodie')).toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Pool Items' })).getByText('1')).toBeInTheDocument();
+  });
+
+  it('says the items failed to load instead of showing zeros', async () => {
+    mockGetItems.mockRejectedValue(new Error('Server is down'));
+    renderWithRouter(<PoolItemsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server is down');
+    expect(screen.queryByText('No pool items found')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'Total On-Hand' })).queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('shows the matches of a search made from a later page', async () => {
+    mockGetItems.mockResolvedValue({
+      items: Array.from({ length: 30 }, (_, i) => poolItem({ id: `p-${i}`, name: `Polo ${i + 100}` })),
+      total: 30,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<PoolItemsPage />);
+    await screen.findByText('Polo 100');
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    await screen.findByText('Polo 129');
+    await user.type(screen.getByRole('textbox', { name: /Search pool items/ }), 'Polo 103');
+
+    expect(await screen.findByText('Polo 103')).toBeInTheDocument();
+  });
+
+  it('says issuances failed to load rather than that there are none', async () => {
+    mockGetItemIssuances.mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup();
+    renderWithRouter(<PoolItemsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Issuances of Dept Polo' }));
+
+    expect(await screen.findByText('The issuances could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('No active issuances')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No active issuances')).toBeInTheDocument();
+  });
+
+  it('keeps the members who were refused in the bulk dialog, with the reason', async () => {
+    mockBulkIssueFromPool.mockResolvedValue({
+      item_id: 'p-1',
+      total: 2,
+      successful: 1,
+      failed: 1,
+      results: [
+        { user_id: 'u-1', success: true },
+        { user_id: 'u-2', success: false, error: 'Allowance exceeded' },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<PoolItemsPage />);
+    await screen.findByText('Dept Polo');
+    await user.click(screen.getByRole('button', { name: /Bulk Issue/ }));
+    const dialog = await screen.findByRole('dialog');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Pool Item' }), 'p-1');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Recipient 1' }), 'u-1');
+    await user.click(within(dialog).getByRole('button', { name: 'Add recipient' }));
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Recipient 2' }), 'u-2');
+    await user.click(within(dialog).getByRole('button', { name: /Issue to All/ }));
+
+    expect(await within(dialog).findByText('Allowance exceeded')).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: 'Recipient 1' })).toHaveValue('u-2');
+    expect(within(dialog).queryByRole('combobox', { name: 'Recipient 2' })).not.toBeInTheDocument();
+  });
+
+  it('does not report success when nobody was issued to', async () => {
+    mockBulkIssueFromPool.mockResolvedValue({
+      item_id: 'p-1',
+      total: 1,
+      successful: 0,
+      failed: 1,
+      results: [{ user_id: 'u-1', success: false, error: 'Out of stock' }],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<PoolItemsPage />);
+    await screen.findByText('Dept Polo');
+    await user.click(screen.getByRole('button', { name: /Bulk Issue/ }));
+    const dialog = await screen.findByRole('dialog');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Pool Item' }), 'p-1');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Recipient 1' }), 'u-1');
+    await user.click(within(dialog).getByRole('button', { name: /Issue to All/ }));
+
+    expect(await within(dialog).findByText('Out of stock')).toBeInTheDocument();
+    expect(mockToastSuccess).not.toHaveBeenCalled();
+  });
+
+  it('refreshes an open card after a bulk issue', async () => {
+    mockBulkIssueFromPool.mockResolvedValue({
+      item_id: 'p-1',
+      total: 1,
+      successful: 1,
+      failed: 0,
+      results: [{ user_id: 'u-1', success: true }],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<PoolItemsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Issuances of Dept Polo' }));
+    await screen.findByText('No active issuances');
+    mockGetItemIssuances.mockResolvedValue([
+      {
+        id: 'iss-9',
+        item_id: 'p-1',
+        user_id: 'u-1',
+        quantity_issued: 1,
+        issued_at: '2026-09-29T19:46:04Z',
+        is_returned: false,
+      },
+    ]);
+    await user.click(screen.getByRole('button', { name: /Bulk Issue/ }));
+    const dialog = await screen.findByRole('dialog');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Pool Item' }), 'p-1');
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Recipient 1' }), 'u-1');
+    await user.click(within(dialog).getByRole('button', { name: /Issue to All/ }));
+
+    expect(await screen.findByRole('button', { name: 'Return 1 from Jane Doe' })).toBeInTheDocument();
   });
 });

@@ -133,10 +133,10 @@ describe('InventoryMaintenancePage', () => {
     expect(await screen.findByText('No items due for maintenance.')).toBeInTheDocument();
   });
 
-  it('shows an error toast when loading fails', async () => {
+  it('reports a failed load in place of the list', async () => {
     mockGetMaintenanceDueItems.mockRejectedValue(new Error('boom'));
     renderWithRouter(<InventoryMaintenancePage />);
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('boom')).toBeInTheDocument();
   });
 
   it('lists items due for maintenance', async () => {
@@ -747,7 +747,7 @@ describe('InventoryMaintenancePage — items never inspected', () => {
 
     expect((await screen.findAllByText('Helmet')).length).toBeGreaterThan(0);
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole('button', { name: 'Never Inspected (0)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Never Inspected' })).toBeInTheDocument();
   });
 
   // App review B3 pass 7, INV2-16: the tab read "Every item that needs
@@ -758,7 +758,7 @@ describe('InventoryMaintenancePage — items never inspected', () => {
     renderWithRouter(<InventoryMaintenancePage />);
 
     await waitFor(() => expect(mockToastError).toHaveBeenCalledTimes(1));
-    await user.click(screen.getByRole('button', { name: 'Never Inspected (0)' }));
+    await user.click(screen.getByRole('button', { name: 'Never Inspected' }));
 
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load the items never inspected');
     expect(screen.queryByText('Every item that needs inspecting has had one.')).not.toBeInTheDocument();
@@ -769,7 +769,7 @@ describe('InventoryMaintenancePage — items never inspected', () => {
     const user = userEvent.setup();
     renderWithRouter(<InventoryMaintenancePage />);
 
-    await user.click(await screen.findByRole('button', { name: 'Never Inspected (0)' }));
+    await user.click(await screen.findByRole('button', { name: 'Never Inspected' }));
 
     expect(screen.queryByText('Every item that needs inspecting has had one.')).not.toBeInTheDocument();
     expect(screen.getByText('Loading items never inspected')).toBeInTheDocument();
@@ -821,5 +821,64 @@ describe('InventoryMaintenancePage — due dates at 7:30 PM Eastern', () => {
 
     expect(screen.getAllByText('Due today').length).toBeGreaterThan(0);
     expect(screen.queryByText('1d overdue')).not.toBeInTheDocument();
+  });
+});
+
+describe('InventoryMaintenancePage failures and history', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    for (const m of [mockGetMaintenanceDueItems, mockGetItems, mockGetItemMaintenanceHistory]) m.mockReset();
+    mockGetMaintenanceDueItems.mockResolvedValue([makeItem()]);
+    mockGetItems.mockResolvedValue({ items: [], total: 0 });
+    mockGetItemMaintenanceHistory.mockResolvedValue([]);
+  });
+
+  it('says the due list failed to load rather than that nothing is due', async () => {
+    mockGetMaintenanceDueItems.mockRejectedValue(new Error('Server is down'));
+    renderWithRouter(<InventoryMaintenancePage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server is down');
+    expect(screen.queryByText('No items due for maintenance.')).not.toBeInTheDocument();
+    expect(screen.getAllByText('—')).toHaveLength(3);
+  });
+
+  it('says a history failed to load rather than that there is none', async () => {
+    mockGetItemMaintenanceHistory.mockRejectedValue(new Error('History is down'));
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryMaintenancePage />);
+    await user.click(await screen.findByRole('button', { name: 'Helmet' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('History is down');
+    expect(screen.queryByText(/No maintenance records for/)).not.toBeInTheDocument();
+  });
+
+  it('marks scheduled work as scheduled, names who did the work and prices it in full', async () => {
+    mockGetItemMaintenanceHistory.mockResolvedValue([
+      {
+        id: 'm-2',
+        maintenance_type: 'inspection',
+        is_completed: false,
+        scheduled_date: '2026-12-01',
+        performed_by: 'a8c2c854',
+      },
+      {
+        id: 'm-1',
+        maintenance_type: 'repair',
+        is_completed: true,
+        completed_date: '2026-02-01',
+        performed_by: 'a8c2c854',
+        performed_by_name: 'Dana Ruiz',
+        cost: 12.5,
+      },
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryMaintenancePage />);
+    await user.click(await screen.findByRole('button', { name: 'Helmet' }));
+
+    expect(await screen.findByText('Scheduled')).toBeInTheDocument();
+    expect(screen.getByText('Due: 12/1/2026')).toBeInTheDocument();
+    expect(screen.getByText('By: Dana Ruiz')).toBeInTheDocument();
+    expect(screen.queryByText(/a8c2c854/)).not.toBeInTheDocument();
+    expect(screen.getByText('$12.50')).toBeInTheDocument();
   });
 });

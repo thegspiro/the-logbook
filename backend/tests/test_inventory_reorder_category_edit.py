@@ -14,7 +14,7 @@ import pytest
 
 from app.models.inventory import InventoryCategory, ReorderRequest, ReorderStatus
 from app.models.user import Organization, User
-from app.schemas.inventory import ReorderRequestUpdate
+from app.schemas.inventory import ReorderRequestUpdate, ReorderTransitionRequest
 from app.services.inventory_service import InventoryService
 
 pytestmark = pytest.mark.integration
@@ -123,3 +123,25 @@ class TestReorderCategoryEdit:
         assert error is not None
         await db_session.refresh(reorder)
         assert reorder.category_id == ours.id
+
+
+class TestMarkOrderedClearsWhatWasEmptied:
+    async def test_an_explicit_null_clears_the_purchase_order(self, db_session):
+        org = await _org(db_session)
+        qm = await _user(db_session, org)
+        reorder = await _reorder(db_session, org)
+        reorder.status = ReorderStatus.APPROVED
+        reorder.purchase_order_number = "PO-1"
+        await db_session.flush()
+        data = ReorderTransitionRequest(
+            action="mark_ordered", expected_version=1, purchase_order_number=None
+        ).model_dump(exclude_unset=True)
+
+        _, error = await InventoryService(db_session).transition_reorder_request(
+            reorder.id, org.id, data, qm.id
+        )
+
+        assert error is None
+        await db_session.refresh(reorder)
+        assert reorder.status == ReorderStatus.ORDERED
+        assert reorder.purchase_order_number is None

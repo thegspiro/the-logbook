@@ -68,6 +68,17 @@ const STATUS_ICONS: Record<string, React.ReactNode> = {
   cancelled: <XCircle className="h-3.5 w-3.5" />,
 };
 
+/** An order still waiting on stock: nothing has come, or only part of it. */
+const ON_ORDER = new Set(['ordered', 'partially_received']);
+
+/** The step a linked request is waiting for; a finished one has none. */
+const NEXT_ACTION: Record<string, WorkflowAction | undefined> = {
+  pending: 'approve',
+  approved: 'mark_ordered',
+  ordered: 'receive',
+  partially_received: 'receive',
+};
+
 const lbl = 'form-label';
 const inp = 'form-input';
 
@@ -702,8 +713,11 @@ const WorkflowActionModal: React.FC<{
         await inventoryService.transitionReorderRequest(request.id, {
           action,
           expected_version: request.version,
-          ...(vendorId ? { vendor_id: vendorId } : {}),
-          ...(poNumber.trim() ? { purchase_order_number: poNumber.trim() } : {}),
+          // Both boxes are on the Mark ordered form, so an emptied one is a
+          // cleared value rather than one to leave alone.
+          ...(action === 'mark_ordered'
+            ? { vendor_id: vendorId || null, purchase_order_number: blankToNull(poNumber) }
+            : {}),
         });
       }
       toast.success(ACTION_DONE[action]);
@@ -763,10 +777,11 @@ const WorkflowActionModal: React.FC<{
                 >
                   <option value="">Select vendor</option>
                   {vendors
-                    .filter((v) => v.is_active)
+                    .filter((v) => v.is_active || v.id === vendorId)
                     .map((v) => (
                       <option key={v.id} value={v.id}>
                         {v.name}
+                        {v.is_active ? '' : ' (inactive)'}
                       </option>
                     ))}
                 </select>
@@ -995,17 +1010,18 @@ export const ReorderRequestsPage: React.FC = () => {
   }, [load]);
 
   // "Receive" on the inventory hub's attention queue names an overdue
-  // delivery; open its dialog rather than the unfiltered list. An order that
-  // has been placed opens straight on Receive stock — that is what the link
-  // said — while anything else opens the generic dialog, since the right next
-  // step for it is the officer's call and not this link's.
+  // delivery; open its dialog rather than the unfiltered list, on the step the
+  // request is waiting for. A received or cancelled one has no step, so the
+  // link only opens the list.
   useDeepLinkedRecord(
     'request',
     requests,
     (request) => request.id,
     (request) => {
+      const next = NEXT_ACTION[request.status];
+      if (!next) return;
       setStatusRequest(request);
-      setWorkflowAction(request.status === 'ordered' ? 'receive' : null);
+      setWorkflowAction(next);
     }
   );
 
@@ -1024,10 +1040,10 @@ export const ReorderRequestsPage: React.FC = () => {
 
   const stats = useMemo(() => {
     const pending = requests.filter((r) => r.status === 'pending').length;
-    const ordered = requests.filter((r) => r.status === 'ordered').length;
+    const ordered = requests.filter((r) => ON_ORDER.has(r.status)).length;
     const totalEstCost = requests
       .filter((r) => r.status !== 'cancelled' && r.status !== 'received')
-      .reduce((sum, r) => sum + (r.estimated_unit_cost ?? 0) * r.quantity_requested, 0);
+      .reduce((sum, r) => sum + (r.estimated_unit_cost ?? 0) * r.quantity_outstanding, 0);
     return { pending, ordered, totalEstCost };
   }, [requests]);
 
@@ -1065,13 +1081,15 @@ export const ReorderRequestsPage: React.FC = () => {
         <StatGrid columns={4} className="mb-6">
           <div className="card-secondary p-3 text-center">
             <p className="text-theme-text-primary text-2xl font-bold">{requests.length}</p>
-            <p className="text-theme-text-muted text-xs">Total Requests</p>
+            <p className="text-theme-text-muted text-xs">
+              {search.trim() || statusFilter || urgencyFilter ? 'Matching Requests' : 'Total Requests'}
+            </p>
           </div>
           <div className="card-secondary p-3 text-center">
             <p className="text-2xl font-bold text-yellow-700 dark:text-yellow-400">{stats.pending}</p>
             <p className="text-theme-text-muted text-xs">Pending</p>
           </div>
-          <div className="card-secondary p-3 text-center">
+          <div role="group" aria-label="On Order" className="card-secondary p-3 text-center">
             <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{stats.ordered}</p>
             <p className="text-theme-text-muted text-xs">On Order</p>
           </div>
@@ -1205,7 +1223,7 @@ export const ReorderRequestsPage: React.FC = () => {
                     <td data-label="Qty" className="text-theme-text-primary px-4 py-3">
                       <div className="min-w-0">
                         {req.quantity_requested}
-                        {req.quantity_received != null && (
+                        {(req.quantity_received ?? 0) > 0 && (
                           <span className="ml-1 text-xs text-green-700 dark:text-green-400">
                             ({req.quantity_received} received)
                           </span>
@@ -1239,7 +1257,7 @@ export const ReorderRequestsPage: React.FC = () => {
                       <span
                         className={`rounded-full px-2 py-0.5 text-xs font-medium ${URGENCY_COLORS[req.urgency] ?? ''}`}
                       >
-                        {req.urgency}
+                        {req.urgency.charAt(0).toUpperCase() + req.urgency.slice(1)}
                       </span>
                     </td>
                     <td data-label="Requested" className="text-theme-text-muted px-4 py-3 text-xs">
@@ -1285,7 +1303,8 @@ export const ReorderRequestsPage: React.FC = () => {
                             Receive stock
                           </button>
                         )}
-                        {!['received', 'cancelled'].includes(req.status) && (
+                        {/* Stock that has arrived cannot be un-ordered; the server refuses it. */}
+                        {['pending', 'approved', 'ordered'].includes(req.status) && (
                           <button
                             onClick={() => {
                               setStatusRequest(req);

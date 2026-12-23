@@ -1,6 +1,6 @@
 /** PoolItemsPage — View for pool-tracked (quantity-based) inventory items. */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Package,
   Plus,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { inventoryService } from '../../../services/api';
 import type { InventoryItem, InventoryCategory, ItemIssuance, AllowanceCheck } from '../types';
+import { loadAllItems } from '../utils/loadAllItems';
 import { onHandQuantity } from '../utils/onHand';
 import type { MemberInventorySummary } from '../../../services/eventServices';
 import { getErrorMessage } from '../../../utils/errorHandling';
@@ -25,6 +26,7 @@ import { RETURN_CONDITION_OPTIONS } from '../../../constants/enums';
 import { Modal } from '../../../components/Modal';
 import { Pagination } from '../../../components/ux/Pagination';
 import { EmptyState } from '../../../components/ux/EmptyState';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 import { VariantCapsules } from '../components/VariantCapsules';
 import { getDisplayName } from '../utils/variantHelpers';
 import toast from 'react-hot-toast';
@@ -32,7 +34,7 @@ import { displayNameOf } from '../../../utils/memberName';
 
 interface SummaryCardProps {
   label: string;
-  value: number;
+  value: number | string;
   icon: React.ReactNode;
   accent?: string;
 }
@@ -73,7 +75,8 @@ interface PoolCardProps {
   onIssue: (item: InventoryItem) => void;
   onReturn: (issuance: ItemIssuance) => void;
   memberName: (userId: string) => string;
-  issuances: ItemIssuance[];
+  /** Undefined until a load succeeds, so a failed one is not read as none. */
+  issuances: ItemIssuance[] | undefined;
   loadingIssuances: boolean;
   expanded: boolean;
   onToggle: () => void;
@@ -176,6 +179,8 @@ const PoolCard: React.FC<PoolCardProps> = ({
             <div className="flex justify-center py-3" role="status" aria-live="polite">
               <Loader2 size={18} className="text-theme-text-muted animate-spin" />
             </div>
+          ) : !issuances ? (
+            <LoadErrorAlert message="The issuances could not be loaded." onRetry={onLoadIssuances} />
           ) : issuances.length === 0 ? (
             <p className="text-theme-text-muted py-2 text-center text-sm">No active issuances</p>
           ) : (
@@ -211,6 +216,15 @@ const PoolCard: React.FC<PoolCardProps> = ({
   );
 };
 
+interface BulkRow {
+  userId: string;
+  qty: number;
+  /** Why this member was not issued to, from the last attempt. */
+  error?: string | undefined;
+}
+
+const PERIOD_LABELS: Record<string, string> = { annual: 'this year', career: 'whole career', one_time: 'one time' };
+
 const PoolItemsPage: React.FC = () => {
   /* Data state */
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -222,6 +236,7 @@ const PoolItemsPage: React.FC = () => {
 
   /* UI state */
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
@@ -236,6 +251,9 @@ const PoolItemsPage: React.FC = () => {
   const [issueSubmitting, setIssueSubmitting] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
   const [allowanceCheck, setAllowanceCheck] = useState<AllowanceCheck | null>(null);
+  // Only the latest pick's allowance may land; a slower answer for the member
+  // chosen before would be shown as this one's.
+  const allowanceSeq = useRef(0);
   const [issueOverride, setIssueOverride] = useState(false);
 
   /* Return modal state */
@@ -253,7 +271,7 @@ const PoolItemsPage: React.FC = () => {
   /* Bulk issue modal state */
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [bulkItemId, setBulkItemId] = useState('');
-  const [bulkRows, setBulkRows] = useState<Array<{ userId: string; qty: number }>>([{ userId: '', qty: 1 }]);
+  const [bulkRows, setBulkRows] = useState<BulkRow[]>([{ userId: '', qty: 1 }]);
   const [bulkSubmitting, setBulkSubmitting] = useState(false);
 
   const categoryMap = useCallback((): Record<string, string> => {
@@ -266,19 +284,20 @@ const PoolItemsPage: React.FC = () => {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
-      const [itemsRes, cats, lowStockRes, membersRes] = await Promise.all([
-        inventoryService.getItems({ active_only: true, limit: 500 }),
+      const [allItems, cats, lowStock, membersRes] = await Promise.all([
+        loadAllItems({ active_only: true }),
         inventoryService.getCategories(),
-        inventoryService.getItems({ active_only: true, low_stock: true, limit: 500 }),
+        loadAllItems({ active_only: true, low_stock: true }),
         inventoryService.getMembersSummary(),
       ]);
-      setItems(itemsRes.items.filter((i) => i.tracking_type === 'pool'));
+      setItems(allItems.filter((i) => i.tracking_type === 'pool'));
       setCategories(cats);
-      setLowStockIds(new Set(lowStockRes.items.map((item) => item.id)));
+      setLowStockIds(new Set(lowStock.map((item) => item.id)));
       setMembers(membersRes.members);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load pool items'));
+      setLoadError(getErrorMessage(err, 'Failed to load pool items'));
     } finally {
       setLoading(false);
     }
@@ -298,7 +317,7 @@ const PoolItemsPage: React.FC = () => {
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Failed to load issuances'));
       } finally {
-        setLoadingIssuancesFor(null);
+        setLoadingIssuancesFor((current) => (current === itemId ? null : current));
       }
     },
     [issuancesMap]
@@ -339,19 +358,22 @@ const PoolItemsPage: React.FC = () => {
     setIssueQty(1);
     setIssueReason('');
     setMemberSearch('');
+    allowanceSeq.current += 1;
     setAllowanceCheck(null);
     setIssueOverride(false);
     setIssueModalOpen(true);
   };
 
   const handleSelectMember = async (userId: string) => {
+    const seq = ++allowanceSeq.current;
     setIssueUserId(userId);
+    setAllowanceCheck(null);
     if (!issueItem?.category_id) return;
     try {
       const check = await inventoryService.checkAllowance(userId, issueItem.category_id);
-      setAllowanceCheck(check);
+      if (seq === allowanceSeq.current) setAllowanceCheck(check);
     } catch {
-      setAllowanceCheck(null);
+      // The server still enforces it; the dialog only has nothing to show.
     }
   };
 
@@ -433,7 +455,7 @@ const PoolItemsPage: React.FC = () => {
   const removeBulkRow = (idx: number) => setBulkRows((r) => r.filter((_, i) => i !== idx));
 
   const updateBulkRow = (idx: number, field: 'userId' | 'qty', val: string | number) =>
-    setBulkRows((r) => r.map((row, i) => (i === idx ? { ...row, [field]: val } : row)));
+    setBulkRows((r) => r.map((row, i) => (i === idx ? { ...row, [field]: val, error: undefined } : row)));
 
   const handleBulkIssue = async () => {
     if (!bulkItemId) return;
@@ -445,17 +467,25 @@ const PoolItemsPage: React.FC = () => {
     setBulkSubmitting(true);
     try {
       const res = await inventoryService.bulkIssueFromPool(bulkItemId, targets);
-      toast.success(`Bulk issue: ${res.successful}/${res.total} succeeded`);
-      if (res.failed > 0) {
-        const errors = res.results.filter((r) => !r.success).map((r) => r.error ?? 'Unknown error');
-        toast.error(`${res.failed} failed: ${errors[0] ?? ''}`);
+      if (res.successful > 0) {
+        toast.success(`Issued to ${res.successful} ${res.successful === 1 ? 'member' : 'members'}`);
+        if (issuancesMap[bulkItemId]) void refreshIssuances(bulkItemId);
       }
-      setBulkModalOpen(false);
-      setIssuancesMap((prev) => {
-        const n = { ...prev };
-        delete n[bulkItemId];
-        return n;
-      });
+      if (res.failed > 0) {
+        // Results come back in the order sent. The members who were refused
+        // stay in the dialog with their reasons; the rest leave it, so a
+        // second press cannot issue to them again.
+        const sent = bulkRows.filter((r) => r.userId);
+        setBulkRows(
+          sent.flatMap((row, i) => {
+            const outcome = res.results[i];
+            return outcome && !outcome.success ? [{ ...row, error: outcome.error ?? 'Could not be issued.' }] : [];
+          })
+        );
+        toast.error(`${res.failed} ${res.failed === 1 ? 'member was' : 'members were'} not issued to`);
+      } else {
+        setBulkModalOpen(false);
+      }
       void loadData();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Bulk issue failed'));
@@ -463,6 +493,10 @@ const PoolItemsPage: React.FC = () => {
       setBulkSubmitting(false);
     }
   };
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  // A filter can leave fewer pages than the one being read.
+  const currentPage = Math.min(page, pageCount);
 
   /* Render */
   const catLookup = categoryMap();
@@ -517,25 +551,25 @@ const PoolItemsPage: React.FC = () => {
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <SummaryCard
           label="Pool Items"
-          value={items.length}
+          value={loadError ? '—' : items.length}
           icon={<Package size={20} className="text-blue-600 dark:text-blue-400" />}
           accent="bg-blue-500/10"
         />
         <SummaryCard
           label="Total On-Hand"
-          value={totalOnHand}
+          value={loadError ? '—' : totalOnHand}
           icon={<ArrowDownToLine size={20} className="text-green-700 dark:text-green-400" />}
           accent="bg-green-500/10"
         />
         <SummaryCard
           label="Total Issued"
-          value={totalIssued}
+          value={loadError ? '—' : totalIssued}
           icon={<Users size={20} className="text-indigo-600 dark:text-indigo-400" />}
           accent="bg-indigo-500/10"
         />
         <SummaryCard
           label="Low Stock Alerts"
-          value={lowStockCount}
+          value={loadError ? '—' : lowStockCount}
           icon={<AlertTriangle size={20} className="text-amber-700 dark:text-amber-400" />}
           accent="bg-amber-500/10"
         />
@@ -554,7 +588,10 @@ const PoolItemsPage: React.FC = () => {
             placeholder="Search pool items..."
             className="form-input w-full pl-9"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
           />
         </div>
         {/* `form-input` is `w-full`, which in a row claims the whole width and
@@ -563,7 +600,10 @@ const PoolItemsPage: React.FC = () => {
           className="form-input sm:w-auto"
           aria-label="Filter by category"
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
+          onChange={(e) => {
+            setCategoryFilter(e.target.value);
+            setPage(1);
+          }}
         >
           <option value="">All Categories</option>
           {categories.map((c) => (
@@ -576,7 +616,10 @@ const PoolItemsPage: React.FC = () => {
           <input
             type="checkbox"
             checked={lowStockOnly}
-            onChange={(e) => setLowStockOnly(e.target.checked)}
+            onChange={(e) => {
+              setLowStockOnly(e.target.checked);
+              setPage(1);
+            }}
             className="form-checkbox"
           />
           Low stock only
@@ -588,6 +631,8 @@ const PoolItemsPage: React.FC = () => {
         <div className="flex justify-center py-16" role="status" aria-live="polite">
           <Loader2 size={28} className="text-theme-text-muted animate-spin" />
         </div>
+      ) : loadError ? (
+        <LoadErrorAlert message={loadError} onRetry={() => void loadData()} />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={Package}
@@ -596,7 +641,7 @@ const PoolItemsPage: React.FC = () => {
         />
       ) : (
         (() => {
-          const paginatedItems = filtered.slice((page - 1) * pageSize, page * pageSize);
+          const paginatedItems = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
           return (
             <>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -608,7 +653,7 @@ const PoolItemsPage: React.FC = () => {
                     onIssue={openIssueModal}
                     onReturn={openReturnModal}
                     memberName={memberName}
-                    issuances={issuancesMap[item.id] ?? []}
+                    issuances={issuancesMap[item.id]}
                     loadingIssuances={loadingIssuancesFor === item.id}
                     expanded={expandedCard === item.id}
                     onToggle={() => setExpandedCard((prev) => (prev === item.id ? null : item.id))}
@@ -620,7 +665,7 @@ const PoolItemsPage: React.FC = () => {
               </div>
               {filtered.length > pageSize && (
                 <Pagination
-                  currentPage={page}
+                  currentPage={currentPage}
                   totalItems={filtered.length}
                   pageSize={pageSize}
                   onPageChange={setPage}
@@ -716,7 +761,8 @@ const PoolItemsPage: React.FC = () => {
               ) : (
                 <>
                   Allowance: {allowanceCheck.issued_this_period} of {allowanceCheck.max_quantity} used (
-                  {allowanceCheck.period_type}). {allowanceCheck.remaining} remaining.
+                  {PERIOD_LABELS[allowanceCheck.period_type] ?? allowanceCheck.period_type}). {allowanceCheck.remaining}{' '}
+                  remaining.
                 </>
               )}
               {issueExceedsAllowance && (
@@ -906,37 +952,44 @@ const PoolItemsPage: React.FC = () => {
             <label className="text-theme-text-secondary mb-1 block text-sm font-medium">Recipients</label>
             <div className="max-h-60 space-y-2 overflow-y-auto">
               {bulkRows.map((row, idx) => (
-                <div key={idx} className="flex items-center gap-2">
-                  <select
-                    className="form-input flex-1"
-                    aria-label={`Recipient ${idx + 1}`}
-                    value={row.userId}
-                    onChange={(e) => updateBulkRow(idx, 'userId', e.target.value)}
-                  >
-                    <option value="">Select member...</option>
-                    {members.map((m) => (
-                      <option key={m.user_id} value={m.user_id}>
-                        {displayNameOf(m)}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    min={1}
-                    className="form-input w-20"
-                    aria-label={`Quantity for recipient ${idx + 1}`}
-                    value={row.qty}
-                    onChange={(e) => updateBulkRow(idx, 'qty', Math.max(1, Number(e.target.value) || 1))}
-                  />
-                  {bulkRows.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removeBulkRow(idx)}
-                      aria-label={`Remove recipient ${idx + 1}`}
-                      className="text-theme-text-muted hover:text-red-500"
+                <div key={idx} className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <select
+                      className="form-input flex-1"
+                      aria-label={`Recipient ${idx + 1}`}
+                      value={row.userId}
+                      onChange={(e) => updateBulkRow(idx, 'userId', e.target.value)}
                     >
-                      <X size={16} />
-                    </button>
+                      <option value="">Select member...</option>
+                      {members.map((m) => (
+                        <option key={m.user_id} value={m.user_id}>
+                          {displayNameOf(m)}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="number"
+                      min={1}
+                      className="form-input w-20"
+                      aria-label={`Quantity for recipient ${idx + 1}`}
+                      value={row.qty}
+                      onChange={(e) => updateBulkRow(idx, 'qty', Math.max(1, Number(e.target.value) || 1))}
+                    />
+                    {bulkRows.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeBulkRow(idx)}
+                        aria-label={`Remove recipient ${idx + 1}`}
+                        className="text-theme-text-muted hover:text-red-500"
+                      >
+                        <X size={16} />
+                      </button>
+                    )}
+                  </div>
+                  {row.error && (
+                    <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+                      {row.error}
+                    </p>
                   )}
                 </div>
               ))}

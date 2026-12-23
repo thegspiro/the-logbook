@@ -776,3 +776,81 @@ describe('ReorderRequestsPage — failed, empty and overtaken searches', () => {
     expect(screen.getAllByText('Saw Blades').length).toBeGreaterThan(0);
   });
 });
+
+describe('ReorderRequestsPage figures and next steps', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    for (const m of [mockGetReorderRequests, mockGetCategories, mockGetLowStockItems, mockGetVendors]) m.mockReset();
+    mockTransitionReorderRequest.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+    mockGetLowStockItems.mockResolvedValue([]);
+    mockGetVendors.mockResolvedValue([]);
+    mockTransitionReorderRequest.mockResolvedValue({});
+  });
+
+  it('counts a part-received order as on order, at the cost of what is still to come', async () => {
+    mockGetReorderRequests.mockResolvedValue([
+      makeReq({
+        status: 'partially_received',
+        quantity_requested: 10,
+        quantity_received: 8,
+        quantity_outstanding: 2,
+        estimated_unit_cost: 5,
+      }),
+    ]);
+    renderWithRouter(<ReorderRequestsPage />);
+
+    expect(await screen.findByText('$10.00')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'On Order' })).toHaveTextContent('1');
+  });
+
+  it('does not offer to cancel an order whose stock has started arriving', async () => {
+    mockGetReorderRequests.mockResolvedValue([makeReq({ status: 'partially_received', quantity_received: 1 })]);
+    renderWithRouter(<ReorderRequestsPage />);
+    await screen.findByText('SCBA Cylinders');
+
+    expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
+    expect(screen.getByText('High', { selector: 'span' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['pending', 'Approve'],
+    ['approved', 'Mark ordered'],
+    ['partially_received', 'Receive stock'],
+  ] as const)('opens a linked %s request on the step it is waiting for', async (status, title) => {
+    mockGetReorderRequests.mockResolvedValue([makeReq({ status })]);
+    window.history.pushState({}, '', '/?request=r-1');
+    renderWithRouter(<ReorderRequestsPage />);
+
+    expect(await screen.findByRole('dialog', { name: title })).toBeInTheDocument();
+  });
+
+  it('opens nothing for a linked request that is finished', async () => {
+    mockGetReorderRequests.mockResolvedValue([makeReq({ status: 'received' })]);
+    window.history.pushState({}, '', '/?request=r-1');
+    renderWithRouter(<ReorderRequestsPage />);
+    await screen.findByText('SCBA Cylinders');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('names an inactive linked vendor when ordering, and sends a cleared one', async () => {
+    mockGetVendors.mockResolvedValue([makeVendor({ is_active: false })]);
+    mockGetReorderRequests.mockResolvedValue([makeReq({ status: 'approved', vendor_id: 'v-1' })]);
+    const user = userEvent.setup();
+    renderWithRouter(<ReorderRequestsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Mark ordered' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mark ordered' });
+    const vendor = within(dialog).getByRole('combobox', { name: /Vendor/ });
+    expect(within(vendor).getByRole('option', { name: 'Galls (inactive)' })).toBeInTheDocument();
+    await user.selectOptions(vendor, '');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark ordered' }));
+
+    await waitFor(() =>
+      expect(mockTransitionReorderRequest).toHaveBeenCalledWith(
+        'r-1',
+        expect.objectContaining({ vendor_id: null, purchase_order_number: null })
+      )
+    );
+  });
+});

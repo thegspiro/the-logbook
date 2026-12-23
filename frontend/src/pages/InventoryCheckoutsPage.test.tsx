@@ -127,4 +127,31 @@ describe("InventoryCheckoutsPage — the dashboard tile's ?status=overdue", () =
     await waitFor(() => expect(window.location.search).toBe(''));
     expect(within(screen.getByRole('table')).getByText('Structural Coat')).toBeInTheDocument();
   });
+
+  it('says the loans failed to load rather than that there are none', async () => {
+    mockGetActive.mockRejectedValue(new Error('Server is down'));
+    renderWithRouter(<InventoryCheckoutsPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server is down');
+    expect(screen.queryByText('There are no active temporary loans.')).not.toBeInTheDocument();
+  });
+
+  it('says a search matched nothing rather than that there are no loans', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryCheckoutsPage />);
+    await user.type(await screen.findByRole('textbox', { name: /Search by item/ }), 'zzz');
+
+    expect(await screen.findByText('No temporary loans match this search.')).toBeInTheDocument();
+    expect(screen.queryByText('There are no active temporary loans.')).not.toBeInTheDocument();
+  });
+
+  it('asks before Escape drops typed damage notes', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryCheckoutsPage />);
+    await user.click(firstOf(await screen.findAllByRole('button', { name: /Check In/ })));
+    await user.type(await screen.findByRole('textbox', { name: /Damage Notes/ }), 'Torn cuff');
+    await user.keyboard('{Escape}');
+
+    expect(await screen.findByText('Discard your changes?')).toBeInTheDocument();
+  });
 });
