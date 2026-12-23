@@ -10,16 +10,17 @@ report (``ReportsService._generate_event_attendance``), which must agree
 - Only an event that has ended and had anyone Going has a rate. An event
   still to come cannot have been missed, and one nobody said they would
   attend has no denominator.
-- The average is the mean of the events that have a rate, not every
-  check-in pooled over every RSVP.
+- The average is the mean of the events that have a rate. The dashboard's
+  Check-in Rate pools the same events instead (EV2-86), so a large event
+  weighs more in it.
 
 Rates are fractions (0 to 1); each caller scales and rounds for display.
 """
 
 from datetime import datetime, timezone
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Optional, Tuple
 
-from sqlalchemy import case, func
+from sqlalchemy import and_, case, func
 
 from app.models.event import Event, EventRSVP, RSVPStatus
 
@@ -57,6 +58,41 @@ def event_attendance_rate(
     if ends_at > now:
         return None
     return checked_in_share(going, checked_in)
+
+
+def pooled_check_in_rate(events: Iterable[Tuple[int, int]]) -> float:
+    """Every check-in over every Going answer, from ``(going, checked_in)``
+    pairs of graded events; 0 when there is none."""
+    pairs = list(events)
+    going = sum(pair[0] for pair in pairs)
+    return checked_in_share(going, sum(pair[1] for pair in pairs)) if going else 0.0
+
+
+def members_own_tap_clause() -> Any:
+    """SQL form of :func:`is_members_own_tap`, for a query joined to Event."""
+    return and_(
+        EventRSVP.checked_in.is_(True),
+        EventRSVP.checked_in_at.is_not(None),
+        EventRSVP.overridden_by.is_(None),
+        EventRSVP.checked_in_at != Event.start_datetime,
+    )
+
+
+def is_members_own_tap(event: Any, rsvp: Any) -> bool:
+    """Whether the stored check-in time says when the member arrived.
+
+    An officer working through the list after the start stores the scheduled
+    start itself (``check_in_attendee``), and a member an officer adds or
+    corrects carries the officer's time. Averaged in, each pulled "minutes
+    before the start" towards zero or past it (EV2-86). A real tap in the very
+    second the event starts is left out too, and would have added nothing.
+    """
+    return bool(
+        rsvp.checked_in
+        and rsvp.checked_in_at is not None
+        and rsvp.overridden_by is None
+        and rsvp.checked_in_at != event.start_datetime
+    )
 
 
 def average_attendance_rate(rates: Iterable[Optional[float]]) -> float:

@@ -162,7 +162,8 @@ class TestForceClockOutPastTheLimit:
 
         assert out.status == AdminHoursEntryStatus.PENDING
         assert out.duration_minutes == 60
-        assert "Auto-closed: exceeded 1.0h session limit" in (out.description or "")
+        assert out.system_note == "Auto-closed: exceeded 1.0h session limit"
+        assert out.description is None
 
     async def test_within_the_limit_runs_to_now(self, db_session):
         org = await _org(db_session)
@@ -187,7 +188,8 @@ class TestForceClockOutPastTheLimit:
 
         assert out.status == AdminHoursEntryStatus.PENDING
         assert 119 <= out.duration_minutes <= 121
-        assert "Session ended by admin" in (out.description or "")
+        assert out.system_note == "Session ended by admin"
+        assert out.description is None
 
 
 @pytest.mark.integration

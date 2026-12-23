@@ -387,6 +387,7 @@ class TestProgress:
             "required_count": 2,
             "recorded_count": 1,
             "required_recommendation": None,
+            "recommended_count": None,
             "recommendation_met": None,
             "positions": [
                 {"position": "chief", "label": "Chief", "satisfied": True},

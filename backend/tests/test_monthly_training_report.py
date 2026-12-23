@@ -62,12 +62,13 @@ class TestThePeriod:
 
 @pytest.mark.unit
 class TestTheLapseDate:
-    def test_expired_cert_since_expiry(self):
+    def test_expired_cert_since_the_day_after_expiry(self):
         ev = _ev("expired", expiry=date(2026, 9, 14))
         since = report.lapse_since(
             _req(), ev, _member(), as_of=AS_OF, last_met=None, unmet_since=None
         )
-        assert since == date(2026, 9, 14)
+        # Good through the 14th, so the 15th is the first day out.
+        assert since == date(2026, 9, 15)
 
     def test_rolling_since_day_after_last_met(self):
         since = report.lapse_since(
@@ -108,7 +109,7 @@ class TestTheLapseDate:
             req, date(2026, 12, 31), org_flag=False, count_flag=True
         ) == date(2026, 12, 31)
 
-    def test_passed_catch_up_since_deadline(self):
+    def test_passed_catch_up_since_the_day_after_the_deadline(self):
         req = _req(cutoff=date(2026, 1, 1), deadline=date(2026, 7, 1))
         since = report.lapse_since(
             req,
@@ -118,7 +119,7 @@ class TestTheLapseDate:
             last_met=None,
             unmet_since=None,
         )
-        assert since == date(2026, 7, 1)
+        assert since == date(2026, 7, 2)
 
     def test_a_new_members_unmet_requirement_has_no_catch_up_date(self):
         req = _req(cutoff=date(2026, 1, 1), deadline=date(2026, 7, 1))
@@ -738,7 +739,7 @@ class TestTheReport:
             db_session, org, date(2027, 1, 1), expiring_within_days=90
         )
         (lapse,) = december.members[0].lapses
-        assert (lapse.missed_period, lapse.since) == (False, date(2026, 12, 10))
+        assert (lapse.missed_period, lapse.since) == (False, date(2026, 12, 11))
 
     @pytest.mark.parametrize(
         ("limit", "year", "past", "warned"),
@@ -817,9 +818,9 @@ class TestTheReport:
             db_session, org, date(2027, 1, 1), expiring_within_days=90
         )
         (lapse,) = december.members[0].lapses
-        assert lapse.since == date(2026, 12, 20)
+        assert lapse.since == date(2026, 12, 21)
         (row,) = escalation_for(december).will_pass
-        assert row.crosses_on == date(2027, 1, 19)
+        assert row.crosses_on == date(2027, 1, 20)
 
     @pytest.mark.parametrize(
         ("completed_on", "warned"),
@@ -872,7 +873,7 @@ class TestTheReport:
         (lapse,) = december.members[0].lapses
         assert (lapse.evaluation.status, lapse.since) == (
             "expired",
-            date(2026, 12, 20),
+            date(2026, 12, 21),
         )
         assert bool(escalation_for(december).will_pass) is warned
 
@@ -902,5 +903,5 @@ class TestTheReport:
             db_session, org, date(2027, 1, 1), expiring_within_days=90
         )
         (lapse,) = december.members[0].lapses
-        assert lapse.since == date(2026, 12, 10)
+        assert lapse.since == date(2026, 12, 11)
         assert escalation_for(december).will_pass == ()

@@ -407,6 +407,16 @@ const buildAllPositionTemplates = (modules: ModuleDefinition[]) => ({
         permissions: generateRolePermissions(modules, 'member'),
       },
       {
+        // Medical screening has no checkbox in the editor either, so its
+        // grants are kept as seeded in the same way.
+        id: 'physicals_coordinator',
+        name: 'Physicals Coordinator',
+        description: 'Books physicals, records results and tracks medical clearance',
+        icon: ClipboardList,
+        priority: 55,
+        permissions: generateRolePermissions(modules, 'member'),
+      },
+      {
         id: 'historian',
         name: 'Historian',
         description: 'Maintains organizational history, archives, and records',

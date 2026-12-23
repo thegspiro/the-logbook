@@ -66,6 +66,9 @@ every screen. Some screens still use older wording: the expanded row on
   them would hide the shortage most in need of ordering. One shared helper
   backs the reorder alert, the items grid, the CSV export and the item detail
   page, so they cannot disagree
+- **Lot edits** _(2026-12-22)_ — a changed quantity is refused with a 409 if
+  the lot moved since the form loaded; a lot holding units cannot be deleted;
+  the item quantity of a lot-stocked item cannot be edited (INV2-11, INV2-14)
 - **Receive Stock (bulk lots)** — record a whole delivery in one pass: item,
   lot number, expiration and quantity per line, one received date for the lot
   of it. `POST /inventory/lots/bulk` validates every item is in the caller's
@@ -113,7 +116,9 @@ every screen. Some screens still use older wording: the expanded row on
   views and the admin dashboard
 - **Charges & Cost Recovery** — damage fees or replacement costs attached to
   return/write-off events; pool items snapshot a per-unit replacement cost on
-  each issuance. **Apply Charge** requires an amount above $0
+  each issuance. **Apply Charge** requires an amount above $0. **Reverse
+  charge** (`inventory.manage`) returns an applied charge to pending with a
+  reason, recorded in the audit log _(2026-12-22)_
 - **Overdue Tracking** — computed at read time; the
   `inventory_overdue_alerts` scheduled task checks daily and emails the member
   the day a loan is first found overdue, three days later, then weekly
@@ -180,11 +185,10 @@ every screen. Some screens still use older wording: the expanded row on
   damaged or obsolete items before they are removed from inventory. Approval
   ends the holder's assignment, closes any open checkout as returned **Out of
   Service** _(2026-11-30)_, and marks the item Lost, Stolen or Retired; a
-  retired write-off leaves the active totals, as **Retire** does. Nothing yet
-  refuses a second pending request for one item or the requester approving
-  their own (INV2-31 in `docs/KNOWN_LIMITATIONS.md`; owner decision
-  2026-12-16, not yet built: refuse both, and Lost and Stolen items leave the
-  active set)
+  retired write-off leaves the active totals, as **Retire** does.
+  _(2026-12-22)_ Lost and Stolen items leave the active set too, and a scan or
+  search still finds them. A second pending request for one item, approval by
+  the requester, and a write-off of pool stock are refused (INV2-26, INV2-31)
 - **Retirement** — the retire action is the only way to deactivate an item
   (see [Retiring an item](#retiring-an-item))
 
@@ -467,6 +471,17 @@ Review and fulfilment:
   assignment and the request's `fulfilled` status and reference commit
   together; any failure rolls back the whole attempt, leaving the request
   `approved` with nothing issued, so it can be retried.
+- **The quartermaster is told about a new request** _(2026-12-22)_.
+  `POST /inventory/requests` and `POST /inventory/return-requests` queue a
+  background notice (`app/services/inventory_request_notifications.py`): a
+  bell entry linking to `/inventory/admin/requests` or
+  `/inventory/admin/returns`, and an email from the editable
+  `inventory_request_submitted` template. **Never SMS.** Recipients are those
+  of the gear stock alerts (`_stock_alert_recipients`), less the requester.
+  A reason or note is mentioned but never quoted. The notice sits behind the
+  `inventory_request_submitted` notification-rule trigger, enforced and on
+  unless a department switches it off; the email is the optional
+  `inventory_duties` kind ("Quartermaster duties", default on).
 - **The requester is told the outcome.** Review and fulfil queue a background
   notice (`app/services/equipment_request_notifications.py`): an in-app bell
   entry linking to `/inventory/my-equipment`, a web push where configured,
@@ -531,9 +546,9 @@ officers.
 | Page                                             | URL                                          | Permission                                                              |
 | ------------------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------- |
 | My checklists (the checks you owe)               | `/inventory/checklists/my`                   | none — every member                                                     |
-| Fleet readiness board                            | `/inventory/checklists`                      | `inventory.check_view` or `scheduling.manage`                           |
+| Fleet readiness board                            | `/inventory/checklists`                      | `inventory.check_view`                                                  |
 | Check log (expected vs. actual)                  | `/inventory/checklists/log`                  | `inventory.check_submit`, `inventory.check_view` or `scheduling.manage` |
-| One apparatus's checks                           | `/inventory/checklists/apparatus/{id}`       | `inventory.check_view` or `scheduling.manage`                           |
+| One apparatus's checks                           | `/inventory/checklists/apparatus/{id}`       | `inventory.check_view`                                                  |
 | Apparatus inventory (standing view of one truck) | `/inventory/checklists/apparatus-inventory`  | `inventory.check_submit`, `inventory.check_view` or `inventory.view`    |
 | Checklists admin (the list itself)               | `/inventory/admin/checklists`                | `inventory.check_manage`                                                |
 | Checklist builder (new)                          | `/inventory/admin/checklists/templates/new`  | `inventory.check_manage`                                                |
@@ -542,13 +557,9 @@ officers.
 | Expiring on apparatus                            | `/inventory/admin/checklists/supply`         | `inventory.check_view` or `inventory.manage`                            |
 | Checklist settings                               | `/inventory/admin/checklists/settings`       | `settings.manage` or `organization.update_settings`                     |
 
-The fleet board, one-apparatus page and dashboard "Fleet readiness" card admit
-`scheduling.manage`, but `GET /equipment-checks/fleet` requires
-`inventory.check_view` only, so a `scheduling.manage`-only role (the seeded
-President) opens the board and is told readiness could not be loaded (EC2-36
-in `KNOWN_LIMITATIONS.md`; owner decision 2026-12-15, not yet built: drop
-`scheduling.manage` from the routes and the card, so `inventory.check_view`
-owns the board).
+The fleet board, the one-apparatus page and the "Fleet readiness" card need
+`inventory.check_view`, the permission `GET /equipment-checks/fleet` requires.
+Holding only `scheduling.manage` (the seeded President) does not open them.
 
 The API lives under `/api/v1/equipment-checks` and is gated on the
 **Inventory** module.
@@ -608,10 +619,19 @@ resolves by apparatus.
   when it reaches none.
 - **Editing a live checklist unpublishes it**; the builder shows a banner
   with **Publish now** and asks before leaving. The supply overview, Expiring
-  on Apparatus and the weekly supply email filter on active checklists, so the
-  truck's stock is unreported until it is republished (EC2-41; decided 2026-12-15, not yet built: the supply views read the last published version).
-- **Cloning** copies each item's `serial_number`, `lot_number`,
-  `has_expiration` and `expiration_date` from the source truck (EC2-37; decided 2026-12-15, not yet built: a clone clears serial, lot and expiry).
+  on Apparatus and the weekly supply email go on reading the version last
+  published (EC2-41, 2026-12-22): `equipment_check_templates.published_items`
+  holds each line's name, link and targets, written on publish by
+  `services/published_checklists.py`; counts, lots and dates are read live.
+  `is_active: false` without `draft_edit: true` takes a checklist out of use
+  and clears it.
+- **Lots are the record of what is aboard** _(2026-12-22)_. A position's own
+  `lot_number` and `expiration_date` are cleared once a lot is recorded there
+  (EC2-38), and each deployed lot carries its own `inventory_item_id`, which a
+  recall is matched on after the position is linked elsewhere (EC2-39).
+- **Cloning** a checklist or a compartment copies each item's configuration and
+  leaves `serial_number`, `lot_number` and `expiration_date` empty (EC2-37,
+  2026-12-22).
 - **Submission key.** `EquipmentCheckForm` keeps one `client_submission_id`
   across retries of an identical payload until the server has the check or the
   offline queue holds it, so a retried standalone check matches the replay
@@ -635,10 +655,14 @@ resolves by apparatus.
   checklist**, and a check that took an item out of service counts as
   expected and completed.
 - **Finishing a draft.** `complete_incomplete_check` (`PUT
-/checks/{id}/complete`) updates the apparatus deficiency flag and sends the
+/checks/{id}/complete`) updates the apparatus deficiency flag (a pass clears it only
+  when no checklist's latest check on that truck has an open finding, EC2-20) and sends the
   failure alert exactly as a first submit does, from the shared
-  `_failure_alert_items` (2026-11-26). A check whose overall status is still
-  `incomplete` does neither. An item left `not_checked` is sent without
+  `_failure_alert_items` (2026-11-26). Any failed or out-of-service line alerts
+  and flags on every path, including a check still `incomplete` and a
+  standalone one, and failures already reported are not sent again
+  (2026-12-22, EC2-19). A required item left unanswered or marked
+  `not_applicable` is refused with a 400 (EC2-23). An item left `not_checked` is sent without
   `quantity_found` or `level_reading`, because the server treats any
   `quantity_found` as a recount. The end-of-shift reminder task ignores
   `incomplete` rows, so a draft is still reminded. A recount here passes
@@ -953,8 +977,6 @@ Open items, each tracked in
   any screen.
 - A reorder request made in the app cannot be received until an inventory
   item is linked to it.
-- A write-off raised for one returned unit of pool stock retires the whole
-  item.
 - The check log and fleet board count a checklist as missed on days before it
   existed.
 - A department on basic apparatus cannot pin a checklist to one unit.
@@ -964,10 +986,6 @@ Open items, each tracked in
 - Two issues at once to one member, from different items in a category, can
   both pass the category allowance (INV2-62; accepted 2026-12-16 as a soft
   cap, no counter table).
-- The charges screen says a charge is final once applied, and the backend
-  still lets it be changed back (INV2-63; decided 2026-12-16, not yet built:
-  `inventory.manage` may reverse an applied charge with a reason, audited,
-  the screen will say so, and "charged" will require an amount).
 
 ---
 

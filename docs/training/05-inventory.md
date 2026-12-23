@@ -853,7 +853,10 @@ Each item is handled on its own. If one fails (for example, it is already on
 loan), the others still go through, and the results list says what happened to
 each. If an item is held by someone else, you are asked to **Confirm custody
 transfer** before it moves. The transfer takes effect immediately, and the
-record notes who made it.
+record notes who made it. _(2026-12-22)_ A transfer counts as a full return for
+the member giving the item up, with the same notices. If you record the item as
+damaged, it is returned and sent to maintenance, and it does **not** go to the
+new holder.
 
 ![Distribute Items for a member: the intro about scanning or typing each item, two items staged, Ongoing assignment chosen under Intended duration with each option's one-line description, and Review 2 Items enabled](./images/05-57-assign-scan-modal.png)
 
@@ -945,6 +948,9 @@ the quartermaster denies the notice, or after they receive the item.
 
 ![Issued to Me on My Issued Gear: one item reads Quartermaster notified with the date of the notice, where the others offer Notify quartermaster of return](./images/05-155-my-gear-quartermaster-notified.png)
 
+_(2026-12-22)_ The quartermaster also gets a bell notice and an email (see
+[What the quartermaster is told](#what-the-quartermaster-is-told)).
+
 The notice appears on **Inventory Administration → Return Requests**, and as a
 "Pending return" row in **Waiting for action**. When the gear arrives:
 
@@ -958,7 +964,9 @@ The notice appears on **Inventory Administration → Return Requests**, and as a
 5. If the gear is poor, damaged or out of service, choose a **Safety
    follow-up**:
    - **Maintenance**
-   - **Charge review** (pool items only)
+   - **Charge review** (pool items only). It is refused while an applied
+     charge is still on the same issuance. Reverse that charge first, then
+     charge for everything that came back together.
    - **Write-off review** (tracked items only)
    - **Automatic** lets The Logbook pick. For an out-of-service pool return it
      picks Maintenance.
@@ -999,11 +1007,12 @@ appears here only when a pool item's return notice is received as poor, damaged
 or out of service with **Charge review** chosen as the safety follow-up. There is
 no way to start a charge for a tracked item, or for a loss with nothing returned.
 
-**Apply Charge** needs an amount greater than $0. The screen calls a
-charge final, but today an applied charge can still be set back by the API
-(INV2-63). The owner decided on 2026-12-16 that someone with **Manage gear,
-uniforms and equipment** may reverse an applied charge with a reason, recorded
-in the audit log, and that the screen will say so. That is not built yet.
+**Apply Charge** needs an amount greater than $0. An applied charge cannot be
+edited. _(2026-12-22)_ If it was a mistake, someone with **Manage gear, uniforms
+and equipment** can select **Reverse charge** and give a reason. The charge goes
+back to pending, and the reason is recorded in the audit log. If another officer
+changed the charge while you had it open, nothing is reversed and the current
+amount is shown.
 
 For a pool item, the cost is based on the item's replacement cost (or its
 purchase price if no replacement cost is set) on the day it was issued. Later
@@ -1191,6 +1200,35 @@ Members and quartermasters see the same status words:
 | **Issued**   | Handed out. This is final          |
 
 ![Review: Department Polo, for Nadia Belhaj's request in XXL: Size requested XXL, not a size the department stocks for this item, so Tracking reads Determined when fulfilled and Availability has no catalog item to count; the Review Notes box, and Deny, Approve for later fulfillment and Approve & fulfill now](./images/05-100-request-review-unstocked.png)
+
+### What the quartermaster is told
+
+_(2026-12-22)_ When a member submits a gear request, or uses **Notify
+quartermaster of return**, the quartermaster gets:
+
+- A bell notice linking to **Gear Requests** or **Return Requests**.
+- An email titled "_New gear request from member: item_" or "_New return notice
+  from member: item_". It lists the size, quantity, how long the item is needed
+  and a low or high priority, or the condition the member reported.
+
+If the member typed a reason or a note, the email says so but does not repeat
+it, because it may be personal. Open the request to read it. Text messages are
+never sent.
+
+- It goes to the Quartermaster, and to an EMS Supply Officer who also holds
+  **Manage gear, uniforms and equipment**. If neither position covers gear, it
+  goes to whoever else holds that permission. Nobody is told about a request
+  they made themselves.
+- A department can switch it off (bell and email) with an **Inventory Request
+  Submitted** rule under **Notifications → Notification Rules**. With no rule,
+  it is on.
+- A quartermaster can turn off just the email under **My Account →
+  Notifications** (**Quartermaster duties**, which also covers low stock and the
+  other stock alerts). The bell notice still arrives.
+- The email's wording is the **Inventory Request Submitted** template, under
+  **Communications → Email Templates → Inventory & Property**.
+
+The request also waits under **Waiting for action**, as before.
 
 ### Equipment Request Fulfillment
 
@@ -1603,8 +1641,8 @@ the count actually stored.
 
 ### Which trucks carry this item
 
-Open any item's **Stock Lots** tab. Below the lots on the shelf is **Deployed
-on apparatus**: the checklist positions this item fills, the apparatus and
+Open any item's **Stock Lots** tab. Below the lots on the shelf is **On
+apparatus**: the checklist positions this item fills, the apparatus and
 compartment of each, what that truck carries right now, and the soonest
 expiration aboard.
 
@@ -1615,6 +1653,33 @@ rigs to visit. For the opposite question ("what is expiring on my trucks?"), use
 **Inventory Administration → Expiring on Apparatus**. See
 [Shifts & Scheduling → Supply Tracking](./03-scheduling.md#supply-tracking-keeping-the-truck-and-the-shelf-in-step).
 
+### Stock history: why a count is what it is
+
+Below the lots, **Stock history** lists every change to this item's on-hand
+stock, newest first. It is for people who manage inventory, because it names who
+stock was issued to. Medical Supplies has the same list in a supply's **Lots**
+window.
+
+Each entry shows:
+
+- **What happened**: a lot added, a delivery received, a count corrected, a lot
+  deleted, units issued to or returned by a member, or units put on an apparatus
+  during an equipment check.
+- **How much, from what to what**: for example **−3**, **12 to 9**.
+- **Which lot**, or **Item count** for an item that has no lots.
+- **When, and who made the change.**
+
+Use it when a shelf count does not match the screen: find the last entry you
+agree with, then read up from there. A deleted lot keeps its entries.
+
+When an item that was counted by hand gets its first lot, its count moves into
+an opening lot. That shows as two **Moved to lots** entries: the item count going
+to zero, and the new lot holding the same number.
+
+The list starts from the day this was added. Earlier changes were never
+recorded. Units returned damaged do not appear as a return, because they do not
+go back into stock; the member's issue record shows them.
+
 ### Stock Lot Edge Cases
 
 | What happens                                               | What it means                                                                                                                                                                          |
@@ -1622,7 +1687,9 @@ rigs to visit. For the opposite question ("what is expiring on my trucks?"), use
 | A lot passes its expiration date                           | It stops counting toward on hand, is flagged in the list, and an equipment-check swap refuses it                                                                                       |
 | Every lot of an item has expired                           | On hand reads **zero**                                                                                                                                                                 |
 | An item has no lots                                        | Nothing changes. It reports its pool figures                                                                                                                                           |
-| A swap uses up a lot                                       | The lot is removed. What went onto the truck keeps its own copy of the lot number and expiration                                                                                       |
+| A swap uses up a lot                                       | It stays in the list at zero. What went onto the truck keeps its own copy of the lot number and expiration                                                                             |
+| You delete a lot that still holds units                    | It is refused _(2026-12-22)_. Set the quantity to 0 first, then delete it                                                                                                              |
+| Stock is used while you are editing the lot                | A changed quantity is refused and the form shows the current count _(2026-12-22)_                                                                                                      |
 | A lot is deleted while some of it is on an apparatus       | The truck's record keeps its lot number and expiration                                                                                                                                 |
 | One line of **Receive Stock** has a problem                | **Nothing is saved.** Fix the line and submit the whole delivery again                                                                                                                 |
 | An **Add Several** line names an item you already have     | It is skipped and named. The rest are created                                                                                                                                          |
@@ -2113,12 +2180,9 @@ then keep tapping.
 - **Put-away:** taps are sent in order when signal returns, and a message says
   what moved. After that, tap the shelf again.
 - **Shelf audit:** select **Finish audit** as usual. Without signal it is kept
-  on the phone and saved later. If the signal drops just as you finish, the
-  audit can be filed twice, with its missing and unexpected items repeated.
-  Check **Recent audits** and ignore the copy (INV2-32 in
-  `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 that a repeat
-  will be recognised and filed once, which is not built yet). Finish an audit before closing the screen; an
-  unfinished one is not kept.
+  on the phone and saved later. An audit whose signal drops just as you finish
+  is still filed once _(2026-12-22)_. Finish an audit before closing the
+  screen; an unfinished one is not kept.
 
 ![Put Away by NFC with the browser offline: the amber "No signal: keep tapping" banner saying taps are saved on this phone and applied when signal returns](./images/05-116-put-away-offline.png)
 
@@ -2869,15 +2933,17 @@ What approval does to the item:
   totals and active lists, as **Retire** does; before, a "damaged beyond
   repair" item still counted.
 
-Things to check yourself, because nothing stops them yet (INV2-31 in
-`docs/KNOWN_LIMITATIONS.md`). The owner decided on 2026-12-16 that a second
-pending request and approving your own will be refused, and that Lost and
-Stolen items will leave the totals; none of that is built yet:
+Rules for every request _(2026-12-22)_:
 
-- Two pending write-off requests can exist for the same item. Deny the
-  duplicate.
-- The person who raised a request can approve it themselves.
-- A Lost or Stolen item still counts in the inventory totals.
+- An item can have only **one pending request** at a time.
+- **Someone else must approve it.** The person who raised a request cannot
+  approve it, but may deny it.
+- An item already marked Lost, Stolen or Retired cannot be written off again.
+- **Lost and Stolen items leave the inventory totals and active lists.** You can
+  still find one by scanning or searching for its code, and it stays on the
+  not-seen list. If it turns up, set its status back and it counts again.
+- Pool stock (items counted by quantity) cannot be written off, because a
+  request covers one whole item.
 
 ---
 
@@ -3399,16 +3465,9 @@ the three can no longer offer different sections.
 
 The checklist console links to **Fleet readiness** and **Check log** too.
 
-> **Check it yourself (EC2-36, decided, not yet built).** **Fleet Readiness**, **One apparatus**
-> and the **Fleet readiness** card on the dashboard open for anyone who manages
-> schedules, but the readiness data behind them needs **View equipment check
-> templates and results**. A position with only the scheduling permission (the
-> standard President, for example) sees the card, opens the board and gets
-> "Fleet readiness could not be loaded, so no apparatus is shown." Give that
-> position **View equipment check templates and results** if it should see the
-> board. The owner decided on 2026-12-15 to drop the scheduling permission
-> from these screens and the card, so **View equipment check templates and
-> results** alone will open them.
+**View equipment check templates and results** opens **Fleet Readiness**, **One
+apparatus** and the **Fleet readiness** card on the dashboard _(2026-12-22)_.
+Managing schedules alone no longer does.
 
 Checklists need the Inventory module. If an administrator switches Inventory
 off, the checklist entries disappear rather than showing errors.
@@ -3499,12 +3558,17 @@ Build checklists in the **Template builder**, from the checklist console.
   **Leave this checklist unpublished?**, with **Stay here** and **Leave
   unpublished**.
 
-  > **Check it yourself (EC2-41, decided, not yet built).** While a checklist
-  > is unpublished, that truck's stock also drops out of **Expiring on
-  > Apparatus**, the supply overview and the weekly supply email, so an
-  > expiring or short item on it is not reported. Publish again as soon as the
-  > edit is done. The owner decided on 2026-12-15 that these views will read
-  > the last published version instead.
+  > **The truck's stock stays reported while you edit** _(2026-12-22)_.
+  > **Expiring on Apparatus**, the supply overview and the weekly supply email
+  > go on reading the version last published: its items, their names and their
+  > targets. Counts, lots and dates are always what is aboard now. Your changes
+  > to the wording and targets appear there when you publish. An item you
+  > delete leaves those lists at once, because its count and lots go with it.
+  >
+  > Turning a checklist off from the checklist list is different. It takes the
+  > checklist out of use, and its stock leaves those lists. A checklist that
+  > was already unpublished on the day of this update shows no stock until it
+  > is published again.
 
 - **It says which vehicles a checklist reaches**: "Used on …". When it reaches
   none, it warns: "Not tied to a vehicle — crews will only see it on shifts
@@ -3542,15 +3606,9 @@ Build checklists in the **Template builder**, from the checklist console.
   units are offered. The copy is named "_apparatus_ - _template_" and starts
   switched off, which the window says.
 
-  > **Check it yourself (EC2-37, decided, not yet built).** A clone also copies each item's
-  > serial number, lot number and expiry date from the source truck. Until
-  > lots are recorded on the new truck, its positions show the old truck's
-  > expiry dates in the supply views and the weekly email, its checks record
-  > the old truck's serial numbers, and an item can fail on the old truck's
-  > date. Before publishing a clone, clear or correct those fields on every
-  > item that has them. The owner decided on 2026-12-15 that a clone, a
-  > compartment clone included, will clear the serial, lot and expiry and keep
-  > only the configuration.
+  The copy keeps each item's setup and leaves its serial number, lot number and
+  expiry date empty _(2026-12-22)_: those belong to the equipment on the first
+  truck. Fill them in for the new one. Copying a compartment works the same way.
 
 ![Linked Inventory Item in the checklist builder, searched for tourniquet: Tourniquet, CAT with its Medical badge, then Create in Medical Supplies and Create as equipment or gear](./images/05-123-builder-medical-picker.png)
 
@@ -3696,6 +3754,14 @@ item picker and **Catalog Links** allow for this:
   moment does, because the crew can still do it. A shift with no recorded end
   owes it from the checklist's creation day. Changing a checklist's apparatus or
   type does not restart this.
+- **Past shifts keep the checklist they had** _(2026-12-22)_. Within 15 minutes
+  of a shift starting, The Logbook records which checklists it owes and which
+  revision of each. Editing, unpublishing or deleting a checklist afterwards
+  does not change what earlier shifts are shown to have missed, passed or
+  failed. Before, an edit took a checklist's past checks out of the counts until
+  it was published again. Each line in the check log names the revision, such
+  as **Revision 3**. Shifts from before the upgrade are recorded from the
+  checklists published at the time of the upgrade.
 - **Check Reports counts what was expected.** Each unit under **Apparatus
   Compliance** reads "_n_ of _m_ expected" and, when any were skipped,
   **Missed: _n_**. The **Missed checks** tile totals them, and the CSV and PDF
@@ -3714,10 +3780,13 @@ item picker and **Catalog Links** allow for this:
   note was saved but not shown there.
 - **Finishing a check that was filed part-way alerts like any other**
   _(2026-11-26)_. If the finished check fails, the failure notice goes out and
-  the rig gets its **Deficiency** badge; if it passes, the badge clears. Before,
-  a check that was ever filed part-way did neither when it was finished. A
-  check still left incomplete does neither, whatever it found, so ask crews to
-  finish a check that found a problem.
+  the rig gets its **Deficiency** badge; if it passes, the badge clears once no
+  other checklist on that rig has an open finding _(2026-12-22)_. Before,
+  a check that was ever filed part-way did neither when it was finished.
+- **A check filed part-way alerts too** _(2026-12-22)_. If any item failed or
+  is out of service, officers are told and the rig gets its **Deficiency**
+  badge, even when other items were left unchecked. Before, nobody was told
+  until the check was finished.
 - **A short count on a finished draft names who counted it** _(2026-12-10)_.
   When a check filed part-way is finished and a count comes up short, the
   restock report it raises now shows **Reported by** _member_ on **Apparatus
@@ -3731,12 +3800,29 @@ item picker and **Catalog Links** allow for this:
   files the check without answering that item, the number is no longer recorded
   as a count, so it cannot reset the truck's stock.
 
-  > **Known limitation (EC2-49):** on a type-wide checklist, one used by every
-  > engine for example, that number and the seal shortcut come from whichever
-  > truck filed the checklist last, not necessarily the one in front of you,
-  > and the running total is one figure shared by every truck of that type.
-  > Count the item rather than accepting the number shown. This is waiting on
-  > an owner decision; see `docs/KNOWN_LIMITATIONS.md`.
+- **A shared checklist keeps its numbers for each truck** _(2026-12-22)_. When
+  one checklist is used by several trucks, every engine for example, each truck
+  has its own counts, lots, dates and restock reports. The numbers a check opens
+  with, and the seal it compares against, come from the last check of the truck
+  in front of you. **Apparatus Inventory** lists the shared checklist under each
+  truck, and the supply lists name the truck a shortage or an expiring lot is
+  on.
+  - A truck nobody has counted yet shows no number to start from. Count it once
+    and the next check opens with that figure.
+  - Counts recorded on a shared checklist before this change are not used,
+    because nothing says which truck they came from.
+  - When you start an **Unscheduled checklist** that trucks share, you are asked
+    **Which apparatus?** Choose the truck. **Not on an apparatus** files the
+    check without changing any truck's numbers.
+  - Counts, lots and dates stay with the truck they were recorded on when you
+    change a checklist's **Specific Apparatus**. If you move a checklist from
+    Engine 1 to Engine 2, Engine 1's dates do not go with it, and Engine 2's
+    own come back if it has any.
+  - A **Date** line with no date for the truck in front of you shows **No date
+    on record. Add the date on the unit aboard**. Enter the date printed on the
+    unit.
+    The line cannot be passed until the date is entered. **Fail** and the other
+    answers need no date.
 
 - **A dated item is judged on the earliest expiry date aboard**
   _(2026-11-26)_. After a
@@ -3816,13 +3902,11 @@ total. Gear is unchanged: it is still judged on the shelf alone.
   compartment and links to that apparatus's inventory, where the swap and
   restock are done.
 
-> **Check it yourself (EC2-38, decided, not yet built).** Using a lot up, or correcting a
-> mistyped lot date, does not change the item's own expiry date on the
-> checklist, and the supply views fall back to it. A position with nothing
-> left can then still show as expiring, and the weekly email can count a
-> corrected lot as one to restock. Correct the item's own expiry date on the
-> checklist as well. The owner decided on 2026-12-15 that once an item has had
-> any lot, its own date will no longer be used.
+> **An item's own lot and date end where its lots begin** _(2026-12-22)_. The
+> lot number and date typed on a checklist item describe units aboard before
+> any lot was recorded. Once a lot is swapped in or added, the lots aboard are
+> the only record, so an item whose last lot is used up no longer shows as
+> expiring, and a corrected lot date is corrected everywhere.
 
 ![The Expiring tab of Medical Supplies with Look ahead set to 90 days: the recalled Nasal Cannula lot listed first and marked Recalled, then shelf lots and the stock on trucks, each truck row naming its apparatus and compartment with a Swap or restock link](./images/05-154-medical-expiring-lookahead.png)
 
@@ -3882,6 +3966,9 @@ Supplies categories page.
   new lot needs a quantity of 1 or more). When you edit a lot and one value is
   refused, the rest save and that box keeps its stored value. Closing the
   dialog, or cancelling a row edit, with changes not yet saved asks first.
+  _(2026-12-22)_ A lot that still holds units cannot be deleted; set its
+  quantity to 0 first. If stock was used while you were changing a quantity,
+  the save is refused and the current count is shown.
 - **A category's supplies.** Open a category on the categories page to list its
   supplies and their stock. Cards say how many active supplies they hold.
 - **Import / export** is the button that was labelled for import alone.
@@ -3937,6 +4024,10 @@ delivery of the same lot.
    example the manufacturer's notice number) and select **Recall lot**.
 
    ![The Recall this lot dialog for Hemostatic Gauze lot HG-2607, saying the units stop counting as stock and cannot be swapped onto a truck, with a reason typed and Recall lot](./images/05-143-recall-lot-dialog.png)
+
+A recall follows the units, not the checklist's wording _(2026-12-22)_. If a
+checklist item has since been linked to a different supply, or to none, the
+units already aboard are still found under the supply they are.
 
 **While a lot is recalled:**
 
@@ -4316,7 +4407,7 @@ the item list.
 | The location filter shows nothing                                     | Check that storage areas are set up in rooms. Items with no place are under **no location at all**                                                                                                                 |
 | A size variant's stock does not match the total                       | Each size keeps its own count. The total is the sum of all sizes. Check the **Stock Matrix** on **Variant Groups**                                                                                                 |
 | Labels print sideways on a thermal printer                            | Turn on **Auto-rotate for roll-fed**, and use the **PDF**                                                                                                                                                          |
-| Fleet Readiness says readiness could not be loaded                    | Select **Try again**. If it never loads for one position, that position may hold only the scheduling permission; it also needs **View equipment check templates and results** (EC2-36)                             |
+| Fleet Readiness says readiness could not be loaded                    | Select **Try again**. If it never loads for one position, that position needs **View equipment check templates and results**                                                                                       |
 | My Checklists says your checklists could not be loaded                | A check may be due. Select **Try again**, or ask your shift officer; do not skip the shift check                                                                                                                   |
 | My Checklists says your check history could not be loaded             | Your past checks are still filed. Select **Try again** under **Completed checklists**                                                                                                                              |
 

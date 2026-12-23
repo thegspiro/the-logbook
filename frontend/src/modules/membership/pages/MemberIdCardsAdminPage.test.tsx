@@ -26,9 +26,13 @@ const mockRegister = vi.fn();
 const mockIsConnected = vi.fn();
 const mockSaveBlob = vi.fn();
 const mockToastError = vi.fn();
+const mockToastSuccess = vi.fn();
 
 vi.mock('react-hot-toast', () => ({
-  default: { success: vi.fn(), error: (...args: unknown[]) => mockToastError(...args) as unknown },
+  default: {
+    success: (...args: unknown[]) => mockToastSuccess(...args) as unknown,
+    error: (...args: unknown[]) => mockToastError(...args) as unknown,
+  },
 }));
 
 vi.mock('../services/nfcCardService', () => ({
@@ -384,5 +388,48 @@ describe('MemberIdCardsAdminPage', () => {
       await user.click(screen.getByRole('button', { name: /Try again/ }));
       expect(await screen.findByText('Dana Ruiz')).toBeInTheDocument();
     });
+  });
+});
+
+describe('MemberIdCardsAdminPage — more cards than one request may carry', () => {
+  const roster = Array.from({ length: 201 }, (_, i) => card({ id: `tag-${i}`, memberName: `Member ${i}` }));
+
+  const suspendAll = async () => {
+    renderAt('?tab=cards');
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByLabelText('Select all shown'));
+    // By text: a role query over 201 rows takes seconds in jsdom.
+    await user.click(screen.getByText('Suspend'));
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockIsConnected.mockReset();
+    mockIsConnected.mockReturnValue(true);
+    mockList.mockReset();
+    mockList.mockResolvedValue({ items: roster, total: roster.length });
+    mockBulk.mockReset();
+    mockBulk.mockImplementation(({ tag_ids }: { tag_ids: string[] }) =>
+      Promise.resolve({ updated: roster.filter((c) => tag_ids.includes(c.id)), failed: [] })
+    );
+  });
+
+  it('sends them in batches the server accepts and reports one total', async () => {
+    await suspendAll();
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('201 cards updated'));
+    const batches = mockBulk.mock.calls.map(([payload]) => (payload as { tag_ids: string[] }).tag_ids);
+    expect(batches.map((ids) => ids.length)).toEqual([200, 1]);
+    expect(batches.flat()).toEqual(roster.map((c) => c.id));
+  });
+
+  it('reports the cards that changed when a later batch fails, and reloads', async () => {
+    mockBulk.mockResolvedValueOnce({ updated: roster.slice(0, 200), failed: [] });
+    mockBulk.mockRejectedValueOnce(new Error('Server unavailable'));
+    await suspendAll();
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Server unavailable'));
+    expect(mockToastSuccess).toHaveBeenCalledWith('200 cards updated');
+    await waitFor(() => expect(mockList.mock.calls.length).toBeGreaterThan(1));
   });
 });

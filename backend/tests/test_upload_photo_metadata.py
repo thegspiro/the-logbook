@@ -40,10 +40,11 @@ from unittest.mock import AsyncMock
 from uuid import UUID, uuid4
 
 import pytest
-from fastapi import HTTPException, UploadFile
+from fastapi import HTTPException, Response, UploadFile
 from PIL import Image
 from starlette.datastructures import Headers
 
+from app.api.public import portal
 from app.api.v1.endpoints import (
     apparatus,
     documents,
@@ -62,6 +63,7 @@ from app.models.reimbursement_request import ReimbursementRequestStatus
 from app.services import file_storage_service
 from app.services.equipment_check_service import EquipmentCheckService
 from app.services.file_storage_service import FileStorageService, StorageArea
+from app.services.membership_pipeline_service import MembershipPipelineService
 from app.services.minutes_record_service import MinutesRecordService
 from app.utils.heic_to_jpeg import UNREADABLE as HEIC_UNREADABLE
 from app.utils.mime_validation import detect_mime_type
@@ -144,7 +146,7 @@ def scans(monkeypatch):
     """Every malware scan, as ``(detected_mime, sha256)``."""
     seen: list = []
 
-    async def _record(db, content, *, upload_kind, detected_mime, user):
+    async def _record(db, content, *, upload_kind, detected_mime, user, **_):
         seen.append((detected_mime, hashlib.sha256(content).hexdigest()))
 
     monkeypatch.setattr(file_storage_service, "reject_if_malicious", _record)
@@ -236,7 +238,7 @@ class TestTheHelper:
     ):
         stripped: list = []
 
-        async def _unavailable(db, content, *, upload_kind, detected_mime, user):
+        async def _unavailable(db, content, *, upload_kind, detected_mime, user, **_):
             raise CodedHTTPException(
                 status_code=503,
                 detail="Malware scanning is unavailable.",
@@ -505,6 +507,28 @@ async def _prospect_document(monkeypatch, upload):
     )
 
 
+async def _applicant_document(monkeypatch, upload):
+    """The applicant's own upload, from their public status page."""
+    for limiter in ("validate_ip_rate_limit", "_rate_limit_applicant_upload"):
+        monkeypatch.setattr(portal, limiter, AsyncMock())
+    monkeypatch.setattr(
+        MembershipPipelineService,
+        "applicant_upload_target",
+        AsyncMock(
+            return_value=(SimpleNamespace(id="pro-1", organization_id="org-1"), "Photo")
+        ),
+    )
+    await portal.upload_application_document(
+        request=SimpleNamespace(),
+        response=Response(),
+        token="a-status-token",
+        document_type="Photo",
+        stage_id="stage-1",
+        file=upload,
+        db=None,
+    )
+
+
 async def _email_attachment(monkeypatch, upload):
     template = SimpleNamespace(
         id="tpl-1", template_type="custom", allow_attachments=True
@@ -671,6 +695,7 @@ PATHS = {
     "document": _document,
     "event attachment": _event_attachment,
     "prospect document": _prospect_document,
+    "applicant's own document": _applicant_document,
     "email template attachment": _email_attachment,
     "minutes attachment": _minutes_attachment,
     "apparatus photo": _apparatus_photo,
@@ -693,6 +718,7 @@ WEBP_GIF = {
     "document": {"webp", "gif"},
     "event attachment": {"gif"},
     "prospect document": {"gif"},
+    "applicant's own document": set(),
     "email template attachment": {"gif"},
     "minutes attachment": {"webp", "gif"},
     "apparatus photo": {"webp", "gif"},
@@ -1181,6 +1207,7 @@ def test_the_paths_under_test_are_the_store_upload_callers():
     which names an unnamed document from the prepared file."""
     callers = {where for where, _owner, _call in _calls("store_upload")}
     assert callers == {
+        "api/public/portal.py",
         "api/v1/endpoints/email_templates.py",
         "api/v1/endpoints/events.py",
         "api/v1/endpoints/membership_pipeline.py",
@@ -1210,6 +1237,9 @@ def test_the_paths_under_test_are_the_store_upload_callers():
         # Not for a lock: its stored size is reserved against the evidence
         # budgets before it is written.
         ("api/v1/endpoints/knowledge_tests.py", "upload_evidence"),
+        # Before the form is locked, and scanned once more as it will be
+        # stored, so it has its own tests (test_form_files.py).
+        ("services/form_files.py", "prepare"),
     }
 
 

@@ -81,6 +81,7 @@ async def test_a_title_fix_does_not_add_members_who_joined_since(db_session):
 async def test_an_actual_audience_change_still_reaches_the_new_audience(db_session):
     org = await _org(db_session)
     author = await _user(db_session, org)
+    first = await _user(db_session, org)
     picked = await _user(db_session, org)
     await db_session.commit()
     service = MessagingService(db_session)
@@ -90,7 +91,7 @@ async def test_an_actual_audience_change_still_reaches_the_new_audience(db_sessi
         title="t",
         body="b",
         target_type="members",
-        target_member_ids=[author.id],
+        target_member_ids=[first.id],
     )
     assert err is None, err
 
@@ -100,7 +101,7 @@ async def test_an_actual_audience_change_still_reaches_the_new_audience(db_sessi
         {
             **TITLE_ONLY_EDIT,
             "target_type": "members",
-            "target_member_ids": [author.id, picked.id],
+            "target_member_ids": [first.id, picked.id],
         },
     )
 

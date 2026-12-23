@@ -7,7 +7,8 @@ Email to the members an approved set of minutes assigns work to.
 
 Email is the channel of record (CLAUDE.md pitfall #18), and an action item is
 a commitment the member is held to, so each assignee is emailed once per set
-of minutes, listing their items. Nothing is sent for draft minutes: their
+of minutes, listing their items; approving the minutes again after a reopen
+does not repeat it. Nothing is sent for draft minutes: their
 items are not yet a commitment and can still change.
 
 The member's own opt-out and the department's "make this required" switch are
@@ -17,10 +18,11 @@ send is logged and never fails the approval that triggered it.
 
 import html
 from collections import defaultdict
+from datetime import datetime, timezone
 from typing import Dict, Iterable, List, Sequence
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -52,10 +54,18 @@ async def _within_audience(
 async def notify_action_item_assignees(
     db: AsyncSession, minutes: MeetingMinutes, items: Iterable[ActionItem]
 ) -> int:
-    """Email each assignee their items from *minutes*; returns emails sent."""
+    """Email each assignee their items from *minutes*; returns emails sent.
+
+    An item is announced to a given assignee once (MM6-22): re-approving
+    reopened minutes passes every open item here again, and only those handed
+    to somebody new since are sent. Each send is stamped and committed before
+    the next, so a crash part-way repeats at most one member's email.
+    """
     by_assignee: Dict[str, List[ActionItem]] = defaultdict(list)
     for item in items:
-        if item.assignee_id:
+        if item.assignee_id and str(item.assignment_emailed_to or "") != str(
+            item.assignee_id
+        ):
             by_assignee[str(item.assignee_id)].append(item)
     if not by_assignee:
         return 0
@@ -120,6 +130,26 @@ async def notify_action_item_assignees(
                 template_type=EmailTemplateType.MINUTES_ACTION_ITEMS.value,
             )
             sent_total += sent
+            if sent:
+                # Written as SQL, not through the loaded items: the caller goes
+                # on to serialize them, and a flush would expire updated_at,
+                # which cannot be reloaded there. A stamp is not an edit, so
+                # updated_at keeps its value.
+                await db.execute(
+                    update(ActionItem)
+                    .where(
+                        ActionItem.id.in_(
+                            [str(item.id) for item in by_assignee[str(member.id)]]
+                        )
+                    )
+                    .values(
+                        assignment_emailed_to=str(member.id),
+                        assignment_emailed_at=datetime.now(timezone.utc),
+                        updated_at=ActionItem.updated_at,
+                    )
+                    .execution_options(synchronize_session=False)
+                )
+                await db.commit()
         except Exception as exc:
             logger.warning(
                 "Action item email to member {} for minutes {} failed: {}",
