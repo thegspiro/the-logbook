@@ -294,6 +294,24 @@ const RecordCrewTrainingPage: React.FC = () => {
     );
   }
 
+  if (allowedTypes.length === 0) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {header}
+        <div className="mx-auto max-w-3xl">
+          <div className="card">
+            <EmptyState
+              icon={Users}
+              title="Crew training is turned off"
+              description="Your department doesn't take any of the training types a crew can record together. Each member can log their own."
+              actions={[{ label: 'Log my training', onClick: () => void navigate('/training/submit') }]}
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (recordedCount !== null) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

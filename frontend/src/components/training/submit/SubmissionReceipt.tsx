@@ -33,8 +33,8 @@ export const SubmissionReceipt: React.FC<{
       <Info className="text-theme-alert-info-icon mt-0.5 h-4 w-4 shrink-0" />
       <p className="text-theme-alert-info-text text-sm">
         {receipt.approved
-          ? 'These hours count toward your requirements now. An officer can still review the entry later.'
-          : 'You can edit or delete it until an officer approves it. The hours count toward your requirements once approved.'}
+          ? 'It is on your training record now. An officer can still review the entry later.'
+          : 'You can edit or delete it until an officer approves it. The hours go on your training record once approved.'}
       </p>
     </div>
 

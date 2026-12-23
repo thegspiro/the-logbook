@@ -50,6 +50,10 @@ MEMBER_VISIBLE_FIELDS: Tuple[Tuple[str, str], ...] = (
     ("status", "Status"),
 )
 
+# Stored as code words ("skills_practice"), so they are put into plain words.
+# Everything else a member or officer typed is told exactly as typed.
+_CODED_FIELDS = frozenset({"training_type", "status"})
+
 Change = Tuple[str, str, str]
 
 
@@ -64,9 +68,14 @@ def _show(value: Any) -> str:
     if isinstance(value, date):
         # The format every other email date uses.
         return value.strftime("%B %d, %Y")
-    if isinstance(value, str):
-        return value.replace("_", " ").capitalize()
     return str(value)
+
+
+def _show_field(field: str, value: Any) -> str:
+    shown = _show(value)
+    if field in _CODED_FIELDS and shown != "none":
+        return shown.replace("_", " ").capitalize()
+    return shown
 
 
 def _raw(value: Any) -> Any:
@@ -86,7 +95,7 @@ def describe_changes(
     for field, label in MEMBER_VISIBLE_FIELDS:
         old, new = before.get(field), after.get(field)
         if old != new:
-            changes.append((label, _show(old), _show(new)))
+            changes.append((label, _show_field(field, old), _show_field(field, new)))
     return changes
 
 
