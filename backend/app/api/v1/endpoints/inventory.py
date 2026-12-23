@@ -2881,6 +2881,8 @@ async def extend_checkout(
         )
 
     checkout.expected_return_at = extend_data.expected_return_at
+    # The new date is in the future, so the daily task's flag no longer holds.
+    checkout.is_overdue = False
     await db.commit()
 
     await log_audit_event(
@@ -2956,7 +2958,7 @@ async def get_active_checkouts(
     )
     return {
         "checkouts": [_build_checkout_response(c) for c in checkouts],
-        "total": len(checkouts),
+        "total": await service.count_checkouts(current_user.organization_id, user_id),
         "skip": skip,
         "limit": limit,
     }
@@ -2986,7 +2988,9 @@ async def get_overdue_checkouts(
     )
     return {
         "checkouts": [_build_checkout_response(c) for c in checkouts],
-        "total": len(checkouts),
+        "total": await service.count_checkouts(
+            current_user.organization_id, overdue_only=True
+        ),
         "skip": skip,
         "limit": limit,
     }

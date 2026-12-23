@@ -1064,7 +1064,7 @@ class ItemAssignmentBase(BaseModel):
 
     assignment_type: AssignmentTypeLiteral = "permanent"
     assignment_reason: Optional[FreeText] = None
-    expected_return_date: Optional[datetime] = None
+    expected_return_date: Optional[UTCDateTime] = None
 
 
 def _require_future_return(value: Optional[datetime], field: str) -> None:
@@ -1710,7 +1710,7 @@ class BatchScanItem(BaseModel):
         ...,
         description="Operation for individually tracked items; pool items follow issuance policy",
     )
-    expected_return_at: Optional[datetime] = Field(
+    expected_return_at: Optional[UTCDateTime] = Field(
         default=None,
         description=(
             "Required expected return date for a temporary assignment or a "

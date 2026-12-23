@@ -816,6 +816,8 @@ class TestAllowanceAware:
             _scalars_result([allowance]),  # allowances
             _rows_result([]),  # user_positions (none)
             _rows_result([("item-1",)]),  # pool item ids
+            # The organization, for the calendar the allowance year starts on.
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),
             _rows_result([("u1", 3), ("u2", 1)]),  # issued per user
         ]
 
