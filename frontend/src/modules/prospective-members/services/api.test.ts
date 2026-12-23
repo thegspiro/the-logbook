@@ -118,7 +118,11 @@ describe('mapProspectToApplicant', () => {
   });
 
   it('keeps every earlier set of form answers, newest first, after the current one', () => {
-    const progress = makeStepProgressAt(1, { id: 'sp-1', status: StepProgressStatus.COMPLETED });
+    const progress = makeStepProgressAt(1, {
+      id: 'sp-1',
+      step_id: 'step-1',
+      status: StepProgressStatus.COMPLETED,
+    });
     progress.step = { ...progress.step, step_type: 'form_submission' } as typeof progress.step;
     progress.action_result = {
       form_submission_id: 's3',
