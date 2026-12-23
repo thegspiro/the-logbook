@@ -54,6 +54,10 @@ def _rsvp(status):
     return SimpleNamespace(
         id="rsvp-1",
         status=status,
+        guest_count=0,
+        present_without_seat=False,
+        answer_before_check_in=None,
+        guests_before_check_in=None,
         notes=None,
         checked_in=False,
         checked_in_at=None,

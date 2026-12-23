@@ -9,17 +9,20 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { Loader2 } from 'lucide-react';
 import { medicalScreeningService } from '../services/api';
-import type { ComplianceRoster as Roster, ComplianceRowStanding, ComplianceStanding } from '../types';
+import type { ComplianceRoster as Roster, ComplianceRosterFilter, ComplianceRowStanding } from '../types';
 import type { ComplianceSubject } from './SubjectCompliancePanel';
 import { getErrorMessage } from '../../../utils/errorHandling';
 
-const FILTERS: ReadonlyArray<readonly [ComplianceStanding | '', string]> = [
+const FILTERS: ReadonlyArray<readonly [ComplianceRosterFilter | '', string]> = [
   ['', 'Everyone'],
   ['not_compliant', 'Not compliant (overdue or missing)'],
   ['expiring_soon', 'Expiring within 30 days'],
   ['compliant', 'Compliant'],
+  ['awaiting_result', 'Waiting on the doctor'],
+  ['missing_birthday', 'Birthday needed'],
 ];
 
 const STANDING_LABELS: Record<ComplianceRowStanding, string> = {
@@ -38,10 +41,26 @@ const STANDING_CLASSES: Record<ComplianceRowStanding, string> = {
 
 interface ComplianceRosterProps {
   onOpen: (subject: ComplianceSubject) => void;
+  /** Changes when something outside the roster has changed what it shows. */
+  reloadKey?: number | undefined;
 }
 
-export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen }) => {
-  const [standing, setStanding] = useState<ComplianceStanding | ''>('');
+export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen, reloadKey = 0 }) => {
+  // In the URL, so the reminder email can open the list of people waiting on
+  // the doctor.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requested = searchParams.get('standing');
+  const standing = FILTERS.find(([value]) => value === requested)?.[0] ?? '';
+  const setStanding = (value: string) =>
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (value) next.set('standing', value);
+        else next.delete('standing');
+        return next;
+      },
+      { replace: true }
+    );
   const [roster, setRoster] = useState<Roster | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -49,7 +68,7 @@ export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen }) =>
   // response land last and show its rows under the newer filter's name.
   const latestRequest = useRef(0);
 
-  const load = useCallback(async (filter: ComplianceStanding | '') => {
+  const load = useCallback(async (filter: ComplianceRosterFilter | '') => {
     const request = ++latestRequest.current;
     setLoading(true);
     setLoadError(null);
@@ -65,7 +84,7 @@ export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen }) =>
 
   useEffect(() => {
     void load(standing);
-  }, [load, standing]);
+  }, [load, standing, reloadKey]);
 
   const noRequirements = roster?.total_requirements === 0;
 
@@ -76,13 +95,14 @@ export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen }) =>
       </h3>
 
       {roster && !noRequirements && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {(
             [
               ['Requirements', roster.total_requirements],
               ['Compliant', roster.compliant],
               ['Not compliant', roster.not_compliant],
               ['Expiring soon', roster.expiring_soon],
+              ['Waiting on the doctor', roster.awaiting_result],
             ] as const
           ).map(([label, value]) => (
             <div key={label} className="card-secondary p-3">
@@ -105,7 +125,7 @@ export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen }) =>
             <select
               className="form-input mt-1 block w-full sm:max-w-xs"
               value={standing}
-              onChange={(event) => setStanding(FILTERS.find(([value]) => value === event.target.value)?.[0] ?? '')}
+              onChange={(event) => setStanding(event.target.value)}
             >
               {FILTERS.map(([value, label]) => (
                 <option key={value} value={value}>
@@ -114,6 +134,19 @@ export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen }) =>
               ))}
             </select>
           </label>
+
+          {roster && roster.missing_birthday > 0 && standing !== 'missing_birthday' && (
+            <div className="alert-warning mt-3 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-sm">
+                {roster.missing_birthday === 1
+                  ? '1 person has no birthday on file, so their due date can’t be worked out.'
+                  : `${roster.missing_birthday} people have no birthday on file, so their due dates can’t be worked out.`}
+              </span>
+              <button type="button" className="btn-secondary btn-sm" onClick={() => setStanding('missing_birthday')}>
+                Show them
+              </button>
+            </div>
+          )}
 
           {loadError && (
             <p className="text-sm text-red-700 dark:text-red-300" role="alert">
@@ -156,6 +189,8 @@ export const ComplianceRoster: React.FC<ComplianceRosterProps> = ({ onOpen }) =>
                         : `${row.compliant_count} of ${row.compliant_count + row.non_compliant_count} met`}
                       {row.non_compliant_count > 0 ? ` · ${row.non_compliant_count} not met` : ''}
                       {row.expiring_soon_count > 0 ? ` · ${row.expiring_soon_count} expiring soon` : ''}
+                      {row.awaiting_result_count > 0 ? ' · waiting on the doctor' : ''}
+                      {row.missing_birthday ? ' · birthday needed' : ''}
                     </p>
                   </div>
                   <div className="flex items-center gap-3">

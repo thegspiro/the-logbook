@@ -170,6 +170,35 @@ class TestUpdatePaths:
                 request=fake_request(),
             )
 
-        assert exc.value.status_code == 400
-        assert exc.value.detail.startswith("Mobile:")
+        assert exc.value.status_code == 422
+        assert [e["field"] for e in exc.value.detail] == ["mobile"]
         assert member.mobile is None
+
+    async def test_profile_names_every_refused_number_by_field(self, db_session):
+        """The officer's editor flags these fields and saves the rest without
+        them, which it can only do for a refusal that says which they are."""
+        on_file = {"name": "Al", "relationship": "Parent", "phone": "ask Pat"}
+        member = await _member(db_session, emergency_contacts=[on_file])
+
+        with pytest.raises(HTTPException) as exc:
+            await update_user_profile(
+                user_id=uuid.UUID(member.id),
+                profile_update=UserUpdate(
+                    phone="555",
+                    emergency_contacts=[
+                        on_file,
+                        {"name": "Bo", "relationship": "Spouse", "phone": "555"},
+                    ],
+                ),
+                db=db_session,
+                current_user=member,
+                request=fake_request(),
+            )
+
+        assert exc.value.status_code == 422
+        assert [e["field"] for e in exc.value.detail] == [
+            "phone",
+            "emergency_contacts.1.phone",
+        ]
+        assert "phone number" in exc.value.detail[1]["message"]
+        assert member.emergency_contacts == [on_file]

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockGetFooters = vi.fn();
@@ -30,7 +30,7 @@ vi.mock('../../../stores/authStore', () => ({
 // Imported after the mock so the store binds to it.
 import FootersPanel from './FootersPanel';
 import { useFootersStore } from '../store/footersStore';
-import { renderWithRouter } from '../../../test/utils';
+import { createMockApiError, renderWithRouter } from '../../../test/utils';
 import type { EmailFooter } from '../types';
 
 const makeFooter = (overrides: Partial<EmailFooter> = {}): EmailFooter => ({
@@ -47,6 +47,7 @@ const makeFooter = (overrides: Partial<EmailFooter> = {}): EmailFooter => ({
 });
 
 const library = (footers: EmailFooter[], defaultKey = 'internal', usage: Record<string, number> = {}) => ({
+  version: 'v1',
   default_key: defaultKey,
   footers,
   variables: [{ name: 'organization_name', description: 'Organization name' }],
@@ -64,6 +65,8 @@ describe('FootersPanel', () => {
     useFootersStore.setState({
       footers: [],
       defaultKey: '',
+      version: '',
+      isConflicted: false,
       variables: [],
       usage: {},
       contactDetails: { phone: '', email: '', website: '', mailing_address: '' },
@@ -203,11 +206,42 @@ describe('FootersPanel', () => {
 
     await waitFor(() => expect(mockUpdateFooters).toHaveBeenCalledTimes(1));
     const payload = mockUpdateFooters.mock.calls[0]?.[0] as {
+      version: string;
       default_key: string;
       footers: EmailFooter[];
     };
+    expect(payload.version).toBe('v1');
     expect(payload.default_key).toBe('public');
     expect(payload.footers).toHaveLength(2);
+  });
+
+  it('keeps the edits on screen when somebody else saved first, and loads the latest on request', async () => {
+    const user = userEvent.setup();
+    mockGetFooters.mockReset();
+    mockGetFooters.mockResolvedValue(library([makeFooter()]));
+    mockUpdateFooters.mockReset();
+    mockUpdateFooters.mockRejectedValue(createMockApiError('Someone else saved the footers', 409));
+
+    renderWithRouter(<FootersPanel />);
+    const name = await screen.findByDisplayValue('Internal — members');
+    await user.clear(name);
+    await user.type(name, 'My wording');
+    await user.click(screen.getByRole('button', { name: /^save$/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Someone else saved the footers');
+    expect(screen.getByDisplayValue('My wording')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled();
+
+    mockGetFooters.mockResolvedValue({ ...library([makeFooter({ name: 'Their wording' })]), version: 'v2' });
+    await user.click(screen.getByRole('button', { name: 'Load the latest' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Load the latest' }));
+
+    expect(await screen.findByDisplayValue('Their wording')).toBeInTheDocument();
+    // The cached copy is the one the refused save was made from.
+    expect(mockGetFooters).toHaveBeenLastCalledWith({ fresh: true });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(useFootersStore.getState().version).toBe('v2');
   });
 
   it('keeps the default pointing at a footer whose key was renamed', async () => {

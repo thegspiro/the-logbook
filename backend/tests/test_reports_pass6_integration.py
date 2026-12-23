@@ -709,3 +709,29 @@ class TestPipelineFilter:
         )
 
         assert report["report_type"] == "pipeline_overview"
+
+
+class TestCallVolume:
+    async def test_counts_calls_from_approved_reports_only(self, db_session):
+        org = await _org(db_session)
+        member = await _member(db_session, org, "Current")
+        db_session.add_all(
+            [
+                _shift(org, member, 9, 12.0, 3, "draft"),
+                _shift(org, member, 10, 12.0, 2, "flagged"),
+                _shift(org, member, 11, 12.0, 5, "pending_review"),
+                _shift(org, member, 12, 10.0, 4, "approved"),
+            ]
+        )
+        await db_session.flush()
+
+        report = await ReportsService(db_session).generate_report(
+            org,
+            "call_volume",
+            start_date=date(2026, 5, 1),
+            end_date=date(2026, 5, 31),
+        )
+
+        assert report["source"] == "shift_reports"
+        assert report["summary"]["total_calls"] == 4
+        assert [e["date"] for e in report["entries"]] == ["2026-05-12"]

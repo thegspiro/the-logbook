@@ -19,6 +19,8 @@ import {
   type DriverCandidates,
 } from '../../../types/apparatusEvent';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { useConfirm } from '../../../contexts/ConfirmContext';
+import { seatDespiteOverlap } from './seatOverlap';
 import { TONE } from '../../../pages/apparatus-events/tones';
 
 interface AssignSeatDialogProps {
@@ -29,6 +31,7 @@ interface AssignSeatDialogProps {
 }
 
 export const AssignSeatDialog: React.FC<AssignSeatDialogProps> = ({ eventId, target, onClose, onAssigned }) => {
+  const { confirm } = useConfirm();
   const [members, setMembers] = useState<AssignableMember[]>([]);
   const [drivers, setDrivers] = useState<DriverCandidates | null>(null);
   // A failed check left `drivers` null, which reads "Checking…" for good.
@@ -75,7 +78,10 @@ export const AssignSeatDialog: React.FC<AssignSeatDialogProps> = ({ eventId, tar
     if (!chosen) return;
     setSaving(true);
     try {
-      const board = await apparatusEventService.assignSeat(eventId, target.seat.id, chosen);
+      const board = await seatDespiteOverlap(confirm, (override) =>
+        apparatusEventService.assignSeat(eventId, target.seat.id, chosen, override)
+      );
+      if (!board) return;
       board.warnings.forEach((w) => toast(w.message, { icon: '⚠️' }));
       toast.success(`Assigned to ${target.label}`);
       onAssigned(board);

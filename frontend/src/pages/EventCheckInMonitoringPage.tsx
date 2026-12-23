@@ -18,7 +18,7 @@ import { StatGrid } from '../components/ux/StatGrid';
  * Auto-refreshes every 10 seconds to show live updates.
  *
  * Also surfaces members who tapped in before the event started. Their credited
- * time already begins at the scheduled start, so this is not a correction the
+ * time already begins when the event did, so this is not a correction the
  * manager has to make — it is the one case where they might want to, for
  * somebody who really was setting up beforehand, and it is not visible from a
  * column of timestamps.
@@ -332,10 +332,10 @@ const EventCheckInMonitoringPage: React.FC = () => {
                   : `${stats.early_check_in_count} members checked in before the event started`}
               </h2>
               <p className="text-theme-text-secondary mt-1 text-sm">
-                Their hours are credited from {formatTime(stats.start_datetime, tz)}, not from when they tapped in, so
-                nothing needs correcting for a member who simply arrived early. If somebody was genuinely working before
-                the event — setting up, or on another task — override their check-in time on the event's attendance list
-                to credit it.
+                Their hours are credited from when the event started, not from when they tapped in, so nothing needs
+                correcting for a member who simply arrived early. If somebody was genuinely working before the event —
+                setting up, or on another task — override their check-in time on the event's attendance list to credit
+                it.
               </p>
               <ul className="mt-3 space-y-1">
                 {stats.early_check_ins.map((activity) => (

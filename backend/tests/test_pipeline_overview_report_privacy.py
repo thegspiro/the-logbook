@@ -14,6 +14,7 @@ own name, email and current stage in the "Pipeline Overview" report's
 """
 
 import uuid
+from datetime import date
 
 import pytest
 from sqlalchemy import text
@@ -129,3 +130,28 @@ class TestPipelineOverviewHidesSelf:
         )
 
         assert report["report_type"] == "member_roster"
+
+
+class TestPipelineOverviewReportsItsPeriod:
+    """Compare steps back from the period a saved run reports."""
+
+    @pytest.mark.parametrize("has_pipeline", [True, False])
+    async def test_the_result_names_the_dates_it_was_run_for(
+        self, db_session: AsyncSession, pipeline_fixture, has_pipeline
+    ):
+        org_id = pipeline_fixture[0] if has_pipeline else _uid()
+        report = await ReportsService(db_session)._generate_pipeline_overview(
+            org_id, date(2026, 11, 1), date(2026, 11, 30)
+        )
+        assert (report["period_start"], report["period_end"]) == (
+            "2026-11-01",
+            "2026-11-30",
+        )
+
+    async def test_an_open_ended_run_reports_no_period(
+        self, db_session: AsyncSession, pipeline_fixture
+    ):
+        report = await ReportsService(db_session)._generate_pipeline_overview(
+            pipeline_fixture[0]
+        )
+        assert (report["period_start"], report["period_end"]) == (None, None)

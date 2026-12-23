@@ -87,6 +87,34 @@ beforeEach(() => {
 
 const who = "Jordan Avery's Station Maintenance on 10/14/2026";
 
+describe('What the system recorded about an entry', () => {
+  it('shows the reviewer the closing note and a member changing the times', () => {
+    store.current = {
+      ...store.current,
+      allEntries: [
+        entry({
+          entryMethod: 'qr_scan',
+          description: 'Sorting the files',
+          systemNote: 'Auto-closed: exceeded 2.0h session limit',
+          timesChangedByMember: true,
+        }),
+      ],
+    };
+    renderWithRouter(<PendingReviewTab />);
+
+    expect(screen.getByText('Auto-closed: exceeded 2.0h session limit')).toBeInTheDocument();
+    expect(screen.getByText('Times changed by member')).toBeInTheDocument();
+    expect(screen.getByText('Sorting the files')).toBeInTheDocument();
+  });
+
+  it('says nothing about an entry with neither', () => {
+    renderWithRouter(<PendingReviewTab />);
+
+    expect(screen.getByText('Jordan Avery')).toBeInTheDocument();
+    expect(screen.queryByText('Times changed by member')).not.toBeInTheDocument();
+  });
+});
+
 describe('Pending review edit', () => {
   it('does not re-send an unchanged category, which the server refuses once it is retired', async () => {
     renderWithRouter(<PendingReviewTab />);
