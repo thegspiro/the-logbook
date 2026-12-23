@@ -3,6 +3,7 @@ import {
   ApparatusEventEvocMode,
   ApparatusEventSeatType,
   type ApparatusEventTemplate,
+  type EditorOptions,
 } from '../../types/apparatusEvent';
 import {
   blankDraft,
@@ -21,6 +22,19 @@ import {
   type TemplateDraft,
 } from './templateForm';
 import { nth } from '../../test/utils';
+
+const FLEET: Pick<EditorOptions, 'apparatus'> = {
+  apparatus: [
+    {
+      id: 'engine-1',
+      unit_number: 'E1',
+      name: null,
+      required_evoc_level_name: null,
+      status_name: null,
+      is_available: true,
+    },
+  ],
+};
 
 const santa = (): TemplateDraft => {
   const draft = blankDraft('engine-1');
@@ -108,7 +122,7 @@ describe('templateForm', () => {
     unit.seats[2] = { ...blankSeat('Elf'), count: '0' };
     draft.units.push({ ...unit, key: 'second' });
 
-    expect(validateDraft(draft)).toEqual([
+    expect(validateDraft(draft, FLEET)).toEqual([
       'Give the template a name.',
       'Each apparatus can appear only once.',
       '"Elf" needs a count from 1 to 20.',
@@ -116,7 +130,7 @@ describe('templateForm', () => {
   });
 
   it('accepts a complete draft', () => {
-    expect(validateDraft(santa())).toEqual([]);
+    expect(validateDraft(santa(), FLEET)).toEqual([]);
   });
 
   it('starts a duplicate as the original under a new name, remembering its source', () => {

@@ -64,7 +64,7 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
   const [saving, setSaving] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
 
-  const errors = useMemo(() => validateDraft(draft), [draft]);
+  const errors = useMemo(() => validateDraft(draft, options), [draft, options]);
   const seats = totalSeats(draft);
   const apparatusById = useMemo(() => new Map(options.apparatus.map((a) => [a.id, a])), [options.apparatus]);
 
@@ -234,6 +234,12 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                   {c.name}
                 </option>
               ))}
+              {draft.admin_hours_category_id &&
+                !options.categories.some((c) => c.id === draft.admin_hours_category_id) && (
+                  <option value={draft.admin_hours_category_id}>
+                    {draft.admin_hours_category_name ?? 'Current category'} (no longer in use)
+                  </option>
+                )}
             </select>
             <p className="text-theme-text-muted mt-1 text-xs">
               Confirmed crew hours post here instead of the event type’s usual category. They never count as shift
@@ -323,6 +329,9 @@ export const TemplateEditor: React.FC<TemplateEditorProps> = ({ initial, templat
                     onChange={(e) => updateUnit(unit.key, (u) => ({ ...u, apparatus_id: e.target.value }))}
                   >
                     <option value="">Choose an apparatus…</option>
+                    {unit.apparatus_id && !apparatus && (
+                      <option value={unit.apparatus_id}>{unit.unit_number ?? 'Apparatus'} (left the fleet)</option>
+                    )}
                     {options.apparatus.map((a) => (
                       <option key={a.id} value={a.id} disabled={others.has(a.id)}>
                         {a.unit_number}

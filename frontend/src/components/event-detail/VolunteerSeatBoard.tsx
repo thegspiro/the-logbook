@@ -284,7 +284,8 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
   const essential = board.seats.filter((seat) => seat.essential !== false);
   const essentialFilled = essential.filter((seat) => seat.member_name).length;
   const splitsOut = essential.length > 0 && essential.length < board.seats.length;
-  const canSignUp = !board.signed_up && !isPast;
+  const signupClosed = board.signup_closed_reason ?? null;
+  const canSignUp = !board.signed_up && !isPast && !signupClosed;
 
   return (
     <div className="space-y-2">
@@ -431,6 +432,9 @@ const VolunteerSeatBoard: React.FC<VolunteerSeatBoardProps> = ({ eventId, isPast
           </li>
         ))}
       </ul>
+      {signupClosed && !isPast && !board.signed_up && open > 0 && (
+        <p className="text-theme-text-muted text-sm">{signupClosed}</p>
+      )}
       {(waitlist.length > 0 || canWait) && (
         <div className="border-theme-surface-border space-y-2 rounded-lg border p-3">
           <h4 className="text-theme-text-primary flex items-center gap-2 text-sm font-semibold">

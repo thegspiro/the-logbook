@@ -496,3 +496,17 @@ describe('EventVolunteerSignupCard', () => {
     });
   });
 });
+
+describe('EventVolunteerSignupCard once signups have closed', () => {
+  it('says why instead of offering a seat the server would refuse', async () => {
+    granted.current = [];
+    getVolunteerSeats.mockReset();
+    getVolunteerSeats.mockResolvedValue(
+      board({ signup_closed_reason: 'This event has already started. Ask a duty officer to add you.' })
+    );
+    renderWithRouter(<EventVolunteerSignupCard eventId="ev-1" isPast={false} />);
+
+    expect(await screen.findByText(/has already started/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Sign myself up/ })).not.toBeInTheDocument();
+  });
+});

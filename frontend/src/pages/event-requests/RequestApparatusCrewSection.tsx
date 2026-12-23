@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
+import { isAxiosError } from 'axios';
 import { ChevronRight, Truck } from 'lucide-react';
 import { apparatusEventService } from '../../services/api';
 import type { ApparatusConflict, ApparatusEventTemplate, CrewBoard } from '../../types/apparatusEvent';
@@ -34,9 +35,12 @@ export const RequestApparatusCrewSection: React.FC<RequestApparatusCrewSectionPr
   const canManage = useAuthStore((s) => s.checkPermission('apparatus_events.manage'));
   const [board, setBoard] = useState<CrewBoard | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [boardError, setBoardError] = useState<string | null>(null);
   const [templates, setTemplates] = useState<ApparatusEventTemplate[] | null>(null);
   const [templateId, setTemplateId] = useState('');
+  const [templatesError, setTemplatesError] = useState<string | null>(null);
   const [conflicts, setConflicts] = useState<ApparatusConflict[]>([]);
+  const [conflictCheckFailed, setConflictCheckFailed] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -46,10 +50,15 @@ export const RequestApparatusCrewSection: React.FC<RequestApparatusCrewSectionPr
       return;
     }
     try {
+      setBoardError(null);
       setBoard(await apparatusEventService.getCrewBoard(eventId));
-    } catch {
-      // 404 is the ordinary answer for a request without a crew yet.
+    } catch (err) {
       setBoard(null);
+      // 404 is the ordinary answer for a request without a crew yet. Anything
+      // else says nothing about whether one is there.
+      if (!isAxiosError(err) || err.response?.status !== 404) {
+        setBoardError(getErrorMessage(err, 'Could not check for an apparatus crew.'));
+      }
     } finally {
       setLoaded(true);
     }
@@ -61,18 +70,25 @@ export const RequestApparatusCrewSection: React.FC<RequestApparatusCrewSectionPr
     void loadBoard();
   }, [canManage, loadBoard]);
 
+  const loadTemplates = useCallback(async () => {
+    setTemplatesError(null);
+    try {
+      setTemplates(await apparatusEventService.listTemplates());
+    } catch (err) {
+      setTemplatesError(getErrorMessage(err, 'Could not load the apparatus event templates.'));
+    }
+  }, []);
+
   useEffect(() => {
-    if (!canManage || !eventId || board || !loaded) return;
-    void apparatusEventService
-      .listTemplates()
-      .then(setTemplates)
-      .catch(() => setTemplates([]));
-  }, [canManage, eventId, board, loaded]);
+    if (!canManage || !eventId || board || boardError || !loaded) return;
+    void loadTemplates();
+  }, [canManage, eventId, board, boardError, loaded, loadTemplates]);
 
   // The conflicts for the chosen template at this event's time, before
   // anything is attached.
   useEffect(() => {
     setAcknowledged(false);
+    setConflictCheckFailed(false);
     if (!eventId || !templateId) {
       setConflicts([]);
       return;
@@ -84,7 +100,9 @@ export const RequestApparatusCrewSection: React.FC<RequestApparatusCrewSectionPr
         if (!cancelled) setConflicts(found);
       })
       .catch(() => {
-        if (!cancelled) setConflicts([]);
+        if (cancelled) return;
+        setConflicts([]);
+        setConflictCheckFailed(true);
       });
     return () => {
       cancelled = true;
@@ -134,6 +152,13 @@ export const RequestApparatusCrewSection: React.FC<RequestApparatusCrewSectionPr
         </p>
       ) : !loaded ? (
         <p className="text-theme-text-muted text-sm">Checking for a crew…</p>
+      ) : boardError ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-2 text-sm" role="alert">
+          <span>{boardError}</span>
+          <button type="button" className="btn-secondary btn-sm" onClick={() => void loadBoard()}>
+            Try again
+          </button>
+        </div>
       ) : board ? (
         <Link
           to={`/events/${eventId}`}
@@ -162,7 +187,14 @@ export const RequestApparatusCrewSection: React.FC<RequestApparatusCrewSectionPr
             Bringing an apparatus? Add a crew from a template. It goes on this request’s calendar event, so it moves
             with a reschedule. Volunteer signups above stay as they are.
           </p>
-          {templates === null ? (
+          {templatesError ? (
+            <div className="alert-danger flex flex-wrap items-center justify-between gap-2 text-sm" role="alert">
+              <span>{templatesError}</span>
+              <button type="button" className="btn-secondary btn-sm" onClick={() => void loadTemplates()}>
+                Try again
+              </button>
+            </div>
+          ) : templates === null ? (
             <p className="text-theme-text-muted text-sm">Loading templates…</p>
           ) : templates.length === 0 ? (
             <p className="text-theme-text-muted text-sm">
@@ -187,6 +219,11 @@ export const RequestApparatusCrewSection: React.FC<RequestApparatusCrewSectionPr
                 ))}
               </select>
             </div>
+          )}
+          {conflictCheckFailed && (
+            <p className="alert-warning text-sm" role="status">
+              Could not check whether the apparatus is free. Adding the crew checks again.
+            </p>
           )}
           <ApparatusConflictNotice
             conflicts={conflicts}

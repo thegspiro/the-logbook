@@ -41,7 +41,7 @@ export const DuplicateTemplateDialog: React.FC<DuplicateTemplateDialogProps> = (
   }, [template]);
 
   const trimmed = useMemo(() => (draft ? withoutEmptySeats(draft) : null), [draft]);
-  const errors = useMemo(() => (trimmed ? validateDraft(trimmed) : []), [trimmed]);
+  const errors = useMemo(() => (trimmed ? validateDraft(trimmed, options) : []), [trimmed, options]);
   const seatCount = trimmed ? totalSeats(trimmed) : 0;
 
   if (!template || !draft || !trimmed) return null;
@@ -120,6 +120,9 @@ export const DuplicateTemplateDialog: React.FC<DuplicateTemplateDialogProps> = (
                     })
                   }
                 >
+                  {!options.apparatus.some((a) => a.id === unit.apparatus_id) && (
+                    <option value={unit.apparatus_id}>{unit.unit_number ?? 'Apparatus'} (left the fleet)</option>
+                  )}
                   {options.apparatus.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.unit_number}
