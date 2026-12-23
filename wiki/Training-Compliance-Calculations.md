@@ -461,4 +461,4 @@ Training alike.
 - [Training](Module-Training) — requirements, records and waivers
 - [Skills Testing](Module-Skills-Testing)
 - [Module Scheduling](Module-Scheduling) — shifts worked, which shift-credited requirements count
-- [Troubleshooting](Troubleshooting#compliance-summary-card-shows-wrong-status-added-2026-02-23)
+- [Troubleshooting](Troubleshooting#compliance-summary-card-shows-wrong-status)
