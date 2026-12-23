@@ -59,6 +59,7 @@ function renderButton() {
 beforeEach(() => {
   readers = [];
   mockNavigate.mockClear();
+  vi.restoreAllMocks();
   (window as { NDEFReader?: unknown }).NDEFReader = FakeNDEFReader;
 });
 
@@ -81,6 +82,19 @@ describe('NfcTapButton', () => {
 
     expect(await screen.findByText(/hold the back of your phone/i)).toBeInTheDocument();
     expect(readers).toHaveLength(1);
+  });
+
+  it('says only what went wrong when the reader will not start', async () => {
+    vi.spyOn(FakeNDEFReader.prototype, 'scan').mockRejectedValue(
+      Object.assign(new Error('denied'), { name: 'NotAllowedError' })
+    );
+    const user = userEvent.setup();
+    renderButton();
+
+    await user.click(screen.getByRole('button', { name: /tap tag/i }));
+
+    expect(await screen.findByText(/NFC permission was denied/)).toBeInTheDocument();
+    expect(screen.queryByText('Starting NFC…')).not.toBeInTheDocument();
   });
 
   it('navigates to the check-in route when a valid tag is tapped', async () => {

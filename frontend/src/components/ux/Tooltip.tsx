@@ -31,6 +31,7 @@ export const Tooltip: React.FC<TooltipProps> = ({ content, children, position = 
     // belong to the tap: cancelling the timer here left the tooltip up until
     // the next tap somewhere else.
     if (autoHideRef.current) return;
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
     timeoutRef.current = setTimeout(() => setVisible(true), delay);
   };
 

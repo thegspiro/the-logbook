@@ -104,7 +104,7 @@ export const NfcTapButton: React.FC<NfcTapButtonProps> = ({ label, className = '
             <Nfc className="h-10 w-10 text-blue-600 dark:text-blue-400" />
           </div>
           <p className="text-theme-text-secondary text-sm" role="status">
-            {scanning ? 'Hold the back of your phone against the tag.' : 'Starting NFC…'}
+            {scanning ? 'Hold the back of your phone against the tag.' : !error && 'Starting NFC…'}
           </p>
           {rejected && (
             <div className="alert-warning flex w-full items-start gap-3 text-left">

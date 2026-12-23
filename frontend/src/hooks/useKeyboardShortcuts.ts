@@ -8,6 +8,7 @@
 import { useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuthStore } from '../stores/authStore';
+import { isOverlaySurfaceOpen } from './useOverlaySurface';
 
 interface ShortcutConfig {
   /** Key (e.g., 'n', 's', '?') */
@@ -35,6 +36,11 @@ export function useKeyboardShortcuts(shortcuts: ShortcutConfig[]): void {
       ) {
         return;
       }
+
+      // A dialog covers the page these keys act on, and its focus is usually on
+      // a button, which the check above lets through: a stray letter navigated
+      // away and discarded the form. Alt combinations are the browser's.
+      if (e.altKey || isOverlaySurfaceOpen()) return;
 
       for (const shortcut of shortcuts) {
         const ctrlMatch = shortcut.ctrlKey ? e.metaKey || e.ctrlKey : !(e.metaKey || e.ctrlKey);
@@ -73,13 +79,5 @@ export function useNavigationShortcuts(): void {
     { key: 't', handler: () => void navigate('/training/my-training'), description: 'Go to Training' },
     { key: 'i', handler: () => void navigate(inventoryPath), description: 'Go to Inventory' },
     { key: 'n', handler: () => void navigate('/notifications'), description: 'Go to Notifications' },
-    {
-      key: '?',
-      shiftKey: true,
-      handler: () => {
-        // Could open a shortcuts help modal in the future
-      },
-      description: 'Show keyboard shortcuts',
-    },
   ]);
 }

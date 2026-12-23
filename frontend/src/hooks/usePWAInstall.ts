@@ -5,7 +5,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-/** iOS Safari has never implemented `beforeinstallprompt`, so the programmatic
+/** No iOS browser implements `beforeinstallprompt`, so the programmatic
  *  install path is permanently unavailable there. Add-to-Home-Screen still
  *  works, but only as a manual gesture the user has to be told about — hence
  *  the separate `needsManualInstall` signal below. */
@@ -17,14 +17,19 @@ function isIOS(): boolean {
   return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
-/** Add to Home Screen on iOS is a Safari feature. Third-party browsers on iOS
- *  (Chrome, Firefox, Edge) are WebKit shells that historically lacked it, and
- *  in-app webviews never have it — showing them Share-sheet instructions that
- *  don't apply is worse than showing nothing. */
-function isIOSSafari(): boolean {
+/** Whether this iOS browser's Share sheet offers Add to Home Screen. Safari
+ *  always has; other browsers can since iOS 16.4. A webview inside another app
+ *  never can, and it is recognizable by claiming neither a browser name nor
+ *  Safari's own `Version/` token — showing it instructions that don't apply is
+ *  worse than showing nothing. */
+function canAddToIOSHomeScreen(): boolean {
   if (!isIOS()) return false;
   const ua = navigator.userAgent;
-  return !/CriOS|FxiOS|EdgiOS|OPiOS|Mercury/.test(ua);
+  if (/CriOS|FxiOS|EdgiOS/.test(ua)) {
+    const [, major = '0', minor = '0'] = /OS (\d+)_(\d+)/.exec(ua) ?? [];
+    return Number(major) > 16 || (Number(major) === 16 && Number(minor) >= 4);
+  }
+  return /Version\/.*Safari\//.test(ua) && !/OPiOS|Mercury/.test(ua);
 }
 
 function isStandalone(): boolean {
@@ -49,7 +54,7 @@ export function usePWAInstall() {
     }
 
     // iOS gets no `beforeinstallprompt`; surface manual instructions instead.
-    if (isIOSSafari()) {
+    if (canAddToIOSHomeScreen()) {
       setNeedsManualInstall(true);
     }
 
@@ -86,7 +91,7 @@ export function usePWAInstall() {
 
   return {
     canInstall: !!installPrompt && !isInstalled,
-    /** True on iOS Safari, where install is possible but only via the Share
+    /** True in iOS browsers, where install is possible but only via the Share
      *  sheet. Callers should render instructions rather than an install button. */
     needsManualInstall: needsManualInstall && !isInstalled,
     isInstalled,

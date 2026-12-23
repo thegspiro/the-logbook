@@ -105,6 +105,37 @@ describe('ErrorBoundary', () => {
     expect(screen.queryByText(/Something went wrong/i)).not.toBeInTheDocument();
   });
 
+  it('offers only a reload when a page of an old version is missing', () => {
+    // React.lazy keeps the failed import, so rendering again fails the same way.
+    const MissingChunk = () => {
+      throw new TypeError('Failed to fetch dynamically imported module: /assets/Events-abc.js');
+    };
+    render(
+      <ErrorBoundary>
+        <MissingChunk />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByRole('heading', { name: 'New Version Available' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Try Again/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Reload Page/i })).toBeInTheDocument();
+  });
+
+  it('shows the page again when the member goes back from it', () => {
+    const shouldThrowRef = { current: true };
+    render(
+      <ErrorBoundary>
+        <TogglableThrowingChild shouldThrowRef={shouldThrowRef} />
+      </ErrorBoundary>
+    );
+    expect(screen.getByText(/Something went wrong/i)).toBeInTheDocument();
+
+    shouldThrowRef.current = false;
+    fireEvent.popState(window);
+
+    expect(screen.getByText('Child content rendered successfully')).toBeInTheDocument();
+  });
+
   it('Copy error button calls navigator.clipboard.writeText and shows feedback', async () => {
     const writeTextMock = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, {

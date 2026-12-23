@@ -151,4 +151,15 @@ describe('custom position name', () => {
     expect(screen.getByLabelText(/position name/i)).toHaveAttribute('maxLength', '100');
     expect(screen.getByLabelText(/description/i)).toHaveAttribute('maxLength', '500');
   });
+
+  it('removes a position from the keyboard, not only with a mouse', async () => {
+    const user = userEvent.setup();
+    renderStep();
+    await createCustom(user, 'Social Media Manager');
+
+    screen.getByRole('button', { name: 'Remove Social Media Manager position' }).focus();
+    await user.keyboard('{Enter}');
+
+    expect(screen.queryByRole('button', { name: 'Remove Social Media Manager position' })).not.toBeInTheDocument();
+  });
 });
