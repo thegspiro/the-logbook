@@ -2782,6 +2782,12 @@ server's refusal on the field until it is edited, with the dialog left open.
 Approvals uses both; the approvals-admin override form beside it already did.
 The other `PromptDialog` callers are unchanged until they opt in.
 
+**Event templates' edit dialog, 2026-12-22.** An edit with a blank name, a
+meeting link that is not https, an unfinished training detail or a field the
+server refuses saves the rest and stays open with that field flagged; the
+training details travel as one object, so a refusal in any of them keeps the
+stored details whole. Creating a template still saves nothing until it is fixed.
+
 Still to come, module by module: the locations setup wizard, the other training
 builders and pipeline pages, the rest of Inventory (settings, stock lots, the
 checklist builder and catalog quick add), the full apparatus form, the
