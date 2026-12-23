@@ -1752,9 +1752,16 @@ nothing.
 > can see it. An event manager changes who is invited; saving here leaves that
 > as it is."_
 
-> **Templates do not carry this.** An event made from a template starts open
-> and in person, so set both each time. Restricting an event also removes the
-> **Volunteer Sign-Up** section from **Create Event**.
+> **Templates can carry this** _(2026-12-22)_: whether the event is limited, the
+> invited positions, how members attend and the meeting link. See
+> [Templates](#templates). Restricting an event also removes the **Volunteer
+> Sign-Up** section from **Create Event**.
+
+> **Ranks are not in the position list** _(2026-12-22)_. Built-in positions that
+> only repeat a rank, such as Firefighter or Captain, are left out, because a
+> member holds the rank and not that position, so choosing it would invite almost
+> nobody. Add those members under **Also invite**. One already saved on an event
+> still shows, so you can untick it.
 
 > **Restrict it before you publish it.** Emails and chat posts already sent
 > about an open event are not taken back.
@@ -1867,8 +1874,9 @@ Attendees**, only members in the audience take up seats.
 you set. When you edit a series with **This and all future events**, a list you
 did not change is left as it is on each later date, so someone invited to one
 date keeps their invitation. A list you did change replaces the list on every
-date the save reaches. Making a series open again clears the lists on all of
-them. Occurrences a series adds later, and a duplicate, copy the
+date the save reaches. _(2026-12-22)_ The choice between **This event only** and
+**This and all future events** now says this before you save. Making a series
+open again clears the lists on all of them. Occurrences a series adds later, and a duplicate, copy the
 restriction and the positions, but not the members added or removed by name:
 those belong to the one date they were saved on.
 
@@ -2265,6 +2273,32 @@ type clears them. An event made from the template opens that sheet in
 the same step, so there is no second trip to the **Volunteer staffing** card.
 A role the department has since removed from its outreach roles is left out,
 with a note saying so on **Create Event**.
+
+**A template can be for a private or online meeting** _(2026-12-22)_, so a board
+or committee meeting is set up once. The template form has a **Who Can See It**
+section:
+
+- Tick **Only invited members**, then choose the positions under **Limit to
+  these positions**. Each event made from the template invites whoever holds
+  those positions, and the invitation follows the position. A template keeps no
+  names: choose who else to invite, or to leave out, on each event.
+- **How members attend** is **In person**, **Virtual** or **Both**, with a
+  **Meeting Link** for the last two. A virtual template keeps no location. If
+  the meeting gets a new link each time, leave it blank and add it on the event.
+- A template limited to invited members has no volunteer signup sheet. Saving it
+  that way clears one it had.
+- **Save as Template** on an event saves its positions, how members attend and
+  its link, but not the members invited or left out by name.
+- A position your department later deletes drops out of the template.
+
+Templates made before this stay open to everyone and in person. **Check any
+template you use for a private meeting**, tick **Only invited members** on it,
+and save.
+
+> **Screenshot needed**: `04-201-event-template-who-can-see-it` — at 1280px, as
+> an event manager on **Event Templates**, editing a board meeting template: the
+> **Who Can See It** section with **Only invited members** ticked, two positions
+> ticked, **Both** chosen and an invented **Meeting Link**.
 
 **Starter templates** _(2026-12-11)_: the **Event Templates** page opens
 with a **Starter templates** gallery of ready-made outreach events — **Station

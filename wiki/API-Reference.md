@@ -759,10 +759,11 @@ PUT  /api/v1/admin-hub/{module_key}/metrics
 ```
 
 `module_key` is one of `members`, `training`, `inventory`, `events`,
-`scheduling`, and is pattern-constrained to `^[a-z_]{1,50}$` at the path.
+`scheduling`, `storefront` or `finance` _(2026-12-22)_, and is pattern-constrained to `^[a-z_]{1,50}$` at the path.
 
 **Authorization is the module's own manage permission** — `members.manage`,
-`training.manage`, `inventory.manage`, `events.manage`, `scheduling.manage` —
+`training.manage`, `inventory.manage`, `events.manage`, `scheduling.manage`,
+`storefront.manage`, `finance.manage` —
 never a blanket admin gate. The attention queue rows name people, so an
 inventory officer who cannot manage members must not read the member queue.
 
@@ -1080,6 +1081,7 @@ Router prefix `/api/v1/finance`. Finance request and response bodies are
 camelCase (`alias_generator=to_camel`).
 
 ```
+PUT    /api/v1/finance/approval-chains/{id}/step-order     # Reorder every step in one save, {step_ids} (finance.configure_approvals)
 GET    /api/v1/finance/approval-chains/approver-coverage   # Every approval step, who can act on it, any problem, requests waiting (finance.configure_approvals)
 POST   /api/v1/finance/approvals/{step_record_id}/approve  # Approve the step a request is waiting on (finance.approve, or named on the step)
 POST   /api/v1/finance/approvals/{step_record_id}/deny     # Deny it (finance.approve, or named on the step)

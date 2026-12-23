@@ -397,6 +397,11 @@ off, the page says so at the top and tells you where to turn them on.
 | **Tap log**  | Every tap at a station or room kiosk, including refusals. Filter it, page through it, or download it as a CSV. A card the system does not know is kept only as an unreadable hash.               |
 | **Settings** | How long taps are kept. The default is 24 months; you can choose 3 to 84. Older taps are deleted each night.                                                                                     |
 
+_(2026-12-23)_ On a phone or a narrow tablet the **Cards** list shows each card
+as a block, with **Select all shown** above it. You can now change more than 200
+cards at once; before, a larger selection was refused. They are sent in groups
+of 200, and if one group fails, the cards already changed stay changed.
+
 When a member moves to a status whose taps are already refused (inactive,
 suspended, dropped or archived — not retired or on leave, whose cards keep
 working), their active cards are suspended automatically and marked

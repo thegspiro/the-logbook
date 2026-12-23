@@ -325,6 +325,12 @@ menu → Event Templates. A starter whose name your department already uses
 reads "In your templates" instead of Add, so record on a department without
 them.]**
 
+**[PRODUCTION NOTE — 2026-12-23. Since #5537 a template can also be limited to
+chosen positions and carry a meeting link; the form has a new **Who Can See It**
+section. Nothing said here is wrong. Optional add, about 10 seconds: _"Board
+meets every month? Put the invited positions and the meeting link on the template,
+and every meeting you make from it starts private."_]**
+
 **[PRODUCTION NOTE — 2026-12-14 (#5237). Re-shoot the top of the page.
 Event Templates, Check-In Monitoring and Attendance Trends are officer pages
 and now open with the administration header: a trail starting "Administration

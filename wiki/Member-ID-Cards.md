@@ -271,7 +271,9 @@ so the clerk the page was built for had no menu entry to it. Four tabs:
 
 - **Cards** — every card, searchable, with bulk **Suspend**, **Reactivate**,
   **Report lost** and **Revoke** (`POST /nfc-tags/bulk-status`, which applies
-  the per-card lifecycle rules card by card).
+  the per-card lifecycle rules card by card). The endpoint takes at most 200
+  ids, so the screen sends a larger selection in batches _(2026-12-23, #5579)_
+  and reports one total; a failed batch does not undo the earlier ones.
   A failed reload clears the cards, the selection and the bulk-action bar
   and shows an alert with **Try again** _(2026-12-11, ORU2-56)_.
 - **Coverage** — current members with no working card (issue from the row),

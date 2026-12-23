@@ -33,7 +33,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  *   leaders level below the bar are not flagged as tied (only qualifiers
  *   tie), so the runoff description says no one reached the required votes.
  * - _check_and_create_runoff: each candidate race with no winner (no
- *   majority, a tie under any policy but co_winners, or a failed quorum) is
+ *   majority, or a tie under any policy but co_winners; not a failed quorum) is
  *   re-run; approval items never are, and a race needs more candidates than
  *   seats. The child is a draft titled "<base> - Runoff Round N", starting an
  *   hour after the close and lasting a day, with write-ins off, a fresh

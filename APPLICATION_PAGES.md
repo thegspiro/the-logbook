@@ -1509,6 +1509,15 @@ switched on under Settings → Modules.
 | `/finance/settings/reimbursement-types`    | Reimbursement Types          | `finance.manage`                                                         |
 | `/finance/approvals/:token`                | Tokenized Approval Landing   | Token-based                                                              |
 
+> **Finance Administration** _(2026-12-22)_. Eleven of these pages are drawn
+> inside one administration header with area cards: `/finance`, Budgets, Budget
+> Requests (review), Budget Amendments, Approvals, Dues, Finance Reports and the
+> four settings pages. Paths and permissions are unchanged. It shows for a holder
+> of `finance.view`, `manage`, `approve`, `budget_review` or
+> `configure_approvals`; a member with only `finance.request` sees the page
+> without it. Headline Metrics is `/finance?tab=metrics` (`finance.view` and
+> `finance.manage`).
+>
 > **Approvals** _(2026-12-20)_. `/finance/approvals` opens on `finance.approve`
 > or `finance.request`, so the owner of a budget line named to cover a grant overrun, who may hold
 > nothing more, can decide it there. The approval-step and unrouted lists on

@@ -1661,7 +1661,10 @@ Needs the **Manage gear, uniforms and equipment** permission.
    could not be checked before import. Any that are refused will be listed
    after you import." and **Import** still works.
 
-6. Select **Import**. The result says how many were imported, and lists any
+6. Select **Import**. _(2026-12-22)_ After the check, the button names the rows
+   that will import, for example **Import 10 Items** for a file of 12 with two
+   to be skipped; before, it always counted the whole file. While the check
+   runs, or if it could not run, it shows the file's count. The result says how many were imported, and lists any
    rows that were skipped and why.
 
 _(2026-12-10)_ After **Remove file** or **Import More**, choosing the same file
@@ -2045,6 +2048,10 @@ and equipment** and NFC tracking turned on.
   item). Use it when a tag was stuck on the wrong thing.
 - **Unlink** removes the tag from what it names, after a confirmation.
 - **CSV** saves the filtered list as a spreadsheet file.
+- _(2026-12-23)_ On a phone or a narrow tablet each tag is a card, and **Select
+  all shown** above them ticks the page you are on. A selection of more than 200
+  tags is sent in groups. If a group fails, the tags already changed stay
+  changed and your selection is kept, so you can try again.
 
 People who manage equipment checklists (**Manage equipment check templates**)
 can open the register too, but see only compartment tags. They cannot list item

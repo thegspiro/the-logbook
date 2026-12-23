@@ -301,6 +301,11 @@ back, so footage of an edit still showing after an error toast is dated.]**
 > name fills in — set the position, and optionally a statement and photo that
 > voters see on the ballot. Display order controls ballot ordering."
 
+**[PRODUCTION NOTE — 2026-12-23. Since #5568 Add Candidate is refused once
+nominations are closed or voting is open. Film this beat before either. Optional
+add, about 5 seconds: _"Do it before nominations close. After that, the slate is
+final."_]**
+
 **[SCREEN: Toggle a candidate's accepted status]**
 
 > "Candidates have an accepted flag. If someone declines the nomination, mark
@@ -795,6 +800,11 @@ show the Runoff Chain timeline.]**
 
 **[CALLOUT: "Runoffs are evaluated on every close — early closes included"]**
 
+**[PRODUCTION NOTE — 2026-12-23. Since #5568 a failed quorum never creates a
+runoff, and neither do unfilled seats: only a tie or a missing majority does.
+Voiding a vote after the close checks again. Guide `12-elections-07-runoffs`
+said a failed quorum gets one; its narration is corrected.]**
+
 ---
 
 ## CHAPTER 13: Auditing — Integrity, Forensics & Disputes (32:00 – 38:00)
@@ -1092,6 +1102,10 @@ the results screen, so the guide films the tied motion on a plurality ballot.
 results PDF prints the tie line, "TIE for … — the motion fails; a tied
 question does not carry.", and no separate **Motion failed** line. Narrate
 "the report", not "the certified results", for **Motion failed**.]**
+
+**[PRODUCTION NOTE — 2026-12-23. Since #5568 a tied motion fails under every tie
+rule, not only co-winners, and a motion without quorum is reported as "No valid
+vote (quorum not met)". The narration in `12-elections-12-ties` still holds.]**
 
 **[SCREEN: Merge Write-Ins modal — "J. Smith", "John Smith" merged into one
 candidate; results re-tally]**

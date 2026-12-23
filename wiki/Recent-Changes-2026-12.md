@@ -5,6 +5,53 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 22 – 23, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-22--23-2026).
+
+- **Templates for private and online meetings.** An event template can now be
+  limited to chosen positions and carry how members attend and the meeting link.
+  It keeps no names. Existing templates stay open to everyone, so check any you
+  use for a private meeting. See [Events](Module-Events#event-templates).
+- **Finance Administration.** Finance officers' pages now share one header with
+  area cards: Overview, Budgets, Approvals, Dues, Reports and Settings. Finance
+  managers also see headline figures and what needs attention. Links and
+  permissions are unchanged. See [Administration Pages](Administration-Pages).
+- **Dues are overdue the day after the due date**, not on it, and the late fee
+  comes a day later too. If you set due dates a day late to allow for that, set
+  them back.
+- **Budgets.** Fiscal years cannot overlap, and a request must use a budget line
+  from its own year. See [Finance](Module-Finance).
+- **Grants.** Compliance tasks are also created for a grant entered as Awarded,
+  and when dates are added later. The closeout report is due 120 days after the
+  grant ends (it was 90) unless you enter a date. Hand corrections to a Zeffy
+  donation now stay. See [Grants](Module-Grants-Fundraising).
+- **Store stock is what is on your shelf.** Each order lowers it and a
+  cancellation puts it back, across every order window. **Check each item's
+  number once.** Members can no longer cancel an order that has money on it.
+- **Elections.** A tied motion always fails. A failed quorum no longer creates a
+  runoff. Emailed ballot links check who may vote at the moment of voting. No
+  candidate can be added once nominations close. See
+  [Elections](Module-Elections).
+- **Applicants.** An interview stage counts different interviewers, withdrawing
+  an applicant takes them off the ballot, and moving one back clears later
+  sign-offs. See [Prospective Members](Module-Prospective-Members).
+- **Minutes.** Approved minutes take no new action items, and the meeting's
+  attendance is locked. **Reopen for Correction** unlocks both.
+- **Forms.** A form an applicant stage uses cannot be archived.
+- **Inventory.** The CSV import button counts only the rows that will import,
+  and amounts no longer show two dollar signs.
+- **ID cards and NFC tags.** You can change more than 200 at once.
+- **Email recipients.** The Recipients tab now lists event and department message
+  titles, except for restricted events and messages not sent to everyone.
+- **AWS.** There is a ready-made way to run The Logbook on AWS. See
+  [Installation](Installation).
+
+**Screenshots:** 5 are needed and 6 need replacing, counting those open from the
+last pass; see
+[`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 21 – 22, 2026
 
 The engineering audit is

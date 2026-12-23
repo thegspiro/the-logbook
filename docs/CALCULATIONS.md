@@ -216,7 +216,9 @@ method, condition and percentage; the item's rule is the one applied.
 
 ### Ties
 
-The election's `tie_policy` decides a tie for a seat:
+The election's `tie_policy` decides a tie for a seat. It does not apply to a
+motion: a tied Approve/Deny item fails under every policy _(2026-12-22)_, and a
+motion without quorum reads "No valid vote (quorum not met)".
 
 | Policy                 | Result                                                          |
 | ---------------------- | --------------------------------------------------------------- |
@@ -278,7 +280,9 @@ has runoffs enabled (`enable_runoffs`, off by default) and has not used its
 `max_runoff_rounds`; otherwise the race closes with no winner and the officers
 resolve it. A race left without a
 winner by a tie re-runs between the tied candidates and
-everyone who finished above them. Otherwise
+everyone who finished above them. A failed quorum or an unfilled seat never
+starts a runoff, and voiding a vote after the close checks again
+_(2026-12-22)_. Otherwise
 `top_two` advances the top two (a multi-seat race keeps one more than its
 seats) and `eliminate_lowest` drops only the last, and only while more
 candidates than seats remain after it (otherwise it keeps the top-two field,
@@ -638,15 +642,17 @@ trip. Code:
 ### Dues late fees
 
 ```
-deadline = due date + grace period days
-charged once, when: unpaid balance remains AND deadline has passed
-                    AND the deadline is after the schedule's terms took effect
+last day = due date + grace period days     (department's calendar)
+charged once, when: unpaid balance remains AND the last day has ended
+                    AND it had not ended when the schedule's terms took effect
 amount_due += late fee
 ```
 
 Charged by a daily task, stored once (`late_fee_applied`), and never
 re-priced if the schedule's fee changes later. A waived, exempt or paid
-record is never charged. Code:
+record is never charged. Dues with nothing paid read **Overdue** from the day
+after the due date, once the due day has ended in the department's time zone
+_(2026-12-22; both used to start a day earlier)_. Code:
 [`dues_terms.py`](../backend/app/services/dues_terms.py).
 
 ### Budget used
@@ -683,6 +689,8 @@ Code: `get_grant_report` in
   pending or in-progress task whose due date is before the department's
   today; Pending counts the open tasks not yet past due. A task due today is
   not overdue.
+- **Closeout report due** on the application's Final Report Due date, or else
+  120 days after the grant end date (2 CFR 200.344) _(2026-12-22; was 90 days)_.
 - **Spending by category** sums each budget line's `amount_spent`, so an
   expenditure recorded without a budget line counts in total spent but in no
   category.
@@ -723,6 +731,9 @@ total       = subtotal + tax + flat shipping (shipped orders only)
 - A variant can lower the price but not below zero; such a product is refused
   when it is saved.
 - An order whose total is 0 is recorded as paid.
+- **Stock** _(2026-12-22)_. `stock_quantity` is units on hand: an order lowers
+  it and cancelling restores it, on the product and on an option that keeps its
+  own count, whichever order window it was in.
 
 ---
 

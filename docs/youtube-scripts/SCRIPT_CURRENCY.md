@@ -1,5 +1,39 @@
 # Script currency
 
+## 2026-12-23 pass
+
+Covers #5458 to #5593.
+
+**Edited:**
+
+- **17 Treasurer.** Finance Administration replaced the dashboard's Quick Links
+  (#5536): Episode 1's dashboard and "finding the rest" beats are rewritten, and
+  seven screen cues now name the area card. The dues note says a row is overdue
+  the day after the due date (#5561).
+- **`12-elections-07-runoffs`** (not yet uploaded). The narration said a failed
+  quorum gets a runoff; since #5568 it does not. `shots.json` is corrected, so
+  the guide needs re-voicing.
+- **12 Elections.** Production notes: runoffs, tied motions, and **Add
+  Candidate** refused once nominations close (#5568).
+- **04 Fire chief.** Production note: templates can be limited to positions and
+  carry a meeting link (#5537).
+
+**Not edited, needs re-recording:**
+
+- **`17-treasurer-01-your-job`** and any Treasurer guide that opens a page from
+  Quick Links: they are in open PR #5530, filmed before #5536. Its narration and
+  footage need the new area cards before it merges.
+- **`04-chief-12-templates`**: the form has a new section. Dated, not wrong.
+- Phone footage of the rows #5579 moved: cosmetic, pick up at the next re-record.
+
+**Candidate new shorts:** a private board meeting made from a template (#5537,
+which the last pass was waiting for), and setting store stock to what is on the
+shelf (#5561).
+
+**Checked, no change:** the store guides and shorts (none has a member cancel a
+paid order or says stock restarts each window), `12-elections-12-ties` (says a
+tied motion fails), script 23 (names no count on the CSV import button).
+
 ## 2026-12-22 pass
 
 Covers #5483 to #5546, including five new scripts: 17 Treasurer (#5515),
