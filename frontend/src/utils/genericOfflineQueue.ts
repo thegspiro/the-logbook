@@ -13,7 +13,7 @@
  */
 
 import type { AxiosInstance } from 'axios';
-import { isNetworkError, isNonRetryableHttpError } from './errorHandling';
+import { getErrorDetail, isNetworkError, isNonRetryableHttpError } from './errorHandling';
 import { isOwnedByCurrentMember, requireQueueOwner } from './offlineQueueOwner';
 import {
   GENERIC_QUEUE_MAX_RETRIES as MAX_RETRIES,
@@ -130,11 +130,14 @@ export async function genericPendingCount(): Promise<number> {
  *
  * `onSynced` receives the server's answer, for queues whose result is worth
  * telling the member about (what an offline put-away actually moved).
+ * `onDiscarded` is called when the last attempt is used up and the item is
+ * deleted, with the server's reason when it gave one.
  */
 export async function flushOne(
   item: GenericQueuedItem,
   axios: AxiosInstance,
-  onSynced?: (data: unknown) => void
+  onSynced?: (data: unknown) => void,
+  onDiscarded?: (reason?: string) => void
 ): Promise<boolean> {
   // The drain already sends only the member's own items; this is checked again
   // at the moment of sending because the member can change between the list
@@ -154,6 +157,7 @@ export async function flushOne(
     const message = err instanceof Error ? err.message : 'Sync failed';
     if (item.retries + 1 >= MAX_RETRIES) {
       await dequeueGeneric(item.id);
+      onDiscarded?.(getErrorDetail(err));
       return false;
     }
     await markGenericRetry(item.id, message);

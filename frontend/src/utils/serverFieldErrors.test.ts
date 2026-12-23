@@ -61,6 +61,9 @@ describe('mapServerFieldErrors', () => {
 
 describe('friendlyFieldMessage', () => {
   it('words the server’s generic messages with the label', () => {
+    expect(friendlyFieldMessage('Enter at least 10 characters.', { label: 'Reason' })).toBe(
+      'Enter at least 10 characters.'
+    );
     expect(friendlyFieldMessage('Value is too short.', { label: 'Title' })).toBe("Title can't be blank.");
     expect(friendlyFieldMessage('Invalid date format.', { label: 'Date' })).toBe('Date needs a valid date.');
     expect(friendlyFieldMessage('Expected a number.', { label: 'Hours' })).toBe('Hours needs a number.');
