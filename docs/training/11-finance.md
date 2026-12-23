@@ -1726,17 +1726,9 @@ cover line's transaction list count the cover's share against the cover line,
 and the payments register names both lines. On the grant itself, only the
 grant's share is recorded as spending.
 
-> **Screenshot needed**: `11-42-grant-cover-picker` — at 1280px, as a member
-> who only raises requests, a New Purchase Request charged to a grant line with
-> an amount above what the line has left: the warning _"This request is more
-> than this grant line has left. Add a second account to cover the
-> difference."_ and the **Cover the difference from** box open on its list of
-> budget lines.
+![A member's New Purchase Request charged to a grant line for more than the line has left: the warning asking for a second account, and the Cover the difference from list open on the department's budget lines](./images/11-42-grant-cover-picker.png)
 
-> **Screenshot needed**: `11-44-covered-request-detail` — at 1280px, as the
-> Treasurer, a fully approved covered purchase request's page showing **Paid
-> from grant**, **Covered by** with the line name, _"Approved by the line’s
-> owner"_, and the _"Grant $… · Cover line $…"_ split.
+![An approved purchase request seen by the Treasurer: Paid from grant, and Covered by Equipment & Tools with Approved by the line’s owner and the split between the grant and the cover line](./images/11-44-covered-request-detail.png)
 
 ---
 
@@ -1900,12 +1892,7 @@ A finance manager can also send the claim for a member, for example from a
 certificate the member handed in. That works only while another finance
 manager can check it, because nobody verifies a claim they sent.
 
-> **Screenshot needed**: `11-40-reimbursement-completion-claim` — at 1280px,
-> as the member, an approved reimbursement request's **Completion** section:
-> _"Send the completion claim by …, or the approval lapses."_, a yes-or-no
-> question answered and a date question marked _"Attach proof for this under
-> Files."_, and the _"Before you can send the claim:"_ box listing the missing
-> proof above the disabled **Send completion claim** button.
+![The Completion section of a member's approved reimbursement request: the deadline to send the claim, Did you pass the course? answered Yes, a certification date marked Attach proof for this under Files, and a box listing the missing proof above the disabled Send completion claim button](./images/11-40-reimbursement-completion-claim.png)
 
 ### Getting Paid (members and finance managers)
 
@@ -1948,12 +1935,7 @@ budget year for now.
 > longer be cancelled, so the hold stays there. See [Closing and Locking a Fiscal
 > Year](#closing-and-locking-a-fiscal-year).
 
-> **Screenshot needed**: `11-41-reimbursement-payouts` — at 1280px, as the
-> member, an approved request's **Payouts** section with a two-stage plan:
-> _Enrollment_, 50%, **Once approved**, to the vendor, showing **Being paid**
-> with its check request number, and _Certification_, 50%, **Once completion
-> is verified**, to the member, its completion claim verified, showing **Ready
-> to pay** with the **Claim this payment** button.
+![The Payouts section of a member's approved request: Enrollment, once approved, to the vendor, Being paid by a linked check request, and Certification, once completion is verified, to the member, Ready to pay with a Claim this payment button](./images/11-41-reimbursement-payouts.png)
 
 ### The Completion Deadline
 
