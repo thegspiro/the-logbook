@@ -228,33 +228,35 @@ const CountTally: React.FC<Omit<StopBodyProps, 'stop'> & { items: CheckItemSpec[
                     a failure. An item this apparatus does not carry is not
                     short of anything, and leaving it alone files the check
                     incomplete — so it needs its own answer, as the accordion
-                    gives it. */}
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={notOnTruck}
-                  onClick={() =>
-                    onAnswer(
-                      item.id,
+                    gives it. A required item takes no such answer (EC2-23). */}
+                {!item.isRequired && (
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={notOnTruck}
+                    onClick={() =>
+                      onAnswer(
+                        item.id,
+                        notOnTruck
+                          ? { status: 'not_checked' }
+                          : // The patch is merged, so a count the crew adjusted before
+                            // tapping n/a survives unless it is cleared here — and the
+                            // server reconciles every non-null observation into the
+                            // apparatus inventory whatever the status beside it says.
+                            // Same clear the accordion's n/a does.
+                            { status: 'not_applicable', quantityFound: undefined }
+                      )
+                    }
+                    aria-label={`${item.name} is not on this truck`}
+                    className={`h-11 w-11 shrink-0 rounded-lg border text-[13px] font-bold disabled:opacity-50 ${
                       notOnTruck
-                        ? { status: 'not_checked' }
-                        : // The patch is merged, so a count the crew adjusted before
-                          // tapping n/a survives unless it is cleared here — and the
-                          // server reconciles every non-null observation into the
-                          // apparatus inventory whatever the status beside it says.
-                          // Same clear the accordion's n/a does.
-                          { status: 'not_applicable', quantityFound: undefined }
-                    )
-                  }
-                  aria-label={`${item.name} is not on this truck`}
-                  className={`h-11 w-11 shrink-0 rounded-lg border text-[13px] font-bold disabled:opacity-50 ${
-                    notOnTruck
-                      ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
-                      : 'border-theme-input-border text-theme-text-muted hover:bg-theme-surface-hover'
-                  }`}
-                >
-                  n/a
-                </button>
+                        ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900'
+                        : 'border-theme-input-border text-theme-text-muted hover:bg-theme-surface-hover'
+                    }`}
+                  >
+                    n/a
+                  </button>
+                )}
               </div>
             </div>
           );
@@ -450,9 +452,10 @@ const ExpiryRow: React.FC<{
       !submitterMaySwap(expired, item.expectedQuantity ?? null, item.carriedQuantity ?? null));
 
   // A line nothing else tracks has no swap, so the crew dates the unit they
-  // put in instead. Offered once the date matters, and kept open after, when
-  // the line already reads the new unit's date.
-  const offerReplacement = item.takesReplacementDate === true && (expired || inWindow || !!answer?.expirationFound);
+  // put in instead. Offered once the date matters or when there is none on
+  // record, and kept open after, when the line already reads the new date.
+  const offerReplacement =
+    item.takesReplacementDate === true && (days === null || expired || inWindow || !!answer?.expirationFound);
 
   return (
     <div
@@ -516,7 +519,8 @@ const ExpiryRow: React.FC<{
           ) : null}
           <button
             type="button"
-            disabled={disabled}
+            // With no date on record there is nothing to have read yet.
+            disabled={disabled || (days === null && item.takesReplacementDate === true)}
             onClick={() => onAnswer(expiryAnswer(item, today))}
             className={`min-h-11 shrink-0 rounded-lg border px-3 text-[14px] font-bold transition-colors disabled:opacity-50 ${
               confirmed

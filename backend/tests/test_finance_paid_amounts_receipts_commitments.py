@@ -130,18 +130,19 @@ class TestThePaidAmount:
         )
 
         paid = await FinanceService(db_session).mark_pr_paid(
-            pr.id, dept["org_id"], Decimal("230.00"), acted_by=dept["user_id"]
+            pr.id, dept["org_id"], Decimal("220.00"), acted_by=dept["user_id"]
         )
 
+        # Exactly 10% over is still within what was approved (FIN2-7).
         assert paid.status == PurchaseRequestStatus.PAID
-        assert paid.actual_amount == Decimal("230.00")
+        assert paid.actual_amount == Decimal("220.00")
         # The whole estimate is released and the paid amount spent.
         assert await _figures(db_session, dept["training_line"]) == (
-            spent + Decimal("230.00"),
+            spent + Decimal("220.00"),
             encumbered,
         )
         assert PurchaseRequestResponse.model_validate(paid).paid_difference == Decimal(
-            "30.00"
+            "20.00"
         )
 
     async def test_paying_less_reports_a_negative_difference(self, db_session, dept):

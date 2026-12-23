@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
 const mockExportReport = vi.fn();
@@ -19,7 +20,7 @@ vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('../../../hooks/useRanks', () => ({ useRanks: () => ({ formatRank: (rank: string) => rank }) }));
 
 import { useReportsStore } from '../store/reportsStore';
-import type { EventAttendanceReport } from '../types';
+import type { EventAttendanceReport, ReportData } from '../types';
 import { ReportsPage } from './ReportsPage';
 
 const attendance: EventAttendanceReport = {
@@ -32,24 +33,49 @@ const attendance: EventAttendanceReport = {
   events: [],
 };
 
-// Compare builds the previous period from this page's date picker. A saved
-// report's run carries its own period, which the picker knows nothing about,
-// so Compare there set a November report beside "the previous period" of
-// whatever the picker held.
+// A saved report settles its own dates on the server, and the page's date
+// picker knows nothing of them, so Compare reads the period the server reports.
 describe('ReportsPage Compare', () => {
-  it("is not offered on a saved report's run", () => {
+  it("compares a saved report's run with the period before the one the server reports", async () => {
+    const compare = vi.fn();
     useReportsStore.setState({
       generatingReportType: null,
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
       activeReportType: 'event_attendance',
       activeReportLabel: 'Monthly attendance',
+      activeReportFilters: { period: 'last_month', event_type: 'training' },
       activeReportData: attendance,
       activeReportExport: { saved_report_id: 'saved-1' },
       comparisonData: null,
-      generateReport: vi.fn(),
+      comparing: false,
+      generateComparisonReport: compare,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ReportsPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Compare' }));
+    expect(compare).toHaveBeenCalledWith({
+      report_type: 'event_attendance',
+      start_date: '2026-10-02',
+      end_date: '2026-10-31',
+      filters: { event_type: 'training' },
+    });
+  });
+
+  it('cannot compare a saved run whose period the server leaves open', () => {
+    useReportsStore.setState({
+      generatingReportType: null,
+      activeReportType: 'event_attendance',
+      activeReportLabel: 'All attendance',
+      activeReportFilters: null,
+      activeReportData: { ...attendance, period_start: undefined, period_end: undefined } as unknown as ReportData,
+      activeReportExport: { saved_report_id: 'saved-2' },
+      comparisonData: null,
     });
     renderWithRouter(<ReportsPage />);
 
-    expect(screen.queryByRole('button', { name: 'Compare' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Compare' })).toBeDisabled();
   });
 
   it('is offered on a report run from this page', () => {

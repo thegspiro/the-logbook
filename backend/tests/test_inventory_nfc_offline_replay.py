@@ -396,3 +396,43 @@ class TestAuditReplay:
         )
         assert result["unread_count"] == 1
         assert result["audit"]["unexpected_count"] == 0
+
+    async def test_an_audit_saved_online_is_not_saved_again_by_the_replay(
+        self, db_session, service, org, stock
+    ):
+        """INV2-32: the online finish was saved but its answer was lost, so
+        the phone queued the same audit and sent it later."""
+        online, created = await service.create_audit_once(
+            organization_id=org,
+            storage_area_id=stock["shelf_a"],
+            tapped=[],
+            audited_by=None,
+            client_submission_id="phone-lost-answer",
+        )
+        assert created is True
+
+        replayed = await self._replay(
+            service,
+            org,
+            client_id="phone-lost-answer",
+            storage_area_id=stock["shelf_a"],
+        )
+        resent, created_again = await service.create_audit_once(
+            organization_id=org,
+            storage_area_id=stock["shelf_a"],
+            tapped=[],
+            audited_by=None,
+            client_submission_id="phone-lost-answer",
+        )
+
+        assert replayed["created"] is False
+        assert created_again is False
+        assert replayed["audit"]["id"] == resent["id"] == online["id"]
+        count = (
+            await db_session.execute(
+                select(func.count())
+                .select_from(InventoryNfcAudit)
+                .where(InventoryNfcAudit.organization_id == org)
+            )
+        ).scalar_one()
+        assert count == 1

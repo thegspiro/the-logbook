@@ -276,6 +276,7 @@ const ApplicantDocumentsSection: React.FC<ApplicantDocumentsSectionProps> = ({ a
                   {enumLabel(document.document_type)}
                   {document.file_size ? ` · ${fileSize(document.file_size)}` : ''}
                   {document.uploaded_at ? ` · ${formatDate(document.uploaded_at, tz)}` : ''}
+                  {document.uploaded_by_applicant ? ' · From the applicant' : ''}
                 </p>
               </div>
               {canEdit && (

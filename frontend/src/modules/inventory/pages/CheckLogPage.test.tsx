@@ -163,6 +163,14 @@ describe('CheckLogPage', () => {
     expect(screen.queryByRole('button', { name: /Grid/ })).not.toBeInTheDocument();
   });
 
+  it('names the checklist revision a check was judged against', async () => {
+    mockGetCheckLog.mockResolvedValue(
+      makeResponse({ scope: 'own', rows: [], entries: [makeEntry({ templateRevision: 3 })] })
+    );
+    renderWithRouter(<CheckLogPage />);
+    expect(await screen.findByText('Revision 3')).toBeInTheDocument();
+  });
+
   it('describes a member-scoped log as their own checks', async () => {
     mockGetCheckLog.mockResolvedValue(makeResponse({ scope: 'own', rows: [] }));
     renderWithRouter(<CheckLogPage />);

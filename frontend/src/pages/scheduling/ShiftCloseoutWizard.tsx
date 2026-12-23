@@ -37,6 +37,7 @@ import { getErrorMessage } from '../../utils/errorHandling';
 import { boundMemberCallCredits } from './closeoutCallCredits';
 import {
   MAX_ATTENDANCE_HOURS,
+  MIN_ATTENDANCE_HOURS,
   UNCATEGORISED,
   addHoursLocal,
   deriveCallTotal,
@@ -550,9 +551,9 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
                       <span className="text-theme-text-muted mb-0.5 block text-xs">Hours</span>
                       <input
                         type="number"
-                        min={0.25}
+                        min={MIN_ATTENDANCE_HOURS}
                         max={MAX_ATTENDANCE_HOURS}
-                        step={0.25}
+                        step={MIN_ATTENDANCE_HOURS}
                         inputMode="decimal"
                         placeholder="—"
                         className={`${inputClass} w-full text-right tabular-nums`}
@@ -580,7 +581,7 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
                   )}
                   {hoursInvalid && (
                     <p className="text-xs text-red-700 dark:text-red-300" role="alert">
-                      Enter between 0.25 and {MAX_ATTENDANCE_HOURS} hours.
+                      Enter between {MIN_ATTENDANCE_HOURS} and {MAX_ATTENDANCE_HOURS} hours.
                     </p>
                   )}
                   {canFillToEnd && (

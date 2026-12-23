@@ -226,8 +226,8 @@ export const LabelPrintPage: React.FC<LabelPrintPageProps> = ({ module, title, b
         return;
       }
       setItems(
-        previews.map((p, i) => ({
-          id: ids[i] ?? String(i),
+        previews.map((p) => ({
+          id: p.id,
           name: p.name,
           barcodeValue: p.barcode_value,
           ...(p.subtitle ? { subtitle: p.subtitle } : {}),

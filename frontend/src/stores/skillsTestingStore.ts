@@ -35,10 +35,13 @@ import {
   getCachedSkillTest,
   drainedVersionFor,
   getOwnSkillsPending,
+  holdSkillsUpdate,
   mintTestId,
   rememberCandidate,
   type SkillsPendingEntry,
 } from '../utils/skillsTestOffline';
+import type { SentScoring } from '../utils/skillsTestScoring';
+import { requestBackgroundSync } from '../utils/backgroundSyncRegistration';
 import { registerSessionReset } from '../utils/sessionReset';
 
 interface SkillsTestingState {
@@ -96,6 +99,18 @@ interface SkillsTestingState {
   /** `candidateName` lets a test started with no signal be labelled. */
   createTest: (data: SkillTestCreate, offline?: { candidateName: string }) => Promise<SkillTest>;
   updateTest: (id: string, data: SkillTestUpdate) => Promise<SkillTest>;
+  /** Save scoring as the examiner leaves the screen. Does not reopen the test
+   *  on a screen that has moved on. `keepalive`: the page itself is going away. */
+  saveTestOnExit: (test: SkillTest, data: SkillTestUpdate, keepalive: boolean) => Promise<void>;
+  /** Write scoring to this device as the page goes away with an older save
+   *  still in flight, and send it once `inFlight` settles — here, or on the
+   *  examiner's next visit. `sent`: what this screen has already sent. */
+  holdSaveBehind: (
+    test: SkillTest,
+    data: SkillTestUpdate,
+    sent: SentScoring | null,
+    inFlight: Promise<unknown>
+  ) => Promise<void>;
   completeTest: (id: string) => Promise<SkillTest>;
   deleteTest: (id: string) => Promise<void>;
   discardPracticeTest: (id: string) => Promise<void>;
@@ -167,6 +182,14 @@ const announceQueued = () => {
 const cacheIfExamining = (test: SkillTest) => {
   if (test.examiner_id === useAuthStore.getState().user?.id) void cacheSkillTest(test);
 };
+
+/** The saved test as the server returned it, except that marks made while the
+ *  save was on its way stay on screen. Taking the response whole would put back
+ *  the scorecard as it was when the save left. */
+const keepLocalScoring = (saved: SkillTest, sent: SkillTest | null, now: SkillTest | null): SkillTest =>
+  sent && now && now.id === saved.id && now.section_results !== sent.section_results
+    ? { ...saved, section_results: now.section_results }
+    : saved;
 
 /** Drop a deleted test from the loaded page, and from the count behind it, so
  *  the pager does not offer a page that no longer has anything on it. */
@@ -457,7 +480,7 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
             ? { ...data, expected_version: drained }
             : data;
         const test = await skillsTestingService.updateTest(id, body);
-        set({ currentTest: test });
+        set({ currentTest: keepLocalScoring(test, current, get().currentTest) });
         cacheIfExamining(test);
         return test;
       } catch (err: unknown) {
@@ -468,11 +491,15 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
       }
     }
     try {
+      // Marks made while the save was on its way are on screen only: queue
+      // them, not the older copy the save carried.
+      const now = get().currentTest?.id === id ? get().currentTest : null;
+      const marked = data.section_results !== undefined && now?.section_results !== current?.section_results;
       const entry = await enqueueSkillsUpdate(
         { id, label: waiting?.label ?? testLabel(current), version: current?.version },
-        data
+        marked && now ? { ...data, section_results: now.section_results ?? [] } : data
       );
-      const base = current ?? (await getCachedSkillTest(id));
+      const base = now ?? current ?? (await getCachedSkillTest(id));
       if (!base) throw new Error('This test is not open on this device');
       const local = applyPending(base, entry);
       set({ currentTest: local, offlineState: offlineStateFor(id, entry) });
@@ -483,6 +510,47 @@ export const useSkillsTestingStore = create<SkillsTestingState>((set, get) => ({
       set({ error: msg });
       throw err;
     }
+  },
+
+  saveTestOnExit: async (opened, data, keepalive) => {
+    const { id } = opened;
+    const showing = () => (get().currentTest?.id === id ? get().currentTest : null);
+    const before = showing();
+    // A page going away gets no second turn to wait on the device's queue, so
+    // that case reads what the screen already knows.
+    const waiting = keepalive
+      ? get().offlineState?.testId === id && get().offlineState?.queued === true
+      : (await getOwnSkillsPending(id)) !== null;
+    if (!waiting) {
+      try {
+        const drained = keepalive || data.expected_version === undefined ? null : await drainedVersionFor(id);
+        const body =
+          drained !== null && data.expected_version !== undefined && drained > data.expected_version
+            ? { ...data, expected_version: drained }
+            : data;
+        const test = await skillsTestingService.updateTest(id, body, { keepalive });
+        // The screen can still be up: hiding a page is not always leaving it.
+        const now = showing();
+        if (now) set({ currentTest: keepLocalScoring(test, before, now) });
+        cacheIfExamining(test);
+        return;
+      } catch (err: unknown) {
+        if (!isNetworkError(err)) throw err;
+      }
+    }
+    const entry = await enqueueSkillsUpdate({ id, label: testLabel(opened), version: opened.version }, data);
+    if (showing()) set({ offlineState: offlineStateFor(id, entry) });
+    announceQueued();
+  },
+
+  holdSaveBehind: async (opened, data, sent, inFlight) => {
+    const { id } = opened;
+    // Queued before anything is awaited: the page may not get another turn.
+    const entry = await holdSkillsUpdate({ id, label: testLabel(opened), version: opened.version }, data, sent);
+    if (get().currentTest?.id === id) set({ offlineState: offlineStateFor(id, entry) });
+    await inFlight;
+    void requestBackgroundSync();
+    announceQueued();
   },
 
   completeTest: async (id) => {

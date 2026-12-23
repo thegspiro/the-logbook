@@ -257,10 +257,14 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
       {offerFromMe && (
         <div className="alert-warning mb-3">
           <p className="text-theme-text-primary text-sm font-bold">
-            Offered to {offerFromMe.target_user_name ?? 'a member'}
+            {offerFromMe.requesting_shift_id ? 'Exchange asked of' : 'Offered to'}{' '}
+            {offerFromMe.target_user_name ?? 'a member'}
           </p>
           <p className="text-theme-text-secondary mt-0.5 text-xs">
-            The {noun} is still yours until they accept. Nobody else can claim the seat while the offer stands.
+            {offerFromMe.requesting_shift_id
+              ? `The ${noun} is still yours until they accept and an officer approves.`
+              : `The ${noun} is still yours until they accept.`}{' '}
+            Nobody else can claim the seat while the offer stands.
           </p>
           {onCancelOffer && (
             <button

@@ -17,6 +17,7 @@ from app.core.seed_admin_hours import DEFAULT_EVENT_HOUR_MAPPINGS
 from app.models.admin_hours import (
     EVENT_TYPES_WITHOUT_ADMIN_HOURS,
     AdminHoursEntryMethod,
+    AdminHoursEntryStatus,
 )
 from app.services.admin_hours_service import AdminHoursService, mapping_effect
 
@@ -119,12 +120,18 @@ class TestMappingSettings:
 
 class TestPerEventRemoval:
     async def test_removes_the_event_s_attendance_entries(self):
-        entries = [SimpleNamespace(id="e-1"), SimpleNamespace(id="e-2")]
+        entries = [
+            SimpleNamespace(
+                id=entry_id,
+                description="Event attendance: Drill",
+                status=AdminHoursEntryStatus.PENDING,
+                approved_by=None,
+            )
+            for entry_id in ("e-1", "e-2")
+        ]
         svc, db = _service(_all(entries))
 
-        removed = await svc.delete_event_attendance_entries_for_event(
-            "event-1", "org-1"
-        )
+        removed = await svc.withdraw_unearned_event_entries("org-1", event_id="event-1")
 
         assert removed == 2
         assert db.delete.await_count == 2

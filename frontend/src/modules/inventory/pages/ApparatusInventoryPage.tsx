@@ -212,7 +212,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   const reportUsed = async (item: ApparatusInventoryItem, note: string) => {
     setBusyItemId(item.templateItemId);
     try {
-      await equipmentCheckService.reportItemUsed(item.templateItemId, note);
+      await equipmentCheckService.reportItemUsed(item.templateItemId, note, undefined, selectedId);
       toast.success('Reported — the supply officer sees this now');
       setLastChangeFailed(false);
       await load(selectedId, { quiet: true });
@@ -237,9 +237,9 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
     setBusyItemId(item.templateItemId);
     try {
       if (delta < 0) {
-        await equipmentCheckService.reportItemUsed(item.templateItemId, undefined, -delta);
+        await equipmentCheckService.reportItemUsed(item.templateItemId, undefined, -delta, selectedId);
       } else {
-        await equipmentCheckService.setItemQuantity(item.templateItemId, current + delta);
+        await equipmentCheckService.setItemQuantity(item.templateItemId, current + delta, selectedId);
       }
       setLastChangeFailed(false);
       await load(selectedId, { quiet: true });
@@ -254,7 +254,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   const openLots = async (item: ApparatusInventoryItem) => {
     setLotsBusy(true);
     try {
-      setLotsTarget(await equipmentCheckService.getItemDeployedLots(item.templateItemId));
+      setLotsTarget(await equipmentCheckService.getItemDeployedLots(item.templateItemId, selectedId));
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to load the lots on this truck'));
     } finally {
@@ -278,7 +278,12 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
     if (!lotsTarget) return false;
     setLotsBusy(true);
     try {
-      const updated = await equipmentCheckService.updateDeployedLot(lotsTarget.templateItemId, lotId, changes);
+      const updated = await equipmentCheckService.updateDeployedLot(
+        lotsTarget.templateItemId,
+        lotId,
+        changes,
+        selectedId
+      );
       setLotsTarget(updated);
       setLastChangeFailed(false);
       await load(selectedId, { quiet: true });
@@ -295,7 +300,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   const clearRestock = async (item: ApparatusInventoryItem) => {
     setBusyItemId(item.templateItemId);
     try {
-      await equipmentCheckService.clearItemRestock(item.templateItemId);
+      await equipmentCheckService.clearItemRestock(item.templateItemId, selectedId);
       toast.success('Restock report withdrawn');
       setLastChangeFailed(false);
       await load(selectedId, { quiet: true });
@@ -310,7 +315,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
   const swapLot = async (item: ApparatusInventoryItem, lot: ReadyLot, quantity: number) => {
     setBusyItemId(item.templateItemId);
     try {
-      await equipmentCheckService.swapItemLot(item.templateItemId, lot.id, quantity);
+      await equipmentCheckService.swapItemLot(item.templateItemId, lot.id, quantity, undefined, selectedId);
       toast.success('Fresh stock is on the truck');
       setSwapTarget(null);
       setLastChangeFailed(false);
