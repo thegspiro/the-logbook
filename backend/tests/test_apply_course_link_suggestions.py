@@ -258,7 +258,7 @@ class TestApply:
         db = _fake_db([ORG_A], LIBRARY, [_req("r1", "CPR", ["CPR / BLS"])])
         plan = await applier._plan(db, None, False)
 
-        with pytest.raises(OSError):
+        with pytest.raises(FileNotFoundError):
             await applier._apply(db, plan, str(tmp_path / "missing" / "r.json"))
 
         db.commit.assert_not_awaited()

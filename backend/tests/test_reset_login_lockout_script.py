@@ -15,8 +15,9 @@ from sqlalchemy import func, select
 
 from app.core.security import hash_password, verify_password
 from app.models.audit import AuditLog
-from app.models.user import Organization, PasswordHistory, User
+from app.models.user import Organization, PasswordHistory
 from app.models.user import Session as UserSession
+from app.models.user import User
 
 pytestmark = pytest.mark.integration
 
