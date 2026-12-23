@@ -30,15 +30,6 @@ function headersOf(call: FetchArgs): Record<string, string> {
   return (call[1].headers ?? {}) as Record<string, string>;
 }
 
-/** Parse the JSON body the client serialised, failing loudly if it sent none. */
-function bodyOf(call: FetchArgs): Record<string, unknown> {
-  const raw = call[1].body;
-  if (typeof raw !== 'string') {
-    throw new Error(`expected a serialised JSON body, got ${typeof raw}`);
-  }
-  return JSON.parse(raw) as Record<string, unknown>;
-}
-
 describe('onboarding API client transport', () => {
   beforeEach(() => {
     vi.resetModules();
