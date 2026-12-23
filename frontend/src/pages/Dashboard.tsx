@@ -13,6 +13,7 @@ import { screeningsNeedAction } from '../utils/readiness';
 import { SCREENING_INFO_PATH } from '../modules/medical-screening/paths';
 import SchedulingWidgets from '../components/dashboard/SchedulingWidgets';
 import DashboardOrganizationWidgets from '../components/dashboard/DashboardOrganizationWidgets';
+import DashboardSectionUnavailable from '../components/dashboard/DashboardSectionUnavailable';
 import { AssetWidgetRegistry } from '../components/dashboard/AssetWidgetRegistry';
 import type { AssetWidgetData } from '../components/dashboard/AssetWidgetRegistry';
 import ChiefOperationsDashboard from '../components/dashboard/ChiefOperationsDashboard';
@@ -259,6 +260,8 @@ const TIMELINE_ACCENT: Record<TimelineKind, string> = {
   event: 'bg-theme-accent-purple',
 };
 
+const daysText = (days: number): string => `${days} ${days === 1 ? 'day' : 'days'}`;
+
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const tz = useTimezone();
@@ -311,7 +314,9 @@ const Dashboard: React.FC = () => {
   const [loadingAdmin, setLoadingAdmin] = useState(canViewLegacyAdmin);
   const [adminError, setAdminError] = useState(false);
   const [operations, setOperations] = useState<OperationsDashboard | null>(null);
+  const [operationsError, setOperationsError] = useState(false);
   const [assetWidgets, setAssetWidgets] = useState<AssetWidgetData[]>([]);
+  const [assetWidgetsError, setAssetWidgetsError] = useState(false);
 
   // Notifications
   const [notifications, setNotifications] = useState<NotificationLogRecord[]>([]);
@@ -555,16 +560,20 @@ const Dashboard: React.FC = () => {
   const loadOperations = async () => {
     try {
       setOperations(await dashboardService.getOperations());
+      setOperationsError(false);
     } catch {
       setOperations(null);
+      setOperationsError(true);
     }
   };
 
   const loadAssetWidgets = async () => {
     try {
       setAssetWidgets(await dashboardService.getAssetWidgets());
+      setAssetWidgetsError(false);
     } catch {
       setAssetWidgets([]);
+      setAssetWidgetsError(true);
     }
   };
 
@@ -1406,7 +1415,7 @@ const Dashboard: React.FC = () => {
       title: cert.is_expired
         ? `${cert.course_name} is expired`
         : cert.days_until_expiry !== null
-          ? `${cert.course_name} expires in ${cert.days_until_expiry} days`
+          ? `${cert.course_name} expires ${cert.days_until_expiry === 0 ? 'today' : `in ${daysText(cert.days_until_expiry)}`}`
           : `${cert.course_name} expires soon`,
       detail: cert.expiration_date ? `Expires ${formatDate(cert.expiration_date, tz)}` : undefined,
       actionLabel: 'Start Renewal',
@@ -2532,9 +2541,9 @@ const Dashboard: React.FC = () => {
                                 <>
                                   {' '}
                                   <span className={daysLeft < 30 ? 'font-bold text-red-700 dark:text-red-400' : ''}>
-                                    {daysLeft} days
-                                  </span>{' '}
-                                  to complete.
+                                    {daysLeft === 0 ? 'Due today' : daysText(Math.abs(daysLeft))}
+                                  </span>
+                                  {daysLeft > 0 ? ' to complete.' : daysLeft < 0 ? ' overdue.' : '.'}
                                 </>
                               )}
                             </p>
@@ -2641,26 +2650,22 @@ const Dashboard: React.FC = () => {
                 </p>
               </div>
               <DashboardOrganizationWidgets />
-              {operations && <ChiefOperationsDashboard data={operations} />}
+              {operationsError ? (
+                <DashboardSectionUnavailable
+                  title="Operations summary is unavailable"
+                  message="We could not load today's shifts, exceptions and approvals."
+                  onRetry={() => void loadOperations()}
+                />
+              ) : (
+                operations && <ChiefOperationsDashboard data={operations} />
+              )}
               {canViewLegacyAdmin &&
                 (adminError ? (
-                  <div className="card border-red-500/30 p-5" role="alert">
-                    <div className="split-row gap-3 sm:items-center">
-                      <div className="split-row-main">
-                        <p className="text-theme-text-primary font-semibold">Department summary is unavailable</p>
-                        <p className="text-theme-text-muted mt-1 text-sm">
-                          We could not load the department-wide metrics. Your personal dashboard is unaffected.
-                        </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void loadAdminSummary()}
-                        className="split-row-aside btn-primary min-h-[44px] px-4"
-                      >
-                        Try again
-                      </button>
-                    </div>
-                  </div>
+                  <DashboardSectionUnavailable
+                    title="Department summary is unavailable"
+                    message="We could not load the department-wide metrics. Your personal dashboard is unaffected."
+                    onRetry={() => void loadAdminSummary()}
+                  />
                 ) : (
                   <div
                     className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5"
@@ -2761,7 +2766,15 @@ const Dashboard: React.FC = () => {
               />
             )}
 
-            <AssetWidgetRegistry widgets={assetWidgets} />
+            {assetWidgetsError ? (
+              <DashboardSectionUnavailable
+                title="Asset summary is unavailable"
+                message="We could not load the inventory, apparatus and facility figures."
+                onRetry={() => void loadAssetWidgets()}
+              />
+            ) : (
+              <AssetWidgetRegistry widgets={assetWidgets} />
+            )}
           </div>
         )}
       </div>

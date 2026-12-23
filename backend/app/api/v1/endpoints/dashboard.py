@@ -49,6 +49,7 @@ from app.models.notification import NotificationLog
 from app.models.training import (
     Shift,
     ShiftEquipmentCheck,
+    ShiftStatus,
     TrainingRecord,
     TrainingStatus,
 )
@@ -70,7 +71,7 @@ from app.services.community_engagement_service import CommunityEngagementService
 from app.services.dashboard_widget_service import (
     PERIOD_LABELS,
     DashboardWidgetService,
-    outreach_event_clause,
+    counted_outreach_clause,
 )
 from app.services.facilities_service import (
     FACILITY_COMPLIANCE_DUE_DAYS,
@@ -943,6 +944,7 @@ async def get_operations_dashboard(
             Shift,
             Shift.organization_id == org_id,
             Shift.shift_date == local_today,
+            Shift.status != ShiftStatus.CANCELLED,
             date_column=Shift.shift_date,
         )
         sections.append(
@@ -971,6 +973,7 @@ async def get_operations_dashboard(
             Shift.organization_id == org_id,
             Shift.shift_date >= local_today,
             Shift.shift_officer_id.is_(None),
+            Shift.status != ShiftStatus.CANCELLED,
             date_column=Shift.shift_date,
         )
         exception_items.append(
@@ -1047,7 +1050,7 @@ async def get_operations_dashboard(
                 severity="critical" if count else "ok",
                 count=count,
                 oldest_age_days=_age_days(oldest, local_today, org_tz),
-                most_urgent="Oldest unresolved equipment check" if count else None,
+                most_urgent="Oldest failed check" if count else None,
                 # All three outcomes this count can become, and only rows a
                 # crew actually submitted.
                 #
@@ -1159,9 +1162,7 @@ async def get_operations_dashboard(
                         severity="info",
                         count=count or 0,
                         most_urgent=(
-                            first.astimezone(org_tz).date().isoformat()
-                            if first
-                            else None
+                            local_date(first, org_tz).isoformat() if first else None
                         ),
                         href="/events?range=next-30-days",
                     )
@@ -2108,8 +2109,8 @@ async def get_community_engagement(
     # The shared outreach rule (pitfall #29): the period report beside these
     # all-time figures, the dashboard pulse card and the Overview all read it,
     # so a request scheduled onto a drill counts here as it does there. It
-    # also excludes cancelled events, which the attendee tallies must too.
-    outreach = outreach_event_clause(str(org_id))
+    # also excludes cancelled and draft events, which the tallies must too.
+    outreach = counted_outreach_clause(str(org_id))
     outreach_ids = select(Event.id).where(outreach)
 
     total_public = (

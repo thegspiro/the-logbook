@@ -25,6 +25,12 @@ const FOLD_WHEN_CLEAR = new Set(['critical_exceptions', 'pending_approvals']);
 const urgentText = (value: string | undefined): string | undefined =>
   value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? `Next: ${formatCalendarDate(value)}` : value;
 
+const ageText = (days: number | null | undefined): string | undefined => {
+  if (days == null) return undefined;
+  if (days === 0) return 'today';
+  return `${days} ${days === 1 ? 'day' : 'days'} old`;
+};
+
 export default function ChiefOperationsDashboard({ data }: { data: OperationsDashboard }) {
   const navigate = useNavigate();
 
@@ -42,9 +48,7 @@ export default function ChiefOperationsDashboard({ data }: { data: OperationsDas
               <span className="text-theme-text-muted block text-xs">
                 {item.count === 0
                   ? (ZERO_TEXT[sectionKey] ?? 'None')
-                  : [urgentText(item.most_urgent), item.oldest_age_days != null && `${item.oldest_age_days} days old`]
-                      .filter(Boolean)
-                      .join(' · ')}
+                  : [urgentText(item.most_urgent), ageText(item.oldest_age_days)].filter(Boolean).join(' · ')}
               </span>
             </span>
             <span className="text-theme-text-primary text-lg font-bold tabular-nums">{item.count}</span>

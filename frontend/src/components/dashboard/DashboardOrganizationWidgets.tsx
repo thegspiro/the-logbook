@@ -12,6 +12,7 @@ import type {
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useAuthStore } from '../../stores/authStore';
 import { formatCurrencyWhole } from '../../utils/currencyFormatting';
+import DashboardSectionUnavailable from './DashboardSectionUnavailable';
 import DashboardPulseCustomizer, { type PulseSaveScope } from './DashboardPulseCustomizer';
 
 const periods: Array<{ value: WidgetPeriod; label: string }> = [
@@ -101,7 +102,7 @@ function availableCards(
     };
     cards.application_stages = {
       value: String(activeApps),
-      detail: 'Applications across the pipeline',
+      detail: 'Applications started in this period',
       to: `/grants?period=${period}#pipeline`,
     };
     cards.campaign_progress = {
@@ -191,6 +192,14 @@ export default function DashboardOrganizationWidgets() {
     };
   }, [period, layoutSettled, attempt]);
 
+  if (failed && !data)
+    return (
+      <DashboardSectionUnavailable
+        title="Department pulse could not be loaded"
+        message="The summaries for the areas you can access are missing until it loads."
+        onRetry={() => setAttempt((n) => n + 1)}
+      />
+    );
   if (!data || (!data.finance && !data.fundraising && !data.community)) return null;
 
   const available = availableCards(data, period, canViewFinance);

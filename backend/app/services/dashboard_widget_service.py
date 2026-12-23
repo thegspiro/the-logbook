@@ -75,6 +75,17 @@ def outreach_event_clause(organization_id: str) -> ColumnElement[bool]:
     )
 
 
+def counted_outreach_clause(organization_id: str) -> ColumnElement[bool]:
+    """The outreach events a figure counts: ``outreach_event_clause``, published.
+
+    Separate from the rule above because a draft outreach event is still an
+    outreach event to the coordinator preparing it, who sets up its signup
+    sheet and sees it on the outreach calendar. It has not been held or
+    announced, so no total counts it.
+    """
+    return and_(outreach_event_clause(organization_id), Event.is_draft.is_not(True))
+
+
 async def is_outreach_event(
     db: AsyncSession, organization_id: str, event_id: str
 ) -> bool:
@@ -220,6 +231,8 @@ class DashboardWidgetService:
 
     async def fundraising(self, organization_id: str, period: str) -> dict:
         today, start, end = await self._period(organization_id, period)
+        # Always the next thirty days, whatever period is chosen: every period
+        # ends today, so a deadline still to come is never inside one.
         # Calendar-date columns compare against the period's dates, not the
         # UTC instants: those are the department's midnights, whose UTC
         # date is not the day they begin.
@@ -228,8 +241,8 @@ class DashboardWidgetService:
             select(func.count(GrantOpportunity.id)).where(
                 GrantOpportunity.organization_id == organization_id,
                 GrantOpportunity.is_active.is_(True),
-                GrantOpportunity.deadline_date >= max(today, first_day),
-                GrantOpportunity.deadline_date < day_after,
+                GrantOpportunity.deadline_date >= today,
+                GrantOpportunity.deadline_date <= today + timedelta(days=30),
             )
         )
         stages = dict(
@@ -283,7 +296,7 @@ class DashboardWidgetService:
     async def community(self, organization_id: str, period: str) -> dict:
         _, start, end = await self._period(organization_id, period)
         public_ids = select(Event.id).where(
-            outreach_event_clause(organization_id),
+            counted_outreach_clause(organization_id),
             Event.start_datetime >= start,
             Event.start_datetime < end,
         )

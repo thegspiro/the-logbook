@@ -34,6 +34,26 @@ vi.mock('react-router', async () => {
 });
 
 describe('MyProgramProgressPage', () => {
+  it.each([
+    [1, '1 day left'],
+    [2, '2 days left'],
+    [-1, '1 day overdue'],
+  ])('writes %i days remaining in words', async (days, wording) => {
+    mockGetEnrollmentProgress.mockResolvedValue({
+      enrollment: { id: 'enr-1', progress_percentage: 50, enrolled_at: '2026-02-01T00:00:00Z', status: 'active' },
+      program: { id: 'prog-1', name: 'Recruit School' },
+      requirement_progress: [],
+      completed_requirements: 0,
+      total_requirements: 0,
+      next_milestones: [],
+      is_behind_schedule: false,
+      time_remaining_days: days,
+    });
+    renderWithRouter(<MyProgramProgressPage />);
+
+    expect(await screen.findByText(wording)).toBeInTheDocument();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetEnrollmentProgress.mockResolvedValue({

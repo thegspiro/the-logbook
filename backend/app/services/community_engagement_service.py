@@ -38,8 +38,8 @@ from app.models.event_request import (
 from app.models.user import Organization
 from app.services.crr_impact_service import CrrImpactService
 from app.services.dashboard_widget_service import (
+    counted_outreach_clause,
     is_outreach_event,
-    outreach_event_clause,
     period_dates,
 )
 from app.services.event_request_service import outreach_type_label
@@ -206,7 +206,7 @@ class CommunityEngagementService:
         end: datetime,
     ) -> list[EventReach]:
         query = select(Event).where(
-            outreach_event_clause(organization_id),
+            counted_outreach_clause(organization_id),
             Event.start_datetime < end,
         )
         if start is not None:
@@ -613,7 +613,7 @@ class CommunityEngagementService:
 
         upcoming = await self.db.scalar(
             select(func.count(Event.id)).where(
-                outreach_event_clause(organization_id),
+                counted_outreach_clause(organization_id),
                 Event.start_datetime >= now,
             )
         )
