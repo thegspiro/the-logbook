@@ -26,6 +26,7 @@ from app.core.database import database_manager, get_db
 from app.core.utils import ensure_found, handle_service_errors, safe_error_detail
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
+    CURRENT_MEMBER_STATUSES,
     STATUS_FOLLOWS_MEMBERSHIP_REASON,
     Organization,
     User,
@@ -41,6 +42,7 @@ from app.services.admin_continuity_service import (
     lock_administrator_continuity,
 )
 from app.services.history_member_sync import HistoryMemberSync
+from app.services.ip_security_service import ip_security_service
 from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     effective_separation_at,
@@ -526,7 +528,19 @@ async def change_member_status(
         performed_by_id=str(current_user.id),
         performed_by_username=current_user.username,
     )
+    closed_ip_exceptions = 0
+    if new_status not in CURRENT_MEMBER_STATUSES:
+        closed_ip_exceptions = (
+            await ip_security_service.close_exceptions_for_departed_member(
+                db,
+                user_id=str(member.id),
+                organization_id=str(current_user.organization_id),
+                performed_by=str(current_user.id),
+            )
+        )
     await db.commit()
+    if closed_ip_exceptions:
+        await ip_security_service.clear_exception_caches()
     await db.refresh(member)
 
     # Audit log
@@ -878,7 +892,11 @@ async def _load_member(
         .where(User.deleted_at.is_(None))
     )
     if for_update:
-        query = query.with_for_update().execution_options(populate_existing=True)
+        query = (
+            query.with_for_update()
+            .execution_options(populate_existing=True)
+            .options(selectinload(User.positions))
+        )
     member: User | None = (await db.execute(query)).scalar_one_or_none()
     return ensure_found(member, "Member")
 
@@ -906,6 +924,7 @@ async def undo_member_drop(
     request: UndoDropRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("members.manage")),
+    _stepup: User = Depends(require_stepup),
 ):
     """
     Undo a drop made by mistake (W15-3).
@@ -935,6 +954,15 @@ async def undo_member_drop(
     # drop at once must not both reopen a stint.
     member = await _load_member(
         db, user_id, current_user.organization_id, for_update=True
+    )
+    # Undoing a drop puts the member's grants back in service, so it carries
+    # the status route's ceiling (ORU2-5).
+    await _enforce_account_reset_ceiling(
+        current_user,
+        member,
+        db,
+        action="member-undo-drop",
+        detail="You cannot restore a member with privileges beyond your own.",
     )
     availability = await _undo_drop_availability(db, member)
     if not availability.available:
@@ -1138,7 +1166,17 @@ async def archive_member(
         performed_by_id=str(current_user.id),
         performed_by_username=current_user.username,
     )
+    closed_ip_exceptions = (
+        await ip_security_service.close_exceptions_for_departed_member(
+            db,
+            user_id=str(member.id),
+            organization_id=str(current_user.organization_id),
+            performed_by=str(current_user.id),
+        )
+    )
     await db.commit()
+    if closed_ip_exceptions:
+        await ip_security_service.clear_exception_caches()
 
     # Audit log
     await log_audit_event(
@@ -1182,6 +1220,7 @@ async def reactivate_member(
     request: ReactivateMemberRequest,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("members.manage")),
+    _stepup: User = Depends(require_stepup),
 ):
     """
     Reactivate an archived member, restoring them to ACTIVE status.
@@ -1193,6 +1232,17 @@ async def reactivate_member(
     Requires `members.manage` permission.
     """
     from app.services.member_archive_service import reactivate_member as do_reactivate
+
+    member = await _load_member(
+        db, user_id, current_user.organization_id, for_update=True
+    )
+    await _enforce_account_reset_ceiling(
+        current_user,
+        member,
+        db,
+        action="member-reactivate",
+        detail="You cannot reactivate a member with privileges beyond your own.",
+    )
 
     async with handle_service_errors("Failed to reactivate member"):
         result = await do_reactivate(

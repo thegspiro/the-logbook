@@ -460,11 +460,11 @@ gcloud sql users create logbook \
 
 The database must be **The Logbook's alone**:
 
-> **The backend empties any database it takes for new.** On start, a database
-> with no `alembic_version` table is treated as a fresh install: the backend
-> **drops every table in it** and builds the schema from the models
-> (`_fast_path_init` in `backend/main.py`). It cannot tell an empty database
-> from one holding someone else's data. So:
+> **The backend starts only on an empty database or its own.** A database with
+> no `alembic_version` row is taken for a fresh install, and the backend builds
+> its schema there from nothing. If any table in it already holds data, it
+> refuses to start and names the tables, and changes nothing. Tables that hold
+> no rows are dropped. So:
 >
 > - point `DB_NAME` only at a database created for The Logbook, as above —
 >   never at one another application uses, and never at `mysql`, `sys` or
@@ -473,8 +473,8 @@ The database must be **The Logbook's alone**:
 >   then start the backend; restore with `./scripts/backup.sh --restore`, as in
 >   [Moving an Existing Installation to Google Cloud](#moving-an-existing-installation-to-google-cloud).
 >
-> Cloud SQL's point-in-time recovery (to a new instance) is the way back if
-> this happens, which is one more reason to keep `--enable-bin-log` on.
+> Cloud SQL's point-in-time recovery (to a new instance) is the way back from a
+> mistaken restore, which is one more reason to keep `--enable-bin-log` on.
 
 ### Step 3: Give Cloud SQL a Private DNS Name
 
@@ -930,8 +930,8 @@ themselves.
 ## Moving an Existing Installation to Google Cloud
 
 Bring the data across with the repository's own backup and restore, never a
-hand-made dump: the backend empties a database that has no `alembic_version`
-table (see the warning in Method 2, Step 2).
+hand-made dump: the backend will not start on a database that holds data but
+no `alembic_version` row (see the warning in Method 2, Step 2).
 
 1. **On the old server**, make sure backup keys exist
    (`./scripts/backup-keygen.sh` if not), then take a fresh backup:
@@ -1115,7 +1115,7 @@ read every step.
 
 | Pitfall                                  | What happens                                                                                                                                                                                                                                                                                                    | What to do                                                                                                                                                                                                              |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **A database without `alembic_version`** | The backend drops every table in it on start, taking it for a fresh install.                                                                                                                                                                                                                                    | A database for The Logbook alone; restore with `./scripts/backup.sh --restore` ([Method 2, Step 2](#step-2-create-the-cloud-sql-for-mysql-instance), [Moving](#moving-an-existing-installation-to-google-cloud)).       |
+| **A database without `alembic_version`** | The backend refuses to start if any table in it holds data.                                                                                                                                                                                                                                                     | A database for The Logbook alone; restore with `./scripts/backup.sh --restore` ([Method 2, Step 2](#step-2-create-the-cloud-sql-for-mysql-instance), [Moving](#moving-an-existing-installation-to-google-cloud)).       |
 | **Backups never encrypted**              | Without `./scripts/backup-keygen.sh`, every archive is plaintext and offsite upload is refused.                                                                                                                                                                                                                 | Create the keys before the first backup; sync only `*.enc` files ([Backups](#backups)).                                                                                                                                 |
 | **The default access scopes**            | A VM created without `--scopes` can only read Cloud Storage, whatever IAM grants, so backup uploads fail with `403`.                                                                                                                                                                                            | `--scopes=cloud-platform` with a dedicated service account ([Method 1, Step 2](#step-2-create-the-service-account-address-and-vm)).                                                                                     |
 | **The `default` network**                | Its `default-allow-internal` rule lets every machine on the network reach port 3000 and forge `X-Forwarded-For`; it also opens SSH to the internet.                                                                                                                                                             | A custom-mode network with only the rules in [Method 1, Step 3](#step-3-create-the-firewall-rules).                                                                                                                     |

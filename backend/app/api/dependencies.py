@@ -30,7 +30,7 @@ from app.core.error_codes import CodedHTTPException, ErrorCode
 from app.core.event_audience import clear_event_viewer, set_event_viewer
 from app.core.permissions import (
     expand_legacy_permissions,
-    get_rank_default_permissions,
+    member_rank_permissions,
     permission_matches,
     pick_duty_holders,
 )
@@ -112,7 +112,7 @@ def retained_user_permissions(user: User) -> set:
 
     # Operational rank defaults
     if user.rank:
-        perms.update(get_rank_default_permissions(user.rank))
+        perms.update(member_rank_permissions(user))
 
     # A stored row may predate a permission rename (see
     # LEGACY_PERMISSION_ALIASES). Expanding here rather than at each call site
@@ -572,6 +572,7 @@ async def get_current_user(
     # Cached only here, past every rejection above, so a refusal is never
     # short-circuited into an approval on the second resolution.
     request.state.authenticated_user = user
+    request.state.sign_in = auth_service.sign_in
     # Every event read for the rest of this request applies the restricted
     # audience rule for this member (app/core/event_audience.py).
     set_event_viewer(user)

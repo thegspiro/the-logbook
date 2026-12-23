@@ -2099,7 +2099,9 @@ plus an offset that can cross a date boundary: a record "made now" for a shift
 **Rule:** no test module reads the clock at module level.
 `tests/test_import_time_clock_sweep.py` fails on a new module-level
 `date.today()`, `datetime.now()` or `datetime.utcnow()` under `backend/tests/`,
-and on a parameter default that names one of a module's `_clock()` values.
+on a parameter default that names one of a module's `_clock()` values, and on
+a decorator argument that reads the clock (`parametrize("at", [_later(-1)])`;
+pass a lambda and call it in the test).
 
 **The nightly Clock Shift workflow** (`.github/workflows/clock-shift.yml`) runs
 the clock-sensitive tests with the clock moved to the hours this class fails at:

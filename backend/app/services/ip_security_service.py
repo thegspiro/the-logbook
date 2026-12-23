@@ -13,20 +13,22 @@ Zero-Trust Model:
 import ipaddress
 import json
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Sequence, Set
 
 from loguru import logger
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.geoip import get_geoip_service
 from app.models.ip_security import (
+    BlockedAccessAttempt,
     CountryBlockRule,
     IPException,
     IPExceptionApprovalStatus,
     IPExceptionAuditLog,
     IPExceptionType,
 )
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
 from app.services.separation_of_duties import assert_different_person
 
 # Maximum allowed exception duration (in days)
@@ -70,6 +72,23 @@ def _live_or_pending() -> Any:
             IPException.valid_until > datetime.now(timezone.utc),
         ),
     )
+
+
+def has_effective_status(status: IPExceptionApprovalStatus) -> Any:
+    """The rows whose badge reads *status*: a lapsed approval is expired.
+
+    The SQL form of ``IPExceptionResponse.effective_status``; the two, and
+    ``_live_or_pending`` above, must move together.
+    """
+    lapsed = and_(
+        IPException.approval_status == IPExceptionApprovalStatus.APPROVED,
+        IPException.valid_until <= datetime.now(timezone.utc),
+    )
+    if status == IPExceptionApprovalStatus.EXPIRED:
+        return or_(IPException.approval_status == status, lapsed)
+    if status == IPExceptionApprovalStatus.APPROVED:
+        return and_(IPException.approval_status == status, not_(lapsed))
+    return IPException.approval_status == status
 
 
 class IPSecurityService:
@@ -162,6 +181,11 @@ class IPSecurityService:
         country_name = None
         if geoip:
             geo_info = geoip.lookup_ip(ip_address)
+            if geo_info.get("is_private"):
+                raise ValueError(
+                    "This is a private network address, which is never blocked. "
+                    "Enter the public address the connection comes from."
+                )
             country_code = geo_info.get("country_code")
             country_name = geo_info.get("country_name")
 
@@ -244,7 +268,33 @@ class IPSecurityService:
         Raises:
             ValueError: If exception not found or not pending
         """
-        # Get the exception (scoped to the admin's org to prevent cross-org IDOR).
+        # Every read is scoped to the admin's org to prevent cross-org IDOR.
+        #
+        # The member first, then the request: recording a departure locks the
+        # member and then closes their requests, and the other order here would
+        # deadlock with it.
+        member_id = (
+            await db.execute(
+                select(IPException.user_id).where(
+                    IPException.id == exception_id,
+                    IPException.organization_id == str(organization_id),
+                )
+            )
+        ).scalar_one_or_none()
+        if member_id is None:
+            raise ValueError("Exception not found")
+        member_status = (
+            await db.execute(
+                select(User.status)
+                .where(
+                    User.id == str(member_id),
+                    User.organization_id == str(organization_id),
+                    User.deleted_at.is_(None),
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+
         # Locked: this is a check-then-write on a security allowlist, and two
         # administrators acting on one request at once would both pass the
         # status check, so an approval and a rejection could each land and leave
@@ -264,7 +314,7 @@ class IPSecurityService:
 
         if exception.approval_status != IPExceptionApprovalStatus.PENDING:
             raise ValueError(
-                f"Exception is not pending (status: {exception.approval_status})"
+                f"Exception is not pending (status: {exception.approval_status.value})"
             )
 
         # W74-5: an administrator could approve an exception for themselves, or
@@ -277,6 +327,16 @@ class IPSecurityService:
         assert_different_person(
             admin_id, exception.requested_by, action="approve", record="IP exception"
         )
+
+        # SEC7-7 (owner decision 2026-12-15): only a current member's address
+        # may pass the country block. The member is still locked, so an
+        # approval and a separation serialize: whichever commits second sees
+        # the other.
+        if member_status not in ACTIVE_ACCOUNT_STATUSES:
+            raise ValueError(
+                "This request is for a member who is not active, so it cannot be "
+                "approved. Reject it instead."
+            )
 
         # Determine approved duration
         duration = approved_duration_days or exception.requested_duration_days
@@ -373,7 +433,7 @@ class IPSecurityService:
 
         if exception.approval_status != IPExceptionApprovalStatus.PENDING:
             raise ValueError(
-                f"Exception is not pending (status: {exception.approval_status})"
+                f"Exception is not pending (status: {exception.approval_status.value})"
             )
 
         # Update exception
@@ -455,7 +515,7 @@ class IPSecurityService:
 
         if exception.approval_status != IPExceptionApprovalStatus.APPROVED:
             raise ValueError(
-                f"Can only revoke approved exceptions (status: {exception.approval_status})"
+                f"Can only revoke approved exceptions (status: {exception.approval_status.value})"
             )
 
         # Update exception
@@ -467,14 +527,7 @@ class IPSecurityService:
         await db.commit()
         await db.refresh(exception)
 
-        # The edge middleware memoizes "this address holds an exception" per
-        # worker; without this the revoked address keeps passing the country
-        # block until that entry's TTL runs out.
-        from app.core.geoip_sync import publish_ip_exception_invalidation
-        from app.core.security_middleware import invalidate_ip_exception_cache
-
-        invalidate_ip_exception_cache()
-        await publish_ip_exception_invalidation()
+        await self.clear_exception_caches()
 
         # Log the revocation
         await self._log_audit_action(
@@ -495,6 +548,91 @@ class IPSecurityService:
         )
 
         return exception
+
+    async def clear_exception_caches(self) -> None:
+        """Make every worker look an address up again.
+
+        The edge middleware memoizes "this address holds an exception" per
+        worker; without this a revoked address keeps passing the country
+        block until that entry's TTL runs out. Call it after the commit.
+        """
+        from app.core.geoip_sync import publish_ip_exception_invalidation
+        from app.core.security_middleware import invalidate_ip_exception_cache
+
+        invalidate_ip_exception_cache()
+        await publish_ip_exception_invalidation()
+
+    # ============================================
+    # A Member Leaves
+    # ============================================
+
+    async def close_exceptions_for_departed_member(
+        self,
+        db: AsyncSession,
+        *,
+        user_id: str,
+        organization_id: str,
+        performed_by: Optional[str] = None,
+    ) -> int:
+        """End what a member who has left still holds (SEC7-7).
+
+        Approved exceptions are revoked and waiting requests are rejected.
+        Runs in the caller's transaction and does not commit, so the member
+        cannot be separated while their address keeps its pass. The caller
+        calls ``clear_exception_caches`` after its commit when this returns
+        more than zero.
+
+        ``performed_by`` is the officer who recorded the departure. An
+        automatic archive has none; the audit row's column requires a member,
+        so it names the one who left and says the change was automatic.
+        """
+        result = await db.execute(
+            select(IPException)
+            .where(
+                IPException.user_id == str(user_id),
+                IPException.organization_id == str(organization_id),
+                IPException.approval_status.in_(
+                    (
+                        IPExceptionApprovalStatus.APPROVED,
+                        IPExceptionApprovalStatus.PENDING,
+                    )
+                ),
+            )
+            .with_for_update()
+        )
+        exceptions = list(result.scalars().all())
+        now = datetime.now(timezone.utc)
+        reason = "The member left the department"
+        for exception in exceptions:
+            if exception.approval_status == IPExceptionApprovalStatus.APPROVED:
+                action = "revoked"
+                exception.approval_status = IPExceptionApprovalStatus.REVOKED
+                exception.revoked_by = performed_by
+                exception.revoked_at = now
+                exception.revoke_reason = reason
+            else:
+                action = "rejected"
+                exception.approval_status = IPExceptionApprovalStatus.REJECTED
+                exception.rejected_by = performed_by
+                exception.rejected_at = now
+                exception.rejection_reason = reason
+            db.add(
+                IPExceptionAuditLog(
+                    exception_id=exception.id,
+                    action=action,
+                    performed_by=performed_by or str(user_id),
+                    details=json.dumps(
+                        {"reason": reason, "automatic": performed_by is None}
+                    ),
+                )
+            )
+        if exceptions:
+            logger.info(
+                "Closed {} IP exceptions for departed member {}",
+                len(exceptions),
+                user_id,
+            )
+        return len(exceptions)
 
     # ============================================
     # Query: Get Pending Requests (for IT Admin)
@@ -520,7 +658,9 @@ class IPSecurityService:
                 IPException.approval_status == IPExceptionApprovalStatus.PENDING,
                 IPException.organization_id == str(organization_id),
             )
-            .order_by(IPException.requested_at.asc())  # Oldest first
+            # Oldest first. The id settles requests made in the same second, so
+            # each is on exactly one page.
+            .order_by(IPException.requested_at.asc(), IPException.id.asc())
             .limit(limit)
             .offset(offset)
         )
@@ -547,7 +687,9 @@ class IPSecurityService:
         if not include_expired:
             query = query.where(_live_or_pending())
 
-        query = query.order_by(IPException.created_at.desc()).limit(limit)
+        query = query.order_by(
+            IPException.created_at.desc(), IPException.id.desc()
+        ).limit(limit)
 
         result = await db.execute(query)
         return list(result.scalars().all())
@@ -725,7 +867,9 @@ class IPSecurityService:
                 IPExceptionAuditLog.exception_id == exception_id,
                 IPException.organization_id == str(organization_id),
             )
-            .order_by(IPExceptionAuditLog.performed_at.asc())
+            .order_by(
+                IPExceptionAuditLog.performed_at.asc(), IPExceptionAuditLog.id.asc()
+            )
         )
         return list(result.scalars().all())
 
@@ -741,6 +885,23 @@ class IPSecurityService:
             .order_by(CountryBlockRule.country_code)
         )
         return list(result.scalars().all())
+
+    async def blocked_attempts_by_country(
+        self, db: AsyncSession, country_codes: Sequence[str]
+    ) -> Dict[str, tuple[int, Optional[datetime]]]:
+        """How many requests each country's block has stopped, and the latest."""
+        if not country_codes:
+            return {}
+        rows = await db.execute(
+            select(
+                BlockedAccessAttempt.country_code,
+                func.count(BlockedAccessAttempt.id),
+                func.max(BlockedAccessAttempt.blocked_at),
+            )
+            .where(BlockedAccessAttempt.country_code.in_(country_codes))
+            .group_by(BlockedAccessAttempt.country_code)
+        )
+        return {code: (count, latest) for code, count, latest in rows.all() if code}
 
     async def add_blocked_country(
         self,

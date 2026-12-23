@@ -289,7 +289,7 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId }) =
               );
             })}
           </ul>
-          {unfilled.total > PAGE_SIZE && (
+          {(unfilled.total > PAGE_SIZE || page > 1) && (
             <Pagination currentPage={page} totalItems={unfilled.total} pageSize={PAGE_SIZE} onPageChange={changePage} />
           )}
         </div>

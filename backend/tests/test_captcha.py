@@ -11,9 +11,11 @@ from unittest.mock import MagicMock
 
 import httpx
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 
+from app.api.v1.endpoints.auth import get_captcha_config
 from app.core.captcha import (
+    CAPTCHA_ORIGINS_HEADER,
     get_widget_origins,
     is_captcha_configured,
     require_captcha,
@@ -153,6 +155,28 @@ async def test_enabled_without_secret_does_not_brick_the_form(monkeypatch):
 
     assert is_captcha_configured() is False
     await require_captcha(_request(token=None))  # must not raise
+
+
+@pytest.mark.unit
+async def test_the_page_policy_header_names_the_providers_origins(monkeypatch):
+    """nginx copies this header into the page's Content-Security-Policy; without
+    it the challenge is blocked and every submission is refused (FORM2-36)."""
+    response = Response()
+    config = await get_captcha_config(response)
+
+    assert config["enabled"] is True
+    origins = response.headers[CAPTCHA_ORIGINS_HEADER]
+    assert origins == " ".join(get_widget_origins())
+    assert "https://" in origins
+
+
+@pytest.mark.unit
+async def test_the_page_policy_header_is_empty_with_captcha_off(monkeypatch):
+    monkeypatch.setattr("app.core.captcha.settings.CAPTCHA_ENABLED", False)
+    response = Response()
+    await get_captcha_config(response)
+
+    assert response.headers[CAPTCHA_ORIGINS_HEADER] == ""
 
 
 @pytest.mark.unit

@@ -68,7 +68,7 @@ async def _enforce_permission_grant_ceiling(
     Wildcards are honored via ``permission_matches``: a caller with ``settings.*``
     may grant ``settings.edit``, and only a ``*`` holder may put ``*`` on a role.
 
-    A blocked attempt is reported to security monitoring (a CRITICAL alert).
+    A blocked attempt is audited, and repeated ones raise a CRITICAL alert.
     """
     if not permissions:
         return
@@ -92,6 +92,8 @@ async def _enforce_role_edit_ceiling(
     existing_permissions: list[str] | None,
     db: AsyncSession,
     ip_address: str | None,
+    *,
+    verb: str = "edit",
 ) -> None:
     """Prevent a lower-privileged caller from editing a MORE-privileged role.
 
@@ -99,8 +101,8 @@ async def _enforce_role_edit_ceiling(
     early-returns on an empty list — so a caller who cannot grant ``*`` could
     still set the ``*`` "System Owner" role's permissions to ``[]`` (the
     early-return bypass), or downgrade it to their own subset, gutting the
-    tenant's wildcard admin (availability/sabotage). Editing a role's
-    permissions therefore also requires the caller's own ceiling to already
+    tenant's wildcard admin (availability/sabotage). Editing or
+    deleting a role therefore also requires the caller's own ceiling to already
     cover the role's CURRENT permissions — i.e. you cannot edit a role more
     privileged than you could have created. (The separate last-admin guard
     ensures *some* admin survives; this stops the downgrade/sabotage of a
@@ -114,13 +116,13 @@ async def _enforce_role_edit_ceiling(
             await report_privilege_escalation_attempt(
                 db,
                 str(current_user.id),
-                f"edit-role-permission:{perm}",
+                f"{verb}-role-permission:{perm}",
                 ip_address,
             )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=(
-                    "You cannot edit a role that holds permissions beyond your "
+                    f"You cannot {verb} a role that holds permissions beyond your "
                     f"own (offending permission: {perm})."
                 ),
             )
@@ -319,18 +321,15 @@ async def update_role(
     **Permissions required:** positions.edit, positions.manage_permissions,
     positions.update, roles.edit, or roles.update
     """
-    existing_role = None
-    if role_update.name is not None or role_update.permissions is not None:
-        existing_role = ensure_found(
-            await role_service.get_role(
-                db, str(role_id), str(current_user.organization_id)
-            ),
-            "Role",
-        )
+    existing_role = ensure_found(
+        await role_service.get_role(
+            db, str(role_id), str(current_user.organization_id)
+        ),
+        "Role",
+    )
 
     if (
         role_update.name is not None
-        and existing_role is not None
         and existing_role.is_system
         and existing_role.slug != "member"
     ):
@@ -346,14 +345,12 @@ async def update_role(
     )
 
     # ORU-7: and you cannot EDIT a role whose current permissions already exceed
-    # your ceiling (only when actually changing the permission set) — otherwise
-    # the empty-list early-return above lets a non-`*` caller wipe/downgrade the
-    # `*` System Owner role.
-    if role_update.permissions is not None:
-        assert existing_role is not None
-        await _enforce_role_edit_ceiling(
-            current_user, existing_role.permissions, db, get_client_ip(request)
-        )
+    # your ceiling — otherwise the empty-list early-return above lets a non-`*`
+    # caller wipe/downgrade the `*` System Owner role. Renaming or re-kinding
+    # one counts as an edit (ORU2-34).
+    await _enforce_role_edit_ceiling(
+        current_user, existing_role.permissions, db, get_client_ip(request)
+    )
 
     async with handle_service_errors("Failed to update role"), _duplicate_name_409():
         role = await role_service.update_role(
@@ -408,6 +405,15 @@ async def delete_role(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot delete system positions",
         )
+    # Deleting takes the role from every holder, so it needs the ceiling that
+    # granting it does (ORU2-34).
+    await _enforce_role_edit_ceiling(
+        current_user,
+        position.permissions,
+        db,
+        get_client_ip(request),
+        verb="delete",
+    )
 
     try:
         await role_service.delete_role(

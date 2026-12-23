@@ -22,6 +22,8 @@ import { useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../stores/authStore';
 import { clearCache } from '../utils/apiCache';
+import type { PurgeResult } from '../utils/purgeLocalMemberData';
+import { finishSignOut } from '../utils/signedOutReload';
 import { authService } from '../services/api';
 import type { SessionSettings } from '../types/auth';
 
@@ -104,19 +106,19 @@ export function useIdleTimer() {
 
   const performLogout = useCallback(async () => {
     toast.dismiss();
+    let purge: PurgeResult | null = null;
     try {
       // Automatic: nobody was asked, so unsent skills evaluations are kept on
       // the device for this examiner rather than deleted (owner decision
       // 2026-11-01).
-      await logoutRef.current({ automatic: true });
+      purge = await logoutRef.current({ automatic: true });
     } catch {
       // Logout may fail if session already expired
     }
     // Clear session flag and transient storage.
     // Actual auth tokens live in httpOnly cookies (cleared by logout API call above).
     localStorage.removeItem('has_session');
-    sessionStorage.clear();
-    void navigateRef.current('/login', { state: { reason: 'timeout' }, replace: true });
+    finishSignOut(navigateRef.current, { reason: 'timeout', purge });
   }, []);
 
   const resetTimers = useCallback(() => {

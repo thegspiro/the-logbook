@@ -156,7 +156,7 @@ export const StorePaymentsTab: React.FC<StorePaymentsTabProps> = ({ onChanged })
           headingLevel={3}
           icon={Wallet}
           title="No payments to review"
-          description="Payments reported by a connected provider show up here. Connect PayPal under Settings → Integrations to start matching them to orders automatically."
+          description="Payments reported by a connected provider show up here. Connect PayPal under Administration → Integrations to start matching them to orders automatically."
         />
       ) : (
         <div className="space-y-3">

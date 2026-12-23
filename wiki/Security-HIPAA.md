@@ -94,7 +94,6 @@ The Logbook includes security features designed with HIPAA (Health Insurance Por
 ### Workstation Security
 
 - Session inactivity timeout
-- Concurrent session limits
 - IP-based session monitoring
 
 ---

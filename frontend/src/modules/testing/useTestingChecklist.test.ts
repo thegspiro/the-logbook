@@ -214,6 +214,29 @@ describe('useTestingChecklist', () => {
     }
   });
 
+  it('saves a note still waiting when the tester leaves the page', async () => {
+    const { result, unmount } = await loaded();
+    act(() => result.current.setNote('/dashboard', 'roster empty'));
+    expect(mockSaveEntry).not.toHaveBeenCalled();
+
+    unmount();
+
+    expect(mockSaveEntry).toHaveBeenCalledTimes(1);
+    expect(mockSaveEntry).toHaveBeenCalledWith(expect.objectContaining({ note: 'roster empty' }));
+  });
+
+  it('names the run its first mark opened, without a reload', async () => {
+    mockGetRun.mockResolvedValueOnce(run([], { run: null, runs: [] }));
+    const { result } = await loaded();
+    expect(result.current.run).toBeNull();
+
+    act(() => result.current.setStatus('/dashboard', 'pass'));
+
+    await waitFor(() => expect(result.current.run?.label).toBe('Run of 2026-08-27'));
+    expect(result.current.runs).toHaveLength(1);
+    expect(result.current.results['/dashboard']?.status).toBe('pass');
+  });
+
   it('sends an emptied note as an explicit clear', async () => {
     vi.useFakeTimers();
     try {

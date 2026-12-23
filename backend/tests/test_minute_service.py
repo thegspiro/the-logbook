@@ -159,6 +159,7 @@ def _make_minutes(**overrides) -> MagicMock:
         "rejected_at": None,
         "rejected_by": None,
         "rejection_reason": None,
+        "published_at": None,
         "published_document_id": None,
         "created_by": str(uuid4()),
         "created_at": datetime.now(timezone.utc),
@@ -598,6 +599,8 @@ class TestDeleteMinutes:
         """delete_minutes succeeds for draft minutes."""
         minutes = _make_minutes(status=MinutesStatus.DRAFT.value)
         service.get_minutes = AsyncMock(return_value=minutes)
+        # No approval is on file for these minutes.
+        mock_db.scalar = AsyncMock(return_value=None)
         # Before deleting, the service reads the carried-forward items and the
         # attachment paths; a draft with neither answers both with nothing.
         empty = MagicMock()

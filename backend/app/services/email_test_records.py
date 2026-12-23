@@ -18,8 +18,9 @@ sender are covered: ``post_event_validation`` and ``post_shift_validation``
 have no sender that renders their template.
 
 The values here override the samples but not what an admin typed into the
-preview's own fields, and nothing here is ever sent anywhere but to the
-admin who asked for the test.
+preview's own fields. The test-send endpoint calls this only when the test
+goes to the asking admin's own address; a test to any other address stays on
+sample data.
 """
 
 import html as _html

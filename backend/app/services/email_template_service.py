@@ -1114,6 +1114,14 @@ for _office in OFFICE_CATALOG:
     _SAMPLE_ORG_CONTEXT[f"{_key}_email"] = f"{_key.replace('_', '')}@samplefd.org"
     _SAMPLE_ORG_CONTEXT[f"{_key}_phone"] = "(555) 555-1234"
 
+# For a test send that must not carry the department's own officers. A template
+# type with no sample data would otherwise be filled from the live directory.
+SAMPLE_OFFICE_CONTEXT: Dict[str, str] = {
+    key: value
+    for key, value in _SAMPLE_ORG_CONTEXT.items()
+    if key in OFFICE_VARIABLE_NAMES
+}
+
 
 def _sample(*dicts: Dict[str, str]) -> Dict[str, str]:
     """Merge sample org context with type-specific fields."""
@@ -4175,7 +4183,7 @@ DEFAULT_SHIFT_REMINDER_SUBJECT = (
 )
 
 # The one roster sent to the addresses a department copies on shift
-# reminders (Scheduling Settings > Shift Reminders). It is not a stored
+# reminders (Start-of-Shift Reminders in the scheduling settings). It is not a stored
 # template: the copy used to be a CC on every member's own reminder, so a
 # copied chief received one email per crew member for each shift (owner
 # decision 2026-12-16, SCH2-99).
@@ -5952,7 +5960,7 @@ class EmailTemplateService:
             "description": (
                 "Sent to a member when their status changes to dropped. "
                 "Includes the reason for separation and a notice to return all department property. "
-                "CC recipients are controlled in Organization Settings > Drop Notifications."
+                "The quartermaster and the chief are copied on it."
             ),
             "attachments": True,
         },
@@ -6327,8 +6335,8 @@ class EmailTemplateService:
             "text": DEFAULT_SHIFT_ASSIGNMENT_TEXT,
             "description": (
                 "Sent to a member when they are assigned to a shift. Only sent "
-                "when email is enabled in Scheduling Settings > Assignment "
-                "Notifications."
+                "when email is enabled for Shift Assignment Alerts in Scheduling "
+                "Administration → Settings → Notifications."
             ),
         },
         {
@@ -6350,7 +6358,8 @@ class EmailTemplateService:
             "text": DEFAULT_SHIFT_REMINDER_TEXT,
             "description": (
                 "Sent to members ahead of a shift they are assigned to, on the "
-                "lead times set in Scheduling Settings > Shift Reminders."
+                "lead times set for Start-of-Shift Reminders in Scheduling "
+                "Administration → Settings → Notifications."
             ),
         },
         # The storefront's ten live in their own module; see

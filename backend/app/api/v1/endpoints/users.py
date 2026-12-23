@@ -46,7 +46,7 @@ from app.core.config import settings
 from app.core.constants import AUDIT_EVENT_ACCOUNT_UNLOCKED, ROLE_MEMBER
 from app.core.database import database_manager, get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
-from app.core.permissions import get_rank_default_permissions
+from app.core.permissions import member_rank_permissions
 from app.core.security import email_fingerprints
 from app.core.security_middleware import check_rate_limit, get_client_ip
 from app.core.utils import safe_error_detail
@@ -116,9 +116,10 @@ from app.services.email_policy import (
     is_required,
     member_choice,
 )
-from app.services.email_service import welcome_email_can_send
+from app.services.email_service import describe_send_failure, welcome_email_can_send
 from app.services.event_service import EventService
 from app.services.instructor_erasure import replace_instructor_name
+from app.services.ip_security_service import ip_security_service
 from app.services.member_documents import erase_member_documents
 from app.services.member_files import collect_member_files
 from app.services.member_position_term_service import past_positions_for
@@ -138,6 +139,7 @@ from app.services.pending_file_deletions import (
 from app.services.pending_file_deletions import (
     process as process_pending_file_deletions,
 )
+from app.services.rank_permissions import rank_permissions_for
 from app.services.security_monitoring import report_privilege_escalation_attempt
 from app.services.upload_scanning import reject_if_malicious
 from app.services.user_deletion_service import (
@@ -583,7 +585,7 @@ async def create_member(
         )
 
     # Resolve and ceiling-check the requested roles BEFORE the user row is
-    # created. A denied ceiling check reports a CRITICAL alert via
+    # created. A denied ceiling check is recorded via
     # report_privilege_escalation_attempt, which commits the transaction so
     # the alert survives the 403 about to be raised — if that ran after
     # db.add(new_user)/flush() below, the commit would also persist the
@@ -897,7 +899,9 @@ async def create_member(
                         )
             except Exception as e:
                 logger.error(
-                    "Failed to send welcome email to member {}: {}", new_user_id, e
+                    "Failed to send welcome email to member {}: {}",
+                    new_user_id,
+                    describe_send_failure(e),
                 )
 
         background_tasks.add_task(_send_welcome)
@@ -1300,9 +1304,9 @@ async def _enforce_role_grant_ceiling(
     ``settings.*`` may grant ``settings.edit``, and only a holder of ``*`` may
     grant a role that itself contains ``*``.
 
-    A blocked attempt is reported to security monitoring (a CRITICAL alert), so
-    a user probing for an escalation path is visible even though it's denied.
-    ``report=False`` refuses without the alert, for a role the caller did not
+    A blocked attempt is audited, and repeated ones raise a CRITICAL alert, so a
+    user probing for an escalation path is visible even though it's denied.
+    ``report=False`` refuses without the report, for a role the caller did not
     choose -- one someone else stored on the record they are acting on.
     """
     caller_perms = _collect_user_permissions(current_user)
@@ -1369,7 +1373,7 @@ async def _enforce_rank_grant_ceiling(
     """Prevent privilege escalation through the operational rank.
 
     A member's rank contributes to their effective permissions
-    (``_collect_user_permissions`` unions each rank's default permissions), so
+    (``_collect_user_permissions`` unions what each rank grants), so
     setting a rank grants those permissions exactly as assigning a role does.
     Rank changes are otherwise gated only on ``members.manage`` — so without
     this ceiling a secretary (who holds ``members.manage`` but not
@@ -1381,7 +1385,7 @@ async def _enforce_rank_grant_ceiling(
     if not rank:
         return
     caller_perms = _collect_user_permissions(current_user)
-    for perm in get_rank_default_permissions(rank):
+    for perm in await rank_permissions_for(db, str(current_user.organization_id), rank):
         if not _has_permission(perm, caller_perms):
             await report_privilege_escalation_attempt(
                 db, str(current_user.id), f"rank:{rank}", ip_address
@@ -1447,7 +1451,7 @@ def _refuse_administrative_rank(
     """Refuse a write that makes somebody an administrative member *with* a rank.
 
     A rank is not decoration: ``_collect_user_permissions`` unions
-    ``get_rank_default_permissions(user.rank)`` into a member's effective
+    ``member_rank_permissions(user)`` into a member's effective
     permissions, so an administrative member carrying ``fire_chief`` holds
     ``settings.manage``/``security.manage`` through the operational chain of
     command they are by definition outside of.
@@ -1491,6 +1495,10 @@ async def _enforce_account_reset_ceiling(
         )
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=detail)
 
+
+ROLE_REMOVAL_CEILING_DETAIL = (
+    "You cannot remove a role that grants permissions beyond your own."
+)
 
 BASE_POSITION_REMOVAL_REFUSED = (
     "The Member position carries the baseline access every member needs, so it "
@@ -1581,13 +1589,21 @@ async def assign_user_roles(
     # the list always repeats the member's existing positions; checking those
     # too refused a coordinator adding "Driver" to the Chief -- and reported it
     # as a CRITICAL escalation attempt -- because the Chief's own position was
-    # still in the list. Keeping or removing a position grants nothing.
+    # still in the list. Keeping a position grants nothing.
     held = {str(r.id) for r in user.roles}
     await _enforce_role_grant_ceiling(
         current_user,
         [r for r in roles if str(r.id) not in held],
         db,
         get_client_ip(request),
+    )
+    # Taking a position away needs the ceiling that granting it does (ORU2-34).
+    await _enforce_role_grant_ceiling(
+        current_user,
+        [r for r in user.roles if str(r.id) not in kept_ids],
+        db,
+        get_client_ip(request),
+        detail=ROLE_REMOVAL_CEILING_DETAIL,
     )
 
     # The escalation ceiling above only guards *raising* permissions. This call
@@ -1596,8 +1612,7 @@ async def assign_user_roles(
     resulting_permissions: set[str] = set()
     for role in roles:
         resulting_permissions.update(role.permissions or [])
-    if user.rank:
-        resulting_permissions.update(get_rank_default_permissions(user.rank))
+    resulting_permissions.update(member_rank_permissions(user))
     try:
         await assert_positions_retain_administrator(
             db,
@@ -1837,13 +1852,19 @@ async def remove_role_from_user(
             status_code=status.HTTP_404_NOT_FOUND, detail="User does not have this role"
         )
     _refuse_base_position_removal(user, role_to_remove)
+    await _enforce_role_grant_ceiling(
+        current_user,
+        [role_to_remove],
+        db,
+        get_client_ip(request),
+        detail=ROLE_REMOVAL_CEILING_DETAIL,
+    )
 
     resulting_permissions: set[str] = set()
     for role in user.roles:
         if str(role.id) != str(role_id):
             resulting_permissions.update(role.permissions or [])
-    if user.rank:
-        resulting_permissions.update(get_rank_default_permissions(user.rank))
+    resulting_permissions.update(member_rank_permissions(user))
     try:
         await assert_positions_retain_administrator(
             db,
@@ -2338,7 +2359,9 @@ async def update_user_profile(
     # rank without that access, or a move to the administrative class.
     if (
         "rank" in profile_update.model_fields_set
-        and not rank_grants_administrator(profile_update.rank)
+        and not await rank_grants_administrator(
+            db, str(current_user.organization_id), profile_update.rank
+        )
     ) or is_administrative(profile_update.member_class, None):
         await lock_administrator_continuity(db, str(current_user.organization_id))
     result = await db.execute(
@@ -2984,7 +3007,17 @@ async def delete_user(
             user.previous_membership_number = user.membership_number
             user.membership_number = None
         user.deleted_at = datetime.now(timezone.utc)
+        closed_ip_exceptions = (
+            await ip_security_service.close_exceptions_for_departed_member(
+                db,
+                user_id=str(user.id),
+                organization_id=str(current_user.organization_id),
+                performed_by=str(current_user.id),
+            )
+        )
         await db.commit()
+        if closed_ip_exceptions:
+            await ip_security_service.clear_exception_caches()
 
         await log_audit_event(
             db=db,
@@ -3089,6 +3122,9 @@ async def admin_reset_password(
 
     user.password_hash = hash_password(reset_data.new_password)
     user.must_change_password = reset_data.force_change
+    # An emailed reset link still open would undo what the administrator set.
+    user.password_reset_token = None
+    user.password_reset_expires_at = None
     user.failed_login_attempts = 0
     user.locked_until = None
     # Only update password_changed_at if user is NOT forced to change password,
@@ -3556,6 +3592,19 @@ async def get_deletion_impact(
     )
 
 
+async def _enforce_photo_ceiling(
+    current_user: User, user: User, db: AsyncSession
+) -> None:
+    """The account ceiling on another member's photo (ORU2-36)."""
+    await _enforce_account_reset_ceiling(
+        current_user,
+        user,
+        db,
+        action="member-photo",
+        detail="You cannot change the photo of a member with privileges beyond your own.",
+    )
+
+
 @router.post("/{user_id}/photo", status_code=status.HTTP_200_OK)
 async def upload_photo(
     user_id: UUID,
@@ -3667,6 +3716,7 @@ async def upload_photo(
         .where(User.id == str(user_id))
         .where(User.organization_id == str(current_user.organization_id))
         .where(User.deleted_at.is_(None))
+        .options(selectinload(User.positions))
     )
     user = result.scalar_one_or_none()
 
@@ -3674,6 +3724,8 @@ async def upload_photo(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
+    if not is_self:
+        await _enforce_photo_ceiling(current_user, user, db)
 
     user.photo_url = photo_data_uri
     await db.commit()
@@ -3730,6 +3782,7 @@ async def delete_photo(
         .where(User.id == str(user_id))
         .where(User.organization_id == str(current_user.organization_id))
         .where(User.deleted_at.is_(None))
+        .options(selectinload(User.positions))
     )
     user = result.scalar_one_or_none()
 
@@ -3737,6 +3790,8 @@ async def delete_photo(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
+    if not is_self:
+        await _enforce_photo_ceiling(current_user, user, db)
 
     user.photo_url = None
     await db.commit()
@@ -3842,10 +3897,15 @@ async def get_member_audit_history(
         .where(User.id == str(user_id))
         .where(User.organization_id == str(current_user.organization_id))
     )
-    if not result.scalar_one_or_none():
+    member = result.scalar_one_or_none()
+    if not member:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
+    # Rows written before the erasure still hold the member's old username,
+    # email and addresses. The rows and their hash chain stay as written; what
+    # is read back carries none of it (ORU2-35).
+    redact = member.anonymized_at is not None
 
     # Relevant event types for member history
     member_event_types = list(_AUDIT_EVENT_DESCRIPTIONS.keys())
@@ -3962,9 +4022,11 @@ async def get_member_audit_history(
                     else str(log.severity)
                 ),
                 description=description,
-                changed_by_username=log.username,
+                changed_by_username=(
+                    None if redact and str(log.user_id) == user_id_str else log.username
+                ),
                 changed_by_user_id=log.user_id,
-                event_data=data,
+                event_data={} if redact else data,
             )
         )
 

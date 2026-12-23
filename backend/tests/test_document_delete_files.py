@@ -357,7 +357,12 @@ class TestCleanupRollbackPreservesAudit:
 
         org, admin_id = setup_org_and_admin
         doc_file = _stored(root, org)
-        doc = await _document(db_session, org, doc_file, name="Audit Target")
+        folder = DocumentFolder(organization_id=org, name="Policies")
+        db_session.add(folder)
+        await db_session.flush()
+        doc = await _document(
+            db_session, org, doc_file, name="Audit Target", folder_id=folder.id
+        )
         await db_session.commit()
 
         admin = (

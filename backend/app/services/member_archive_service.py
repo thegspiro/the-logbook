@@ -35,6 +35,7 @@ from app.services.email_policy import (
     member_receives_email,
 )
 from app.services.history_member_sync import HistoryMemberSync
+from app.services.ip_security_service import ip_security_service
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
 from app.utils.org_timezone import resolve_org_today
@@ -148,7 +149,14 @@ async def check_and_auto_archive(
         user_id=str(member.id),
         member_status=UserStatus.ARCHIVED,
     )
+    closed_ip_exceptions = (
+        await ip_security_service.close_exceptions_for_departed_member(
+            db, user_id=str(member.id), organization_id=organization_id
+        )
+    )
     await db.commit()
+    if closed_ip_exceptions:
+        await ip_security_service.clear_exception_caches()
 
     # Audit log
     try:

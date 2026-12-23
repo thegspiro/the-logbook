@@ -111,6 +111,21 @@ async def org_with_members(db_session, setup_org_and_admin):
     return org_id, admin_id, member_id
 
 
+async def _open_folder(db_session, org_id) -> str:
+    """A library folder every member may open. A document in no folder is
+    shown to a full administrator only."""
+    folder_id = str(uuid.uuid4())
+    await db_session.execute(
+        text(
+            "INSERT INTO document_folders (id, organization_id, name, slug, "
+            "visibility, is_system, sort_order) VALUES "
+            "(:id, :org, 'Guidelines', :slug, 'organization', 0, 0)"
+        ),
+        {"id": folder_id, "org": org_id, "slug": f"guidelines-{folder_id[:6]}"},
+    )
+    return folder_id
+
+
 def _principal(org_id, admin_id, **overrides) -> McpPrincipal:
     base = dict(
         organization_id=org_id,
@@ -242,7 +257,7 @@ class TestGating:
         self, server, org_with_members, tool, kwargs
     ):
         org_id, admin_id, _ = org_with_members
-        with pytest.raises(ToolError, match="Settings → Integrations"):
+        with pytest.raises(ToolError, match="Administration → Integrations"):
             await _call(server, _principal(org_id, admin_id), tool, **kwargs)
 
     async def test_list_tools_hides_gated_tools_for_a_read_only_principal(
@@ -1578,13 +1593,19 @@ class TestTwelfthRoundFindings:
 
         org_id, admin_id, _ = org_with_members
         doc_id = str(uuid.uuid4())
+        folder_id = await _open_folder(db_session, org_id)
         await db_session.execute(
             text(
-                "INSERT INTO documents (id, organization_id, name, document_type, "
+                "INSERT INTO documents (id, organization_id, folder_id, name, document_type, "
                 "status, version, content_html) VALUES "
-                "(:id, :org, 'SOG 7', 'uploaded', 'active', 1, :html)"
+                "(:id, :org, :folder, 'SOG 7', 'uploaded', 'active', 1, :html)"
             ),
-            {"id": doc_id, "org": org_id, "html": "<p>" + "a" * 30 + "</p>"},
+            {
+                "id": doc_id,
+                "org": org_id,
+                "folder": folder_id,
+                "html": "<p>" + "a" * 30 + "</p>",
+            },
         )
         await db_session.flush()
         monkeypatch.setattr(document_tools, "DOCUMENT_CONTENT_CHARS", 20)
@@ -1643,13 +1664,14 @@ class TestThirteenthRoundFindings:
         org_id, admin_id, _ = org_with_members
         doc_id = str(uuid.uuid4())
         html = "<p>Call me on 5551234567 today</p>"
+        folder_id = await _open_folder(db_session, org_id)
         await db_session.execute(
             text(
-                "INSERT INTO documents (id, organization_id, name, document_type, "
+                "INSERT INTO documents (id, organization_id, folder_id, name, document_type, "
                 "status, version, content_html) VALUES "
-                "(:id, :org, 'Contact sheet', 'uploaded', 'active', 1, :html)"
+                "(:id, :org, :folder, 'Contact sheet', 'uploaded', 'active', 1, :html)"
             ),
-            {"id": doc_id, "org": org_id, "html": html},
+            {"id": doc_id, "org": org_id, "folder": folder_id, "html": html},
         )
         await db_session.flush()
         # A boundary in the middle of the number.
@@ -1792,17 +1814,24 @@ class TestFourteenthRoundFindings:
     ):
         org_id, admin_id, _ = org_with_members
         report_id, sog_id = str(uuid.uuid4()), str(uuid.uuid4())
+        folder_id = await _open_folder(db_session, org_id)
         for did, name, source in (
             (report_id, "Property return - S. Rivera", "property_return_report"),
             (sog_id, "SOG 3", None),
         ):
             await db_session.execute(
                 text(
-                    "INSERT INTO documents (id, organization_id, name, document_type, "
+                    "INSERT INTO documents (id, organization_id, folder_id, name, document_type, "
                     "status, version, source_type, content_html) VALUES "
-                    "(:id, :org, :name, 'uploaded', 'active', 1, :source, '<p>x</p>')"
+                    "(:id, :org, :folder, :name, 'uploaded', 'active', 1, :source, '<p>x</p>')"
                 ),
-                {"id": did, "org": org_id, "name": name, "source": source},
+                {
+                    "id": did,
+                    "org": org_id,
+                    "folder": folder_id,
+                    "name": name,
+                    "source": source,
+                },
             )
         await db_session.flush()
         principal = _principal(org_id, admin_id)
@@ -3597,13 +3626,19 @@ class TestTwentySeventhRoundFindings:
         org_id, admin_id, _ = org_with_members
         doc_id = str(uuid.uuid4())
         description = "Ask sam@example.org. " + "x" * 40
+        folder_id = await _open_folder(db_session, org_id)
         await db_session.execute(
             text(
-                "INSERT INTO documents (id, organization_id, name, description, "
+                "INSERT INTO documents (id, organization_id, folder_id, name, description, "
                 "document_type, status, version) VALUES "
-                "(:id, :org, 'SOG 7', :description, 'uploaded', 'active', 1)"
+                "(:id, :org, :folder, 'SOG 7', :description, 'uploaded', 'active', 1)"
             ),
-            {"id": doc_id, "org": org_id, "description": description},
+            {
+                "id": doc_id,
+                "org": org_id,
+                "folder": folder_id,
+                "description": description,
+            },
         )
         await db_session.flush()
         monkeypatch.setattr(document_tools, "DOCUMENT_CONTENT_CHARS", 12)
@@ -4104,17 +4139,19 @@ class TestTwentyNinthRoundFindings:
 
         org_id, admin_id, _ = org_with_members
         doc_ids = sorted(str(uuid.uuid4()) for _ in range(3))
+        folder_id = await _open_folder(db_session, org_id)
         for doc_id in doc_ids:
             await db_session.execute(
                 text(
-                    "INSERT INTO documents (id, organization_id, name, tags, "
+                    "INSERT INTO documents (id, organization_id, folder_id, name, tags, "
                     "document_type, status, version, updated_at) VALUES "
-                    "(:id, :org, 'Bulk upload', :tags, 'uploaded', 'active', 1, "
+                    "(:id, :org, :folder, 'Bulk upload', :tags, 'uploaded', 'active', 1, "
                     "'2026-09-01 10:00:00')"
                 ),
                 {
                     "id": doc_id,
                     "org": org_id,
+                    "folder": folder_id,
                     "tags": "sog,training,contact sam@example.org," + "t" * 40,
                 },
             )

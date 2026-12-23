@@ -178,10 +178,13 @@ export const EVENTS_ADMIN_AREAS: EventsAdminArea[] = [
 /**
  * Pages that need more than the hub's own `events.manage`. Juvenile firesetter
  * cases concern children (owner decisions, 2026-11-29): an events manager who
- * does not hold `youth_firesetter.manage` is not offered the page at all.
+ * does not hold `youth_firesetter.manage` is not offered the page at all. The
+ * QR code figures are read with `analytics.view`, which few of them hold
+ * (RPT2-35).
  */
 export const EVENTS_ADMIN_TAB_PERMISSIONS: Readonly<Partial<Record<EventsAdminTab, string>>> = {
   youth_firesetter: 'youth_firesetter.manage',
+  analytics: 'analytics.view',
 };
 
 /** The areas this viewer sees: each one's pages, less those it may not open. */

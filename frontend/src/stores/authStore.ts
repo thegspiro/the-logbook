@@ -262,9 +262,8 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
     await purgeLocalMemberData();
     // The push subscription is the browser's, and the server delivers to it
     // by whoever registered it — so without this the previous member's
-    // notifications keep reaching this device. Deliberately here and not in
-    // purgeLocalMemberData, which logout also runs: a member signing out of
-    // their own phone keeps push until someone else signs in on it.
+    // notifications keep reaching this device. Signing out releases it too;
+    // this covers a session that ended without one.
     await releaseDevicePushSubscription();
   } else if (fresh) {
     void resyncDevicePushSubscription();
@@ -333,9 +332,10 @@ interface AuthState {
    * Sign out. `automatic` is for a sign-out nobody asked for (the idle
    * timeout, the session cap): it keeps the member's unsent skills
    * evaluations on the device for them, where an interactive Sign Out —
-   * which warned and asked first — deletes them.
+   * which warned and asked first — deletes them. Resolves to what the
+   * sign-out discarded, or null when that was nothing.
    */
-  logout: (options?: { automatic?: boolean }) => Promise<void>;
+  logout: (options?: { automatic?: boolean }) => Promise<PurgeResult | null>;
   /** Ask the server again to end a session it has not confirmed ending. */
   retrySignOut: () => Promise<void>;
   /**
@@ -345,7 +345,7 @@ interface AuthState {
    * and the refresh interceptor would answer that with a hard redirect that
    * drops whatever the caller wanted to say on the sign-in screen.
    */
-  endSessionLocally: (options?: PurgeOptions) => Promise<void>;
+  endSessionLocally: (options?: PurgeOptions) => Promise<PurgeResult | null>;
   loadUser: () => Promise<void>;
   clearError: () => void;
   clearLogoutPurgeNotice: () => void;
@@ -610,9 +610,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // few times; if it still cannot be confirmed, the local session is torn
     // down anyway and the screen says so rather than pretending it is over.
     const confirmed = await confirmServerSignOut();
-    await get().endSessionLocally({ discardSkillsFor });
+    const purge = await get().endSessionLocally({ discardSkillsFor });
     setSignOutUnconfirmedFlag(!confirmed);
     set({ signOutUnconfirmed: !confirmed });
+    return purge;
   },
 
   retrySignOut: async () => {
@@ -667,6 +668,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     // completes before the session is torn down, and non-throwing by
     // construction so it can never strand a member signed in.
     const purge = await purgeLocalMemberData(options);
+    // The subscription is this browser's, so it kept showing the member's
+    // alerts on a shared station's lock screen after they had left (NOTIF2-16,
+    // owner decision 2026-12-16). They turn push on again after signing in.
+    await releaseDevicePushSubscription();
     if (purge.unsyncedDiscarded > 0) {
       set({ lastLogoutPurge: purge });
     }
@@ -676,6 +681,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       error: null,
     });
     if (resetFailure) throw resetFailure.error;
+    return purge.unsyncedDiscarded > 0 ? purge : null;
   },
 
   loadUser: async () => {

@@ -272,7 +272,7 @@ const StaffingMappingPanel: React.FC<StaffingMappingPanelProps> = ({ importId })
           })}
         </ul>
 
-        {view && view.total > PAGE_SIZE && (
+        {view && (view.total > PAGE_SIZE || page > 1) && (
           <Pagination currentPage={page} totalItems={view.total} pageSize={PAGE_SIZE} onPageChange={setPage} />
         )}
       </div>

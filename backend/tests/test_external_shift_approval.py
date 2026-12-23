@@ -246,6 +246,45 @@ class TestApprovalRequired:
         assert approved["reviewer_name"]
         assert (await _report_hours(db_session, org_id)) == {member.id: 12.0}
 
+    @pytest.mark.parametrize(
+        ("status", "action"),
+        [("pending", "approve"), ("rejected", "restore")],
+    )
+    async def test_an_officer_cannot_vouch_for_their_own(
+        self, db_session, status, action
+    ):
+        org_id = await _org(db_session, require_approval=True)
+        officer = await _person(db_session, org_id, "Olive", officer=True)
+        other = await _person(db_session, org_id, "Ari", officer=True)
+        entry_id = await _external(
+            db_session, org_id, officer.id, date(2025, 6, 3), 480, status=status
+        )
+        # Committed so the refusal's rollback cannot take the entry with it.
+        await db_session.commit()
+        review = getattr(endpoint, f"{action}_external_shift")
+
+        with pytest.raises(HTTPException) as exc:
+            await review(uuid.UUID(entry_id), db_session, officer)
+        assert exc.value.status_code == 400
+        assert "Another officer must" in exc.value.detail
+
+        # The refusal's rollback expired them.
+        await db_session.refresh(other, ["id", "organization_id", "positions"])
+        reviewed = await review(uuid.UUID(entry_id), db_session, other)
+        assert reviewed["status"] == "counted"
+
+    async def test_with_approval_off_an_officer_restores_their_own(self, db_session):
+        org_id = await _org(db_session)
+        officer = await _person(db_session, org_id, "Olive", officer=True)
+        entry_id = await _external(
+            db_session, org_id, officer.id, date(2025, 6, 3), 480, status="rejected"
+        )
+
+        restored = await endpoint.restore_external_shift(
+            uuid.UUID(entry_id), db_session, officer
+        )
+        assert restored["status"] == "counted"
+
     async def test_approving_twice_is_refused_not_restamped(self, db_session):
         org_id = await _org(db_session, require_approval=True)
         member = await _person(db_session, org_id, "Casey")

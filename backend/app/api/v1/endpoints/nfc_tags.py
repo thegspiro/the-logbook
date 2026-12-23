@@ -345,6 +345,8 @@ async def update_nfc_tag(
     await require_nfc_id_cards(db, str(current_user.organization_id))
     service = NfcTagService(db)
     updates = data.model_dump(exclude_unset=True)
+    current = await service.get_tag(tag_id, str(current_user.organization_id))
+    previous_status = current.status if current is not None else None
     try:
         tag = await service.update_tag(
             tag_id, str(current_user.organization_id), updates
@@ -352,7 +354,7 @@ async def update_nfc_tag(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
 
-    if "status" in updates:
+    if updates.get("status") is not None and updates["status"] != previous_status:
         await log_audit_event(
             db=db,
             event_type="nfc_tag_status_changed",

@@ -23,7 +23,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.permissions import (
     expand_legacy_permissions,
-    get_rank_default_permissions,
+    member_rank_permissions,
     permission_matches,
 )
 from app.core.utils import list_within_detail_limit
@@ -503,7 +503,7 @@ class MemberSupervisorService:
         for position in supervisor.positions:
             granted.update(position.permissions or [])
         if supervisor.rank:
-            granted.update(get_rank_default_permissions(supervisor.rank))
+            granted.update(member_rank_permissions(supervisor))
         if not permission_matches(
             evaluator_permission, expand_legacy_permissions(granted)
         ):

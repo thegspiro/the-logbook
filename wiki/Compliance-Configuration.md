@@ -20,17 +20,13 @@ settings screen behind them.
 `/training/compliance-config` — the **Configure** button on the Compliance
 Officer dashboard opens it. The Training module must be enabled.
 
-| To                                                        | You need                                                         |
-| --------------------------------------------------------- | ---------------------------------------------------------------- |
-| Open the screen and read the settings                     | `compliance.manage`, or `settings.manage` plus `training.manage` |
-| Save thresholds, notifications, profiles and the schedule | `compliance.manage` or `settings.manage`                         |
-| Generate a report on demand, open a stored report         | `training.manage`                                                |
-| List stored reports                                       | `training.manage` or `reports.view`                              |
-| Delete a stored report                                    | `settings.manage` or `reports.manage`                            |
-
-`compliance.manage` is deliberately enough on its own: compliance officers and
+`compliance.manage` opens the screen and does everything on it: reading and
+saving the settings and profiles, and generating, listing, opening, emailing
+and deleting reports _(2026-12-22; before, each needed a different
+permission)_. It is deliberately enough on its own: compliance officers and
 elected officers own the member-requirement rules but rarely hold
-`settings.manage`.
+`settings.manage`. Previewing a monthly email that names members also needs
+`training.manage`.
 
 The screen has four tabs, each addressable with `?tab=`:
 

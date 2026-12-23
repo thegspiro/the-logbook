@@ -1127,16 +1127,10 @@ Onboarding sessions now expire after **30 minutes of inactivity** (previously 2 
 **Solutions**:
 
 1. Refresh the page to start a new session
-2. The organization, stations and apparatus already saved carry over to the new
-   session _(stations and apparatus since 2026-12-05)_. Saving Stations or
-   Apparatus again no longer creates them twice.
-3. Module choices, email and file storage settings, the sign-in method and the
-   IT and backup contacts saved before the lapse do **not** carry over, although
-   the message says saved progress is retained (ONB2-11, an open owner decision
-   in `docs/KNOWN_LIMITATIONS.md`). Press **Continue** on each of those steps
-   again before finishing setup, or setup completes with default modules, no
-   email and no IT accounts.
-4. Complete each step promptly to avoid timeout: gather credentials first.
+2. Every step already saved carries over to the new session _(stations and
+   apparatus since 2026-12-05, the rest since 2026-12-22)_. Saving Stations or
+   Apparatus again does not create them twice.
+3. Complete each step promptly to avoid timeout: gather credentials first.
 
 If Stations or Apparatus then refuses with _"… matches …, saved earlier and
 changed elsewhere since"_, remove that row and continue; the saved station or
@@ -4977,7 +4971,7 @@ docker compose logs --tail 100 backend
 
 **Cause:** Leftover tables from a partial previous boot conflict with `create_all()`.
 
-**Resolution:** This is now self-healing. The fast-path init dynamically discovers and drops ALL tables (except `alembic_version`) before running `create_all()`. If you still see this issue:
+**Resolution:** This is now self-healing. The fast-path init drops the empty tables a stopped first start left before running `create_all()`. It refuses to start, and changes nothing, if any of them holds data. If you still see this issue:
 
 On an installation that has data, do not delete the volumes: preserve them and
 follow [Recover from a failed upgrade](./BACKUP.md#recover-from-a-failed-upgrade).
@@ -6417,17 +6411,24 @@ SHOW TABLES;
 **Fix:**
 
 ```bash
-# Check current version
+# See which revision the database is at
 docker-compose exec mysql mysql -u root -p$MYSQL_ROOT_PASSWORD the_logbook \
   -e "SELECT * FROM alembic_version;"
 
-# Update to correct version
-docker-compose exec mysql mysql -u root -p$MYSQL_ROOT_PASSWORD the_logbook \
-  -e "UPDATE alembic_version SET version_num='20260118_0001';"
-
-# Restart backend
-docker-compose restart backend
+# See whether this release knows it
+docker-compose exec backend alembic history | grep '<that revision>'
 ```
+
+If this release does not know the revision, the database was last run by a
+different version: deploy that version or a newer one, or restore the backup
+taken before the upgrade ([BACKUP.md](./BACKUP.md)).
+
+**Never set `version_num` to `20260118_0001`.** That value marks a new, empty
+installation, whose tables the backend drops and rebuilds. Earlier versions of
+this page gave it as the fix, and it erased the database. Since 2026-12-23 the
+backend refuses to start instead when the database holds data. If you followed
+the old advice and startup now stops, put the original revision back with
+`alembic stamp <revision>` and restart.
 
 #### Multiple Heads Detected
 

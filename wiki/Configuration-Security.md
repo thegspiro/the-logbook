@@ -47,14 +47,14 @@ upgrade day: everyone's grace starts at their own notice.
 
 ## Session Management
 
-| Setting                | Default                      | Description                                                                                              |
-| ---------------------- | ---------------------------- | -------------------------------------------------------------------------------------------------------- |
-| Access token lifetime  | 30 minutes                   | `ACCESS_TOKEN_EXPIRE_MINUTES`; renewed silently while the member is active                               |
-| Refresh token lifetime | 7 days                       | `REFRESH_TOKEN_EXPIRE_DAYS`                                                                              |
-| Inactivity timeout     | 15 minutes                   | `HIPAA_SESSION_TIMEOUT_MINUTES`; the app warns 60 seconds before signing the member out                  |
-| Longest session        | 12 hours                     | `SESSION_ABSOLUTE_MAX_HOURS`, however active the session is                                              |
-| Kiosk session          | 12 hours idle, 7 days in all | For a member with `security.kiosk_session`; see [Station kiosks](Security-Authentication#station-kiosks) |
-| Address change         | Alert                        | An address that changes within five minutes raises a security alert                                      |
+| Setting                | Default                      | Description                                                                                                                             |
+| ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Access token lifetime  | 30 minutes                   | `ACCESS_TOKEN_EXPIRE_MINUTES`; renewed silently while the member is active                                                              |
+| Refresh token lifetime | 7 days                       | `REFRESH_TOKEN_EXPIRE_DAYS`                                                                                                             |
+| Inactivity timeout     | 15 minutes                   | `HIPAA_SESSION_TIMEOUT_MINUTES`; the app warns 60 seconds before signing the member out                                                 |
+| Longest session        | 12 hours                     | `SESSION_ABSOLUTE_MAX_HOURS`, however active the session is                                                                             |
+| Kiosk session          | 12 hours idle, 7 days in all | For a member with `security.kiosk_session`; see [Station kiosks](Security-Authentication#station-kiosks)                                |
+| Address change         | Logged                       | Recorded in the audit log. A security alert needs a second browser or device using the same sign-in, with both addresses staying in use |
 
 There is no limit on how many devices one member can be signed in on.
 
@@ -249,6 +249,13 @@ accept every bot it had already detected.
 - **Guest check-in is deliberately excluded.** It is reached by scanning a QR
   code on a station display, where a challenge is hostile to somebody standing
   in a firehouse.
+
+> **The pages themselves follow the provider too** _(2026-12-22)_. The frontend's
+> nginx asks the backend which provider is configured (`X-Captcha-Origins`) when
+> it serves a public form, an embedded form or the password-reset page, and
+> allows that provider on those pages only. If you use your own nginx
+> configuration in front, copy the `^/(f/…|forgot-password)` location from
+> `infrastructure/nginx/`, or your copy of the policy will block the challenge.
 
 ### Malware scanning of uploads
 

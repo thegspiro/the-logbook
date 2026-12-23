@@ -20,8 +20,8 @@ from app.core.permissions import (
     POSITION_KINDS,
     default_positions_for,
     describe_invalid_permission_grants,
-    get_rank_default_permissions,
     invalid_permission_grants,
+    member_rank_permissions,
     permission_matches,
     permission_matches_any,
 )
@@ -921,7 +921,7 @@ class RoleManagementService:
                 for role in roles_result.scalars().all():
                     resulting_permissions.update(role.permissions or [])
             if user.rank:
-                resulting_permissions.update(get_rank_default_permissions(user.rank))
+                resulting_permissions.update(member_rank_permissions(user))
             await assert_positions_retain_administrator(
                 db,
                 str(user.organization_id),

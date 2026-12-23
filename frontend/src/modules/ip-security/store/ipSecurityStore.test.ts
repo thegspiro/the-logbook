@@ -6,6 +6,7 @@ const mockGetPendingExceptions = vi.fn();
 const mockGetAllExceptions = vi.fn();
 const mockGetBlockedAttempts = vi.fn();
 const mockGetBlockedCountries = vi.fn();
+const mockGetCountryRuleManagement = vi.fn();
 const mockGetExceptionAuditLog = vi.fn();
 const mockRequestException = vi.fn();
 const mockApproveException = vi.fn();
@@ -21,6 +22,7 @@ vi.mock('../services/api', () => ({
     getAllExceptions: (...a: unknown[]) => mockGetAllExceptions(...a) as unknown,
     getBlockedAttempts: (...a: unknown[]) => mockGetBlockedAttempts(...a) as unknown,
     getBlockedCountries: (...a: unknown[]) => mockGetBlockedCountries(...a) as unknown,
+    getCountryRuleManagement: (...a: unknown[]) => mockGetCountryRuleManagement(...a) as unknown,
     getExceptionAuditLog: (...a: unknown[]) => mockGetExceptionAuditLog(...a) as unknown,
     requestException: (...a: unknown[]) => mockRequestException(...a) as unknown,
     approveException: (...a: unknown[]) => mockApproveException(...a) as unknown,
@@ -75,6 +77,8 @@ describe('ipSecurityStore', () => {
   beforeEach(() => {
     useIPSecurityStore.setState(INITIAL);
     vi.clearAllMocks();
+    mockGetCountryRuleManagement.mockReset();
+    mockGetCountryRuleManagement.mockResolvedValue(true);
   });
 
   describe('fetches', () => {
@@ -149,6 +153,7 @@ describe('ipSecurityStore', () => {
       await store().fetchBlockedCountries();
 
       expect(store().blockedCountries).toEqual([country('RU')]);
+      expect(store().canManageCountries).toBe(true);
     });
 
     it('loads the audit trail for one exception', async () => {
@@ -277,6 +282,16 @@ describe('ipSecurityStore', () => {
       await store().addBlockedCountry({ countryCode: 'KP' } as never);
 
       expect(store().blockedCountries.map((c) => c.countryCode)).toEqual(['RU', 'KP']);
+    });
+
+    it('lists a country once when it is blocked again', async () => {
+      useIPSecurityStore.setState({ blockedCountries: [country('RU'), country('KP')] });
+      mockAddBlockedCountry.mockResolvedValue({ ...country('RU'), reason: 'Renewed' });
+
+      await store().addBlockedCountry({ countryCode: 'RU' } as never);
+
+      expect(store().blockedCountries.map((c) => c.countryCode)).toEqual(['KP', 'RU']);
+      expect(store().blockedCountries[1]?.reason).toBe('Renewed');
     });
 
     // The store holds codes upper-cased, so an unblock typed in lower case has

@@ -297,6 +297,22 @@ async def _store_for(
     return cache[ref]
 
 
+async def _refs_in_use(
+    db: AsyncSession, organization_id: Optional[str]
+) -> dict[str, set[tuple[str, str]]]:
+    """Each stored file a row points at now, remote references as written and
+    local ones by real path, with the rows that do."""
+    found: dict[str, set[tuple[str, str]]] = {}
+    for ref in await upload_relocation.collect_references(db, organization_id):
+        key = (
+            ref.path
+            if remote_storage.is_remote_ref(ref.path)
+            else upload_relocation.real_path(ref.path)
+        )
+        found.setdefault(key, set()).add((ref.table, ref.row_id))
+    return found
+
+
 async def rollback(db: AsyncSession, manifest_path: str) -> dict[str, int]:
     data = _load_manifest(manifest_path)
     if data.get("finalized"):
@@ -304,16 +320,32 @@ async def rollback(db: AsyncSession, manifest_path: str) -> dict[str, int]:
             "This migration was finalized: the copies on disk are gone, so "
             "there is nothing to roll back to."
         )
-    mapping = {copy["ref"]: copy["old_path"] for copy in data["copies"]}
-    rows = [tuple(row) for row in data["rows"]]
+    # Only onto a disk copy that is still there: a finalize that kept some
+    # files has already removed others.
+    mapping = {
+        copy["ref"]: copy["old_path"]
+        for copy in data["copies"]
+        if os.path.isfile(copy["old_path"])
+    }
+    # The rows on the bucket copies now, not the manifest's list: a recurring
+    # event made since the move shares its file and is in no manifest.
+    in_use = await _refs_in_use(db, data.get("organization_id"))
+    rows = {row for ref in mapping for row in in_use.get(ref, ())}
     restored = await upload_relocation.rewrite_rows(db, rows, mapping, key=str)
+    still_used = await _refs_in_use(db, data.get("organization_id"))
     removed = kept = 0
     buckets: dict[str, Optional[RemoteBackend]] = {}
     for copy in data["copies"]:
+        if (
+            copy["ref"] not in still_used
+            and upload_relocation.real_path(copy["old_path"]) not in still_used
+        ):
+            # Its record was deleted since the move, so neither copy stays.
+            file_storage.remove_local_file(copy["old_path"])
         backend = await _store_for(db, copy["ref"], buckets)
         # The bucket copy is removed only while the volume copy is there to
-        # fall back on.
-        if backend is None or not os.path.isfile(copy["old_path"]):
+        # fall back on and no row needs it.
+        if backend is None or copy["ref"] not in mapping or copy["ref"] in still_used:
             kept += 1
             continue
         if await asyncio.to_thread(backend.delete, copy["ref"]):
@@ -333,11 +365,22 @@ async def finalize(db: AsyncSession, manifest_path: str) -> dict[str, int]:
     data = _load_manifest(manifest_path)
     if data.get("rolled_back"):
         raise ValueError("This migration was rolled back; there is nothing to finalize")
-    removed = kept = 0
+    in_use = await _refs_in_use(db, data.get("organization_id"))
+    removed = kept = still_used = 0
     buckets: dict[str, Optional[RemoteBackend]] = {}
     for copy in data["copies"]:
         old = copy["old_path"]
         if not os.path.isfile(old):
+            continue
+        if upload_relocation.real_path(old) in in_use:
+            logger.error(f"Not removing {old}: a record still points at it")
+            still_used += 1
+            continue
+        if copy["ref"] not in in_use:
+            # The record was deleted since the move, and its stored file with
+            # it: the disk copy must not outlive them.
+            file_storage.remove_local_file(old)
+            removed += 1
             continue
         backend = await _store_for(db, copy["ref"], buckets)
         verified = False
@@ -355,12 +398,16 @@ async def finalize(db: AsyncSession, manifest_path: str) -> dict[str, int]:
             logger.error(f"Not removing {old}: its bucket copy does not verify")
             kept += 1
             continue
-        os.remove(old)
+        file_storage.remove_local_file(old)
         removed += 1
-    if kept == 0:
+    if not (kept or still_used):
         data["finalized"] = True
         _save_manifest(manifest_path, data)
-    return {"disk_copies_removed": removed, "kept_unverified": kept}
+    return {
+        "disk_copies_removed": removed,
+        "kept_unverified": kept,
+        "kept_still_used": still_used,
+    }
 
 
 # ----------------------------------------------------------------------------

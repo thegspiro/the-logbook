@@ -150,6 +150,17 @@ const COMMANDS: CommandItem[] = [
     keywords: ['shifts', 'calendar'],
   },
   {
+    id: 'scheduling-reports',
+    requiresModule: 'scheduling',
+    label: 'Scheduling Reports',
+    description: 'Member hours, coverage, call volume and availability',
+    path: '/scheduling/admin/reports',
+    icon: BarChart3,
+    section: 'Navigation',
+    permission: 'scheduling.report',
+    searchOnly: true,
+  },
+  {
     id: 'facilities',
     requiresModule: 'facilities',
     label: 'Facilities',
@@ -355,6 +366,18 @@ const HUB_DESTINATIONS: CommandItem[] = [
     permission: 'events.manage',
     searchOnly: true,
   })),
+  {
+    id: 'qr-code-analytics',
+    label: 'QR Code Analytics',
+    description: 'Check-ins by QR code, device and error',
+    path: '/events/admin?tab=analytics',
+    icon: QrCode,
+    section: 'Events Admin',
+    // Both: the hub it opens in needs events.manage, its figures analytics.view.
+    permission: 'events.manage',
+    anyPermission: ['analytics.view'],
+    searchOnly: true,
+  },
   {
     id: 'youth-firesetter-cases',
     label: 'Youth Firesetter Cases',

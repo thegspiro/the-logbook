@@ -112,6 +112,7 @@ from app.services.auth_service import (
     session_limits,
 )
 from app.services.branding_service import get_primary_branding
+from app.services.organization_service import OrganizationService
 from app.services.security_monitoring import security_monitor
 from app.services.suspension_policy import may_sign_in
 from app.utils.constant_time import text_equals
@@ -315,7 +316,7 @@ async def get_login_branding(
 
 
 @router.get("/captcha-config")
-async def get_captcha_config():
+async def get_captcha_config(response: Response):
     """Challenge-response configuration for anonymous pages.
 
     Anonymous by design: the pages that need it (login, forgot-password, public
@@ -327,9 +328,17 @@ async def get_captcha_config():
     matching what the server actually enforces. A page that rendered a widget
     the server was not checking would be security theatre; one that rendered
     none while the server rejected every submission would be a dead form.
-    """
-    from app.core.captcha import is_captcha_configured
 
+    Also asked by nginx when it serves one of those pages: the header names the
+    provider's origins, which the page's Content-Security-Policy has to allow.
+    """
+    from app.core.captcha import (
+        CAPTCHA_ORIGINS_HEADER,
+        get_widget_origins,
+        is_captcha_configured,
+    )
+
+    response.headers[CAPTCHA_ORIGINS_HEADER] = " ".join(get_widget_origins())
     if not is_captcha_configured():
         return {"enabled": False, "provider": None, "siteKey": None}
 
@@ -867,6 +876,26 @@ async def _audit_refused_sign_in(
     await db.commit()
 
 
+async def _count_wrong_second_factor(
+    db: AsyncSession, request: Request, user: User
+) -> None:
+    """Feed a wrong second factor to brute-force detection; never raises.
+
+    The caller's own audit write commits any alert row this stages.
+    """
+    try:
+        await security_monitor.detect_brute_force(
+            db,
+            ip=get_client_ip(request),
+            user_id=str(user.id),
+            organization_id=str(user.organization_id),
+            success=False,
+            second_factor=True,
+        )
+    except Exception:
+        logger.debug("brute-force detection failed on MFA failure")
+
+
 async def _json_field(request: Request, name: str) -> str | None:
     """A string field of the JSON body, or None. FastAPI has already read and
     cached the body by the time a dependency runs; a malformed one is left for
@@ -956,8 +985,8 @@ async def login(
     login_ip = get_client_ip(request)
 
     if not user:
-        # Feed the failed attempt to brute-force detection. It fires a HIGH
-        # alert once the per-IP/per-user hourly threshold is crossed. Best-effort
+        # Feed the failed attempt to brute-force detection, which files a HIGH
+        # alert when the failures form a pattern. Best-effort
         # and must never break the login response. Because the alert row is only
         # flushed (not committed) and this handler then raises (rolling back the
         # session), commit when an alert actually fired so it persists — mirroring
@@ -1301,6 +1330,21 @@ async def mfa_login(
     if user is None:
         raise await _reject_challenge()
 
+    # Locked before the lockout is read (Pitfall #27): guesses sent together
+    # would otherwise all read "not locked" and each be tried, including the
+    # ones that arrive after the guess that locked the account. The passkey
+    # path below also counts its failures on this row, with no lock of its own.
+    user = (
+        await db.execute(
+            select(User)
+            .where(User.id == user.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one_or_none()
+    if user is None:
+        raise await _reject_challenge()
+
     from datetime import datetime, timedelta, timezone
 
     # Per-user brute-force protection: the second factor shares the account's
@@ -1313,6 +1357,9 @@ async def mfa_login(
     if locked_until and locked_until.tzinfo is None:
         locked_until = locked_until.replace(tzinfo=timezone.utc)
     if locked_until and locked_until > now:
+        # Tries made during the lockout count too, as they do for a password:
+        # carrying on through it is what tells an attacker from the member.
+        await _count_wrong_second_factor(db, request, user)
         await _audit_refused_sign_in(
             db,
             request,
@@ -1357,22 +1404,7 @@ async def mfa_login(
             user.locked_until = now + timedelta(
                 minutes=settings.ACCOUNT_LOCKOUT_DURATION_MINUTES
             )
-        # Feed the failed MFA-code attempt to the same short-window,
-        # per-IP/per-user brute-force detector `login` feeds on a failed
-        # password. Without this, a wrong code never reached
-        # `detect_brute_force` at all, so guessing the second factor could
-        # not trigger this alert — only the (separate, still-enforced)
-        # per-account lockout and suspicious-IP throttle below covered it.
-        # Best-effort and must never break the login response; the
-        # unconditional `db.commit()` right after persists any alert row
-        # `detect_brute_force` staged, same as the failed_login_attempts
-        # change above.
-        try:
-            await security_monitor.detect_brute_force(
-                db, ip=get_client_ip(request), user_id=str(user.id), success=False
-            )
-        except Exception:
-            logger.debug("brute-force detection failed on MFA failure")
+        await _count_wrong_second_factor(db, request, user)
         # Commits the counter above along with the audit rows.
         await _audit_refused_sign_in(
             db,
@@ -1566,6 +1598,10 @@ async def mfa_verify_setup(
             "user_id": str(current_user.id),
             "organization_id": str(current_user.organization_id),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -1583,6 +1619,7 @@ async def mfa_verify_setup(
 @router.post("/mfa/disable", dependencies=[rate_limit_login(_session_account)])
 async def mfa_disable(
     data: MFAVerify,
+    request: Request,
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
@@ -1618,6 +1655,10 @@ async def mfa_disable(
             "user_id": str(current_user.id),
             "organization_id": str(current_user.organization_id),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -1773,6 +1814,7 @@ async def mfa_status(
 @router.post("/mfa/recovery-codes", dependencies=[rate_limit_login(_session_account)])
 async def mfa_regenerate_recovery_codes(
     data: MFAVerify,
+    request: Request,
     background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_active_user),
     db: AsyncSession = Depends(get_db),
@@ -1831,6 +1873,10 @@ async def mfa_regenerate_recovery_codes(
             "user_id": str(current_user.id),
             "organization_id": str(current_user.organization_id),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -2012,6 +2058,10 @@ async def passkey_register(
             "passkey_id": str(passkey.id),
             "synced": bool(passkey.backed_up),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -2064,6 +2114,10 @@ async def passkey_delete(
             "organization_id": str(current_user.organization_id),
             "passkey_id": str(passkey_id),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -2127,6 +2181,10 @@ async def passkey_regenerate_recovery_codes(
             "organization_id": str(current_user.organization_id),
             "method": "passkey",
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     await notify_security_event(
         db,
@@ -2166,6 +2224,7 @@ async def get_mfa_policy(
 @router.put("/mfa/policy", response_model=MFAPolicy)
 async def set_mfa_policy(
     data: MFAPolicy,
+    request: Request,
     current_user: User = Depends(
         require_permission("settings.manage", "organization.update_settings")
     ),
@@ -2174,16 +2233,17 @@ async def set_mfa_policy(
 ):
     """Set the org-wide MFA requirement. When on, un-enrolled members are
     forced into MFA setup before they can use the rest of the app."""
-    result = await db.execute(
-        select(Organization).where(Organization.id == current_user.organization_id)
+    # Locked: the whole settings document is written back, so one read without
+    # the lock would undo a change another administrator saved meanwhile.
+    org = await OrganizationService(db).get_organization(
+        current_user.organization_id, for_update=True
     )
-    org = result.scalar_one_or_none()
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
 
     # Deep-copy the JSON column before mutating a nested key (Pitfall #12).
     new_settings = copy.deepcopy(org.settings or {})
-    security = new_settings.get("security", {})
+    security = new_settings.get("security") or {}
     security["mfa_required"] = bool(data.mfa_required)
     if data.passkeys_enabled is not None:
         security["passkeys_enabled"] = bool(data.passkeys_enabled)
@@ -2202,6 +2262,10 @@ async def set_mfa_policy(
             "mfa_required": bool(data.mfa_required),
             "passkeys_enabled": passkey_service.passkeys_allowed(new_settings),
         },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        ip_address=get_client_ip(request),
+        user_agent=request.headers.get("user-agent"),
     )
     return MFAPolicy(
         mfa_required=bool(data.mfa_required),
@@ -2224,7 +2288,7 @@ async def refresh_token(
     and the old one is invalidated.  Clients MUST store and use the new
     refresh_token from the response for subsequent refreshes.
 
-    Rate limited to 5 requests per minute per IP address.
+    Rate limited to 10 requests per minute per IP address.
     """
     # Prefer cookie, fall back to body
     rt = refresh_token_cookie or (token_data.refresh_token if token_data else None)
@@ -2551,6 +2615,16 @@ async def check_authentication(
     }
 
 
+# Worded for every address alike. A second request inside the link's half hour
+# sends nothing (AuthService.create_password_reset_token), so it must not say
+# that something was sent.
+_RESET_REQUESTED_MESSAGE = (
+    "If an account with that email exists, a reset link is on its way. If one was "
+    f"already sent in the last {RESET_TOKEN_EXPIRY_MINUTES} minutes, use that link: "
+    "a second one is not sent."
+)
+
+
 @router.post(
     "/forgot-password",
     dependencies=[rate_limit_password_reset(), Depends(require_captcha)],
@@ -2584,7 +2658,7 @@ async def forgot_password(
     if not organization:
         # No org — return generic success to avoid leaking info
         return {
-            "message": "If an account with that email exists, a reset link has been sent.",
+            "message": _RESET_REQUESTED_MESSAGE,
             "expires_in_minutes": RESET_TOKEN_EXPIRY_MINUTES,
         }
 
@@ -2688,6 +2762,7 @@ async def forgot_password(
         reset_url = f"{settings.FRONTEND_URL}/reset-password#token={raw_token}"
         org_name = organization.name
         expiry_minutes = RESET_TOKEN_EXPIRY_MINUTES
+        recipient_id = str(user.id)
         recipient_email = user.email
         recipient_first_name = user.preferred_name or user.first_name or user.username
         recipient_full_name = user.display_name or user.username
@@ -2695,6 +2770,7 @@ async def forgot_password(
         it_emails = [m["email"] for m in it_team.get("members", []) if m.get("email")]
 
         async def _send_reset():
+            sent = False
             try:
                 async for session in database_manager.get_session():
                     org = (
@@ -2703,7 +2779,7 @@ async def forgot_password(
                         )
                     ).scalar_one_or_none()
                     email_svc = EmailService(org)
-                    await email_svc.send_password_reset_email(
+                    sent = await email_svc.send_password_reset_email(
                         to_email=recipient_email,
                         first_name=recipient_first_name,
                         reset_url=reset_url,
@@ -2714,6 +2790,15 @@ async def forgot_password(
                     )
             except Exception as e:
                 logger.error(f"Failed to send password reset email: {e}")
+            if sent:
+                return
+            try:
+                async for session in database_manager.get_session():
+                    await AuthService(session).discard_reset_token(
+                        recipient_id, raw_token
+                    )
+            except Exception as e:
+                logger.error("Failed to withdraw an unsent reset link: {}", e)
 
         background_tasks.add_task(_send_reset)
 
@@ -2748,7 +2833,7 @@ async def forgot_password(
     # about which accounts exist; the page used to guess it ("1 hour") and was
     # wrong by half.
     return {
-        "message": "If an account with that email exists, a reset link has been sent.",
+        "message": _RESET_REQUESTED_MESSAGE,
         "expires_in_minutes": RESET_TOKEN_EXPIRY_MINUTES,
     }
 
@@ -2757,6 +2842,7 @@ async def forgot_password(
 async def reset_password(
     reset_data: PasswordReset,
     request: Request,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
 ):
     """
@@ -2806,6 +2892,20 @@ async def reset_password(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=error or "Password reset failed",
+        )
+
+    if reset_user:
+        await notify_security_event(
+            db,
+            reset_user,
+            subject="Your password was changed",
+            message=(
+                "The password on your account was just changed using a reset link "
+                "sent to your email, and every device signed in to it has been "
+                "signed out. If this wasn't you, contact an administrator "
+                "immediately."
+            ),
+            background_tasks=background_tasks,
         )
 
     return {

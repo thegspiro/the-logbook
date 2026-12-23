@@ -30,7 +30,9 @@ from app.models.grant import (
     Pledge,
     PledgeStatus,
 )
+from app.models.user import User
 from app.models.zeffy import ZeffyCampaignLink
+from app.services.money_edit_audit import audit_money_edit, snapshot
 from app.services.public_site_fundraising import free_campaign_slug, is_campaign_slug
 from app.services.restricted_funds import is_charged
 from app.utils.model_updates import apply_updates, reload_updated_at
@@ -600,7 +602,11 @@ class FundraisingService:
         return result.scalar_one_or_none() is not None
 
     async def create_donation(
-        self, organization_id: str, data: Dict[str, Any], user_id: Optional[str]
+        self,
+        organization_id: str,
+        data: Dict[str, Any],
+        user_id: Optional[str],
+        by: Optional[User] = None,
     ) -> Donation:
         campaign_id = data.get("campaign_id")
         donor_id = data.get("donor_id")
@@ -673,10 +679,15 @@ class FundraisingService:
         # created_at / updated_at are server-side defaults, and the response
         # model requires both.
         await self.db.refresh(donation)
+        await audit_money_edit(self.db, donation, "created", by)
         return donation
 
     async def update_donation(
-        self, donation_id: str, organization_id: str, data: Dict[str, Any]
+        self,
+        donation_id: str,
+        organization_id: str,
+        data: Dict[str, Any],
+        by: Optional[User] = None,
     ) -> Optional[Donation]:
         result = await self.db.execute(
             select(Donation).where(
@@ -738,6 +749,7 @@ class FundraisingService:
             if "pledge_id" in data:
                 data = {**data, "pledge_id": new_pledge_id}
 
+        before = snapshot(donation, data)
         was_anonymous = donation.is_anonymous
         apply_updates(donation, data, skip={"organization_id", "id"})
         # A name approved for the public website was approved for the donor
@@ -777,6 +789,7 @@ class FundraisingService:
         for did in {d for d in (old_donor_id, donation.donor_id) if d is not None}:
             await self._update_donor_stats(did, organization_id)
 
+        await audit_money_edit(self.db, donation, "updated", by, before)
         await reload_updated_at(self.db, donation)
         return donation
 
@@ -983,7 +996,11 @@ class FundraisingService:
             raise ValueError("Donor not found")
 
     async def create_pledge(
-        self, organization_id: str, data: Dict[str, Any], user_id: str
+        self,
+        organization_id: str,
+        data: Dict[str, Any],
+        user_id: str,
+        by: Optional[User] = None,
     ) -> Pledge:
         await self._validate_pledge_fks(data, organization_id)
         pledge = Pledge(
@@ -998,6 +1015,7 @@ class FundraisingService:
         # donation_count, is_anonymous and active), and every unloaded one
         # raises MissingGreenlet when the response model reads it.
         await self.db.refresh(pledge)
+        await audit_money_edit(self.db, pledge, "created", by)
         return pledge
 
     async def _refuse_donor_change_under_gifts(
@@ -1031,7 +1049,11 @@ class FundraisingService:
             )
 
     async def update_pledge(
-        self, pledge_id: str, organization_id: str, data: Dict[str, Any]
+        self,
+        pledge_id: str,
+        organization_id: str,
+        data: Dict[str, Any],
+        by: Optional[User] = None,
     ) -> Optional[Pledge]:
         # Locked like the donation writes that move fulfilled_amount by a
         # delta (pitfall #27): an edit saved alongside a gift must not write
@@ -1051,6 +1073,7 @@ class FundraisingService:
         await self._validate_pledge_fks(data, organization_id, pledge.campaign_id)
         await self._refuse_donor_change_under_gifts(pledge, data)
         amounts_before = (pledge.pledged_amount, pledge.fulfilled_amount)
+        before = snapshot(pledge, data)
         apply_updates(pledge, data, skip={"organization_id", "id"})
         # A new amount re-settles the status the arithmetic owns: a paid-up
         # pledge raised to more is open again (or the next gift is refused as
@@ -1068,6 +1091,7 @@ class FundraisingService:
                 Decimal(pledge.pledged_amount or 0),
             )
         await self.db.flush()
+        await audit_money_edit(self.db, pledge, "updated", by, before)
         await reload_updated_at(self.db, pledge)
         return pledge
 

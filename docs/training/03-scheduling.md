@@ -1008,6 +1008,8 @@ You need to be able to manage schedules for both of these.
   close-out rules**. It is off unless you turn it on. With it on:
   - each new entry is **Awaiting approval** and counts toward nothing until
     an officer selects **Approve** on it ("Shift approved; it counts now").
+    _(2026-12-22)_ An officer cannot approve or restore their own outside
+    shift; another officer has to;
     **Reject** works on a waiting entry too;
   - every officer who can manage schedules gets a bell entry and an email,
     _"An outside shift is waiting for approval"_, naming the member, the hours,
@@ -2357,7 +2359,9 @@ You can see your shifts in Google Calendar, Apple Calendar or Outlook.
    calendar.
 
 Disconnecting the feed stops the link working for every calendar that
-subscribed to it, and subscribing again issues a new link. Your shifts then appear and stay up to date. The feed shows your assigned,
+subscribed to it, and subscribing again issues a new link. The link also stops
+answering when you are no longer an Active or Probationary member
+_(2026-12-22)_. Your shifts then appear and stay up to date. The feed shows your assigned,
 non-cancelled shifts from 60 days ago to a year ahead. You cannot edit shifts
 from your calendar.
 
@@ -2438,8 +2442,11 @@ the approval, and training credit is not granted twice.
 <!-- video: 04-chief-07-reports.mp4 -->
 <!-- /video -->
 
-Open **Scheduling Reports** from the Scheduling Administration hub. You need
-the **Manage schedules** permission. It has five tabs:
+Open **Scheduling Reports** from the Scheduling Administration hub, or search
+for it in the command palette. You need **scheduling.report** ("View shift
+reports and analytics"); the **Availability** tab also needs
+**scheduling.assign** and is hidden without it _(2026-12-22; before, the page
+needed **Manage schedules**)_. It has five tabs:
 
 | Report               | What it shows                                                                              |
 | -------------------- | ------------------------------------------------------------------------------------------ |

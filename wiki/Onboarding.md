@@ -268,11 +268,9 @@ tap targets on a phone.
 - IT contacts become user accounts at completion, each required to change its
   password on first sign-in
 
-> **No screen edits these contacts after setup** (ONB2-31, open; see
-> `docs/KNOWN_LIMITATIONS.md`). They are emailed whenever a member asks for a
-> password reset, but once setup is finished nothing in the app reads or edits
-> the saved list. A contact who leaves keeps receiving reset notices until the
-> organization's settings are edited by hand.
+> **After setup, keep these contacts current under Organization Settings → IT &
+> Backup Contacts** _(2026-12-22)_. Everyone listed is emailed whenever a member
+> asks for a password reset, so remove a contact who leaves.
 
 #### Step 9: Email
 
@@ -304,6 +302,9 @@ tap targets on a phone.
 - Enter the platform's credentials on the following screen
   (`/onboarding/file-storage-config`, not a step of its own). Skipping stores
   the choice without credentials rather than discarding the step
+- _(2026-12-22)_ Coming back after saving credentials shows **Credentials already
+  saved**: **Keep saved credentials** moves on and changes nothing, and
+  **Replace them** opens the form
 
 > **Files stay on the server until the connection is tested.** After setup, run
 > the connection test under **Organization Settings → Storage**. Once it passes,
@@ -429,9 +430,8 @@ The surface, so it is visible at a glance:
 | Create the organization          | `POST /api/v1/onboarding/session/organization`                     |
 | Read back a resumable session    | `GET /api/v1/onboarding/session/data`                              |
 | Create the System Owner          | `POST /api/v1/onboarding/system-owner`                             |
-| Enable modules                   | `POST /api/v1/onboarding/modules`                                  |
+| Enable modules                   | `POST /api/v1/onboarding/session/modules`                          |
 | Email configuration              | `POST /api/v1/onboarding/session/email`                            |
-| Record that email was configured | `POST /api/v1/onboarding/notifications`                            |
 | Finish onboarding                | `POST /api/v1/onboarding/complete`                                 |
 | Reset — **destructive**          | `POST /api/v1/onboarding/reset`                                    |
 | Post-setup checklist             | `GET /api/v1/organization/setup-checklist`                         |
@@ -686,15 +686,12 @@ The message reads _"Your onboarding session has expired due to inactivity
 (30-minute limit). Please refresh the page to start a new session. Your
 previously saved progress will be retained."_
 
-**What carries over, and what does not** _(2026-12-05)_: the new session keeps
-the organization, the stations and the apparatus already saved. It does **not**
-yet keep the module choices, the email and file storage settings, the sign-in
-method or the IT and backup contacts saved before the lapse, despite what the
-message says; setup then finishes with default modules, no email and no IT
-accounts, without an error. Until this is decided (ONB2-11 in
-[`docs/KNOWN_LIMITATIONS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md)),
-after a lapse go back and press **Continue** again on Modules, IT & Backup
-Contacts, Email, File Storage and Sign-In Method before finishing. Gather
+**What carries over** _(2026-12-22)_: everything already saved — the
+organization, stations, apparatus, module choices, email and file storage
+settings, sign-in method, and the IT and backup contacts. Anything typed but not
+yet saved on the step you were on is not. Before 2026-12-22 only the
+organization, stations and apparatus carried over, and setup then finished with
+default modules, no email and no IT accounts, without an error. Gather
 credentials before you start setup so the session does not lapse.
 
 ### "… matches …, saved earlier and changed elsewhere since"
@@ -709,12 +706,6 @@ already saved is kept; change it after setup under **Facilities** (stations) or
 **Scheduling** (apparatus). A message that a station or unit number _"is already
 used by"_ another means pick a different number: numbers are unique in the
 department, including the headquarters and any station added under Facilities.
-
-### Retry after a failed administrator account creation says "Password is required"
-
-The page clears both password fields after a failed attempt, so the banner's
-**Retry** cannot resend them. Type the password into both fields again and press
-**Create Account & Continue** instead (ONB2-25, an open owner decision).
 
 ## Best Practices
 

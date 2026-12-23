@@ -422,9 +422,10 @@ class ZeffySyncService:
 
         service = FundraisingService(self.db)
         interval = (parsed.recurring_interval or "").lower()
+        # Not the receipt's address: the payment's own row carries it, masked
+        # for a view-only caller when the gift is anonymous, and notes are not
+        # a place anyone would think to look for it (GF2-28).
         notes = "Received through Zeffy."
-        if parsed.receipt_url:
-            notes += f" Tax receipt: {parsed.receipt_url}"
         # The donor and the donation share one savepoint: a donation refused
         # (a campaign retired since it was linked) used to leave the new
         # donor behind with nothing given, and the hourly retry of the

@@ -1085,7 +1085,8 @@ When an applicant has completed the pipeline, convert them to a member.
    - **Hire Date** — today by default, in the department's time zone.
    - **Emergency Contact** — optional name, relationship and phone.
    - **How will they get their password?** — one of:
-     - **Email them a temporary password** (the default). When email cannot
+     - **Email them a link to choose a password** (the default)
+       _(2026-12-22; it was a temporary password before)_. When email cannot
        send, it is greyed out with "Unavailable: email isn't set up for this
        department."
      - **Set an initial password now** — type it twice (at least 12 characters)
@@ -1929,7 +1930,7 @@ Lt. Morrison selects **Convert**, then fills in step 2:
   pattern is a prefix, the year and a three-digit number)
 - Rank: Probationary Firefighter
 - Station: Station 1
-- Password: **Email them a temporary password** — the result screen confirms
+- Password: **Email them a link to choose a password** — the result screen confirms
   the welcome email went out
 
 Alex Rivera is now a full member of the Oakville Fire Department.

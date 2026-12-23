@@ -761,15 +761,12 @@ built-in qualification, or changing a course away from one, also needs the
 **Manage member profiles** permission. Without it the built-in choices are
 greyed out, and the rest of the course can still be edited.
 
-> **Check it yourself (TR2-8).** That gate decides what a course
-> certifies, not who may record a completion of it. An officer who can manage
-> training can record their own completion of a course that certifies Driver /
-> Operator or Officer in Charge, and is then granted that qualification and
-> cleared for the seat, with no second officer involved. The project owner
-> decided on 2026-12-15 that a training record an officer creates, imports or
-> edits for themselves will need a second officer, qualifications included.
-> Until that is built, review completions officers record for themselves on
-> certifying courses. See [Known Limitations](../KNOWN_LIMITATIONS.md).
+**You cannot record your own training** _(2026-12-22)_. An officer who can
+manage training can no longer add, import or edit a training record for
+themselves, so nobody can grant themselves a qualification this way. Use
+**Submit Training**, which another officer approves, or ask another training
+officer to record it. In a group entry or an imported file your own rows are
+left out and listed, and everyone else's go in.
 
 ![A training officer's open Certifies list shows the locked built-in choices and the department's Rescue Swimmer qualification](./images/02-208-course-certifies-built-in-locked.png)
 
@@ -6018,6 +6015,9 @@ that use it fail with a message such as _"Row 12: Invalid training_type
 training type or status — which would apply to every row — stops the whole
 import before anything is saved.
 
+**Your own rows are listed under Errors** _(2026-12-22)_. You cannot record
+your own training, so another training officer has to import those rows.
+
 **A row listed under Errors is not imported** _(2026-12-14)_. Confirming
 imports only the rows the preview showed as ready. Before, a row with an
 error could still be imported: _"abc"_ in the hours column became a record of
@@ -6118,6 +6118,10 @@ for uploading it and marking its columns). Once a column is marked as
 6. Select **Import training records** and confirm. Every row becomes a
    **completed** training record dated the day in the file. There is no batch
    undo; records are corrected one at a time.
+
+**Your own rows wait for another officer** _(2026-12-22)_. The import leaves out
+any rows that are yours and says how many. Another officer opens the same
+import and selects **Import training records** to bring in just those.
 
 Running the same export again leaves out the rows already imported, as long as
 you named the same source system. Rows flagged as company drills come in as

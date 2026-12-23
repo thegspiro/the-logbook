@@ -577,7 +577,7 @@ pages of the other, and a page whose permission the viewer lacks is not listed.
 | URL                           | Page                           | Permission                                   |
 | ----------------------------- | ------------------------------ | -------------------------------------------- |
 | `/training/log-shift`         | Log Shift                      | `training.manage`                            |
-| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage` **OR** `settings.manage` |
+| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage`                          |
 
 > **`/training/manual-shift-report` was listed here and does not exist**
 > _(corrected 2026-08-16)_. No route declares it; `/training/log-shift` is the
@@ -828,7 +828,7 @@ section had no scheduling entry at all. That row is gone.
 | `/scheduling/admin/closeout`                                         | Shift Close-Out — the queue    | `scheduling.manage` |
 | `/scheduling/admin/history-import`                                   | Shift History Import           | `scheduling.manage` |
 | `/scheduling/admin/history-import/:importId`                         | Shift History Import — review  | `scheduling.manage` |
-| `/scheduling/admin/reports`                                          | Scheduling Reports             | `scheduling.manage` |
+| `/scheduling/admin/reports`                                          | Scheduling Reports             | `scheduling.report` |
 | `/scheduling/admin/platoons`                                         | Platoon Management             | `scheduling.manage` |
 | `/scheduling/admin/positions`                                        | Position Qualification Roster  | `scheduling.manage` |
 | `/scheduling/admin/settings`                                         | `?tab=` → the section's route  | `scheduling.manage` |
@@ -1367,7 +1367,7 @@ switched on under Settings → Modules.
 
 | URL                           | Page                           | Permission                                   |
 | ----------------------------- | ------------------------------ | -------------------------------------------- |
-| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage` **OR** `settings.manage` |
+| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage`                          |
 
 > **This was listed as `/compliance/config`, which is the API path, not a page**
 > _(corrected 2026-08-16)_. `GET`/`PUT /compliance/config` is what the screen
@@ -1911,7 +1911,7 @@ the click.
 | `/settings`                  | Organization Settings | `settings.manage`              |
 | `/settings/roles`            | Role Management       | `positions.manage_permissions` |
 | `/setup`                     | Department Setup      | `settings.manage`              |
-| `/admin/errors`              | Error Monitor         | `settings.manage`              |
+| `/admin/errors`              | Error Monitor         | `audit.view`                   |
 | `/admin/analytics`           | Analytics Dashboard   | `analytics.view`               |
 | `/admin/audit-log`           | `AuditLogPage`        | `audit.view`                   |
 | `/admin/security-alerts`     | `SecurityAlertsPage`  | `audit.view`                   |

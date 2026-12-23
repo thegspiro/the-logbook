@@ -438,14 +438,16 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
               { label: 'QR Code Analytics', path: '/admin/analytics', permission: 'analytics.view' },
               { label: 'Audit Log', path: '/admin/audit-log', permission: 'audit.view' },
               { label: 'Security Alerts', path: '/admin/security-alerts', permission: 'audit.view' },
-              { label: 'Error Monitor', path: '/admin/errors', permission: 'settings.manage' },
-              ...(isModuleOn('testing')
-                ? [{ label: 'Testing Home', path: '/testing', permission: 'settings.manage' }]
-                : []),
+              { label: 'Error Monitor', path: '/admin/errors', permission: 'audit.view' },
+              ...(isModuleOn('testing') ? [{ label: 'Testing Home', path: '/testing' }] : []),
             ],
           } as NavItem,
         ]
       : []),
+    // Testing Home needs no permission: testers sign in as a firefighter, a
+    // lieutenant and a chief in turn. Whoever has no Administration section to
+    // hold it gets the link by itself.
+    ...(!hasAnyAdminPermission && isModuleOn('testing') ? [{ label: 'Testing Home', path: '/testing' }] : []),
   ];
 
   const isActive = (path: string) => {

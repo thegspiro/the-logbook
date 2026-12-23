@@ -15,11 +15,16 @@ import logging
 import os
 import re
 import sys
+import threading
+import traceback
 import uuid
+from collections import OrderedDict
 from contextvars import ContextVar
 from types import FrameType
 from typing import TYPE_CHECKING, Any, Dict, Optional
+from urllib.parse import urlsplit
 
+import httpx
 from loguru import logger
 
 if TYPE_CHECKING:
@@ -47,6 +52,55 @@ def redact_url_secrets(text: str) -> str:
     return _SENSITIVE_QUERY_PARAM.sub(
         lambda m: f"{m.group(1)}={REDACTED_QUERY_VALUE}", text
     )
+
+
+# An incoming-webhook address is a credential: whoever holds it can post to the
+# channel, and it carries its token in the path, which the query-string rule
+# above does not read. Subdomains of each are included.
+_WEBHOOK_HOSTS = (
+    "hooks.slack.com",
+    "hooks.slack-gov.com",
+    "discord.com",
+    "discordapp.com",
+    "webhook.office.com",
+    "outlook.office.com",
+    "logic.azure.com",
+    "powerplatform.com",
+)
+# A generic webhook can point anywhere, so its sender names each host before
+# posting to it. Bounded: the oldest host is dropped once this many are held.
+_MAX_REMEMBERED_WEBHOOK_HOSTS = 256
+_remembered_webhook_hosts: "OrderedDict[str, None]" = OrderedDict()
+_remembered_webhook_hosts_lock = threading.Lock()
+_URL = re.compile(r"https?://[^\s\"'<>]+", re.IGNORECASE)
+
+
+def _is_webhook_host(host: str) -> bool:
+    if any(host == known or host.endswith(f".{known}") for known in _WEBHOOK_HOSTS):
+        return True
+    with _remembered_webhook_hosts_lock:
+        return host in _remembered_webhook_hosts
+
+
+def _redact_webhook_url(match: "re.Match[str]") -> str:
+    try:
+        parts = urlsplit(match.group(0))
+        host = (parts.hostname or "").lower()
+    except ValueError:
+        return f"{REDACTED_QUERY_VALUE} (unreadable URL)"
+    if not _is_webhook_host(host):
+        return match.group(0)
+    return f"{parts.scheme}://{host}/{REDACTED_QUERY_VALUE}"
+
+
+def redact_outbound_secrets(text: str) -> str:
+    """``redact_url_secrets``, plus everything after the host of a webhook URL.
+
+    For log lines and error reports only. ``redact_url_secrets`` also decides
+    whether a training provider's address holds a credential, and a provider
+    on the same host as a department's webhook must not start failing that.
+    """
+    return redact_url_secrets(_URL.sub(_redact_webhook_url, text))
 
 
 # The anonymous side of the suggestion box: submitting, and following up with a
@@ -90,11 +144,11 @@ class _DropUnloggedAccessFilter(logging.Filter):
 
 
 class _RedactUrlSecretsFilter(logging.Filter):
-    """Redact query-string credentials from a stdlib log record's message."""
+    """Redact URL-borne credentials from a stdlib log record's message."""
 
     def filter(self, record: logging.LogRecord) -> bool:
         message = record.getMessage()
-        redacted = redact_url_secrets(message)
+        redacted = redact_outbound_secrets(message)
         if redacted != message:
             record.msg = redacted
             record.args = None
@@ -112,17 +166,40 @@ def install_httpx_url_redaction() -> None:
         httpx_logger.addFilter(_RedactUrlSecretsFilter())
 
 
-def _redact_http_query(data: Optional[Dict[str, Any]]) -> None:
-    if data and isinstance(data.get("http.query"), str):
-        data["http.query"] = redact_url_secrets(data["http.query"])
+def protect_webhook_url(url: str) -> None:
+    """Keep ``url``'s path out of the logs; call before sending to it."""
+    install_httpx_url_redaction()
+    hosts = {(urlsplit(url).hostname or "").lower()}
+    try:
+        # httpx logs an international host name in its ASCII ("xn--") form.
+        hosts.add(httpx.URL(url).raw_host.decode("ascii").lower())
+    except httpx.InvalidURL:
+        # httpx refuses to send to this address, so it will not log it either.
+        pass
+    with _remembered_webhook_hosts_lock:
+        for host in sorted(hosts - {""}):
+            _remembered_webhook_hosts[host] = None
+            _remembered_webhook_hosts.move_to_end(host)
+        while len(_remembered_webhook_hosts) > _MAX_REMEMBERED_WEBHOOK_HOSTS:
+            _remembered_webhook_hosts.popitem(last=False)
+
+
+def _redact_http_data(data: Optional[Dict[str, Any]]) -> None:
+    """Sentry's httpx integration records the address as ``url`` (no query)
+    and the query as ``http.query``."""
+    if not data:
+        return
+    for key in ("url", "http.query"):
+        if isinstance(data.get(key), str):
+            data[key] = redact_outbound_secrets(data[key])
 
 
 def _sentry_before_breadcrumb(
     crumb: Dict[str, Any], hint: Dict[str, Any]
 ) -> Dict[str, Any]:
-    _redact_http_query(crumb.get("data"))
+    _redact_http_data(crumb.get("data"))
     if isinstance(crumb.get("message"), str):
-        crumb["message"] = redact_url_secrets(crumb["message"])
+        crumb["message"] = redact_outbound_secrets(crumb["message"])
     return crumb
 
 
@@ -159,7 +236,7 @@ def _scrub_credentials(value: Any) -> Any:
     if isinstance(value, list):
         return [_scrub_credentials(v) for v in value]
     if isinstance(value, str):
-        return redact_url_secrets(value)
+        return redact_outbound_secrets(value)
     return value
 
 
@@ -176,7 +253,11 @@ def _sentry_before_send_transaction(event: "Event", hint: "Hint") -> "Event":
         for span in spans:
             data = span.get("data")
             if isinstance(data, dict):
-                _redact_http_query(data)
+                _redact_http_data(data)
+            # httpx spans are titled "POST <address>".
+            description = span.get("description")
+            if isinstance(description, str):
+                span["description"] = redact_outbound_secrets(description)
     return event
 
 
@@ -325,8 +406,13 @@ def _json_sink(message) -> None:
         "line": record["line"],
         "request_id": request_id_ctx.get("-"),
     }
-    if record["exception"]:
-        log_entry["exception"] = str(record["exception"])
+    exception = record["exception"]
+    if exception:
+        log_entry["exception"] = "".join(
+            traceback.format_exception(
+                exception.type, exception.value, exception.traceback
+            )
+        )
     print(_json.dumps(log_entry), flush=True)
 
 

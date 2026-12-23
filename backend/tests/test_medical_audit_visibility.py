@@ -92,6 +92,7 @@ async def _listed(db, reader):
         search=None,
         start_date=None,
         end_date=None,
+        up_to_id=None,
         skip=0,
         limit=50,
         db=db,

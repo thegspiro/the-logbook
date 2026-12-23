@@ -253,7 +253,8 @@ and Azure Managed Redis through `docker-compose.external-services.yml`, with
 private networking, verified TLS, encrypted backups to Blob Storage, moving an
 existing installation, and the Azure-specific pitfalls. Read its
 [Pitfalls](deployment/azure.md#pitfalls) before you start: among them, the
-backend empties any database that has no `alembic_version` table.
+backend refuses to start on a database that holds data but no
+`alembic_version` row.
 
 #### Digital Ocean Deployment
 
@@ -265,8 +266,8 @@ TLS, encrypted backups to Spaces, moving an existing installation, and the
 DigitalOcean-specific pitfalls. Read its
 [Pitfalls](deployment/digitalocean.md#pitfalls) before you start: among them,
 DigitalOcean blocks outbound mail ports on Droplets by default, so the app
-sends no email until it uses a relay on another port, and the backend empties
-any database that has no `alembic_version` table.
+sends no email until it uses a relay on another port, and the backend refuses
+to start on a database that holds data but no `alembic_version` row.
 
 #### Google Cloud Platform (GCP)
 
@@ -277,7 +278,8 @@ for MySQL and Memorystore for Redis through
 encrypted backups to Cloud Storage, moving an existing installation, and the
 Google Cloud-specific pitfalls. Read its
 [Pitfalls](deployment/gcp.md#pitfalls) before you start: among them, the
-backend empties any database that has no `alembic_version` table, and a VM
+backend refuses to start on a database that holds data but no
+`alembic_version` row, and a VM
 created with the default access scopes cannot upload its backups.
 
 ---

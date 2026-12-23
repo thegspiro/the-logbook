@@ -63,6 +63,13 @@ export interface OnboardingKeyCustody {
   confirmed_via?: string | null | undefined;
 }
 
+/** What `GET /onboarding/session/data` says about each saved step. */
+export interface OnboardingSessionData {
+  data: {
+    file_storage?: { platform?: string | null; configured?: boolean; has_credentials?: boolean };
+  };
+}
+
 interface HealthStatus {
   status: 'healthy' | 'degraded' | 'unhealthy';
   ready: boolean;
@@ -537,6 +544,15 @@ class SecureApiClient {
   }
 
   /**
+   * What setup has saved so far, without any secret. Used to offer to keep
+   * stored credentials instead of asking for them again.
+   */
+  async getSessionData(): Promise<ApiResponse<OnboardingSessionData>> {
+    // Unlike the other reads, this one is refused without the CSRF token.
+    return this.request('GET', '/onboarding/session/data', undefined, true);
+  }
+
+  /**
    * Save authentication platform
    */
   async saveAuthPlatform(platform: string): Promise<ApiResponse<Record<string, unknown>>> {
@@ -606,29 +622,6 @@ class SecureApiClient {
     }>
   > {
     return this.request('POST', '/onboarding/session/positions', data, true);
-  }
-
-  /**
-   * Create organization (legacy simple method)
-   * Creates the first organization during onboarding with default roles
-   */
-  async createOrganization(data: {
-    name: string;
-    organization_type?: string | undefined;
-    description?: string | undefined;
-    timezone?: string | undefined;
-  }): Promise<ApiResponse<Record<string, unknown>>> {
-    return this.request(
-      'POST',
-      '/onboarding/organization',
-      {
-        name: data.name,
-        organization_type: data.organization_type || 'fire_department',
-        description: data.description,
-        timezone: data.timezone || 'America/New_York',
-      },
-      true
-    );
   }
 
   /**

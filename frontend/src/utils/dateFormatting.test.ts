@@ -432,6 +432,33 @@ describe('isFutureDate', () => {
   });
 });
 
+describe("date-only values in the department's timezone (FE2-11)", () => {
+  const NEW_YORK = 'America/New_York';
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ['midday', '2024-06-15T16:00:00Z'],
+    ['20:30 in New York, already tomorrow in UTC', '2024-06-16T00:30:00Z'],
+  ])('is due today, not overdue, at %s', (_label, now) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(now));
+    expect(isPastDate('2024-06-15', NEW_YORK)).toBe(false);
+    expect(isFutureDate('2024-06-15', NEW_YORK)).toBe(false);
+    expect(daysUntil('2024-06-15', NEW_YORK)).toBe(0);
+    expect(isPastDate('2024-06-14', NEW_YORK)).toBe(true);
+    expect(isFutureDate('2024-06-16', NEW_YORK)).toBe(true);
+    expect(daysUntil('2024-06-16', NEW_YORK)).toBe(1);
+  });
+
+  it('rejects a day that does not exist', () => {
+    expect(daysUntil('2024-13-40', NEW_YORK)).toBeNaN();
+    expect(isPastDate('2024-13-40', NEW_YORK)).toBe(false);
+  });
+});
+
 describe('formatCalendarDate', () => {
   // A shift_date, a leave start_date or a due date is a calendar date: it has
   // no time and belongs to no timezone. Padding one to midnight and running it

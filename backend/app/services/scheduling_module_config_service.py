@@ -338,7 +338,7 @@ async def load_medical_clearance_rule(
 async def load_custom_positions(
     db: AsyncSession, organization_id: Any
 ) -> List[Dict[str, Any]]:
-    """The department's own seats (Scheduling → Position Names), settled.
+    """The department's own seats (Position Names in the settings), settled.
 
     The one read behind both the label a notification prints for a custom
     seat and the certifications that confer one. Filtered to the department,

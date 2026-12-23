@@ -484,9 +484,9 @@ export const RoleManagementPage: React.FC = () => {
                     </div>
                     {mirrorsRank(role) && (
                       <p className="text-theme-text-muted mt-1 text-xs">
-                        Members get the {role.name} rank&rsquo;s access from their Rank field, which uses the built-in
-                        list for the rank. Editing it here does not change what the {role.name} rank grants, and it is
-                        not offered where positions are assigned.
+                        Members get the {role.name} rank&rsquo;s access from their Rank field, so editing it here
+                        changes what everyone with the {role.name} rank can do. It is not offered where positions are
+                        assigned.
                       </p>
                     )}
                     {sharedNameKeys.has(role.name.trim().toLowerCase()) && (

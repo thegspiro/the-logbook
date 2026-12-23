@@ -7,8 +7,9 @@ same shape as the Phase 2 relocation:
 ``apply``
     Encrypt each plain file in place. The ciphertext is written beside the
     original, decrypted again and compared with the original before it is
-    swapped in; the original is kept as a hidden ``.<name>.plaintext`` copy
-    and recorded in a manifest under ``/app/uploads/.encryption/``.
+    swapped in; the original is kept as a hidden ``.<name>.plaintext`` copy.
+    A manifest under ``/app/uploads/.encryption/`` names every file before
+    the first is touched, so an interrupted run can be finished either way.
 ``rollback``
     Put the kept originals back.
 ``finalize``
@@ -29,6 +30,7 @@ import json
 import os
 import shutil
 import time
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Iterator, Optional
@@ -43,7 +45,7 @@ _BACKUP_SUFFIX = ".plaintext"
 _PARTIAL_SUFFIX = ".encrypting"
 _STATE_FILE = "state.json"
 # Housekeeping directories under the uploads root: manifests, not uploads.
-_SKIP_DIRS = {".relocation", ".encryption"}
+_SKIP_DIRS = {".relocation", ".encryption", ".s3-migration"}
 
 
 def _state_dir() -> str:
@@ -74,11 +76,6 @@ def iter_stored_files() -> Iterator[str]:
                 if os.path.islink(path) or not os.path.isfile(path):
                     continue
                 yield path
-
-
-def _backup_path(path: str) -> str:
-    directory, name = os.path.split(path)
-    return os.path.join(directory, f".{name}{_BACKUP_SUFFIX}")
 
 
 def _kept_originals() -> Iterator[str]:
@@ -148,13 +145,17 @@ def _encrypt_in_place(path: str) -> dict:
         )
     directory, name = os.path.split(path)
     partial = os.path.join(directory, f".{name}{_PARTIAL_SUFFIX}")
-    backup = _backup_path(path)
+    backup = file_storage.kept_original_path(path)
     fd = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
     try:
         with os.fdopen(fd, "wb") as out:
             out.write(sealed)
             out.flush()
             os.fsync(out.fileno())
+        # Keep the timestamp: anonymous suggestion screenshots carry a rounded
+        # mtime on purpose (suggestion_service._write_screenshot). Set before
+        # the swap, so nothing can fail once the file is replaced.
+        os.utime(partial, (stat.st_atime, stat.st_mtime))
         # Keep the original under a second name before the swap, so there is
         # never a moment with neither copy on disk.
         if os.path.exists(backup):
@@ -168,10 +169,10 @@ def _encrypt_in_place(path: str) -> dict:
     except BaseException:
         if os.path.exists(partial):
             os.remove(partial)
+            # Never swapped in, so the file is still its own original.
+            if os.path.exists(backup):
+                os.remove(backup)
         raise
-    # Keep the timestamp: anonymous suggestion screenshots carry a rounded
-    # mtime on purpose (suggestion_service._write_screenshot).
-    os.utime(path, (stat.st_atime, stat.st_mtime))
     return {
         "path": path,
         "backup": backup,
@@ -199,9 +200,10 @@ class ApplyReport:
 
 
 def _write_manifest(kind: str, entries: list[dict]) -> str:
+    """Names carry a random part: two runs may start in the same second."""
     os.makedirs(_state_dir(), mode=0o700, exist_ok=True)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    path = os.path.join(_state_dir(), f"{kind}-{stamp}.json")
+    path = os.path.join(_state_dir(), f"{kind}-{stamp}-{uuid.uuid4().hex[:8]}.json")
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(
             {
@@ -235,6 +237,28 @@ def _save_manifest(path: str, manifest: dict) -> None:
     os.replace(partial, path)
 
 
+def unfinished_manifests() -> list[str]:
+    """Runs whose originals are still on disk, oldest first. An interrupted
+    run never printed its manifest's name, so the next one does."""
+    found = []
+    directory = _state_dir()
+    names = os.listdir(directory) if os.path.isdir(directory) else []
+    for name in sorted(names):
+        if not (name.startswith("encryption-") and name.endswith(".json")):
+            continue
+        path = os.path.join(directory, name)
+        try:
+            manifest = _load_manifest(path)
+        except (OSError, ValueError) as exc:
+            logger.warning(f"Could not read {path}: {exc}")
+            continue
+        if manifest["finalized"] or manifest["rolled_back"]:
+            continue
+        if any(os.path.exists(entry["backup"]) for entry in manifest["files"]):
+            found.append(path)
+    return found
+
+
 def apply(*, dry_run: bool = True) -> ApplyReport:
     found = survey()
     report = ApplyReport(dry_run=dry_run, survey=found)
@@ -242,13 +266,25 @@ def apply(*, dry_run: bool = True) -> ApplyReport:
         if not dry_run:
             mark_complete_if_done()
         return report
+    # Written before any file changes. The checksum is not known yet, and an
+    # interrupted run is finished without it: see finalize.
+    manifest_path = _write_manifest(
+        "encryption",
+        [
+            {"path": path, "backup": file_storage.kept_original_path(path)}
+            for path in found.plain
+        ],
+    )
     for path in found.plain:
         try:
             report.encrypted.append(_encrypt_in_place(path))
         except (OSError, file_encryption.FileDecryptionError) as exc:
             logger.error(f"Could not encrypt {path}: {exc}")
             report.failed.append(path)
-    report.manifest_path = _write_manifest("encryption", report.encrypted)
+    manifest = _load_manifest(manifest_path)
+    manifest["files"] = report.encrypted
+    _save_manifest(manifest_path, manifest)
+    report.manifest_path = manifest_path
     return report
 
 
@@ -261,7 +297,7 @@ def rollback(manifest_path: str) -> dict:
         if os.path.exists(entry["backup"]):
             os.replace(entry["backup"], entry["path"])
             restored += 1
-        else:
+        elif "sha256" in entry:
             missing += 1
     manifest["rolled_back"] = True
     _save_manifest(manifest_path, manifest)
@@ -279,10 +315,9 @@ def finalize(manifest_path: str) -> dict:
         if not os.path.exists(backup):
             continue
         try:
-            verified = (
-                file_encryption.is_encrypted(entry["path"])
-                and _sha256_plain(entry["path"]) == entry["sha256"]
-            )
+            verified = file_encryption.is_encrypted(entry["path"]) and _sha256_plain(
+                entry["path"]
+            ) == (entry.get("sha256") or _sha256_plain(backup))
         except (OSError, file_encryption.FileDecryptionError):
             verified = False
         if verified:
@@ -291,8 +326,9 @@ def finalize(manifest_path: str) -> dict:
         else:
             logger.error(f"Kept the original of {entry['path']}: it did not verify")
             kept += 1
-    manifest["finalized"] = True
-    _save_manifest(manifest_path, manifest)
+    if kept == 0:
+        manifest["finalized"] = True
+        _save_manifest(manifest_path, manifest)
     mark_complete_if_done()
     return {"originals_removed": removed, "kept_unverified": kept}
 

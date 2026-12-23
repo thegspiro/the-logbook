@@ -16,6 +16,10 @@ vi.mock('react-router', async () => {
   return { ...actual, useNavigate: () => vi.fn() };
 });
 
+vi.mock('../services/api-client', () => ({
+  apiClient: { getSessionData: () => Promise.resolve({ data: { data: {} } }) },
+}));
+
 import FileStorageConfiguration from './FileStorageConfiguration';
 import FileStorageChoice from './FileStorageChoice';
 import { useOnboardingStore } from '../store';
@@ -33,7 +37,7 @@ describe('file storage copy', () => {
     useOnboardingStore.setState({ departmentName: 'Test FD' });
   });
 
-  it('says OneDrive is not connected and files stay on the server', () => {
+  it('says OneDrive is not connected and files stay on the server', async () => {
     useOnboardingStore.setState({ fileStoragePlatform: 'onedrive' });
     renderWith(<FileStorageConfiguration />);
 
@@ -42,20 +46,20 @@ describe('file storage copy', () => {
     expect(screen.queryByText(/uses these to store documents/i)).not.toBeInTheDocument();
   });
 
-  it('says the local path is not used, and drops the secrets note where there are none', () => {
+  it('says the local path is not used, and drops the secrets note where there are none', async () => {
     useOnboardingStore.setState({ fileStoragePlatform: 'local' });
     renderWith(<FileStorageConfiguration />);
 
-    expect(screen.getByLabelText(/Storage Path \(not used yet\)/)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Storage Path \(not used yet\)/)).toBeInTheDocument();
     expect(screen.getByRole('note')).toHaveTextContent(/recorded but not used yet/i);
     expect(screen.queryByText(/Secrets are encrypted/)).not.toBeInTheDocument();
   });
 
-  it('keeps the secrets note where there is a secret', () => {
+  it('keeps the secrets note where there is a secret', async () => {
     useOnboardingStore.setState({ fileStoragePlatform: 's3' });
     renderWith(<FileStorageConfiguration />);
 
-    expect(screen.getByText(/Secrets are encrypted/)).toBeInTheDocument();
+    expect(await screen.findByText(/Secrets are encrypted/)).toBeInTheDocument();
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
@@ -88,24 +92,24 @@ describe('file storage field help', () => {
     useOnboardingStore.setState({ departmentName: 'Test FD' });
   });
 
-  it('is the description of the field it explains', () => {
+  it('is the description of the field it explains', async () => {
     useOnboardingStore.setState({ fileStoragePlatform: 's3' });
     renderWith(<FileStorageConfiguration />);
 
-    expect(screen.getByLabelText('Custom Endpoint')).toHaveAccessibleDescription(/S3_ALLOWED_ENDPOINTS/);
+    expect(await screen.findByLabelText('Custom Endpoint')).toHaveAccessibleDescription(/S3_ALLOWED_ENDPOINTS/);
   });
 
-  it('describes a multi-line field too', () => {
+  it('describes a multi-line field too', async () => {
     useOnboardingStore.setState({ fileStoragePlatform: 'googledrive' });
     renderWith(<FileStorageConfiguration />);
 
-    expect(screen.getByLabelText(/Service account key/)).toHaveAccessibleDescription(/whole key file/);
+    expect(await screen.findByLabelText(/Service account key/)).toHaveAccessibleDescription(/whole key file/);
   });
 
-  it('gives a field without help no description', () => {
+  it('gives a field without help no description', async () => {
     useOnboardingStore.setState({ fileStoragePlatform: 's3' });
     renderWith(<FileStorageConfiguration />);
 
-    expect(screen.getByLabelText(/Bucket Name/)).not.toHaveAttribute('aria-describedby');
+    expect(await screen.findByLabelText(/Bucket Name/)).not.toHaveAttribute('aria-describedby');
   });
 });

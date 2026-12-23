@@ -56,6 +56,7 @@ import { orgHidesField } from '../utils/profileVisibility';
 import { SaveStatusPill } from '../components/settings/SaveStatusPill';
 import { SettingsPanelHead } from '../components/settings/SettingsPanelHead';
 import { getErrorMessage } from '../utils/errorHandling';
+import { finishSignOut } from '../utils/signedOutReload';
 import { blankToNull } from '../utils/formValues';
 import { useRanks } from '../hooks/useRanks';
 import { usePushNotifications } from '../hooks/usePushNotifications';
@@ -517,8 +518,8 @@ export const UserSettingsPage: React.FC = () => {
       // whether the change had worked — the success toast never showed
       // (workflow review W04-1). Sign out here without asking the server — it
       // has already ended the session — and say so on arrival.
-      await endSessionLocally();
-      void navigate('/login', { replace: true, state: { reason: 'password_changed' } });
+      const purge = await endSessionLocally();
+      finishSignOut(navigate, { reason: 'password_changed', purge });
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not change your password. Check your current password and try again.'));
     } finally {

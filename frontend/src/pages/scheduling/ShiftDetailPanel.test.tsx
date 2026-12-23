@@ -2115,3 +2115,36 @@ describe('ShiftDetailPanel — filling two open seats of the same position', () 
     expect(options.map((o) => o.getAttribute('value'))).toEqual(['driver', 'firefighter']);
   });
 });
+
+// Attendance is shown to the shift's crew, its officer and scheduling
+// administrators. "0 of 1 crew checked in" from a refused read would tell
+// anyone else that nobody turned up.
+describe('ShiftDetailPanel attendance the viewer may not read', () => {
+  const startedShift = { ...futureShift, shift_date: '2020-06-01', start_time: '2020-06-01T08:00:00Z' };
+
+  beforeEach(() => {
+    vi.mocked(schedulingService.getShiftAssignments).mockReset();
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValue([myAssignment as never]);
+    vi.mocked(schedulingService.getShiftAttendance).mockReset();
+    vi.mocked(schedulingService.getShiftAttendance).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValue([]);
+    vi.mocked(schedulingService.getShiftAttendance).mockResolvedValue([]);
+  });
+
+  it('gives no count', async () => {
+    vi.mocked(schedulingService.getShiftAttendance).mockRejectedValue({ response: { status: 403, data: {} } });
+    renderWithRouter(<ShiftDetailPanel shift={startedShift as never} onClose={vi.fn()} />);
+
+    await screen.findAllByText('Test Member');
+    await waitFor(() => expect(schedulingService.getShiftAttendance).toHaveBeenCalled());
+    expect(screen.queryByText(/crew checked in/)).not.toBeInTheDocument();
+  });
+
+  it('gives the count to someone who may', async () => {
+    renderWithRouter(<ShiftDetailPanel shift={startedShift as never} onClose={vi.fn()} />);
+    expect(await screen.findByText(/0 of 1 crew checked in/)).toBeInTheDocument();
+  });
+});

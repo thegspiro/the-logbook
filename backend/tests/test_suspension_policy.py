@@ -584,6 +584,8 @@ class TestGetCurrentUserGate:
         from app.core.database import get_db
 
         class _Auth:
+            sign_in = None
+
             def __init__(self, _db):
                 pass
 

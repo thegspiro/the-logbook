@@ -100,8 +100,17 @@ def generate_recovery_codes(count: int = RECOVERY_CODE_COUNT) -> list[str]:
 
 
 def normalize_recovery_code(code: str) -> str:
-    """Normalize user-entered recovery codes for comparison."""
-    return (code or "").strip().lower().replace(" ", "")
+    """Normalize user-entered recovery codes for comparison.
+
+    Codes are shown, and hashed, in dash-separated groups of five. One typed
+    without its dashes, or with spaces in their place, is regrouped so it
+    matches. Anything else keeps its shape: stored hashes pass through here too.
+    """
+    compact = (code or "").strip().lower().replace(" ", "")
+    ungrouped = compact.replace("-", "")
+    if len(ungrouped) != _RECOVERY_CODE_BYTES * 2:
+        return compact
+    return "-".join(ungrouped[i : i + 5] for i in range(0, len(ungrouped), 5))
 
 
 def hash_recovery_code(code: str) -> str:

@@ -177,17 +177,17 @@ set from `.env`, except `DB_HOST`, `DB_PORT`, `REDIS_HOST`, `REDIS_PORT` and
 `PORT`, which stay pinned to the bundled containers. Variable reference:
 [Environment Variables](Configuration-Environment).
 
-| Setting                           | Default / note                                                                                                                 |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `FRONTEND_PORT`                   | `7880` — web interface                                                                                                         |
-| `BACKEND_PORT`                    | `7881` — backend, published for health checks                                                                                  |
-| `PUBLIC_SITE_PORT`                | `7882` — the department's [public website](Public-Website); answers 404 until it is published in Administration                |
-| `BIND_ADDRESS`                    | `0.0.0.0` — set `127.0.0.1` (or one host IP) once the proxy works, so LAN clients cannot bypass HTTPS                          |
-| `ALLOWED_ORIGINS`, `FRONTEND_URL` | Your public `https://` origin; email links are built from `FRONTEND_URL`                                                       |
-| `TRUSTED_PROXY_IPS`               | Empty. Set it to the proxy's address only when a reverse proxy fronts the app; otherwise clients could spoof `X-Forwarded-For` |
-| `TZ`                              | `America/New_York` — container clock only; the department's timezone is set in **Settings → Organization → Profile**           |
-| `EMAIL_ENABLED`, `SMTP_*`         | Off by default ([Email / SMTP](Configuration-Environment#email--smtp))                                                         |
-| `ENABLE_DOCS`                     | `false` — enabling it stops a production backend from starting                                                                 |
+| Setting                           | Default / note                                                                                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FRONTEND_PORT`                   | `7880` — web interface                                                                                                                                     |
+| `BACKEND_PORT`                    | `7881` — backend, published for health checks                                                                                                              |
+| `PUBLIC_SITE_PORT`                | `7882` — the department's [public website](Public-Website); answers 404 until it is published in Administration                                            |
+| `BIND_ADDRESS`                    | `0.0.0.0` — set `127.0.0.1` (or one host IP) once the proxy works, so LAN clients cannot bypass HTTPS                                                      |
+| `ALLOWED_ORIGINS`, `FRONTEND_URL` | Your public `https://` origin; email links are built from `FRONTEND_URL`                                                                                   |
+| `TRUSTED_PROXY_IPS`               | `172.16.0.0/12`, Docker's own range, so each member's real address is recorded. Add the address of a reverse proxy on another machine; never the whole LAN |
+| `TZ`                              | `America/New_York` — container clock only; the department's timezone is set in **Settings → Organization → Profile**                                       |
+| `EMAIL_ENABLED`, `SMTP_*`         | Off by default ([Email / SMTP](Configuration-Environment#email--smtp))                                                                                     |
+| `ENABLE_DOCS`                     | `false` — enabling it stops a production backend from starting                                                                                             |
 
 ---
 

@@ -307,6 +307,8 @@ export interface AuditLogListResponse {
   total: number;
   skip: number;
   limit: number;
+  /** The newest entry this list covers; sent back as `up_to_id` for its other pages. */
+  anchor_id: number;
 }
 
 export interface AuditLogStats {
@@ -323,6 +325,7 @@ export interface AuditLogFilters {
   search?: string | undefined;
   start_date?: string | undefined;
   end_date?: string | undefined;
+  up_to_id?: number | undefined;
   skip?: number | undefined;
   limit?: number | undefined;
 }
@@ -1630,11 +1633,10 @@ export const integrationsService = {
     return response.data.authorization_url;
   },
 
-  // Full-page navigation target for the one-click OAuth connect flow. Not an
-  // axios call — the browser navigates here and the backend 302s to Salesforce.
-  getSalesforceOAuthUrl(): string {
-    const baseUrl = api.defaults.baseURL || '';
-    return `${baseUrl}/integrations/salesforce/oauth/authorize`;
+  // The same for Salesforce: returns its sign-in URL.
+  async startSalesforceConnect(): Promise<string> {
+    const response = await api.post<{ authorization_url: string }>('/integrations/salesforce/oauth/start');
+    return response.data.authorization_url;
   },
 
   async getMcpStatus(): Promise<McpStatus> {

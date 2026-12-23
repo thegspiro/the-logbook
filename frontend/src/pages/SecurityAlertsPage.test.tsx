@@ -60,6 +60,7 @@ const alert = (overrides: Partial<SecurityAlert> = {}): SecurityAlert => ({
   resolved_by: null,
   resolved_at: null,
   resolution_note: null,
+  related_open: 1,
   ...overrides,
 });
 
@@ -75,7 +76,7 @@ describe('SecurityAlertsPage', () => {
     mockCheckPermission.mockReturnValue(true);
     mockGetAlerts.mockResolvedValue({ alerts: [alert()], total: 1, counts });
     mockAcknowledge.mockResolvedValue({ status: 'acknowledged', alert_id: 'alert-1' });
-    mockResolve.mockResolvedValue({ status: 'resolved', alert_id: 'alert-1' });
+    mockResolve.mockResolvedValue({ status: 'resolved', alert_id: 'alert-1', resolved_count: 1 });
     mockGetDownloadActivity.mockResolvedValue({ exports: [] });
   });
 
@@ -104,6 +105,27 @@ describe('SecurityAlertsPage', () => {
     expect(screen.queryByText(/b2c4e6a8/)).not.toBeInTheDocument();
   });
 
+  it('lists refused changes in words and leaves out the email bookkeeping', async () => {
+    mockGetAlerts.mockResolvedValue({
+      alerts: [
+        alert({
+          alert_type: 'privilege_escalation',
+          details: {
+            refused_changes: ['rank:chief', 'role:a'],
+            notified_at: '2026-10-05T12:01:00.000000+00:00',
+            notice_attempts: 1,
+            notice_attempted_at: '2026-10-05T12:01:00.000000+00:00',
+          },
+        }),
+      ],
+      total: 1,
+      counts,
+    });
+    renderWithRouter(<SecurityAlertsPage />);
+    expect(await screen.findByText('rank:chief, role:a')).toBeInTheDocument();
+    expect(screen.queryByText(/notice|notified/i)).not.toBeInTheDocument();
+  });
+
   it('acknowledges an alert and reloads', async () => {
     const user = userEvent.setup();
     renderWithRouter(<SecurityAlertsPage />);
@@ -119,7 +141,58 @@ describe('SecurityAlertsPage', () => {
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/What did you find/), 'Member mistyped; confirmed by phone.');
     await user.click(within(dialog).getByRole('button', { name: 'Resolve alert' }));
-    expect(mockResolve).toHaveBeenCalledWith('alert-1', 'Member mistyped; confirmed by phone.');
+    expect(mockResolve).toHaveBeenCalledWith('alert-1', 'Member mistyped; confirmed by phone.', false);
+  });
+
+  it('resolves a whole incident at once', async () => {
+    const user = userEvent.setup();
+    mockGetAlerts.mockResolvedValue({ alerts: [alert({ related_open: 20 })], total: 1, counts });
+    mockResolve.mockResolvedValue({ status: 'resolved', alert_id: 'alert-1', resolved_count: 20 });
+    renderWithRouter(<SecurityAlertsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Resolve all 20 from this incident' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('This resolves 20 open alerts');
+    await user.click(within(dialog).getByRole('button', { name: 'Resolve all' }));
+    expect(mockResolve).toHaveBeenCalledWith('alert-1', '', true);
+  });
+
+  it('offers the group action only when there is a group', async () => {
+    renderWithRouter(<SecurityAlertsPage />);
+    await screen.findByRole('button', { name: 'Resolve' });
+    expect(screen.queryByRole('button', { name: /from this incident/ })).not.toBeInTheDocument();
+  });
+
+  it('shows a hijack alert once per address, with how often it was seen', async () => {
+    mockGetAlerts.mockResolvedValue({
+      alerts: [
+        alert({
+          alert_type: 'session_hijack',
+          source_ip: '192.0.2.10',
+          details: {
+            session_id: 'sess-1',
+            previous_ip: '203.0.113.7',
+            current_ip: '192.0.2.10',
+            sign_in_browser: 'Safari on iOS (mobile)',
+            current_browser: 'Chrome on Windows (desktop)',
+            reasons: ['different_browser'],
+            incident_key: 'abc123',
+            occurrences: 20,
+            last_seen_at: '2026-10-05T12:05:00+00:00',
+          },
+        }),
+      ],
+      total: 1,
+      counts,
+    });
+    renderWithRouter(<SecurityAlertsPage />);
+    expect(await screen.findByText('Address in question:')).toBeInTheDocument();
+    // The same address used to be listed twice under two names.
+    expect(screen.getAllByText('192.0.2.10')).toHaveLength(1);
+    expect(screen.getByText('Earlier address:')).toBeInTheDocument();
+    expect(screen.getByText('203.0.113.7')).toBeInTheDocument();
+    expect(screen.getByText(/^20 times, last on /)).toBeInTheDocument();
+    expect(screen.getByText('Browser at the other address:')).toBeInTheDocument();
+    expect(screen.queryByText(/abc123/)).not.toBeInTheDocument();
   });
 
   it('offers no actions to a read-only auditor', async () => {

@@ -3433,7 +3433,6 @@ class MembershipPipelineService:
                 send_welcome_email=await welcome_email_can_send(
                     self.db, organization_id
                 ),
-                defer_welcome_email=True,
             )
             if isinstance(transfer, dict) and not transfer.get("success"):
                 # The detailed message names the matched member and their
@@ -4864,7 +4863,6 @@ class MembershipPipelineService:
         emergency_contacts: Optional[List[Dict[str, Any]]] = None,
         membership_type: Optional[str] = None,
         initial_password: Optional[str] = None,
-        defer_welcome_email: bool = False,
         completing_step_id: Optional[str] = None,
         member_class: Optional[str] = None,
         member_status: Optional[str] = None,
@@ -4882,14 +4880,13 @@ class MembershipPipelineService:
         administrative member rather than a probationary operational one.
 
         ``initial_password`` is one the coordinator chose (already checked by
-        the endpoint); without it a temporary one is generated, which only the
-        welcome email ever carries.
+        the endpoint); without it a random one is generated and never shown to
+        anyone. The welcome email carries a set-password link, not a password.
 
-        ``defer_welcome_email`` is for a caller that commits after this
-        returns: instead of sending, the result carries
-        ``"_send_welcome_email"``, a coroutine function to await once the
-        transfer is durable. Sending first could email credentials for an
-        account whose transaction then rolls back.
+        The welcome email is never sent from here. When one was asked for, the
+        result carries ``"_send_welcome_email"``, a coroutine function to await
+        once the transfer is durable: sending first could announce an account
+        whose transaction then rolls back.
         """
 
         # The manual "Convert" action is the documented, ordinary way to
@@ -5096,13 +5093,11 @@ class MembershipPipelineService:
                 prospect.organization_id, membership_id
             )
 
-        # Generate a temporary password so the new member can log in.
-        # The password is hashed before storage; the plaintext is only
-        # kept in memory for the optional welcome email.
+        # Only the hash is kept: a generated password is known to nobody, and
+        # the member chooses their own through the welcome email's link.
         from app.core.security import generate_temporary_password, hash_password
 
-        temp_password = initial_password or generate_temporary_password()
-        password_hash = hash_password(temp_password)
+        password_hash = hash_password(initial_password or generate_temporary_password())
 
         # Use explicit override, or auto-generate from org settings; keep
         # prospect's personal email as a secondary contact address.
@@ -5404,11 +5399,10 @@ class MembershipPipelineService:
                 await self.db.refresh(prospect)
                 return None
 
-        # Send welcome email with temporary credentials if requested.
-        # Use the primary (department) email so the new member receives
-        # credentials at the address they'll actually log in with -- unless
-        # The Logbook is creating that mailbox now, in which case it cannot
-        # receive the password that opens it, and the personal address does.
+        # The welcome email goes to the primary (department) email, the address
+        # the member will actually log in with -- unless The Logbook is
+        # creating that mailbox now, in which case it cannot receive the
+        # password that opens it, and the personal address does.
         welcome_recipient = primary_email
         if directory_provision_id is not None and personal_email:
             welcome_recipient = personal_email
@@ -5417,8 +5411,8 @@ class MembershipPipelineService:
             password = await provision_directory_account()
             sent = await self._send_transfer_welcome_email(
                 prospect=prospect,
+                user_id=user_id,
                 username=username,
-                temp_password=temp_password,
                 organization_id=prospect.organization_id,
                 recipient_email=welcome_recipient,
                 directory_account=(
@@ -5440,16 +5434,6 @@ class MembershipPipelineService:
                     directory_provision_id, prospect.organization_id, password
                 )
 
-        # A directory account cannot be created before this transaction
-        # commits, so its credentials -- and a welcome email carrying them --
-        # wait for the caller's commit too.
-        if directory_provision_id is not None:
-            defer_welcome_email = True
-
-        welcome_email_sent = False
-        if send_welcome_email and not defer_welcome_email:
-            welcome_email_sent = await send_welcome()
-
         result: Dict[str, Any] = {
             "success": True,
             "prospect_id": prospect.id,
@@ -5460,7 +5444,8 @@ class MembershipPipelineService:
             "department_email_generated": department_email is not None,
             "message": result_msg,
             "auto_enrollment": enrollment_result,
-            "welcome_email_sent": welcome_email_sent,
+            # Set by whichever caller sends it, after the commit.
+            "welcome_email_sent": False,
             # The response key predates other directories; the screen reads it.
             "google_account": (
                 {
@@ -5496,7 +5481,9 @@ class MembershipPipelineService:
                 )
 
             result["_notify_enrollment_skipped"] = notify_enrollment_skipped
-        if send_welcome_email and defer_welcome_email:
+        # A directory account cannot be created before the commit either, so
+        # its credentials travel with the welcome email or go out on their own.
+        if send_welcome_email:
             result["_send_welcome_email"] = send_welcome
         elif directory_provision_id is not None:
             result["_provision_directory_account"] = (
@@ -6134,20 +6121,24 @@ class MembershipPipelineService:
     async def _send_transfer_welcome_email(
         self,
         prospect: ProspectiveMember,
+        user_id: str,
         username: str,
-        temp_password: str,
         organization_id: str,
         recipient_email: Optional[str] = None,
         directory_account: Optional[Tuple[DirectoryProviderInfo, str, str]] = None,
     ) -> bool:
-        """Send welcome email with credentials to a transferred member.
+        """Send a transferred member their username and a set-password link.
+
+        Called only once the member is committed. The link's token is committed
+        before the email goes out, so the link works when it arrives.
 
         ``directory_account`` is ``(provider, address, temporary password)``
         for a directory account created for the member, added as its own card.
         """
+        from app.services.email_service import EmailService, describe_send_failure
+
         try:
             from app.core.config import settings
-            from app.services.email_service import EmailService
 
             org_result = await self.db.execute(
                 select(Organization).where(Organization.id == organization_id)
@@ -6164,22 +6155,38 @@ class MembershipPipelineService:
             )
 
             to_email = recipient_email or prospect.email
-            appended_html = appended_text = ""
+            from app.services.auth_service import (
+                AuthService,
+                set_password_block_html,
+                set_password_block_text,
+            )
+
+            token = await AuthService(self.db).create_set_password_token(
+                user_id, organization_id
+            )
+            if token is None:
+                return False
+            await self.db.commit()
+            # A fragment, as in the reset email: never sent to a server or
+            # written to an access log.
+            link = f"{settings.FRONTEND_URL}/reset-password#token={token}"
+            appended_html = set_password_block_html(link)
+            appended_text = set_password_block_text(link)
             if directory_account is not None:
                 from app.services.directory_account_service import (
                     credentials_html,
                     credentials_text,
                 )
 
-                appended_html = credentials_html(*directory_account)
-                appended_text = credentials_text(*directory_account)
+                appended_html += credentials_html(*directory_account)
+                appended_text += credentials_text(*directory_account)
             email_svc = EmailService(org)
             sent = await email_svc.send_welcome_email(
                 to_email=to_email,
                 first_name=prospect.first_name,
                 last_name=prospect.last_name,
                 username=username,
-                temp_password=temp_password,
+                temp_password="Choose your own with the link below",
                 organization_name=org_name,
                 login_url=login_url,
                 # Without the session the department's own Welcome template
@@ -6193,7 +6200,9 @@ class MembershipPipelineService:
             return bool(sent)
         except Exception as e:
             logger.error(
-                "Failed to send welcome email to prospect {}: {}", prospect.id, e
+                "Failed to send welcome email to prospect {}: {}",
+                prospect.id,
+                describe_send_failure(e),
             )
             return False
 

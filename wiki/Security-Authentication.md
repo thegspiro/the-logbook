@@ -366,6 +366,10 @@ writes (`security_alert`, `brute_force_detected`, `session_hijack_suspected`,
 `data_exfiltration_alert`). Attempts blocked before the upgrade are in the
 application log only and cannot be recovered into the audit trail.
 
+_(2026-12-23)_ One blocked attempt is audited (severity `warning`) and raises no
+alert. Three different refused changes, or five in all, by one member within 24
+hours raise one CRITICAL alert. Resolving it starts the count again.
+
 ---
 
 ## Public Portal API Keys
@@ -587,6 +591,6 @@ cannot step up; they are told to enroll in MFA.
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Exports             | audit log export, error log export, a review period's signed evaluation PDFs as one zip (2026-11-22)                                                                                                                                       |
 | Security and policy | MFA policy, organization auth and file-storage settings, audit chain re-hash, role create/edit/delete/clone, assigning or removing a member's positions, IP exceptions approve/revoke, country blocks, integration connect/disconnect/edit |
-| Account recovery    | administrator password reset, administrator MFA reset; your own login email change; enrolling an authenticator app when a passkey is already enrolled (2026-11-15)                                                                         |
-| Destructive         | delete a member, anonymize a member, delete or amend a member performance evaluation                                                                                                                                                       |
+| Account recovery    | administrator password reset, undoing a drop or reactivating a member (2026-12-22), administrator MFA reset; your own login email change; enrolling an authenticator app when a passkey is already enrolled (2026-11-15)                   |
+| Destructive         | delete a member, anonymize a member, clear the error log (2026-12-22), delete or amend a member performance evaluation                                                                                                                     |
 | Signatures          | signing a member performance evaluation (approvals, and the member's acknowledgement or refusal); naming who takes an evaluation's approval or calibration step; handing a departed evaluator's work to someone else                       |

@@ -84,7 +84,7 @@ const PasswordOutcome: React.FC<{ delivery: PasswordDelivery; welcomeEmailSent: 
   if (delivery === 'email' && welcomeEmailSent) {
     return (
       <p className="text-theme-text-muted mb-4 text-center text-sm">
-        A welcome email with a temporary password was sent to {name}.
+        A welcome email with a link to choose a password was sent to {name}.
       </p>
     );
   }
@@ -706,7 +706,7 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
                       className="mt-0.5"
                     />
                     <span>
-                      Email them a temporary password
+                      Email them a link to choose a password
                       {welcomeEmailAvailable === false && (
                         <span className="text-theme-text-muted block text-xs">
                           Unavailable: email isn&apos;t set up for this department.

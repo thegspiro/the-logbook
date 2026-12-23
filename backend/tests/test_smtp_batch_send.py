@@ -10,6 +10,7 @@ from typing import Any, List, Optional
 from unittest.mock import patch
 
 import pytest
+from loguru import logger
 
 from app.services.email_service import (
     EmailService,
@@ -244,8 +245,6 @@ class TestSingleMessageRejectionLogging:
         the server's replies, as the batch path does."""
         from types import SimpleNamespace
 
-        from loguru import logger
-
         service = EmailService(
             SimpleNamespace(
                 name="Test FD",
@@ -285,3 +284,35 @@ class TestSingleMessageRejectionLogging:
         assert messages, "the rejection was not logged at all"
         assert not any("bob@x.org" in m for m in messages)
         assert any("5.1.1 No such user" in m for m in messages)
+
+    @pytest.mark.parametrize("wrapped", [False, True])
+    async def test_a_welcome_email_logs_no_provider_text(self, wrapped):
+        """ORU2-61: servers often quote the address in the reply itself, so a
+        welcome email's failure keeps the error class and reply code only."""
+        reply = b"5.1.1 <bob@x.org>: no such user"
+
+        def refuse(_self, _recipients, _mime):
+            if wrapped:
+                raise RuntimeError("bob@x.org was refused")
+            raise smtplib.SMTPRecipientsRefused({"bob@x.org": (550, reply)})
+
+        service = make_service()
+        service._smtp_config["from_name"] = "Test FD"
+        messages: List[str] = []
+        sink_id = logger.add(messages.append, level="ERROR", format="{message}")
+        try:
+            with (
+                patch("app.services.email_service.settings.EMAIL_ENABLED", True),
+                patch.object(EmailService, "_smtp_send", refuse),
+            ):
+                sent, failed = await service.send_email(
+                    ["bob@x.org"], "Welcome", "<p>x</p>", template_type="welcome"
+                )
+        finally:
+            logger.remove(sink_id)
+
+        assert (sent, failed) == (0, 1)
+        (line,) = messages
+        expected = "RuntimeError" if wrapped else "SMTPRecipientsRefused 550"
+        assert line.strip().endswith(expected)
+        assert "bob@x.org" not in line

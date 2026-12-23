@@ -105,7 +105,12 @@ MAX_ROOM_NESTING_DEPTH = 5
 
 
 class FacilitiesService:
-    """Service for facility management"""
+    """Service for facility management
+
+    The ``delete_*`` methods flush and leave the commit to the caller, which
+    writes the audit entry first: the row is gone for good, so a delete must
+    not be saved without the record of who made it.
+    """
 
     # System-level defaults seeded for all organizations.
     _SYSTEM_TYPES = [
@@ -513,7 +518,7 @@ class FacilitiesService:
             raise ValueError(f"Cannot delete type. {count} facilities use this type.")
 
         await self.db.delete(facility_type)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -667,7 +672,7 @@ class FacilitiesService:
             )
 
         await self.db.delete(facility_status)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -1267,7 +1272,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(photo)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -1373,7 +1378,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(document)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -1527,7 +1532,7 @@ class FacilitiesService:
             )
 
         await self.db.delete(maintenance_type)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -1926,7 +1931,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(maintenance)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -2041,7 +2046,7 @@ class FacilitiesService:
         system.archived_at = datetime.now(tz=timezone.utc)
         system.archived_by = archived_by
 
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -2254,7 +2259,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(inspection)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -2357,7 +2362,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(account)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -2463,7 +2468,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(reading)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -2590,7 +2595,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(key)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -3043,7 +3048,7 @@ class FacilitiesService:
                     descendant_ids, facility, organization_id
                 )
 
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -3289,7 +3294,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(contact)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -3389,7 +3394,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(location)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -3500,7 +3505,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(project)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -3611,7 +3616,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(policy)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -3707,7 +3712,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(occupant)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -3832,7 +3837,7 @@ class FacilitiesService:
             return False
 
         await self.db.delete(checklist)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -3965,6 +3970,6 @@ class FacilitiesService:
             return False
 
         await self.db.delete(item)
-        await self.db.commit()
+        await self.db.flush()
 
         return True

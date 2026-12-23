@@ -221,6 +221,7 @@ from app.utils.model_updates import apply_updates
 from app.utils.org_locks import (
     FISCAL_YEAR_DATES,
     QUICKBOOKS_EXPORT,
+    lock_organization_row,
     lock_organization_scope,
 )
 from app.utils.org_scoping import assert_in_org
@@ -10413,9 +10414,15 @@ class FinanceService:
         return dues
 
     async def get_dues_summary(
-        self, org_id: str, schedule_id: Optional[str] = None
+        self,
+        org_id: str,
+        schedule_id: Optional[str] = None,
+        user_id: Optional[str] = None,
     ) -> dict:
+        """Dues totals for the department, or for ``user_id`` alone."""
         query = select(MemberDues).where(MemberDues.organization_id == org_id)
+        if user_id:
+            query = query.where(MemberDues.user_id == user_id)
         if schedule_id:
             query = query.where(MemberDues.dues_schedule_id == schedule_id)
         result = await self.db.execute(query)
@@ -11776,10 +11783,7 @@ class FinanceService:
         income = (income or "").strip()
         deposit = (deposit or "").strip()
         _refuse_unusable_accounts(income, deposit)
-        result = await self.db.execute(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
-        org = result.scalar_one_or_none()
+        org = await lock_organization_row(self.db, org_id)
         if org is None:
             raise ValueError("Organization not found")
         # A deep copy: the finance section is a nested dict, and mutating it in
@@ -11877,10 +11881,7 @@ class FinanceService:
         advances = (advances or "").strip()
         cash = (cash or "").strip()
         _refuse_unusable_accounts(advances, cash)
-        result = await self.db.execute(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
-        org = result.scalar_one_or_none()
+        org = await lock_organization_row(self.db, org_id)
         if org is None:
             raise ValueError("Organization not found")
         # A deep copy, as for the dues accounts (CLAUDE.md pitfall #12).

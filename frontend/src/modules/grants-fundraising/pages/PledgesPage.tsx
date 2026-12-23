@@ -194,7 +194,9 @@ const PledgesPage: React.FC = () => {
               </thead>
               <tbody>
                 {pledges.map((pledge) => {
-                  const donor = (pledge.donorId && donorNames.get(pledge.donorId)) || 'No donor on file';
+                  const donor = pledge.donorHidden
+                    ? 'Anonymous donor'
+                    : (pledge.donorId && donorNames.get(pledge.donorId)) || 'No donor on file';
                   const remaining = Math.max(Number(pledge.pledgedAmount) - Number(pledge.fulfilledAmount), 0);
                   return (
                     <tr key={pledge.id} className="border-theme-surface-border border-b last:border-b-0">

@@ -3322,7 +3322,7 @@ under them a strip of the chosen area's pages with a line naming the open one.
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | **Events**             | **Create Event**, **Past Events**                                                                  |
 | **Community Outreach** | **Overview**, **Outreach Requests**, **CRR Activities**, **Outreach Impact**, **Apparatus Events** |
-| **Check-ins**          | **QR Code Analytics**, **Card Check-ins**                                                          |
+| **Check-ins**          | **QR Code Analytics** (needs **analytics.view**), **Card Check-ins**                               |
 | **Settings**           | **Settings**                                                                                       |
 
 An area card and the page under it carry a red count when the **Needs
@@ -3632,6 +3632,9 @@ department approved — including whether quorum was met — stays as it was.
    approves them as before.
 
 The earlier approval and your reason are kept in the audit log.
+
+Minutes that were ever approved or published cannot be deleted, even after
+you reopen them _(2026-12-22)_. Correct them and circulate them again instead.
 
 **A published copy is marked while you correct it.** If the minutes were
 published to Documents, that copy stays readable. From the moment you reopen

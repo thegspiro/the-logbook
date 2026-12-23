@@ -464,7 +464,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/training/compliance-config',
         label: 'Compliance settings',
-        anyPermission: ['settings.manage', 'compliance.manage'],
+        permission: 'compliance.manage',
         module: 'training',
       },
       { path: '/training/skills-testing', label: 'Skills testing', module: 'training' },
@@ -605,7 +605,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/scheduling/admin/reports',
         label: 'Scheduling reports',
-        permission: 'scheduling.manage',
+        permission: 'scheduling.report',
         module: 'scheduling',
       },
       {
@@ -1694,7 +1694,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       },
       { path: '/admin/audit-log', label: 'Audit log', permission: 'audit.view' },
       { path: '/admin/security-alerts', label: 'Security alerts', permission: 'audit.view' },
-      { path: '/admin/errors', label: 'Error monitoring', permission: 'settings.manage' },
+      { path: '/admin/errors', label: 'Error monitoring', permission: 'audit.view' },
       {
         path: '/ip-security',
         label: 'IP security',

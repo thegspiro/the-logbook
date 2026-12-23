@@ -17,6 +17,9 @@ import httpx
 from loguru import logger
 
 from app.services.integration_services.base import create_integration_client
+from app.services.integration_services.salesforce_token_store import (
+    SalesforceTokenStore,
+)
 
 # Salesforce REST API base path template
 _API_PATH = "/services/data/{version}"
@@ -49,7 +52,11 @@ class SalesforceService:
         credentials: dict[str, Any],
         *,
         skip_unknown_fields: bool = True,
+        token_store: SalesforceTokenStore | None = None,
     ):
+        # None for a client built on credentials that are not stored, where
+        # there is nowhere to keep a rotated refresh token.
+        self._token_store = token_store
         self.instance_url: str = credentials.get("instance_url", "")
         self.client_id: str = credentials.get("client_id", "")
         self.client_secret: str = credentials.get("client_secret", "")
@@ -92,62 +99,105 @@ class SalesforceService:
             raise Exception("Salesforce client credentials are not configured")
 
         if self.refresh_token:
-            token_request = {
-                "grant_type": "refresh_token",
-                "client_id": self.client_id,
-                "client_secret": self.client_secret,
-                "refresh_token": self.refresh_token,
-            }
+            response = await self._refresh_with_stored_token()
         else:
-            token_request = {
-                "grant_type": "client_credentials",
-                "client_id": self.client_id,
-                "client_secret": self.client_secret,
-            }
+            response = await self._request_token({"grant_type": "client_credentials"})
 
+        if response.status_code != 200:
+            # OAuth error bodies can contain identifiers and must not be
+            # copied into application logs.
+            logger.error(
+                "Salesforce token request failed with HTTP {}",
+                response.status_code,
+            )
+            raise Exception(
+                "Failed to refresh Salesforce access token — "
+                "verify your Connected App credentials"
+            )
+
+        token_data = response.json()
+        # First, before anything below can raise: a rotated token is the only
+        # one Salesforce still accepts.
+        await self._keep_rotated_token(token_data.get("refresh_token"))
+
+        access_token: str = token_data.get("access_token", "")
+        self._access_token = access_token
+        if not access_token:
+            raise Exception("Salesforce token response missing access_token")
+
+        # Salesforce returns the canonical instance_url in the token
+        # response. Use it to handle org migrations transparently.
+        returned_url = token_data.get("instance_url", "")
+        if returned_url:
+            canonical_url = returned_url.rstrip("/")
+            if not _INSTANCE_URL_RE.fullmatch(canonical_url):
+                raise Exception("Salesforce returned an invalid instance URL")
+            self.instance_url = canonical_url
+
+        return access_token
+
+    async def _refresh_with_stored_token(self) -> httpx.Response:
+        """Refresh with the token stored now rather than the one loaded earlier.
+
+        With rotation on, another run may have replaced it since, and this
+        run's copy is then refused.
+        """
+        await self._load_stored_token()
+        response = await self._post_refresh_token()
+        if response.status_code != 200 and self._token_store is not None:
+            refused = self.refresh_token
+            await self._load_stored_token()
+            if self.refresh_token != refused:
+                response = await self._post_refresh_token()
+        return response
+
+    async def _load_stored_token(self) -> None:
+        if self._token_store is None:
+            return
+        stored = await self._token_store.current()
+        if not stored:
+            raise Exception("Salesforce was disconnected during this run")
+        self.refresh_token = stored
+
+    async def _post_refresh_token(self) -> httpx.Response:
+        return await self._request_token(
+            {"grant_type": "refresh_token", "refresh_token": self.refresh_token}
+        )
+
+    async def _keep_rotated_token(self, new_token: Any) -> None:
+        if not isinstance(new_token, str) or not new_token or not self.refresh_token:
+            return
+        if new_token == self.refresh_token:
+            return
+        if self._token_store is not None:
+            await self._token_store.replace(self.refresh_token, new_token)
+        self.refresh_token = new_token
+
+    async def _request_token(self, grant: dict[str, str]) -> httpx.Response:
+        """POST one grant to the token endpoint, retrying transient failures."""
+        token_request = {
+            **grant,
+            "client_id": self.client_id,
+            "client_secret": self.client_secret,
+        }
         async with create_integration_client() as client:
-            response = None
-            for attempt in range(_MAX_REQUEST_RETRIES + 1):
+            attempt = 0
+            while True:
                 try:
                     response = await client.post(self._token_url, data=token_request)
                 except httpx.TransportError:
                     if attempt >= _MAX_REQUEST_RETRIES:
                         raise
-                    await asyncio.sleep(min(2**attempt, _MAX_RETRY_DELAY_SECONDS))
-                    continue
-                if response.status_code not in _RETRYABLE_READ_STATUSES:
-                    break
-                if attempt < _MAX_REQUEST_RETRIES:
-                    await asyncio.sleep(self._retry_delay(response, attempt))
-            assert response is not None
-            if response.status_code != 200:
-                # OAuth error bodies can contain identifiers and must not be
-                # copied into application logs.
-                logger.error(
-                    "Salesforce token request failed with HTTP {}",
-                    response.status_code,
-                )
-                raise Exception(
-                    "Failed to refresh Salesforce access token — "
-                    "verify your Connected App credentials"
-                )
-
-            token_data = response.json()
-            access_token: str = token_data.get("access_token", "")
-            self._access_token = access_token
-            if not access_token:
-                raise Exception("Salesforce token response missing access_token")
-
-            # Salesforce returns the canonical instance_url in the token
-            # response. Use it to handle org migrations transparently.
-            returned_url = token_data.get("instance_url", "")
-            if returned_url:
-                canonical_url = returned_url.rstrip("/")
-                if not _INSTANCE_URL_RE.fullmatch(canonical_url):
-                    raise Exception("Salesforce returned an invalid instance URL")
-                self.instance_url = canonical_url
-
-            return access_token
+                    delay = min(2.0**attempt, _MAX_RETRY_DELAY_SECONDS)
+                else:
+                    if (
+                        response.status_code not in _RETRYABLE_READ_STATUSES
+                        or attempt >= _MAX_REQUEST_RETRIES
+                    ):
+                        return response
+                    delay = self._retry_delay(response, attempt)
+                attempt += 1
+                await asyncio.sleep(delay)
 
     async def _ensure_access_token(self) -> str:
         """Return a cached access token or refresh one."""

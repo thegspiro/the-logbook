@@ -62,13 +62,14 @@ POST   /api/v1/integrations/salesforce/push/members            # Push members to
 POST   /api/v1/integrations/salesforce/push/training           # Push training records as Tasks
 POST   /api/v1/integrations/salesforce/push/events             # Push events
 POST   /api/v1/integrations/salesforce/pull/contacts           # Pull Contacts (incremental)
-GET    /api/v1/integrations/salesforce/oauth/authorize         # Begin one-click connect (302 → Salesforce consent)
+POST   /api/v1/integrations/salesforce/oauth/start             # Begin one-click connect; returns the Salesforce sign-in URL
 GET    /api/v1/integrations/salesforce/oauth/callback          # OAuth redirect target (stores refresh token)
 ```
 
 All endpoints require `integrations.manage` permission, except the OAuth
 `callback` — it is unauthenticated by design and instead verifies a signed
-`state` token plus a double-submitted nonce cookie issued by `authorize`.
+`state` token, a double-submitted nonce cookie issued by `oauth/start`, and
+the single-use attempt stored on the integration.
 
 ### Public Webhook
 
@@ -175,12 +176,13 @@ backend/app/api/
 1. Admin navigates to /integrations and configures the Salesforce card
    (instance URL, environment, and either their own Connected App
    client_id/client_secret or the deployment-wide app).
-2. Admin's browser navigates to
-   GET /api/v1/integrations/salesforce/oauth/authorize
-3. Backend issues a signed `state` token + nonce cookie and 302-redirects to
-   the Salesforce consent screen (login.salesforce.com or test.salesforce.com).
+2. The page calls POST /api/v1/integrations/salesforce/oauth/start.
+3. Backend stores the attempt, sets the nonce cookie and returns the address of
+   the Salesforce consent screen (login.salesforce.com or test.salesforce.com),
+   which the browser opens.
 4. Admin grants consent; Salesforce redirects back to /oauth/callback?code=...
-5. Backend verifies state + nonce, exchanges the code for access + refresh
+5. Backend verifies state + nonce, spends the attempt, checks the admin may
+   still manage integrations, exchanges the code for access + refresh
    tokens, stores them encrypted, records the canonical instance_url, and
    marks the integration connected.
 6. Admin runs the readiness check, previews a member sync, then pushes data.
@@ -279,36 +281,37 @@ is pushed or pulled on a schedule, whatever the direction.
 
 ## Edge Cases
 
-| Scenario                                                         | Behavior                                                                                                                                                                                                                                                                    |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Salesforce API rate limit exceeded during sync                   | Sync pauses, retries with exponential backoff, logs partial progress                                                                                                                                                                                                        |
-| Webhook received for unmapped Salesforce object                  | Event logged and skipped; no error returned to Salesforce                                                                                                                                                                                                                   |
-| Inbound Contact matches no existing member                       | Counted as `unmatched` and skipped — never auto-creates a member                                                                                                                                                                                                            |
-| Salesforce `Title` differs from the member's Logbook rank        | Ignored inbound — rank never syncs Salesforce → Logbook. The two may diverge permanently until the next outbound push re-asserts the Logbook value; a contact whose only difference is `Title` counts as `unchanged`, not `updated`                                         |
-| Salesforce Contact deleted                                       | Logged and ignored — never deletes or deactivates the Logbook member                                                                                                                                                                                                        |
-| Inbound value is empty                                           | Skipped — an empty Salesforce value never blanks an existing Logbook field                                                                                                                                                                                                  |
-| Salesforce field mapping references nonexistent field            | Mapping validation on save rejects invalid field references                                                                                                                                                                                                                 |
-| OAuth token expires mid-sync                                     | Auto-refresh token and retry the request once                                                                                                                                                                                                                               |
-| Member already exists in Salesforce (no Logbook external ID yet) | Matched by the configured strategy (email / email+lastname) and **adopted** — the Logbook ID is stamped on and the record updated, never duplicated                                                                                                                         |
-| Target org is missing a custom field referenced by a mapping     | Field is dropped at write time and reported in `skipped_fields`; the record still saves (unless `graceful_fields` is disabled)                                                                                                                                              |
-| Custom fields for external IDs not yet created                   | Readiness check reports `external_id_fields_ready: false`; Contacts still de-dup by email, but Events/Tasks may duplicate until the fields exist                                                                                                                            |
-| Refresh-token rotation is on in the Connected App                | Not supported (INT2-27; owner decision 2026-12-16, not yet built: store a new refresh token from a refresh response): `salesforce_service.py` never reads `refresh_token` from a refresh response, so the stored token stops working after its first use. Keep rotation off |
+| Scenario                                                         | Behavior                                                                                                                                                                                                                            |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Salesforce API rate limit exceeded during sync                   | Sync pauses, retries with exponential backoff, logs partial progress                                                                                                                                                                |
+| Webhook received for unmapped Salesforce object                  | Event logged and skipped; no error returned to Salesforce                                                                                                                                                                           |
+| Inbound Contact matches no existing member                       | Counted as `unmatched` and skipped — never auto-creates a member                                                                                                                                                                    |
+| Salesforce `Title` differs from the member's Logbook rank        | Ignored inbound — rank never syncs Salesforce → Logbook. The two may diverge permanently until the next outbound push re-asserts the Logbook value; a contact whose only difference is `Title` counts as `unchanged`, not `updated` |
+| Salesforce Contact deleted                                       | Logged and ignored — never deletes or deactivates the Logbook member                                                                                                                                                                |
+| Inbound value is empty                                           | Skipped — an empty Salesforce value never blanks an existing Logbook field                                                                                                                                                          |
+| Salesforce field mapping references nonexistent field            | Mapping validation on save rejects invalid field references                                                                                                                                                                         |
+| OAuth token expires mid-sync                                     | Auto-refresh token and retry the request once                                                                                                                                                                                       |
+| Member already exists in Salesforce (no Logbook external ID yet) | Matched by the configured strategy (email / email+lastname) and **adopted** — the Logbook ID is stamped on and the record updated, never duplicated                                                                                 |
+| Target org is missing a custom field referenced by a mapping     | Field is dropped at write time and reported in `skipped_fields`; the record still saves (unless `graceful_fields` is disabled)                                                                                                      |
+| Custom fields for external IDs not yet created                   | Readiness check reports `external_id_fields_ready: false`; Contacts still de-dup by email, but Events/Tasks may duplicate until the fields exist                                                                                    |
+| Refresh-token rotation is on in the Connected App                | Supported. Each new refresh token in a refresh response is stored at once, in a transaction of its own (`salesforce_token_store.py`); a run whose token another run has just replaced reads the stored one and retries once         |
 
-**The OAuth flow is weaker than the calendar flows** (INT2-26; owner
-decision 2026-12-16, not yet built: bring it into line with the calendar
-flows): the state
-token names no administrator, the callback does not re-check
-`integrations.manage` (the calendar flows use `may_still_manage`), the state is
-not single-use within its 10 minutes, and the `salesforce.oauth.connected`
-audit event carries no `user_id`.
+**The connect attempt is the calendar sign-ins' attempt** (INT2-26, INT2-42):
+`oauth/start` stores one pending attempt on the integration, naming the
+administrator, and the callback spends it before anything else, so a state
+works once. The callback checks the nonce cookie, refuses an administrator who
+no longer holds `integrations.manage` (`not_authorized`), sends the PKCE
+verifier with the code, and records who connected in the
+`salesforce.oauth.connected` audit entry.
 
-**Refusals redirect** _(2026-12-06, INT2-31 in part, INT2-32)_: `authorize`
-is a top-level navigation, so its own refusals (no integration, no Connected
-App configured) now redirect to `/integrations?salesforce_error=<code>`, as
-the callback does, instead of answering JSON. The Integrations page picks its
-toast from codes it knows (`access_denied`, `invalid_state`, else a generic
-"Salesforce did not complete the connection…") and never prints the
-parameter's text, which anyone can put in a link.
+**Refusals** _(2026-12-22)_: `oauth/start` is an ordinary API call, so no
+Salesforce card (404), no Connected App (400) and a lapsed sign-in (401) show
+as a message on the Integrations page. The callback is a browser navigation, so
+it always redirects to `/integrations?salesforce_error=<code>`. The page picks
+its toast from codes it knows (`access_denied`, `invalid_state`,
+`expired_state`, `not_authorized`, else a generic "Salesforce did not complete
+the connection…") and never prints the parameter's text, which anyone can put
+in a link.
 
 ---
 

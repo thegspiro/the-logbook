@@ -88,6 +88,7 @@ from app.utils.finance_settings import (
     BudgetRequestReminderSettings,
     budget_request_reminders_in,
 )
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_timezone import org_today
 
 OWNER_PATH = "/finance/budget-requests"
@@ -973,10 +974,7 @@ async def set_reminder_settings(
     settings cannot each write back a copy missing the other's change; the
     section is deep-copied because it is nested JSON (CLAUDE.md pitfall #12).
     """
-    result = await db.execute(
-        select(Organization).where(Organization.id == str(org_id)).with_for_update()
-    )
-    org = result.scalar_one_or_none()
+    org = await lock_organization_row(db, org_id)
     if org is None:
         raise ValueError("Organization not found")
     org_settings = copy.deepcopy(org.settings or {})

@@ -12,6 +12,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy import select
 
+from app.core import file_encryption
 from app.models.document import Document
 from app.models.event import Event
 from app.models.training import TrainingRecord, TrainingSubmission
@@ -169,9 +170,13 @@ class TestRelocation:
             db_session, organization_id=org_id, dry_run=False
         )
 
-        result = upload_relocation.finalize(report.manifest_path)
+        result = await upload_relocation.finalize(db_session, report.manifest_path)
 
-        assert result == {"old_files_removed": 3, "kept_unverified": 0}
+        assert result == {
+            "old_files_removed": 3,
+            "kept_unverified": 0,
+            "kept_still_used": 0,
+        }
         for old in paths:
             assert not os.path.exists(old)
         with pytest.raises(ValueError, match="finalized"):
@@ -189,10 +194,167 @@ class TestRelocation:
         with open(moved, "wb") as handle:
             handle.write(b"tampered")
 
-        result = upload_relocation.finalize(report.manifest_path)
+        result = await upload_relocation.finalize(db_session, report.manifest_path)
 
         assert result["kept_unverified"] == 1
         assert os.path.isfile(paths[0])
+
+    async def test_finalize_keeps_an_original_a_row_still_points_at(
+        self, db_session, setup_org_and_admin, root
+    ):
+        """An interrupted --apply writes its manifest and copies, then stops
+        before every row is repointed."""
+        org_id, admin_id = setup_org_and_admin
+        document, *_rest, paths = await _rows(db_session, org_id, admin_id, root)
+        report = await upload_relocation.apply(
+            db_session, organization_id=org_id, dry_run=False
+        )
+        row = await _reload(db_session, Document, document)
+        row.file_path = paths[0]
+        await db_session.flush()
+
+        result = await upload_relocation.finalize(db_session, report.manifest_path)
+
+        assert result == {
+            "old_files_removed": 2,
+            "kept_unverified": 0,
+            "kept_still_used": 1,
+        }
+        assert os.path.isfile(paths[0])
+        assert json.loads(open(report.manifest_path).read())["finalized"] is False
+
+    async def test_finalize_removes_the_original_of_a_file_deleted_since(
+        self, db_session, setup_org_and_admin, root
+    ):
+        """The member deleted the document after the move. Its old copy must
+        not outlive it."""
+        org_id, admin_id = setup_org_and_admin
+        document, *_rest, paths = await _rows(db_session, org_id, admin_id, root)
+        report = await upload_relocation.apply(
+            db_session, organization_id=org_id, dry_run=False
+        )
+        row = await _reload(db_session, Document, document)
+        os.remove(row.file_path)
+        await db_session.delete(row)
+        await db_session.flush()
+
+        result = await upload_relocation.finalize(db_session, report.manifest_path)
+
+        assert result["kept_unverified"] == 0
+        assert not os.path.exists(paths[0])
+
+    async def test_finalize_accepts_a_copy_encrypted_after_the_move(
+        self, db_session, setup_org_and_admin, root
+    ):
+        org_id, admin_id = setup_org_and_admin
+        document, *_rest, paths = await _rows(db_session, org_id, admin_id, root)
+        report = await upload_relocation.apply(
+            db_session, organization_id=org_id, dry_run=False
+        )
+        moved = (await _reload(db_session, Document, document)).file_path
+        with open(moved, "rb") as handle:
+            sealed = file_encryption.encrypt_bytes(handle.read())
+        with open(moved, "wb") as handle:
+            handle.write(sealed)
+
+        result = await upload_relocation.finalize(db_session, report.manifest_path)
+
+        assert result["kept_unverified"] == 0
+        assert not os.path.exists(paths[0])
+
+    async def test_rollback_after_a_partial_finalize_never_points_at_a_deleted_file(
+        self, db_session, setup_org_and_admin, root
+    ):
+        org_id, admin_id = setup_org_and_admin
+        document, _events, submission, _record, paths = await _rows(
+            db_session, org_id, admin_id, root
+        )
+        report = await upload_relocation.apply(
+            db_session, organization_id=org_id, dry_run=False
+        )
+        moved = (await _reload(db_session, Document, document)).file_path
+        with open(moved, "wb") as handle:
+            handle.write(b"tampered")
+        await upload_relocation.finalize(db_session, report.manifest_path)
+
+        await upload_relocation.rollback(db_session, report.manifest_path)
+
+        # The document's original was kept, so its row goes back to it; the
+        # certificate's was removed, so its row stays on the new copy.
+        assert (await _reload(db_session, Document, document)).file_path == paths[0]
+        sub = await _reload(db_session, TrainingSubmission, submission)
+        assert sub.attachments[0]["file_path"] != paths[2]
+        assert os.path.isfile(sub.attachments[0]["file_path"])
+
+    async def test_rollback_restores_a_row_added_after_the_move(
+        self, db_session, setup_org_and_admin, root
+    ):
+        """A recurring copy made after the move shares the moved file, and is
+        in no manifest. Removing the file under it would break it."""
+        org_id, admin_id = setup_org_and_admin
+        _doc, events, *_rest, paths = await _rows(db_session, org_id, admin_id, root)
+        report = await upload_relocation.apply(
+            db_session, organization_id=org_id, dry_run=False
+        )
+        source = await _reload(db_session, Event, events[0])
+        later = Event(
+            id=str(uuid4()),
+            organization_id=org_id,
+            title="Drill",
+            start_datetime=datetime(2026, 11, 8, 18, tzinfo=timezone.utc),
+            end_datetime=datetime(2026, 11, 8, 20, tzinfo=timezone.utc),
+            attachments=[dict(source.attachments[0])],
+        )
+        later_id = later.id
+        db_session.add(later)
+        await db_session.flush()
+
+        await upload_relocation.rollback(db_session, report.manifest_path)
+
+        stored = (await _reload(db_session, Event, later_id)).attachments[0]
+        assert stored["file_path"] == paths[1]
+        with pytest.raises(ValueError, match="rolled back"):
+            await upload_relocation.finalize(db_session, report.manifest_path)
+
+    async def test_rollback_removes_the_original_of_a_file_deleted_since(
+        self, db_session, setup_org_and_admin, root
+    ):
+        org_id, admin_id = setup_org_and_admin
+        document, *_rest, paths = await _rows(db_session, org_id, admin_id, root)
+        report = await upload_relocation.apply(
+            db_session, organization_id=org_id, dry_run=False
+        )
+        row = await _reload(db_session, Document, document)
+        os.remove(row.file_path)
+        await db_session.delete(row)
+        await db_session.flush()
+
+        await upload_relocation.rollback(db_session, report.manifest_path)
+
+        assert not os.path.exists(paths[0])
+        assert os.path.isfile(paths[1])
+
+    async def test_a_file_that_could_not_be_copied_is_reported(
+        self, db_session, setup_org_and_admin, root, monkeypatch
+    ):
+        org_id, admin_id = setup_org_and_admin
+        document, *_rest, paths = await _rows(db_session, org_id, admin_id, root)
+        real_copy = upload_relocation._copy_verified
+
+        def flaky(source, destination):
+            if source == paths[0]:
+                raise OSError("disk full")
+            return real_copy(source, destination)
+
+        monkeypatch.setattr(upload_relocation, "_copy_verified", flaky)
+
+        report = await upload_relocation.apply(
+            db_session, organization_id=org_id, dry_run=False
+        )
+
+        assert report.failed == [paths[0]]
+        assert report.summary()["failed"] == 1
+        assert (await _reload(db_session, Document, document)).file_path == paths[0]
 
     async def test_a_path_outside_the_rows_organization_is_left_alone(
         self, db_session, setup_org_and_admin, root

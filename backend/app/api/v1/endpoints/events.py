@@ -212,6 +212,7 @@ from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
 from app.utils.contact_visibility import load_contact_policy
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_scoping import assert_current_members, assert_in_org
 from app.utils.org_timezone import resolve_scheduling_timezone
 from app.utils.outreach_reminders import DEFAULTS as OUTREACH_REMINDER_DEFAULTS
@@ -529,6 +530,28 @@ async def _audit_training_details_created(
         user_id=str(current_user.id),
         username=current_user.username,
     )
+
+
+def _may_edit_event(event: Event, user: User) -> bool:
+    return user_has_permission(
+        user, EVENT_MANAGER_PERMISSION
+    ) or training_manager_administers(event, user)
+
+
+def _attachments_for(event: Event, user: User) -> Optional[List[Dict[str, Any]]]:
+    """The event's attachments as ``user`` may see them.
+
+    ``file_path`` is where the file sits in storage. The forms that copy an
+    event send it back, so whoever may edit the event keeps it; a member
+    downloads by attachment id and has no use for it (owner decision
+    2026-12-16, EV2-44).
+    """
+    if event.attachments is None or _may_edit_event(event, user):
+        return event.attachments
+    return [
+        {key: value for key, value in attachment.items() if key != "file_path"}
+        for attachment in event.attachments
+    ]
 
 
 def _build_event_response(event: Event, **extra_fields) -> EventResponse:
@@ -1574,10 +1597,7 @@ async def update_event_settings(
     **Authentication required**
     **Requires permission: events.manage**
     """
-    result = await db.execute(
-        select(Organization).where(Organization.id == current_user.organization_id)
-    )
-    org = result.scalar_one_or_none()
+    org = await lock_organization_row(db, current_user.organization_id)
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
 
@@ -2019,7 +2039,7 @@ async def get_event(
         )
     )
 
-    return _build_event_response(
+    response = _build_event_response(
         event,
         counts_toward_attendance=counts_toward_attendance,
         rsvp_count=rsvp_count,
@@ -2036,10 +2056,7 @@ async def get_event(
         ).may_review(event, current_user),
         attendance_access=access,
         can_correct_attendance_times=may_correct_attendance_times(event, access),
-        can_edit_event=(
-            user_has_permission(current_user, EVENT_MANAGER_PERMISSION)
-            or training_manager_administers(event, current_user)
-        ),
+        can_edit_event=_may_edit_event(event, current_user),
         can_reopen_attendance=(
             user_has_permission(current_user, "events.reopen_attendance")
             or training_manager_administers(event, current_user)
@@ -2102,6 +2119,8 @@ async def get_event(
             else None
         ),
     )
+    response.attachments = _attachments_for(event, current_user)
+    return response
 
 
 @router.patch("/{event_id}", response_model=EventResponse)
@@ -4102,7 +4121,11 @@ async def reopen_attendance(
         username=current_user.username,
     )
 
-    return _build_event_response(event)
+    # Reopening has its own permission, so the caller may not be able to edit
+    # the event, and only an editor is given where its files are stored.
+    response = _build_event_response(event)
+    response.attachments = _attachments_for(event, current_user)
+    return response
 
 
 @router.post("/{event_id}/end-event", response_model=EndEventResponse)
@@ -4873,10 +4896,12 @@ async def list_event_attachments(
     """
     List all attachments for an event
 
+    ``file_path`` is included only for whoever may edit the event.
+
     **Requires permission: events.view or events.manage**
     """
     event = await _load_event_for_attachment_read(db, event_id, current_user)
-    return event.attachments or []
+    return _attachments_for(event, current_user) or []
 
 
 @router.get("/{event_id}/attachments/{attachment_id}/download")

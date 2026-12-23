@@ -113,6 +113,9 @@ export const ForgotPasswordPage: React.FC = () => {
             <p className="text-theme-text-muted mb-6 text-sm">
               {answer.expires_in_minutes ? `The link will expire in ${answer.expires_in_minutes} minutes. ` : ''}
               If you don&apos;t see the email, check your spam folder.
+              {answer.expires_in_minutes
+                ? ` If you already asked in the last ${answer.expires_in_minutes} minutes, use the link you were sent: a second one is not sent.`
+                : ''}
             </p>
             <Link
               to="/login"

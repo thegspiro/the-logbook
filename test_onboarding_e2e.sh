@@ -274,7 +274,7 @@ fi
 log_section "Phase 6: Configure Roles"
 
 ROLES_DATA='{
-    "roles": [
+    "positions": [
         {
             "id": "super_admin",
             "name": "Super Administrator",
@@ -302,7 +302,7 @@ ROLES_DATA='{
     ]
 }'
 
-RESPONSE=$(curl -s -w '\n%{http_code}' -X POST "${API_URL}/onboarding/session/roles" \
+RESPONSE=$(curl -s -w '\n%{http_code}' -X POST "${API_URL}/onboarding/session/positions" \
     -H 'Content-Type: application/json' \
     -H "X-Session-ID: $SESSION_ID" \
     -H "X-CSRF-Token: $CSRF_TOKEN" \
@@ -311,11 +311,11 @@ HTTP_CODE=$(echo "$RESPONSE" | tail -1)
 BODY=$(echo "$RESPONSE" | head -n -1)
 
 if [ "$HTTP_CODE" = "200" ]; then
-    log_pass "POST /onboarding/session/roles returned 200"
-    TOTAL_ROLES=$(echo "$BODY" | python3 -c "import json,sys; print(json.loads(sys.stdin.read())['total_roles'])" 2>/dev/null)
+    log_pass "POST /onboarding/session/positions returned 200"
+    TOTAL_ROLES=$(echo "$BODY" | python3 -c "import json,sys; print(json.loads(sys.stdin.read())['total_positions'])" 2>/dev/null)
     log_pass "Roles configured: $TOTAL_ROLES total"
 else
-    log_fail "POST /onboarding/session/roles returned $HTTP_CODE: $BODY"
+    log_fail "POST /onboarding/session/positions returned $HTTP_CODE: $BODY"
 fi
 
 # =====================

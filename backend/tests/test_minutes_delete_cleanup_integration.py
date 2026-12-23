@@ -14,16 +14,17 @@ from datetime import datetime, timezone
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.minute import ActionItem
+from app.models.minute import ActionItem, MeetingMinutes
 from app.services import file_storage_service as file_storage
 from app.services import upload_scanning
 from tests.minutes_support import (
     _approve,
     _client,
     _create,
+    _fill_required_sections,
     _pdf_bytes,
     _World,
     build_world,
@@ -116,6 +117,62 @@ class TestDeletingACarriedCopy:
             )
         assert resp.status_code == 204, resp.text
         assert await _carried_at(world, original_id) is not None
+
+
+class TestMinutesThatWereEverApproved:
+    """Owner decision 2026-12-16 (DOC2-14). Reopening approved minutes makes
+    them a draft again; deleting that draft left the published copy in the
+    library marked "under correction" with nothing to correct it."""
+
+    async def test_reopened_minutes_cannot_be_deleted(self, world: _World):
+        minutes = await _create(world)
+        await _approve(world, minutes["id"])
+        async with _client(world.db, world.secretary) as c:
+            reopened = await c.post(
+                f"/minutes/{minutes['id']}/reopen", json={"reason": "Wrong date"}
+            )
+            assert reopened.status_code == 200, reopened.text
+            assert reopened.json()["status"] == "draft"
+
+            refused = await c.delete(f"/minutes/{minutes['id']}")
+            assert refused.status_code == 400, refused.text
+            assert "can't be deleted" in refused.json()["detail"]
+
+            assert (await c.get(f"/minutes/{minutes['id']}")).status_code == 200
+
+    async def test_minutes_published_before_revisions_were_kept(self, world: _World):
+        minutes = await _create(world)
+        await world.db.execute(
+            update(MeetingMinutes)
+            .where(MeetingMinutes.id == minutes["id"])
+            .values(published_at=datetime(2025, 1, 1, tzinfo=timezone.utc))
+        )
+        await world.db.commit()
+
+        async with _client(world.db, world.secretary) as c:
+            refused = await c.delete(f"/minutes/{minutes['id']}")
+        assert refused.status_code == 400, refused.text
+
+    async def test_minutes_sent_back_before_approval_still_can_be(self, world: _World):
+        minutes = await _create(world)
+        await _fill_required_sections(world, minutes["id"])
+        async with _client(world.db, world.secretary) as c:
+            sent = await c.post(f"/minutes/{minutes['id']}/submit")
+            assert sent.status_code == 200, sent.text
+        async with _client(world.db, world.approver) as c:
+            back = await c.post(
+                f"/minutes/{minutes['id']}/reject", json={"reason": "Add the vote"}
+            )
+            assert back.status_code == 200, back.text
+        async with _client(world.db, world.secretary) as c:
+            # Resubmitting state is "rejected"; an edit makes it a draft again.
+            if back.json()["status"] != "draft":
+                edited = await c.put(
+                    f"/minutes/{minutes['id']}", json={"title": "Corrected"}
+                )
+                assert edited.status_code == 200, edited.text
+            gone = await c.delete(f"/minutes/{minutes['id']}")
+        assert gone.status_code == 204, gone.text
 
 
 class TestDeletingADraftWithAttachments:

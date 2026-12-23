@@ -367,6 +367,7 @@ NFC tags, email templates) are not gated this way.
 | `POST /api/v1/security/audit-log/rehash`                                 | `audit.export`                         | Break-glass legacy-hash repair (`403` unless `AUDIT_ALLOW_CHAIN_REHASH` is set; fails closed on keyed mismatch)  |
 | `GET /api/v1/security/intrusion-detection/status`                        | `audit.view`                           | IDS status                                                                                                       |
 | `/api/v1/ip-security/blocked-countries`                                  | `security.manage` or `settings.manage` | List / add / remove country blocks (add/remove refused unless `GEOIP_ALLOW_COUNTRY_RULE_MANAGEMENT` is set)      |
+| `/api/v1/ip-security/blocked-countries/management`                       | `security.manage` or `settings.manage` | Whether this server allows the blocked-country list to be changed                                                |
 
 ---
 

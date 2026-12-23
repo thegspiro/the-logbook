@@ -1043,7 +1043,8 @@ export interface RecurringEventCreate extends EventAudienceFields {
 export interface EventAttachment {
   id: string;
   file_name: string;
-  file_path: string;
+  /** Only sent to someone who may edit the event. */
+  file_path?: string | undefined;
   file_size: number;
   file_type: string;
   description?: string;

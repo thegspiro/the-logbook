@@ -20,7 +20,7 @@ from app.models.membership_pipeline import (
     ProspectiveMember,
     ProspectStatus,
 )
-from app.models.user import Organization
+from app.models.user import Organization, User
 from app.services.email_service import EmailService
 from app.services.membership_pipeline_service import MembershipPipelineService
 
@@ -189,15 +189,27 @@ class TestConvertedApplicantWelcome:
             html_body="<p>Your username is {{username}}.</p>",
         )
         svc, prospect, _ = await _applicant(db_session, str(org.id))
+        member = User(
+            organization_id=str(org.id),
+            username="pobrien",
+            email="pobrien@example.org",
+            first_name="Pat",
+            last_name="O'Brien",
+            password_hash="x",
+        )
+        db_session.add(member)
+        await db_session.flush()
 
         sent = await _capture(
             lambda: svc._send_transfer_welcome_email(
-                prospect, "pobrien", "Temp-Pass-1", str(org.id)
+                prospect, member.id, "pobrien", str(org.id)
             )
         )
 
         assert sent["subject"] == "Welcome to the house, Pat"
         assert "Your username is pobrien." in sent["html_body"]
+        # Added to the department's own wording too: it is the only way in.
+        assert "/reset-password#token=" in sent["html_body"]
 
 
 class TestWelcomeTemplateAttachments:

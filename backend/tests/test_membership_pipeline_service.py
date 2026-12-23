@@ -669,10 +669,9 @@ class TestSkipNeverTransfers:
                 action_result={"completed_items": ["Vote held"]},
             )
         mock_transfer.assert_awaited_once()
-        # The generated password reaches the member only by email, so an
-        # auto-transfer asks for one, deferred until after the commit.
+        # The new member can set a password only through the emailed link, so
+        # an auto-transfer asks for the email.
         assert mock_transfer.await_args.kwargs["send_welcome_email"] is True
-        assert mock_transfer.await_args.kwargs["defer_welcome_email"] is True
         mock_advance.assert_not_awaited()
 
 

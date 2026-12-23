@@ -117,6 +117,8 @@ cannot be skipped.
 - Configure IT team contacts and backup access information
 - Each contact may be given an operational rank, applied when their account is
   created at completion
+- After setup, change them under **Organization Settings → IT & Backup Contacts**
+  _(2026-12-22)_
 
 #### Step 9: Email Platform Choice
 
@@ -188,9 +190,8 @@ The surface, so it is visible at a glance:
 | Create the organization          | `POST /api/v1/onboarding/session/organization`                     |
 | Read back a resumable session    | `GET /api/v1/onboarding/session/data`                              |
 | Create the System Owner          | `POST /api/v1/onboarding/system-owner`                             |
-| Enable modules                   | `POST /api/v1/onboarding/modules`                                  |
+| Enable modules                   | `POST /api/v1/onboarding/session/modules`                          |
 | Email configuration              | `POST /api/v1/onboarding/session/email`                            |
-| Record that email was configured | `POST /api/v1/onboarding/notifications`                            |
 | Finish onboarding                | `POST /api/v1/onboarding/complete`                                 |
 | Reset — **destructive**          | `POST /api/v1/onboarding/reset`                                    |
 | Post-setup checklist             | `GET /api/v1/organization/setup-checklist`                         |

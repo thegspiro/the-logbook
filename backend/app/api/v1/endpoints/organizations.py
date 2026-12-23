@@ -59,6 +59,8 @@ from app.schemas.organization import (
     FileStorageSettings,
     FileStorageStatusResponse,
     FormsSettings,
+    ITTeamSettings,
+    ITTeamUpdate,
     MembershipIdSettings,
     ModuleSettingsUpdate,
     OrganizationProfileUpdate,
@@ -1103,6 +1105,70 @@ async def update_forms_settings(
         )
 
         return forms_settings
+
+
+@router.get("/settings/it-team", response_model=ITTeamSettings)
+async def get_it_team_settings(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("settings.manage", "organization.update_settings")
+    ),
+):
+    """
+    Get the department's IT & Backup Contacts
+
+    The people emailed whenever a member asks to reset their password, and the
+    backup recovery details given during setup.
+
+    **Authentication and admin permission required**
+    """
+    async with handle_service_errors("Failed to load the IT contacts"):
+        return await OrganizationService(db).get_it_team_settings(
+            current_user.organization_id
+        )
+
+
+@router.patch("/settings/it-team", response_model=ITTeamSettings)
+async def update_it_team_settings(
+    it_team: ITTeamUpdate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("settings.manage", "organization.update_settings")
+    ),
+):
+    """
+    Update the department's IT & Backup Contacts
+
+    Every contact listed is emailed whenever a member asks to reset their
+    password. The list sent replaces the stored one, so a contact left out
+    stops receiving those notices.
+
+    **Authentication and admin permission required**
+    """
+    org_service = OrganizationService(db)
+    stored = it_team.model_dump()
+
+    async with handle_service_errors("Failed to update the IT contacts"):
+        await org_service.update_organization_settings(
+            current_user.organization_id, {"it_team": stored}
+        )
+
+        # Who is told about password resets is a security setting. The count is
+        # recorded rather than the contacts' names and addresses.
+        await log_audit_event(
+            db=db,
+            event_type="organization_settings_updated",
+            event_category="administration",
+            severity="info",
+            event_data={
+                "settings_changed": ["it_team"],
+                "it_contact_count": len(it_team.members),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+
+        return await org_service.get_it_team_settings(current_user.organization_id)
 
 
 @router.patch("/settings/membership-id", response_model=MembershipIdSettings)

@@ -27,8 +27,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
     PaginationParams,
-    _collect_user_permissions,
-    _has_permission,
     get_current_user,
     require_permission,
 )
@@ -36,7 +34,13 @@ from app.api.v1.endpoints.documents import DOCUMENT_FILE_RULES
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, safe_error_detail
-from app.models.apparatus import Apparatus, ApparatusDocument, ApparatusPhoto
+from app.models.apparatus import (
+    Apparatus,
+    ApparatusComponentNote,
+    ApparatusDocument,
+    ApparatusMaintenance,
+    ApparatusPhoto,
+)
 from app.models.document import Document, DocumentFolder
 from app.models.facilities import SHARED_DOCUMENT_PREFIX, shared_document_id
 from app.models.user import User
@@ -1083,6 +1087,12 @@ async def delete_maintenance_record(
     """
     service = ApparatusService(db)
 
+    apparatus_id = await db.scalar(
+        select(ApparatusMaintenance.apparatus_id).where(
+            ApparatusMaintenance.id == record_id,
+            ApparatusMaintenance.organization_id == str(current_user.organization_id),
+        )
+    )
     deleted = await service.delete_maintenance_record(
         record_id=record_id,
         organization_id=current_user.organization_id,
@@ -1092,6 +1102,18 @@ async def delete_maintenance_record(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Maintenance record not found"
         )
+    # The row is gone for good, so this is the only trace of who removed it
+    # (owner decision 2026-12-16, AP2-50).
+    await log_audit_event(
+        db=db,
+        event_type="apparatus_maintenance_record_deleted",
+        event_category="apparatus",
+        severity="warning",
+        event_data={"record_id": record_id, "apparatus_id": apparatus_id},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
 
 
 # ============================================================================
@@ -1547,13 +1569,8 @@ async def _referenced_document_id(
         # Re-filing moves the document behind apparatus rights, which is a
         # write to it: reading it is not enough, or anyone with apparatus.edit
         # could pull a document they may only view into a vehicle's folder.
-        # An unfiled document has no folder to grant that write, so it takes
-        # the library's own right (can_access_document admits any reader).
-        if not _has_permission("documents.manage", _collect_user_permissions(user)):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Not authorized to file this document",
-            )
+        # An unfiled document has no folder to grant that write; only a full
+        # administrator gets past can_access_document above with one.
         folder = await _filing_folder(db, apparatus, user, sub_folder)
         document.folder_id = folder.id
         await db.flush()
@@ -2956,10 +2973,38 @@ async def delete_component_note(
     **Permissions required:** apparatus.manage
     """
     service = ApparatusService(db)
-    if not await service.delete_component_note(note_id, current_user.organization_id):
+    parents = (
+        await db.execute(
+            select(
+                ApparatusComponentNote.apparatus_id,
+                ApparatusComponentNote.component_id,
+            ).where(
+                ApparatusComponentNote.id == note_id,
+                ApparatusComponentNote.organization_id
+                == str(current_user.organization_id),
+            )
+        )
+    ).one_or_none()
+    if parents is None or not await service.delete_component_note(
+        note_id, current_user.organization_id
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Component note not found"
         )
+    await log_audit_event(
+        db=db,
+        event_type="apparatus_component_note_deleted",
+        event_category="apparatus",
+        severity="warning",
+        event_data={
+            "note_id": note_id,
+            "apparatus_id": parents.apparatus_id,
+            "component_id": parents.component_id,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
 
 
 # ============================================================================

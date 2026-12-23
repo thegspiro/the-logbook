@@ -86,8 +86,8 @@ const EventCardCheckinsTab: React.FC = () => {
         <div className="alert-info flex items-start gap-2">
           <Nfc className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <p className="text-sm">
-            NFC ID cards are turned off under Settings → Integrations, so no new taps are being recorded. Taps from when
-            they were on are still listed.
+            NFC ID cards are turned off under Administration → Integrations, so no new taps are being recorded. Taps
+            from when they were on are still listed.
           </p>
         </div>
       )}
@@ -182,7 +182,7 @@ const EventCardCheckinsTab: React.FC = () => {
         </div>
       )}
 
-      {total > PAGE_SIZE && (
+      {(total > PAGE_SIZE || page > 1) && (
         <Pagination currentPage={page} totalItems={total} pageSize={PAGE_SIZE} onPageChange={setPage} />
       )}
     </div>

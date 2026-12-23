@@ -2229,6 +2229,20 @@ class MedicalScreeningService:
                 if not record.user_id
                 or _applicable_requirements([req], held.get(str(record.user_id), set()))
             ]
+        # The roster's people too: a member who left or a prospect who withdrew
+        # is on no roster, so they are not named here beside their screening
+        # (owner decision 2026-12-15, MS2-18). A converted prospect's record
+        # carries both ids and stays while either is current.
+        if due:
+            subjects = await self.list_subjects(organization_id)
+            members = {str(person.id) for person in subjects.members}
+            prospects = {str(person.id) for person in subjects.prospects}
+            due = [
+                item
+                for item in due
+                if str(item[0].user_id) in members
+                or str(item[0].prospect_id) in prospects
+            ]
         due.sort(key=lambda item: (item[2].due, str(item[0].id)))
         return due
 

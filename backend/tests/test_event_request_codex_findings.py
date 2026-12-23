@@ -2101,7 +2101,7 @@ class TestAnOutreachChoiceWithAnAmpersand:
             },
         )["outreach_type"]
 
-    def test_the_answer_reaches_the_request_as_chosen(self):
+    async def test_the_answer_reaches_the_request_as_chosen(self):
         from app.models.forms import FieldType, FormField
         from app.services.forms_service import FormsService
 
@@ -2111,7 +2111,7 @@ class TestAnOutreachChoiceWithAnAmpersand:
             field_type=FieldType.SELECT,
             options=self.ORG_TYPES,
         )
-        data, error = FormsService._sanitize_submission_data(
+        data, error = await FormsService.sanitize_submission(
             {"kind": "fire_&_life_safety"}, [field]
         )
         assert error is None

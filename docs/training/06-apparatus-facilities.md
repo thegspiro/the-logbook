@@ -907,7 +907,9 @@ lease terms. You see them only with one of:
 - **Full facility management**.
 
 Adding or changing them needs **Edit facility records** or **Full facility
-management** (or **Create new facility records** to add one).
+management** (or **Create new facility records** to add one, except an access
+key or code: _(2026-12-22)_ issuing one needs edit or full management, as
+revoking it does).
 
 **Email addresses are checked.** The add-facility form and the Overview edit
 form refuse an email that is not one: "Enter an email address like

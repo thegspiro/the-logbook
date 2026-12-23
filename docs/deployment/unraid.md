@@ -269,10 +269,9 @@ container on the same network and set **ClamAV Host** to its name or IP.
 > because session cookies over cleartext HTTP are readable by anyone on the
 > network path. Set the proxy up first (either option below), then run the
 > installer. Two related settings: **API docs (`/docs`) are OFF by default**
-> (enabling them blocks boot), and **leave `TRUSTED_PROXY_IPS` empty** unless
-> you actually add a proxy — the compose publishes the backend port directly,
-> so the connecting peer is the real client, and setting it otherwise lets
-> clients spoof `X-Forwarded-For`.
+> (enabling them blocks boot), and **`TRUSTED_PROXY_IPS`** defaults
+> to `172.16.0.0/12`, Docker's own range, so each member's real address is
+> recorded; add the address of a reverse proxy that runs on another machine.
 
 ### Using Swag
 

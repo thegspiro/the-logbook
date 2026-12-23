@@ -12,12 +12,14 @@ import { renderWithRouter } from '../../../test/utils';
 
 const mockGetPending = vi.fn();
 const mockGetCountries = vi.fn();
+const mockGetManagement = vi.fn();
 const mockRemoveCountry = vi.fn();
 
 vi.mock('../services/api', () => ({
   ipSecurityService: {
     getPendingExceptions: (...a: unknown[]) => mockGetPending(...a) as unknown,
     getBlockedCountries: (...a: unknown[]) => mockGetCountries(...a) as unknown,
+    getCountryRuleManagement: (...a: unknown[]) => mockGetManagement(...a) as unknown,
     removeBlockedCountry: (...a: unknown[]) => mockRemoveCountry(...a) as unknown,
   },
 }));
@@ -56,6 +58,8 @@ describe('IPSecurityAdminPage (pass 8)', () => {
   beforeEach(() => {
     mockGetPending.mockReset();
     mockGetCountries.mockReset();
+    mockGetManagement.mockReset();
+    mockGetManagement.mockResolvedValue(true);
     mockRemoveCountry.mockReset();
     mockGetPending.mockResolvedValue([]);
     mockGetCountries.mockResolvedValue([]);
@@ -79,6 +83,29 @@ describe('IPSecurityAdminPage (pass 8)', () => {
     expect((await screen.findAllByText('203.0.113.1')).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Showing the 50 oldest requests/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Pending Requests/ })).toHaveTextContent('2');
+  });
+
+  it('offers no way to change the list on a server that refuses it, and says so', async () => {
+    mockGetCountries.mockResolvedValue([countryRule('CN')]);
+    mockGetManagement.mockResolvedValue(false);
+    const user = userEvent.setup();
+    renderWithRouter(<IPSecurityAdminPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Blocked Countries' }));
+
+    expect(await screen.findByText(/only be changed by whoever runs the server/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add Country' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Unblock CN' })).not.toBeInTheDocument();
+  });
+
+  it('offers Add Country on a server that allows it', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<IPSecurityAdminPage />);
+
+    await user.click(screen.getByRole('button', { name: 'Blocked Countries' }));
+
+    expect(await screen.findByRole('button', { name: 'Add Country' })).toBeInTheDocument();
+    expect(screen.queryByText(/only be changed by whoever runs the server/)).not.toBeInTheDocument();
   });
 
   it('holds Unblock while a removal is in flight', async () => {

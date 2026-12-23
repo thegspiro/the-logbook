@@ -1198,6 +1198,40 @@ class ITTeamSettings(BaseModel):
     backup_access: Dict[str, Any] = Field(default_factory=dict)
 
 
+class ITContactUpdate(BaseModel):
+    """One IT contact saved from Organization Settings"""
+
+    name: str = Field(min_length=1, max_length=255)
+    # Every contact is emailed when a member asks for a password reset, so an
+    # address that cannot receive mail is refused here.
+    email: EmailStr = Field(max_length=255)
+    phone: str = Field(default="", max_length=20)
+    role: str = Field(default="", max_length=100)
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+
+class BackupAccessUpdate(BaseModel):
+    """Recovery details for when the administrator's own mailbox is lost"""
+
+    email: Optional[EmailStr] = Field(default=None, max_length=255)
+    phone: Optional[str] = Field(default=None, max_length=20)
+    secondary_admin_email: Optional[EmailStr] = Field(default=None, max_length=255)
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+
+class ITTeamUpdate(BaseModel):
+    """IT & Backup Contacts saved from Organization Settings.
+
+    Replaces the stored contacts as a whole: a contact left out is removed and
+    stops receiving password-reset notices.
+    """
+
+    members: List[ITContactUpdate] = Field(max_length=50)
+    backup_access: BackupAccessUpdate
+
+
 class AuthSettings(BaseModel):
     """Settings for organization authentication provider"""
 

@@ -6,7 +6,9 @@ uvicorn workers, a country add/remove handled by one worker would otherwise
 leave the other workers stale until restart. We publish a lightweight
 invalidation message on Redis; every worker subscribes and re-syncs its in-memory
 set from the database (the source of truth), so admin changes take effect across
-all workers within seconds.
+all workers within seconds. A periodic re-read backs that up, because a worker
+that missed the message (Redis restarted, or never configured) would otherwise
+keep admitting a blocked country until it restarted.
 
 The same channel carries the IP-exception invalidation: revoking an allowlist
 exception tells every worker to drop the edge middleware's cached answers, so
@@ -17,6 +19,7 @@ inside the functions to avoid an import cycle (the service publishes invalidatio
 """
 
 import asyncio
+from time import monotonic
 from typing import Any
 
 from loguru import logger
@@ -25,6 +28,7 @@ from redis.asyncio.client import PubSub
 from app.core.cache import cache_manager
 
 GEOIP_INVALIDATION_CHANNEL = "geoip:invalidate"
+GEOIP_REFRESH_SECONDS = 60.0
 # Sent on the same channel when an IP allowlist exception is revoked. It shares
 # the country-block listener rather than adding a second subscription per
 # worker; any other payload means "re-sync blocked countries", which is what a
@@ -64,15 +68,16 @@ class GeoIPInvalidationListener:
         self._task: asyncio.Task | None = None
 
     async def start(self) -> None:
-        if not (cache_manager.is_connected and cache_manager.redis_client):
+        if cache_manager.is_connected and cache_manager.redis_client:
+            pubsub = cache_manager.redis_client.pubsub()
+            self._pubsub = pubsub
+            await pubsub.subscribe(GEOIP_INVALIDATION_CHANNEL)
+        else:
             logger.info(
-                "GeoIP invalidation listener not started (Redis unavailable); "
-                "country-block changes will propagate to this worker on restart."
+                "GeoIP invalidation listener running without Redis; a "
+                "country-block change reaches this worker within {:.0f}s.",
+                GEOIP_REFRESH_SECONDS,
             )
-            return
-        pubsub = cache_manager.redis_client.pubsub()
-        self._pubsub = pubsub
-        await pubsub.subscribe(GEOIP_INVALIDATION_CHANNEL)
         self._task = asyncio.create_task(self._listen())
         logger.info("✓ GeoIP invalidation listener started")
 
@@ -82,7 +87,7 @@ class GeoIPInvalidationListener:
 
         async with async_session_factory() as db:
             await ip_security_service.sync_blocked_countries_to_geoip(db)
-        logger.info("Refreshed blocked countries from DB (invalidation received)")
+        logger.debug("Refreshed blocked countries from DB")
 
     async def _handle(self, message: dict[str, Any]) -> None:
         if message.get("data") == IP_EXCEPTION_INVALIDATION:
@@ -93,18 +98,27 @@ class GeoIPInvalidationListener:
             return
         await self._refresh()
 
+    async def _wait_for_message(self, timeout: float) -> dict[str, Any] | None:
+        if self._pubsub is None:
+            await asyncio.sleep(timeout)
+            return None
+        message: dict[str, Any] | None = await self._pubsub.get_message(
+            ignore_subscribe_messages=True, timeout=timeout
+        )
+        return message
+
     async def _listen(self) -> None:
-        pubsub = self._pubsub
-        if pubsub is None:
-            raise RuntimeError("GeoIP listener started before subscribing")
+        last_refresh = monotonic()
         while True:
             try:
-                message = await pubsub.get_message(
-                    ignore_subscribe_messages=True, timeout=5.0
-                )
-                if message is None:
-                    continue
-                await self._handle(message)
+                message = await self._wait_for_message(5.0)
+                if message is not None:
+                    await self._handle(message)
+                if monotonic() - last_refresh >= GEOIP_REFRESH_SECONDS:
+                    # Stamped first, so a database outage is retried a minute
+                    # later rather than on every pass.
+                    last_refresh = monotonic()
+                    await self._refresh()
             except asyncio.CancelledError:
                 raise
             except Exception as e:

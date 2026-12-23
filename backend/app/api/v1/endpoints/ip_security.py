@@ -18,12 +18,18 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.security_middleware import get_client_ip
 from app.core.utils import ensure_found, handle_service_errors
-from app.models.ip_security import BlockedAccessAttempt, CountryBlockRule, IPException
+from app.models.ip_security import (
+    BlockedAccessAttempt,
+    CountryBlockRule,
+    IPException,
+    IPExceptionApprovalStatus,
+)
 from app.models.user import User
 from app.schemas.ip_security import (
     BlockedAttemptsListResponse,
     CountryBlockRuleCreate,
     CountryBlockRuleResponse,
+    CountryRuleManagementResponse,
     IPExceptionApprove,
     IPExceptionAuditLogResponse,
     IPExceptionListResponse,
@@ -32,7 +38,7 @@ from app.schemas.ip_security import (
     IPExceptionResponse,
     IPExceptionRevoke,
 )
-from app.services.ip_security_service import ip_security_service
+from app.services.ip_security_service import has_effective_status, ip_security_service
 from app.utils.member_names import format_display_name
 
 router = APIRouter()
@@ -196,7 +202,7 @@ async def _with_user_names(
 
 @router.get("/exceptions", response_model=IPExceptionListResponse)
 async def get_all_exceptions(
-    status: str | None = Query(None),
+    status: IPExceptionApprovalStatus | None = Query(None),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -206,6 +212,9 @@ async def get_all_exceptions(
 ):
     """
     Get all IP exceptions with optional status filter.
+
+    The filter is on the status as it stands now, as the screen shows it: an
+    approval whose window has ended is listed under expired, not approved.
 
     Requires security.manage or settings.manage permission.
     """
@@ -218,11 +227,13 @@ async def get_all_exceptions(
         )
 
         if status:
-            query = query.where(IPException.approval_status == status)
-            count_query = count_query.where(IPException.approval_status == status)
+            query = query.where(has_effective_status(status))
+            count_query = count_query.where(has_effective_status(status))
 
         query = (
-            query.order_by(IPException.created_at.desc()).limit(limit).offset(offset)
+            query.order_by(IPException.created_at.desc(), IPException.id.desc())
+            .limit(limit)
+            .offset(offset)
         )
 
         result = await db.execute(query)
@@ -283,7 +294,10 @@ async def approve_exception(
             ip_address=get_client_ip(request),
         )
 
-        return exception
+        named = await _with_user_names(
+            db, str(current_user.organization_id), [exception]
+        )
+        return named[0]
 
 
 # =============================================================================
@@ -329,7 +343,10 @@ async def reject_exception(
             ip_address=get_client_ip(request),
         )
 
-        return exception
+        named = await _with_user_names(
+            db, str(current_user.organization_id), [exception]
+        )
+        return named[0]
 
 
 # =============================================================================
@@ -376,7 +393,10 @@ async def revoke_exception(
             ip_address=get_client_ip(request),
         )
 
-        return exception
+        named = await _with_user_names(
+            db, str(current_user.organization_id), [exception]
+        )
+        return named[0]
 
 
 # =============================================================================
@@ -452,7 +472,9 @@ async def get_blocked_attempts(
             )
 
         query = (
-            query.order_by(BlockedAccessAttempt.blocked_at.desc())
+            query.order_by(
+                BlockedAccessAttempt.blocked_at.desc(), BlockedAccessAttempt.id.desc()
+            )
             .limit(limit)
             .offset(offset)
         )
@@ -485,7 +507,38 @@ async def get_blocked_countries(
     """
     async with handle_service_errors("Failed to get blocked countries"):
         countries = await ip_security_service.get_blocked_countries(db=db)
-        return countries
+        stopped = await ip_security_service.blocked_attempts_by_country(
+            db, [c.country_code for c in countries]
+        )
+        responses = []
+        for country in countries:
+            count, latest = stopped.get(country.country_code, (0, None))
+            responses.append(
+                CountryBlockRuleResponse.model_validate(country).model_copy(
+                    update={"blocked_attempts_count": count, "last_blocked_at": latest}
+                )
+            )
+        return responses
+
+
+@router.get(
+    "/blocked-countries/management", response_model=CountryRuleManagementResponse
+)
+async def get_country_rule_management(
+    current_user: User = Depends(
+        require_permission("security.manage", "settings.manage")
+    ),
+):
+    """
+    Whether this server lets the blocked-country list be changed at runtime.
+
+    The screen offers Add Country and Unblock only when it does.
+
+    Requires security.manage or settings.manage permission.
+    """
+    return CountryRuleManagementResponse(
+        enabled=settings.GEOIP_ALLOW_COUNTRY_RULE_MANAGEMENT
+    )
 
 
 @router.post("/blocked-countries", response_model=CountryBlockRuleResponse)

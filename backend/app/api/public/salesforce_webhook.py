@@ -38,6 +38,9 @@ from app.services.integration_services.salesforce_sync_service import (
     SalesforceSyncService,
     build_salesforce_credentials,
 )
+from app.services.integration_services.salesforce_token_store import (
+    SalesforceTokenStore,
+)
 from app.utils.constant_time import text_equals
 from app.utils.webhook_replay import is_duplicate_webhook
 
@@ -221,7 +224,9 @@ async def salesforce_inbound_webhook(
 
     # Build sync service
     creds = build_salesforce_credentials(integration)
-    sf_service = SalesforceService(creds)
+    sf_service = SalesforceService(
+        creds, token_store=SalesforceTokenStore.for_integration(integration)
+    )
     sync_service = SalesforceSyncService(db, sf_service, integration)
 
     # Only Contact create/update events map to a Logbook user update. We never

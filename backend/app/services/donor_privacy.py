@@ -18,11 +18,22 @@ Email, phone, postal address, notes, the communication preferences and the
 linked member account are contact details, and they need
 ``fundraising.manage``, the permission of the people who send receipts and
 thank-you letters. A donation's ``donor_email`` follows the same rule.
+
+Owner decisions, 2026-12-16 (GF2-28, GF2-35): the same line covers what sits
+beside an anonymous gift and would give it away. That is the notes on it, the
+donor and notes of a pledge it pays toward, and the payer and receipt on the
+Zeffy payment it came from.
 """
 
+from collections.abc import Collection, Iterable
 from typing import Any
 
-from app.schemas.grant import DonationResponse, DonorResponse
+from sqlalchemy import or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.grant import Donation, Donor
+from app.schemas.grant import DonationResponse, DonorResponse, PledgeResponse
+from app.schemas.zeffy import ZeffyPaymentResponse
 
 # The permission that sees through the flag; the endpoint layer checks it.
 MANAGE_PERMISSION = "fundraising.manage"
@@ -35,6 +46,7 @@ DONATION_IDENTITY_FIELDS = (
     "public_name_requested",
     "donor_id",
     "pledge_id",
+    "notes",
 )
 
 # Cleared on an anonymous donor's record for a view-only caller. first_name/
@@ -93,6 +105,96 @@ def present_donation(donation: Any, can_see_identity: bool) -> DonationResponse:
         # which to tell an anonymous donor's gifts apart.
         update["is_anonymous"] = True
     masked: DonationResponse = response.model_copy(update=update)
+    return masked
+
+
+async def anonymous_gift_links(
+    db: AsyncSession,
+    organization_id: str,
+    *,
+    donation_ids: Iterable[Any] = (),
+    pledge_ids: Iterable[Any] = (),
+) -> tuple[set[str], set[str]]:
+    """Which of these gifts are anonymous, and which pledges one pays toward.
+
+    Anonymous as ``present_donation`` reads it: the gift is marked, or its
+    donor is.
+    """
+    gifts = {str(value) for value in donation_ids if value}
+    pledges = {str(value) for value in pledge_ids if value}
+    if not gifts and not pledges:
+        return set(), set()
+    rows = await db.execute(
+        select(Donation.id, Donation.pledge_id)
+        .outerjoin(Donor, Donor.id == Donation.donor_id)
+        .where(
+            Donation.organization_id == organization_id,
+            or_(Donation.id.in_(gifts), Donation.pledge_id.in_(pledges)),
+            or_(Donation.is_anonymous.is_(True), Donor.is_anonymous.is_(True)),
+        )
+    )
+    found = rows.all()
+    return (
+        {str(gift) for gift, _ in found if str(gift) in gifts},
+        {str(pledge) for _, pledge in found if str(pledge) in pledges},
+    )
+
+
+async def anonymous_donor_ids(
+    db: AsyncSession, organization_id: str, donor_ids: Iterable[Any]
+) -> set[str]:
+    """The donors among these who asked to be anonymous."""
+    wanted = {str(value) for value in donor_ids if value}
+    if not wanted:
+        return set()
+    rows = await db.scalars(
+        select(Donor.id).where(
+            Donor.organization_id == organization_id,
+            Donor.id.in_(wanted),
+            Donor.is_anonymous.is_(True),
+        )
+    )
+    return {str(value) for value in rows.all()}
+
+
+async def present_pledges(
+    db: AsyncSession,
+    organization_id: str,
+    pledges: Collection[Any],
+    can_see_identity: bool,
+) -> list[PledgeResponse]:
+    """Pledges as this caller may see them.
+
+    A pledge whose donor is anonymous, or that an anonymous gift pays toward,
+    is told without its donor and notes to a view-only caller.
+    """
+    responses = [PledgeResponse.model_validate(pledge) for pledge in pledges]
+    if can_see_identity:
+        return responses
+    _, linked = await anonymous_gift_links(
+        db, organization_id, pledge_ids=[pledge.id for pledge in pledges]
+    )
+    donors = await anonymous_donor_ids(
+        db, organization_id, [pledge.donor_id for pledge in pledges]
+    )
+    return [
+        (
+            response.model_copy(
+                update={"donor_id": None, "notes": None, "donor_hidden": True}
+            )
+            if str(response.id) in linked or str(response.donor_id) in donors
+            else response
+        )
+        for response in responses
+    ]
+
+
+def mask_zeffy_payer(payment: ZeffyPaymentResponse) -> ZeffyPaymentResponse:
+    """A payment row without who paid: their name, and the receipt made out to
+    them."""
+    masked: ZeffyPaymentResponse = payment.model_copy(
+        update={"payer_name": None, "receipt_url": None, "payer_hidden": True}
+    )
     return masked
 
 

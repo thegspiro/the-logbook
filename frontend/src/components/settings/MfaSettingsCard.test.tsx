@@ -18,6 +18,11 @@ vi.mock('../../services/authService', () => ({
   },
 }));
 
+const copyToClipboard = vi.fn();
+vi.mock('../../utils/clipboard', () => ({
+  copyToClipboard: (...a: unknown[]) => copyToClipboard(...a) as unknown,
+}));
+
 vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
@@ -32,6 +37,7 @@ vi.mock('qrcode.react', () => ({
   ),
 }));
 
+import toast from 'react-hot-toast';
 import { MfaSettingsCard } from './MfaSettingsCard';
 
 describe('MfaSettingsCard', () => {
@@ -65,6 +71,23 @@ describe('MfaSettingsCard', () => {
     expect(await screen.findByText('code-1111')).toBeInTheDocument();
     expect(screen.getByText('code-2222')).toBeInTheDocument();
     expect(mockVerifySetup).toHaveBeenCalledWith('123456', expect.any(String));
+  });
+
+  it('does not say the codes were copied when the browser refused', async () => {
+    const user = userEvent.setup();
+    copyToClipboard.mockRejectedValue(new Error('denied'));
+    mockSetup.mockResolvedValue({ secret: 'ABC123', qr_code_url: 'otpauth://x' });
+    mockVerifySetup.mockResolvedValue({ recovery_codes: ['code-1111', 'code-2222'] });
+
+    render(<MfaSettingsCard />);
+    await user.click(await screen.findByRole('button', { name: /enable two-factor/i }));
+    await user.type(await screen.findByLabelText(/authenticator code/i), '123456');
+    await user.click(screen.getByRole('button', { name: /verify & enable/i }));
+    await user.click(await screen.findByRole('button', { name: /copy codes/i }));
+
+    expect(copyToClipboard).toHaveBeenCalledWith('code-1111\ncode-2222');
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not copy. Write the codes down instead.'));
+    expect(toast.success).not.toHaveBeenCalledWith('Recovery codes copied');
   });
 
   it('names the QR code for screen readers (workflow review W04)', async () => {

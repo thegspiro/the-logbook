@@ -16,7 +16,7 @@ Terminology
 
 from collections.abc import Callable, Iterable, Sequence
 from enum import Enum
-from typing import NamedTuple, TypeVar
+from typing import Any, NamedTuple, TypeVar
 
 
 class PermissionCategory(str, Enum):
@@ -2112,6 +2112,26 @@ def get_rank_default_permissions(rank: str) -> list[str]:
         permissions: list[str] = rank_def["default_permissions"]
         return permissions
     return []
+
+
+def member_rank_permissions(user: Any) -> list[str]:
+    """What *user*'s operational rank grants them.
+
+    The rank's stored mirror position is the authority, so an edit on Role
+    Management reaches every member holding the rank — including an edit that
+    empties it. ``User.stored_rank_permissions`` loads that list with the
+    member; it is ``None`` when the organization has no mirror for the rank,
+    and only then do the registry's defaults apply.
+    """
+    if not user.rank:
+        return []
+    stored = getattr(user, "stored_rank_permissions", None)
+    # A department can name its own rank after an office ("Safety Officer").
+    # That office's position is not the rank's mirror.
+    mirrored = str(user.rank).lower() in RANK_MIRRORING_POSITION_SLUGS
+    if mirrored and isinstance(stored, list):
+        return stored
+    return get_rank_default_permissions(str(user.rank))
 
 
 # ============================================

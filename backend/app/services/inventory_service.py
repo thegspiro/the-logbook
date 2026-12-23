@@ -142,7 +142,11 @@ from app.utils.label_renderer import (
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates, reject_null_for_required
 from app.utils.name_matching import best_matches, normalize_name
-from app.utils.org_locks import INVENTORY_CATEGORY_NAMES, lock_organization_scope
+from app.utils.org_locks import (
+    INVENTORY_CATEGORY_NAMES,
+    lock_organization_row,
+    lock_organization_scope,
+)
 from app.utils.org_scoping import assert_in_org, is_in_org
 from app.utils.org_timezone import resolve_org_today, scheduling_timezone
 from app.utils.sql_results import rows_affected
@@ -792,9 +796,7 @@ class InventoryService:
         *exists* answers for the series being drawn from.
         """
         org_id = str(organization_id)
-        org = await self.db.scalar(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
+        org = await lock_organization_row(self.db, org_id)
         if org is None:
             raise ValueError("Organization not found")
 
@@ -6058,14 +6060,20 @@ class InventoryService:
             return None, str(e)
 
     async def get_maintenance_due(
-        self, organization_id: UUID | str, days_ahead: int = 30
+        self,
+        organization_id: UUID | str,
+        days_ahead: int = 30,
+        exclude_item_types: Iterable[ItemType] = (),
     ) -> List[InventoryItem]:
-        """Get items with maintenance due within specified days"""
+        """Get items with maintenance due within specified days.
+
+        ``exclude_item_types`` leaves out a domain the caller may not see.
+        """
         cutoff_date = await resolve_org_today(self.db, organization_id) + timedelta(
             days=days_ahead
         )
 
-        result = await self.db.execute(
+        query = (
             select(InventoryItem)
             .where(InventoryItem.organization_id == str(organization_id))
             .where(InventoryItem.active.is_(True))
@@ -6073,10 +6081,18 @@ class InventoryService:
             .options(selectinload(InventoryItem.category))
             .order_by(InventoryItem.next_inspection_due)
         )
+        if exclude_item_types:
+            query = query.where(
+                self._outside_domains(organization_id, exclude_item_types)
+            )
+        result = await self.db.execute(query)
         return list(result.scalars().all())
 
     async def get_never_inspected(
-        self, organization_id: UUID | str, limit: int = 200
+        self,
+        organization_id: UUID | str,
+        limit: int = 200,
+        exclude_item_types: Iterable[ItemType] = (),
     ) -> List[InventoryItem]:
         """Active items that need inspecting and have never had one.
 
@@ -6088,9 +6104,10 @@ class InventoryService:
         dashboard counts built on it, are unchanged.
 
         An item given a due date by hand is excluded, since the due list
-        already shows it.
+        already shows it. ``exclude_item_types`` leaves out a domain the caller
+        may not see.
         """
-        result = await self.db.execute(
+        query = (
             select(InventoryItem)
             .outerjoin(
                 InventoryCategory, InventoryItem.category_id == InventoryCategory.id
@@ -6109,6 +6126,11 @@ class InventoryService:
             .order_by(InventoryItem.name, InventoryItem.id)
             .limit(limit)
         )
+        if exclude_item_types:
+            query = query.where(
+                self._outside_domains(organization_id, exclude_item_types)
+            )
+        result = await self.db.execute(query)
         return list(result.scalars().all())
 
     async def get_item_maintenance_history(

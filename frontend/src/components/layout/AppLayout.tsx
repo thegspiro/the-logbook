@@ -22,6 +22,8 @@ import { HeldOfflineItemsNotice } from '../HeldOfflineItemsNotice';
 import { SystemNoticesBanner } from '../SystemNoticesBanner';
 import { MfaGraceBanner } from '../MfaGraceBanner';
 import { isValidLogoUrl } from '../../utils/logoUrl';
+import type { PurgeResult } from '../../utils/purgeLocalMemberData';
+import { finishSignOut } from '../../utils/signedOutReload';
 
 interface AppLayoutProps {
   children?: React.ReactNode;
@@ -140,9 +142,12 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     setShowLogoutModal(false);
     // Unsent skills evaluations are not purged without the examiner's say.
     if (!(await mayLogOut())) return;
-    await logout();
-    sessionStorage.clear();
-    void navigate('/login');
+    let purge: PurgeResult | null = null;
+    try {
+      purge = await logout();
+    } finally {
+      finishSignOut(navigate, { purge });
+    }
   };
 
   const handleLogoutCancel = () => {

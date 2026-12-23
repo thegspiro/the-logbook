@@ -390,12 +390,26 @@ production until you set it back to `false`.
 
 ### Reverse proxy and client IP (`TRUSTED_PROXY_IPS`)
 
-The Unraid compose **publishes the backend port directly** — there is no bundled
-reverse proxy — so the connecting peer IS the real client. **Leave
-`TRUSTED_PROXY_IPS` empty.** Only set it (to your proxy's IP or CIDR, e.g.
-`172.16.0.0/12`) if you place a reverse proxy in front of the app. If you set it
-without a real proxy, clients could spoof the `X-Forwarded-For` header to bypass
-geo-blocking and rate limiting.
+Members' browsers reach the API through the web container, which passes on each
+member's address. The Unraid compose trusts Docker's own range,
+`172.16.0.0/12`, by default, so sign-in history, rate limits and country rules
+see the member and not the container. A blank value in `.env` means the same
+default.
+
+- **Reverse proxy on this machine** (SWAG, Nginx Proxy Manager in a container):
+  nothing to change.
+- **Reverse proxy on another machine:** add its address, for example
+  `TRUSTED_PROXY_IPS=172.16.0.0/12,192.168.1.20`. Without it every member is
+  recorded under the proxy's address.
+- **Docker networks outside `172.16.0.0/12`:** Docker can hand out
+  `192.168.x.x` networks once its first range is used up. If sign-in history
+  shows one container address for everyone, add that network's range
+  (`docker network inspect` shows it).
+
+Never list your whole LAN. Anyone connecting from a listed address can claim to
+be any address, and so avoid country rules and rate limits. For the same reason
+set `BIND_ADDRESS` once your HTTPS proxy works, so nobody reaches the published
+ports directly.
 
 **Community Applications container:** set `TRUSTED_PROXY_IPS` (the template's
 **Trusted Proxy IPs**) to your reverse proxy's address when one is in front of

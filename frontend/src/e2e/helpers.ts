@@ -85,7 +85,7 @@ export const TEST_USER = {
     'users.view',
     'scheduling.view',
     'scheduling.manage',
-    'scheduling.reports',
+    'scheduling.report',
     'forms.view',
     'forms.manage',
     'prospective_members.view',
@@ -4303,9 +4303,12 @@ const MEMBER_EMAIL_KINDS = [
   ),
   emailKind(
     'security_report',
-    'Weekly security report',
+    'Security report and critical alerts',
     true,
-    ['A weekly count of security alerts, application errors and audit log health, sent to the IT Manager'],
+    [
+      'A weekly count of security alerts, application errors and audit log health, sent to the IT Manager',
+      'A critical security alert, as soon as it is raised',
+    ],
     'Regular review of system activity is a HIPAA Security Rule requirement (164.308(a)(1)(ii)(D)); a report that can be switched off by its recipient is not a review the department can show.',
     { audience: 'officers' }
   ),

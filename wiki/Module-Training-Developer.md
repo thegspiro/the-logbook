@@ -35,7 +35,7 @@ training module. What the module does and how departments use it is on
 | `/training/skills-testing/print/scorecard`      | Skill test scorecard print                   | Authenticated                                                                                  |
 | `/training/log-shift`                           | Manual Shift Report                          | `training.manage`                                                                              |
 | `/training/approve/:token`                      | Approve training credit (emailed link)       | `training.manage`                                                                              |
-| `/training/compliance-config`                   | Compliance Requirements Config               | `compliance.manage` or `settings.manage`                                                       |
+| `/training/compliance-config`                   | Compliance Requirements Config               | `compliance.manage`                                                                            |
 | `/training/print/member`                        | Member Training History print                | Authenticated                                                                                  |
 | `/training/print/program`                       | Training Program print                       | Authenticated                                                                                  |
 | `/training/print/compliance`                    | Compliance Matrix print                      | `training.manage`                                                                              |

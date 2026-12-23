@@ -34,6 +34,7 @@ from app.services.operational_rank_service import (
     OperationalRankService,
     assert_rank_code_may_change,
 )
+from app.services.rank_permissions import stored_rank_permissions
 
 router = APIRouter()
 
@@ -73,7 +74,7 @@ def _refuse_ordering(user: User) -> None:
         )
 
 
-def _rank_to_response(rank) -> RankResponse:
+def _rank_to_response(rank, mirrors: dict[str, list[str] | None]) -> RankResponse:
     return RankResponse(
         id=UUID(rank.id),
         organization_id=UUID(rank.organization_id),
@@ -85,6 +86,7 @@ def _rank_to_response(rank) -> RankResponse:
         eligible_positions=rank.eligible_positions,
         created_at=rank.created_at,
         updated_at=rank.updated_at,
+        granted_permissions=mirrors.get(rank.rank_code.lower()),
     )
 
 
@@ -111,7 +113,8 @@ async def list_ranks(
         is_active=is_active,
     )
     paginated = ranks[pagination.skip : pagination.skip + pagination.limit]
-    return [_rank_to_response(r) for r in paginated]
+    mirrors = await stored_rank_permissions(db, current_user.organization_id)
+    return [_rank_to_response(r, mirrors) for r in paginated]
 
 
 @router.post("", response_model=RankResponse, status_code=status.HTTP_201_CREATED)
@@ -133,7 +136,7 @@ async def create_rank(
     service = OperationalRankService(db)
 
     # The same ceiling update_rank applies to a rank_code change, for the same
-    # reason: rank_code is the runtime key get_rank_default_permissions()
+    # reason: rank_code is the runtime key rank_permissions_for()
     # resolves against, so the code -- not the row -- decides what holding this
     # rank grants. Creating one was unguarded while only settings.manage could
     # reach it, which meant the ladder could gain a chief-coded rung authored by
@@ -165,7 +168,9 @@ async def create_rank(
             organization_id=current_user.organization_id,
         )
 
-    return _rank_to_response(rank)
+    return _rank_to_response(
+        rank, await stored_rank_permissions(db, current_user.organization_id)
+    )
 
 
 @router.get("/validate", response_model=RankValidationResponse)
@@ -206,7 +211,9 @@ async def get_rank(
         "Rank",
     )
 
-    return _rank_to_response(rank)
+    return _rank_to_response(
+        rank, await stored_rank_permissions(db, current_user.organization_id)
+    )
 
 
 @router.patch("/{rank_id}", response_model=RankResponse)
@@ -228,7 +235,7 @@ async def update_rank(
     """
     service = OperationalRankService(db)
 
-    # A rank code is the runtime key get_rank_default_permissions() resolves
+    # A rank code is the runtime key rank_permissions_for() resolves
     # against, and update_rank() cascades a code change to every member who
     # currently holds it -- so renaming one to a code that grants more than
     # the caller's own permissions is the same escalation settings.manage
@@ -280,7 +287,9 @@ async def update_rank(
 
     ensure_found(rank, "Rank")
 
-    return _rank_to_response(rank)
+    return _rank_to_response(
+        rank, await stored_rank_permissions(db, current_user.organization_id)
+    )
 
 
 @router.delete("/{rank_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -329,4 +338,5 @@ async def reorder_ranks(
             {"id": str(item.id), "sort_order": item.sort_order} for item in data.ranks
         ],
     )
-    return [_rank_to_response(r) for r in ranks]
+    mirrors = await stored_rank_permissions(db, current_user.organization_id)
+    return [_rank_to_response(r, mirrors) for r in ranks]

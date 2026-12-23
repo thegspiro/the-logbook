@@ -12,8 +12,9 @@
  * `checkPermission` is exact match plus module wildcard, so `scheduling.manage`
  * implies neither `inventory.check_manage` nor `settings.manage`. Two of these
  * cards point into Inventory, whose grants a scheduling officer does not hold
- * by virtue of running the schedule — they are gated on Inventory's own. Every
- * other card, and the hub's own route, is `scheduling.manage`.
+ * by virtue of running the schedule — they are gated on Inventory's own.
+ * Scheduling Reports is on `scheduling.report`, the grant its figures are read
+ * with. Every other card, and the hub's own route, is `scheduling.manage`.
  *
  * Narrower than the route is always safe — it hides a card. Wider is the bug.
  *
@@ -206,7 +207,7 @@ export const SCHEDULING_HUB_CARDS: SchedulingHubCard[] = [
     path: '/scheduling/admin/reports',
     icon: BarChart3,
     section: 'Reporting',
-    permission: 'scheduling.manage',
+    permission: 'scheduling.report',
     requiresModule: 'scheduling',
   },
   {
