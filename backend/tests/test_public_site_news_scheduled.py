@@ -75,15 +75,20 @@ class TestPublishedNowIsStoredToTheSecond:
     "now" stored with its microseconds lands in the future half the time and
     the post is kept off the website as if it were waiting."""
 
+    # Built in the test: a time read as the file is collected is not an hour
+    # ago by the clock the test runs on.
     @pytest.mark.parametrize(
-        "values", [{}, {"publish_at": None}, {"publish_at": _later(-1)}]
+        "values",
+        [lambda: {}, lambda: {"publish_at": None}, lambda: {"publish_at": _later(-1)}],
+        ids=["no time sent", "time cleared", "time already past"],
     )
     def test_whichever_way_it_is_published_now(self, values):
         before = datetime.now(timezone.utc)
-        stored = _publication(None, "published", values)
+        stored = _publication(None, "published", values())
+        after = datetime.now(timezone.utc)
         assert stored is not None
         assert stored.microsecond == 0
-        assert before - timedelta(seconds=1) < stored <= before
+        assert before - timedelta(seconds=1) < stored <= after
 
     def test_a_time_to_come_is_kept_as_given(self):
         at = _later()
