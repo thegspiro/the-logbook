@@ -433,13 +433,20 @@ rest of `ci.yml`:
 | Runs                                                                                 | When                                                  |
 | ------------------------------------------------------------------------------------ | ----------------------------------------------------- |
 | Migration Chain, Backend Lint, Docs Link Check                                       | always                                                |
-| Backend Unit Tests, Frontend Tests (Vitest), CI Success                              | always                                                |
+| Backend Unit Tests, Frontend Tests (Vitest), AWS CDK App, CI Success                 | always                                                |
+| Only the jobs in the two rows above, and CI Success fails                            | a draft pull request                                  |
 | Backend Type Check, Security Scan, Integration and Contract Tests                    | `backend/**` changed                                  |
 | Frontend Lint/Build (including PWA smoke), both Playwright suites                    | `frontend/**` or the root `package*.json` changed     |
 | Docker Image Build                                                                   | either of the two above                               |
 | Everything                                                                           | any path the script does not recognize                |
 | Static checks, unit suites, and PWA smoke (no database, browser E2E, or Docker jobs) | a push to `main`                                      |
 | Everything, and the MariaDB legs                                                     | nightly on `main`, a merge queue commit, a manual run |
+
+A draft pull request fails `CI Success` on purpose, with "draft: mark it ready
+to run the full checks". Its heavy suites have not run, and a green check left
+on the commit would let auto-merge take it the moment it is marked ready.
+Marking it ready starts the full run. To test a draft in full before that,
+start the CI workflow by hand on its branch.
 
 Vitest runs as two shards. Neither is held to the coverage floor on its own:
 `CI Success` merges their reports and applies the thresholds in

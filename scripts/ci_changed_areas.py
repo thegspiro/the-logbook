@@ -34,6 +34,12 @@ On pushes to main, keep the static checks, unit suites and PWA smoke test.
 Scheduled and manual runs test the heavier suites and both database engines,
 as do merge queue runs. Pull requests test MySQL 8.0.
 
+DRAFTS
+------
+A draft pull request runs none of the gated suites, whatever it changes.
+Marking it ready starts a run that does. Until then the gate fails the draft
+(scripts/ci_gate_verdict.py), so a light run can never be what merges it.
+
 Usage:  python3 scripts/ci_changed_areas.py --event pull_request
 Writes key=value lines to $GITHUB_OUTPUT when set, and always to stdout.
 """
@@ -145,8 +151,9 @@ def changed_paths(run=subprocess.run):
     return [path for path in diff.split("\0") if path]
 
 
-def decide(event, paths, ref=""):
+def decide(event, paths, ref="", draft=False):
     """Return (outputs, reason) for an event and its changed paths."""
+    draft = draft and event == "pull_request"
     if event == "push" and ref == "refs/heads/main":
         areas = {"backend": True, "frontend": True, "docker": False}
         heavy, engines = False, [MYSQL, MARIADB]
@@ -154,6 +161,9 @@ def decide(event, paths, ref=""):
     elif event != "pull_request":
         areas, heavy, engines = dict.fromkeys(AREAS, True), True, [MYSQL, MARIADB]
         reason = f"event is {event!r}: run everything, on both engines"
+    elif draft:
+        areas, heavy, engines = dict.fromkeys(AREAS, False), False, [MYSQL]
+        reason = "draft pull request: defer the gated suites until it is ready"
     else:
         areas, heavy, engines = classify(paths or []), True, [MYSQL]
         unknown = sorted(path for path in paths or [] if area_of(path) is None)
@@ -171,6 +181,7 @@ def decide(event, paths, ref=""):
         "browser": heavy and areas["frontend"],
     }
     outputs = {flag: "true" if value else "false" for flag, value in flags.items()}
+    outputs["draft"] = "true" if draft else "false"
     outputs["db_matrix"] = json.dumps(engines, separators=(",", ":"))
     return outputs, reason
 
@@ -181,10 +192,15 @@ def main():
         "--event", required=True, help="The triggering event, github.event_name."
     )
     parser.add_argument("--ref", default="", help="The triggering ref, github.ref.")
+    parser.add_argument(
+        "--draft",
+        default="",
+        help='"true" for a draft, github.event.pull_request.draft.',
+    )
     args = parser.parse_args()
 
     paths = changed_paths() if args.event == "pull_request" else None
-    outputs, reason = decide(args.event, paths, args.ref)
+    outputs, reason = decide(args.event, paths, args.ref, args.draft == "true")
 
     print(reason)
     lines = [f"{key}={value}" for key, value in outputs.items()]
