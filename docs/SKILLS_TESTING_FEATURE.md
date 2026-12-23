@@ -287,7 +287,7 @@ when the candidate passes and, for a test a member ran, an officer validates it.
 
 ---
 
-## 7. Working Without a Signal
+## 7. Offline & PWA Considerations
 
 <!-- video: 15-skills-11-no-signal.mp4 -->
 <!-- /video -->
