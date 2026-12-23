@@ -599,6 +599,44 @@ describe('PipelineDetailPage — enrollment progress management', () => {
     await waitFor(() => expect(mockUpdateProgress).toHaveBeenCalledWith('rp-kt', { test_score: 85 }));
   });
 
+  it('writes the limits of a requirement as counts of days, items and hours', async () => {
+    const shared = {
+      program_id: 'prog-1',
+      is_required: true,
+      is_prerequisite: false,
+      created_at: '2026-01-01T00:00:00Z',
+    };
+    mockGetProgramRequirements.mockResolvedValue([
+      {
+        ...shared,
+        id: 'pr-1',
+        requirement_id: 'req-1',
+        sort_order: 0,
+        custom_deadline_days: 1,
+        requirement: { id: 'req-1', name: 'CPR', requirement_type: 'certification', recency_days: 1 },
+      },
+      {
+        ...shared,
+        id: 'pr-2',
+        requirement_id: 'req-2',
+        sort_order: 1,
+        requirement: {
+          id: 'req-2',
+          name: 'Driving',
+          requirement_type: 'evaluated_shifts',
+          required_shifts: 1,
+          checklist_items: [{ id: 'a', text: 'Pre-trip', member_visible: true, member_can_complete: false }],
+        },
+      },
+    ]);
+    renderWithRouter(<PipelineDetailPage />);
+
+    expect(await screen.findByText('Within the last 1 day')).toBeInTheDocument();
+    expect(screen.getByText('Due 1 day after enrollment')).toBeInTheDocument();
+    expect(screen.getByText('1 evaluated shift')).toBeInTheDocument();
+    expect(screen.getByText('1 item')).toBeInTheDocument();
+  });
+
   it('toggles a requirement between Required and Optional on the overview', async () => {
     const phase1 = {
       id: 'ph-1',

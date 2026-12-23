@@ -9,27 +9,28 @@ export type CountTargetField =
 
 interface CountTarget {
   field: CountTargetField;
-  unit: string;
+  one: string;
+  many: string;
 }
 
 const COUNT_TARGETS: Record<string, CountTarget> = {
-  hours: { field: 'required_hours', unit: 'hours' },
-  shifts: { field: 'required_shifts', unit: 'shifts' },
-  calls: { field: 'required_calls', unit: 'calls' },
-  evaluated_shifts: { field: 'required_shifts', unit: 'evaluated shifts' },
-  evaluated_calls: { field: 'required_calls', unit: 'evaluated calls' },
-  transports: { field: 'required_transports', unit: 'transports' },
-  refusals: { field: 'required_refusals', unit: 'refusals' },
+  hours: { field: 'required_hours', one: 'hour', many: 'hours' },
+  shifts: { field: 'required_shifts', one: 'shift', many: 'shifts' },
+  calls: { field: 'required_calls', one: 'call', many: 'calls' },
+  evaluated_shifts: { field: 'required_shifts', one: 'evaluated shift', many: 'evaluated shifts' },
+  evaluated_calls: { field: 'required_calls', one: 'evaluated call', many: 'evaluated calls' },
+  transports: { field: 'required_transports', one: 'transport', many: 'transports' },
+  refusals: { field: 'required_refusals', one: 'refusal', many: 'refusals' },
 };
 
 type TargetValues = Partial<Record<CountTargetField, string | number | null | undefined>>;
 
-/** The number this type counts toward, or null when it has none set. */
+/** The number this type counts toward, with its noun to match, or null when it has none set. */
 export function countTargetFor(type: string, values: TargetValues): { value: number; unit: string } | null {
   const target = COUNT_TARGETS[type];
   if (!target) return null;
   const value = Number(values[target.field] ?? 0);
-  return value > 0 ? { value, unit: target.unit } : null;
+  return value > 0 ? { value, unit: value === 1 ? target.one : target.many } : null;
 }
 
 /** The stored field this type counts toward, or null for a type that does not count. */
