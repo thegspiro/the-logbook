@@ -17,6 +17,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.training import keep_both_double_credit
 from app.models.training import (
     SubmissionStatus,
     TrainingRecord,
@@ -24,6 +25,7 @@ from app.models.training import (
     TrainingSubmission,
     TrainingType,
 )
+from app.models.user import User
 from app.schemas.event import EventCreate, RSVPOverride
 from app.schemas.training_session import AttendeeApprovalData, TrainingSessionAttach
 from app.services.admin_hub_service import MODULE_REGISTRY, MetricContext
@@ -395,6 +397,14 @@ class TestWhereTheOtherRecordCameFrom:
 
         (pair,) = await list_open_flags(db_session, org)
         assert pair.other_imported is True
+
+        # The answer to Keep both describes the pair the same way.
+        answer = await keep_both_double_credit(
+            uuid.UUID(str(pair.flag.id)),
+            db=db_session,
+            current_user=await db_session.get(User, officer),
+        )
+        assert answer.other_imported is True
 
 
 class TestResolving:

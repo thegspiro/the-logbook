@@ -168,7 +168,11 @@ from app.services.training_record_notices import (
     send_training_record_notice,
     snapshot,
 )
-from app.services.training_record_source import ledger_csv_imports, record_sources
+from app.services.training_record_source import (
+    SOURCE_IMPORTED,
+    ledger_csv_imports,
+    record_sources,
+)
 from app.services.training_requirement_removal import (
     purge_requirement,
     remove_requirement,
@@ -918,6 +922,7 @@ async def keep_both_double_credit(
     if event_record is None or other_record is None:
         raise HTTPException(status_code=404, detail="Possible double credit not found")
     claimed = await submission_record_ids(db, [str(other_record.id)])
+    sources = await record_sources(db, org, [other_record])
     return _double_credit_view(
         DuplicateCreditPair(
             flag=flag,
@@ -929,6 +934,7 @@ async def keep_both_double_credit(
             event_record=event_record,
             other_record=other_record,
             other_from_self_report=str(other_record.id) in claimed,
+            other_imported=sources[str(other_record.id)].kind == SOURCE_IMPORTED,
         )
     )
 
