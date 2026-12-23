@@ -65,7 +65,7 @@ interface OrganizationFormData {
    *
    * Asked in step 1 and not on a members screen because the counter only
    * numbers members created after it is switched on. The administrator account
-   * arrives in step 2 and the IT team in step 7, so a department that answered
+   * arrives in the next step and the IT team later on, so a department that answered
    * this later ended up with its first accounts holding no number and the
    * roster import starting at the number they should have had.
    */
@@ -205,6 +205,18 @@ const SectionHeader: React.FC<{
   </button>
 );
 
+const hasHttpScheme = (value: string): boolean => /^https?:\/\//i.test(value);
+
+const isWebsiteAddress = (value: string): boolean => {
+  if (/\s/.test(value)) return false;
+  try {
+    const { hostname } = new URL(hasHttpScheme(value) ? value : `https://${value}`);
+    return /^([a-z\d-]+\.)+[a-z\d-]{2,}$/i.test(hostname);
+  } catch {
+    return false;
+  }
+};
+
 // A field's hint and its error, in the order they are shown, as the ids that
 // describe it to a screen reader.
 const describedBy = (id: string, helpText?: string, error?: string): string | undefined =>
@@ -300,13 +312,13 @@ const SelectField: React.FC<{
 // Address Form Component
 const AddressForm: React.FC<{
   address: AddressData;
-  onChange: (address: AddressData) => void;
+  onChange: (address: AddressData, changedField: keyof AddressData) => void;
   idPrefix: string;
   required?: boolean;
   errors?: Record<string, string>;
 }> = ({ address, onChange, idPrefix, required, errors = {} }) => {
   const updateField = (field: keyof AddressData, value: string) => {
-    onChange({ ...address, [field]: value });
+    onChange({ ...address, [field]: value }, field);
   };
 
   // Map parent error keys (e.g., "mailingLine1") to field names (e.g., "line1")
@@ -506,6 +518,14 @@ const OrganizationSetup: React.FC = () => {
     clearError();
   };
 
+  const updateAddress = (kind: 'mailing' | 'physical', address: AddressData, changedField: keyof AddressData) => {
+    updateFormData(kind === 'mailing' ? 'mailingAddress' : 'physicalAddress', address);
+    // Address errors are keyed by field ("mailingZipCode"), not by the object
+    // that holds them, so updateFormData alone leaves them on screen.
+    const errorKey = `${kind}${changedField.charAt(0).toUpperCase()}${changedField.slice(1)}`;
+    setValidationErrors((prev) => ({ ...prev, [errorKey]: '' }));
+  };
+
   // Logo handling
   const handleLogoChange = (file: File | null) => {
     if (!file) {
@@ -610,9 +630,7 @@ const OrganizationSetup: React.FC = () => {
     // Website validation (optional but must be valid if provided)
     if (formData.website && formData.website.trim()) {
       const website = formData.website.trim();
-      // Check if URL has protocol, if not, will be auto-prepended
-      const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/;
-      if (!urlPattern.test(website)) {
+      if (!isWebsiteAddress(website)) {
         errors.website = 'Enter a valid website address, like www.department.org';
       }
     }
@@ -649,7 +667,7 @@ const OrganizationSetup: React.FC = () => {
     if (errors.name) {
       setExpandedSections((prev) => ({ ...prev, basic: true }));
     }
-    if (errors.email || errors.phone) {
+    if (errors.email || errors.phone || errors.website) {
       setExpandedSections((prev) => ({ ...prev, contact: true }));
     }
     if (errors.mailingLine1 || errors.mailingCity || errors.mailingState || errors.mailingZipCode) {
@@ -786,22 +804,11 @@ const OrganizationSetup: React.FC = () => {
   // Check if sections are complete
   const isSectionComplete = {
     basic: formData.name.trim().length >= 2,
-    contact: true, // All fields optional
     mailing: Boolean(
       formData.mailingAddress.line1.trim() &&
       formData.mailingAddress.city.trim() &&
       formData.mailingAddress.state &&
       formData.mailingAddress.zipCode.trim()
-    ),
-    physical: Boolean(
-      formData.physicalAddressSame ||
-      (formData.physicalAddress.line1.trim() && formData.physicalAddress.city.trim() && formData.physicalAddress.state)
-    ),
-    identifiers: Boolean(
-      !formData.identifierType ||
-      (formData.identifierType === 'fdid' && formData.fdid.trim()) ||
-      (formData.identifierType === 'state_id' && formData.stateId.trim()) ||
-      formData.identifierType === 'department_id'
     ),
   };
 
@@ -937,7 +944,7 @@ const OrganizationSetup: React.FC = () => {
                   onChange={(v) => updateFormData('website', v)}
                   onBlur={() => {
                     const website = formData.website.trim();
-                    if (website && !website.startsWith('http://') && !website.startsWith('https://')) {
+                    if (website && !hasHttpScheme(website)) {
                       updateFormData('website', `https://${website}`);
                     }
                   }}
@@ -945,6 +952,7 @@ const OrganizationSetup: React.FC = () => {
                   type="url"
                   maxLength={255}
                   helpText="https:// is added if you leave it off"
+                  error={validationErrors.website}
                 />
               </div>
             )}
@@ -975,7 +983,7 @@ const OrganizationSetup: React.FC = () => {
                 </div>
                 <AddressForm
                   address={formData.mailingAddress}
-                  onChange={(addr) => updateFormData('mailingAddress', addr)}
+                  onChange={(addr, field) => updateAddress('mailing', addr, field)}
                   idPrefix="mailing"
                   required
                   errors={validationErrors}
@@ -1007,7 +1015,7 @@ const OrganizationSetup: React.FC = () => {
                 {!formData.physicalAddressSame && (
                   <AddressForm
                     address={formData.physicalAddress}
-                    onChange={(addr) => updateFormData('physicalAddress', addr)}
+                    onChange={(addr, field) => updateAddress('physical', addr, field)}
                     idPrefix="physical"
                     required
                     errors={validationErrors}

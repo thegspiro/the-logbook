@@ -99,3 +99,52 @@ describe('OrganizationSetup — logo', () => {
     expect(screen.getByLabelText('Logo file')).toHaveAttribute('accept', 'image/png,image/jpeg,image/jpg');
   });
 });
+
+describe('OrganizationSetup — errors in the other sections', () => {
+  it('clears the message beside an address field once that field is changed', async () => {
+    render(
+      <ThemeProvider>
+        <OrganizationSetup />
+      </ThemeProvider>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /^continue/i }));
+    await userEvent.type(screen.getByLabelText(/^zip code/i), '22046');
+
+    expect(screen.getByLabelText(/^zip code/i)).not.toHaveAccessibleDescription('ZIP code is required');
+    expect(screen.getByLabelText(/^city/i)).toHaveAccessibleDescription('City is required');
+  });
+
+  it('opens the Contact section when the website is what is wrong', async () => {
+    render(
+      <ThemeProvider>
+        <OrganizationSetup />
+      </ThemeProvider>
+    );
+
+    await userEvent.type(screen.getByLabelText(/^website/i), 'not a website');
+    await userEvent.click(screen.getByRole('button', { name: /^contact/i }));
+    expect(screen.queryByLabelText(/^website/i)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /^continue/i }));
+
+    expect(await screen.findByLabelText(/^website/i)).toHaveAccessibleDescription(/Enter a valid website address/);
+  });
+
+  it.each(['www.Station5.community', 'https://town.gov/fire?dept=5#news', 'HTTP://department.org'])(
+    'accepts %s as a website',
+    async (address) => {
+      render(
+        <ThemeProvider>
+          <OrganizationSetup />
+        </ThemeProvider>
+      );
+
+      await userEvent.type(screen.getByLabelText(/^website/i), address);
+      await userEvent.click(screen.getByRole('button', { name: /^continue/i }));
+
+      expect(screen.getByLabelText(/^website/i)).not.toHaveAccessibleDescription(/Enter a valid website address/);
+      expect(screen.queryByText(/Enter a valid website address/)).not.toBeInTheDocument();
+      expect(screen.getByLabelText<HTMLInputElement>(/^website/i).value).toMatch(/^https?:\/\/[a-z]/i);
+    }
+  );
+});

@@ -1116,7 +1116,9 @@ while any step is outstanding.
 
 **Essential items**: members, roles, apparatus, stations/locations,
 organization settings, enabled modules, member sign-ins, SOPs and policies,
-first event, and MFA. All are listed whatever modules are on.
+first event, and MFA. All are listed whatever modules are on. The MFA step is
+done when every administrator (the members the sign-in policy requires MFA of)
+has MFA or a passkey.
 
 **Module items** appear only when the module is enabled: shift templates,
 training courses and requirements, inventory categories, medical supply
@@ -1134,7 +1136,7 @@ enableable and then silently empty, with nothing telling the department its
 catalog was the problem.
 
 Items are either `kind: "auto"` (derived from entity counts) or `kind:
-"review"` (`org_settings`, `modules` — no measurable signal, completed by the
+"review"` (`roles`, `org_settings`, `modules` — no measurable signal, completed by the
 admin acknowledging them via
 `POST /api/v1/organization/setup-checklist/{item_key}/acknowledge`).
 

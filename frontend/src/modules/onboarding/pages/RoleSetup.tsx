@@ -662,7 +662,16 @@ const PositionSetup: React.FC = () => {
       return;
     }
 
-    const posId = name.toLowerCase().replace(/\s+/g, '_');
+    // Matches `slugify` in the backend's role_service, so a position created here
+    // and one created later under Positions get the same id for the same name.
+    const posId = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    if (!posId) {
+      toast.error('Use at least one letter or number in the position name');
+      return;
+    }
 
     if (selectedPositions[posId]) {
       toast.error('A position with this name already exists');

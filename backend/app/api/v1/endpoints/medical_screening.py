@@ -1091,11 +1091,17 @@ async def set_my_appointment(
         username=current_user.username,
     )
     await db.commit()
+    confirmation_sent: Optional[bool] = None
     if data.notify:
-        await ScreeningScheduleNotices(db).notify(saved.record, saved.before)
+        outcome = await ScreeningScheduleNotices(db).notify(saved.record, saved.before)
+        confirmation_sent = outcome in (
+            NoticeOutcome.SENT,
+            NoticeOutcome.ALREADY_SENT,
+        )
     else:
         await ScreeningScheduleNotices(db).withheld(saved.record, saved.before)
-    return await service.list_mine(org_id, str(current_user.id))
+    mine = await service.list_mine(org_id, str(current_user.id))
+    return mine.model_copy(update={"confirmation_sent": confirmation_sent})
 
 
 @router.post(

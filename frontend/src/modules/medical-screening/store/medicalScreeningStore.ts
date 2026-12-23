@@ -151,11 +151,17 @@ export const useMedicalScreeningStore = create<MedicalScreeningState>((set) => (
     'requirements'
   ),
 
-  updateRequirement: createUpdateAction<MedicalScreeningState, ScreeningRequirementUpdate, ScreeningRequirement>(
-    set,
-    (id, data) => medicalScreeningService.updateRequirement(id, data),
-    'requirements'
-  ),
+  updateRequirement: async (id, data) => {
+    const requirement = await medicalScreeningService.updateRequirement(id, data);
+    set((state) => ({
+      requirements: state.requirements.map((existing) => (existing.id === id ? requirement : existing)),
+      // Records carry the requirement's name, so a rename shows on them too.
+      records: state.records.map((record) =>
+        record.requirement_id === id ? { ...record, requirement_name: requirement.name } : record
+      ),
+    }));
+    return requirement;
+  },
 
   deleteRequirement: createDeleteAction<MedicalScreeningState, ScreeningRequirement>(
     set,
