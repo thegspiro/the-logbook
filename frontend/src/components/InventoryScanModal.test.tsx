@@ -189,7 +189,7 @@ describe('InventoryScanModal custody conflicts', () => {
     await user.type(screen.getByRole('textbox', { name: /Transfer reason/ }), 'Cracked shell');
     await user.click(screen.getByRole('button', { name: 'Confirm transfer' }));
     expect(await screen.findByText(/sent to maintenance.*It was not given to New Member/)).toBeInTheDocument();
-    expect(screen.getAllByText('transferred')).toHaveLength(1);
+    expect(screen.getAllByText('Transferred')).toHaveLength(1);
   });
 });
 
