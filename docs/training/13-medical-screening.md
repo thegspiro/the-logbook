@@ -7,6 +7,9 @@ Logbook records each result, tracks when it expires, and shows who is behind.
 
 ## Lesson at a Glance
 
+<!-- video: 21-physicals-12-routine.mp4 -->
+<!-- /video -->
+
 |                     |                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------- |
 | **Who this is for** | Health and safety officers and anyone else who handles screening results. Members only need one section |
@@ -58,6 +61,9 @@ seat to a member who is not.
 
 ## Medical Screening Overview
 
+<!-- video: 21-physicals-01-job.mp4 -->
+<!-- /video -->
+
 **Where to find it:** **Administration → Members → Medical Screening**.
 
 **Turning it on:** Medical Screening is an opt-in module. An administrator
@@ -83,6 +89,9 @@ nothing expiring.
 ![Medical Screening landing page with its four tabs: Requirements, Records, Compliance and Info Page](./images/13-01-medical-landing.png)
 
 ### Permissions
+
+<!-- video: 21-physicals-02-who-sees.mp4 -->
+<!-- /video -->
 
 Three permissions control this module. Role Management lists them under
 Compliance as **View member medical screenings**, **View the clinical detail
@@ -218,6 +227,9 @@ such as **NFPA 1582**.
 ---
 
 ## Creating Requirements
+
+<!-- video: 21-physicals-03-require.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can manage member medical screenings.
 
@@ -358,6 +370,9 @@ Plan renewals before the due date anyway: the
 <!-- video: 8cj-required-for-duty-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 21-physicals-04-cleared.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage member medical screenings.
 
 Not every screening decides whether a member may ride. **Required for duty**
@@ -454,6 +469,9 @@ deactivate or delete like any other. It starts:
 ![NFPA 1582 standard with two requirements already added and three more selected, including one required for duty](./images/13-44-start-from-standard-dialog.png)
 
 ### Prices and Billing
+
+<!-- video: 21-physicals-11-cost.mp4 -->
+<!-- /video -->
 
 **Who can do this:** roles that can manage member medical screenings.
 
@@ -557,6 +575,9 @@ record is **Self-recorded** (see below).
 
 ## Recording a Screening
 
+<!-- video: 21-physicals-08-result.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage member medical screenings.
 
 1. Open the **Records** tab.
@@ -613,6 +634,9 @@ Things to know about the form:
 
 ### Self-Recorded Screenings
 
+<!-- video: 21-physicals-06-members-book.mp4 -->
+<!-- /video -->
+
 A screening manager may record their own screening. In a small department, the
 person who logs everyone's results often needs their own entered too. The
 result counts toward compliance like any other.
@@ -659,6 +683,9 @@ Scheduled → Completed → Waiting on the Doctor → Passed / Failed
 - **Waived:** set directly. Put the reason in **Notes**.
 
 ### The Email a Member Gets When You Schedule a Screening
+
+<!-- video: 21-physicals-07-book.mp4 -->
+<!-- /video -->
 
 _(2026-12-02)_ When you save a member's record as **Scheduled** with a
 **Scheduled Date** of today or later, The Logbook emails the member a
@@ -1079,6 +1106,9 @@ what members see** confirms it.
 
 ### Editing the page
 
+<!-- video: 21-physicals-05-page.mp4 -->
+<!-- /video -->
+
 1. Open **Administration → Members → Medical Screening** and select the
    **Info Page** tab, or select **Edit this page** on the Physicals page.
 2. Fill in **Where physicals take place**: **Office name**, **Address**,
@@ -1186,6 +1216,9 @@ with no **Edit this page** button. Its forms download straight from the page.
 ---
 
 ## Compliance Dashboard
+
+<!-- video: 21-physicals-09-behind.mp4 -->
+<!-- /video -->
 
 The **Compliance** tab shows who meets every requirement, who does not, and
 whose screenings expire soon.
@@ -1303,21 +1336,21 @@ Which requirements apply to a member is set by
 
 **What if …?**
 
-| What happened                                            | What it means                                                                                                                                                                                   |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A person has several records for one requirement         | Only the result with the latest Completed Date counts                                                                                                                                           |
-| A Passed record, then a newer Failed one                 | Not met. The older Passed record no longer counts                                                                                                                                               |
-| A Failed record, then a newer Passed one                 | Met: the newer pass clears the failure                                                                                                                                                          |
-| Two results on the same day                              | The one entered later counts                                                                                                                                                                    |
-| A record has no Completed Date                           | It is treated as the oldest, so any dated record for that requirement wins                                                                                                                      |
-| A requirement is not Active                              | It is left out of compliance completely                                                                                                                                                         |
-| A record with no expiration date                         | Due by the requirement's frequency; met for good if it has none                                                                                                                                 |
-| A Waived record with no expiration date                  | The same: due by frequency, or met for good                                                                                                                                                     |
-| A Waived record with an expiration date                  | Met until that date                                                                                                                                                                             |
+| What happened                                            | What it means                                                                                                                                                                                 |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A person has several records for one requirement         | Only the result with the latest Completed Date counts                                                                                                                                         |
+| A Passed record, then a newer Failed one                 | Not met. The older Passed record no longer counts                                                                                                                                             |
+| A Failed record, then a newer Passed one                 | Met: the newer pass clears the failure                                                                                                                                                        |
+| Two results on the same day                              | The one entered later counts                                                                                                                                                                  |
+| A record has no Completed Date                           | It is treated as the oldest, so any dated record for that requirement wins                                                                                                                    |
+| A requirement is not Active                              | It is left out of compliance completely                                                                                                                                                       |
+| A record with no expiration date                         | Due by the requirement's frequency; met for good if it has none                                                                                                                               |
+| A Waived record with no expiration date                  | The same: due by frequency, or met for good                                                                                                                                                   |
+| A Waived record with an expiration date                  | Met until that date                                                                                                                                                                           |
 | An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Since 2026-12-22 a date must be before the year 2200, a frequency at most 1,200 months and a grace period at most 3,650 days, so this is only a record saved earlier |
-| The screening expires today                              | Still met, and counted as expiring soon                                                                                                                                                         |
-| Past the due date, inside the grace period               | Still met, shown as past due, and counted as expiring soon                                                                                                                                      |
-| A record linked to no requirement                        | Counts toward nothing                                                                                                                                                                           |
+| The screening expires today                              | Still met, and counted as expiring soon                                                                                                                                                       |
+| Past the due date, inside the grace period               | Still met, shown as past due, and counted as expiring soon                                                                                                                                    |
+| A record linked to no requirement                        | Counts toward nothing                                                                                                                                                                         |
 
 ### Per-Member Compliance
 
@@ -1479,6 +1512,9 @@ phone number.
 ---
 
 ## Prospect Screening
+
+<!-- video: 21-physicals-10-applicants.mp4 -->
+<!-- /video -->
 
 You can record screenings for **prospective members** before they join. This
 is useful for pre-employment physicals, drug screenings and psychological

@@ -1,0 +1,54 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 11",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 11",
+  "title": "What Physicals Cost",
+  "callout": "The treasurer sees totals, not people.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Put a price on it",
+      "say": "Your treasurer has to plan for physicals, and you're the one who knows what they cost. On the requirement, scroll to Cost, and enter what one visit runs."
+    },
+    {
+      "id": "position",
+      "say": "If some positions need a bigger exam, add a price for each of those. Someone who holds two of them is counted at the higher one."
+    },
+    {
+      "id": "billing",
+      "say": "Then say how the clinic bills you: every visit, every month, or every quarter."
+    },
+    {
+      "id": "visit",
+      "section": "When the bill is different",
+      "say": "Once a visit has happened, its record gets a Visit cost box. If the invoice doesn't match the price, enter the real number."
+    },
+    {
+      "id": "paid",
+      "say": "If the member paid out of pocket, say so there. Then choose Save cost. It has its own button. Saving the record doesn't save it."
+    },
+    {
+      "id": "back",
+      "say": "Marking that the member paid doesn't send them any money. They still need to ask for it back through Finance."
+    },
+    {
+      "id": "treasurer",
+      "section": "What the treasurer sees",
+      "say": "Here's what your treasurer gets: how many visits, in which months, and what they'll cost, next to the budget."
+    },
+    {
+      "id": "totals",
+      "say": "No names, and no results. They can plan the money without learning anything about anyone's health."
+    }
+  ]
+}

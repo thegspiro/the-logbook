@@ -65,7 +65,7 @@ outreachGuide(
       await ring(page.getByRole('combobox', { name: 'Volunteer Setup' }));
       await beat(1.5);
       await top(page.getByRole('heading', { name: 'Volunteer Sign-Up' }));
-      await ring(null);
+      await ring();
     });
     await shot('details', async () => {
       const start = page.getByRole('textbox', { name: 'Start Date & Time' });
