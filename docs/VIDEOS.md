@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-490 videos, 11 with a link.
+506 videos, 11 with a link.
 
 ## Generated so far
 
@@ -520,6 +520,22 @@ YouTube link; an empty one is still to upload.
 - [ ] `16-training-06-wrap-up.mp4`: What to Watch Next
 - [ ] `16-training-07-knowledge-tests.mp4`: Online Knowledge Tests
 - [ ] `16-training-08-test-records.mp4`: Test Records
+- [ ] `19-events-01-job.mp4`: Your Job in Events
+- [ ] `19-events-02-create.mp4`: Create an Event
+- [ ] `19-events-03-reminders.mp4`: Who Has to Come, and Who Gets Reminded
+- [ ] `19-events-04-repeat.mp4`: Stop Filling In the Same Form
+- [ ] `19-events-05-weekly.mp4`: Set Up a Weekly Event Once
+- [ ] `19-events-06-rsvp.mp4`: RSVPs, Limits and the Waitlist
+- [ ] `19-events-07-organizers.mp4`: Let Somebody Else Run the Door
+- [ ] `19-events-08-check-in.mp4`: Get Check-In Ready
+- [ ] `19-events-09-door.mp4`: Run the Door
+- [ ] `19-events-10-changes.mp4`: When Plans Change
+- [ ] `19-events-11-close-out.mp4`: Close It Out So Everyone Gets Credit
+- [ ] `19-events-12-i-was-there.mp4`: "But I Was There"
+- [ ] `19-events-13-hours.mp4`: Decide Where the Hours Go
+- [ ] `19-events-14-routine.mp4`: Your Weekly Routine
+- [ ] `19-events-15-waivers.mp4`: Can't Make It? How Waivers Work
+- [ ] `19-events-16-leave.mp4`: Need Months Off? How Leave Works
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -2017,3 +2033,57 @@ YouTube link; an empty one is still to upload.
 - `16-training-08-test-records.mp4`: Test Records
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Where to find it
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Test History
+
+## Event Manager Guide (`19-event-manager-guide.md`)
+
+- `19-events-01-job.mp4`: Your Job in Events
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Events List
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Events Overview
+- `19-events-02-create.mp4`: Create an Event
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Creating and Editing Events
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Creating Events (Officers)
+- `19-events-03-reminders.mp4`: Who Has to Come, and Who Gets Reminded
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Reminders
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Event Reminders
+- `19-events-04-repeat.mp4`: Stop Filling In the Same Form
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Event Templates
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Templates
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Duplicating an event
+- `19-events-05-weekly.mp4`: Set Up a Weekly Event Once
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Recurring Events
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Recurring Events
+- `19-events-06-rsvp.mp4`: RSVPs, Limits and the Waitlist
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › RSVP, Attendees and the Waitlist
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Who's going, RSVP and the waitlist
+- `19-events-07-organizers.mp4`: Let Somebody Else Run the Door
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Organizer, Alternate and Transfer
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Organizer, alternate and transferring an event
+- `19-events-08-check-in.mp4`: Get Check-In Ready
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Check-in window types
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › For Officers (Setting Up Check-In)
+- `19-events-09-door.mp4`: Run the Door
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Manager check-in and monitoring
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Monitoring Check-Ins
+- `19-events-10-changes.mp4`: When Plans Change
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Series management
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Postponing an event to a new time _(2026-11-10)_
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Cancelling an event or a series
+- `19-events-11-close-out.mp4`: Close It Out So Everyone Gets Credit
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Attendance Finalization and the Lock
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Ending and Finalizing an Event
+- `19-events-12-i-was-there.mp4`: "But I Was There"
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Attendance Requests ("I was there")
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › "I was there" — asking to be marked present
+- `19-events-13-hours.mp4`: Decide Where the Hours Go
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Training and Admin Hours Integration
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Event-to-Admin-Hours Integration
+- `19-events-14-routine.mp4`: Your Weekly Routine
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Event Settings
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Managing Many Events at Once
+- `19-events-15-waivers.mp4`: Can't Make It? How Waivers Work
+  - Placed in [02-training.md](../docs/training/02-training.md) › Asking to be excused from a training session _(2026-11-11)_
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Business-meeting waiver requests: the screens _(2026-11-13)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training, compliance and waivers, 2026-11-23
+- `19-events-16-leave.mp4`: Need Months Off? How Leave Works
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Leave of Absence
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Leave of Absence & Meeting Attendance

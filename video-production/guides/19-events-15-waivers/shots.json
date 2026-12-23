@@ -1,0 +1,52 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 15",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 15",
+  "title": "Can't Make It? How Waivers Work",
+  "callout": "Not Going isn't excused. Ask for a waiver",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Not Going isn't excused",
+      "say": "Somebody can't make Thursday's drill. They answer Not Going, and figure that covers it. It doesn't. If the drill counts toward their attendance, it still counts as one they missed. What they need is a waiver."
+    },
+    {
+      "id": "turn-on",
+      "section": "Turn waivers on",
+      "say": "Waivers are off until somebody turns them on. For training, that's under Training Administration, in Session Waivers. Tick Members may ask to be excused."
+    },
+    {
+      "id": "rules",
+      "say": "Then set the rules. How late people can ask, how many waivers each member gets, and which positions decide. Business meetings have their own settings, under Meeting Attendance."
+    },
+    {
+      "id": "ask",
+      "section": "How a member asks",
+      "say": "Now, when a member answers Not Going, the same form lets them ask to be excused. They pick a reason, write a line, and submit. Only they and the officers who decide can read it."
+    },
+    {
+      "id": "review",
+      "section": "Decide a request",
+      "say": "Whoever decides gets an email, and the request waits in Waiver Requests. Open it, and you'll see who's asking, why, and how many waivers they've used. If you need to know more, you can ask them right there."
+    },
+    {
+      "id": "decide",
+      "say": "Then approve it or deny it. If you deny it, you have to say why. And don't let it sit. If nobody decides within seven days after the drill, the request closes, and the drill counts as missed."
+    },
+    {
+      "id": "excused",
+      "section": "What approval does",
+      "say": "Once it's approved, the drill comes out of their attendance. It doesn't help them, and it doesn't hurt them. It covers that one drill, though. If they're going to miss another one, they ask again."
+    }
+  ]
+}

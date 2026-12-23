@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 11",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 11",
+  "title": "Close It Out So Everyone Gets Credit",
+  "callout": "Not finalized = no hours",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "why",
+      "section": "Why it matters",
+      "say": "The chairs are stacked, and everybody's gone home. You're not done. Checking in records that somebody was there. Closing the event is what turns that into hours. If nobody closes it, nobody gets credit."
+    },
+    {
+      "id": "look",
+      "section": "Look it over",
+      "say": "Start on the Attendance tab, and filter to Not checked in. Look for anybody who said Going. You were there. If you remember seeing one of them, fix it now."
+    },
+    {
+      "id": "add",
+      "say": "Once check-in has closed, tap Check In, and use Add a member. Pick the person, say when they arrived and left, and record it."
+    },
+    {
+      "id": "finalize",
+      "section": "Finalize",
+      "say": "When the list is right, choose Finalize Attendance. Everyone who checked in gets their hours, and the event locks. Anyone who never checked out is credited through the end."
+    },
+    {
+      "id": "end-early",
+      "section": "Ended early or late",
+      "say": "If you wrap up early, press End Event while it's still going. It checks everybody out, and closes the event in one step. So look the list over before you press it."
+    },
+    {
+      "id": "ran-long",
+      "say": "If it ran long, open More, then Record Times, and enter when it really ended. Saving an end time closes the event too."
+    },
+    {
+      "id": "locked",
+      "section": "It really is locked",
+      "say": "After that, you can't change the attendance, and you can't unlock it."
+    },
+    {
+      "id": "reopen",
+      "say": "By default, only a chief or the president can reopen it, and they have to say why. You can still fix a typo in the title. But for the list, get it right before you press the button."
+    }
+  ]
+}

@@ -180,6 +180,12 @@ Its `shots.json` differs from a short's in three ways:
   start shows a banner over the screen and becomes a YouTube chapter.
 - Shots need no `"caption"`: the narration is carried by the subtitles.
 
+Two things are settled when a guide is assembled, so a capture need not work
+around them. A still, silent wait between two lines (a page loading) is cut to
+`QUIET_HOLD` seconds. And a section that starts less than ten seconds after the
+last chapter keeps its banner but is left out of the chapter list, because
+YouTube shows no chapters at all when one is shorter than that.
+
 The output, in `build/<id>/render/`, is `<id>.mp4`, `<id>.chapters.txt` (paste
 it into the video's description; YouTube needs the first at 0:00, at least
 three, each at least ten seconds) and `<id>.srt` (upload it as the video's

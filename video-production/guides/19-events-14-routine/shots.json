@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 14",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 14",
+  "title": "Your Weekly Routine",
+  "callout": "Weekly: answer, finalize, look ahead",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Every week",
+      "say": "You don't have to think about events all day. Pick a time, once a week, and give it fifteen minutes."
+    },
+    {
+      "id": "requests",
+      "say": "Look back first. Answer the attendance requests."
+    },
+    {
+      "id": "past",
+      "say": "Then open Past Events, and finalize anything from last week that's still open. Do it while people still remember who was there."
+    },
+    {
+      "id": "ahead",
+      "say": "Then look ahead two weeks. Is there anything nobody's signed up for? Does every event have somebody running it? If something looks thin, send a reminder now, while there's still time for it to help."
+    },
+    {
+      "id": "day-of",
+      "section": "The day of",
+      "say": "On the day, three things. The code's on a screen or on the door. The roster's printed, in case the internet isn't on your side. And the organizer knows they're the organizer."
+    },
+    {
+      "id": "series",
+      "section": "Every year",
+      "say": "Once a year, clean house. Check when your recurring events run out."
+    },
+    {
+      "id": "templates",
+      "say": "Switch off the templates nobody uses."
+    },
+    {
+      "id": "hours",
+      "say": "And look at Hour Tracking, and ask for any changes, before a new year of hours starts landing in the wrong place."
+    },
+    {
+      "id": "good",
+      "section": "What good looks like",
+      "say": "When this is going well, nobody notices. People know where to be, the door moves, and the hours show up on their own. That didn't just happen. You did that."
+    }
+  ]
+}

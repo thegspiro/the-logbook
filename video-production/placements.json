@@ -4767,5 +4767,177 @@
       "file": "wiki/Module-Skills-Testing.md",
       "heading": "## Where to find it"
     }
+  ],
+  "19-events-01-job": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Events Overview"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Events List"
+    }
+  ],
+  "19-events-02-create": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Creating Events (Officers)"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Creating and Editing Events"
+    }
+  ],
+  "19-events-03-reminders": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Event Reminders"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Reminders"
+    }
+  ],
+  "19-events-04-repeat": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Templates"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Duplicating an event"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Event Templates"
+    }
+  ],
+  "19-events-05-weekly": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Recurring Events"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Recurring Events"
+    }
+  ],
+  "19-events-06-rsvp": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Who's going, RSVP and the waitlist"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## RSVP, Attendees and the Waitlist"
+    }
+  ],
+  "19-events-07-organizers": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Organizer, alternate and transferring an event"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Organizer, Alternate and Transfer"
+    }
+  ],
+  "19-events-08-check-in": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### For Officers (Setting Up Check-In)"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Check-in window types"
+    }
+  ],
+  "19-events-09-door": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Monitoring Check-Ins"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Manager check-in and monitoring"
+    }
+  ],
+  "19-events-10-changes": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Postponing an event to a new time _(2026-11-10)_"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Cancelling an event or a series"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "### Series management"
+    }
+  ],
+  "19-events-11-close-out": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Ending and Finalizing an Event"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Attendance Finalization and the Lock"
+    }
+  ],
+  "19-events-12-i-was-there": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### \"I was there\" — asking to be marked present"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Attendance Requests (\"I was there\")"
+    }
+  ],
+  "19-events-13-hours": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Event-to-Admin-Hours Integration"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Training and Admin Hours Integration"
+    }
+  ],
+  "19-events-14-routine": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "## Managing Many Events at Once"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Event Settings"
+    }
+  ],
+  "19-events-15-waivers": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### Asking to be excused from a training session _(2026-11-11)_"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Business-meeting waiver requests: the screens _(2026-11-13)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training, compliance and waivers, 2026-11-23"
+    }
+  ],
+  "19-events-16-leave": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## Leave of Absence"
+    },
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### Leave of Absence & Meeting Attendance"
+    }
   ]
 }

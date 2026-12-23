@@ -4024,6 +4024,9 @@ This one page covers:
 <!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-15-waivers.mp4 -->
+<!-- /video -->
+
 A member can ask to be excused from one training session that counts toward
 their session-attendance requirement. An approved request takes that session
 out of both what they attended and what was held, so missing it does not

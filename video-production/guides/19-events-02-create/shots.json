@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 2",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 2",
+  "title": "Create an Event",
+  "callout": "Pick the room from the list, and it's yours",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "type",
+      "section": "Start with the basics",
+      "say": "From the Events page, choose Create Event. Pick the type first, because it matters later. The type decides which hours people get credit for, and Training opens a longer form with the course details on it."
+    },
+    {
+      "id": "title",
+      "say": "Then the title. Write it for somebody reading fast on a phone. January Business Meeting beats Meeting."
+    },
+    {
+      "id": "when",
+      "section": "When and where",
+      "say": "Set the start, and tap one of the quick durations to fill in the end."
+    },
+    {
+      "id": "where",
+      "say": "Then choose the location from your department's list if it's on there. That does more than save typing. It books the room. If somebody else already has it, The Logbook won't save the event, and it tells you what's in the way."
+    },
+    {
+      "id": "organizer",
+      "section": "Who is running it",
+      "say": "Organizer starts out as you. If somebody else is running it, name them here, and give them an alternate. Those two can run the door, and they get the questions afterward."
+    },
+    {
+      "id": "draft",
+      "section": "Draft or live",
+      "say": "If you're still waiting on a detail, tick Save as Draft. Members can't see a draft."
+    },
+    {
+      "id": "publish",
+      "say": "When it's ready, open it and choose Publish."
+    },
+    {
+      "id": "no-email",
+      "say": "One thing surprises people. Publishing puts it on the calendar, but it doesn't email your members. They hear about it from the reminder, and you choose who gets that. It's the next video."
+    }
+  ]
+}

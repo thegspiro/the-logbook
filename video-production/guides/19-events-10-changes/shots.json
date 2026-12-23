@@ -1,0 +1,57 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 10",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 10",
+  "title": "When Plans Change",
+  "callout": "Cancelling? Tick Notify, or nobody is told",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Four buttons",
+      "say": "There's ice on the roads, and tomorrow's event isn't happening tomorrow. You've got four buttons that sound alike. Here's which one to press."
+    },
+    {
+      "id": "edit",
+      "section": "A small change: Edit",
+      "say": "If the event's still on, and it moved down the hall or starts half an hour later, use Edit. Members who said Going or Maybe, and anybody on the waitlist, are told what changed."
+    },
+    {
+      "id": "postpone",
+      "section": "A new date: Postpone",
+      "say": "If it's happening on a different day, open More, and choose Postpone Event. Give it the new time and a reason. The RSVPs come along, the reminders go out again, and everyone who said they were coming gets the old time and the new one."
+    },
+    {
+      "id": "postponed",
+      "say": "They're not asked to answer again, though. So if the new date is very different, say so in the reason, and ask people to update their RSVP."
+    },
+    {
+      "id": "cancel",
+      "section": "It's off: Cancel",
+      "say": "If it isn't happening, choose Cancel Event, and write a reason. Then look at the Notify box. It starts out empty. Tick it, or nobody hears about it."
+    },
+    {
+      "id": "cancelled",
+      "say": "The event stays on the calendar, marked cancelled, and you can't undo that."
+    },
+    {
+      "id": "delete",
+      "section": "A mistake: Delete",
+      "say": "Delete is for the event that never should've existed, like the one you made twice. It takes the RSVPs, the attendance and the files with it. If people were ever planning to come, cancel it instead."
+    },
+    {
+      "id": "series",
+      "section": "A whole series",
+      "say": "For a series, Cancel Entire Series can keep the past and cancel what's ahead. That one doesn't notify anybody, even with the box ticked. Send an announcement first, from the Messages tab, while the event is still live."
+    }
+  ]
+}

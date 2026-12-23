@@ -2654,6 +2654,9 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 
 ## Leave of Absence
 
+<!-- video: 19-events-16-leave.mp4 -->
+<!-- /video -->
+
 > **Leave badges _(2026-10-31)_.** A leave on the member profile is badged by
 > its dates, not just "Active": **Future** before it starts, **Active** while
 > it runs, **Expired** after it ends, and **Permanent** for a leave with no
@@ -3007,7 +3010,8 @@ dropped. See
 ![The Approver cover card on Leave Requests: Dana Ruiz stands in for Marcus Bell, in effect now, with End cover, above the form for Approver who is away, Stand-in, First day away and Last day away](./images/01-63-leave-approver-cover.png)
 
 The reason is shown to the member, their approvers and officers who can manage
-member profiles only. No email, from
+member profiles. Once a leave that excuses training is recorded, officers who
+manage training can read it too, on the matching training waiver. No email, from
 any of these, carries a leave's reason or its type. The wording of each is a
 template under **Communications → Email Templates → Training &
 Certifications**.
