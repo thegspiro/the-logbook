@@ -52,6 +52,10 @@ BUILD="$HERE/build/$SHORT"
 [ -f "$SHORT_DIR/shots.json" ] || die "no shots.json in $SHORT_DIR"
 [ -f "$SHORT_DIR/capture.spec.ts" ] || die "no capture.spec.ts in $SHORT_DIR"
 
+# A dry run films without waiting for the narration, so a video made from it
+# would talk over itself.
+[ "${VIDEO_DRY_RUN:-}" != 1 ] || die "VIDEO_DRY_RUN=1 is for recording a capture alone; unset it to render"
+
 for tool in ffmpeg python3 node npx curl; do
     command -v "$tool" >/dev/null 2>&1 || die "$tool is required"
 done

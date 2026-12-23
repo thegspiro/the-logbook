@@ -1,0 +1,57 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 8",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 8",
+  "title": "Count a Shelf Without Losing a Weekend",
+  "callout": "It finds the gap. It doesn't mark anything lost.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "One shelf at a time",
+      "say": "The once-a-year count is miserable, and it's wrong by February. Count one shelf at a time instead."
+    },
+    {
+      "id": "scan",
+      "say": "In Storage Areas, choose Check contents. Scan the label on the shelf, the bag or the bin. The Logbook knows what's supposed to be in there. Now scan what's really in there. It counts as you go, and lists what you haven't found.",
+      "speak": "In Storage Areas, choose Check contents. Scan the label on the shelf, the bag or the bin. The Log Book knows what's supposed to be in there. Now scan what's really in there. It counts as you go, and lists what you haven't found."
+    },
+    {
+      "id": "stray",
+      "say": "If you find something that lives somewhere else, it tells you where. Put it back, or file it here."
+    },
+    {
+      "id": "lost",
+      "say": "And nothing gets marked lost. A missing item is a question, not an answer. Check the truck first."
+    },
+    {
+      "id": "gloves",
+      "section": "When you count by quantity",
+      "say": "Gloves are different, because a scan only tells you the box is there. Count those yourself. Open the item, and correct the quantity."
+    },
+    {
+      "id": "lots",
+      "say": "If it's kept in dated lots, open Stock Lots, and use the plus and minus buttons."
+    },
+    {
+      "id": "unseen",
+      "section": "What nobody has touched",
+      "say": "Not sure where to start? Open Items Not Seen. It lists everything nobody has handled in six months. That's either buried treasure, or it's gone."
+    },
+    {
+      "id": "tags",
+      "section": "If you use tags",
+      "say": "If your department uses NFC tags, Shelf Audit does the same job with taps. It keeps a record of every audit, and you can put each shelf on a schedule.",
+      "speak": "If your department uses N F C tags, Shelf Audit does the same job with taps. It keeps a record of every audit, and you can put each shelf on a schedule."
+    }
+  ]
+}

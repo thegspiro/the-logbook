@@ -1,0 +1,61 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 10",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 10",
+  "title": "Order It Once",
+  "callout": "Look before you order.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Start with the vendor",
+      "say": "Two people noticed you were low on nozzles. Two people ordered them. Here's how that stops happening."
+    },
+    {
+      "id": "vendor",
+      "say": "First, put your suppliers in one place. Under Vendors, add the name, your account number, and who you call. When you're out sick, somebody else can still place the order."
+    },
+    {
+      "id": "names",
+      "say": "If your spreadsheet spelled one supplier three ways, look for this message. You can attach those names to the right vendor, and clean it up."
+    },
+    {
+      "id": "look",
+      "section": "Ask for it",
+      "say": "Now open Reorder Requests. Look at the list before you add to it, because somebody may have beaten you there.",
+      "speak": "Now open Re-order Requests. Look at the list before you add to it, because somebody may have beaten you there."
+    },
+    {
+      "id": "request",
+      "say": "If not, choose New Request. Quick fill offers you what's running low. Make sure it's linked to the item in your catalog, because that's where the stock lands. Set how many, who from, and how soon you need it."
+    },
+    {
+      "id": "approve",
+      "section": "Move it along",
+      "say": "Then it moves in steps. Approve says yes. Mark ordered says somebody really placed the order, with the vendor and the purchase order number."
+    },
+    {
+      "id": "call",
+      "say": "The Logbook doesn't send it to the vendor for you. You still have to call, or click.",
+      "speak": "The Log Book doesn't send it to the vendor for you. You still have to call, or click."
+    },
+    {
+      "id": "late",
+      "say": "Always fill in the expected delivery date, and do it before the request is approved, because you can't add it after. If the box is late, it shows up under Waiting for action, and you can chase it before anybody asks."
+    },
+    {
+      "id": "money",
+      "section": "The money",
+      "say": "This list tracks the stuff, not the money. If your department approves spending in Finance, that's a separate request, and your treasurer will want one."
+    }
+  ]
+}

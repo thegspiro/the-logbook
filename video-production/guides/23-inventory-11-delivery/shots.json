@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 11",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 11",
+  "title": "The Delivery's Here",
+  "callout": "One box, one entry.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Count first",
+      "say": "The box is here. Before you touch the computer, open it and count. The packing slip says twenty. The packing slip has been wrong before."
+    },
+    {
+      "id": "receive",
+      "section": "If you ordered it here",
+      "say": "If there's a reorder request, open it, and choose Receive stock. Enter what really came, where you're putting it, and what it cost.",
+      "speak": "If there's a re-order request, open it, and choose Receive stock. Enter what really came, where you're putting it, and what it cost."
+    },
+    {
+      "id": "half",
+      "say": "If only half showed up, enter half. The rest stays open, so you don't forget about it."
+    },
+    {
+      "id": "date",
+      "say": "This screen doesn't ask for an expiration date. So if it's a medical supply that expires, open its lots on the Medical Supplies page next, and add the date to the new one."
+    },
+    {
+      "id": "lines",
+      "section": "If you didn't",
+      "say": "If the box just arrived, with no request behind it, use Receive Stock on the items list. Put in one line for each thing: the item, the lot number, the expiration date and how many."
+    },
+    {
+      "id": "together",
+      "say": "The whole box goes in together. If one line is wrong, nothing saves, so you never have to wonder which half made it."
+    },
+    {
+      "id": "once",
+      "section": "Don't do both",
+      "say": "Pick one way or the other. If you receive the same box in both places, you'll own twice as many gloves on paper as you do on the shelf."
+    },
+    {
+      "id": "front",
+      "say": "Then put it on the shelf, with the oldest dates in front."
+    }
+  ]
+}

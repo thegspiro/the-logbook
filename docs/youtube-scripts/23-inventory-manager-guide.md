@@ -1,10 +1,10 @@
 # Script 23: The Inventory Manager's Guide — Know What You Own, and Where It Is
 
 **Video Type:** Role-Based Guide (Medium-Form series)
-**Estimated Length:** 19–23 minutes across 15 episodes
+**Estimated Length:** 21–25 minutes across 16 episodes
 **Target Audience:** Inventory managers, supply officers, and whoever keeps the storeroom and its records straight
 **Roles Covered:** any position with the **Manage gear, uniforms and equipment** permission, plus what the Quartermaster and the EMS Supply Officer see of the same work
-**Chapters:** 15 (each designed as a standalone video with its own clock starting at 0:00)
+**Chapters:** 16 (each designed as a standalone video with its own clock starting at 0:00)
 
 > **Companion material:** Training guide 05 (Inventory) is the written version of
 > every episode.
@@ -12,7 +12,8 @@
 > **How the series is split.** Episodes 1–5 build the catalog. Episodes 6–8 are
 > labels, shelves and counting. Episodes 9–12 are running low, ordering, receiving
 > and expiry dates. Episodes 13–15 are repairs, write-offs and the routine that
-> ties it together. An inventory manager whose catalog is already built can start
+> ties it together. Episode 16 does the storeroom work from a phone, with printed
+> labels and NFC tags, and stands on its own. An inventory manager whose catalog is already built can start
 > at Episode 1 and skip to 6.
 
 > **Where this stops and the Quartermaster's guide starts.** The application does
@@ -52,6 +53,7 @@
 | 13      | Inventory Manager: Inspections and Repairs                 | 1:30   |
 | 14      | Inventory Manager: Let It Go                               | 1:20   |
 | 15      | Inventory Manager: Your Weekly, Monthly and Yearly Routine | 1:05   |
+| 16      | Inventory Manager: Your Phone Is the Scanner               | 2:10   |
 
 ---
 
@@ -147,7 +149,7 @@ no inventory, where the hub also shows the **Finish inventory setup** prompt.]**
 
 **[SCREEN: A portable radio on the left, a box of exam gloves on the right.]**
 
-> "Before you add anything, ask one question. Do I care which one it is? You care which radio it is. Number twelve has the bad battery. You don't care which pair of gloves it is. You care how many are left."
+> "Before you add anything, ask one question. Do I care which one it is? You care which radio it is. Number seven has the bad battery. You don't care which pair of gloves it is. You care how many are left."
 
 ### INDIVIDUAL (0:15 – 0:30)
 
@@ -203,7 +205,7 @@ assigned or has stock issued.]**
 
 **[SCREEN: Catalog → Variant Groups → Uniform Polo Shirt. The Stock Matrix, with a red zero in one cell.]**
 
-> "They're kept together as one variant group. Open it, and you get a grid with sizes down the side and colors across the top. Green means you have some. A red zero means you're out of extra-larges again."
+> "They're kept together as one variant group, like this T-shirt. Open it, and you get a grid with sizes down the side and colors across the top. Green means you have some. A red zero means you're out of extra-larges again."
 
 ### ADD A SIZE LATER (0:55 – 1:10)
 
@@ -274,7 +276,7 @@ the whole list. A quantity on a line is written `name | quantity | unit`.]**
 
 **[SCREEN: The print page → Settings. Label sizes, then Barcode Style: Code 128 and QR code. The preview.]**
 
-> "Open Settings, and choose the label you actually have in the printer. Striped barcodes are fine for most things. On a tiny square tag, use a QR code instead, because the stripes won't fit."
+> "Open Settings, and choose the label you actually have in the printer. Regular barcodes are fine for most things. On a tiny square tag, use a QR code instead, because the stripes won't fit."
 
 **[SCREEN: The Before you print window for a 2" x 1" roll.]**
 
@@ -462,7 +464,9 @@ Stock Threshold**. Only Pool items show a Reorder Point.]**
 
 > "Then it moves in steps. Approve says yes. Mark ordered says somebody really placed the order, with the vendor and the purchase order number. The Logbook doesn't send it to the vendor for you. You still have to call, or click."
 
-> "Always fill in the expected delivery date. If the box is late, it shows up under Waiting for action, and you can chase it before anybody asks."
+**[SCREEN: A pending request → Edit → Expected Delivery.]**
+
+> "Always fill in the expected delivery date, and do it before the request is approved, because you can't add it after. If the box is late, it shows up under Waiting for action, and you can chase it before anybody asks."
 
 ### THE MONEY (1:15 – 1:25)
 
@@ -491,9 +495,9 @@ arrives as Pending. Finance is an optional module.]**
 
 > "If there's a reorder request, open it, and choose Receive stock. Enter what really came, where you're putting it, and what it cost. If only half showed up, enter half. The rest stays open, so you don't forget about it."
 
-**[SCREEN: The item's Stock Lots tab. Edit the new lot. Expiration Date. Save.]**
+**[SCREEN: Medical Supplies → All supplies → the item's lots. Edit the new lot. Expires. Save.]**
 
-> "This screen doesn't ask for an expiration date. So if what you received expires, open the item's Stock Lots tab next, and add the date to the new lot."
+> "This screen doesn't ask for an expiration date. So if it's a medical supply that expires, open its lots on the Medical Supplies page next, and add the date to the new one."
 
 ### IF YOU DIDN'T (0:40 – 1:05)
 
@@ -512,7 +516,9 @@ arrives as Pending. Finance is an optional module.]**
 > "Then put it on the shelf, with the oldest dates in front."
 
 **[PRODUCTION NOTE — 2026-12-21. Receiving more than was ordered asks for **Confirm
-intentional over-receipt**. Either route turns an item counted by quantity into one kept
+intentional over-receipt**. A lot's date can be edited only from **Medical
+Supplies**; an item page's **Stock Lots** tab changes a lot's count and has no edit for
+its date, so take in anything else that expires with **Receive Stock**. Either route turns an item counted by quantity into one kept
 in lots, carrying the old count over as a lot. Short 8AC shows Receive Stock alone. A
 retried Receive Stock after a timeout can record the delivery twice; check the item's
 lots before sending it again.]**
@@ -539,7 +545,7 @@ lots before sending it again.]**
 
 **[SCREEN: Overview → EMS Supplies. The Medical Supplies page, Expiring stock tab, Look ahead set to 90 days.]**
 
-> "Medical supplies have a page of their own. From the overview, open EMS Supplies. The Expiring stock tab shows the shelf and the trucks together, and you can look ahead thirty, sixty or ninety days."
+> "Medical supplies have a page of their own. The Expiring stock tab shows the shelf and the trucks together, and you can look ahead thirty, sixty or ninety days."
 
 > "Your department may have an EMS supply officer who owns this page. If so, let them. Two people swapping the same saline helps nobody."
 
@@ -551,7 +557,7 @@ lots before sending it again.]**
 
 **[SCREEN: The Recalled lots panel, "Still to pull".]**
 
-> "Now go get it. Recalled lots shows how many are still out there. When it says zero, you're done."
+> "Now go get it. The list of recalled lots shows how many are still out there. When it says zero, you're done."
 
 **[CALLOUT: "Find it. Recall it. Go pull it."]**
 
@@ -689,6 +695,76 @@ in the list, so filter them out before calling it what the department owns.]**
 
 ---
 
+## EPISODE 16: Inventory Manager: Your Phone Is the Scanner (0:00 – 2:10)
+
+### IT'S ALREADY IN YOUR POCKET (0:00 – 0:18)
+
+**[SCREEN: A phone beside a drawing of the storeroom shelves. The phone wakes to Inventory, then the items list searched for "Thermal", each item a card.]**
+
+> "You don't need a special scanner, and you don't need to drag a laptop into the storeroom. The phone in your pocket does the job. And it keeps your records right, because you fix them while you're standing at the shelf."
+
+> "The Logbook is built to fit the phone. Every item gets its own card, with buttons big enough for a thumb."
+
+### SCAN THE QR CODE (0:18 – 0:41)
+
+**[SCREEN: Storage Areas → Put away → Camera. The camera reads the shelf's label, then two thermal cameras. File 2 items on Top Shelf.]**
+
+> "Start with your labels. In Storage Areas, choose Put away, and turn on the camera. Point it at the code on the shelf."
+
+> "Now point it at each thing you're putting there. It reads QR codes and regular barcodes, on an iPhone or an Android phone."
+
+> "One button, and they're all filed. There's no clipboard, and nothing to type up later, so nothing gets typed wrong."
+
+### OR JUST TOUCH THE TAG (0:41 – 1:06)
+
+**[SCREEN: A radio with an NFC tag. The phone, on its home screen, touches it. Portable Radio 1 opens: its storage area, then who holds it. Then the notice an iPhone shows.]**
+
+> "An NFC tag is even quicker. It's a small sticker, and your phone reads it by touch. There's nothing to aim. It works in the dark, and it works when the sticker is scratched or dirty."
+
+> "Say you find a radio sitting in the bay. Touch your phone to the tag, and its page opens. You can see what it is, where it belongs, and who has it signed out. That works on an iPhone too. Just press the notice that pops up."
+
+### PUT IT AWAY WITH A TOUCH (1:06 – 1:18)
+
+**[SCREEN: Put Away by NFC. Start tapping tags. The shelf's tag, then three gas meters.]**
+
+> "With an Android phone, you can put things away by touch. Open Put Away by NFC. Touch the shelf, then touch each item. Every touch saves by itself."
+
+### COUNT A SHELF (1:18 – 1:30)
+
+**[SCREEN: Shelf Audit. The radio drawer's tag, then five radios. Finish audit: 5 of 6 found, Portable Radio 8 missing.]**
+
+> "Counting is just as quick. In Shelf Audit, touch the shelf, touch everything on it, and finish. It tells you what's missing, and it keeps a record of the count."
+
+### NO SIGNAL? KEEP GOING (1:30 – 1:45)
+
+**[SCREEN: The signal drops. "No signal: keep tapping", then "3 taps saved on this phone". The signal returns and the taps are sent.]**
+
+> "What if your storeroom's in the basement, with no signal? Open the page before you go down, and keep touching tags. Your phone saves every one."
+
+> "When the signal comes back, it sends them all, in order."
+
+### WHICH ONE SHOULD YOU USE? (1:45 – 2:10)
+
+**[SCREEN: A table comparing a printed label with an NFC tag.]**
+
+> "So, which one? Put a printed label on everything. Labels are cheap, and any phone with a camera can read them. Then add tags to the gear you handle most. Your administrator turns tags on first."
+
+**[CALLOUT: "Label everything. Tag what you handle most."]**
+
+> "Try it today. Take your phone, pick one shelf, and put it away. You won't miss the clipboard."
+
+**[SCREEN: End card: TheLogbook.us/help]**
+
+**[PRODUCTION NOTE — 2026-12-22. The shelves, the tags and the hand-held phone are
+drawn, and the camera and NFC reader are stood in for; everything on the phone's
+screen is the application (`video-production/lib/phone.ts`). Scanning needs the site
+served over HTTPS. Tapping inside The Logbook needs Chrome on Android; an iPhone opens
+only a tag that had a link written to it, not one linked by its serial number. Keeping
+taps without a signal is NFC only: a camera scan needs a connection. The camera
+does not open an item's own page, so do not say it does.]**
+
+---
+
 ## Where The Existing Videos Fit
 
 | Topic                                             | Already covered in                    |
@@ -728,3 +804,4 @@ in the list, so filter them out before calling it what the department owns.]**
 | 23m | The Inspection Nobody Was Reminded About   | Episode 13 |
 | 23n | Retired, Lost or Written Off?              | Episode 14 |
 | 23o | Count One Shelf a Month                    | Episode 15 |
+| 23p | No Signal? Keep Tapping                    | Episode 16 |

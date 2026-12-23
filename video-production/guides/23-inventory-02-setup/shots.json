@@ -1,0 +1,52 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 2",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 2",
+  "title": "Set Up in the Right Order",
+  "callout": "Name the shelf what everybody already calls it.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Why the order matters",
+      "say": "The first thing everybody does is add an item. Then they hit three empty lists: category, room and storage area. So they skip them, and now there's a radio in the system that nobody can find. Set up the places first, and the items are easy."
+    },
+    {
+      "id": "rooms",
+      "section": "Rooms and shelves",
+      "say": "Under Setup and Tools, open the Setup Guide. Step one is rooms: the gear room, the bay, the supply closet. Only the name is required."
+    },
+    {
+      "id": "shelves",
+      "say": "Step two is storage, which means the racks, shelves and bins inside that room. Walk over and look while you do it. Name them the way people already say them."
+    },
+    {
+      "id": "categories",
+      "section": "Categories",
+      "say": "Step three is categories, and this one saves you hours. Pick from a ready-made list: turnout gear, SCBA, helmets, radios, station uniforms. Tick the ones you have, and choose Continue.",
+      "speak": "Step three is categories, and this one saves you hours. Pick from a ready-made list: turnout gear, S C B A, helmets, radios, station uniforms. Tick the ones you have, and choose Continue."
+    },
+    {
+      "id": "rules",
+      "say": "Each one arrives with its rules already set. Turnout gear asks for a serial number and gets inspections. You can change those rules later on the Categories page."
+    },
+    {
+      "id": "first",
+      "section": "Your first items",
+      "say": "Step four is your first item. Pick the room, the shelf and the category, and the form opens with all three already filled in."
+    },
+    {
+      "id": "stop",
+      "say": "Do a few. Then stop, because the next three videos are the fast ways to do the rest."
+    }
+  ]
+}
