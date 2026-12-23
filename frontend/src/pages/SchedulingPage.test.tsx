@@ -871,16 +871,10 @@ describe('SchedulingPage opened by a dashboard staffing tile', () => {
 
   it('names the filter over the calendar, and Clear drops only the filter', async () => {
     const user = userEvent.setup();
-    window.history.replaceState(
-      {},
-      '',
-      '/scheduling?date=2026-08-20&view=week&station_id=2&platoon=A&special_operations=true&horizon_days=14'
-    );
+    window.history.replaceState({}, '', '/scheduling?date=2026-08-20&view=week&platoon=A&horizon_days=14');
     renderWithRouter(<SchedulingPage />);
 
-    expect(
-      await screen.findByText('Filtered to Station 2, Platoon A, special operations, next 14 days')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Filtered to Platoon A, next 14 days')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear filter' }));
 
     await waitFor(() => expect(screen.queryByText(/Filtered to/)).not.toBeInTheDocument());

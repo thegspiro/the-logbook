@@ -1,8 +1,8 @@
 """The lists a dashboard staffing tile opens hold the shifts it counted.
 
-Owner decision 2026-12-22: each destination tab honours the tile's station,
-platoon, special-operations and horizon filters. The calendar filters
-the shifts it already holds; the lists tested here are filtered by the server.
+Owner decision 2026-12-22: each destination tab honours the tile's platoon
+and horizon filters. The calendar filters the shifts it already holds; the
+lists tested here are filtered by the server.
 """
 
 import uuid
@@ -47,13 +47,9 @@ class TestTheQueryParameters:
         return TestClient(app)
 
     def test_a_tile_link_becomes_a_scope(self):
-        answer = self._client().get(
-            "/scope?station_id=2&platoon=A&special_operations=true&horizon_days=14"
-        )
+        answer = self._client().get("/scope?platoon=A&horizon_days=14")
         assert answer.json() == {
-            "station_id": "2",
             "platoon": "A",
-            "special_operations": True,
             "horizon_days": 14,
         }
 
@@ -151,17 +147,13 @@ class TestSwapRequests:
             db_session,
             dept,
             3,
-            station_id="2",
             platoon="A",
-            activities={"special_operations": True},
         )
         plain = await _shift(
             db_session,
             dept,
             20,
-            station_id="1",
             platoon="B",
-            activities={"special_operations": False},
         )
         bare = await _shift(db_session, dept, -5)
         offered = await self._swap(db_session, dept, match)
@@ -170,12 +162,10 @@ class TestSwapRequests:
         past = await self._swap(db_session, dept, bare)
 
         wanted = {offered, asked_for}
-        assert await _swaps(db_session, dept, station_id="2") == wanted
         assert await _swaps(db_session, dept, platoon="A") == wanted
-        assert await _swaps(db_session, dept, special_operations=True) == wanted
         assert await _swaps(db_session, dept, horizon_days=14) == wanted
         assert await _swaps(db_session, dept, horizon_days=30) == {*wanted, elsewhere}
-        assert await _swaps(db_session, dept, station_id="2", platoon="B") == set()
+        assert await _swaps(db_session, dept, platoon="B", horizon_days=14) == set()
         assert await _swaps(db_session, dept) == {*wanted, elsewhere, past}
 
     async def test_the_window_is_the_horizon_counted_from_today(self, db_session, dept):
@@ -213,10 +203,10 @@ class TestTimeOff:
 
         assert await _time_off(db_session, dept, horizon_days=7) == {spanning, ahead}
 
-    async def test_a_station_keeps_members_rostered_there_on_those_dates(
+    async def test_a_platoon_keeps_members_rostered_on_it_on_those_dates(
         self, db_session, dept
     ):
-        shift = await _shift(db_session, dept, 3, station_id="2")
+        shift = await _shift(db_session, dept, 3, platoon="A")
         db_session.add(
             ShiftAssignment(
                 id=_uid(),
@@ -231,10 +221,8 @@ class TestTimeOff:
         await self._request(db_session, dept, dept.ng, 5, 6)
         await self._request(db_session, dept, dept.ortiz, 2, 4)
 
-        assert await _time_off(db_session, dept, station_id="2") == {rostered}
-        assert await _time_off(db_session, dept, station_id="2", horizon_days=2) == (
-            set()
-        )
+        assert await _time_off(db_session, dept, platoon="A") == {rostered}
+        assert await _time_off(db_session, dept, platoon="A", horizon_days=2) == (set())
 
 
 @pytest.mark.integration
@@ -256,13 +244,13 @@ class TestShiftReports:
 
     async def test_every_report_list_takes_the_scope(self, db_session, dept):
         here = await self._report(
-            db_session, dept, await _shift(db_session, dept, 0, station_id="2")
+            db_session, dept, await _shift(db_session, dept, 0, platoon="A")
         )
         await self._report(
-            db_session, dept, await _shift(db_session, dept, -9, station_id="2")
+            db_session, dept, await _shift(db_session, dept, -9, platoon="A")
         )
         await self._report(
-            db_session, dept, await _shift(db_session, dept, 0, station_id="1")
+            db_session, dept, await _shift(db_session, dept, 0, platoon="B")
         )
         unlinked = await self._report(db_session, dept)
         service = ShiftCompletionService(db_session)
@@ -278,7 +266,7 @@ class TestShiftReports:
             assert found[0] == found[1] == found[2]
             return found[0]
 
-        assert await ids(station_id="2", horizon_days=7) == {here}
+        assert await ids(platoon="A", horizon_days=7) == {here}
         assert unlinked in await ids(horizon_days=7)
         assert len(await ids(horizon_days=7)) == 3
         assert len(await ids()) == 4
@@ -336,13 +324,13 @@ class TestOpenShifts:
 
         assert listed == {coming.id}
 
-    async def test_the_station_is_applied_before_the_cap(self, db_session, dept):
+    async def test_the_platoon_is_applied_before_the_cap(self, db_session, dept):
         for _ in range(2):
-            await _shift(db_session, dept, 1, station_id="1")
-        wanted = await _shift(db_session, dept, 3, station_id="2")
+            await _shift(db_session, dept, 1, platoon="B")
+        wanted = await _shift(db_session, dept, 3, platoon="A")
 
         listed = await self._candidates(
-            db_session, dept, max_candidates=2, station_id="2", horizon_days=7
+            db_session, dept, max_candidates=2, platoon="A", horizon_days=7
         )
 
         assert listed == {wanted.id}

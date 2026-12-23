@@ -664,31 +664,31 @@ describe('OpenShiftsTab opened by a dashboard staffing tile', () => {
     mockGetEligiblePositions.mockResolvedValue({ positions: [], is_excluded: false });
     mockGetOpenShifts.mockReset();
     // The server applies the filter, before its cap on how many it reads.
-    mockGetOpenShifts.mockImplementation((params: { station_id?: string }) =>
+    mockGetOpenShifts.mockImplementation((params: { platoon?: string }) =>
       Promise.resolve(
         [
-          { ...mockShifts[0], station_id: '2' },
-          { ...mockShifts[1], station_id: '1', apparatus_unit_number: 'T9' },
-        ].filter((shift) => !params.station_id || shift.station_id === params.station_id)
+          { ...mockShifts[0], platoon: 'A' },
+          { ...mockShifts[1], platoon: 'B', apparatus_unit_number: 'T9' },
+        ].filter((shift) => !params.platoon || shift.platoon === params.platoon)
       )
     );
-    window.history.replaceState({}, '', '/scheduling?tab=open-shifts&station_id=2&horizon_days=14');
+    window.history.replaceState({}, '', '/scheduling?tab=open-shifts&platoon=A&horizon_days=14');
   });
   afterEach(() => {
     window.history.replaceState({}, '', '/');
   });
 
-  it('asks for the tile’s days and lists its station, until cleared', async () => {
+  it('asks for the tile’s days and lists its platoon, until cleared', async () => {
     const user = userEvent.setup();
     renderWithRouter(<OpenShiftsTab />);
 
     expect(await screen.findByText('E1')).toBeInTheDocument();
     expect(screen.queryByText('T9')).not.toBeInTheDocument();
-    expect(screen.getByText('Filtered to Station 2, next 14 days')).toBeInTheDocument();
+    expect(screen.getByText('Filtered to Platoon A, next 14 days')).toBeInTheDocument();
     expect(mockGetOpenShifts).toHaveBeenCalledWith({
       start_date: undefined,
       end_date: addCalendarDays(getTodayLocalDate('America/New_York'), 13),
-      station_id: '2',
+      platoon: 'A',
       horizon_days: 14,
     });
 

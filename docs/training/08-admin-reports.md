@@ -1654,9 +1654,8 @@ tiles: Today's Staffing, Future Coverage Gaps, Open Slots, Pending Changes,
 Incomplete Closeouts, Workload Balance and Special Operations.
 
 Each tile opens its scheduling tab **already filtered to what it counted**: the
-tile's station, platoon and number of days, and special operations alone for
-that tile. _(2026-12-22; before, the tab opened unfiltered.)_ A label reads, for
-example, **Filtered to Station 2, Platoon A, next 14 days**. **Clear** shows
+tile's platoon and number of days. _(2026-12-22; before, the tab opened unfiltered.)_ A label reads, for
+example, **Filtered to Platoon A, next 14 days**. **Clear** shows
 everything again. The filter stays as you move between the scheduling tabs. See
 [On the dashboard](./03-scheduling.md#on-the-dashboard) for what each tab
 filters. Each tile keeps

@@ -982,11 +982,11 @@ describe('a slow answer for a month already left behind', () => {
 });
 
 describe('ShiftBoard opened by a dashboard staffing tile', () => {
-  const STATION_TWO = shift({ id: 'st2', shift_date: '2026-08-25', station_id: '2', attendee_count: 1 });
-  const tileFilter = { stationId: '2', specialOperations: false, horizonDays: 14 };
+  const PLATOON_A = shift({ id: 'pa', shift_date: '2026-08-25', platoon: 'A', attendee_count: 1 });
+  const tileFilter = { platoon: 'A', horizonDays: 14 };
 
   it('counts and draws only the shifts that match', async () => {
-    mockGetMonth.mockResolvedValue([SHORT_DAY, MINE, STATION_TWO]);
+    mockGetMonth.mockResolvedValue([SHORT_DAY, MINE, PLATOON_A]);
     renderBoard({ tileFilter });
 
     expect(await screen.findByTestId('month-open-seats')).toHaveTextContent('3 open seats this month');
@@ -1003,8 +1003,8 @@ describe('ShiftBoard opened by a dashboard staffing tile', () => {
 
   it('keeps the shifts it hid through a claim', async () => {
     const user = userEvent.setup();
-    mockGetMonth.mockResolvedValue([SHORT_DAY, MINE, STATION_TWO]);
-    mockEligible.mockResolvedValue({ st2: ['firefighter'] });
+    mockGetMonth.mockResolvedValue([SHORT_DAY, MINE, PLATOON_A]);
+    mockEligible.mockResolvedValue({ pa: ['firefighter'] });
     mockSignup.mockRejectedValue(new Error('Seat taken'));
     const { rerender } = renderBoard({ tileFilter });
     await screen.findByText(/open seats this month/i);

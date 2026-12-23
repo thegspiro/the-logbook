@@ -1039,8 +1039,7 @@ async def get_open_shifts(
 ):
     """
     Get upcoming shifts, optionally filtered by date range, apparatus and the
-    dashboard staffing tiles' filters (station, platoon, special operations,
-    days from today).
+    dashboard staffing tiles' filters (platoon, days from today).
 
     For a member, "open" means a seat *they* can claim — a shift whose only
     empty seats are positions they are not cleared for is not listed. A holder
@@ -3906,8 +3905,7 @@ async def list_time_off_requests(
     """List time-off requests.
 
     The staffing-tile filters keep requests that overlap the window, from
-    members rostered on a matching shift when they name a station, platoon or
-    special operations.
+    members rostered on a matching shift when they name a platoon.
     """
     service = SchedulingService(db)
     time_off_status = None

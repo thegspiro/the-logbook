@@ -29,16 +29,14 @@ const shift = (overrides: Partial<ShiftRecord>): ShiftRecord => ({
 });
 
 const matches = (overrides: Partial<ShiftRecord>, filter: Partial<StaffingTileFilter>) =>
-  shiftMatchesTileFilter(shift(overrides), { specialOperations: false, ...filter }, TODAY, TZ);
+  shiftMatchesTileFilter(shift(overrides), filter, TODAY, TZ);
 
 describe('parseStaffingTileFilter', () => {
   it('reads what a tile links with and sends the same to the server', () => {
-    const filter = parse('tab=requests&date=2026-08-20&station_id=2&platoon=A&special_operations=true&horizon_days=14');
-    expect(filter).toEqual({ stationId: '2', platoon: 'A', specialOperations: true, horizonDays: 14 });
+    const filter = parse('tab=requests&date=2026-08-20&platoon=A&horizon_days=14');
+    expect(filter).toEqual({ platoon: 'A', horizonDays: 14 });
     expect(staffingTileParams(filter)).toEqual({
-      station_id: '2',
       platoon: 'A',
-      special_operations: true,
       horizon_days: 14,
     });
   });
@@ -52,38 +50,30 @@ describe('parseStaffingTileFilter', () => {
     expect(parse(`horizon_days=${days}`)).toBeNull();
   });
 
-  it('ignores a station or platoon longer than the server takes', () => {
-    expect(parse(`station_id=${'x'.repeat(101)}&platoon=${'y'.repeat(21)}`)).toBeNull();
+  it('ignores a platoon longer than the server takes', () => {
+    expect(parse(`platoon=${'y'.repeat(21)}`)).toBeNull();
   });
 });
 
 describe('describeStaffingTileFilter', () => {
   it('names each part of the filter', () => {
-    expect(describeStaffingTileFilter({ stationId: '2', platoon: 'A', specialOperations: true, horizonDays: 14 })).toBe(
-      'Station 2, Platoon A, special operations, next 14 days'
-    );
+    expect(describeStaffingTileFilter({ platoon: 'A', horizonDays: 14 })).toBe('Platoon A, next 14 days');
   });
 
   it('does not repeat a word the value already has', () => {
-    expect(describeStaffingTileFilter({ stationId: 'Station 2', platoon: 'platoon B', specialOperations: false })).toBe(
-      'Station 2, platoon B'
-    );
+    expect(describeStaffingTileFilter({ platoon: 'platoon B' })).toBe('platoon B');
   });
 });
 
 describe('shiftMatchesTileFilter', () => {
-  it('compares the station, platoon and special-operations mark', () => {
-    expect(matches({ station_id: '2' }, { stationId: '2' })).toBe(true);
-    expect(matches({ station_id: '1' }, { stationId: '2' })).toBe(false);
-    expect(matches({}, { stationId: '2' })).toBe(false);
+  it('compares the platoon', () => {
+    expect(matches({ platoon: 'B' }, { platoon: 'B' })).toBe(true);
     expect(matches({ platoon: 'A' }, { platoon: 'B' })).toBe(false);
-    expect(matches({ activities: { special_operations: true } }, { specialOperations: true })).toBe(true);
-    expect(matches({ activities: { special_operations: false } }, { specialOperations: true })).toBe(false);
-    expect(matches({ activities: null }, { specialOperations: true })).toBe(false);
+    expect(matches({}, { platoon: 'B' })).toBe(false);
   });
 
   it('counts the horizon in the department’s days, today included', () => {
-    expect(staffingTileLastDay({ specialOperations: false, horizonDays: 7 }, TODAY)).toBe('2026-08-26');
+    expect(staffingTileLastDay({ horizonDays: 7 }, TODAY)).toBe('2026-08-26');
     // 11 PM Eastern on the last day, then midnight: the next UTC day for both.
     expect(matches({ start_time: '2026-08-27T03:00:00Z', end_time: '2026-08-27T11:00:00Z' }, { horizonDays: 7 })).toBe(
       true

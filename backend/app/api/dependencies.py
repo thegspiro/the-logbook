@@ -79,11 +79,7 @@ class PaginationParams:
 
 
 def shift_scope_params(
-    station_id: str | None = Query(None, max_length=100),
     platoon: str | None = Query(None, max_length=20),
-    special_operations: bool = Query(
-        False, description="Only shifts marked as special operations"
-    ),
     horizon_days: int | None = Query(
         None,
         ge=1,
@@ -93,9 +89,7 @@ def shift_scope_params(
 ) -> ShiftScope:
     """The dashboard staffing tile's filters, for the lists its tabs show."""
     return ShiftScope(
-        station_id=station_id or None,
         platoon=platoon or None,
-        special_operations=special_operations,
         horizon_days=horizon_days,
     )
 

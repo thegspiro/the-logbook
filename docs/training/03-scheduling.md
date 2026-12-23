@@ -456,11 +456,11 @@ Officers who can manage schedules see seven staffing tiles on the dashboard's
 **My Department** tab when Scheduling is turned on: Today's Staffing, Future
 Coverage Gaps, Open Slots, Pending Changes, Incomplete Closeouts, Workload
 Balance and Special Operations. Each opens a scheduling tab already filtered to
-the tile's station, platoon and days _(2026-12-22)_. Each tile remembers its own
+the tile's platoon and days _(2026-12-22)_. Each tile remembers its own
 time range and filters, for each person.
 
 A label above the list says what it is filtered to, such as **Filtered to
-Station 2, next 14 days**, and **Clear** removes it. The days are counted from
+Platoon A, next 14 days**, and **Clear** removes it. The days are counted from
 today, today included. On each tab:
 
 - **Schedule** and **Open Shifts** show only the shifts that match. Cancelled
@@ -468,7 +468,7 @@ today, today included. On each tab:
   **Open Shifts** includes a shift that began yesterday and is still running.
   **Today's Staffing** opens the schedule on today alone.
 - **Requests** shows swaps that give up or ask for a matching shift. Time off is
-  kept when it overlaps those days and, with a station or platoon chosen, when
+  kept when it overlaps those days and, with a platoon chosen, when
   the member is rostered on a matching shift in the dates asked for.
 - **Shift Reports** shows reports about matching shifts in every list. The
   **Department** totals are not filtered, and **Submit All Drafts** is hidden

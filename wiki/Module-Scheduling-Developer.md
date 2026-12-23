@@ -611,7 +611,7 @@ seven tiles (`today_staffing`, `future_coverage_gaps`, `open_slots`,
 saved station or platoon that no longer exists is dropped on read.
 
 **The lists a tile opens** _(2026-12-22)_ take the tile's filters as
-`station_id`, `platoon`, `special_operations` and `horizon_days` (1 to 93, from
+`platoon` and `horizon_days` (1 to 93, from
 the department's today): `GET /scheduling/shifts/open`, `GET
 /scheduling/swap-requests`, `GET /scheduling/time-off` and the `my-reports`, `by-officer`, `pending-review`,
 `flagged` and `drafts` lists under `/training/shift-reports`. The rule is

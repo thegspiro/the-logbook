@@ -1,9 +1,8 @@
 """The staffing-tile scope: which shifts a dashboard tile is counting.
 
 Each Scheduling Operations tile counts shifts in a window from the
-department's today, optionally at one station, in one platoon or marked as
-special operations. The tab the tile opens lists the same shifts, so the rule
-is written once here, for the tiles and for the lists behind them (owner
+department's today, optionally in one platoon. The tab the tile opens lists the
+same shifts, so the rule is written once here, for the tiles and for the lists behind them (owner
 decision 2026-12-22).
 """
 
@@ -13,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any, Optional
 
-from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.training import (
@@ -31,9 +30,6 @@ from app.utils.org_timezone import (
 )
 
 MAX_SCOPE_WINDOW_DAYS = 93
-
-# How JSON writes the values Python treats as false, unquoted.
-_FALSE_JSON_VALUES = ("null", "false", "0", "")
 
 
 def shift_in_window(
@@ -57,21 +53,14 @@ def shift_in_window(
 class ShiftScope:
     """The filters a tile carries to the tab it opens. All optional."""
 
-    station_id: Optional[str] = None
     platoon: Optional[str] = None
-    special_operations: bool = False
     horizon_days: Optional[int] = None
-
-    @property
-    def names_shifts(self) -> bool:
-        """Whether a filter describes the shift itself, not only its date."""
-        return bool(self.station_id or self.platoon or self.special_operations)
 
     async def bind(
         self, db: AsyncSession, organization_id: Any
     ) -> Optional["BoundShiftScope"]:
         """Fix the scope to one department's today; ``None`` with no filter."""
-        if not self.names_shifts and self.horizon_days is None:
+        if not self.platoon and self.horizon_days is None:
             return None
         org_id = str(organization_id)
         window_days: Optional[tuple[date, date]] = None
@@ -102,16 +91,8 @@ class BoundShiftScope:
         ]
         if self.window:
             criteria.append(shift_in_window(*self.window))
-        if self.scope.station_id:
-            criteria.append(Shift.station_id == self.scope.station_id)
         if self.scope.platoon:
             criteria.append(Shift.platoon == self.scope.platoon)
-        if self.scope.special_operations:
-            criteria.append(
-                func.json_unquote(
-                    func.json_extract(Shift.activities, "$.special_operations")
-                ).notin_(_FALSE_JSON_VALUES)
-            )
         return criteria
 
     def swap_criterion(self) -> ColumnElement[bool]:
@@ -125,9 +106,9 @@ class BoundShiftScope:
     def time_off_criterion(self) -> ColumnElement[bool]:
         """Time off overlapping the window.
 
-        A request names dates, not a shift, so a station, platoon or
-        special-operations filter keeps those whose member was rostered on such
-        a shift within the dates asked for. Any roster status counts: approving
+        A request names dates, not a shift, so a platoon filter keeps those
+        whose member was rostered on one of its shifts within the dates asked
+        for. Any roster status counts: approving
         the request is what releases the seat.
         """
         criteria: list[ColumnElement[bool]] = []
@@ -137,7 +118,7 @@ class BoundShiftScope:
                 ShiftTimeOff.start_date <= last,
                 ShiftTimeOff.end_date >= first,
             ]
-        if self.scope.names_shifts:
+        if self.scope.platoon:
             criteria.append(
                 select(ShiftAssignment.id)
                 .join(Shift, Shift.id == ShiftAssignment.shift_id)
@@ -157,12 +138,12 @@ class BoundShiftScope:
         """Reports about a shift in scope.
 
         A report filed without a scheduled shift has only a date, so it can
-        match a window but never a station, platoon or special operation.
+        match a window but never a platoon.
         """
         on_shift = ShiftCompletionReport.shift_id.in_(
             select(Shift.id).where(*self.shift_criteria())
         )
-        if self.window_days is None or self.scope.names_shifts:
+        if self.window_days is None or self.scope.platoon:
             return on_shift
         return or_(
             on_shift,
