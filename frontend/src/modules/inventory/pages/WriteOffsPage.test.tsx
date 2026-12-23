@@ -23,6 +23,8 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import WriteOffsPage from './WriteOffsPage';
+import { useAuthStore } from '../../../stores/authStore';
+import type { CurrentUser } from '../../../types/auth';
 
 const makeWriteOff = (overrides: Record<string, unknown> = {}) => ({
   id: 'wo-1',
@@ -130,6 +132,25 @@ describe('WriteOffsPage', () => {
     });
     // The reason appears in both the list card and the modal.
     expect(screen.getAllByText(/Reason: Damaged beyond repair/)).toHaveLength(2);
+  });
+
+  // INV2-31: approval needs a second person.
+  it('leaves approving your own request to another officer, and lets you withdraw it', async () => {
+    const before = useAuthStore.getState();
+    useAuthStore.setState({ user: { id: 'me' } as CurrentUser });
+    try {
+      const user = userEvent.setup();
+      mockGetWriteOffRequests.mockResolvedValue([makeWriteOff({ requested_by: 'me' })]);
+      renderWithRouter(<WriteOffsPage />);
+
+      await user.click(await screen.findByRole('button', { name: 'Review' }));
+
+      expect(screen.getByText(/another officer has to approve it/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Approve and retire item' })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Deny' })).toBeEnabled();
+    } finally {
+      useAuthStore.setState(before, true);
+    }
   });
 
   it('approves an ordinary retirement with a required note', async () => {

@@ -86,14 +86,16 @@ async def upcoming_public_events(
     limit: int = PUBLIC_EVENTS_LIMIT,
     offset: int = 0,
 ) -> list[PublicEvent]:
-    """The department's public events that have not started yet, soonest
-    first. Drafts and cancelled events are never included."""
+    """The department's public events that have not ended yet, soonest
+    first. Drafts and cancelled events are never included. An event stays
+    listed while it is on, so an open house does not leave the website the
+    moment its doors open."""
     result = await db.execute(
         select(Event, private_outreach_event().label("private_outreach"))
         .where(
             Event.organization_id == str(organization_id),
             Event.event_type.in_([kind.value for kind in PUBLIC_EVENT_TYPES]),
-            Event.start_datetime >= datetime.now(timezone.utc),
+            Event.end_datetime >= datetime.now(timezone.utc),
             Event.is_cancelled.is_(False),
             or_(Event.is_draft.is_(False), Event.is_draft.is_(None)),
             public_event_clause(),

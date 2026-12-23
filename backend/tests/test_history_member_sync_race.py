@@ -1,0 +1,222 @@
+"""The Historian saves an edit just before Undo drop reaches the record.
+
+The undo request has already read something, so its REPEATABLE READ snapshot is
+open. Locking the record does not move that snapshot: unless the record, its
+periods and its tags are read by locking reads, the undo decides on what was
+there before the edit, deletes a record somebody has just worked on, or writes
+old periods back over new ones.
+
+REAL, independently committing sessions: the ``db_session`` fixture never
+commits, so it cannot show one transaction what another has saved. Everything
+created is removed explicitly.
+"""
+
+import asyncio
+from datetime import date, timedelta
+
+import pytest
+from sqlalchemy import delete, select, text
+
+from app.core.database import database_manager
+from app.models.history import (
+    DatePrecision,
+    HistoricalMember,
+    HistoryMedia,
+    HistoryMediaTag,
+    MediaKind,
+)
+from app.models.user import MemberServicePeriod, User
+from app.services.history_member_sync import HistoryMemberSync
+from app.services.history_service import HistoryService
+from tests.test_history_member_sync import _modules, _spans
+from tests.test_history_module import _org, _user
+
+pytestmark = pytest.mark.integration
+
+HIRED = date(2015, 4, 1)
+
+
+@pytest.fixture
+async def dropped(_initialize_database):
+    """A member whose drop started a draft, committed; removed afterwards."""
+    setup = database_manager.session_factory()
+    try:
+        org_id = await _org(setup)
+        await _modules(setup, org_id, history=True)
+        historian = await _user(setup, org_id, "Hana")
+        member = await _user(setup, org_id, "Sam")
+        member.hire_date = HIRED
+        setup.add(
+            MemberServicePeriod(
+                organization_id=org_id,
+                user_id=member.id,
+                start_date=HIRED,
+                end_date=date.today() - timedelta(days=1),
+            )
+        )
+        await setup.flush()
+        person_id = await HistoryMemberSync(setup).member_left(member, historian.id)
+        await setup.commit()
+        ids = {
+            "org": org_id,
+            "historian": str(historian.id),
+            "member": str(member.id),
+            "person": person_id,
+        }
+    finally:
+        await setup.close()
+    try:
+        yield ids
+    finally:
+        cleanup = database_manager.session_factory()
+        try:
+            for statement in (
+                "DELETE FROM history_media WHERE organization_id = :org",
+                "DELETE FROM history_revisions WHERE organization_id = :org",
+                "DELETE FROM historical_members WHERE organization_id = :org",
+                "DELETE FROM history_titles WHERE organization_id = :org",
+                "DELETE FROM member_service_periods WHERE organization_id = :org",
+                "DELETE FROM users WHERE organization_id = :org",
+                "DELETE FROM organizations WHERE id = :org",
+            ):
+                await cleanup.execute(text(statement), {"org": ids["org"]})
+            await cleanup.commit()
+        finally:
+            await cleanup.close()
+
+
+async def _undo_after(ids: dict, historian_edit) -> HistoricalMember | None:
+    """Open the undo's snapshot, commit the Historian's edit, then undo."""
+    undo = database_manager.session_factory()
+    try:
+        member = await undo.scalar(select(User).where(User.id == ids["member"]))
+        # As the request does: the record is read before anything is locked.
+        await HistoryService(undo).get_person(ids["org"], ids["person"])
+        editor = database_manager.session_factory()
+        try:
+            await historian_edit(editor)
+            await editor.commit()
+        finally:
+            await editor.close()
+        await HistoryMemberSync(undo).drop_undone(member, ids["historian"])
+        await undo.commit()
+    finally:
+        await undo.close()
+    reader = database_manager.session_factory()
+    try:
+        return await HistoryService(reader).get_person(ids["org"], ids["person"])
+    finally:
+        await reader.close()
+
+
+async def test_a_biography_saved_first_is_not_deleted(dropped):
+    async def edit(db):
+        service = HistoryService(db)
+        await service.update_person(
+            await service.get_person(dropped["org"], dropped["person"]),
+            {"biography": "Drove the first aerial."},
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dropped["historian"],
+        )
+
+    person = await _undo_after(dropped, edit)
+    assert person is not None
+    assert person.biography == "Drove the first aerial."
+    assert _spans(person) == [(HIRED, None, True)]
+    # Started at 1, periods 2, the biography 3, the undo 4: none reused.
+    assert person.revision_number == 4
+
+
+async def test_periods_saved_first_are_not_written_over(dropped):
+    async def edit(db):
+        service = HistoryService(db)
+        person = await service.get_person(dropped["org"], dropped["person"])
+        await service.replace_periods(
+            person,
+            [
+                {
+                    "start_date": date(1999, 1, 1),
+                    "end_date": date(2004, 1, 1),
+                    "notes": "First time around",
+                },
+                {
+                    "start_date": HIRED,
+                    "start_precision": DatePrecision.DAY,
+                    "end_date": date.today() - timedelta(days=1),
+                    "end_precision": DatePrecision.DAY,
+                },
+            ],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dropped["historian"],
+        )
+
+    person = await _undo_after(dropped, edit)
+    assert person is not None
+    assert _spans(person) == [
+        (date(1999, 1, 1), date(2004, 1, 1), False),
+        (HIRED, None, True),
+    ]
+    assert person.service_periods[0].notes == "First time around"
+
+
+async def test_a_photo_tag_saved_first_keeps_the_record(dropped):
+    async def edit(db):
+        photo = HistoryMedia(
+            organization_id=dropped["org"],
+            kind=MediaKind.PHOTO,
+            title="Muster",
+            original_filename="muster.jpg",
+        )
+        db.add(photo)
+        await db.flush()
+        db.add(HistoryMediaTag(media_id=photo.id, member_id=dropped["person"]))
+
+    assert await _undo_after(dropped, edit) is not None
+
+
+async def test_a_link_being_edited_does_not_make_the_undo_wait(dropped):
+    """An editor replaces a link by deleting it and adding it again, and the
+    insert needs the person's row. An undo that held that row and waited for
+    the link would deadlock with it."""
+    setup = database_manager.session_factory()
+    try:
+        photo = HistoryMedia(
+            organization_id=dropped["org"],
+            kind=MediaKind.PHOTO,
+            title="Muster",
+            original_filename="muster.jpg",
+        )
+        setup.add(photo)
+        await setup.flush()
+        setup.add(HistoryMediaTag(media_id=photo.id, member_id=dropped["person"]))
+        await setup.commit()
+    finally:
+        await setup.close()
+
+    editor = database_manager.session_factory()
+    undo = database_manager.session_factory()
+    try:
+        await editor.execute(
+            delete(HistoryMediaTag).where(
+                HistoryMediaTag.member_id == dropped["person"]
+            )
+        )
+        member = await undo.scalar(select(User).where(User.id == dropped["member"]))
+        await asyncio.wait_for(
+            HistoryMemberSync(undo).drop_undone(member, dropped["historian"]), 5
+        )
+        await undo.commit()
+    finally:
+        await editor.rollback()
+        await editor.close()
+        await undo.close()
+    reader = database_manager.session_factory()
+    try:
+        person = await HistoryService(reader).get_person(
+            dropped["org"], dropped["person"]
+        )
+    finally:
+        await reader.close()
+    assert person is not None

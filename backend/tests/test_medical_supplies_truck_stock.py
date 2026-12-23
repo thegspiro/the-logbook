@@ -1081,7 +1081,7 @@ class TestUncountedPositions:
         )
         assert (
             await EquipmentCheckService(db_session).position_places(
-                _uid(), [dept.medic3]
+                _uid(), [(dept.medic3, None)]
             )
             == {}
         )

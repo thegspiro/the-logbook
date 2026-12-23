@@ -42,6 +42,7 @@ def _step(required=("chief", "president")):
 
 def _prospect(step, step_progress=None, status=ProspectStatus.ACTIVE):
     return SimpleNamespace(
+        recruitment_hold=None,
         id="prospect-1",
         organization_id="org-1",
         # Progression is gated on status, so the stub carries a real one:

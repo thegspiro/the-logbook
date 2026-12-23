@@ -16,7 +16,7 @@ import pytest
 
 from app.models.apparatus import Apparatus, ApparatusStatus, ApparatusType
 from app.models.user import Organization, User, UserStatus
-from app.schemas.apparatus import ApparatusOperatorCreate
+from app.schemas.apparatus import ApparatusOperatorCreate, ApparatusOperatorUpdate
 from app.services.apparatus_service import ApparatusService
 
 pytestmark = [pytest.mark.integration]
@@ -128,3 +128,54 @@ class TestOperatorMustBeCurrentMember:
 
         with pytest.raises(ValueError, match="Only current members"):
             await _add_operator(db_session, org, member)
+
+
+class TestTurningAnOperatorBackOn:
+    """AP2-14: setting a record active or certified again puts the member back
+    on the driver roster, so it is held to the rule for adding them."""
+
+    async def _former_operator(self, db_session, **state):
+        org = await _org(db_session)
+        member = await _member(db_session, org)
+        operator = await _add_operator(db_session, org, member)
+        for field, value in state.items():
+            setattr(operator, field, value)
+        member.status = UserStatus.RETIRED
+        await db_session.flush()
+        return org, member, operator
+
+    @pytest.mark.parametrize("field", ["is_active", "is_certified"])
+    async def test_a_former_member_is_refused(self, db_session, field):
+        org, _member_row, operator = await self._former_operator(
+            db_session, **{field: False}
+        )
+
+        with pytest.raises(ValueError, match="Only current members"):
+            await ApparatusService(db_session).update_operator(
+                operator.id, ApparatusOperatorUpdate(**{field: True}), org.id
+            )
+        assert getattr(operator, field) is False
+
+    async def test_a_returning_member_is_accepted(self, db_session):
+        org, member, operator = await self._former_operator(db_session, is_active=False)
+        member.status = UserStatus.ACTIVE
+        await db_session.flush()
+
+        updated = await ApparatusService(db_session).update_operator(
+            operator.id, ApparatusOperatorUpdate(is_active=True), org.id
+        )
+
+        assert updated.is_active is True
+
+    async def test_a_former_members_record_can_still_be_corrected(self, db_session):
+        org, _member_row, operator = await self._former_operator(
+            db_session, is_active=True
+        )
+
+        updated = await ApparatusService(db_session).update_operator(
+            operator.id,
+            ApparatusOperatorUpdate(is_active=True, notes="Left in June"),
+            org.id,
+        )
+
+        assert updated.notes == "Left in June"

@@ -28,10 +28,12 @@ from app.api.v1.endpoints.integrations import (
 )
 from app.schemas.integration import (
     INTEGRATION_CONFIG_SCHEMAS,
+    DiscordConfig,
     EPCRImportRow,
     GenericWebhookConfig,
     NWSWeatherConfig,
     SlackConfig,
+    TeamsConfig,
 )
 from app.utils.url_validator import validate_integration_url
 
@@ -137,6 +139,7 @@ class TestIntegrationToDict:
             "credential_days_left",
             "credential_expiring",
             "health",
+            "removals_pending",
             "supports_sync",
             "created_at",
             "updated_at",
@@ -481,11 +484,24 @@ class TestIntegrationSchemas:
     def test_slack_config_valid(self):
         config = SlackConfig(webhook_url="https://hooks.slack.com/123")
         assert config.webhook_url == "https://hooks.slack.com/123"
-        assert config.event_types == []
 
     def test_slack_config_rejects_extra(self):
         with pytest.raises(ValidationError):
             SlackConfig(webhook_url="https://x.com", injected="bad")
+
+    @pytest.mark.parametrize(
+        ("schema", "field"),
+        [
+            (SlackConfig, "channel"),
+            (SlackConfig, "event_types"),
+            (DiscordConfig, "event_types"),
+            (TeamsConfig, "channel_name"),
+        ],
+    )
+    def test_a_chat_setting_nothing_reads_is_refused(self, schema, field):
+        """INT2-17: these were stored and never read."""
+        with pytest.raises(ValidationError):
+            schema(webhook_url="https://x.com", **{field: "x"})
 
     def test_nws_zone_valid(self):
         config = NWSWeatherConfig(zone_id="NYZ072")

@@ -16301,8 +16301,10 @@ class Seeder:
         out and names the members it skipped. Producing a *partial* skip needs
         two membership types on file and an item that admits only one of them —
         `ADMINISTRATIVE_USERNAMES` supplies the first, this supplies the second.
-        Sending skips exactly those two, with the reason the service generates:
-        "Requires voter type(s): operational; member has: administrative".
+        Sending skips those two and the Senior Members, whose tier counts as no
+        built-in status and so as no voter type. All of them are off the roll
+        frozen at opening, which is the reason the send gives: a member who can
+        vote on no item is not on it.
 
         The restriction is set at creation because an open election refuses
         ballot edits — "Only end_date can be updated while voting is active" —
@@ -16341,6 +16343,11 @@ class Seeder:
                     "voting_method": "simple_majority",
                     "victory_condition": "majority",
                     "quorum_type": "none",
+                    # Without it the department's meeting-attendance rule
+                    # skips nearly everyone, and the banner pictured a page
+                    # of attendance figures with the item's own restriction
+                    # nowhere on it.
+                    **OPEN_ROLL,
                 },
             )
         except ApiError as exc:

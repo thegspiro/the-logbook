@@ -140,6 +140,12 @@ describe('side and top navigation parity', () => {
     ['audit.view', ['/admin/audit-log', '/admin/security-alerts']],
     ['analytics.view', ['/admin/analytics']],
     ['positions.manage_permissions', ['/settings/roles']],
+    // The Members group had the same fault: the built-in Physicals Coordinator
+    // holds no member permission, so the one page the position exists for was
+    // missing from their side menu.
+    ['medical_screening.view', ['/medical-screening']],
+    ['medical_screening.approve_gap', ['/medical-screening/first-annuals']],
+    ['prospective_members.manage', ['/prospective-members', '/prospective-members/settings']],
   ])('offers the %s holder their page in both layouts', (permission, paths) => {
     granted = new Set([permission]);
     const side = sideDestinations();

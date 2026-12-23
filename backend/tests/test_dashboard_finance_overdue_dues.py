@@ -76,25 +76,26 @@ class TestDashboardOverdueDues:
         self, db_session: AsyncSession, setup_org_and_admin
     ):
         org_id, user_id = setup_org_and_admin
-        schedule = await _schedule(db_session, org_id, user_id)
+        # A schedule bills a member once, so each record is its own schedule's.
+        schedules = [await _schedule(db_session, org_id, user_id) for _ in range(5)]
         db_session.add_all(
             [
                 # Not yet persisted as OVERDUE by mark_overdue_dues: still counts.
-                _dues(schedule, user_id),
-                _dues(schedule, user_id, status=DuesStatus.OVERDUE),
+                _dues(schedules[0], user_id),
+                _dues(schedules[1], user_id, status=DuesStatus.OVERDUE),
                 # Not overdue: due in the future, or settled.
                 _dues(
-                    schedule,
+                    schedules[2],
                     user_id,
                     due_date=datetime.now(timezone.utc) + timedelta(days=5),
                 ),
                 _dues(
-                    schedule,
+                    schedules[3],
                     user_id,
                     status=DuesStatus.PAID,
                     amount_paid=Decimal("100.00"),
                 ),
-                _dues(schedule, user_id, status=DuesStatus.WAIVED),
+                _dues(schedules[4], user_id, status=DuesStatus.WAIVED),
             ]
         )
         await db_session.flush()

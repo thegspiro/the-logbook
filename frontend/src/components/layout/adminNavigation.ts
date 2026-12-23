@@ -19,8 +19,11 @@ export const ADMIN_NAVIGATION_PERMISSIONS = [
   'storefront.manage',
   'admin_hours.manage',
   'medical_screening.view',
+  'medical_screening.approve_gap',
   'positions.manage_permissions',
   'settings.manage',
+  // Opens Email Templates and Member Emails & Texts on its own (MSG2-26).
+  'organization.update_settings',
   'forms.manage',
   'notifications.manage',
   'suggestions.manage',

@@ -24,6 +24,7 @@ pytestmark = [pytest.mark.unit]
 def _prospect(status=ProspectStatus.ACTIVE, created_at=None, public_enabled=True):
     now = datetime.now(timezone.utc)
     return SimpleNamespace(
+        recruitment_hold=None,
         id="p1",
         organization_id="org1",
         status=status,

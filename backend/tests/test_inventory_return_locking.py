@@ -46,7 +46,7 @@ def test_return_to_pool_locks_the_issuance_row():
     item.quantity from a stale in-memory copy instead of seeing the first
     return's result. The issuance's locking re-read has to happen before
     is_returned is checked."""
-    source = inspect.getsource(InventoryService.return_to_pool)
+    source = inspect.getsource(InventoryService._return_to_pool)
     lookup = source.split("if issuance.is_returned")[0]
     assert "with_for_update" in lookup, (
         "return_to_pool's ItemIssuance lookup must use .with_for_update() "
@@ -59,7 +59,7 @@ def test_return_to_pool_locks_the_item_before_the_issuance():
     transfer_item_holding / unassign_item -- locking the issuance first
     would put this method's lock order backwards relative to those, an
     InnoDB deadlock risk when they race on the same item + issuance pair."""
-    source = inspect.getsource(InventoryService.return_to_pool)
+    source = inspect.getsource(InventoryService._return_to_pool)
     item_lock_pos = source.find("_get_item_locked(")
     issuance_lock_pos = source.find(".with_for_update()")
     assert item_lock_pos != -1

@@ -46,6 +46,7 @@ import {
   type FormIntegrationCreate,
 } from '../services/api';
 import { FormBuilder, FormRenderer, SubmissionViewer, FormResultsPanel } from '../components/forms';
+import { FormNotifySettings } from '../components/forms/FormNotifySettings';
 import { FormEmbedShare } from '../components/forms/FormEmbedShare';
 import { FormStatus, FieldType, FORM_STATUS_LABELS } from '../constants/enums';
 import {
@@ -1239,6 +1240,11 @@ const FormsPage: React.FC = () => {
                       <span className="text-theme-text-muted mt-0.5 block text-xs">{ONE_PER_PERSON_HINT}</span>
                     </span>
                   </label>
+                  <FormNotifySettings
+                    key={editingForm.id}
+                    form={editingForm}
+                    onSaved={(savedSetting) => setEditingForm({ ...editingForm, ...savedSetting })}
+                  />
                   <div className="card-secondary p-6">
                     <FormBuilder formId={editingForm.id} />
                   </div>
@@ -1466,8 +1472,8 @@ const FormsPage: React.FC = () => {
                     const anonymousSubmissionsOpen = !form.require_authentication && form.allow_multiple_submissions;
                     return (
                       <div className="space-y-4">
-                        <div className="card-secondary flex items-center justify-between p-4">
-                          <div>
+                        <div className="card-secondary flex items-center justify-between gap-3 p-4">
+                          <div className="min-w-0">
                             <p className="text-theme-text-primary font-medium">Public Access</p>
                             <p className="text-theme-text-muted mt-0.5 text-xs">
                               {anonymousSubmissionsOpen
@@ -1480,9 +1486,7 @@ const FormsPage: React.FC = () => {
                               void handleTogglePublic(form);
                             }}
                             aria-label={form.is_public ? 'Disable public access' : 'Enable public access'}
-                            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                              form.is_public ? 'bg-cyan-600' : 'bg-theme-surface-hover'
-                            }`}
+                            className={`toggle-track-sm ${form.is_public ? 'bg-cyan-600' : 'bg-theme-surface-hover'}`}
                           >
                             <span className={`toggle-knob-sm ${form.is_public ? 'translate-x-6' : 'translate-x-1'}`} />
                           </button>

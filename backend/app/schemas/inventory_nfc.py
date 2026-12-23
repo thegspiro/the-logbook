@@ -322,6 +322,9 @@ class InventoryNfcAuditTap(BaseModel):
     )
 
 
+_CLIENT_ID_PATTERN = r"^[A-Za-z0-9_\-]{8,64}$"
+
+
 class InventoryNfcAuditCreate(BaseModel):
     """Submit a finished shelf audit: the shelf, and every item tapped on it."""
 
@@ -329,6 +332,9 @@ class InventoryNfcAuditCreate(BaseModel):
     tapped: List[InventoryNfcAuditTap] = Field(
         default_factory=list, max_length=MAX_AUDIT_TAPS
     )
+    # Chosen before the first send and reused if the phone falls back to the
+    # offline replay, so an audit whose answer was lost is not filed twice.
+    client_submission_id: Optional[str] = Field(None, pattern=_CLIENT_ID_PATTERN)
 
 
 class InventoryNfcAuditApply(BaseModel):
@@ -462,8 +468,6 @@ class InventoryAuditScheduleListResponse(BaseModel):
 # One offline session's worth of taps: the same bound as an audit, for the
 # same reason.
 MAX_REPLAY_TAPS = MAX_AUDIT_TAPS
-
-_CLIENT_ID_PATTERN = r"^[A-Za-z0-9_\-]{8,64}$"
 
 
 class InventoryNfcReplayTap(BaseModel):

@@ -21,6 +21,7 @@ What it covers
     shift_completion_reports: areas_of_strength, areas_for_improvement,
                               officer_narrative, reviewer_notes
     shift_evaluations:        responses, closing_comments
+    shift_evaluation_versions: replaced
     shift_evaluation_links:   token, preceptor_email
     users:                    mfa_secret
     integrations:             encrypted_config
@@ -88,6 +89,11 @@ _PLAIN_COLUMNS = [
         "shift_evaluations",
         "id",
         ["responses", "closing_comments"],
+    ),
+    (
+        "shift_evaluation_versions",
+        "id",
+        ["replaced"],
     ),
     (
         "shift_evaluation_links",
@@ -205,7 +211,9 @@ _PLAIN_COLUMNS = [
         ],
     ),
     ("form_submissions", "id", ["sensitive_data"]),
+    ("screening_invoices", "id", ["vendor_name", "notes"]),
     ("prospect_form_requests", "id", ["token", "draft_data", "changes"]),
+    ("prospect_references", "id", ["contact_info", "notes"]),
     (
         "screening_records",
         "id",
@@ -251,7 +259,7 @@ _PLAIN_COLUMNS = [
     ("message_history", "id", ["bcc_emails", "cc_emails", "to_email"]),
     ("notification_logs", "id", ["recipient_email"]),
     ("onboarding_status", "id", ["admin_email"]),
-    ("saved_reports", "id", ["email_recipients"]),
+    ("saved_reports", "id", ["email_recipients", "retry_recipients"]),
     ("scheduled_emails", "id", ["bcc_emails", "cc_emails", "to_emails"]),
     ("store_payment_events", "id", ["payer_email"]),
     ("xapi_statements", "id", ["actor_email"]),

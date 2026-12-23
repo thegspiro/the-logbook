@@ -371,6 +371,44 @@ describe('PublicWebsiteNewsPage', () => {
     expect(screen.getByText('Showing the newest 2 of 73 posts.')).toBeInTheDocument();
   });
 
+  describe('with an older post on a second page', () => {
+    const older: PublicSitePost = { ...draft, id: 'post-older', title: 'Open house recap' };
+
+    beforeEach(() => {
+      mockList.mockReset();
+      // The second page repeats a post the first one showed, as it does when
+      // somebody publishes between the two reads.
+      mockList.mockImplementation((skip = 0) =>
+        Promise.resolve(skip === 0 ? listOf([published, draft], 3) : listOf([draft, older], 3))
+      );
+    });
+
+    it('loads it, and shows nothing twice', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+      await user.click(screen.getByRole('button', { name: 'Load more' }));
+
+      expect(await screen.findByRole('heading', { name: 'Open house recap' })).toBeInTheDocument();
+      expect(mockList).toHaveBeenLastCalledWith(2);
+      expect(screen.getAllByRole('heading', { name: draft.title })).toHaveLength(1);
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    });
+
+    it('keeps it on screen after a change', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+      await user.click(screen.getByRole('button', { name: 'Load more' }));
+      await screen.findByRole('heading', { name: 'Open house recap' });
+
+      await user.click(card('Open house recap').getByRole('button', { name: /^Delete/ }));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Delete post' }));
+
+      await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('post-older'));
+      expect(await screen.findByRole('heading', { name: 'Open house recap' })).toBeInTheDocument();
+    });
+  });
+
   it('says so when the posts cannot be loaded', async () => {
     mockList.mockRejectedValue(createMockApiError('No access', 403));
     renderWithRouter(<PublicWebsiteNewsPage />);

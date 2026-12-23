@@ -238,7 +238,7 @@ def _department_today(monkeypatch):
 
 @pytest.fixture
 async def department(db_session, _department_today):
-    """A crew rank that may ride both seats, a manager, and a duty physical.
+    """A crew rank that may ride any seat, a manager, and a duty physical.
 
     ``cleared`` passed it ten days ago; ``uncleared`` never took it.
     """
@@ -248,7 +248,7 @@ async def department(db_session, _department_today):
             organization_id=org_id,
             rank_code="crew",
             display_name="Crew",
-            eligible_positions=[GATED, UNGATED],
+            eligible_positions=[GATED, UNGATED, "officer"],
         )
     )
     members = {

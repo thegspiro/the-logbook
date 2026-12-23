@@ -717,6 +717,8 @@ export interface PipelineReferralSourceEntry {
 export interface PipelineOverviewReport {
   report_type: 'pipeline_overview';
   generated_at: string;
+  period_start?: string | null;
+  period_end?: string | null;
   pipeline_name: string;
   pipeline_id?: string;
   total_applicants: number;

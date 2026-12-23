@@ -37,8 +37,9 @@ from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Set, Union
 
 from loguru import logger
+from sqlalchemy import and_
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -46,6 +47,7 @@ from app.core.utils import generate_uuid
 from app.models.notification import (
     DepartmentMessage,
     DepartmentMessageDelivery,
+    DepartmentMessageRecipient,
     NotificationLog,
 )
 from app.models.user import Organization, User
@@ -83,6 +85,35 @@ _SMS_ESCALATION_LIMIT = 10
 MAX_DELIVERY_RETRIES = 5
 _RETRY_BASE_DELAY = timedelta(minutes=5)
 THROTTLED_REASON = "Held back by the department's hourly sending limit"
+UNREACHABLE_REASON = "The member can no longer be reached this way"
+ACK_SETTLED_REASON = "Not sent: this acknowledgment is no longer needed"
+
+# A request to acknowledge a message that had already gone out (MSG2-16) is an
+# email of its own, so it has delivery rows of its own: one channel name per
+# request, since a member has one row per message and channel.
+_ACK_EMAIL_PREFIX = "ack_email_"
+_SUBJECT_MAX_LEN = 500
+
+
+def ack_email_channel(request_number: int) -> str:
+    return f"{_ACK_EMAIL_PREFIX}{request_number}"
+
+
+def is_ack_channel(channel: str) -> bool:
+    return channel.startswith(_ACK_EMAIL_PREFIX)
+
+
+def ack_request_subject(title: str) -> str:
+    return f"Please acknowledge: {title}"[:_SUBJECT_MAX_LEN]
+
+
+def ack_request_text(afresh: bool) -> str:
+    if afresh:
+        return (
+            "This message has been updated. Please read it again and "
+            "acknowledge it, even if you acknowledged it before."
+        )
+    return "This message now needs your acknowledgment."
 
 
 def retry_delay(attempt_count: int) -> Optional[timedelta]:
@@ -224,7 +255,11 @@ class MessageDeliveryService:
             # A failed or throttled attempt whose wait is over (MSG-12): this
             # send is its next attempt.
             attempt.status = "pending"
-            attempt.attempt_count = (attempt.attempt_count or 1) + 1
+            # 0 for an acknowledgment request, whose row is written before its
+            # first attempt rather than by it.
+            attempt.attempt_count = (
+                1 if attempt.attempt_count is None else attempt.attempt_count
+            ) + 1
             attempt.attempted_at = now
             attempt.next_attempt_at = None
             await self.db.commit()
@@ -288,26 +323,53 @@ class MessageDeliveryService:
             attempt.delivered_at = now
         await self.db.commit()
 
-    async def _record_throttled(
-        self, message_id: str, user_ids: List[str], channel: str
-    ) -> int:
-        """Write a retriable row for each member a throttled send skipped.
+    async def _escalation_throttled(
+        self, channel: str, limit: int, organization_id: str
+    ) -> bool:
+        """Count one broadcast against the hourly cap, and say if it is over.
 
-        A throttled send used to return before claiming anyone, which left no
-        row at all — nothing to retry and nothing for an administrator to find
-        (MSG-12). Each member is now claimed and the attempt recorded as held
-        back, so the retry task sends it once the hour has room. A member
-        whose row already exists and is not due (delivered, or waiting out an
-        earlier backoff) is left alone by the claim.
+        Called only with members claimed and about to be sent to: the check
+        itself spends a slot, so a retry with nobody to reach must not run it
+        (MSG2-12).
         """
-        recorded = 0
-        for user_id in user_ids:
-            attempt = await self._claim_delivery(message_id, user_id, channel)
-            if attempt is None:
-                continue
-            await self._finish_delivery(attempt, THROTTLED_REASON)
-            recorded += 1
-        return recorded
+        from app.core.security import is_rate_limited
+
+        return await is_rate_limited(
+            f"deptmsg_{channel}:{organization_id}",
+            limit,
+            _ESCALATION_WINDOW_SECONDS,
+            fail_closed=False,
+        )
+
+    async def _retire_unreachable(
+        self, message_id: str, channel: str, user_ids: List[str]
+    ) -> None:
+        """Give up on deliveries whose channel no longer applies to the member.
+
+        The address or number was removed, consent withdrawn, or texting turned
+        off. The senders skip such a member, so their row would stay due and be
+        picked up again by every pass of the retry task (MSG2-12).
+        """
+        if not user_ids:
+            return
+        await self.db.execute(
+            update(DepartmentMessageDelivery)
+            .where(
+                DepartmentMessageDelivery.message_id == message_id,
+                DepartmentMessageDelivery.channel == channel,
+                DepartmentMessageDelivery.recipient_id.in_(user_ids),
+                or_(
+                    DepartmentMessageDelivery.status == "retrying",
+                    and_(
+                        DepartmentMessageDelivery.status == "pending",
+                        DepartmentMessageDelivery.attempted_at
+                        < datetime.now(timezone.utc) - _STALE_CLAIM_AFTER,
+                    ),
+                ),
+            )
+            .values(status="failed", next_attempt_at=None, error=UNREACHABLE_REASON)
+        )
+        await self.db.commit()
 
     async def deliver(
         self,
@@ -343,8 +405,6 @@ class MessageDeliveryService:
             recipients = await MessagingService(self.db)._targeted_users(
                 message, str(message.organization_id)
             )
-            # Don't notify the author about their own post.
-            recipients = [u for u in recipients if str(u.id) != str(message.posted_by)]
             if only_user_ids is not None:
                 recipients = [u for u in recipients if str(u.id) in only_user_ids]
             if not recipients:
@@ -395,12 +455,119 @@ class MessageDeliveryService:
                     select(User).where(User.id.in_(recipient_ids))
                 )
                 await self._send_sms(facts, list(fresh.scalars().all()), org)
+            else:
+                # No longer urgent, so a text still waiting to retry is not due.
+                await self._retire_unreachable(facts.id, "sms", recipient_ids)
         except Exception as e:
             # The type, not the text: an exception's text can carry a
             # member's address (pitfall #33).
             logger.warning(
                 "Department message delivery failed for {}: {}",
                 getattr(message, "id", "?"),
+                type(e).__name__,
+            )
+
+    async def deliver_ack_requests(
+        self,
+        message: DepartmentMessage,
+        only_user_ids: Optional[Set[str]] = None,
+    ) -> None:
+        """Email the members whose acknowledgment request is waiting to go out.
+
+        ``MessagingService`` wrote a due delivery row for each when the request
+        was made, so this reads who to send to from those rows and a second run
+        finds nothing due. A request a later one replaced, or that the member
+        has since answered, is closed without being sent. Never raises, for the
+        same reason ``deliver`` does not.
+        """
+        message_id = str(message.id)
+        try:
+            channel = ack_email_channel(message.ack_requests or 0)
+            waiting = (
+                DepartmentMessageDelivery.message_id == message_id,
+                DepartmentMessageDelivery.channel.startswith(
+                    _ACK_EMAIL_PREFIX, autoescape=True
+                ),
+                DepartmentMessageDelivery.status.in_(("retrying", "pending")),
+            )
+            owing: Set[str] = set()
+            if message.requires_acknowledgment:
+                result = await self.db.execute(
+                    select(DepartmentMessageRecipient.user_id).where(
+                        DepartmentMessageRecipient.message_id == message_id,
+                        DepartmentMessageRecipient.organization_id
+                        == str(message.organization_id),
+                        DepartmentMessageRecipient.revoked_at.is_(None),
+                        DepartmentMessageRecipient.acknowledged_at.is_(None),
+                    )
+                )
+                owing = {str(user_id) for user_id in result.scalars()}
+            await self.db.execute(
+                update(DepartmentMessageDelivery)
+                .where(
+                    *waiting,
+                    or_(
+                        DepartmentMessageDelivery.channel != channel,
+                        DepartmentMessageDelivery.recipient_id.not_in(sorted(owing)),
+                    ),
+                )
+                .values(status="failed", next_attempt_at=None, error=ACK_SETTLED_REASON)
+            )
+            result = await self.db.execute(
+                select(DepartmentMessageDelivery.recipient_id).where(
+                    *waiting, DepartmentMessageDelivery.channel == channel
+                )
+            )
+            to_send = {str(user_id) for user_id in result.scalars()}
+            await self.db.commit()
+            if only_user_ids is not None:
+                to_send &= only_user_ids
+            if not to_send:
+                return
+
+            from app.services.messaging_service import MessagingService
+
+            people = [
+                _RecipientFacts(id=str(user.id), email=user.email)
+                for user in await MessagingService(self.db)._targeted_users(
+                    message, str(message.organization_id)
+                )
+                if str(user.id) in to_send
+            ]
+            org = await self.db.scalar(
+                select(Organization).where(
+                    Organization.id == str(message.organization_id)
+                )
+            )
+            afresh = bool(
+                await self.db.scalar(
+                    select(DepartmentMessageRecipient.id)
+                    .where(
+                        DepartmentMessageRecipient.message_id == message_id,
+                        DepartmentMessageRecipient.previous_acknowledged_at.is_not(
+                            None
+                        ),
+                    )
+                    .limit(1)
+                )
+            )
+            facts = _MessageFacts(
+                id=message_id,
+                organization_id=str(message.organization_id),
+                title=ack_request_subject(message.title),
+                body=(
+                    f"{ack_request_text(afresh)}\n\nOpen the message in The "
+                    f"Logbook to acknowledge it.\n\n{message.body}"
+                ),
+                expires_at=message.expires_at,
+                priority=_priority_value(message),
+                requires_acknowledgment=True,
+            )
+            await self._send_email(facts, people, org, channel=channel)
+        except Exception as e:
+            logger.warning(
+                "Acknowledgment requests failed for message {}: {}",
+                message_id,
                 type(e).__name__,
             )
 
@@ -451,34 +618,20 @@ class MessageDeliveryService:
         message: _MessageFacts,
         recipients: List[_RecipientFacts],
         org: Optional[Organization],
+        channel: str = "email",
     ) -> None:
+        """Email ``recipients``, claiming each under ``channel``: the message
+        itself, or one of its acknowledgment requests."""
         try:
             # Deliberately NOT filtered by the email_notifications preference
             # or by consent: this is the record-of-notice channel, so a member
             # cannot opt out of being told. Channel preferences still govern
             # SMS and the in-app inbox.
             email_recipients = [u for u in recipients if u.email]
+            await self._retire_unreachable(
+                message.id, channel, [u.id for u in recipients if not u.email]
+            )
             if not email_recipients:
-                return
-
-            from app.core.security import is_rate_limited
-
-            if await is_rate_limited(
-                f"deptmsg_email:{message.organization_id}",
-                _EMAIL_ESCALATION_LIMIT,
-                _ESCALATION_WINDOW_SECONDS,
-                fail_closed=False,
-            ):
-                recorded = await self._record_throttled(
-                    message.id, [u.id for u in email_recipients], "email"
-                )
-                logger.warning(
-                    "Email escalation throttled for org {} (message {}); "
-                    "{} delivery(ies) queued for retry",
-                    message.organization_id,
-                    message.id,
-                    recorded,
-                )
                 return
 
             from app.services.email_service import EmailService, wrap_email_body
@@ -495,11 +648,25 @@ class MessageDeliveryService:
             claimed = []
             addresses: List[str] = []
             for user in email_recipients:
-                attempt = await self._claim_delivery(message.id, user.id, "email")
+                attempt = await self._claim_delivery(message.id, user.id, channel)
                 if attempt is not None and user.email:
                     claimed.append((user, attempt))
                     addresses.append(user.email)
             if not claimed:
+                return
+
+            if await self._escalation_throttled(
+                "email", _EMAIL_ESCALATION_LIMIT, message.organization_id
+            ):
+                for _, attempt in claimed:
+                    await self._finish_delivery(attempt, THROTTLED_REASON)
+                logger.warning(
+                    "Email escalation throttled for org {} (message {}); "
+                    "{} delivery(ies) queued for retry",
+                    message.organization_id,
+                    message.id,
+                    len(claimed),
+                )
                 return
 
             # Built after the claims, on an organization read again: the body
@@ -571,6 +738,8 @@ class MessageDeliveryService:
                 resolve_sms_targets,
             )
 
+            # Read before anything below can expire the rows.
+            recipient_ids = [str(user.id) for user in recipients]
             # Pairs, not bare numbers: a number does not identify a member, and
             # rebuilding the pairing here by matching on the number attributed
             # the delivery row to whichever recipient came first in this list
@@ -578,30 +747,36 @@ class MessageDeliveryService:
             targets = await resolve_sms_targets(
                 self.db, recipients, SmsAlert.URGENT_DEPARTMENT_MESSAGE
             )
-            if not targets:
+            reachable = {user_id for user_id, _ in targets}
+            await self._retire_unreachable(
+                message.id,
+                "sms",
+                [user_id for user_id in recipient_ids if user_id not in reachable],
+            )
+
+            claimed = []
+            for user_id, number in targets:
+                attempt = await self._claim_delivery(message.id, user_id, "sms")
+                if attempt is not None:
+                    claimed.append((user_id, number, attempt))
+            if not claimed:
                 return
 
-            from app.core.security import is_rate_limited
-
-            if await is_rate_limited(
-                f"deptmsg_sms:{message.organization_id}",
-                _SMS_ESCALATION_LIMIT,
-                _ESCALATION_WINDOW_SECONDS,
-                fail_closed=False,
+            if await self._escalation_throttled(
+                "sms", _SMS_ESCALATION_LIMIT, message.organization_id
             ):
-                recorded = await self._record_throttled(
-                    message.id, [user_id for user_id, _ in targets], "sms"
-                )
+                for _, _, attempt in claimed:
+                    await self._finish_delivery(attempt, THROTTLED_REASON)
                 logger.warning(
                     "SMS escalation throttled for org {} (message {}); "
                     "{} delivery(ies) queued for retry",
                     message.organization_id,
                     message.id,
-                    recorded,
+                    len(claimed),
                 )
                 return
 
-            # The email step ran first and may have rolled back (see _reload).
+            # The email step or a claim may have rolled back (see _reload).
             await self._reload(org)
             org_name = (org.name if org and org.name else "Department").strip()
             body = f"{org_name} URGENT: {message.title}"
@@ -611,10 +786,7 @@ class MessageDeliveryService:
             from app.services.sms_service import SMSService
 
             sms = SMSService()
-            for user_id, number in targets:
-                attempt = await self._claim_delivery(message.id, user_id, "sms")
-                if attempt is None:
-                    continue
+            for user_id, number, attempt in claimed:
                 try:
                     if await sms.send_bulk_sms([number], body):
                         await self._finish_delivery(attempt)
@@ -632,10 +804,11 @@ async def deliver_department_message(
     message_id: str,
     organization_id: str,
     only_user_ids: Optional[Set[str]] = None,
+    ack_requests: bool = False,
 ) -> None:
     """Background-task entrypoint: load the message on a fresh session and
 
-    deliver it. Runs after the HTTP response, so it must open its own session
+    deliver it, or with ``ack_requests`` its waiting acknowledgment requests. Runs after the HTTP response, so it must open its own session
     rather than reuse the request's. Never raises.
     """
     from app.core.database import database_manager
@@ -655,6 +828,10 @@ async def deliver_department_message(
             message = result.scalar_one_or_none()
             if message is None:
                 return
-            await MessageDeliveryService(session).deliver(message, only_user_ids)
+            service = MessageDeliveryService(session)
+            if ack_requests:
+                await service.deliver_ack_requests(message, only_user_ids)
+            else:
+                await service.deliver(message, only_user_ids)
     except Exception as e:  # pragma: no cover - defensive
         logger.warning("Department message delivery task failed: {}", e)

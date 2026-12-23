@@ -11,6 +11,11 @@ vi.mock('../services/api', () => ({
 }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
+const mockConfirm = vi.fn();
+vi.mock('../contexts/ConfirmContext', () => ({
+  useConfirm: () => ({ confirm: mockConfirm }),
+}));
+
 import { useOverrideAttendance } from './useOverrideAttendance';
 
 const rsvp = (times: Partial<RSVP> = {}): RSVP => ({
@@ -363,5 +368,66 @@ describe('useOverrideAttendance handleSubmit', () => {
     expect(mockOverrideAttendance).toHaveBeenCalledWith('event-1', 'user-1', {
       override_check_in_at: '2030-04-15T18:00:00.000Z',
     });
+  });
+});
+
+describe('useOverrideAttendance times that do not match the event', () => {
+  const refusal = {
+    response: {
+      status: 409,
+      data: {
+        detail: {
+          warning_type: 'correction_outside_event',
+          message: 'These times are not on the day of the event, which was April 15, 2030.',
+        },
+      },
+    },
+  };
+  const early = '2030-04-14T18:00';
+
+  beforeEach(() => {
+    mockConfirm.mockReset();
+    mockOverrideAttendance.mockReset();
+    mockOverrideAttendance.mockResolvedValue({});
+    mockOverrideAttendance.mockRejectedValueOnce(refusal);
+  });
+
+  const submitEarly = async () => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useOverrideAttendance({ eventId: 'event-1', timezone: 'UTC', onSuccess }));
+    act(() => result.current.openModal(rsvp({ checked_in_at: '2030-04-15T18:00:00Z' })));
+    act(() => result.current.setOverrideCheckIn(early));
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+    return { result, onSuccess };
+  };
+
+  it('saves them once the officer confirms', async () => {
+    mockConfirm.mockResolvedValue(true);
+
+    const { result, onSuccess } = await submitEarly();
+
+    expect(mockConfirm).toHaveBeenCalledWith(
+      expect.objectContaining({ message: expect.stringContaining('not on the day of the event') as string })
+    );
+    expect(mockOverrideAttendance).toHaveBeenLastCalledWith('event-1', 'user-1', {
+      override_check_in_at: '2030-04-14T18:00:00.000Z',
+      confirm_outside_event: true,
+    });
+    expect(onSuccess).toHaveBeenCalled();
+    expect(result.current.showOverrideModal).toBe(false);
+  });
+
+  it('keeps the dialog open on the typed times when they go back', async () => {
+    mockConfirm.mockResolvedValue(false);
+
+    const { result, onSuccess } = await submitEarly();
+
+    expect(mockOverrideAttendance).toHaveBeenCalledTimes(1);
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(result.current.showOverrideModal).toBe(true);
+    expect(result.current.overrideCheckIn).toBe(early);
+    expect(result.current.submitError).toBeNull();
   });
 });

@@ -98,7 +98,7 @@ class TestDuesList:
             ORG_ID, PaginationParams(skip=0, limit=100), status="overdue"
         )
 
-        sql = _sql(captured[0])
+        sql = _sql(captured[-1])
         assert "member_dues.status = 'overdue'" in sql
         assert "member_dues.status = 'pending'" in sql
         assert "member_dues.due_date <" in sql
@@ -112,7 +112,7 @@ class TestDuesList:
             ORG_ID, PaginationParams(skip=0, limit=100), status="pending"
         )
 
-        sql = _sql(captured[0])
+        sql = _sql(captured[-1])
         assert "member_dues.status = 'pending'" in sql
         assert "not (" in sql
         assert "member_dues.due_date <" in sql
@@ -160,10 +160,10 @@ class TestLedgerRecalculation:
     def test_nothing_paid_past_due_is_overdue_not_pending(self):
         # The unwaive path: a past-due record with an empty ledger.
         dues = _dues(status=DuesStatus.WAIVED)
-        _apply_payment_totals(dues)
+        _apply_payment_totals(dues, datetime.now(timezone.utc))
         assert dues.status == DuesStatus.OVERDUE
 
     def test_nothing_paid_before_due_date_is_pending(self):
         dues = _dues(due_date=datetime.now(timezone.utc) + timedelta(days=3))
-        _apply_payment_totals(dues)
+        _apply_payment_totals(dues, datetime.now(timezone.utc))
         assert dues.status == DuesStatus.PENDING

@@ -21,6 +21,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.api.v1.endpoints.notifications import get_my_notifications, list_logs
+from app.models.email_template import MessageHistory
 from app.models.notification import NotificationLog
 from app.models.user import Organization, User
 from app.schemas.notifications import NotificationLogScope
@@ -389,13 +390,15 @@ class TestCursorRespectsFilters:
         org = await _make_org(db_session)
         user = await _make_user(db_session, org)
         for n in range(3):
-            await _log(
-                db_session,
-                org,
-                user,
-                subject=f"email-{n}",
-                sent_at=BASE - timedelta(minutes=n),
-                channel="email",
+            # A member's email is listed from Message History.
+            db_session.add(
+                MessageHistory(
+                    organization_id=org.id,
+                    to_email=user.email,
+                    recipient_user_ids=[user.id],
+                    subject=f"email-{n}",
+                    sent_at=BASE - timedelta(minutes=n),
+                )
             )
             await _log(
                 db_session,

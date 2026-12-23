@@ -65,6 +65,15 @@ describe('ScheduledEmailList cancelling an email', () => {
     expect(screen.queryByText('No scheduled emails yet')).not.toBeInTheDocument();
   });
 
+  // MSG2-24: a send in progress can no longer be called off.
+  it('shows an email being sent, without a way to cancel it', async () => {
+    mockList.mockResolvedValue([{ ...pending, status: 'sending' }]);
+    render(<ScheduledEmailList />);
+
+    expect(await screen.findByText('Sending')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cancel scheduled email' })).not.toBeInTheDocument();
+  });
+
   it('reports success and shows the email as cancelled', async () => {
     mockCancel.mockResolvedValue(undefined);
 

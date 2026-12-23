@@ -18,6 +18,7 @@ const listSubjects = vi.fn<() => Promise<ScreeningSubjects>>();
 vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listSubjects: () => listSubjects(),
+    listPositions: () => Promise.resolve([]),
   },
 }));
 
