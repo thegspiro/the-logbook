@@ -219,6 +219,11 @@ const HoursBoardPage: React.FC = () => {
                     <p className="text-theme-text-primary mt-1 text-xl font-bold">
                       {figure(column, columnTotal(list.rows, column))}
                     </p>
+                    {/* Five members on one call add five, so this is not the
+                        number of calls the department ran. */}
+                    {HOURS_BOARD_COUNT_COLUMNS.has(column) && (
+                      <p className="text-theme-text-muted text-xs">Every member&apos;s added together</p>
+                    )}
                   </li>
                 ))}
               </ul>

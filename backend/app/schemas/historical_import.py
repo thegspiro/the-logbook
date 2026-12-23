@@ -635,7 +635,7 @@ class StaffingHoursMatch(BaseModel):
 class StaffingCommitPreview(BaseModel):
     """What writing the roster would do, and what it leaves out."""
 
-    # shifts, shift_seats, events, upcoming_events, check_ins, outreach_seats,
+    # shifts, shift_seats, events, upcoming_events, check_ins, rsvps, outreach_seats,
     # assigned_unfilled
     counts: Dict[str, int]
     hours_match: StaffingHoursMatch

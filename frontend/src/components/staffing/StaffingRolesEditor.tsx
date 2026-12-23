@@ -18,6 +18,8 @@ interface StaffingRolesEditorProps {
   /** Drawn on the "Add a role" row, after a spacer: the caller's own action. */
   action?: React.ReactNode;
   addLabel?: string | undefined;
+  /** The roles could not be read: an empty list does not mean none exist. */
+  rolesFailed?: boolean;
 }
 
 export const StaffingRolesEditor: React.FC<StaffingRolesEditorProps> = ({
@@ -26,6 +28,7 @@ export const StaffingRolesEditor: React.FC<StaffingRolesEditorProps> = ({
   onChange,
   action,
   addLabel = 'Add a role',
+  rolesFailed = false,
 }) => {
   const update = (index: number, patch: Partial<StaffingRoleNeed>) =>
     onChange(needs.map((need, i) => (i === index ? { ...need, ...patch } : need)));
@@ -93,7 +96,9 @@ export const StaffingRolesEditor: React.FC<StaffingRolesEditorProps> = ({
       ))}
       {roles.length === 0 && (
         <p className="text-theme-text-muted text-sm">
-          No outreach roles are configured. Add them in Event settings → Public Requests → Types &amp; roles.
+          {rolesFailed
+            ? 'The outreach roles could not be loaded. Reload the page to choose them.'
+            : 'No outreach roles are configured. Add them in Event settings → Public Requests → Types & roles.'}
         </p>
       )}
       <div className="flex flex-wrap items-center gap-2">

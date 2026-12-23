@@ -87,6 +87,20 @@ describe('StaffingLeftovers', () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
   });
 
+  it('does not offer seats as hours when the hours cannot be read', async () => {
+    mockList.mockImplementation((_id: string, query: { kind: string }) =>
+      query.kind === 'hours' ? Promise.reject(new Error('down')) : Promise.resolve(seats)
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<StaffingLeftovers importId="imp-1" tz="UTC" onChanged={onChanged} />);
+    await screen.findByText('Alice Ng · Driver');
+
+    await user.click(screen.getByRole('button', { name: 'Hours with no seat' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be read');
+    expect(screen.queryByRole('button', { name: 'Mark reviewed' })).not.toBeInTheDocument();
+  });
+
   it('marks an hours entry reviewed by its own key', async () => {
     const user = userEvent.setup();
     renderWithRouter(<StaffingLeftovers importId="imp-1" tz="UTC" onChanged={onChanged} />);

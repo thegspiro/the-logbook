@@ -42,6 +42,7 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
   const [loadError, setLoadError] = useState<string | null>(null);
   const [roles, setRoles] = useState<OutreachRole[]>([]);
   const [types, setTypes] = useState<OutreachEventTypeConfig[]>([]);
+  const [rolesFailed, setRolesFailed] = useState(false);
   const [presetType, setPresetType] = useState('');
   // The rows as the organizer left them; null until they touch the form, so
   // the starting rows below can follow whatever loads last.
@@ -76,6 +77,7 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
       } catch {
         // Without the vocabulary the form offers nothing to pick; the sheet
         // itself still loads above.
+        setRolesFailed(true);
       }
     };
     void loadConfig();
@@ -250,6 +252,7 @@ const EventStaffingCard: React.FC<EventStaffingCardProps> = ({ eventId, isPast =
               </div>
             )}
             <StaffingRolesEditor
+              rolesFailed={rolesFailed}
               roles={roles}
               needs={needs}
               onChange={setNeeds}

@@ -11,6 +11,7 @@ shifts would quietly change the apparatus summary leadership reads.
 from typing import Any, Dict, List, Mapping, Optional
 
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.external_shift_hours import (
@@ -27,6 +28,10 @@ class ExternalApparatusInUseError(Exception):
 
 
 _PROTECTED = {"id", "organization_id", "agency_id", "created_at", "updated_at"}
+
+
+_AGENCY_NAME_TAKEN = 'An agency named "{name}" is already on the list'
+_UNIT_NAME_TAKEN = '"{name}" is already listed for this agency'
 
 
 class ExternalApparatusService:
@@ -152,6 +157,21 @@ class ExternalApparatusService:
             return None
         return unit, agency
 
+    async def _commit_name(self, message: str, name: Optional[str]) -> None:
+        """Commit a new or renamed entry.
+
+        The name was checked first, but another officer can save the same one
+        in between; the unique key then refuses it, and that is answered as
+        the check would have been rather than as a server error.
+        """
+        try:
+            await self.db.commit()
+        except IntegrityError:
+            await self.db.rollback()
+            if name is None:
+                raise
+            raise ValueError(message.format(name=name))
+
     # ------------------------------------------------------------------
     # Agencies
     # ------------------------------------------------------------------
@@ -166,7 +186,7 @@ class ExternalApparatusService:
         if exclude_id is not None:
             query = query.where(ExternalAgency.id != str(exclude_id))
         if (await self.db.execute(query)).first() is not None:
-            raise ValueError(f'An agency named "{name}" is already on the list')
+            raise ValueError(_AGENCY_NAME_TAKEN.format(name=name))
 
     async def create_agency(
         self, organization_id: str, payload: Mapping[str, Any]
@@ -179,7 +199,7 @@ class ExternalApparatusService:
             evaluate_shifts=bool(payload.get("evaluate_shifts", False)),
         )
         self.db.add(agency)
-        await self.db.commit()
+        await self._commit_name(_AGENCY_NAME_TAKEN, payload["name"])
         await self.db.refresh(agency)
         return agency
 
@@ -194,7 +214,7 @@ class ExternalApparatusService:
                 organization_id, updates["name"], exclude_id=agency.id
             )
         apply_updates(agency, updates, skip=_PROTECTED)
-        await self.db.commit()
+        await self._commit_name(_AGENCY_NAME_TAKEN, updates.get("name"))
         await self.db.refresh(agency)
         return agency
 
@@ -398,7 +418,7 @@ class ExternalApparatusService:
         if exclude_id is not None:
             query = query.where(ExternalApparatus.id != str(exclude_id))
         if (await self.db.execute(query)).first() is not None:
-            raise ValueError(f'"{name}" is already listed for this agency')
+            raise ValueError(_UNIT_NAME_TAKEN.format(name=name))
 
     async def create_apparatus(
         self, organization_id: str, agency_id: str, payload: Mapping[str, Any]
@@ -417,7 +437,7 @@ class ExternalApparatusService:
             is_active=payload.get("is_active", True),
         )
         self.db.add(unit)
-        await self.db.commit()
+        await self._commit_name(_UNIT_NAME_TAKEN, payload["name"])
         await self.db.refresh(unit)
         return unit
 
@@ -432,7 +452,7 @@ class ExternalApparatusService:
                 unit.agency_id, updates["name"], exclude_id=unit.id
             )
         apply_updates(unit, updates, skip=_PROTECTED)
-        await self.db.commit()
+        await self._commit_name(_UNIT_NAME_TAKEN, updates.get("name"))
         await self.db.refresh(unit)
         return unit
 

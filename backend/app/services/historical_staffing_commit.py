@@ -30,7 +30,7 @@ import's source system, so a second commit writes nothing twice (pitfall #36).
 import copy
 import html
 from collections import Counter, defaultdict
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo
 
@@ -47,7 +47,6 @@ from app.models.historical_import import (
 )
 from app.models.training import (
     AssignmentStatus,
-    BasicApparatus,
     Shift,
     ShiftAssignment,
     ShiftAttendance,
@@ -89,35 +88,22 @@ class HistoricalStaffingCommitService:
     # Planning
     # ------------------------------------------------------------------
 
-    async def _units(self, organization_id: str) -> List[Tuple[str, str]]:
-        rows = (
-            await self.db.execute(
-                select(
-                    BasicApparatus.id, BasicApparatus.unit_number, BasicApparatus.name
-                ).where(BasicApparatus.organization_id == str(organization_id))
-            )
-        ).all()
-        units: List[Tuple[str, str]] = []
-        for unit_id, number, name in rows:
-            units.extend((unit_id, n) for n in (number, name) if n)
-        return units
-
     async def _plan(
         self, record: HistoricalImport
     ) -> Tuple[plan_rules.Plan, mapping_rules.Decisions, date]:
         joined = await self.staffing._joined(record)
         decisions = mapping_rules.Decisions.from_stored(record.staffing_settings)
-        today = datetime.now(ZoneInfo(record.timezone)).date()
-        units = await self._units(record.organization_id)
+        now = datetime.now(ZoneInfo(record.timezone)).replace(tzinfo=None)
+        units = await self.staffing.unit_names(record.organization_id)
         plan = plan_rules.build_plan(
             joined,
             decisions,
             decisions.seat_members,
             [name for _, name in units],
-            today,
+            now,
             include_unstaffed=decisions.include_unstaffed,
         )
-        return plan, decisions, today
+        return plan, decisions, now.date()
 
     async def _resolve_members(
         self, record: HistoricalImport, plan: plan_rules.Plan
@@ -580,7 +566,13 @@ class HistoricalStaffingCommitService:
                 for event, seat, value in ordered[offset : offset + limit]
             ],
             "total": len(ordered),
-            "assigned": len(decisions.seat_members),
+            # Of the seats listed: an assignment outlives a change that
+            # leaves its seat out of the import.
+            "assigned": sum(
+                1
+                for _, seat, _ in ordered
+                if decisions.seat_members.get(str(seat.line_number))
+            ),
             "member_options": await self.imports._member_options(
                 record.organization_id
             ),
@@ -661,19 +653,12 @@ class HistoricalStaffingCommitService:
 
     @staticmethod
     def _span(event: engine.StaffingEvent, tz: ZoneInfo) -> Tuple[datetime, datetime]:
-        """The event's start and end in UTC. A missing start reads as
-        midnight, a missing end as the start; an end at or before the start
-        runs into the next day."""
-        day = event.day or date.min
-        start_clock = event.start or time(0)
-        end_clock = event.end or start_clock
-        start = datetime.combine(day, start_clock).replace(tzinfo=tz)
-        end = datetime.combine(day, end_clock).replace(tzinfo=tz)
-        if event.start is not None and event.end is not None and end <= start:
-            end += timedelta(days=1)
-        if end <= start:
-            end = start + timedelta(hours=1)
-        return start.astimezone(timezone.utc), end.astimezone(timezone.utc)
+        """The event's start and end in UTC (see ``StaffingEvent.span``)."""
+        start, end = event.span()
+        return (
+            start.replace(tzinfo=tz).astimezone(timezone.utc),
+            end.replace(tzinfo=tz).astimezone(timezone.utc),
+        )
 
     async def _shifts_by_day(
         self, organization_id: str, days: Sequence[date]
@@ -934,7 +919,7 @@ class HistoricalStaffingCommitService:
             source_ids += [plan_rules.seat_ledger_id(s.seat) for s in planned.seats]
         ledger = await self._ledger(record, source_ids)
 
-        units = await self._units(org_id)
+        units = await self.staffing.unit_names(org_id)
         shift_days = sorted(
             {
                 p.event.day
@@ -1060,14 +1045,21 @@ class HistoricalStaffingCommitService:
         if shift_key in ledger:
             shift = await self.db.get(Shift, ledger[shift_key])
             if shift is None or shift.organization_id != org_id:
-                # Deleted since the last commit: left deleted.
+                # Deleted since the last commit: left deleted. A seat paired
+                # with hours goes on the shift those are on, so it is still
+                # written below.
+                shift = None
                 counts["shifts_deleted_since"] += 1
-                return
         else:
-            apparatus_id = plan_rules.unit_of(event.activity, units)
+            unit_ids = plan_rules.unit_ids_of(event.activity, units)
+            apparatus_id = unit_ids[0] if unit_ids else None
             candidates = (
-                existing_shifts.get((event.day, apparatus_id), [])
-                if apparatus_id and event.day
+                [
+                    found
+                    for unit_id in unit_ids
+                    for found in existing_shifts.get((event.day, unit_id), [])
+                ]
+                if event.day
                 else []
             )
             if candidates:
@@ -1150,7 +1142,7 @@ class HistoricalStaffingCommitService:
                 )
                 continue
             if shift is None:
-                counts["shifts_deleted_since"] += 1
+                # The deleted shift counted above was this seat's only place.
                 continue
             held = held_by_shift.get(str(shift.id))
             if held is None:
@@ -1213,8 +1205,11 @@ class HistoricalStaffingCommitService:
         if event_key in ledger:
             calendar = await self.db.get(Event, ledger[event_key])
             if calendar is None or calendar.organization_id != org_id:
+                # Left deleted, with its check-ins and outreach sheet. The
+                # hours its members logged are on duty shifts of their own,
+                # and are still paired below.
+                calendar = None
                 counts["events_deleted_since"] += 1
-                return
         else:
             title = html.unescape(event.activity).strip() or "Imported event"
             location = html.unescape(event.location).strip()
@@ -1246,7 +1241,7 @@ class HistoricalStaffingCommitService:
 
         attendance = [s for s in planned.seats if s.attendance]
         roles = [s for s in planned.seats if not s.attendance]
-        if attendance:
+        if calendar is not None and attendance:
             await self._check_in(
                 record,
                 calendar,
@@ -1259,7 +1254,7 @@ class HistoricalStaffingCommitService:
                 now,
                 counts,
             )
-        if roles:
+        if calendar is not None and roles:
             await self._sheet(
                 record,
                 planned,
