@@ -1010,10 +1010,7 @@ describe('MemberProfilePage membership and privacy', () => {
     await user.click(screen.getByRole('button', { name: 'Update Status' }));
 
     await waitFor(() =>
-      expect(shown).toHaveBeenCalledWith(
-        'The status was changed, but the property return letter could not be created.',
-        expect.anything()
-      )
+      expect(shown).toHaveBeenCalledWith('The status was changed, but the property return letter could not be created.')
     );
     shown.mockRestore();
   });

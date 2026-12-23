@@ -546,7 +546,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
         ...(isRejoining ? rejoin.options : {}),
         ...(isLeaving ? { separation_date: separationDate || undefined } : {}),
       });
-      if (result.property_return_error) toast.error(result.property_return_error, { duration: 10_000 });
+      if (result.property_return_error) toast.error(result.property_return_error);
       // Re-fetch user to get the updated status
       await fetchUserData(userId);
       setStatusModalOpen(false);
