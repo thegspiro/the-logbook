@@ -22,6 +22,7 @@ const listRequirements = vi.fn();
 const listRecords = vi.fn();
 const getExpiringScreenings = vi.fn();
 const getInfoPage = vi.fn();
+const getComplianceRoster = vi.fn();
 
 vi.mock('../services/api', () => ({
   medicalScreeningService: {
@@ -30,6 +31,7 @@ vi.mock('../services/api', () => ({
     listSubjects: () => Promise.resolve({ members: [], prospects: [] }),
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
     getInfoPage: (...a: unknown[]) => getInfoPage(...a) as unknown,
+    getComplianceRoster: (...a: unknown[]) => getComplianceRoster(...a) as unknown,
   },
 }));
 
@@ -88,7 +90,7 @@ const signInWith = (permissions: string[]): void =>
     },
   });
 
-const renderTab = (tab: 'requirements' | 'records' | 'info') =>
+const renderTab = (tab: 'requirements' | 'records' | 'compliance' | 'info') =>
   render(
     <MemoryRouter initialEntries={[`/medical-screening?tab=${tab}`]}>
       <ConfirmProvider>
@@ -103,6 +105,7 @@ describe('MedicalScreeningPage — per-tab load state', () => {
     listRecords.mockReset();
     getExpiringScreenings.mockReset();
     getInfoPage.mockReset();
+    getComplianceRoster.mockReset();
     getExpiringScreenings.mockResolvedValue([]);
     useMedicalScreeningStore.setState({ requirements: [], records: [], expiringScreenings: [] });
     signInWith(['medical_screening.view']);
@@ -156,5 +159,39 @@ describe('MedicalScreeningPage — per-tab load state', () => {
         screen.queryByText('Screenings expiring in the next 30 days could not be checked.')
       ).not.toBeInTheDocument()
     );
+  });
+
+  it('lists all 60 days when the Compliance tab is opened from a link', async () => {
+    // The tab asks before the page does, so the page's own read is the one that
+    // counts: asking for 30 days left days 31 to 60 off the list under this heading.
+    const inDays = (days: number, name: string) => ({
+      record_id: name,
+      user_name: name,
+      screening_type: 'physical_exam',
+      status: 'passed',
+      days_until_expiration: days,
+      expiration_date: '2027-02-01',
+    });
+    listRequirements.mockResolvedValue([requirement]);
+    listRecords.mockResolvedValue([record]);
+    getComplianceRoster.mockResolvedValue({
+      total_requirements: 1,
+      compliant: 2,
+      not_compliant: 0,
+      expiring_soon: 0,
+      awaiting_result: 0,
+      missing_birthday: 0,
+      rows: [],
+    });
+    getExpiringScreenings.mockImplementation((days: number) =>
+      Promise.resolve(
+        [inDays(12, 'Hugo Silva'), inDays(41, 'Frank Dubois')].filter((s) => s.days_until_expiration <= days)
+      )
+    );
+    renderTab('compliance');
+
+    expect(await screen.findByText('Hugo Silva')).toBeInTheDocument();
+    expect(screen.getByText('Frank Dubois')).toBeInTheDocument();
+    expect(screen.getByText('1 screening expiring in the next 30 days')).toBeInTheDocument();
   });
 });

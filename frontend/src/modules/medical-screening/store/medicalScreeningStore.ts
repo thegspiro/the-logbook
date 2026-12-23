@@ -79,9 +79,9 @@ type StoreSet = (partial: Partial<MedicalScreeningState>) => void;
 
 /**
  * A list read where only the most recent request may write the result, its
- * loading flag or its error. The expiring list needs this most: the page asks
- * for 30 days and the Compliance tab for 60, and a 30-day answer landing last
- * replaced the 60-day list under the 60-day heading.
+ * loading flag or its error. The expiring list needs this most: the page
+ * and the Compliance tab both ask for it, and a 30-day answer landing last
+ * once replaced the 60-day list under the 60-day heading.
  */
 const latestOnlyFetch = <P extends unknown[], R>(
   set: StoreSet,

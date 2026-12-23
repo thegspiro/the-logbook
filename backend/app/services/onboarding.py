@@ -31,6 +31,7 @@ from app.models.training import BasicApparatus
 from app.models.user import IdentifierType, Organization, OrganizationType, Role, User
 from app.schemas.organization import MembershipTierSettings
 from app.services.auth_service import AuthService
+from app.services.document_service import DocumentService
 from app.services.grant_federal_programs import seed_federal_program_opportunities
 from app.services.location_service import (
     LocationService,
@@ -1771,11 +1772,12 @@ class OnboardingService:
             pass
 
     async def _seed_default_data(self, *, owner_username: Optional[str]):
-        """Seed default admin hours categories and event mappings.
+        """Seed admin hours categories, event mappings and document folders.
 
-        Seeds the department's standard hour-tracking categories so they are
-        available immediately after setup, credited to the System Owner the
-        wizard recorded (*owner_username*). An unscoped ``select(User)`` here
+        Seeds the department's standard hour-tracking categories and its
+        standard Documents folders so they are available immediately after
+        setup, credited to the System Owner the wizard recorded
+        (*owner_username*). An unscoped ``select(User)`` here
         credited whichever account the database returned first, which could
         be an IT contact created moments earlier at this same completion.
         """
@@ -1814,8 +1816,14 @@ class OnboardingService:
                     result["categories_count"],
                     result["mappings_created"],
                 )
+                # Nothing else creates these until somebody files a document
+                # or publishes minutes, and other screens (the physicals Info
+                # Page, for one) send people to a folder by name before then.
+                await DocumentService(self.db).add_missing_system_folders(
+                    org.id, user.id
+                )
         except Exception as e:
-            logger.warning("Non-critical: failed to seed admin hours defaults: {}", e)
+            logger.warning("Non-critical: failed to seed default data: {}", e)
 
     async def get_system_info(self) -> Dict[str, Any]:
         """
