@@ -23,7 +23,7 @@ import { MAX_MONEY_AMOUNT, MIN_MONEY_AMOUNT } from '../utils/moneyLimits';
 import { purchaseRequestService } from '../services/api';
 import { toastGrantWarnings } from '../utils/grantWarnings';
 import { GrantWarningsNotice } from './GrantWarningsNotice';
-import type { PurchaseRequest } from '../types';
+import { PurchaseRequestStatus, type PurchaseRequest } from '../types';
 
 /** The amount travels as the `actual_amount` query parameter. */
 const SERVER_FIELDS: Record<'amount', ServerFieldSpec> = {
@@ -66,7 +66,14 @@ export const MarkPaidDialog: React.FC<MarkPaidDialogProps> = ({ purchase, onClos
     setSaving(true);
     try {
       const paid = await purchaseRequestService.markPaid(purchase.id, parsed.toFixed(2));
-      toast.success(`${purchase.requestNumber} marked paid`);
+      if (paid.status === PurchaseRequestStatus.PENDING_APPROVAL) {
+        toast(
+          `${purchase.requestNumber} is not marked paid. ${formatCurrency(paid.estimatedAmount)} is more than 10% over the approved amount, so it went back for approval.`,
+          { duration: 8000 }
+        );
+      } else {
+        toast.success(`${purchase.requestNumber} marked paid`);
+      }
       toastGrantWarnings(paid.grantWarnings);
       onPaid(paid);
     } catch (err: unknown) {
@@ -108,7 +115,7 @@ export const MarkPaidDialog: React.FC<MarkPaidDialogProps> = ({ purchase, onClos
         <p id="mark-paid-description" className="text-theme-text-secondary text-sm">
           {purchase.requestNumber} was approved for {formatCurrency(purchase.estimatedAmount)}. Enter what the invoice
           or receipt actually came to: the budget line is charged that amount, and the request shows any difference from
-          what was approved.
+          what was approved. An amount more than 10% over goes back for approval before it can be marked paid.
         </p>
         <GrantWarningsNotice warnings={purchase.grantWarnings} />
         {refusal && (

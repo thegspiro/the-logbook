@@ -443,6 +443,12 @@ const MessagesAdminPage: React.FC = () => {
                                       {state.label}
                                     </span>
                                   </div>
+                                  {r.previous_acknowledged_at && !r.is_acknowledged && (
+                                    <p className="text-theme-text-muted mt-0.5 text-xs">
+                                      Acknowledged the earlier version on{' '}
+                                      {formatDateTime(r.previous_acknowledged_at, tz)}
+                                    </p>
+                                  )}
                                   {deliveryNotes.map((n) => (
                                     <p key={n.text} className={`mt-0.5 text-xs ${n.cls}`}>
                                       {n.text}

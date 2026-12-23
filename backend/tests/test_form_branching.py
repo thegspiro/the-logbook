@@ -138,6 +138,7 @@ class TestVisibleFieldIds:
 def _intake_form():
     return SimpleNamespace(
         id="form-id",
+        organization_id="org-1",
         status=FormStatus.PUBLISHED,
         fields=_intake_fields(),
         require_authentication=False,

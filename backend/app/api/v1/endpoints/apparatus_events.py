@@ -57,13 +57,17 @@ from app.services.apparatus_crew_message_service import ApparatusCrewMessageServ
 from app.services.apparatus_event_service import (
     ApparatusEventService,
     ConflictsNotAcknowledged,
+    OverlappingSeat,
     SeatOutcome,
 )
 from app.services.apparatus_seat_call_service import (
     ApparatusSeatCallService,
     SeatCallNotSent,
 )
-from app.services.apparatus_seat_request_notices import send_seat_request_notices
+from app.services.apparatus_seat_request_notices import (
+    offer_released_seats,
+    send_seat_request_notices,
+)
 from app.services.event_service import attendance_is_finalized
 
 router = APIRouter()
@@ -642,7 +646,11 @@ async def get_crew_board(
 
 
 async def _audit_seat_changes(
-    db: AsyncSession, service: ApparatusEventService, event_id: str, viewer: _Viewer
+    db: AsyncSession,
+    service: ApparatusEventService,
+    event_id: str,
+    viewer: _Viewer,
+    **extra: object,
 ) -> None:
     """One audit row per seat whose occupant changed, whoever changed it.
 
@@ -665,10 +673,19 @@ async def _audit_seat_changes(
                 "seat_id": change.seat_id,
                 "assigned_user_id": change.user_id,
                 "previous_user_id": change.previous_user_id,
+                **extra,
             },
             user_id=viewer.id,
             username=viewer.username,
         )
+
+
+def _overlap(exc: OverlappingSeat) -> HTTPException:
+    """409, marked so the screen can offer the coordinator's override."""
+    return HTTPException(
+        status_code=409,
+        detail={"message": safe_error_detail(exc), "code": "seat_overlap"},
+    )
 
 
 def _outcome_or_404(outcome: SeatOutcome | None) -> SeatOutcome:
@@ -689,7 +706,9 @@ async def claim_seat(
     ),
 ):
     """
-    Take an open seat for yourself. A Driver seat follows the night's EVOC rule.
+    Take an open seat for yourself, until the night starts. A Driver seat
+    follows the night's EVOC rule, and a seat on a night that overlaps one you
+    already crew is refused.
     On a night whose self sign-ups need approval, this asks for the seat
     instead, and the night's organizer and alternate are emailed.
 
@@ -722,8 +741,9 @@ async def release_seat(
     ),
 ):
     """
-    Leave your seat. Clearing someone else's seat also needs
-    apparatus_events.manage.
+    Leave your seat, until the night starts. Clearing someone else's seat, or
+    any seat after the start, also needs apparatus_events.manage. A seat this
+    opens is offered to the event's waitlist.
 
     **Requires permission: apparatus_events.signup OR apparatus_events.manage**
     """
@@ -744,6 +764,7 @@ async def release_seat(
     except ValueError as exc:
         raise _bad_request(exc)
     await _audit_seat_changes(db, service, event_id, viewer)
+    await offer_released_seats(service, viewer.organization_id)
     return await _board(service, event_id, viewer)
 
 
@@ -759,7 +780,9 @@ async def assign_seat(
 ):
     """
     Put a member in a seat, move them from another seat on the night, or
-    clear the seat (``user_id`` null).
+    clear the seat (``user_id`` null). A member already crewing a night at the
+    same time answers 409 with ``code`` ``seat_overlap`` until
+    ``override_overlap`` is sent.
 
     **Requires permission: apparatus_events.manage**
     """
@@ -773,12 +796,18 @@ async def assign_seat(
                 data.user_id,
                 viewer.organization_id,
                 current_user,
+                override_overlap=data.override_overlap,
             )
         )
+    except OverlappingSeat as exc:
+        raise _overlap(exc)
     except ValueError as exc:
         raise _bad_request(exc)
-    await _audit_seat_changes(db, service, event_id, viewer)
+    await _audit_seat_changes(
+        db, service, event_id, viewer, override_overlap=data.override_overlap
+    )
     await send_seat_request_notices(service, viewer.organization_id)
+    await offer_released_seats(service, viewer.organization_id)
     return await _board(service, event_id, viewer, outcome.warnings)
 
 
@@ -795,12 +824,15 @@ def _request_or_404(outcome: SeatOutcome | None) -> SeatOutcome:
 async def approve_seat_request(
     event_id: str,
     request_id: str,
+    override_overlap: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("apparatus_events.manage")),
 ):
     """
     Put the member in the seat they asked for. Anyone else waiting on that
-    seat is declined, and every member affected is emailed.
+    seat is declined, and every member affected is emailed. A member already
+    crewing a night at the same time answers 409 until ``override_overlap``
+    is sent.
 
     **Requires permission: apparatus_events.manage**
     """
@@ -809,9 +841,15 @@ async def approve_seat_request(
     try:
         outcome = _request_or_404(
             await service.approve_request(
-                event_id, request_id, viewer.organization_id, current_user
+                event_id,
+                request_id,
+                viewer.organization_id,
+                current_user,
+                override_overlap=override_overlap,
             )
         )
+    except OverlappingSeat as exc:
+        raise _overlap(exc)
     except ValueError as exc:
         raise _bad_request(exc)
     await log_audit_event(
@@ -819,7 +857,11 @@ async def approve_seat_request(
         event_type="apparatus_event_seat_request_approved",
         event_category="events",
         severity="info",
-        event_data={"event_id": event_id, "request_id": request_id},
+        event_data={
+            "event_id": event_id,
+            "request_id": request_id,
+            "override_overlap": override_overlap,
+        },
         user_id=viewer.id,
         username=viewer.username,
     )

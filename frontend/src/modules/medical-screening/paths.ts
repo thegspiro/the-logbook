@@ -6,3 +6,6 @@
  * put the first load over its budget.
  */
 export const SCREENING_INFO_PATH = '/medical-screening/info';
+
+/** The Chief's list; imported by the navigation, as above. */
+export const FIRST_ANNUALS_PATH = '/medical-screening/first-annuals';

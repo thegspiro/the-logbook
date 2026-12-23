@@ -210,15 +210,22 @@ class TestDuesDelinquency:
             due_date=datetime(2026, 10, 1, tzinfo=timezone.utc),
             created_by=dept["foreign"].id,
         )
-        db.add_all([schedule, foreign])
+        earlier = DuesSchedule(
+            organization_id=org,
+            name="2025 dues",
+            amount=Decimal("100.00"),
+            frequency=DuesFrequency.ANNUAL,
+            due_date=datetime(2026, 9, 1, tzinfo=timezone.utc),
+            created_by=dept["treasurer"].id,
+        )
+        db.add_all([schedule, foreign, earlier])
         await db.flush()
 
-        def record(member, amount_due, amount_paid, status, due, **extra):
+        def record(member, amount_due, amount_paid, status, due, on=None, **extra):
+            own = foreign if member is dept["foreign"] else schedule
             return MemberDues(
                 organization_id=member.organization_id,
-                dues_schedule_id=(
-                    foreign.id if member is dept["foreign"] else schedule.id
-                ),
+                dues_schedule_id=(on or own).id,
                 user_id=member.id,
                 amount_due=Decimal(amount_due),
                 amount_paid=Decimal(amount_paid),
@@ -252,6 +259,7 @@ class TestDuesDelinquency:
                     "0.00",
                     DuesStatus.OVERDUE,
                     datetime(2026, 9, 1, tzinfo=timezone.utc),
+                    on=earlier,
                 ),
                 record(dept["foreign"], "100.00", "0.00", DuesStatus.OVERDUE, oct1),
             ]

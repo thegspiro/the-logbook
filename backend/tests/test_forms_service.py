@@ -160,6 +160,7 @@ def _membership_form():
     membership_type = _text_field(id="membership-type", label="Membership Type")
     return SimpleNamespace(
         id="form-id",
+        organization_id="org-1",
         status=FormStatus.PUBLISHED,
         fields=[membership_type, _conditional_field("equals", "EMT")],
         require_authentication=False,
@@ -330,6 +331,7 @@ async def test_public_form_rejects_repeat_member_submission():
         return_value=SimpleNamespace(
             id="form-id",
             organization_id="org-1",
+            fields=[],
             require_authentication=False,
             allow_multiple_submissions=False,
         )
@@ -386,6 +388,8 @@ async def test_in_app_submit_skips_the_check_when_repeats_are_allowed():
             status=FormStatus.PUBLISHED,
             fields=[],
             allow_multiple_submissions=True,
+            notify_on_submission=False,
+            notification_emails=None,
         )
     )
     service._process_integrations = AsyncMock()

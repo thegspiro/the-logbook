@@ -12,6 +12,7 @@ from sqlalchemy import and_, desc, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.audit import log_audit_event
 from app.models.apparatus import (
     Apparatus,
     ApparatusComponent,
@@ -25,7 +26,6 @@ from app.models.apparatus import (
     ApparatusNFPACompliance,
     ApparatusOperator,
     ApparatusPhoto,
-    ApparatusReportConfig,
     ApparatusServiceProvider,
     ApparatusStatus,
     ApparatusStatusHistory,
@@ -63,7 +63,7 @@ from app.schemas.apparatus import (
 from app.utils.apparatus_ref import apparatus_in_use
 from app.utils.json_ids import json_array_contains
 from app.utils.model_updates import apply_updates
-from app.utils.org_scoping import assert_all_in_org, assert_in_org
+from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import resolve_org_today
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
@@ -776,6 +776,13 @@ class ApparatusService:
         )
         if not apparatus:
             return None
+        # Read again under a lock held to the commit: a fuel log saved since
+        # may have raised a meter, and a lower reading is judged against that
+        # one (AP2-13). Taken first because the history rows below lock this
+        # row through their foreign key.
+        await self.db.refresh(
+            apparatus, ["current_mileage", "current_hours"], with_for_update=True
+        )
 
         # XC-1: validate every client-supplied FK is in-org before it is written
         # anywhere. create_apparatus / change_apparatus_status already do this;
@@ -879,15 +886,15 @@ class ApparatusService:
             )
             self.db.add(location_history)
 
-        # Track mileage/hours updates
-        if apparatus_data.current_mileage is not None:
-            apparatus.mileage_updated_at = datetime.now(timezone.utc)
-        if apparatus_data.current_hours is not None:
-            apparatus.hours_updated_at = datetime.now(timezone.utc)
+        await self._settle_readings(
+            apparatus, apparatus_data, organization_id, updated_by
+        )
         if apparatus_data.current_value is not None:
             apparatus.value_updated_at = datetime.now(timezone.utc)
 
-        update_data = apparatus_data.model_dump(exclude_unset=True)
+        update_data = apparatus_data.model_dump(
+            exclude_unset=True, exclude={"reading_correction_reason"}
+        )
         apply_updates(apparatus, update_data, skip={"id", "organization_id"})
 
         await self.db.commit()
@@ -896,6 +903,58 @@ class ApparatusService:
         # columns and leaves relationships unloaded — see get_apparatus above.
         return await self.get_apparatus(
             apparatus_id, organization_id, include_relations=True
+        )
+
+    async def _settle_readings(
+        self,
+        apparatus: Apparatus,
+        data: ApparatusUpdate,
+        organization_id: str,
+        updated_by: str,
+    ) -> None:
+        """Stamp a changed odometer or engine-hour reading, and hold a lowered
+        one to a stated reason (AP2-13).
+
+        Every other path only raises a reading. This one can lower or clear
+        it, for a replaced odometer or a mistyped figure, and the reason goes
+        to the audit log because every mileage-based figure reads from here.
+        """
+        now = datetime.now(timezone.utc)
+        lowered: Dict[str, Dict[str, Optional[str]]] = {}
+        for field, stamp in (
+            ("current_mileage", "mileage_updated_at"),
+            ("current_hours", "hours_updated_at"),
+        ):
+            if field not in data.model_fields_set:
+                continue
+            stored, entered = getattr(apparatus, field), getattr(data, field)
+            if entered == stored:
+                continue
+            if stored and (entered is None or entered < stored):
+                lowered[field] = {
+                    "from": str(stored),
+                    "to": None if entered is None else str(entered),
+                }
+            setattr(apparatus, stamp, now)
+        if not lowered:
+            return
+        if not data.reading_correction_reason:
+            raise ValueError(
+                "This lowers the stored mileage or engine hours, so it needs a "
+                "reason"
+            )
+        await log_audit_event(
+            db=self.db,
+            event_type="apparatus_reading_lowered",
+            event_category="apparatus",
+            severity="warning",
+            event_data={
+                "apparatus_id": str(apparatus.id),
+                "readings": lowered,
+                "reason": data.reading_correction_reason,
+            },
+            user_id=str(updated_by),
+            organization_id=str(organization_id),
         )
 
     async def change_apparatus_status(
@@ -931,9 +990,16 @@ class ApparatusService:
             changed_at=datetime.now(timezone.utc),
             changed_by=changed_by,
             reason=status_change.reason,
-            mileage_at_change=status_change.current_mileage
-            or apparatus.current_mileage,
-            hours_at_change=status_change.current_hours or apparatus.current_hours,
+            mileage_at_change=(
+                apparatus.current_mileage
+                if status_change.current_mileage is None
+                else status_change.current_mileage
+            ),
+            hours_at_change=(
+                apparatus.current_hours
+                if status_change.current_hours is None
+                else status_change.current_hours
+            ),
         )
         self.db.add(status_history)
 
@@ -943,11 +1009,15 @@ class ApparatusService:
         apparatus.status_changed_at = datetime.now(timezone.utc)
         apparatus.status_changed_by = changed_by
 
-        if status_change.current_mileage is not None:
-            apparatus.current_mileage = status_change.current_mileage
+        # Only ever raised here, as by a fuel log: a lower figure is kept on
+        # the status history and leaves the vehicle's reading alone. Lowering
+        # it is an apparatus edit, with a reason (AP2-13).
+        mileage, hours = status_change.current_mileage, status_change.current_hours
+        if mileage is not None and mileage > (apparatus.current_mileage or -1):
+            apparatus.current_mileage = mileage
             apparatus.mileage_updated_at = datetime.now(timezone.utc)
-        if status_change.current_hours is not None:
-            apparatus.current_hours = status_change.current_hours
+        if hours is not None and hours > (apparatus.current_hours or -1):
+            apparatus.current_hours = hours
             apparatus.hours_updated_at = datetime.now(timezone.utc)
 
         await self.db.commit()
@@ -1651,6 +1721,16 @@ class ApparatusService:
     # Operator Methods
     # =========================================================================
 
+    async def _is_current_member(self, user_id: Any, organization_id: str) -> bool:
+        found = await self.db.execute(
+            select(User.id).where(
+                User.id == str(user_id),
+                User.organization_id == str(organization_id),
+                User.is_active,
+            )
+        )
+        return found.scalar_one_or_none() is not None
+
     async def create_operator(
         self,
         operator_data: ApparatusOperatorCreate,
@@ -1679,15 +1759,8 @@ class ApparatusService:
         # Only a current member (active or probationary, not deleted) may be
         # certified to drive. The roster import brings in former members, and
         # the picker hiding them is not a guard. Existing operator rows for
-        # members who have since left are untouched and remain editable.
-        current_member = await self.db.execute(
-            select(User.id).where(
-                User.id == str(operator_data.user_id),
-                User.organization_id == str(organization_id),
-                User.is_active,
-            )
-        )
-        if current_member.scalar_one_or_none() is None:
+        # members who have since left keep their notes and dates editable.
+        if not await self._is_current_member(operator_data.user_id, organization_id):
             raise ValueError("Only current members can be added as operators")
         await assert_in_org(
             self.db,
@@ -1799,6 +1872,16 @@ class ApparatusService:
         )
 
         update_data = operator_data.model_dump(exclude_unset=True)
+        # Turning either back on puts the member on the driver roster, so it
+        # is held to the rule for adding one (AP2-14). A record already on can
+        # still have its notes and dates corrected.
+        if any(
+            update_data.get(field) and not getattr(operator, field)
+            for field in ("is_active", "is_certified")
+        ) and not await self._is_current_member(operator.user_id, organization_id):
+            raise ValueError(
+                "Only current members can be set active or certified as operators"
+            )
         apply_updates(
             operator,
             update_data,
@@ -2437,132 +2520,6 @@ class ApparatusService:
             "due_soon_count": sum(1 for s in statuses if s == "due_soon"),
             "never_performed_count": sum(1 for s in statuses if s == "never_performed"),
         }
-
-    # ========================================================================
-    # Report Configs
-    # ========================================================================
-
-    async def list_report_configs(
-        self,
-        organization_id: UUID | str,
-        is_active: Optional[bool] = None,
-        report_type: Optional[str] = None,
-    ) -> List[ApparatusReportConfig]:
-        """List report configurations"""
-        query = select(ApparatusReportConfig).where(
-            ApparatusReportConfig.organization_id == organization_id
-        )
-        if is_active is not None:
-            query = query.where(ApparatusReportConfig.is_active == is_active)
-        if report_type:
-            query = query.where(ApparatusReportConfig.report_type == report_type)
-
-        query = query.order_by(ApparatusReportConfig.name)
-        result = await self.db.execute(query)
-        items = list(result.scalars().all())
-        return items
-
-    async def get_report_config(
-        self, config_id: str, organization_id: UUID | str
-    ) -> Optional[ApparatusReportConfig]:
-        """Get a specific report config"""
-        result = await self.db.execute(
-            select(ApparatusReportConfig)
-            .where(ApparatusReportConfig.id == str(config_id))
-            .where(ApparatusReportConfig.organization_id == str(organization_id))
-        )
-        config: Optional[ApparatusReportConfig] = result.scalar_one_or_none()
-        return config
-
-    async def _validate_report_config_fks(
-        self, data: Dict[str, Any], organization_id
-    ) -> None:
-        """XC-1: the include_* lists are client-supplied id arrays.
-
-        Apparatus must be this organization's. Types and statuses may also be
-        the shared system rows (organization_id NULL), which every department
-        reports on, so those two lists accept either — the same visibility
-        rule ``get_apparatus_type`` / ``get_apparatus_status`` apply.
-        """
-        await assert_all_in_org(
-            self.db,
-            Apparatus,
-            data.get("include_apparatus_ids"),
-            organization_id,
-            label="apparatus",
-        )
-        for key, model, label in (
-            ("include_type_ids", ApparatusType, "apparatus type"),
-            ("include_status_ids", ApparatusStatus, "apparatus status"),
-        ):
-            wanted = {str(i) for i in (data.get(key) or []) if i}
-            if not wanted:
-                continue
-            result = await self.db.execute(
-                select(model.id).where(
-                    model.id.in_(wanted),
-                    or_(
-                        model.organization_id == str(organization_id),
-                        model.organization_id.is_(None),
-                    ),
-                )
-            )
-            if wanted - {str(row) for row in result.scalars().all()}:
-                raise ValueError(f"Invalid {label}")
-
-    async def create_report_config(
-        self,
-        config_data,
-        organization_id: UUID | str,
-        created_by: UUID | str | None = None,
-    ) -> ApparatusReportConfig:
-        """Create a report config"""
-        await self._validate_report_config_fks(
-            config_data.model_dump(), organization_id
-        )
-        config = ApparatusReportConfig(
-            organization_id=organization_id,
-            created_by=created_by,
-            **config_data.model_dump(),
-        )
-        self.db.add(config)
-        await self.db.commit()
-        await self.db.refresh(config)
-        return config
-
-    async def update_report_config(
-        self,
-        config_id: str,
-        config_data,
-        organization_id: UUID | str,
-    ) -> Optional[ApparatusReportConfig]:
-        """Update a report config"""
-        config = await self.get_report_config(config_id, organization_id)
-        if not config:
-            return None
-
-        update_data = config_data.model_dump(exclude_unset=True)
-        await self._validate_report_config_fks(update_data, organization_id)
-        # An explicit null clears a field; a null against a required one
-        # (name, report_type, is_scheduled) is a ValueError, so a 400,
-        # rather than an integrity error at flush (CLAUDE.md pitfall 1).
-        apply_updates(config, update_data)
-
-        await self.db.commit()
-        await self.db.refresh(config)
-        return config
-
-    async def delete_report_config(
-        self, config_id: str, organization_id: UUID | str
-    ) -> bool:
-        """Delete a report config"""
-        config = await self.get_report_config(config_id, organization_id)
-        if not config:
-            return False
-
-        await self.db.delete(config)
-        await self.db.commit()
-        return True
 
     # ========================================================================
     # Service Providers

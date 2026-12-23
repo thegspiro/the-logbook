@@ -6,7 +6,7 @@ read only by the medical screening people (``medical_screening.view``), through
 everyone else reads carry nothing about it.
 
 Only seats the department marked as needing medical clearance are reported,
-and only while enforcement is on: an ungated seat has nothing to show, and a
+the training seats for them included, and only while enforcement is on: an ungated seat has nothing to show, and a
 badge there would disclose a member's status for no scheduling purpose.
 """
 
@@ -67,10 +67,7 @@ async def shift_seat_clearance(
     held = [
         assignment
         for assignment in rows.scalars().all()
-        if str(getattr(assignment.position, "value", assignment.position) or "")
-        .strip()
-        .casefold()
-        in gated
+        if scheduling.clearance_seat(shift, assignment.position) in gated
     ]
     if not held:
         return ShiftClearance(enforcement=enforcement, seats=[])

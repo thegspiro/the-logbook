@@ -258,6 +258,7 @@ class TestDonationParentLockOrdering:
     async def test_update_locks_old_and_new_parents_before_flush(self):
         donation = Donation(
             id="dn1",
+            is_anonymous=False,
             organization_id="o",
             campaign_id="cOLD",
             donor_id=None,
@@ -297,6 +298,7 @@ class TestUpdateDonationReassignment:
     async def test_reassigning_campaign_recomputes_old_and_new(self):
         donation = Donation(
             id="dn1",
+            is_anonymous=False,
             organization_id="o",
             campaign_id="cOLD",
             donor_id=None,
@@ -321,6 +323,7 @@ class TestUpdateDonationReassignment:
     async def test_reassigning_donor_recomputes_old_and_new(self):
         donation = Donation(
             id="dn1",
+            is_anonymous=False,
             organization_id="o",
             campaign_id=None,
             donor_id="dOLD",

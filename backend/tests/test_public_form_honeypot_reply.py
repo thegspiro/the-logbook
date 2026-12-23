@@ -17,11 +17,15 @@ built that fake success differently from a real one:
 Each difference tells whoever wrote the bot which field is the trap.
 """
 
+from unittest.mock import AsyncMock, patch
+
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
 from app.api.public.forms import submit_public_form
+from app.core.cache import cache_manager
+from app.core.config import settings
 from app.models.forms import (
     FieldType,
     Form,
@@ -142,4 +146,32 @@ async def test_closed_refuses_the_bot_as_it_refuses_a_person(db_session):
 
     assert refused.value.status_code == 409
     assert refused.value.detail == DEFAULT_PAUSE_MESSAGES["closed"]
+    assert await _stored(db_session, org_id) == (0, 0)
+
+
+@pytest.mark.parametrize(("used", "refused"), [("4", False), ("5", True)])
+async def test_at_the_days_limit_the_bot_is_refused_without_spending(
+    db_session, used, refused
+):
+    """FORM2-59: the count is read, never raised, so bots cannot use up the
+    day's submissions for people."""
+    org_id = await _org(db_session)
+    await _pipeline(db_session, org_id)
+    slug = await _application_form(db_session, org_id)
+    redis = AsyncMock()
+    redis.get.return_value = used
+    with (
+        patch.object(cache_manager, "redis_client", redis),
+        patch.object(cache_manager, "_connected", True),
+        patch.object(settings, "PUBLIC_FORM_DAILY_LIMIT", 5),
+    ):
+        if refused:
+            with pytest.raises(HTTPException) as caught:
+                await _submit(db_session, slug, honeypot="http://spam.example")
+            assert caught.value.status_code == 429
+            assert caught.value.detail == FormsService.PUBLIC_DAILY_CAP_ERROR
+        else:
+            reply = await _submit(db_session, slug, honeypot="http://spam.example")
+            assert reply.form_name == _FORM_NAME
+    assert not [c for c in redis.incr.await_args_list if "daily_cap" in str(c)]
     assert await _stored(db_session, org_id) == (0, 0)

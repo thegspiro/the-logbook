@@ -41,6 +41,10 @@ from app.schemas.event import (
     AttendancePetitionCreate,
     AttendancePetitionReject,
 )
+from app.services.attendance_correction import (
+    CorrectionNeedsConfirmation,
+    correction_warning,
+)
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -57,6 +61,7 @@ from app.services.event_service import (
     EventService,
     attendance_is_finalized,
     attendance_locked_error,
+    mark_present,
 )
 from app.services.notifications_service import NotificationsService
 from app.services.suspension_policy import is_suspended
@@ -482,6 +487,7 @@ class EventAttendancePetitionService:
                 )
             )
         ).scalar_one_or_none()
+        earlier = rsvp.status if rsvp is not None else None
         if rsvp is None:
             rsvp = EventRSVP(
                 id=generate_uuid(),
@@ -493,13 +499,21 @@ class EventAttendancePetitionService:
                 responded_at=now,
             )
             self.db.add(rsvp)
-        else:
-            # They were there, whatever they answered beforehand.
-            rsvp.status = RSVPStatus.GOING
+
+        if not data.confirm_outside_event:
+            warning = await correction_warning(
+                self.db, organization_id, event, rsvp, check_in_at, check_out_at
+            )
+            if warning:
+                # Leaves no RSVP behind for a request nobody approved.
+                await self.db.rollback()
+                raise CorrectionNeedsConfirmation(warning)
 
         # The same fields EventService.override_rsvp_attendance writes, so
         # finalize credits this exactly as it credits an officer's Edit Times.
         rsvp.checked_in = True
+        # They were there, whatever they answered beforehand.
+        await mark_present(self.db, event, rsvp, earlier)
         if not rsvp.checked_in_at:
             rsvp.checked_in_at = check_in_at
         rsvp.override_check_in_at = check_in_at

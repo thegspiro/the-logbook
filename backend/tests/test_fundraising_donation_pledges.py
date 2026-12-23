@@ -261,6 +261,34 @@ class TestWhichPledgeAGiftMayName:
 
 
 @pytest.mark.integration
+class TestChangingThePledgesDonor:
+    """Refused while another donor's gifts are linked (GF2-7, GF2-33)."""
+
+    async def _to(self, dept, pledge, donor):
+        return await dept["service"].update_pledge(
+            pledge.id, dept["org_id"], {"donor_id": donor}
+        )
+
+    async def test_refused_until_the_other_donors_gifts_are_unlinked(self, dept):
+        pledge = await dept["pledge"]()
+        gift = await _give(dept, pledge.id)
+        with pytest.raises(ValueError, match="another donor"):
+            await self._to(dept, pledge, dept["sam"])
+        await _edit(dept, gift.id, pledge_id=None)
+        assert (await self._to(dept, pledge, dept["sam"])).donor_id == dept["sam"]
+
+    async def test_naming_the_donor_every_gift_came_from_is_allowed(self, dept):
+        pledge = await dept["pledge"](donor=None)
+        await _give(dept, pledge.id, donor="sam")
+        assert (await self._to(dept, pledge, dept["sam"])).donor_id == dept["sam"]
+
+    async def test_a_save_that_keeps_the_donor_is_allowed(self, dept):
+        pledge = await dept["pledge"]()
+        await _give(dept, pledge.id)
+        assert (await self._to(dept, pledge, dept["maria"])).donor_id == dept["maria"]
+
+
+@pytest.mark.integration
 class TestEditingALinkedGift:
     async def test_a_new_amount_moves_the_difference(self, db_session, dept):
         pledge = await dept["pledge"]()

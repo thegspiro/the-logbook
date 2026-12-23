@@ -43,11 +43,17 @@ updates:
     # build uses is `typescript-native`, an alias. A bump of plain typescript
     # past the cap leaves the linter on a TypeScript it rejects (CLAUDE.md,
     # "Two TypeScript installs"); lift this when typescript-eslint supports 7.
+    #
+    # axe-core 4.14.1 reports colour contrast as undecidable on every route,
+    # which fails the mobile-accessibility sweep. Lift this once a release
+    # after 4.14.1 fixes it (owner decision, 2026-12-15).
     ignore:
       - dependency-name: "jsdom"
         versions: [">=30.1.0"]
       - dependency-name: "typescript"
         versions: [">=6.1.0"]
+      - dependency-name: "axe-core"
+        versions: [">4.14.0"]
     groups:
       npm-minor-patch:
         update-types: ["minor", "patch"]

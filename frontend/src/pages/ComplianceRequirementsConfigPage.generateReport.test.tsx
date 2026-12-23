@@ -132,6 +132,19 @@ describe('ComplianceRequirementsConfigPage — generating a report', () => {
     expect(message).not.toBe('An unexpected error occurred');
   });
 
+  it('asks for a quarter by its last month', async () => {
+    mockGenerateReport.mockResolvedValue(generated);
+    await renderReportsTab();
+    await userEvent.selectOptions(await screen.findByLabelText('Report Type'), 'quarterly');
+    await userEvent.selectOptions(await screen.findByLabelText('Quarter'), '3');
+
+    await pressGenerate();
+
+    await waitFor(() =>
+      expect(mockGenerateReport).toHaveBeenCalledWith(expect.objectContaining({ report_type: 'quarterly', month: 9 }))
+    );
+  });
+
   it('confirms a report that was not asked to be emailed', async () => {
     mockGenerateReport.mockResolvedValue(generated);
     await renderReportsTab();

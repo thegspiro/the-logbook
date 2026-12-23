@@ -207,9 +207,10 @@ The public form page (`/f/:slug`) is a standalone React page with:
 
 - Light theme (white background, blue accents) distinct from the internal dark theme
 - Organization name and form description header
-- Field types rendered with HTML5 inputs, with three exceptions: `member_lookup`
-  fields are left out of the public view (`api/public/forms.py`), and `file`
-  and `signature` fall through to a plain text box (FORM2-4, open).
+- Field types rendered with HTML5 inputs, with one exception: `member_lookup`
+  fields are left out of the public view (`api/public/forms.py`). `file` and
+  `signature` use the same picker and pad as the internal form _(2026-12-22,
+  FORM2-4)_; before that they fell through to a plain text box.
   `multiselect` renders as checkboxes since 2026-11-27 (it was a text box)
 - A sign-in notice when the form needs a signed-in member (see above)
 - Loading, error, and success states (**Response Submitted** — "Your response
@@ -254,11 +255,12 @@ When an internal form has an **Inventory** integration:
   `_process_integrations`) returns the request already filed for that
   `form_submission_id` instead of filing another and resending its emails
   _(2026-11-27)_. There is no unique index on `form_submission_id`.
-- **Event Registration**: `_process_event_registration` writes the submitter's
-  RSVP as going itself, checking only that attendance is not finalized. It
-  skips the rules `EventService.create_or_update_rsvp` applies (event status,
-  deadline, capacity and waitlist, phase gate). Open defect FORM2-3 in
-  `docs/KNOWN_LIMITATIONS.md`.
+- **Event Registration**: `_process_event_registration` registers a signed-in
+  submitter through `EventService.create_or_update_rsvp`, so every RSVP rule
+  applies _(FORM2-3, 2026-12-22)_. That method commits, so registrations run
+  after the form's other integrations. A phase warning is stored as
+  `warning_type: "phase_gate"`, and reprocessing with
+  `override_phase_gate=true` (`forms.manage`) registers the member anyway.
 
 ### Field Mappings
 
@@ -293,12 +295,18 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
 
 1. **Unknown field IDs rejected**: Values for field IDs not in the form definition are silently dropped
 2. **Null byte removal**: `\x00` characters stripped
-3. **HTML escaping**: All values passed through `html.escape()` before storage
+3. **Stored as typed** _(2026-12-22, FORM2-5)_: values are no longer HTML-escaped
+   before storage; the screen, email or export that shows an answer escapes it
 4. **Length limits**: Per-field-type maximums (5K text, 50K textarea, 254
-   email), measured on the text as typed, before escaping _(2026-11-27)_.
-   `min_length` applies to any non-empty answer, required or not. The 5K cap
-   also applies to `file` and `signature` answers, which are base64 text, so
-   most are refused (FORM2-4, open)
+   email), measured on the text as typed _(2026-11-27)_.
+   `min_length` applies to any non-empty answer, required or not. `file` and
+   `signature` answers are not measured as text _(2026-12-22, FORM2-4)_:
+   `services/form_files.py` checks the size (10 MB, or 1 MB for a signature)
+   and the type from the contents, stores the file as a document in **Form
+   Uploads**, and keeps `{document_id, file_name, file_size, file_type}` as the
+   answer. `GET /forms/{form_id}/submissions/{submission_id}/files/{field_id}`
+   serves it (`forms.manage`, plus `sensitive_answers.view` for a sensitive
+   field)
 5. **Type validation**:
    - Email: Format regex + header injection check (no newlines)
    - Phone: Character whitelist (digits, +, -, (), spaces)
@@ -625,9 +633,10 @@ Integration configuration includes a visual field mapping interface:
   moved under its original with `fields/reorder`, a new field is appended by
   the server, and moves are by position; the public page renders `multiselect`
   as checkboxes.
-- Seven items are open in `docs/KNOWN_LIMITATIONS.md` (FORM2-3 to FORM2-9),
-  among them `notify_on_submission` / `notification_emails`, which are stored
-  and never read: the module sends no email on submission.
+- Seven items were open in `docs/KNOWN_LIMITATIONS.md` (FORM2-3 to FORM2-9).
+  FORM2-3, -6, -7 and -8 were built on 2026-12-22: `notify_on_submission` now
+  emails `notification_emails` after each new submission
+  (`FormsService._email_new_submission`), never with an answer in it.
 
 ### September 29 – October 3, 2026
 

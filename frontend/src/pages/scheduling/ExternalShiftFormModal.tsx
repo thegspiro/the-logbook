@@ -18,7 +18,7 @@
  * (`entryTimes`), so a 24-hour tour across a DST change keeps its 24 hours.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../components/Modal';
 import DateTimeQuarterHour from '../../components/ux/DateTimeQuarterHour';
@@ -38,6 +38,7 @@ import { blankToNull } from '../../utils/formValues';
 import { formatHours } from '../../utils/hoursFormatting';
 import { FormField } from '../../components/ux/FormField';
 import { useDiscardGuard } from '../../hooks/useDiscardGuard';
+import { newRequestId } from '../../utils/requestId';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../utils/serverFieldErrors';
 
 /** Matches the backend's ceiling: one entry is one shift. */
@@ -128,6 +129,11 @@ export const ExternalShiftFormModal: React.FC<ExternalShiftFormModalProps> = ({ 
   // Set by the member's own edits, not by the re-seed or the unit lookup, so
   // a dialog opened and closed untouched never asks about discarding.
   const [changed, setChanged] = useState(false);
+  // The last entry sent and its id. Saving it again unchanged repeats the id,
+  // so an entry whose answer was lost is not logged twice; a corrected one is
+  // a different entry and gets its own, or the server would answer with the
+  // first version and drop the correction.
+  const lastSentRef = useRef<{ body: string; id: string } | null>(null);
   const edited = (...fields: ShiftField[]) => {
     setChanged(true);
     setFieldErrors((prev) => {
@@ -162,6 +168,7 @@ export const ExternalShiftFormModal: React.FC<ExternalShiftFormModalProps> = ({ 
     setNotes(entry?.notes ?? '');
     setFieldErrors({});
     setChanged(false);
+    lastSentRef.current = null;
   }, [isOpen, entry, today, tz]);
 
   useEffect(() => {
@@ -300,13 +307,16 @@ export const ExternalShiftFormModal: React.FC<ExternalShiftFormModalProps> = ({ 
       } else {
         let saved;
         try {
-          saved = await schedulingService.logExternalShift({
+          const shift = {
             start_at: startUtc,
             end_at: endUtc,
             external_apparatus_id: apparatusId,
             role: role.trim() || undefined,
             notes: notes.trim() || undefined,
-          });
+          };
+          const body = JSON.stringify(shift);
+          if (lastSentRef.current?.body !== body) lastSentRef.current = { body, id: newRequestId() };
+          saved = await schedulingService.logExternalShift({ ...shift, client_request_id: lastSentRef.current.id });
         } catch (err: unknown) {
           // Nothing is logged until each refused field is fixed.
           const mapped = mapServerFieldErrors(err, SHIFT_FIELDS);

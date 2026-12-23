@@ -37,6 +37,7 @@ from app.core.database import get_db
 from app.core.utils import safe_error_detail
 from app.models.user import User
 from app.schemas.historical_import import (
+    AdminCommitRequest,
     AdminPreview,
     AdminSettingsUpdate,
     DrillPreview,
@@ -423,6 +424,7 @@ async def update_member_mappings(
 @router.post("/{import_id}/admin/commit", response_model=AdminPreview)
 async def commit_admin_hours(
     import_id: UUID,
+    payload: Optional[AdminCommitRequest] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("integrations.historical_import")),
 ):
@@ -432,7 +434,12 @@ async def commit_admin_hours(
     org = str(current_user.organization_id)
     service = HistoricalImportService(db)
     try:
-        counts = await service.commit_admin(org, str(import_id), str(current_user.id))
+        counts = await service.commit_admin(
+            org,
+            str(import_id),
+            str(current_user.id),
+            confirm_long_rows=payload.confirm_long_rows if payload else None,
+        )
     except Exception as exc:
         raise _http_error(exc)
     await log_audit_event(

@@ -164,6 +164,11 @@ export interface AdminPreview {
   flag_conflicts: number;
   problems: string[];
   problem_count: number;
+  /** Rows over 1,000 hours, which the importer confirms before the commit. */
+  long_rows?: string[] | undefined;
+  long_row_count?: number | undefined;
+  /** Names exactly those rows; sent back as the confirmation. */
+  long_rows_key?: string | null | undefined;
   members: AdminMember[];
   member_options: { id: string; name: string; membership_number: string; status: string }[];
   can_commit: boolean;

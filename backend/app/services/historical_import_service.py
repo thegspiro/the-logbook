@@ -11,6 +11,7 @@ what this service reads back to report a row as imported.
 
 import copy
 import csv
+import hashlib
 import io
 import re
 from dataclasses import dataclass, field
@@ -890,6 +891,19 @@ class HistoricalImportService:
                         f"Line {item.line_number}: the row names no member."
                     )
                     continue
+                if item.minutes > engine.ADMIN_ROW_MAX_HOURS * 60:
+                    plan.problems.append(
+                        f"Line {item.line_number}: {item.hours_cell} hours is more "
+                        f"than the {engine.ADMIN_ROW_MAX_HOURS:,} hours one row may "
+                        "hold. Correct the file and upload it again."
+                    )
+                elif item.minutes > engine.ADMIN_ROW_CONFIRM_HOURS * 60:
+                    plan.long_rows.append(
+                        f"Line {item.line_number}: {item.hours_cell} hours."
+                    )
+                    plan.long_row_ids.append(
+                        f"{item.source_id}\n{item.hours_column}\n{item.minutes}"
+                    )
                 category = engine.admin_category(raw, item, admin)
                 if category is None:
                     plan.uncategorized += 1
@@ -952,6 +966,9 @@ class HistoricalImportService:
             "flag_conflicts": plan.conflicts,
             "problems": plan.problems[:50],
             "problem_count": len(plan.problems),
+            "long_rows": plan.long_rows[:50],
+            "long_row_count": len(plan.long_rows),
+            "long_rows_key": plan.long_rows_key,
             "members": _member_views(plan.resolutions),
             "member_options": await self._member_options(record.organization_id),
             "can_commit": bool(plan.items)
@@ -962,7 +979,12 @@ class HistoricalImportService:
         }
 
     async def commit_admin(
-        self, organization_id: str, import_id: str, committed_by: str
+        self,
+        organization_id: str,
+        import_id: str,
+        committed_by: str,
+        *,
+        confirm_long_rows: Optional[str] = None,
     ) -> Dict[str, int]:
         """Write the administrative rows as approved Admin Hours entries.
 
@@ -988,6 +1010,13 @@ class HistoricalImportService:
             )
         if plan.problems:
             raise HistoricalImportNotReady(plan.problems[0])
+        if plan.long_rows and confirm_long_rows != plan.long_rows_key:
+            changed = " They are not the rows you checked." if confirm_long_rows else ""
+            raise HistoricalImportNotReady(
+                f"{len(plan.long_rows)} administrative row(s) hold more than "
+                f"{engine.ADMIN_ROW_CONFIRM_HOURS:,} hours.{changed} Confirm that "
+                "they are correct before importing."
+            )
         if not plan.items:
             raise HistoricalImportNotReady(
                 "Every administrative row in this file has already been imported."
@@ -2630,6 +2659,16 @@ class _AdminPlan:
         self.uncategorized = 0
         self.conflicts = 0
         self.problems: List[str] = []
+        # Rows the importer has to confirm: long enough to be a typo.
+        self.long_rows: List[str] = []
+        self.long_row_ids: List[str] = []
+
+    @property
+    def long_rows_key(self) -> Optional[str]:
+        """Names this exact set of long rows; ``None`` when there are none."""
+        if not self.long_row_ids:
+            return None
+        return hashlib.sha256("\0".join(sorted(self.long_row_ids)).encode()).hexdigest()
 
 
 def _as_str_mapping(value: Any) -> Dict[str, str]:

@@ -173,16 +173,11 @@ members to a different PayPal account marks those orders paid by hand.
 - **The order number has to reach the payment.** PayPal invoices with the
   order number in the reference are the most reliable route; a plain "send
   money" depends on the member typing it in the note.
-- **A webhook that fails partway is dropped on retry** (INT2-25; owner
-  decision 2026-12-16, not yet built: drop the Redis replay check, since the
-  unique key on the provider id already guards, and let a redelivery apply a
-  row that was recorded but not applied).
-  `is_duplicate_webhook` records the body in Redis before the payment is
-  recorded, so if the record or the apply fails and PayPal resends within 10
-  minutes, the resend is answered 200 "duplicate" with nothing written. The
-  capture then arrives only through the daily backfill (and never without
-  Transaction Search). A payment row that committed before `apply_payment_event`
-  failed is returned as-is on redelivery and left unapplied.
+- **A webhook that fails partway is finished by PayPal's retry** _(2026-12-22,
+  INT2-25)_. The unique capture ID is the only duplicate guard: a redelivery
+  records what is missing and applies a `matched` row that was left unapplied,
+  after checking again that the order owes that amount. If it no longer does,
+  the row becomes **Needs a decision**.
 
 ---
 

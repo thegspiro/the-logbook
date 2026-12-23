@@ -59,6 +59,27 @@ async def test_drafts_cancelled_and_past_events_are_held_back(db_session):
     assert [event.title for event in events] == ["kept"]
 
 
+async def test_an_event_stays_listed_until_it_ends(db_session):
+    org = await _org(db_session, "one")
+    now = datetime.now(timezone.utc)
+    await _event(
+        db_session,
+        org,
+        "open house, on now",
+        start_datetime=now - timedelta(hours=1),
+        end_datetime=now + timedelta(hours=1),
+    )
+    await _event(
+        db_session,
+        org,
+        "ended",
+        start_datetime=now - timedelta(hours=3),
+        end_datetime=now - timedelta(minutes=5),
+    )
+    events = await upcoming_public_events(db_session, str(org.id))
+    assert [event.title for event in events] == ["open house, on now"]
+
+
 async def test_soonest_first_and_only_the_departments_own(db_session):
     org = await _org(db_session, "one")
     other = await _org(db_session, "two")

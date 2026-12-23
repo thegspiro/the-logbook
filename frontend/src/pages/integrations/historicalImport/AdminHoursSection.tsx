@@ -81,6 +81,12 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
     }
   };
 
+  // Which columns are read as what decides what would be imported, so a change
+  // to them (saved from the card above) makes the preview on screen another
+  // file's: it is dropped, and read again.
+  const columnRoles = JSON.stringify([detail.column_mapping, detail.hour_columns, detail.call_columns]);
+  useEffect(() => setPreview(null), [columnRoles]);
+
   const load = useCallback(async () => {
     setBusy(true);
     try {
@@ -94,7 +100,7 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
 
   useEffect(() => {
     if (opened) void load();
-  }, [opened, load]);
+  }, [opened, load, columnRoles]);
 
   const saveSettings = () =>
     void run(async () => {
@@ -118,6 +124,18 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
   const commit = async () => {
     if (!preview) return;
     const creating = preview.members.filter((m) => m.status === 'create').length;
+    const longRows = preview.long_row_count ?? 0;
+    if (
+      longRows > 0 &&
+      !(await confirm({
+        title: 'Are these hours correct?',
+        message: `${longRows === 1 ? '1 row holds' : `${formatNumber(longRows)} rows hold`} more than 1,000 hours. Each becomes one approved entry and counts in every total.`,
+        confirmLabel: 'They are correct',
+        cancelLabel: 'Go back and check',
+        variant: 'warning',
+      }))
+    )
+      return;
     const ok = await confirm({
       title: 'Import the administrative hours?',
       message: `This writes ${formatNumber(preview.pending_records)} approved Admin Hours entries${
@@ -129,7 +147,7 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
     });
     if (!ok) return;
     await run(async () => {
-      apply(await historicalImportService.commitAdmin(importId));
+      apply(await historicalImportService.commitAdmin(importId, longRows > 0 ? (preview.long_rows_key ?? null) : null));
       toast.success('Administrative hours imported');
       announceStepChanged();
     }, 'Could not import the administrative hours');
@@ -414,6 +432,18 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
                   <li key={problem}>{problem}</li>
                 ))}
               </ul>
+            )}
+            {(preview.long_row_count ?? 0) > 0 && (
+              <div className="alert-warning mt-2 text-sm">
+                <p className="font-medium">
+                  Rows over 1,000 hours ({formatNumber(preview.long_row_count ?? 0)}). Check them before importing.
+                </p>
+                <ul className="mt-1 list-disc pl-5">
+                  {(preview.long_rows ?? []).map((row) => (
+                    <li key={row}>{row}</li>
+                  ))}
+                </ul>
+              </div>
             )}
           </div>
 

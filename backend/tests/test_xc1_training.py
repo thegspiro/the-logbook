@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
-from fastapi import BackgroundTasks, HTTPException
+from fastapi import HTTPException
 from sqlalchemy import func, select, text
 
 from app.api.v1.endpoints.training import (
@@ -353,7 +353,7 @@ class TestBulkRecordCategory:
         member_id = await self._member(db_session, org_a)
 
         result = await create_records_bulk(
-            self._payload(member_id, foreign), BackgroundTasks(), db_session, user
+            self._payload(member_id, foreign), db_session, user
         )
 
         assert result.created == 0
@@ -367,10 +367,10 @@ class TestBulkRecordCategory:
         member_id = await self._member(db_session, org_a)
 
         with_category = await create_records_bulk(
-            self._payload(member_id, category), BackgroundTasks(), db_session, user
+            self._payload(member_id, category), db_session, user
         )
         without = await create_records_bulk(
-            self._payload(member_id, None), BackgroundTasks(), db_session, user
+            self._payload(member_id, None), db_session, user
         )
 
         assert with_category.created == 1

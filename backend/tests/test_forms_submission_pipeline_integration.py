@@ -1,6 +1,6 @@
 """Forms submission pipeline (app-review B13 pass 6).
 
-- Length limits count what the person typed, not its HTML-escaped form.
+- Length limits count what the person typed, and the answer is stored as typed.
 - ``min_length`` applies to any answer given; a number must be finite.
 - A required question the public page never shows (a member lookup) is not
   demanded of a public submission.
@@ -42,7 +42,7 @@ class TestAnswerLimits:
         )
         data, err = FormsService._sanitize_values({"f1": "O'Brien's"}, [surname])
         assert err is None
-        assert data == {"f1": "O&#x27;Brien&#x27;s"}
+        assert data == {"f1": "O'Brien's"}
 
     def test_the_limit_still_refuses_what_is_too_long(self):
         surname = _field(

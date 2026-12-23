@@ -22,7 +22,7 @@ from fastapi.exceptions import RequestValidationError
 from loguru import logger
 from pydantic import ValidationError
 from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError, OperationalError
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -81,9 +81,6 @@ from app.schemas.apparatus import (  # Apparatus Type; Apparatus Status; Main Ap
     ApparatusPhotoBase,
     ApparatusPhotoCreate,
     ApparatusPhotoResponse,
-    ApparatusReportConfigCreate,
-    ApparatusReportConfigResponse,
-    ApparatusReportConfigUpdate,
     ApparatusResponse,
     ApparatusServiceProviderCreate,
     ApparatusServiceProviderResponse,
@@ -2448,171 +2445,6 @@ async def get_nfpa_summary(
 
 
 # ============================================================================
-# Report Config Endpoints
-# ============================================================================
-
-
-@router.get(
-    "/report-configs",
-    response_model=list[ApparatusReportConfigResponse],
-    tags=["Report Configs"],
-)
-async def list_report_configs(
-    is_active: bool | None = Query(None, description="Filter by active status"),
-    report_type: str | None = Query(None, description="Filter by report type"),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(
-        require_permission("apparatus.view", "apparatus.manage")
-    ),
-):
-    """
-    List report configurations
-
-    **Authentication required**
-    **Permissions required:** apparatus.view or apparatus.manage
-    """
-    service = ApparatusService(db)
-    configs = await service.list_report_configs(
-        organization_id=current_user.organization_id,
-        is_active=is_active,
-        report_type=report_type,
-    )
-    return configs
-
-
-@router.get(
-    "/report-configs/{config_id}",
-    response_model=ApparatusReportConfigResponse,
-    tags=["Report Configs"],
-)
-async def get_report_config(
-    config_id: str,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(
-        require_permission("apparatus.view", "apparatus.manage")
-    ),
-):
-    """
-    Get a specific report config
-
-    **Authentication required**
-    **Permissions required:** apparatus.view or apparatus.manage
-    """
-    service = ApparatusService(db)
-    config = await service.get_report_config(
-        config_id=config_id,
-        organization_id=current_user.organization_id,
-    )
-
-    if not config:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Report config not found"
-        )
-
-    return config
-
-
-@router.post(
-    "/report-configs",
-    response_model=ApparatusReportConfigResponse,
-    status_code=status.HTTP_201_CREATED,
-    tags=["Report Configs"],
-)
-async def create_report_config(
-    config_data: ApparatusReportConfigCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("apparatus.manage")),
-):
-    """
-    Create a report configuration
-
-    **Authentication required**
-    **Permissions required:** apparatus.manage
-    """
-    service = ApparatusService(db)
-
-    try:
-        config = await service.create_report_config(
-            config_data=config_data,
-            organization_id=current_user.organization_id,
-            created_by=current_user.id,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-
-    return config
-
-
-@router.patch(
-    "/report-configs/{config_id}",
-    response_model=ApparatusReportConfigResponse,
-    tags=["Report Configs"],
-)
-async def update_report_config(
-    config_id: str,
-    config_data: ApparatusReportConfigUpdate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("apparatus.manage")),
-):
-    """
-    Update a report configuration
-
-    **Authentication required**
-    **Permissions required:** apparatus.manage
-    """
-    service = ApparatusService(db)
-
-    try:
-        config = await service.update_report_config(
-            config_id=config_id,
-            config_data=config_data,
-            organization_id=current_user.organization_id,
-        )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-
-    if not config:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Report config not found"
-        )
-
-    return config
-
-
-@router.delete(
-    "/report-configs/{config_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
-    tags=["Report Configs"],
-)
-async def delete_report_config(
-    config_id: str,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("apparatus.manage")),
-):
-    """
-    Delete a report configuration
-
-    **Authentication required**
-    **Permissions required:** apparatus.manage
-    """
-    service = ApparatusService(db)
-
-    deleted = await service.delete_report_config(
-        config_id=config_id,
-        organization_id=current_user.organization_id,
-    )
-
-    if not deleted:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Report config not found"
-        )
-
-
-# ============================================================================
 # Service Provider Endpoints
 # ============================================================================
 
@@ -3318,16 +3150,11 @@ async def list_evoc_levels(
     # Auto-seed the standard EVOC 1-4 ladder if the org has none yet. Without
     # levels on file, apparatus carry no EVOC requirement and the driver
     # qualification checks silently pass everyone.
-    try:
-        seeded = await service.seed_defaults(current_user.organization_id)
-        if seeded:
-            await db.commit()
-    except IntegrityError:
-        # Two first-reads raced (two tabs, or a page issuing parallel loads)
-        # and both passed the empty-ladder check. The unique index on
-        # (organization_id, level_number) settles it; keep the winner's rows
-        # rather than turning an org's very first read into a 500.
-        await db.rollback()
+    #
+    # Committed whether or not this request seeded it: a first read that waited
+    # for another one's ladder cannot see it until its own transaction ends.
+    await service.seed_defaults(current_user.organization_id)
+    await db.commit()
 
     return await service.list_levels(
         organization_id=current_user.organization_id,
@@ -3805,7 +3632,7 @@ async def revoke_driver_exception(
 # every one of them: GET /apparatus/maintenance-types resolved here with
 # apparatus_id="maintenance-types" and 404'd as "Apparatus not found", taking
 # maintenance, fuel-logs, equipment, operators, nfpa-compliance, components,
-# component-notes, service-providers, report-configs and
+# component-notes, service-providers and
 # evoc-levels down with it — the whole apparatus detail read API. Keep these
 # handlers below every literal route in this file.
 # ============================================================================

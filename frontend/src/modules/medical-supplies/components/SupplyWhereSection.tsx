@@ -85,7 +85,10 @@ export const SupplyWhereSection: React.FC<SupplyWhereSectionProps> = ({ item }) 
               {placements.map((p) => {
                 const aboard = p.quantityOnTruck ?? p.targetQuantity;
                 return (
-                  <li key={p.templateItemId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-1.5">
+                  <li
+                    key={`${p.templateItemId}:${p.apparatusId ?? ''}`}
+                    className="flex flex-wrap items-baseline justify-between gap-x-4 py-1.5"
+                  >
                     <span className="text-theme-text-primary min-w-0">
                       <span className="font-medium">{carrierName(p)}</span>
                       {compartmentLabel(p) && <span className="text-theme-text-muted"> · {compartmentLabel(p)}</span>}

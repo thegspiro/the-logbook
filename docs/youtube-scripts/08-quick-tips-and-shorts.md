@@ -3970,7 +3970,7 @@ Candidates**.]**
 
 **[0:35 — SCREEN: They remove themselves and pick a colleague. A warning
 appears: "This skill sheet is for assigned members only, so only an officer
-can test someone else on it. You can still practise it yourself."]**
+can test someone else on it. You can still practice it yourself."]**
 
 > "But they can't pass it on. Choose a colleague as the candidate, and only an
 > officer can test someone else on this sheet."
