@@ -69,7 +69,7 @@
 
 **[SCREEN: The last two cards, Import a roster and Titles, lists and clearance.]**
 
-> "These two are yours. One brings in an old roster. The other is where you set things up."
+> "These last two are yours. One brings in an old roster. The other is where you set things up."
 
 ### WHO SEES WHAT (0:50 – 1:15)
 
@@ -173,7 +173,7 @@ correct.]**
 
 > "Now their service. On their page, choose Edit periods of service and titles, then Add a period of service. You don't need an exact date. Pick Year only, type 1952, and tick Approximate if you're not certain. It's better to say about 1952 than to make up a day in June."
 
-> "If they left and came back, add a second period."
+> "If you know when they left, put that in too. And if they left and came back, add a second period."
 
 **[SCREEN: Titles held: Chief. Chief: held from 1964. Chief: held to 1969. Save service.]**
 
@@ -205,7 +205,7 @@ narration leaves it out.]**
 
 **[SCREEN: A spreadsheet with hundreds of names scrolling by.]**
 
-> "Somebody before you already typed up the whole roster. Four hundred names in a spreadsheet. You don't have to type them again."
+> "Somebody before you already typed up the whole roster. A hundred and twenty names in a spreadsheet. You don't have to type them again."
 
 ### GET THE FILE READY (0:10 – 0:45)
 
@@ -227,7 +227,7 @@ narration leaves it out.]**
 
 **[SCREEN: One row with "Add to Raymond Hollis", one with "Link to" a member account, one with two suggestions. Use New record, Skip and Another record… in turn.]**
 
-> "Each line is a person. The Logbook looks for them, and makes a suggestion. Add to means there's already a history record that looks like them. Link to means there's a member account with that name. If neither is right, choose New record. Or Skip."
+> "Each line is a person. The Logbook looks for them, and makes a suggestion. Add to means there's already a history record that looks like them. Link to means there's a member account with that name. And if neither is right, choose New record. Or Skip."
 
 > "Accept clear suggestions does the easy ones all at once. It takes every row with exactly one suggestion, and makes a new record for every row with none. One suggestion doesn't mean it's the right one, though. So scroll through before you press it."
 
@@ -241,7 +241,7 @@ narration leaves it out.]**
 
 > "When nothing's left to decide, choose Import. New people come in as drafts, and existing records only gain what they were missing. Nothing you wrote gets overwritten, and nobody gets a login."
 
-> "Picked the wrong file? Remove this import's records takes back the ones nobody has touched since. Otherwise, start reading. There's no button to publish them all, and that's not a bad thing. Every one of those lines is a person."
+> "If it was the wrong file, Remove this import's records takes back the ones nobody has touched since. Otherwise, start reading. There's no button to publish them all, and that's not a bad thing. Every one of those lines is a person."
 
 **[PRODUCTION NOTE — 2026-12-21. A file holds up to 5,000 people and 5 MB. Slashed
 dates are read month first. Remove this import's records keeps, and names, any record
@@ -260,7 +260,7 @@ the import added to records that were already there.]**
 
 > "On a person's page, go to Family links. Choose how they're related, find the other person, and choose Add family link. You only do it once. It shows on both of their pages."
 
-> "Both people need a record in the archive first. And members see the link only when they can read both records. So if you publish one, publish the other."
+> "Both people need a record in the archive first. And members see the link only when they can read both records. So if you publish one, publish both."
 
 ### THE SAME PERSON, TWICE (0:35 – 1:15)
 
@@ -441,7 +441,9 @@ Every name and address in the shot is invented.]**
 
 **[SCREEN: A new record: "1924 pumper". Into service 1924, Out of service 1951, What became of it: Sold. Unit numbers: Engine 1 from 1924, Engine 3 from 1938. Add apparatus.]**
 
-> "For an older one, type it in. Under Unit numbers, add every number it carried. The truck everybody remembers as Engine 3 might have started out as Engine 1. And What became of it is a great question to ask around about."
+> "For an older one, type it in. When it went into service, when it came out, and what became of it. That's a great question to ask around about."
+
+> "Under Unit numbers, add every number it carried. The truck everybody remembers as Engine 3 might have started out as Engine 1."
 
 ### STATIONS (0:40 – 0:55)
 
@@ -451,7 +453,7 @@ Every name and address in the shot is invented.]**
 
 ### BIG DAYS (0:55 – 1:25)
 
-**[SCREEN: Events → Add an event. Title "Mill Street lumber yard fire", Began August 14, 1962. People: Raymond Hollis, Role "commanded". Apparatus: the pumper. A photo and a clipping. Add event.]**
+**[SCREEN: Events → Add an event. Title "Mill Street lumber yard fire", Began on the day the video is filmed, in 1962, so Episode 10 can show it as today's. People: Raymond Hollis, Role "commanded". Apparatus: the pumper. A photo and a clipping. Add event.]**
 
 > "Then the big days: the fires, the parades, the day the new station opened. In Events, choose Add an event. It needs a title and a date, even if it's only a year."
 
@@ -489,7 +491,7 @@ between them. Shorts 8FS and 8EJ film these screens click by click.]**
 
 **[SCREEN: Titles and Clearance → Historical titles, On the timeline ticked for Chief. Then a person's Chief: held from, 1964. Then the timeline with the new entry.]**
 
-> "People always ask where the chiefs are. That takes two things. In your titles list, On the timeline has to be ticked for chief. And on each chief's record, there has to be a date they took the job, not just the year they joined. Miss either one, and they won't show up."
+> "People always ask where the chiefs are. That takes two things. In your titles list, On the timeline has to be ticked for chief. And on each chief's record, there has to be a date they took the job, not just the year they joined. Miss either one, and they won't show up. With both of those done, there they are."
 
 **[CALLOUT: "Chief missing? Tick the title. Add the date."]**
 
@@ -533,7 +535,7 @@ clock, or date the event to the filming day, for the dashboard shot.]**
 
 ### SHOW YOUR WORK (0:30 – 0:55)
 
-**[SCREEN: In this article: People, Events, Apparatus. Then Sources → Add a reference: "Oakville Example Gazette, August 15, 1962". Save as a draft.]**
+**[SCREEN: In this article: People, Events, Apparatus. Then Sources → Add a reference: "Talk with Helen Hollis at her kitchen table, October 2026". Save as a draft.]**
 
 > "Under In this article, link the people, the events and the trucks it's about. The article then shows up on their pages too."
 
@@ -551,7 +553,7 @@ clock, or date the event to the filming day, for the dashboard shot.]**
 
 **[SCREEN: The PDF and Word buttons. The PDF open, with the department's logo and the footer.]**
 
-> "Anybody who can read the article can download it, as a PDF or a Word file, with your department's name and logo on it. Print it for the banquet. Mail it to the family. Hang it in the hallway."
+> "Anybody who can read the article can download it, as a PDF or a Word file, with your department's name on it. Print it for the banquet. Mail it to the family. Hang it in the hallway."
 
 **[PRODUCTION NOTE — 2026-12-21. A recording or film cannot be placed in an article. An
 article with photos that are not public cannot be submitted for public clearance. A
@@ -577,7 +579,7 @@ click.]**
 
 **[SCREEN: Signed in as the Chief: History overview → Awaiting my clearance → the review page. Point at Clear this step, and Return for changes with its note.]**
 
-> "Here's what your chief sees. The record, the way a member would read it, and two buttons. Clear this step passes it along. Return for changes sends it back to you, and they have to say why."
+> "Here's what your chief sees. It's waiting on the History overview, under Awaiting my clearance. The record, the way a member would read it, and two buttons. Clear this step passes it along. Return for changes sends it back to you, and they have to say why."
 
 **[SCREEN: The historian again. Every step cleared. Publish to the public.]**
 
@@ -599,8 +601,9 @@ click.]**
 
 > "If a family calls and asks you to take something down, take it down. Choose Return to draft, and members and the public stop seeing it right away. Then you can talk. The change history keeps track of who published it, who cleared it, and what they said."
 
-**[PRODUCTION NOTE — 2026-12-21. A person's record that is public offers **Members only**
-first, then **Return to draft**; every other record goes straight back to draft. On
+**[PRODUCTION NOTE — 2026-12-21. Every published record goes straight back to draft. A
+person's record that is public also offers **Members only**, which only takes it off
+the website. On
 photos, documents, events, apparatus, stations and articles, changing the main facts
 counts as substantial whatever is ticked; a person's record does not check. A
 substantial edit during a review withdraws the review, so submit it again. A historian
@@ -620,7 +623,7 @@ record still waits under Awaiting my clearance.]**
 
 ### YOUR SWITCH (0:15 – 0:40)
 
-**[SCREEN: Titles, lists and clearance → Public website → Show on the website. Tick Honor Roll, Photos, Events, Timeline and Today in history.]**
+**[SCREEN: Titles, lists and clearance → Public website → Show on the website. Tick People, Honor Roll, Events and Today in history, then Photos.]**
 
 > "Yours is in History. Open Titles, lists and clearance, and scroll to Public website. Every part of the archive has its own box, and they all start off. Tick the ones you're ready to share. Each one saves by itself."
 
@@ -733,7 +736,7 @@ articles are found with each list's own Publication filter.]**
 | 18b | Who Can See a Draft?                      | Episode 1  |
 | 18c | Fix a Title Once, Fix It Everywhere       | Episode 2  |
 | 18d | About 1952 Is a Real Date                 | Episode 3  |
-| 18e | Four Hundred Names, No Retyping           | Episode 4  |
+| 18e | A Hundred Names, No Retyping              | Episode 4  |
 | 18f | Ray Hollis and Raymond Hollis             | Episode 5  |
 | 18g | Three Choices on the Honor Roll           | Episode 6  |
 | 18h | Sort the Box Before You Scan It           | Episode 7  |

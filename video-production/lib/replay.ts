@@ -61,13 +61,28 @@ export interface Department {
 }
 
 /**
- * Give each status-link token a readable name, in the answers and in the URLs
- * that carry it. A random one reads as a leaked secret to the repository's scan.
+ * Where the department's own website appears to live. The backend writes its
+ * pages; the web server in front of it gives them their own address, which a
+ * capture does not have, so its requests are sent there from here.
  */
-function plainTokens(json: string): string {
+export const WEBSITE = "https://www.oakville-fire.invalid";
+const BACKEND = process.env.VITE_BACKEND_URL || "http://localhost:3001";
+
+/**
+ * Tidy the answers before they are kept. Each status-link and widget token
+ * gets a readable name, there and in the URLs that carry it: a random one
+ * reads as a leaked secret to the repository's scan.
+ */
+function plainAnswers(json: string): string {
+  // Film officers who have set up two-factor sign-in: the reminder to do it
+  // would cover the top of every page they open.
+  json = json.replace(
+    /(mfa_grace_ends_at\\*":)\\*"[^"\\]+\\*"/g,
+    "$1null",
+  );
   const tokens = [
     ...new Set(
-      [...json.matchAll(/status_token\\*":\\*"([\w-]{20,})/g)].map(
+      [...json.matchAll(/(?:status_)?token\\*":\\*"([\w-]{20,})/g)].map(
         (found) => found[1] ?? "",
       ),
     ),
@@ -171,9 +186,10 @@ export async function department(
     });
   };
 
-  await page.route(/\/api\//, async (route: Route) => {
+  const answerFrom = async (route: Route) => {
     const request = route.request();
     const url = new URL(request.url());
+    const website = url.origin === WEBSITE;
     if (BACKGROUND.test(url.pathname)) {
       await route.fulfill({
         status: 200,
@@ -183,10 +199,22 @@ export async function department(
       return;
     }
     const method = request.method();
-    const key = `${who} ${method} ${url.pathname}${url.search}`;
+    const key = `${website ? "website" : who} ${method} ${url.pathname}${url.search}`;
     const after = writes;
     if (RECORDING) {
-      const answer = await route.fetch();
+      const asked = url.pathname.startsWith("/api/")
+        ? url.pathname
+        : `/public-site${url.pathname}`;
+      const answer = await route.fetch(
+        website
+          ? {
+              url: `${BACKEND}${asked}${url.search}`,
+              // As the web server says it: the pages' own links then start at
+              // the root of the website's address.
+              headers: { ...request.headers(), "x-public-site-mapped": "1" },
+            }
+          : {},
+      );
       await keep(key, after, {
         status: () => answer.status(),
         headers: () => answer.headers(),
@@ -219,7 +247,9 @@ export async function department(
         ? Buffer.from(text.slice(7), "base64")
         : text,
     });
-  });
+  };
+  await page.route(/\/api\//, answerFrom);
+  await page.route(`${WEBSITE}/**`, answerFrom);
   // Live updates have nothing to say here, and an unanswered socket retries.
   await page.routeWebSocket(/\/api\//, () => undefined);
   await authenticate(username);
@@ -232,7 +262,7 @@ export async function department(
     done: () => {
       if (RECORDING) {
         mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, `${plainTokens(JSON.stringify(recording))}\n`);
+        writeFileSync(file, `${plainAnswers(JSON.stringify(recording))}\n`);
       } else if (missing.size > 0) {
         throw new Error(
           `calls with no recorded answer; record ${id} again:\n${[...missing].join("\n")}`,

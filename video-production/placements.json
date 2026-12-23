@@ -3656,6 +3656,126 @@
       "heading": "## Where to find it"
     }
   ],
+  "18-historian-01-job": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Opening History"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Publication levels"
+    }
+  ],
+  "18-historian-02-lists": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Titles"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Settings"
+    }
+  ],
+  "18-historian-03-person": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Past Members"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Past members"
+    }
+  ],
+  "18-historian-04-import": [
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Importing a roster _(2026-11-13)_"
+    }
+  ],
+  "18-historian-05-families": [
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Merging two records _(2026-11-13)_"
+    }
+  ],
+  "18-historian-06-honor-roll": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### The Honor Roll"
+    }
+  ],
+  "18-historian-07-photos": [
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Photos and media _(2026-11-13)_"
+    }
+  ],
+  "18-historian-08-papers": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Documents _(2026-11-14)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Documents _(2026-11-14)_"
+    }
+  ],
+  "18-historian-09-big-days": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Events, Apparatus and the Timeline _(2026-11-21)_"
+    },
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Stations _(2026-12-07)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Events _(2026-11-21)_"
+    }
+  ],
+  "18-historian-10-timeline": [
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Timeline _(2026-11-21)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Today in history _(2026-11-21)_"
+    }
+  ],
+  "18-historian-11-article": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Articles _(2026-11-23)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Articles _(2026-11-23)_"
+    }
+  ],
+  "18-historian-12-publish": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### Clearance"
+    }
+  ],
+  "18-historian-13-share": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "### The Public Website _(2026-11-24)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Public website _(2026-11-24)_"
+    }
+  ],
+  "18-historian-14-routine": [
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "# History Module"
+    }
+  ],
   "22-quartermaster-01-job": [
     {
       "file": "docs/training/05-inventory.md",

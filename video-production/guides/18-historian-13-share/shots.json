@@ -1,0 +1,65 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 13",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 13",
+  "title": "Share It With the Town",
+  "callout": "Only public records ever show.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Two switches",
+      "say": "Your department's history belongs to the town, too. If you use the website that comes with The Logbook, it can have its own history page. It takes two switches, and one of them isn't yours.",
+      "speak": "Your department's history belongs to the town, too. If you use the website that comes with The [[lˈɒɡ bˌʊk, ]] it can have its own history page. It takes two switches, and one of them isn't yours."
+    },
+    {
+      "id": "yours",
+      "section": "Your switch",
+      "say": "Yours is in History. Open Titles, lists and clearance, and scroll to Public website. Every part of the archive has its own box, and they all start off. Tick the ones you're ready to share. Each one saves by itself."
+    },
+    {
+      "id": "public",
+      "say": "This doesn't publish anything. Only records you've already made public can show up. If you tick Photos and you've got two public photos, the town sees two photos."
+    },
+    {
+      "id": "theirs",
+      "section": "Their switch",
+      "say": "The other switch belongs to your administrator. In the Public Website settings, they turn on Show the History pages."
+    },
+    {
+      "id": "who",
+      "say": "If you've ticked your boxes and there's still no history page, that's who to ask."
+    },
+    {
+      "id": "widget",
+      "section": "A website you already have",
+      "say": "What if your department already has a website somewhere else? There's a widget for that. It shows what happened on today's date, right on your own front page."
+    },
+    {
+      "id": "first",
+      "say": "Your administrator sets up two things first. They turn on the Public Portal, and they add your website to the list in Organization Settings, under Forms."
+    },
+    {
+      "id": "code",
+      "say": "Then you choose Make a widget link, copy the code, and send it to whoever runs the site. Copy it right then. You won't see that code again, though you can always make a new one."
+    },
+    {
+      "id": "mail",
+      "section": "When somebody writes in",
+      "say": "Then wait for the mail. Someone's going to write and say, that's my uncle on the back step. That's the best part of this job."
+    },
+    {
+      "id": "update",
+      "say": "Say thank you, ask what else they've got, and go update the record."
+    }
+  ]
+}

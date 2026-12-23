@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-415 videos, 11 with a link.
+429 videos, 11 with a link.
 
 ## Generated so far
 
@@ -408,6 +408,20 @@ YouTube link; an empty one is still to upload.
 - [ ] `16-training-06-wrap-up.mp4`: What to Watch Next
 - [ ] `16-training-07-knowledge-tests.mp4`: Online Knowledge Tests
 - [ ] `16-training-08-test-records.mp4`: Test Records
+- [ ] `18-historian-01-job.mp4`: Your Job in the Archive
+- [ ] `18-historian-02-lists.mp4`: Set Up Your Lists
+- [ ] `18-historian-03-person.mp4`: Add a Past Member
+- [ ] `18-historian-04-import.mp4`: Import the Old Roster
+- [ ] `18-historian-05-families.mp4`: Families and Duplicates
+- [ ] `18-historian-06-honor-roll.mp4`: The Honor Roll
+- [ ] `18-historian-07-photos.mp4`: A Shoebox of Photos
+- [ ] `18-historian-08-papers.mp4`: Save the Papers
+- [ ] `18-historian-09-big-days.mp4`: Trucks, Stations and Big Days
+- [ ] `18-historian-10-timeline.mp4`: The Timeline and Today in History
+- [ ] `18-historian-11-article.mp4`: Write the Story
+- [ ] `18-historian-12-publish.mp4`: Publish It
+- [ ] `18-historian-13-share.mp4`: Share It With the Town
+- [ ] `18-historian-14-routine.mp4`: Your Weekly, Monthly and Yearly Routine
 - [ ] `22-quartermaster-01-job.mp4`: Your Job and Your Front Page
 - [ ] `22-quartermaster-02-ways.mp4`: The Three Ways Gear Goes Out
 - [ ] `22-quartermaster-03-hand.mp4`: Hand Gear to One Member
@@ -1608,6 +1622,46 @@ YouTube link; an empty one is still to upload.
 - `16-training-08-test-records.mp4`: Test Records
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Where to find it
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Test History
+
+## The Historian's Guide (`18-historian-guide.md`)
+
+- `18-historian-01-job.mp4`: Your Job in the Archive
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Opening History
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Publication levels
+- `18-historian-02-lists.mp4`: Set Up Your Lists
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Titles
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Settings
+- `18-historian-03-person.mp4`: Add a Past Member
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Past Members
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Past members
+- `18-historian-04-import.mp4`: Import the Old Roster
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Importing a roster _(2026-11-13)_
+- `18-historian-05-families.mp4`: Families and Duplicates
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Merging two records _(2026-11-13)_
+- `18-historian-06-honor-roll.mp4`: The Honor Roll
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › The Honor Roll
+- `18-historian-07-photos.mp4`: A Shoebox of Photos
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Photos and media _(2026-11-13)_
+- `18-historian-08-papers.mp4`: Save the Papers
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Documents _(2026-11-14)_
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Documents _(2026-11-14)_
+- `18-historian-09-big-days.mp4`: Trucks, Stations and Big Days
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Events, Apparatus and the Timeline _(2026-11-21)_
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Stations _(2026-12-07)_
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Events _(2026-11-21)_
+- `18-historian-10-timeline.mp4`: The Timeline and Today in History
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Timeline _(2026-11-21)_
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Today in history _(2026-11-21)_
+- `18-historian-11-article.mp4`: Write the Story
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Articles _(2026-11-23)_
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Articles _(2026-11-23)_
+- `18-historian-12-publish.mp4`: Publish It
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › Clearance
+- `18-historian-13-share.mp4`: Share It With the Town
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › The Public Website _(2026-11-24)_
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Public website _(2026-11-24)_
+- `18-historian-14-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+  - Placed in [Module-History.md](../wiki/Module-History.md) › History Module
 
 ## The Quartermaster's Guide (`22-quartermaster-guide.md`)
 
