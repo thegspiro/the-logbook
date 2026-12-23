@@ -26,6 +26,7 @@ from app.models.event import Event
 from app.models.event_request import (
     EventRequest,
     EventRequestActivity,
+    EventRequestEmailTemplate,
     EventRequestStatus,
 )
 from app.models.user import Organization, User
@@ -686,6 +687,7 @@ def render_request_template(
     event_request: EventRequest,
     org: Optional[Organization],
     feedback_url: Optional[str] = None,
+    message: str = "",
 ) -> tuple[str, str, Optional[str]]:
     """Fill a department's email template for one request.
 
@@ -711,6 +713,9 @@ def render_request_template(
       set, nothing sent yet) — so a department can put them in any template
       and they vanish where they do not apply. Without them, a department's
       own Completed email never carried the survey the built-in one links to.
+    * ``{{decline_reason}}`` and ``{{message}}`` are the coordinator's words the
+      built-in email carries: why a request was declined, and the note on a
+      postponement. Each is empty where it does not apply.
     """
     from app.services.email_service import wrap_email_body
     from app.services.email_theme import ACCENT_BLUE, page_content
@@ -730,6 +735,8 @@ def render_request_template(
     }
 
     context["feedback_url"] = feedback_url or ""
+    context["decline_reason"] = event_request.decline_reason or ""
+    context["message"] = message
 
     subject = template.subject
     text = template.body_text
@@ -831,6 +838,34 @@ def _assignee_wording(
     )
 
 
+async def _attached_template(
+    db: AsyncSession, organization_id: str, trigger_key: str
+) -> Optional[EventRequestEmailTemplate]:
+    """The department's own message for a status trigger, or None.
+
+    A trigger sends one email, so when several active templates name it the
+    newest wins. ``days_before_event`` is not looked up here: which of its
+    templates applies depends on the day offset, and only the reminder task
+    knows that.
+    """
+    if trigger_key == "days_before_event":
+        return None
+    template: Optional[EventRequestEmailTemplate] = await db.scalar(
+        select(EventRequestEmailTemplate)
+        .where(
+            EventRequestEmailTemplate.organization_id == organization_id,
+            EventRequestEmailTemplate.trigger == trigger_key,
+            EventRequestEmailTemplate.is_active.is_(True),
+        )
+        .order_by(
+            EventRequestEmailTemplate.created_at.desc(),
+            EventRequestEmailTemplate.id.desc(),
+        )
+        .limit(1)
+    )
+    return template
+
+
 async def send_request_notification(
     db: AsyncSession,
     event_request: EventRequest,
@@ -845,9 +880,10 @@ async def send_request_notification(
     Send email notification based on pipeline trigger settings.
 
     Reads trigger config from org settings, sends to requester and/or assignee
-    as configured. ``template``, when given, is a department's own
-    EventRequestEmailTemplate and is sent as itself in place of the generic
-    status email.
+    as configured. A department's own EventRequestEmailTemplate attached to the
+    trigger is sent as itself in place of the generic status email. It is looked
+    up here, so every caller honours it; ``template`` is for the reminder task,
+    which picks one by day offset.
 
     The requester is skipped when the request holds no email (a phone request
     a coordinator entered) or when ``skip_requester`` is set — a coordinator
@@ -960,6 +996,9 @@ async def send_request_notification(
                 "organization_name": org_name,
             }
 
+            if template is None:
+                template = await _attached_template(db, str(org.id), trigger_key)
+
             if template is not None:
                 # The department attached this template to the trigger, so it
                 # is the message — subject and HTML body included. Pouring only
@@ -967,7 +1006,11 @@ async def send_request_notification(
                 # everything an administrator actually wrote.
                 rendered: Optional[tuple[str, str, Optional[str]]] = (
                     render_request_template(
-                        template, event_request, org, feedback_url=feedback_url
+                        template,
+                        event_request,
+                        org,
+                        feedback_url=feedback_url,
+                        message=message,
                     )
                 )
             else:

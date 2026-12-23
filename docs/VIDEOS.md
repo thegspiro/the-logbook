@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-506 videos, 11 with a link.
+519 videos, 11 with a link.
 
 ## Generated so far
 
@@ -536,6 +536,19 @@ YouTube link; an empty one is still to upload.
 - [ ] `19-events-14-routine.mp4`: Your Weekly Routine
 - [ ] `19-events-15-waivers.mp4`: Can't Make It? How Waivers Work
 - [ ] `19-events-16-leave.mp4`: Need Months Off? How Leave Works
+- [ ] `20-outreach-01-home.mp4`: Your Home Base
+- [ ] `20-outreach-02-requests-open.mp4`: Open the Door to Requests
+- [ ] `20-outreach-03-emails.mp4`: What the Requester Hears
+- [ ] `20-outreach-04-answer.mp4`: Answer a Request
+- [ ] `20-outreach-05-calendar.mp4`: Put It on the Calendar
+- [ ] `20-outreach-06-volunteers.mp4`: Find Your Volunteers
+- [ ] `20-outreach-07-open-house.mp4`: Plan an Open House
+- [ ] `20-outreach-08-engine.mp4`: Take the Engine Along
+- [ ] `20-outreach-09-prevention.mp4`: Log Community Risk Reduction
+- [ ] `20-outreach-10-close-out.mp4`: Close It Out
+- [ ] `20-outreach-11-feedback.mp4`: Hear Back
+- [ ] `20-outreach-12-impact.mp4`: Show Your Impact
+- [ ] `20-outreach-13-routine.mp4`: Your Weekly, Monthly and Yearly Routine
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -2087,3 +2100,39 @@ YouTube link; an empty one is still to upload.
 - `19-events-16-leave.mp4`: Need Months Off? How Leave Works
   - Placed in [01-membership.md](../docs/training/01-membership.md) › Leave of Absence
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Leave of Absence & Meeting Attendance
+
+## The Community Outreach Manager's Guide (`20-community-outreach-manager-guide.md`)
+
+- `20-outreach-01-home.mp4`: Your Home Base
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › The Outreach Overview
+- `20-outreach-02-requests-open.mp4`: Open the Door to Requests
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Public Outreach Request Pipeline
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Setting Up Public Requests
+- `20-outreach-03-emails.mp4`: What the Requester Hears
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Setting Up Public Requests
+- `20-outreach-04-answer.mp4`: Answer a Request
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Managing Requests
+- `20-outreach-05-calendar.mp4`: Put It on the Calendar
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Managing Requests
+- `20-outreach-06-volunteers.mp4`: Find Your Volunteers
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Volunteers for an outreach event you created yourself _(2026-11-21)_
+- `20-outreach-07-open-house.mp4`: Plan an Open House
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Event Templates
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Templates
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › A guest QR code for an event with no kiosk room _(2026-10-25)_
+- `20-outreach-08-engine.mp4`: Take the Engine Along
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Apparatus Events
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Apparatus Events: Crews Without Shifts
+- `20-outreach-09-prevention.mp4`: Log Community Risk Reduction
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Community Risk Reduction (CRR)
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › CRR Activities
+- `20-outreach-10-close-out.mp4`: Close It Out
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Recording a guest headcount
+- `20-outreach-11-feedback.mp4`: Hear Back
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Feedback from requesters
+- `20-outreach-12-impact.mp4`: Show Your Impact
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Outreach goals
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Measuring Outreach: Outreach Impact
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Outreach Goals
+- `20-outreach-13-routine.mp4`: Your Weekly, Monthly and Yearly Routine
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Public Outreach Request Pipeline
