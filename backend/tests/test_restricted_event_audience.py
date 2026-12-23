@@ -781,9 +781,11 @@ class TestATrainingSessionFollowsItsEvent:
 
 class TestAttendanceCreditOutlivesTheAudience:
     """A member who attended a restricted meeting and then left its audience
-    keeps the credit; only the meeting's name is held back from them."""
+    keeps the credit, and sees the meeting in their own history (owner
+    decision, 2026-12-19). Anyone else outside the audience sees only
+    "Private meeting"."""
 
-    async def test_the_count_stays_and_the_title_is_hidden(self, db_session):
+    async def _attended_three(self, db_session):
         from tests.test_event_count_requirement_service import (
             OUTREACH,
             _at,
@@ -807,12 +809,32 @@ class TestAttendanceCreditOutlivesTheAudience:
                 is_restricted=True,
             )
             await _rsvp(db_session, org, meeting, member, checked_in=True)
+        return org, member, _progress
+
+    async def test_the_member_keeps_the_count_and_the_titles(self, db_session):
+        org, member, _progress = await self._attended_three(db_session)
 
         with as_viewer(_caller(org.id, member.id)):
             [progress] = await _progress(db_session, org, member)
 
         assert progress.attended_count == 3
         assert progress.status == "met"
+        assert {e.title for e in progress.events} == {
+            f"{BOARD_MEETING} {day}" for day in (1, 2, 3)
+        }
+
+    async def test_an_officer_outside_it_sees_the_count_not_the_titles(
+        self, db_session
+    ):
+        from tests.test_event_count_requirement_service import _member
+
+        org, member, _progress = await self._attended_three(db_session)
+        officer = await _member(db_session, org)
+
+        with as_viewer(_caller(org.id, officer.id)):
+            [progress] = await _progress(db_session, org, member)
+
+        assert progress.attended_count == 3
         assert {e.title for e in progress.events} == {PRIVATE_MEETING_TITLE}
 
 
@@ -1898,10 +1920,9 @@ class TestAdminHoursHideRestrictedTitles:
         assert PRIVATE_MEETING_TITLE in text
         assert OPEN_DRILL in text
 
-    async def test_a_member_taken_out_of_the_audience_sees_no_title_in_their_own_hours(
+    async def test_a_member_taken_out_of_the_audience_still_sees_their_own_hours(
         self, db_session, department
     ):
-        from app.core.event_audience import PRIVATE_MEETING_TITLE
         from app.services.admin_hours_service import AdminHoursService
 
         await _board_hours(db_session, department)
@@ -1916,13 +1937,16 @@ class TestAdminHoursHideRestrictedTitles:
         )
         await db_session.flush()
 
-        with as_viewer(_caller(department.org_id, trustee)):
-            entries, _ = await AdminHoursService(db_session).list_my_entries(
-                trustee, department.org_id
-            )
+        caller = _caller(department.org_id, trustee, ["admin_hours.manage"])
+        service = AdminHoursService(db_session)
+        with as_viewer(caller):
+            mine, _ = await service.list_my_entries(trustee, department.org_id)
+            everyone, _ = await service.list_all_entries(department.org_id)
 
-        assert BOARD_MEETING not in {e["description"] for e in entries}
-        assert PRIVATE_MEETING_TITLE in {e["description"] for e in entries}
+        for entries in (mine, everyone):
+            (board,) = [e for e in entries if e["source_event_id"]]
+            assert board["description"] == BOARD_MEETING
+            assert board["source_event_name"] == BOARD_MEETING
 
 
 class TestHeldSessionsIgnoreWhoIsReading:

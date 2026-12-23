@@ -255,7 +255,9 @@ its room and apparatus; conflict messages name it "Private meeting" to anyone
 without `events.manage`, its own organizer included. Admin-hours entries
 (list, CSV, review and edit), cohort classes, missed-class lists, event-count
 requirement detail and the per-member list on Meeting Attendance show
-"Private meeting" to a reader outside the audience. Attendance credit, voting
+"Private meeting" to a reader outside the audience. A member's own admin-hours
+entries and event-count requirement detail always keep the meeting's name,
+even after they leave its audience. Attendance credit, voting
 attendance, the Secretary's attendance dashboard, evaluation snapshots and
 session-attendance requirements read every meeting, so figures do not change
 with who is reading.
