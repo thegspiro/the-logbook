@@ -91,6 +91,10 @@ def _expires_when(days_until: int) -> str:
     return f"in {days_until} days"
 
 
+def _days_ago(days: int) -> str:
+    return "1 day ago" if days == 1 else f"{days} days ago"
+
+
 def _expiry_subject(days_until: int, course_name: str) -> str:
     if days_until <= 1:
         return (
@@ -125,8 +129,8 @@ class CertAlertService:
         org = result.scalar_one_or_none()
         if not org:
             return {"enabled": False}
-        config: Dict = (org.settings or {}).get("cert_alert_config", {"enabled": False})
-        return config
+        stored = (org.settings or {}).get("cert_alert_config")
+        return stored if isinstance(stored, dict) else {"enabled": False}
 
     async def get_alert_settings(self, organization_id: UUID | str) -> Dict[str, bool]:
         """The three alert switches as the sender reads them.
@@ -136,8 +140,6 @@ class CertAlertService:
         as off here rather than raising.
         """
         config = await self.get_alert_config(organization_id)
-        if not isinstance(config, dict):
-            config = {}
         return {name: bool(config.get(name)) for name in ALERT_SWITCHES}
 
     async def update_alert_settings(
@@ -436,6 +438,7 @@ class CertAlertService:
                     in_app_sent += 1
 
                     # Also notify officers in-app for escalation tiers
+                    officers: List[User] = []
                     if cc_officers:
                         officers = await self._get_officers_with_roles(
                             organization_id, training_roles
@@ -459,32 +462,26 @@ class CertAlertService:
                                 action_url=f"/members/{member.id}/training",
                             )
 
-                    # Send email only if member has email enabled, and only
-                    # while the department has not switched the Cert
-                    # Expiration template off. The tier is stamped below
-                    # either way, so a switched-off reminder is not retried.
-                    if (
-                        not expiry_email_off
-                        and self._member_has_email_enabled(
+                    # The member's copy follows their own email choice; the
+                    # officers' copy at the later tiers does not, as with an
+                    # expired certificate below. Neither goes out while the
+                    # department has the Cert Expiration template switched
+                    # off. The tier is stamped below either way, so a
+                    # switched-off reminder is not retried.
+                    to_emails: List[str] = []
+                    cc_emails: List[str] = []
+                    if not expiry_email_off:
+                        if member.email and self._member_has_email_enabled(
                             member, department_required_kinds(org)
+                        ):
+                            to_emails.append(member.email)
+                        cc_emails = list(
+                            dict.fromkeys(o.email for o in officers if o.email)
                         )
-                        and member.email
-                    ):
-                        cc_emails = []
-                        if cc_officers:
-                            cc_emails.extend(
-                                await self._get_officer_emails(
-                                    organization_id, training_roles
-                                )
-                            )
-                            if tier_days <= 7:
-                                cc_emails.extend(
-                                    await self._get_officer_emails(
-                                        organization_id, compliance_roles
-                                    )
-                                )
-                            cc_emails = list(dict.fromkeys(cc_emails))
+                        if not to_emails:
+                            to_emails, cc_emails = cc_emails[:1], cc_emails[1:]
 
+                    if to_emails:
                         # The record's number and agency are not template
                         # variables; they follow the template's own body.
                         extra_html = ""
@@ -533,7 +530,7 @@ class CertAlertService:
                         )
 
                         success, _ = await email_service.send_email(
-                            to_emails=[member.email],
+                            to_emails=to_emails,
                             subject=subject,
                             html_body=html_body,
                             text_body=text_body,
@@ -588,7 +585,7 @@ class CertAlertService:
             message = (
                 f"{member.display_name}'s {record.course_name} certification "
                 f"expired on {expiration_date.strftime('%B %d, %Y')} "
-                f"({days_expired} days ago). No renewal has been logged."
+                f"({_days_ago(days_expired)}). No renewal has been logged."
             )
 
             attempts_before = record.escalation_email_attempts or 0
@@ -668,7 +665,7 @@ class CertAlertService:
                         "Certification Expired",
                         f"""<p><strong>{e_full_name}</strong>'s <strong>{e_course}</strong> certification
         expired on <strong>{expiration_date.strftime('%B %d, %Y')}</strong>
-        ({days_expired} day{'s' if days_expired != 1 else ''} ago).</p>
+        ({_days_ago(days_expired)}).</p>
         {f'<p><strong>Certification #:</strong> {e_cert_num}</p>' if record.certification_number else ''}
         <p>No renewal has been logged. This member may need to be taken out of service for activities requiring this certification.</p>""",
                         header_color=ACCENT_RED,
@@ -677,7 +674,7 @@ class CertAlertService:
                     text_body = (
                         f"EXPIRED Certification: {record.course_name}\n\n"
                         f"{member.display_name}'s certification expired on "
-                        f"{expiration_date.strftime('%B %d, %Y')} ({days_expired} days ago).\n\n"
+                        f"{expiration_date.strftime('%B %d, %Y')} ({_days_ago(days_expired)}).\n\n"
                         f"No renewal has been logged."
                     )
 
@@ -764,8 +761,10 @@ async def run_daily_cert_alerts(db: AsyncSession) -> Dict[str, int]:
     }
 
     for org in organizations:
-        config = (org.settings or {}).get("cert_alert_config", {})
-        if not config.get("enabled"):
+        config = (org.settings or {}).get("cert_alert_config")
+        # Untyped JSON, read outside the per-department guard below: a null
+        # stored here ended the run for every department after it.
+        if not isinstance(config, dict) or not config.get("enabled"):
             continue
 
         try:

@@ -3178,8 +3178,13 @@ _"1 of 1 shifts"_, or for a certification **On file** _"(Expires Mar 14,
 - **By requirement** turns it around: requirements grouped by how many members
   are behind on them.
 - Arriving from the dashboard's non-compliant link filters the list and shows a
-  **Non-compliant + at risk only** chip. Clear the chip to see everyone. A
-  refresh after clearing it does not bring the filter back.
+  **Only members with something open** chip (**Only requirements someone is
+  behind on** under **By requirement**). It can include a member whose overall
+  standing is compliant but who still has a requirement open. Clear the chip to
+  see everyone. A refresh after clearing it does not bring the filter back.
+- **Export CSV** downloads the members on the list, so a class, a search or the
+  chip narrows the file too. From **By requirement** it downloads everyone in
+  the chosen class.
 - **Reviewing one member class** _(2026-10-27)_. When your roster holds more
   than one member class, a switch above the list offers **All**,
   **Operational**, **Administrative** and **Social** (only the classes you
@@ -3208,7 +3213,7 @@ Administrative, Social, then Unclassified), each table carrying only the
 requirements that apply to its members; a roster of one class prints a single
 table with every requirement.
 
-![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 208 of 24 hours, Not recorded, 0 of 1 shifts](./images/02-66-compliance-matrix.png)
+![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the filter chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 208 of 24 hours, Not recorded, 0 of 1 shifts](./images/02-66-compliance-matrix.png)
 
 ![The Compliance Matrix with an Exempt group below the others: Jonah Whitfield's detail with his requirement figures and the grey Exempt badge, and the summary line counting 21 tracked members and 1 exempt](./images/02-251-compliance-matrix-exempt-group.png)
 
@@ -3958,7 +3963,9 @@ Each stage is sent only once per certification _(2026-12-08: this now holds
 even when two alert runs overlap; before, both runs sent each notice)_. An
 officer who is both the
 training and the compliance officer gets one notice at the 7-day stage, not
-two _(2026-12-01)_. An expired certification is
+two _(2026-12-01)_. A member who has turned these emails off, or has no
+address, is told in the app only; the officers still get their email at the
+30- and 7-day stages _(2026-12-23)_. An expired certification is
 escalated to the training and compliance officers. The chief officers are
 copied, and the member's personal email address is added, only if you ticked
 those two choices above.
@@ -6419,6 +6426,12 @@ profiles, automatic reports and report history (see
 [Setting the Department Default](#setting-the-department-default)). Its usual
 home is now **Settings & Data → Compliance → Open compliance
 settings** _(2026-11-04)_; both open the same page.
+
+On **Annual Report**, **Active Instructors** counts people, each once, who are
+current members holding at least one active, unexpired qualification;
+**Qualifications** counts those qualifications. The **CSV** gives each member's
+standing in words, and says who is a former member and whose row is left out of
+the department figures.
 
 ### ISO Readiness
 

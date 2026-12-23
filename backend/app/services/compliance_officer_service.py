@@ -794,28 +794,12 @@ class ContributedHoursService:
             self.db, organization_id, start_date, end_date
         )
 
+        # Rounded once per member and category, and every total below is a sum
+        # of those figures, so the categories and the members each add up to
+        # the total shown beside them (owner decision 2026-12-15).
         admin_result = await self.db.execute(
             select(
                 AdminHoursEntry.user_id,
-                func.coalesce(func.sum(AdminHoursEntry.duration_minutes), 0),
-            )
-            .where(
-                AdminHoursEntry.organization_id == organization_id,
-                AdminHoursEntry.status == AdminHoursEntryStatus.APPROVED,
-                AdminHoursEntry.duration_minutes.isnot(None),
-                AdminHoursEntry.clock_in_at >= start_dt,
-                AdminHoursEntry.clock_in_at < end_dt,
-                AdminHoursEntry.user_id.in_(member_ids),
-            )
-            .group_by(AdminHoursEntry.user_id)
-        )
-        admin_by_user: Dict[str, float] = {}
-        for uid, mins in admin_result:
-            admin_by_user[str(uid)] = hours_from_minutes(mins)
-
-        # Admin hours by category
-        cat_result = await self.db.execute(
-            select(
                 AdminHoursCategory.id,
                 AdminHoursCategory.name,
                 func.coalesce(func.sum(AdminHoursEntry.duration_minutes), 0),
@@ -831,22 +815,32 @@ class ContributedHoursService:
                 AdminHoursEntry.duration_minutes.isnot(None),
                 AdminHoursEntry.clock_in_at >= start_dt,
                 AdminHoursEntry.clock_in_at < end_dt,
-                # The same members as the total above, or the breakdown
-                # counts past members' hours the total leaves out.
                 AdminHoursEntry.user_id.in_(member_ids),
             )
-            .group_by(AdminHoursCategory.id, AdminHoursCategory.name)
+            .group_by(
+                AdminHoursEntry.user_id,
+                AdminHoursCategory.id,
+                AdminHoursCategory.name,
+            )
+            .order_by(AdminHoursCategory.name, AdminHoursCategory.id)
         )
-        admin_by_category: List[Dict[str, Any]] = []
-        for cat_id, cat_name, mins, count in cat_result:
-            admin_by_category.append(
+        admin_by_user: Dict[str, float] = {}
+        by_category: Dict[str, Dict[str, Any]] = {}
+        for uid, cat_id, cat_name, mins, count in admin_result:
+            hours = hours_from_minutes(mins)
+            admin_by_user[str(uid)] = admin_by_user.get(str(uid), 0.0) + hours
+            row = by_category.setdefault(
+                str(cat_id),
                 {
                     "category_id": cat_id,
                     "category_name": cat_name,
-                    "hours": hours_from_minutes(mins),
-                    "entries": count,
-                }
+                    "hours": 0.0,
+                    "entries": 0,
+                },
             )
+            row["hours"] += hours
+            row["entries"] += count
+        admin_by_category = list(by_category.values())
 
         # Build per-member list
         total_training = 0.0
@@ -1667,25 +1661,31 @@ class AnnualComplianceReportService:
     ) -> Dict[str, Any]:
         """Get instructor qualification summary."""
         quals_result = await self.db.execute(
-            select(InstructorQualification).where(
+            select(InstructorQualification)
+            .join(User, User.id == InstructorQualification.user_id)
+            .where(
                 InstructorQualification.organization_id == organization_id,
+                InstructorQualification.active.is_(True),
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.deleted_at.is_(None),
             )
         )
-        quals = quals_result.scalars().all()
-
-        total_qualified = len(quals)
-        active_instructors = sum(1 for q in quals if q.active)
+        # Lapsed ones keep ``active`` set until somebody clears it.
+        current = [
+            q
+            for q in quals_result.scalars().all()
+            if q.active and (q.expiration_date is None or q.expiration_date >= today)
+        ]
         expiring = sum(
             1
-            for q in quals
-            if q.active
-            and q.expiration_date
-            and today <= q.expiration_date <= today + timedelta(days=90)
+            for q in current
+            if q.expiration_date and q.expiration_date <= today + timedelta(days=90)
         )
 
         return {
-            "total_qualified": total_qualified,
-            "active_instructors": active_instructors,
+            # People, not qualifications: one instructor can hold several.
+            "active_instructors": len({str(q.user_id) for q in current}),
+            "active_qualifications": len(current),
             "expiring_qualifications": expiring,
         }
 

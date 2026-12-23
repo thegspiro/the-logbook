@@ -45,7 +45,7 @@ import type { EventCategoryOption } from '../components/training/EventCountRequi
 import { describeEventCount, eventCountRequirementProblem } from '../utils/eventCountRequirements';
 import type { AdminHoursCategory } from '../modules/admin-hours/types';
 import { useConfirm } from '../contexts/ConfirmContext';
-import { LeaveMonthRule } from '../constants/enums';
+import { LeaveMonthRule, MEMBERSHIP_TYPE_LABELS } from '../constants/enums';
 import type {
   AdminHoursRequirementItem,
   EventCountRequirementItem,
@@ -64,6 +64,45 @@ import { useOverlaySurface } from '../hooks/useOverlaySurface';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 import { TrainingSectionStrip } from '../components/training/TrainingPageHeader';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
+
+/** The lists a profile's stored ids are named from. */
+type NamedList = 'requirements' | 'positions' | 'categories';
+const NAMED_LIST_LABELS: Record<NamedList, string> = {
+  requirements: 'training requirements',
+  positions: 'positions',
+  categories: 'admin hours categories',
+};
+const NAMED_LISTS: readonly NamedList[] = ['requirements', 'positions', 'categories'];
+
+/** An entry whose name is unknown because its list did not load. */
+const NAME_NOT_LOADED = 'Name not loaded';
+
+const REPORT_TYPE_LABELS: Record<string, string> = {
+  monthly: 'Monthly',
+  quarterly: 'Quarterly',
+  annual: 'Yearly',
+  yearly: 'Yearly',
+};
+
+/** When a scheduled report is generated, in the words that follow its day number. */
+const SCHEDULE_WHEN: Record<string, string> = {
+  monthly: 'each month',
+  quarterly: 'January, April, July and October',
+  yearly: 'January each year',
+};
+
+const membershipTypeLabel = (type: string): string => MEMBERSHIP_TYPE_LABELS[type] ?? type.replace(/_/g, ' ');
+
+const countOf = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+const splitList = (text: string): string[] =>
+  text
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+const joinWithAnd = (items: string[]): string =>
+  items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1] ?? ''}`;
 
 // Shared form input classes
 const inputClass = 'form-input';
@@ -247,6 +286,11 @@ export default function ComplianceRequirementsConfigPage() {
   const [emailing, setEmailing] = useState(false);
   const emailingRef = useRef(false);
 
+  const [failedLists, setFailedLists] = useState<readonly NamedList[]>([]);
+  const markList = useCallback((list: NamedList, failed: boolean) => {
+    setFailedLists((prev) => [...prev.filter((l) => l !== list), ...(failed ? [list] : [])]);
+  }, []);
+
   const loadConfig = useCallback(async () => {
     try {
       const data = await complianceConfigService.getConfig();
@@ -298,19 +342,21 @@ export default function ComplianceRequirementsConfigPage() {
     try {
       const data = await complianceConfigService.getAvailableRequirements();
       setRequirements(asArray(data.requirements));
+      markList('requirements', false);
     } catch {
-      // Non-critical — requirements list may be empty
+      markList('requirements', true);
     }
-  }, []);
+  }, [markList]);
 
   const loadPositions = useCallback(async () => {
     try {
       const data = await complianceConfigService.getAvailablePositions();
       setPositions(asArray(data.positions));
+      markList('positions', false);
     } catch {
-      // Non-critical — profiles can still be scoped by membership type alone
+      markList('positions', true);
     }
-  }, []);
+  }, [markList]);
 
   const applyEmailPolicy = (policy: MemberEmailPolicy) => {
     const required = policy.emails.filter((kind) => kind.department_required).map((kind) => kind.key);
@@ -409,10 +455,17 @@ export default function ComplianceRequirementsConfigPage() {
       // are offered when adding a new requirement.
       const cats = await adminHoursCategoryService.list({ includeInactive: true });
       setAdminHoursCategories(cats);
+      markList('categories', false);
     } catch {
-      // Non-critical — the admin hours module may be unused in this org
+      markList('categories', true);
     }
-  }, []);
+  }, [markList]);
+
+  const retryFailedLists = () => {
+    if (failedLists.includes('requirements')) void loadRequirements();
+    if (failedLists.includes('positions')) void loadPositions();
+    if (failedLists.includes('categories')) void loadAdminHoursCategories();
+  };
 
   const loadEventCategories = useCallback(async () => {
     try {
@@ -447,14 +500,9 @@ export default function ComplianceRequirementsConfigPage() {
   }, [loadEmailPolicy]);
 
   const buildConfigUpdate = (): ComplianceConfigUpdate => {
-    const recipientsList = reportEmailRecipients
-      .split(',')
-      .map((s: string) => s.trim())
-      .filter(Boolean);
-    const daysList = notifyDaysBefore
-      .split(',')
-      .map((s: string) => parseInt(s.trim(), 10))
-      .filter((n: number) => !isNaN(n));
+    const recipientsList = splitList(reportEmailRecipients);
+    // handleSaveConfig has already refused an entry that is not a number.
+    const daysList = splitList(notifyDaysBefore).map(Number);
 
     return {
       threshold_type: thresholdType,
@@ -486,6 +534,13 @@ export default function ComplianceRequirementsConfigPage() {
   });
 
   const handleSaveConfig = async () => {
+    const notDays = splitList(notifyDaysBefore).filter((entry) => !/^\d+$/.test(entry));
+    if (notDays.length > 0) {
+      toast.error(
+        `Reminder days must be whole numbers separated by commas, such as 30, 14, 7. Check: ${notDays.join(', ')}`
+      );
+      return;
+    }
     setIsSaving(true);
     try {
       const updateData = buildConfigUpdate();
@@ -647,8 +702,8 @@ export default function ComplianceRequirementsConfigPage() {
       await complianceConfigService.deleteProfile(profile.id);
       toast.success('Profile deleted');
       await loadConfig();
-    } catch {
-      toast.error('Failed to delete profile');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete profile'));
     }
   };
 
@@ -728,8 +783,8 @@ export default function ComplianceRequirementsConfigPage() {
       await complianceConfigService.deleteReport(reportId);
       toast.success('Report deleted');
       await loadReports();
-    } catch {
-      toast.error('Failed to delete report');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete report'));
     }
   };
 
@@ -761,11 +816,17 @@ export default function ComplianceRequirementsConfigPage() {
   const formTies = profilesTiedAt(profilePriority, editingProfileId);
 
   const getRequirementName = (id: string) => {
-    return requirements.find((r: AvailableRequirement) => r.id === id)?.name ?? id;
+    return (
+      requirements.find((r: AvailableRequirement) => r.id === id)?.name ??
+      (failedLists.includes('requirements') ? NAME_NOT_LOADED : 'Inactive or deleted requirement')
+    );
   };
 
   const getPositionName = (id: string) => {
-    return positions.find((p: AvailablePosition) => p.id === id)?.name ?? 'Deleted position';
+    return (
+      positions.find((p: AvailablePosition) => p.id === id)?.name ??
+      (failedLists.includes('positions') ? NAME_NOT_LOADED : 'Deleted position')
+    );
   };
 
   // A position deleted after it was selected stays in the stored list until the
@@ -778,7 +839,10 @@ export default function ComplianceRequirementsConfigPage() {
   ];
 
   const getAdminHoursCategoryName = (id: string) => {
-    return adminHoursCategories.find((c: AdminHoursCategory) => c.id === id)?.name ?? id;
+    return (
+      adminHoursCategories.find((c: AdminHoursCategory) => c.id === id)?.name ??
+      (failedLists.includes('categories') ? NAME_NOT_LOADED : 'Deleted category')
+    );
   };
 
   const activeAdminHoursCategories = adminHoursCategories.filter((c: AdminHoursCategory) => c.isActive);
@@ -788,6 +852,8 @@ export default function ComplianceRequirementsConfigPage() {
       prev.map((req: AdminHoursRequirementItem, i: number) => (i === index ? { ...req, ...patch } : req))
     );
   };
+
+  const scheduleRecipientCount = splitList(reportEmailRecipients).length;
 
   const tabs: { id: ActiveTab; label: string; icon: ReactElement }[] = [
     { id: 'thresholds', label: 'Thresholds', icon: <BarChart3 className="h-4 w-4" /> },
@@ -1049,7 +1115,9 @@ export default function ComplianceRequirementsConfigPage() {
                 <div className="flex items-center gap-2">
                   <div className="h-3 w-3 rounded-full bg-yellow-500" />
                   <span className="text-theme-text-primary text-sm">
-                    At Risk: {atRiskThreshold}% – {compliantThreshold - 1}%
+                    {atRiskThreshold < compliantThreshold
+                      ? `At Risk: ≥ ${atRiskThreshold}% and < ${compliantThreshold}%`
+                      : `At Risk: none, because both thresholds are ${compliantThreshold}%`}
                   </span>
                 </div>
               )}
@@ -1160,6 +1228,15 @@ export default function ComplianceRequirementsConfigPage() {
             )}
           </div>
 
+          {failedLists.length > 0 && (
+            <LoadFailedNotice
+              message={`The ${joinWithAnd(
+                NAMED_LISTS.filter((l) => failedLists.includes(l)).map((l) => NAMED_LIST_LABELS[l])
+              )} could not be loaded, so some names and choices are missing below.`}
+              onRetry={retryFailedLists}
+            />
+          )}
+
           {!config && (
             <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-900/20">
               <div className="flex items-center gap-2">
@@ -1249,7 +1326,7 @@ export default function ComplianceRequirementsConfigPage() {
                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300'
                         }`}
                       >
-                        {type}
+                        {membershipTypeLabel(type)}
                       </button>
                     ))}
                   </div>
@@ -1266,7 +1343,9 @@ export default function ComplianceRequirementsConfigPage() {
                     match both — e.g. Life members who hold a &ldquo;Non-Operational&rdquo; position.
                   </p>
                   {selectablePositions.length === 0 ? (
-                    <p className="text-theme-text-secondary text-sm italic">No positions found.</p>
+                    <p className="text-theme-text-secondary text-sm italic">
+                      {failedLists.includes('positions') ? 'Positions could not be loaded.' : 'No positions found.'}
+                    </p>
                   ) : (
                     <div
                       className="border-theme-surface-border max-h-48 space-y-1 overflow-y-auto rounded border p-2"
@@ -1337,7 +1416,9 @@ export default function ComplianceRequirementsConfigPage() {
                   )}
                   {requirements.length === 0 ? (
                     <p className="text-theme-text-secondary text-sm italic">
-                      No training requirements found. Create training requirements first.
+                      {failedLists.includes('requirements')
+                        ? 'Training requirements could not be loaded.'
+                        : 'No training requirements found. Create training requirements first.'}
                     </p>
                   ) : (
                     <div className="border-theme-surface-border max-h-48 space-y-1 overflow-y-auto rounded border p-2">
@@ -1423,7 +1504,8 @@ export default function ComplianceRequirementsConfigPage() {
                           {req.category_id &&
                             !activeAdminHoursCategories.some((c: AdminHoursCategory) => c.id === req.category_id) && (
                               <option value={req.category_id}>
-                                {getAdminHoursCategoryName(req.category_id)} (inactive)
+                                {getAdminHoursCategoryName(req.category_id)}
+                                {adminHoursCategories.some((c) => c.id === req.category_id) ? ' (inactive)' : ''}
                               </option>
                             )}
                         </select>
@@ -1478,8 +1560,10 @@ export default function ComplianceRequirementsConfigPage() {
                       </button>
                     ) : (
                       <p className="text-theme-text-secondary text-sm italic">
-                        No active admin hours categories. Create categories under Admin Hours &rarr; Manage to add
-                        requirements{profileHoursReqs.length > 0 ? '; existing ones can still be removed above' : ''}.
+                        {failedLists.includes('categories')
+                          ? 'Admin hours categories could not be loaded'
+                          : 'No active admin hours categories. Create categories under Admin Hours → Manage to add requirements'}
+                        {profileHoursReqs.length > 0 ? '; existing ones can still be removed above' : ''}.
                       </p>
                     )}
                   </div>
@@ -1571,7 +1655,7 @@ export default function ComplianceRequirementsConfigPage() {
 
               <div className="text-theme-text-secondary mt-3 flex flex-wrap gap-4 text-xs">
                 {profile.membershipTypes && profile.membershipTypes.length > 0 && (
-                  <span>Types: {profile.membershipTypes.join(', ')}</span>
+                  <span>Types: {profile.membershipTypes.map(membershipTypeLabel).join(', ')}</span>
                 )}
                 {profile.roleIds && profile.roleIds.length > 0 && (
                   <span>Positions: {profile.roleIds.map(getPositionName).join(', ')}</span>
@@ -1580,11 +1664,11 @@ export default function ComplianceRequirementsConfigPage() {
                   <span>Compliant: ≥{profile.compliantThresholdOverride}%</span>
                 )}
                 {profile.requiredRequirementIds && profile.requiredRequirementIds.length > 0 && (
-                  <span>Required: {profile.requiredRequirementIds.length} requirement(s)</span>
+                  <span>Required: {countOf(profile.requiredRequirementIds.length, 'requirement')}</span>
                 )}
                 {profile.requiredRequirementIds == null && <span>Required: all except optional</span>}
                 {profile.optionalRequirementIds && profile.optionalRequirementIds.length > 0 && (
-                  <span>Optional: {profile.optionalRequirementIds.length} requirement(s)</span>
+                  <span>Optional: {countOf(profile.optionalRequirementIds.length, 'requirement')}</span>
                 )}
               </div>
 
@@ -1748,14 +1832,9 @@ export default function ComplianceRequirementsConfigPage() {
                   <p className="font-medium">Schedule Summary</p>
                   <p className="mt-1">
                     A {autoReportFrequency} compliance report will be automatically generated on day {reportDayOfMonth}{' '}
-                    of each{' '}
-                    {autoReportFrequency === 'monthly'
-                      ? 'month'
-                      : autoReportFrequency === 'quarterly'
-                        ? 'quarter (Jan, Apr, Jul, Oct)'
-                        : 'year'}
-                    {reportEmailRecipients
-                      ? ` and emailed to ${reportEmailRecipients.split(',').length} recipient(s)`
+                    of {SCHEDULE_WHEN[autoReportFrequency] ?? 'each period'}
+                    {scheduleRecipientCount > 0
+                      ? ` and emailed to ${countOf(scheduleRecipientCount, 'recipient')}`
                       : ''}
                     . All reports are also stored in the Report History tab.
                   </p>
@@ -1958,7 +2037,7 @@ export default function ComplianceRequirementsConfigPage() {
                         <p className="text-theme-text-primary font-medium">
                           {report.periodLabel}
                           <span className="text-theme-text-secondary ml-2 text-xs font-normal">
-                            {report.reportType}
+                            {REPORT_TYPE_LABELS[report.reportType] ?? report.reportType}
                           </span>
                         </p>
                         <p className="text-theme-text-secondary text-xs">
@@ -1966,7 +2045,7 @@ export default function ComplianceRequirementsConfigPage() {
                           {report.generationDurationMs != null &&
                             ` · ${(report.generationDurationMs / 1000).toFixed(1)}s`}
                           {report.emailedTo && report.emailedTo.length > 0 && (
-                            <span className="ml-2">· Emailed to {report.emailedTo.length} recipient(s)</span>
+                            <span className="ml-2">· Emailed to {countOf(report.emailedTo.length, 'recipient')}</span>
                           )}
                         </p>
                         {report.summary && (
