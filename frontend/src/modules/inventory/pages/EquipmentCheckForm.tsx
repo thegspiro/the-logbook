@@ -833,8 +833,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         // Freshest (latest expiration) first — that's the best unit to swap in.
         // Stock that expired on the shelf is left out: the server refuses it, and
         // offering it would only invite a swap that fails the item straight back.
+        // A recalled lot is refused the same way.
         const inStock = lots
-          .filter((l) => l.quantity > 0 && !(l.expiration_date && l.expiration_date < today))
+          .filter((l) => l.quantity > 0 && !l.recalled && !(l.expiration_date && l.expiration_date < today))
           .sort((a, b) => (b.expiration_date ?? '').localeCompare(a.expiration_date ?? ''));
         setSwapLots(inStock);
       } catch (err: unknown) {
@@ -906,10 +907,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         // shows a unit as already read while the tally counts it unanswered:
         // the crew is invited to walk past the physical box they have just put
         // on the truck without looking at its date.
+        // A top-up puts one more unit aboard, and the server's figure goes up
+        // by one. A count entered before it would otherwise be filed as it
+        // was and take the new unit straight back off.
         updateResult(swapTarget.id, {
           status: 'not_checked',
           expiryConfirmed: false,
         });
+        if (!isReplacement) {
+          setResults((prev) => {
+            const entry = prev[swapTarget.id];
+            if (entry?.quantityFound == null) return prev;
+            return { ...prev, [swapTarget.id]: { ...entry, quantityFound: entry.quantityFound + 1 } };
+          });
+        }
         toast.success(isReplacement ? 'Replaced with fresh stock' : 'Swapped in fresh stock');
         setSwapTarget(null);
       } catch (err: unknown) {

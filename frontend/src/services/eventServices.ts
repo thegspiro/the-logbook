@@ -2619,6 +2619,8 @@ export interface InventoryLot {
   created_at: string;
   updated_at: string;
   created_by?: string;
+  /** An active recall names this lot, so its units are not stock. Set on an item's lot list. */
+  recalled?: boolean;
 }
 
 /** Why an on-hand count changed (backend StockMovementReason). */

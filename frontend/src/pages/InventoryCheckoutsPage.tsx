@@ -16,7 +16,7 @@ import { RETURN_CONDITION_OPTIONS } from '../constants/enums';
 import { getErrorMessage } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
 import { useDeepLinkedRecord } from '../hooks/useDeepLinkedRecord';
-import { getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
+import { formatNumber, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
 import { formatLoanDate } from '../modules/inventory/utils/loanDate';
 import { OperationsPageHeader } from '../components/operations/OperationsPageHeader';
 import { useTablist } from '../hooks/useTablist';
@@ -51,6 +51,8 @@ export const InventoryCheckoutsPage: React.FC = () => {
   };
   const [activeCheckouts, setActiveCheckouts] = useState<UserCheckoutItem[]>([]);
   const [overdueCheckouts, setOverdueCheckouts] = useState<UserCheckoutItem[]>([]);
+  // The department's whole count. The lists stop at the endpoint's maximum.
+  const [totals, setTotals] = useState({ active: 0, overdue: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -76,6 +78,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
       ]);
       setActiveCheckouts(activeData.checkouts || []);
       setOverdueCheckouts(overdueData.checkouts || []);
+      setTotals({ active: activeData.total, overdue: overdueData.total });
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Failed to load temporary loans'));
     } finally {
@@ -211,9 +214,9 @@ export const InventoryCheckoutsPage: React.FC = () => {
           >
             <Clock className="h-4 w-4" aria-hidden="true" />
             Active Temporary Loans
-            {activeCheckouts.length > 0 && (
+            {totals.active > 0 && (
               <span className="ml-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-500/20 dark:text-blue-400">
-                {activeCheckouts.length}
+                {totals.active}
               </span>
             )}
           </button>
@@ -229,9 +232,9 @@ export const InventoryCheckoutsPage: React.FC = () => {
           >
             <AlertTriangle className="h-4 w-4" aria-hidden="true" />
             Overdue
-            {overdueCheckouts.length > 0 && (
+            {totals.overdue > 0 && (
               <span className="ml-1 rounded-full bg-red-500/10 px-2 py-0.5 text-xs text-red-700 dark:bg-red-500/20 dark:text-red-400">
-                {overdueCheckouts.length}
+                {totals.overdue}
               </span>
             )}
           </button>
@@ -261,6 +264,13 @@ export const InventoryCheckoutsPage: React.FC = () => {
             />
           </div>
         </div>
+
+        {currentList.length < totals[activeTab] && (
+          <p className="alert-warning mb-4 text-sm" role="status">
+            Showing {formatNumber(currentList.length)} of {formatNumber(totals[activeTab])} loans. Search looks only
+            through the ones shown.
+          </p>
+        )}
 
         {/* Content */}
         <div role="tabpanel">

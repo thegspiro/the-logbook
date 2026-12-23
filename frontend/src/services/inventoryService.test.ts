@@ -299,6 +299,15 @@ describe('inventoryService', () => {
     });
   });
 
+  it('asks for the most active loans the endpoint gives', async () => {
+    const data = { checkouts: [], total: 0 };
+    mockGet.mockResolvedValueOnce({ data });
+
+    await inventoryService.getActiveTemporaryLoans();
+
+    expect(mockGet).toHaveBeenCalledWith('/inventory/checkout/active', { params: { limit: 200 } });
+  });
+
   describe('getOverdueCheckouts', () => {
     it('should GET /inventory/checkout/overdue', async () => {
       const data = { checkouts: [], total: 0 };
@@ -306,7 +315,8 @@ describe('inventoryService', () => {
 
       const result = await inventoryService.getOverdueCheckouts();
 
-      expect(mockGet).toHaveBeenCalledWith('/inventory/checkout/overdue');
+      // The most the endpoint gives; its default of 50 cut the list short.
+      expect(mockGet).toHaveBeenCalledWith('/inventory/checkout/overdue', { params: { limit: 200 } });
       expect(result).toEqual(data);
     });
   });

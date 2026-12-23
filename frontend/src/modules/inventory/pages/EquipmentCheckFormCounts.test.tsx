@@ -1151,6 +1151,35 @@ describe('EquipmentCheckForm quantity seeding', () => {
       expect(await screen.findByRole('button', { name: /^Swap$/ })).toBeDisabled();
     });
 
+    it('does not offer a recalled lot, which the server would refuse', async () => {
+      const user = userEvent.setup();
+      mockGetItemLots.mockResolvedValue([
+        { id: 'inv-lot-1', lot_number: 'NEW-9', expiration_date: '2030-01-01', quantity: 5 },
+        { id: 'inv-lot-2', lot_number: 'BAD-7', expiration_date: '2031-01-01', quantity: 5, recalled: true },
+      ]);
+      render(expiredItem);
+      await user.click(await screen.findByRole('button', { name: /^Swap$/ }));
+
+      expect(await screen.findByText('NEW-9')).toBeInTheDocument();
+      expect(screen.queryByText('BAD-7')).not.toBeInTheDocument();
+    });
+
+    it('adds the unit a top-up puts aboard to the count already entered', async () => {
+      const user = userEvent.setup();
+      mockSwapItemLot.mockResolvedValue({ ...freshResult, replacedLotNumber: undefined, disposition: undefined });
+      mockGetItemLots.mockResolvedValue([
+        { id: 'inv-lot-1', lot_number: 'NEW-9', expiration_date: '2030-01-01', quantity: 5 },
+      ]);
+      render({ inventoryItemId: 'inv-1', requiredQuantity: 4, expectedQuantity: 4, quantityOnTruck: 2 });
+      expect(await screen.findByRole('spinbutton')).toHaveValue(2);
+
+      await user.click(screen.getByRole('button', { name: /^Swap$/ }));
+      await screen.findByText('NEW-9');
+      await user.click(screen.getByRole('button', { name: /^Swap in$/ }));
+
+      await waitFor(() => expect(screen.getByRole('spinbutton')).toHaveValue(3));
+    });
+
     it('tops a position up without retiring anything when nothing aboard is expired', async () => {
       const user = userEvent.setup();
       mockSwapItemLot.mockResolvedValue({ ...freshResult, replacedLotNumber: undefined, disposition: undefined });
