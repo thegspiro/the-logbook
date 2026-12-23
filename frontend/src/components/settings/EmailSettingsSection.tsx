@@ -669,8 +669,17 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
               <input
                 id="email-smtp-port"
                 type="number"
-                value={emailSettings.smtp_port}
-                onChange={(e) => onEmailSettingsChange((s) => ({ ...s, smtp_port: parseInt(e.target.value) || 587 }))}
+                min={1}
+                max={65535}
+                // 0 stands for the empty box while it is being retyped.
+                value={emailSettings.smtp_port || ''}
+                onChange={(e) => {
+                  const port = parseInt(e.target.value, 10) || 0;
+                  onEmailSettingsChange((s) => ({ ...s, smtp_port: port }));
+                }}
+                onBlur={() => {
+                  if (!emailSettings.smtp_port) onEmailSettingsChange((s) => ({ ...s, smtp_port: 587 }));
+                }}
                 className="form-input"
               />
             </div>

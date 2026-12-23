@@ -34,9 +34,12 @@ interface PreviewMember {
 interface TemplatePreviewProps {
   preview: EmailTemplatePreview | null;
   isPreviewing: boolean;
+  /** An empty string asks for sample data; undefined keeps the current choice. */
   onRefresh: (memberId?: string) => void;
   members?: PreviewMember[] | undefined;
   isLoadingMembers?: boolean | undefined;
+  /** The member the page is already previewing as; the pane remounts, the page does not. */
+  initialMemberId?: string | undefined;
   /** Whether the pane is showing unsaved edits rather than the stored template. */
   isDirty?: boolean | undefined;
 }
@@ -47,6 +50,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   onRefresh,
   members = [],
   isLoadingMembers = false,
+  initialMemberId = '',
   isDirty = false,
 }) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -55,7 +59,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
   // every template nobody looks at, and it is the half that silently stops
   // matching the HTML the first time somebody edits one of them.
   const [viewport, setViewport] = useState<PreviewMode>('desktop');
-  const [selectedMemberId, setSelectedMemberId] = useState<string>('');
+  const [selectedMemberId, setSelectedMemberId] = useState<string>(initialMemberId);
   // The preview follows the app's theme until the admin picks one here; a
   // pick then holds across app theme changes, because it was a choice.
   const appTheme = useAppScheme();
@@ -77,7 +81,7 @@ export const TemplatePreview: React.FC<TemplatePreviewProps> = ({
 
   const handleMemberChange = (memberId: string) => {
     setSelectedMemberId(memberId);
-    onRefresh(memberId || undefined);
+    onRefresh(memberId);
   };
 
   return (

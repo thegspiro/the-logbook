@@ -11,6 +11,7 @@ verified through its REST API.
 
 import json
 import smtplib
+import socket
 import ssl
 import urllib.error
 import urllib.parse
@@ -267,6 +268,22 @@ def test_smtp_connection(config: dict[str, Any]) -> tuple[bool, str, dict[str, A
     except smtplib.SMTPServerDisconnected as e:
         logger.error("SMTP server disconnected: {}", e)
         return False, "Server disconnected unexpectedly", details
+
+    except ConnectionRefusedError as e:
+        logger.error("SMTP connection refused: {}", e)
+        return (
+            False,
+            f"Cannot connect to mail server at {smtp_host}:{smtp_port}. Verify the server address and port are correct. Common ports: 587 (STARTTLS), 465 (SSL/TLS).",
+            details,
+        )
+
+    except socket.gaierror as e:
+        logger.error("SMTP server name lookup failed: {}", e)
+        return (
+            False,
+            f"Server address '{smtp_host}' could not be found. Check for typos in the hostname.",
+            details,
+        )
 
     except smtplib.SMTPException as e:
         logger.error("SMTP error: {}", e)

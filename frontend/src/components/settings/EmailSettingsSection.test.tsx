@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
@@ -241,6 +242,37 @@ describe('EmailSettingsSection — SMTP serves every other provider', () => {
       smtp_user: 'fd@dept.example',
       smtp_password: 'kept',
     });
+  });
+
+  it('lets the port be cleared and typed again', async () => {
+    const Harness = () => {
+      const [value, setValue] = useState(settings({ platform: 'selfhosted' }));
+      return (
+        <EmailSettingsSection
+          emailSettings={value}
+          onEmailSettingsChange={setValue}
+          savingEmail={false}
+          testingEmail={false}
+          emailPasswordVisible={false}
+          onTogglePasswordVisible={vi.fn()}
+          onSave={vi.fn()}
+          onTest={vi.fn()}
+          profileName="Test FD"
+        />
+      );
+    };
+    render(<Harness />);
+    const port = screen.getByLabelText('Port');
+
+    await userEvent.clear(port);
+    expect(port).toHaveValue(null);
+    await userEvent.type(port, '2525');
+    expect(port).toHaveValue(2525);
+
+    // Left empty, it goes back to the standard port rather than saving none.
+    await userEvent.clear(port);
+    await userEvent.tab();
+    expect(port).toHaveValue(587);
   });
 
   it('names the credential the chosen provider expects', async () => {

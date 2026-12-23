@@ -146,6 +146,10 @@ def _renderable_layout(value: Optional[str]) -> Optional[str]:
     return normalised
 
 
+#: The largest value a MySQL ``TEXT`` column holds, in bytes.
+_MYSQL_TEXT_BYTES = 65_535
+
+
 class EmailTemplateUpdate(BaseModel):
     """Schema for updating an email template"""
 
@@ -192,6 +196,18 @@ class EmailTemplateUpdate(BaseModel):
         if any(len(v) > 36 for v in cleaned):
             raise ValueError("Each CC position must be a position id.")
         return cleaned
+
+    @field_validator("html_body", "text_body")
+    @classmethod
+    def _body_fits_its_column(cls, value: Optional[str]) -> Optional[str]:
+        # Counted in bytes, as the column does. Past the limit MySQL refuses
+        # the row, which reached the editor as an unexplained server error.
+        if value is not None and len(value.encode("utf-8")) > _MYSQL_TEXT_BYTES:
+            raise ValueError(
+                "This is too long to save. Shorten it, or link to pictures "
+                "instead of pasting them in."
+            )
+        return value
 
     @field_validator("header_accent")
     @classmethod
@@ -438,10 +454,6 @@ class ScheduledEmailCreate(BaseModel):
                 "recipients across more than one."
             )
         return value
-
-
-#: The largest value a MySQL ``TEXT`` column holds, in bytes.
-_MYSQL_TEXT_BYTES = 65_535
 
 
 class ScheduledEmailUpdate(BaseModel):
