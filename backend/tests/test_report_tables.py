@@ -307,3 +307,22 @@ def test_the_member_roster_spells_statuses_as_the_page_does():
         "Dropped (voluntary)",
         None,
     ]
+
+
+def test_certification_figures_add_up_to_the_total():
+    """Certificates with no expiry date were in the total and in no figure."""
+    table = build_export_table(
+        "certification_expiration",
+        {
+            "total_certifications": 10,
+            "expired_count": 1,
+            "expiring_soon_count": 2,
+            "valid_count": 3,
+            "no_expiry_count": 4,
+            "entries": [],
+        },
+    )
+    figures = dict(table.kpis)
+    total = figures.pop("Total Certifications")
+    assert figures["No Expiry"] == "4"
+    assert sum(int(value) for value in figures.values()) == int(total)

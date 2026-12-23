@@ -112,20 +112,23 @@ def register(server: Any) -> None:
         if start is None or end is None:
             raise ValueError("start_datetime and end_datetime are required")
         actor = await _actor(db, principal)
-        payload = EventCreate(
-            title=title.strip(),
-            description=description or None,
-            event_type=event_type,
-            location=location or None,
-            start_datetime=start,
-            end_datetime=end,
-            requires_rsvp=requires_rsvp,
-            is_mandatory=is_mandatory,
-            is_draft=True,
-            # A draft must not page the department: the officer who publishes
-            # it turns reminders on, the way the events screen does.
-            send_reminders=False,
-        )
+        try:
+            payload = EventCreate(
+                title=title.strip(),
+                description=description or None,
+                event_type=event_type,
+                location=location or None,
+                start_datetime=start,
+                end_datetime=end,
+                requires_rsvp=requires_rsvp,
+                is_mandatory=is_mandatory,
+                is_draft=True,
+                # A draft must not page the department: the officer who publishes
+                # it turns reminders on, the way the events screen does.
+                send_reminders=False,
+            )
+        except ValidationError as exc:
+            raise ValueError(_validation_message(exc))
         event = await EventService(db).create_event(payload, org_uuid(principal), actor)
         return {
             "id": event.id,

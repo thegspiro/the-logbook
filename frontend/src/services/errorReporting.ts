@@ -481,7 +481,7 @@ function flushSuppressionSummary(): void {
     enqueue({
       error_type: 'REPORTING_THROTTLED',
       error_message:
-        `${dropped} further error report(s) were discarded by this client ` +
+        `${dropped} further error ${dropped === 1 ? 'report was' : 'reports were'} discarded by this client ` +
         `(${byRateCap} over the rate cap, ${byOverflow} over the queue bound)`,
       user_message: mapping.userMessage,
       troubleshooting_steps: mapping.troubleshootingSteps,

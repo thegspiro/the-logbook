@@ -115,6 +115,14 @@ describe('PublicWebsiteSettingsPage', () => {
     mockOpenPreview.mockResolvedValue(true);
   });
 
+  it('opens the contact details themselves from the Contact page section', async () => {
+    await renderPage();
+    expect(screen.getByRole('link', { name: 'Organization Settings' })).toHaveAttribute(
+      'href',
+      '/settings?tab=general&page=contact'
+    );
+  });
+
   describe('the preview', () => {
     it('opens the website in a tab of its own, published or not', async () => {
       const user = userEvent.setup();

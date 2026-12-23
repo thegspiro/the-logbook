@@ -71,11 +71,12 @@ export const CertExpirationRenderer: React.FC<Props> = ({ data }) => {
 
   return (
     <div>
-      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 md:grid-cols-5">
         <StatCard label="Total Certifications" value={data.total_certifications} />
         <StatCard label="Expired" value={data.expired_count} />
         <StatCard label="Expiring Soon" value={data.expiring_soon_count} />
         <StatCard label="Valid" value={data.valid_count} />
+        <StatCard label="No Expiry" value={data.no_expiry_count} />
       </div>
       <ReportTable
         rows={data.entries as unknown as Array<Record<string, unknown>>}

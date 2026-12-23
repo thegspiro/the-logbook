@@ -1,7 +1,7 @@
 /**
  * Reports Module
  *
- * Comprehensive departmental reporting with 12 report types,
+ * Comprehensive departmental reporting with standard reports,
  * CSV/PDF export, period comparison, and saved report support.
  */
 

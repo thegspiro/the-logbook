@@ -1699,7 +1699,8 @@ async def _test_mcp_connection(
     """There is nothing external to reach; report what a client would find."""
     if not integration.enabled or integration.status != "connected":
         return {"success": False, "message": "Connect the integration first"}
-    active = await McpKeyService(db).active_keys(integration.organization_id)
+    keys = McpKeyService(db)
+    active = await keys.active_keys(integration.organization_id)
     if not active:
         return {
             "success": False,
@@ -1709,11 +1710,7 @@ async def _test_mcp_connection(
             ),
         }
     key = active[0]
-    expiry = (
-        f"expires {key.expires_at.date().isoformat()}"
-        if key.expires_at
-        else "no expiry"
-    )
+    expiry = await keys.expiry_text(key)
     return {
         "success": True,
         "message": (

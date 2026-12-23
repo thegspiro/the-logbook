@@ -334,6 +334,7 @@ def _kpis(
             ("Expired", v("expired_count")),
             ("Expiring Soon", v("expiring_soon_count")),
             ("Valid", v("valid_count")),
+            ("No Expiry", v("no_expiry_count")),
         ]
     if report_type == "compliance_status":
         figures = [

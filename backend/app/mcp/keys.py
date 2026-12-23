@@ -28,6 +28,8 @@ from app.models.integration import Integration
 from app.models.mcp_service_key import McpServiceKey
 from app.models.user import Organization
 from app.schemas.integration import ClaudeMcpConfig
+from app.services.program_requirement_deadlines import long_date
+from app.utils.org_timezone import local_date, resolve_reporting_timezone
 
 # Longest expiry the UI offers; anything beyond it is treated as a request
 # for a lifetime key, which is the explicit ``None`` option instead.
@@ -119,6 +121,13 @@ class McpKeyService:
             query = query.with_for_update()
         result = await self.db.execute(query)
         return list(result.scalars().all())
+
+    async def expiry_text(self, key: McpServiceKey) -> str:
+        """When the key stops working, as the department's own calendar day."""
+        if key.expires_at is None:
+            return "no expiry"
+        tz = await resolve_reporting_timezone(self.db, key.organization_id)
+        return f"expires {long_date(local_date(key.expires_at, tz))}"
 
     async def _lock_integration(self, organization_id: str) -> Optional[Integration]:
         """Lock the organization's Claude (MCP) integration row.
