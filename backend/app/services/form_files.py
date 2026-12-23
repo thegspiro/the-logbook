@@ -8,7 +8,7 @@ link to it (owner decision, 2026-12-16, FORM2-4)::
     {"document_id", "file_name", "file_size", "file_type"}
 
 Every submission path runs in the same order. :func:`prepare` decodes, scans
-and converts before anything is locked; ``_sanitize_submission_data`` passes
+and converts before anything is locked; ``sanitize_submission`` passes
 the resulting :class:`FileAnswer` through; :func:`store` writes the files in
 the submission's own transaction. A caller whose transaction then fails hands
 the documents to :func:`discard`.
@@ -80,7 +80,7 @@ _NAME_LIMIT = 255
 class FileAnswer(dict):
     """The stored form of a file or signature answer.
 
-    A class of its own so that ``_sanitize_submission_data`` can tell one made
+    A class of its own so that ``sanitize_submission`` can tell one made
     here from a dict a client sent: a submitted ``{"document_id": ...}`` must
     never be stored as a link to somebody else's document.
     """

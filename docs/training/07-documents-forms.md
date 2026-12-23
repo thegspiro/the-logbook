@@ -77,8 +77,9 @@ shows:
   and **Added This Month**.
 - **Folders** as cards. Open one to see its subfolders and documents. The
   breadcrumb, or **All Folders**, takes you back up.
-- An **All Documents** card, which lists every document you can see, including
-  ones with no folder.
+- An **All Documents** card, which lists every document you can see. One that
+  has lost its folder is shown only to full administrators _(2026-12-22)_, who
+  can move it into the right folder.
 - **Grid view** and **List view** buttons.
 - **Search**. From **All Documents** it searches every document; inside a
   folder it searches that folder. At the top level, open a folder (or All
@@ -842,14 +843,10 @@ whoever runs your server changes it.
 - Once the limit is reached, visitors see _"This form is not accepting further
   submissions today."_
 
-> **Known problem: CAPTCHA and public forms.** If whoever runs your server
-> turns on CAPTCHA, the web server's own security settings may stop the
-> challenge from appearing on public form pages, and every public submission
-> would then be refused. This has not been confirmed in a browser. If you turn
-> CAPTCHA on, open a public form and send a test answer straight away.
-> (FORM2-36 in `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16
-> that the public form pages will allow the configured CAPTCHA provider, not
-> built yet.)
+**CAPTCHA on public forms works behind the web server** _(2026-12-22)_. If
+whoever runs your server turns CAPTCHA on, the challenge now appears on public
+forms, embedded forms and the password-reset page. Before, the web server's own
+security settings blocked it, and every public submission was refused.
 
 **Event officers do not need the Forms page.** **Events Administration →
 Settings → Public Form** lists only the forms connected to event requests,
@@ -955,6 +952,11 @@ failed one again.
   _(2026-11-27)_. It returns the request the submission already made, and
   sends no emails again. Before, each **Reprocess** filed another request and
   emailed the requester and the coordinator again.
+- **Equipment Assignment needs a signed-in member** _(2026-12-22)_. Adding it to
+  a form turns off **Allow submissions without signing in**, and that box can't
+  be turned back on while the form assigns equipment. Reprocessing an older
+  response that nobody signed in for reads "A form that assigns equipment can
+  only be submitted by signed-in members."
 - **Equipment Assignment assigns only to a current member** _(2026-11-27)_.
   For a former member the result reads "Assigned member is not a current
   member of this organization".

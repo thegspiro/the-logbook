@@ -72,7 +72,7 @@ async def _open_folder_ids(db: AsyncSession, organization_id: str) -> set[str]:
     only if it and every ancestor is organization-visible with no required
     permissions, allowed roles or owner. A missing ancestor or a cycle fails
     closed. The service key is not a member and gets no leadership bypass.
-    Documents with no folder are treated as open by the service layer.
+    A document with no folder is never open: nothing says who may read it.
     """
     # Judging only the folders that carry a restriction, then walking the
     # tree in SQL, replaces loading every folder in the organization on each
@@ -97,10 +97,9 @@ async def _visible_document(
     # person uploaded or wrote in the app is available here.
     if doc.source_type is not None:
         raise ValueError("Document not found")
-    if doc.folder_id is not None:
-        open_ids = await _open_folder_ids(db, principal.organization_id)
-        if doc.folder_id not in open_ids:
-            raise ValueError("Document not found")
+    open_ids = await _open_folder_ids(db, principal.organization_id)
+    if doc.folder_id not in open_ids:
+        raise ValueError("Document not found")
     return doc
 
 

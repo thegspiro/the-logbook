@@ -494,6 +494,7 @@ async def create_budget_item(
             application_id=str(app_id),
             organization_id=str(current_user.organization_id),
             data=item_data,
+            by=current_user,
         )
         return item
     except ValueError as e:
@@ -528,6 +529,7 @@ async def update_budget_item(
             item_id=str(item_id),
             data=data.model_dump(exclude_unset=True),
             organization_id=str(current_user.organization_id),
+            by=current_user,
         )
         if not item:
             raise HTTPException(
@@ -569,6 +571,7 @@ async def delete_budget_item(
         deleted = await service.delete_budget_item(
             item_id=str(item_id),
             organization_id=str(current_user.organization_id),
+            by=current_user,
         )
         if not deleted:
             raise HTTPException(
@@ -678,6 +681,7 @@ async def create_expenditure(
             organization_id=str(current_user.organization_id),
             data=exp_data,
             user_id=str(current_user.id),
+            by=current_user,
         )
         # GF-7: recorded either way; an overspend comes back as a warning.
         warnings = await service.spending_warnings(
@@ -724,6 +728,7 @@ async def update_expenditure(
             expenditure_id=str(expenditure_id),
             data=data.model_dump(exclude_unset=True),
             organization_id=str(current_user.organization_id),
+            by=current_user,
         )
         if not expenditure:
             raise HTTPException(
@@ -777,6 +782,7 @@ async def delete_expenditure(
         deleted = await service.delete_expenditure(
             expenditure_id=str(expenditure_id),
             organization_id=str(current_user.organization_id),
+            by=current_user,
         )
         if not deleted:
             raise HTTPException(
@@ -1666,6 +1672,7 @@ async def create_donation(
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
             user_id=str(current_user.id),
+            by=current_user,
         )
         return donation
     except ValueError as e:
@@ -1700,6 +1707,7 @@ async def update_donation(
             donation_id=str(donation_id),
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
+            by=current_user,
         )
         if not donation:
             raise HTTPException(
@@ -1794,6 +1802,7 @@ async def create_pledge(
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
             user_id=str(current_user.id),
+            by=current_user,
         )
         return pledge
     except ValueError as e:
@@ -1828,6 +1837,7 @@ async def update_pledge(
             pledge_id=str(pledge_id),
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
+            by=current_user,
         )
         if not pledge:
             raise HTTPException(

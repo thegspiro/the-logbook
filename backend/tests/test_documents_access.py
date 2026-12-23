@@ -291,10 +291,14 @@ class TestCanAccessDocument:
     otherwise a member can pull a leadership-only or another member's personal
     (owner-only) document by guessing its id — bypassing the list view."""
 
-    async def test_no_folder_is_org_level_accessible(self):
+    async def test_no_folder_is_for_a_full_administrator_only(self):
         doc = SimpleNamespace(folder_id=None)
-        user = _user(roles=[([], "ff")])
-        assert await _svc().can_access_document(doc, "org-1", user) is True
+        member = _user(roles=[([], "ff")])
+        librarian = _user(roles=[(["documents.manage"], "librarian")])
+        admin = _user(roles=[(["*"], "admin")])
+        assert await _svc().can_access_document(doc, "org-1", member) is False
+        assert await _svc().can_access_document(doc, "org-1", librarian) is False
+        assert await _svc().can_access_document(doc, "org-1", admin) is True
 
     async def test_owner_only_folder_blocks_other_member(self):
         svc = _svc()
@@ -692,18 +696,18 @@ class TestDocumentsSummaryAccess:
         await db_session.flush()
 
         callers = [
-            (_user(roles=[([], "member")]), (2, 1, 15, 2)),
-            (_user(uid=owner_id, roles=[([], "member")]), (3, 2, 45, 2)),
-            (_user(roles=[([], "officer")]), (3, 2, 35, 3)),
+            (_user(roles=[([], "member")]), (1, 1, 10, 1)),
+            (_user(uid=owner_id, roles=[([], "member")]), (2, 2, 40, 1)),
+            (_user(roles=[([], "officer")]), (2, 2, 30, 2)),
             (
                 _user(roles=[(["facilities.view_sensitive"], "facility-reader")]),
-                (3, 2, 55, 3),
+                (2, 2, 50, 2),
             ),
             # The library manager sees the leadership-only folder and what is
             # under it, and nothing a role, an owner or a module gates.
             (
                 _user(roles=[(["documents.manage"], "leadership")]),
-                (4, 3, 125, 4),
+                (3, 3, 120, 3),
             ),
             (_user(roles=[(["*"], "admin")]), (7, 6, 215, 6)),
         ]
@@ -712,7 +716,10 @@ class TestDocumentsSummaryAccess:
         for caller, expected in callers:
             accessible_ids = await service.accessible_folder_ids(org.id, caller)
             browsable, browsable_total = await service.get_documents(
-                org.id, accessible_folder_ids=accessible_ids, limit=100
+                org.id,
+                accessible_folder_ids=accessible_ids,
+                include_unfiled=service.reads_unfiled_documents(caller),
+                limit=100,
             )
             summary = await service.get_summary(org.id, caller)
 
@@ -2519,7 +2526,7 @@ class TestDeleteDocumentCleansUpFacilityReference:
     """
 
     async def _facility_and_document(self, db_session, slug):
-        """An org, facility, and org-level (unfiled) document -- no facility
+        """An org, facility, and a document everyone reads -- no facility
         reference yet. Shared base for the reference-cleanup fixtures below.
         """
         org = Organization(name="Falls Church VFD", slug=slug)
@@ -2543,6 +2550,7 @@ class TestDeleteDocumentCleansUpFacilityReference:
         await db_session.flush()
         document = Document(
             organization_id=org.id,
+            folder_id=(await _general_root(db_session, org.id)).id,
             name="Policy",
             file_name="policy.pdf",
         )
@@ -2745,7 +2753,12 @@ class TestDeleteDocumentCleansUpFacilityReference:
         org = Organization(name="Falls Church VFD", slug="fcvfd-fdoc-6")
         db_session.add(org)
         await db_session.flush()
-        document = Document(organization_id=org.id, name="Memo", file_name="memo.pdf")
+        document = Document(
+            organization_id=org.id,
+            folder_id=(await _general_root(db_session, org.id)).id,
+            name="Memo",
+            file_name="memo.pdf",
+        )
         db_session.add(document)
         await db_session.flush()
         caller = self._caller_with_no_facility_permission(org.id)
@@ -2786,7 +2799,10 @@ class TestDeleteDocumentCleansUpFacilityReference:
         db_session.add(facility)
         await db_session.flush()
         document = Document(
-            organization_id=org.id, name="Policy", file_name="policy.pdf"
+            organization_id=org.id,
+            folder_id=(await _general_root(db_session, org.id)).id,
+            name="Policy",
+            file_name="policy.pdf",
         )
         db_session.add(document)
         await db_session.flush()
@@ -3258,7 +3274,11 @@ class TestFolderAndDocumentAuditLogging:
         org = Organization(name="Audit VFD", slug="audit-document-update")
         db_session.add(org)
         await db_session.flush()
-        document = Document(organization_id=org.id, name="Original name")
+        document = Document(
+            organization_id=org.id,
+            folder_id=(await _general_root(db_session, org.id)).id,
+            name="Original name",
+        )
         db_session.add(document)
         await db_session.flush()
 

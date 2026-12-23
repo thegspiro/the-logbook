@@ -890,7 +890,7 @@ class FollowUpFormService:
             ):
                 raise FollowUpFormError(f"'{field.label}' is required")
 
-        sanitized, error = FormsService._sanitize_submission_data(data, form.fields)
+        sanitized, error = await FormsService.sanitize_submission(data, form.fields)
         if error:
             raise FollowUpFormError(error)
 

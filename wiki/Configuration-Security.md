@@ -118,6 +118,13 @@ event-request intake.
 > rather than as a CSP error. A new provider needs an entry in **both**
 > `_VERIFY_URLS` and `_WIDGET_ORIGINS` in `app/core/captcha.py`.
 
+> **The pages themselves follow the provider too** _(2026-12-22)_. The frontend's
+> nginx asks the backend which provider is configured (`X-Captcha-Origins`) when
+> it serves a public form, an embedded form or the password-reset page, and
+> allows that provider on those pages only. If you use your own nginx
+> configuration in front, copy the `^/(f/…|forgot-password)` location from
+> `infrastructure/nginx/`, or your copy of the policy will block the challenge.
+
 > **`X-Captcha-Token` is allowed in CORS** _(2026-08-17)_. Without it, a
 > cross-origin frontend's preflight rejects the header and the challenge can
 > never be submitted.

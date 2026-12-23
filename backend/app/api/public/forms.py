@@ -21,7 +21,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_optional_current_user
 from app.api.public import responses as public_responses
-from app.core.captcha import require_captcha
+from app.core.captcha import (
+    CAPTCHA_ORIGINS_HEADER,
+    get_widget_origins,
+    require_captcha,
+)
 from app.core.database import get_db
 from app.core.security_middleware import (
     get_client_ip,
@@ -37,7 +41,7 @@ from app.schemas.forms import (
     PublicFormSubmissionResponse,
     PublicRecruitmentPause,
 )
-from app.services.forms_service import FormsService
+from app.services.forms_service import FormsService, needs_sign_in
 from app.services.recruitment_pause_service import (
     HELD_SUBMISSION_MESSAGE,
     RecruitmentPauseService,
@@ -144,7 +148,7 @@ async def get_public_form(
             form.category.value if hasattr(form.category, "value") else form.category
         ),
         allow_multiple_submissions=form.allow_multiple_submissions,
-        require_authentication=form.require_authentication,
+        require_authentication=needs_sign_in(form),
         fields=fields,
         organization_name=org_name,
         recruitment_pause=(
@@ -204,6 +208,8 @@ async def get_embed_policy(
 
     frame_ancestors = " ".join(origins) if origins else NO_EMBED
     response.headers[EMBED_ANCESTORS_HEADER] = frame_ancestors
+    # An embedded form shows the same challenge as the form's own page.
+    response.headers[CAPTCHA_ORIGINS_HEADER] = " ".join(get_widget_origins())
     response.headers["Cache-Control"] = "no-store"
     return EmbedPolicyResponse(frame_ancestors=frame_ancestors)
 
@@ -244,9 +250,7 @@ async def submit_public_form(
     # These are authorization/workflow policies, not UI hints. A form that
     # disallows repeat submissions also needs a stable authenticated identity;
     # IP addresses and client-supplied email addresses are trivially bypassed.
-    if (
-        form.require_authentication or not form.allow_multiple_submissions
-    ) and not current_user:
+    if needs_sign_in(form) and not current_user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication is required to submit this form.",

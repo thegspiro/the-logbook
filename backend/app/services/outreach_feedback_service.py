@@ -420,7 +420,7 @@ class OutreachFeedbackService:
                 and (key not in data or FormsService._is_empty_value(data[key]))
             ):
                 raise FeedbackError(f"'{field.label}' is required")
-        sanitized, error = FormsService._sanitize_submission_data(data, form.fields)
+        sanitized, error = await FormsService.sanitize_submission(data, form.fields)
         if error:
             raise FeedbackError(error)
 

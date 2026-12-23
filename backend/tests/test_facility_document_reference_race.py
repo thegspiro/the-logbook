@@ -79,6 +79,18 @@ async def two_sessions(_initialize_database):
             await session.close()
 
 
+def _full_admin(org_id):
+    """Only a full administrator reads a document that is in no folder, so
+    only one can file it into a facility."""
+    return SimpleNamespace(
+        id="admin-1",
+        organization_id=org_id,
+        username="admin",
+        rank=None,
+        roles=[SimpleNamespace(id="p-1", slug="admin", permissions=["*"])],
+    )
+
+
 async def _make_org_facility_document(session, slug):
     org = Organization(name="Race Test VFD", slug=slug)
     session.add(org)
@@ -365,7 +377,7 @@ class TestReferenceInsertStaysUnderTheDocumentLock:
         )
         org_id, facility_id, document_id, facility_type_id, status_id = ids
         try:
-            creator_user = SimpleNamespace(organization_id=org_id)
+            creator_user = _full_admin(org_id)
 
             # Step 1: exactly what create_facility_document/create_facility_photo
             # do before they insert the reference row -- validate, and (this
@@ -801,7 +813,7 @@ class TestCreatorLocksTheFolderBeforeTheDocument:
                 folder_lock_attempted.set()
                 return await original_ensure_facility_folder(self, *args, **kwargs)
 
-            creator_user = SimpleNamespace(organization_id=org_id)
+            creator_user = _full_admin(org_id)
 
             # Patched at the class level -- _validate_shared_document_reference
             # builds its own DocumentsService(db) internally, so there is no
@@ -904,7 +916,7 @@ class TestCascadeBlocksOnACreatorThatHoldsOnlyTheFolderSoFar:
         creator_task = None
         cascade_task = None
         try:
-            creator_user = SimpleNamespace(organization_id=org_id)
+            creator_user = _full_admin(org_id)
 
             # Pause the creator path the moment it is about to lock the
             # Document row (for_update=True) -- post-fix, this is strictly

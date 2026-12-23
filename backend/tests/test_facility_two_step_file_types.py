@@ -74,6 +74,11 @@ async def _scene(db_session):
 async def _document(
     db_session, org, user, file_name, file_type, folder_id=None
 ) -> Document:
+    if folder_id is None:
+        folder = DocumentFolder(organization_id=org.id, name="Shared files")
+        db_session.add(folder)
+        await db_session.flush()
+        folder_id = folder.id
     document = Document(
         organization_id=org.id,
         folder_id=folder_id,

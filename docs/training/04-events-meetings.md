@@ -3503,6 +3503,9 @@ department approved — including whether quorum was met — stays as it was.
 
 The earlier approval and your reason are kept in the audit log.
 
+Minutes that were ever approved or published cannot be deleted, even after
+you reopen them _(2026-12-22)_. Correct them and circulate them again instead.
+
 **A published copy is marked while you correct it.** If the minutes were
 published to Documents, that copy stays readable. From the moment you reopen
 the minutes, it carries a **Being corrected** notice wherever it is listed:

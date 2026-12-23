@@ -1537,13 +1537,13 @@ class ApparatusService:
     async def delete_maintenance_record(
         self, record_id: str, organization_id: str
     ) -> bool:
-        """Delete maintenance record"""
+        """Delete a maintenance record; the caller commits, with its audit entry."""
         maintenance = await self.get_maintenance_record(record_id, organization_id)
         if not maintenance:
             return False
 
         await self.db.delete(maintenance)
-        await self.db.commit()
+        await self.db.flush()
 
         return True
 
@@ -2935,13 +2935,13 @@ class ApparatusService:
     async def delete_component_note(
         self, note_id: str, organization_id: UUID | str
     ) -> bool:
-        """Delete a component note"""
+        """Delete a component note; the caller commits, with its audit entry."""
         note = await self.get_component_note(note_id, organization_id)
         if not note:
             return False
 
         await self.db.delete(note)
-        await self.db.commit()
+        await self.db.flush()
         return True
 
     # ========================================================================

@@ -1393,6 +1393,10 @@ class HistoricalImportService:
         to a course takes the course's name, code, type and first active
         category, exactly as a synced record mapped to that course would; any
         other subject is imported as written, as continuing education.
+
+        The committer's own rows stay pending (owner decision 2026-12-15,
+        TR2-8): a second officer runs the same commit and writes only those,
+        since everything else is in the ledger by then.
         """
         record = await self.get(organization_id, import_id, for_update=True)
         plan = await self._training_plan(record)
@@ -1415,6 +1419,18 @@ class HistoricalImportService:
                 "Every training row in this file has already been imported, or "
                 "is already recorded by a provider sync."
             )
+        own_keys = {
+            key
+            for key, resolution in plan.resolutions.items()
+            if str(resolution.ref) == str(committed_by)
+        }
+        if own_keys and all(
+            e.member_key in own_keys for e in plan.items if plan.will_write(e)
+        ):
+            raise HistoricalImportNotReady(
+                "The training rows left in this file are your own. Another "
+                "officer has to import them."
+            )
 
         org_id = record.organization_id
         now = datetime.now(timezone.utc)
@@ -1422,6 +1438,7 @@ class HistoricalImportService:
             "records_created": 0,
             "provider_duplicates_skipped": 0,
             "provider_unmatched_skipped": 0,
+            "own_records_skipped": 0,
             "members_created": 0,
         }
         resolutions = list(plan.resolutions.values())
@@ -1442,6 +1459,9 @@ class HistoricalImportService:
                 engine.UNMATCHED_SKIP
             ):
                 counts["provider_unmatched_skipped"] += 1
+                continue
+            if entry.member_key in own_keys:
+                counts["own_records_skipped"] += 1
                 continue
             if item.local_date is None:
                 continue
@@ -2595,14 +2615,13 @@ class _TrainingPlan:
         """Records a commit would write: every pending row but those a sync
         already recorded, and the unmatched provider rows when the reviewer
         chose to skip them."""
+        return sum(1 for e in self.items if self.will_write(e))
+
+    def will_write(self, entry: "_TrainingItem") -> bool:
         skip_unmatched = (
             self.settings.unmatched_provider_action == engine.UNMATCHED_SKIP
         )
-        return sum(
-            1
-            for e in self.items
-            if not e.synced_duplicate and not (e.provider and skip_unmatched)
-        )
+        return not entry.synced_duplicate and not (entry.provider and skip_unmatched)
 
 
 def _suggest(key: str, library: List[Tuple[str, str]]) -> Optional[str]:

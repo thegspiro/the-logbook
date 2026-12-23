@@ -59,17 +59,7 @@ from app.services.training_session_service import TrainingSessionService
 pytestmark = pytest.mark.integration
 
 
-async def _org(db) -> tuple[str, SimpleNamespace]:
-    """An organization plus one member, returned as an acting user."""
-    org_id = str(uuid.uuid4())
-    user_id = str(uuid.uuid4())
-    await db.execute(
-        text(
-            "INSERT INTO organizations (id, name, organization_type, slug, timezone) "
-            "VALUES (:id, 'XC1 Dept', 'fire_department', :slug, 'UTC')"
-        ),
-        {"id": org_id, "slug": f"xc1-{org_id[:8]}"},
-    )
+async def _person(db, org_id: str, user_id: str) -> None:
     await db.execute(
         text(
             "INSERT INTO users (id, organization_id, username, first_name, "
@@ -83,6 +73,20 @@ async def _org(db) -> tuple[str, SimpleNamespace]:
             "em": f"xc1-{user_id[:8]}@test.com",
         },
     )
+
+
+async def _org(db) -> tuple[str, SimpleNamespace]:
+    """An organization plus one member, returned as an acting user."""
+    org_id = str(uuid.uuid4())
+    user_id = str(uuid.uuid4())
+    await db.execute(
+        text(
+            "INSERT INTO organizations (id, name, organization_type, slug, timezone) "
+            "VALUES (:id, 'XC1 Dept', 'fire_department', :slug, 'UTC')"
+        ),
+        {"id": org_id, "slug": f"xc1-{org_id[:8]}"},
+    )
+    await _person(db, org_id, user_id)
     await db.flush()
     user = SimpleNamespace(
         id=user_id, organization_id=org_id, username=f"xc1-{user_id[:8]}"
@@ -325,6 +329,12 @@ class TestRequirementCategories:
 
 
 class TestBulkRecordCategory:
+    async def _member(self, db, org_id: str) -> str:
+        """Whose training it is: an officer cannot record their own (TR2-8)."""
+        member_id = str(uuid.uuid4())
+        await _person(db, org_id, member_id)
+        return member_id
+
     def _payload(self, user_id: str, category_id: str | None):
         return BulkTrainingRecordCreate(
             records=[
@@ -340,24 +350,27 @@ class TestBulkRecordCategory:
     async def test_foreign_category_fails_the_row(self, db_session, two_orgs):
         org_a, user, org_b = two_orgs
         foreign = await _category(db_session, org_b)
+        member_id = await self._member(db_session, org_a)
 
         result = await create_records_bulk(
-            self._payload(user.id, foreign), db_session, user
+            self._payload(member_id, foreign), db_session, user
         )
 
         assert result.created == 0
         assert result.failed == 1
+        assert "category" in result.errors[0].lower()
         assert await _count(db_session, TrainingRecord, org_a) == 0
 
     async def test_in_org_category_and_none_are_recorded(self, db_session, two_orgs):
         org_a, user, _ = two_orgs
         category = await _category(db_session, org_a)
+        member_id = await self._member(db_session, org_a)
 
         with_category = await create_records_bulk(
-            self._payload(user.id, category), db_session, user
+            self._payload(member_id, category), db_session, user
         )
         without = await create_records_bulk(
-            self._payload(user.id, None), db_session, user
+            self._payload(member_id, None), db_session, user
         )
 
         assert with_category.created == 1

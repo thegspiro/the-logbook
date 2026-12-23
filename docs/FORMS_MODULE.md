@@ -594,6 +594,17 @@ Integration configuration includes a visual field mapping interface:
 
 ## Recent Changes (March 2026)
 
+### December 22, 2026 (owner decisions FORM2-9, FORM2-36, FORM2-37)
+
+- A form that assigns equipment, by its type or by an attached integration,
+  accepts signed-in members only (`needs_sign_in` in `forms_service.py`).
+- Validation patterns are matched in a separate process that is stopped after
+  two seconds (`app/utils/pattern_check.py`). An answer that could not be
+  checked is refused with "We couldn't check this answer".
+- nginx serves `/f/<slug>`, `/embed/f/<slug>` and `/forgot-password` with a
+  Content-Security-Policy that allows the configured CAPTCHA provider. It reads
+  the provider from the `X-Captcha-Origins` response header.
+
 ### December 1, 2026 (app review B13 pass 7, #4839)
 
 - Whole-answer validation patterns, refused when they do not compile; field
@@ -605,8 +616,8 @@ Integration configuration includes a visual field mapping interface:
   own errors and is focused once rendered; the public page says "removed"
   only for a 404; **Submit Another Response** keeps defaults.
 - Four items flagged in `docs/KNOWN_LIMITATIONS.md`: FORM2-36 (nginx CSP vs
-  the CAPTCHA widget), FORM2-37 (no time limit on a pattern match), FORM2-38
-  (archiving skips the pipeline check), FORM2-39 (equipment-assignment
+  the CAPTCHA widget, fixed 2026-12-22), FORM2-37 (no time limit on a pattern
+  match, fixed 2026-12-22), FORM2-38 (archiving skips the pipeline check), FORM2-39 (equipment-assignment
   reprocess).
 
 ### November 27, 2026 (app review B13 pass 6, #4742)

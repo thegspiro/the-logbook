@@ -389,10 +389,9 @@ class PropertyReturnService:
         recorded are matched by their name instead.
 
         The folder is resolved before the document is built and never left
-        unset: ``DocumentsService.can_access_document`` treats a document with
-        no ``folder_id`` as organization-level and readable by anyone holding
-        ``documents.view``, so a missing folder would fail *open* on exactly
-        the record that must not.
+        unset: ``DocumentsService.can_access_document`` shows a document with
+        no ``folder_id`` to full administrators only, so the officers this
+        report is for would not find it.
         """
         folder = await self._get_or_create_separations_folder(
             organization_id, created_by
