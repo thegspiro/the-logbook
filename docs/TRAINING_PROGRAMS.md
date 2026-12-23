@@ -732,7 +732,9 @@ matched; other providers' completions wait for officer review.
    - **API Base URL**: The API endpoint URL. It must not contain a key, secret
      or token — this field is stored in plain text, and such a URL is refused
    - **API Key**: Your API credentials (**AccessToken** for Vector Solutions)
-   - **API Secret**: required for Target Solutions
+   - **API Secret**: required for Target Solutions and for Basic Auth
+   - **Site ID** (Vector Solutions): records can't sync without it. It can be
+     added later with **Edit provider**; **Test** lists the sites you can use
    - **Authentication Type**: API Key, Basic Auth, or OAuth 2.0
 5. Configure sync settings under **Sync Settings**:
    - **Enable Auto-Sync**: turn automatic synchronization on or off

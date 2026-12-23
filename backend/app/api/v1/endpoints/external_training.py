@@ -67,7 +67,10 @@ from app.services.external_course_mapping import (
     completion_counts,
     load_suggestion_candidates,
 )
-from app.services.external_training_service import ExternalTrainingSyncService
+from app.services.external_training_service import (
+    SYNC_STALE_AFTER,
+    ExternalTrainingSyncService,
+)
 from app.services.upload_scanning import reject_if_malicious
 from app.utils.email_providers import REDACTED_SECRET
 from app.utils.member_names import format_legal_name
@@ -240,7 +243,9 @@ async def create_provider(
             encrypt_data(provider.client_secret) if provider.client_secret else None
         ),
         auth_type=provider.auth_type,
-        config=provider.config.model_dump() if provider.config else None,
+        config=(
+            provider.config.model_dump(exclude_none=True) if provider.config else None
+        ),
         auto_sync_enabled=provider.auto_sync_enabled,
         sync_interval_hours=provider.sync_interval_hours,
         default_category_id=(
@@ -338,11 +343,9 @@ async def update_provider(
 
     # Handle config separately
     if "config" in update_data and update_data["config"]:
-        new_config = (
-            update_data["config"].model_dump()
-            if hasattr(update_data["config"], "model_dump")
-            else update_data["config"]
-        )
+        # A setting sent as null is one with no value: the sync falls back to
+        # the provider's default for it.
+        new_config = {k: v for k, v in update_data["config"].items() if v is not None}
         # SEC: GET responses redact every additional_headers value to
         # REDACTED_SECRET (schemas/training.py ExternalTrainingProviderResponse),
         # so a load-edit-save UI round-trips the marker for any header the
@@ -437,6 +440,21 @@ async def update_provider(
     await db.commit()
     await db.refresh(provider)
 
+    # Which fields, never their values: some of them are credentials.
+    await log_audit_event(
+        db=db,
+        event_type="external_training_provider_updated",
+        event_category="training",
+        severity="info",
+        event_data={
+            "provider_id": str(provider.id),
+            "provider_name": provider.name,
+            "changed_fields": sorted(update_data),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
     return provider
 
 
@@ -466,6 +484,19 @@ async def delete_provider(
 
     provider.active = False
     await db.commit()
+
+    await log_audit_event(
+        db=db,
+        event_type="external_training_provider_deactivated",
+        event_category="training",
+        severity="warning",
+        event_data={
+            "provider_id": str(provider.id),
+            "provider_name": provider.name,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
 
 
 @router.post("/providers/{provider_id}/test", response_model=TestConnectionResponse)
@@ -619,7 +650,14 @@ async def sync_categories(
             detail="Provider not found",
         )
 
-    from app.services.external_training_service import ExternalTrainingSyncService
+    if provider.provider_type != ExternalProviderType.VECTOR_SOLUTIONS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Only Vector Solutions lists its categories. Other providers' "
+                "categories appear here as their records sync."
+            ),
+        )
 
     sync_service = ExternalTrainingSyncService(db)
     try:
@@ -652,7 +690,8 @@ async def sync_categories(
         "success": True,
         "message": (
             f"Fetched categories: {counts['created']} new, "
-            f"{counts['existing']} already mapped"
+            f"{counts['existing']} already listed. "
+            f"{counts['unmapped']} not mapped yet"
         ),
         **counts,
     }
@@ -688,7 +727,8 @@ async def trigger_sync(
             detail="Provider not found or inactive",
         )
 
-    # Check if there's already a sync in progress
+    # Check if there's already a sync in progress. One cut off by a restart
+    # stops counting after a while, or it would refuse every later sync.
     existing_sync = await db.execute(
         select(ExternalTrainingSyncLog)
         .where(ExternalTrainingSyncLog.provider_id == str(provider_id))
@@ -697,6 +737,11 @@ async def trigger_sync(
                 [SyncStatus.PENDING, SyncStatus.IN_PROGRESS]
             )
         )
+        .where(
+            ExternalTrainingSyncLog.started_at
+            >= datetime.now(timezone.utc) - SYNC_STALE_AFTER
+        )
+        .limit(1)
     )
     if existing_sync.scalar_one_or_none():
         raise HTTPException(
@@ -1222,10 +1267,27 @@ async def update_category_mapping(
         mapping.mapped_by = current_user.id
 
     if mapping_update.is_mapped is not None:
-        mapping.is_mapped = mapping_update.is_mapped
+        mapping.is_mapped = (
+            mapping_update.is_mapped and mapping.internal_category_id is not None
+        )
 
     await db.commit()
     await db.refresh(mapping)
+
+    await log_audit_event(
+        db=db,
+        event_type="external_training_category_mapped",
+        event_category="training",
+        severity="info",
+        event_data={
+            "provider_id": str(provider_id),
+            "mapping_id": str(mapping.id),
+            "internal_category_id": mapping.internal_category_id,
+            "is_mapped": mapping.is_mapped,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
 
     # Get internal category name
     internal_category_name = None
@@ -1397,10 +1459,27 @@ async def update_user_mapping(
                 await service.close()
 
     if mapping_update.is_mapped is not None:
-        mapping.is_mapped = mapping_update.is_mapped
+        mapping.is_mapped = (
+            mapping_update.is_mapped and mapping.internal_user_id is not None
+        )
 
     await db.commit()
     await db.refresh(mapping)
+
+    await log_audit_event(
+        db=db,
+        event_type="external_training_member_mapped",
+        event_category="training",
+        severity="info",
+        event_data={
+            "provider_id": str(provider_id),
+            "mapping_id": str(mapping.id),
+            "internal_user_id": mapping.internal_user_id,
+            "is_mapped": mapping.is_mapped,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
 
     internal_user_name, internal_user_email = (
         await _mapped_member_details(
@@ -1691,7 +1770,7 @@ async def bulk_import_records(
 
         if not ext_import:
             skipped += 1
-            errors.append(f"Import {import_id} not found")
+            errors.append("A selected record is no longer in the queue.")
             continue
 
         if ext_import.import_status == "imported":
@@ -1716,14 +1795,19 @@ async def bulk_import_records(
 
         if not user_id:
             skipped += 1
-            errors.append(f"No user mapping for import {import_id}")
+            errors.append(
+                f'"{ext_import.course_title}" has no member matched to it yet.'
+            )
             continue
 
         if not await _verify_user_in_org(
             db, str(user_id), str(current_user.organization_id)
         ):
             skipped += 1
-            errors.append(f"Mapped user for import {import_id} is not in organization")
+            errors.append(
+                f'The member matched to "{ext_import.course_title}" is no longer '
+                "on the roster."
+            )
             continue
 
         try:
@@ -1739,9 +1823,13 @@ async def bulk_import_records(
             imported += 1
 
         except Exception as e:
-            logger.exception(f"Bulk import failed for record {import_id}")
+            logger.exception("Bulk import failed for record {}", import_id)
+            await db.refresh(ext_import)
             failed += 1
-            errors.append(f"Failed to import record {import_id}")
+            errors.append(
+                f'"{ext_import.course_title}" could not be imported: '
+                f"{safe_error_detail(e)}"
+            )
             ext_import.import_status = "failed"
             ext_import.import_error = safe_error_detail(e)
 

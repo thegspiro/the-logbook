@@ -1576,7 +1576,6 @@ export interface ExternalProviderConfig {
 
   // General endpoint overrides
   records_endpoint?: string; // Override the default records endpoint path
-  users_endpoint?: string; // Override the default users endpoint path
   categories_endpoint?: string; // Override the default categories endpoint path
   test_endpoint?: string; // Override the default connection test endpoint
 
@@ -1585,7 +1584,6 @@ export interface ExternalProviderConfig {
   field_mapping?: Record<string, string>; // Map standard field names to provider-specific names
   records_path?: string; // JSON path to records array in response (e.g. "data.records")
   additional_headers?: Record<string, string>;
-  date_format?: string;
 
   // Daily 30-day review time ("HH:MM", department timezone); Target Solutions
   review_time?: string | null | undefined;

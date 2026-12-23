@@ -99,6 +99,8 @@ describe('ExternalSyncHistoryPanel', () => {
     expect(within(table).getByText('Pat Member')).toBeInTheDocument();
     // Not matched to a member yet: the provider's own id stands in.
     expect(within(table).getByText('ext-9')).toBeInTheDocument();
+    // The day the provider gave, not that midnight UTC in the viewer's zone.
+    expect(within(table).getAllByText('Oct 14, 2026')).toHaveLength(2);
     expect(within(table).getAllByText('Added to records')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Hide classes' })).toHaveAttribute('aria-expanded', 'true');
   });

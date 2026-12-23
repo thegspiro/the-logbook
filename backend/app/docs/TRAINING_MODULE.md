@@ -1728,8 +1728,8 @@ POST   /api/v1/training/external/providers/{id}/imports/import-matched
   "auto_sync_enabled": true,
   "sync_interval_hours": 24,
   "config": {
-    "records_endpoint": "/api/v1/completions",
-    "headers": {
+    "site_id": "4821",
+    "additional_headers": {
       "X-Client-ID": "your-client-id"
     }
   }

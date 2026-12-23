@@ -63,7 +63,11 @@ async def _save(db_session, provider, **fields) -> ExternalTrainingProvider:
         provider_id=uuid.UUID(provider.id),
         provider_update=ExternalTrainingProviderUpdate(**fields),
         db=db_session,
-        current_user=SimpleNamespace(organization_id=provider.organization_id),
+        current_user=SimpleNamespace(
+            id=str(uuid.uuid4()),
+            username="chief",
+            organization_id=provider.organization_id,
+        ),
     )
 
 
