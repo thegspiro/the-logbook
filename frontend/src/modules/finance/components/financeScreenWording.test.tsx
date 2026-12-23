@@ -178,7 +178,7 @@ describe('BudgetTransactionList', () => {
     renderIn(list());
     expect(
       await screen.findByText(
-        'Purchase requests, check requests, expense reports and reimbursement requests charged to this line appear here once they are approved.'
+        'Purchase requests, expense reports and reimbursement requests once approved, and issued checks, charged to this line appear here.'
       )
     ).toBeInTheDocument();
   });
