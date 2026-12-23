@@ -4033,6 +4033,17 @@ The blocked-countries list says: "Countries blocked in the server's
 BLOCKED_COUNTRIES setting are not listed." Those are set by whoever runs the
 server and apply to the whole installation.
 
+**Add Country** and the unblock button appear only when whoever runs the server
+has turned on `GEOIP_ALLOW_COUNTRY_RULE_MANAGEMENT` _(2026-12-23)_. Otherwise
+the tab says "This list can only be changed by whoever runs the server." Before,
+both were always offered and always refused. **Blocked Attempts** counts the
+requests each country's block has stopped; it used to read 0 for every country.
+A code that names no country is refused, so "UK" cannot be entered by mistake
+for GB.
+
+On **All Exceptions**, the status filter goes by the status shown on the badge:
+an approval that has run out is listed under **Expired**.
+
 **Pending Requests** shows the 50 oldest requests _(2026-12-05)_. When more are
 waiting, its badge reads **50+** and a note says "Showing the 50 oldest
 requests. More are waiting; refresh after deciding these to see the rest."

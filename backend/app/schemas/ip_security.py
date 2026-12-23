@@ -10,11 +10,12 @@ Request and response schemas for IP security endpoints:
 from datetime import datetime, timezone
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 from pydantic.alias_generators import to_camel
 
 from app.models.ip_security import IPExceptionApprovalStatus
 from app.schemas.base import UTCResponseBase
+from app.utils.country_codes import country_codes
 
 # Shared config for response schemas
 _response_config = ConfigDict(
@@ -160,6 +161,23 @@ class CountryBlockRuleCreate(BaseModel):
     country_name: Optional[str] = Field(None, max_length=100)
     reason: str = Field(..., min_length=1, max_length=TEXT_COLUMN_MAX_CHARS)
     risk_level: str = Field("high", pattern=r"^(low|medium|high|critical)$")
+
+    @field_validator("country_code")
+    @classmethod
+    def _names_a_country(cls, value: str) -> str:
+        """Refuse a code no address can match: the rule would block nobody."""
+        code = value.upper()
+        if code == "UK":
+            raise ValueError("The country code for the United Kingdom is GB")
+        if code not in country_codes():
+            raise ValueError(f"{code} is not a country code")
+        return code
+
+
+class CountryRuleManagementResponse(BaseModel):
+    """Whether the blocked-country list can be changed from the screen."""
+
+    enabled: bool
 
 
 class CountryBlockRuleResponse(UTCResponseBase):
