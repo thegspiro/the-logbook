@@ -31,6 +31,7 @@ from app.api.v1.endpoints.notifications import (
     mark_all_logs_read,
     router,
 )
+from app.models.email_template import MessageHistory
 from app.models.notification import NotificationLog
 from app.models.user import Organization, User
 from app.schemas.notifications import NotificationLogScope
@@ -127,8 +128,18 @@ class TestGetLogsRecipientFilter:
         org = await _make_org(db_session)
         me = await _make_user(db_session, org, "me")
         colleague = await _make_user(db_session, org, "colleague")
-        await _log(db_session, org, me, channel="email", subject="Mine")
-        await _log(db_session, org, colleague, channel="email", subject="Theirs")
+        # A member's email is listed from Message History, not from this log.
+        for member, subject in ((me, "Mine"), (colleague, "Theirs")):
+            db_session.add(
+                MessageHistory(
+                    organization_id=org.id,
+                    to_email=member.email,
+                    recipient_user_ids=[member.id],
+                    subject=subject,
+                )
+            )
+        await _log(db_session, org, me, subject="Mine, in the app")
+        await db_session.flush()
 
         service = NotificationsService(db_session)
         logs, total, _next = await service.get_logs(

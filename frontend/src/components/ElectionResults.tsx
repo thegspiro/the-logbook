@@ -340,13 +340,13 @@ export const ElectionResults: React.FC<ElectionResultsProps> = ({ electionId, el
                         ? `Tie for ${name} — quorum was not met, so no winner is declared and the tie is not resolved.`
                         : positionResult.is_last_place_tie
                           ? lastPlaceTieNotice(name, results.runoff_allowed)
-                          : (results.tie_policy ?? 'co_winners') === 'co_winners'
-                            ? positionResult.vote_type === 'approval'
-                              ? // Co-winners fill seats; a tied Yes/No question has
-                                // none, and the tally declares no winner on it.
-                                `Tie for ${name} — the motion fails; a tied question does not carry.`
-                              : `Tie for ${name} — the tied candidates are declared co-winners per the election's tie policy.`
-                            : `Unresolved tie for ${name} — no winner is declared. ${TIE_POLICY_LABELS[results.tie_policy ?? 'co_winners'] ?? ''}`}
+                          : positionResult.vote_type === 'approval'
+                            ? // The tie policy fills a seat; a tied Yes/No question
+                              // has none, so it fails whatever the policy.
+                              `Tie for ${name} — the motion fails; a tied question does not carry.`
+                            : (results.tie_policy ?? 'co_winners') === 'co_winners'
+                              ? `Tie for ${name} — the tied candidates are declared co-winners per the election's tie policy.`
+                              : `Unresolved tie for ${name} — no winner is declared. ${TIE_POLICY_LABELS[results.tie_policy ?? 'co_winners'] ?? ''}`}
                     </p>
                   </div>
                 )}

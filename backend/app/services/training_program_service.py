@@ -7,8 +7,9 @@ Business logic for training program management, enrollment, and progress trackin
 import asyncio
 import calendar
 import copy
+import html
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -23,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.core.config import settings
 from app.models.notification import NotificationCategory, NotificationChannel
 from app.models.shift_evaluation import ShiftEvaluationTemplate
 from app.models.training import (
@@ -48,7 +50,13 @@ from app.models.training import (
     TrainingStatus,
     TrainingType,
 )
-from app.models.user import Position, User, UserStatus
+from app.models.user import (
+    ACTIVE_ACCOUNT_STATUSES,
+    Organization,
+    Position,
+    User,
+    UserStatus,
+)
 
 # Members who have left the department: never enrolled, and not offered in the
 # enroll picker. Leave and suspension are not in it, since whether a member
@@ -72,6 +80,13 @@ from app.schemas.training_program import (
     TrainingProgramUpdate,
     TrainingRequirementEnhancedCreate,
 )
+from app.services.email_policy import (
+    EmailKind,
+    department_required_kinds,
+    member_receives_email,
+)
+from app.services.email_service import EmailService, wrap_email_body
+from app.services.email_theme import ACCENT_GREEN, ACCENT_RED
 from app.services.notifications_service import NotificationsService
 from app.services.program_requirement_deadlines import notify_completed_requirements
 from app.services.shift_evaluation_rules import EVALUATION_REQUIREMENT_TARGETS
@@ -85,6 +100,7 @@ from app.services.training_compliance import (
     load_graded_records,
     load_held_sessions,
     load_knowledge_test_attempts,
+    load_tier_exemptions,
     member_join_date,
     recency_cutoff,
 )
@@ -345,6 +361,68 @@ class TrainingProgramService:
             },
         )
 
+    async def _email_member_program_notice(
+        self,
+        user: User,
+        organization_id: UUID | str,
+        *,
+        subject: str,
+        message: str,
+        action_path: str,
+        chip: str,
+        template_type: str,
+        accent: str = "",
+    ) -> None:
+        """Email a program notice the member must not miss.
+
+        Sent beside the in-app notice, never instead of it (Pitfall #18). A
+        mail failure is logged and swallowed: the change it reports has
+        already been committed.
+        """
+        try:
+            if not user.email or user.status not in ACTIVE_ACCOUNT_STATUSES:
+                return
+            org = (
+                await self.db.execute(
+                    select(Organization).where(Organization.id == str(organization_id))
+                )
+            ).scalar_one_or_none()
+            if org is None or not member_receives_email(
+                user.notification_preferences,
+                EmailKind.TRAINING_REMINDERS,
+                department_required_kinds(org),
+            ):
+                return
+            url = f"{settings.FRONTEND_URL.rstrip('/')}{action_path}"
+            greeting = user.preferred_name or user.first_name or user.display_name
+            await EmailService(org).send_email(
+                to_emails=[user.email],
+                subject=subject,
+                html_body=wrap_email_body(
+                    org,
+                    subject,
+                    f"<p>Hello {html.escape(greeting or '')},</p>"
+                    f"<p>{html.escape(message)}</p>"
+                    f'<p><a href="{html.escape(url, quote=True)}">'
+                    "Open your training progress</a></p>",
+                    header_color=accent,
+                    chip=chip,
+                ),
+                text_body=(
+                    f"Hello {greeting or ''},\n\n{message}\n\n"
+                    f"Open your training progress: {url}"
+                ),
+                db=self.db,
+                template_type=template_type,
+            )
+        except Exception as e:
+            logger.error(
+                "Program notice email failed for user {} ({}): {}",
+                user.id,
+                template_type,
+                e,
+            )
+
     async def _notify_program_completion(
         self,
         enrollment: ProgramEnrollment,
@@ -354,19 +432,34 @@ class TrainingProgramService:
     ) -> None:
         """Send program completion notification."""
         notif_service = NotificationsService(self.db)
+        subject = f"Program Completed: {program.name}"
+        message = (
+            f"Congratulations! You have completed the {program.name} training program."
+        )
+        action_path = f"/training/my-progress/{enrollment.id}"
 
         await notif_service.log_notification(
             organization_id=organization_id,
             log_data={
                 "recipient_id": str(user.id),
                 "channel": NotificationChannel.IN_APP,
-                "subject": f"Program Completed: {program.name}",
-                "message": f"Congratulations! You have completed the {program.name} training program.",
+                "subject": subject,
+                "message": message,
                 "category": NotificationCategory.TRAINING,
-                "action_url": f"/training/my-progress/{enrollment.id}",
+                "action_url": action_path,
                 "delivered": True,
                 "sent_at": datetime.now(timezone.utc),
             },
+        )
+        await self._email_member_program_notice(
+            user,
+            organization_id,
+            subject=subject,
+            message=message,
+            action_path=action_path,
+            chip="Program completed",
+            template_type="training_program_completed",
+            accent=ACCENT_GREEN,
         )
 
     async def _notify_enrollment_expired(
@@ -391,23 +484,36 @@ class TrainingProgramService:
         progress = round(enrollment.progress_percentage or 0)
 
         if user:
+            subject = f"Training deadline passed: {program.name}"
+            message = (
+                f"The deadline for {program.name} "
+                f"{'was ' + str(deadline) if deadline else 'has passed'} and "
+                f"you finished {progress}% of it. Your progress is saved — "
+                f"talk to a training officer about getting more time."
+            )
+            action_path = f"/training/my-progress/{enrollment.id}"
             await notif_service.log_notification(
                 organization_id=organization_id,
                 log_data={
                     "recipient_id": str(user.id),
                     "channel": NotificationChannel.IN_APP,
-                    "subject": f"Training deadline passed: {program.name}",
-                    "message": (
-                        f"The deadline for {program.name} "
-                        f"{'was ' + str(deadline) if deadline else 'has passed'} and "
-                        f"you finished {progress}% of it. Your progress is saved — "
-                        f"talk to a training officer about getting more time."
-                    ),
+                    "subject": subject,
+                    "message": message,
                     "category": NotificationCategory.TRAINING,
-                    "action_url": f"/training/my-progress/{enrollment.id}",
+                    "action_url": action_path,
                     "delivered": True,
                     "sent_at": datetime.now(timezone.utc),
                 },
+            )
+            await self._email_member_program_notice(
+                user,
+                organization_id,
+                subject=subject,
+                message=message,
+                action_path=action_path,
+                chip="Deadline passed",
+                template_type="training_program_deadline_passed",
+                accent=ACCENT_RED,
             )
 
         member_name = getattr(user, "display_name", None) or "A member"
@@ -454,21 +560,33 @@ class TrainingProgramService:
         deadline_clause = (
             f" Complete the requirements before {deadline}." if deadline else ""
         )
+        subject = f"Recertification cycle started: {program.name}"
+        message = (
+            f"A new recertification cycle for {program.name} has begun and "
+            f"your progress has been reset for it.{deadline_clause}"
+        )
+        action_path = f"/training/my-progress/{enrollment.id}"
         await notif_service.log_notification(
             organization_id=organization_id,
             log_data={
                 "recipient_id": str(user.id),
                 "channel": NotificationChannel.IN_APP,
-                "subject": f"Recertification cycle started: {program.name}",
-                "message": (
-                    f"A new recertification cycle for {program.name} has begun and "
-                    f"your progress has been reset for it.{deadline_clause}"
-                ),
+                "subject": subject,
+                "message": message,
                 "category": NotificationCategory.TRAINING,
-                "action_url": f"/training/my-progress/{enrollment.id}",
+                "action_url": action_path,
                 "delivered": True,
                 "sent_at": datetime.now(timezone.utc),
             },
+        )
+        await self._email_member_program_notice(
+            user,
+            organization_id,
+            subject=subject,
+            message=message,
+            action_path=action_path,
+            chip="Recertification",
+            template_type="training_program_recert_reset",
         )
 
     async def _safe_notify_recert_reset(
@@ -601,6 +719,66 @@ class TrainingProgramService:
                 )
         except Exception as e:
             logger.error(f"Failed to send program completion notification: {e}")
+        await self._release_training_seats(
+            enrollment.program_id, [enrollment.user_id], enrollment.organization_id
+        )
+        await self.db.refresh(enrollment)
+
+    async def _program_seat_holders(self, program_id: UUID | str) -> List[str]:
+        """The members a program's active enrollments put in training seats.
+        ``program_id`` must come from an org-scoped read of the program."""
+        rows = await self.db.execute(
+            select(ProgramEnrollment.user_id).where(
+                ProgramEnrollment.program_id == str(program_id),
+                ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
+            )
+        )
+        return [str(user_id) for user_id in rows.scalars().all()]
+
+    async def _release_training_seats(
+        self,
+        program_id: Any,
+        user_ids: Sequence[Any],
+        organization_id: Any,
+        program: Optional[Tuple[Optional[str], str]] = None,
+    ) -> None:
+        """Take members off the future training seats a program put them in
+        (SCH2-70), after the enrollment change that ended it has committed.
+
+        ``program`` is its (target position, name) as they were, for a program
+        that has been deleted or edited. Best-effort: the change is saved, and a failure here must not
+        be answered as that change failing. A failure rolls the session back,
+        so the caller refreshes what it still holds.
+        """
+        # Imported here: the scheduling service reads training programs.
+        from app.services.scheduling_service import SchedulingService
+
+        ids = [str(user_id) for user_id in user_ids]
+        org_id = str(organization_id)
+        try:
+            if program is None:
+                row = (
+                    await self.db.execute(
+                        select(
+                            TrainingProgram.target_position, TrainingProgram.name
+                        ).where(
+                            TrainingProgram.id == str(program_id),
+                            TrainingProgram.organization_id == org_id,
+                        )
+                    )
+                ).first()
+                if row is None:
+                    return
+                program = (row.target_position, row.name)
+            for user_id in ids:
+                await SchedulingService(self.db).release_training_seats(
+                    org_id, user_id, program[0], program[1]
+                )
+        except Exception as e:
+            await self.db.rollback()
+            logger.error(
+                "Could not release training seats for program {}: {}", program_id, e
+            )
 
     # ==================== Training Requirement Methods ====================
 
@@ -1563,13 +1741,20 @@ class TrainingProgramService:
         # withdraws nothing new.
         deactivating = data.get("active") is False and program.active is True
 
+        # Before the edit: the seats were given for the target it had then.
+        described = (program.target_position, program.name)
         for field, value in data.items():
             setattr(program, field, value)
 
+        seated: List[str] = []
         if deactivating:
+            seated = await self._program_seat_holders(program.id)
             await self._withdraw_in_progress_enrollments(program.id)
 
         await self.db.commit()
+        await self._release_training_seats(
+            program_id, seated, organization_id, described
+        )
         await self.db.refresh(program)
         await self.attach_prerequisite_summaries([program], organization_id)
         return program, None
@@ -1632,6 +1817,8 @@ class TrainingProgramService:
             return None, "Training program not found"
 
         pid = str(program_id)
+        seated = await self._program_seat_holders(pid)
+        described = (program.target_position, program.name)
 
         graduated = await self.db.execute(
             select(ProgramEnrollment.id)
@@ -1645,6 +1832,7 @@ class TrainingProgramService:
             program.active = False
             await self._withdraw_in_progress_enrollments(pid)
             await self.db.commit()
+            await self._release_training_seats(pid, seated, organization_id)
             return "deactivated", None
 
         enroll_rows = await self.db.execute(
@@ -1710,6 +1898,7 @@ class TrainingProgramService:
 
         await self.db.execute(delete(TrainingProgram).where(TrainingProgram.id == pid))
         await self.db.commit()
+        await self._release_training_seats(pid, seated, organization_id, described)
         return "deleted", None
 
     @staticmethod
@@ -3625,6 +3814,7 @@ class TrainingProgramService:
                 self.db, str(org_id), list(requirements.values())
             )
             waivers_by_user = await fetch_org_waivers(self.db, org_id)
+            tier_exemptions = await load_tier_exemptions(self.db, org_id)
 
             for row in org_rows:
                 enrollment = by_enrollment[str(row.enrollment_id)]
@@ -3645,6 +3835,16 @@ class TrainingProgramService:
                     held_sessions=held_sessions,
                     knowledge_test_attempts=kt_attempts_by_user.get(str(member.id), {}),
                 )
+                if tier_exemptions.exempts(member, requirement):
+                    # The compliance screens grade the member on nothing here
+                    # (TR2-6), so the program asks nothing of them either.
+                    # Decided on every sync, so a tier change brings it back
+                    # until the enrollment completes. A completed one stays
+                    # completed, as when any other credit later lapses
+                    # (_LIVE_ENROLLMENT_STATUSES).
+                    ev = replace(
+                        ev, status=TrainingStatus.COMPLETED.value, excused=True
+                    )
                 status, value, pct = compliance_projection(ev)
                 if (
                     row.status == status
@@ -3781,7 +3981,9 @@ class TrainingProgramService:
         # the compliance result; a person may only waive it for this program,
         # or lift that waiver.
         if await self._is_linked_row(progress):
-            return await self._update_linked_row(progress, updates, acting_user_id)
+            return await self._update_linked_row(
+                progress, updates, acting_user_id, can_manage=can_manage
+            )
 
         # A member may not self-verify their own pipeline requirements: only a
         # training officer (can_manage) may mark one complete/verified/waived,
@@ -3791,6 +3993,12 @@ class TrainingProgramService:
         # which routes to an officer. System callers (acting_user_id is None) and
         # officers are unaffected.
         if acting_user_id is not None and not can_manage:
+            if updates.status is not None and self._satisfied_by_officer(progress):
+                return (
+                    None,
+                    "A training officer has signed off or waived this "
+                    "requirement, so only an officer can change its status",
+                )
             if updates.checklist_done is not None:
                 return (
                     None,
@@ -4232,13 +4440,36 @@ class TrainingProgramService:
         await self.db.refresh(progress)
         return progress, None
 
+    @staticmethod
+    def _satisfied_by_officer(progress: RequirementProgress) -> bool:
+        """Whether an officer verified or waived this requirement.
+
+        ``verified_by`` covers the officer who marked it plainly complete:
+        the sign-off stamps it, and automatic credit does not.
+        """
+        if progress.status in (
+            RequirementProgressStatus.VERIFIED,
+            RequirementProgressStatus.WAIVED,
+        ):
+            return True
+        return (
+            progress.status == RequirementProgressStatus.COMPLETED
+            and progress.verified_by is not None
+        )
+
     async def _update_linked_row(
         self,
         progress: RequirementProgress,
         updates: RequirementProgressUpdate,
         acting_user_id: UUID | str | None,
+        can_manage: bool = False,
     ) -> Tuple[Optional[RequirementProgress], Optional[str]]:
         """``update_requirement_progress`` for a linked requirement's row."""
+        # Waiving a linked requirement, or lifting the waiver, is an officer's
+        # call. Checked here because these rows never reach the member rules
+        # in update_requirement_progress.
+        if acting_user_id is not None and not can_manage:
+            return None, LINKED_PROGRESS_REFUSAL
         enrollment = (
             await self.db.execute(
                 select(ProgramEnrollment).where(
@@ -4314,6 +4545,7 @@ class TrainingProgramService:
         acting_user_id: UUID | str | None = None,
         can_manage: bool = False,
         restate: bool = False,
+        keep_enrollment_completion: bool = False,
     ) -> Tuple[Optional[RequirementProgress], Optional[str]]:
         """Idempotently apply source-backed progress to a requirement.
 
@@ -4485,7 +4717,9 @@ class TrainingProgramService:
             # must accrue even while the requirement is gated. Source-backed
             # sign-offs remain subject to the same lock as manual sign-offs.
             enforce_prerequisites=mark_completed,
-            keep_enrollment_completion=restated_from_completed,
+            keep_enrollment_completion=(
+                restated_from_completed or keep_enrollment_completion
+            ),
         )
         if restated_from_completed and result[0] is not None:
             # A correction that left the member below the target reopens the
@@ -5430,6 +5664,9 @@ class TrainingProgramService:
                 enrollment.withdrawal_reason = reason
 
         await self.db.commit()
+        await self._release_training_seats(
+            enrollment.program_id, [enrollment.user_id], organization_id
+        )
         await self.db.refresh(enrollment)
         await self._ensure_program_loaded(enrollment)
         return enrollment, None
@@ -5545,6 +5782,22 @@ class TrainingProgramService:
             .execution_options(populate_existing=True)
         )
 
+    async def _member_is_current(self, enrollment: ProgramEnrollment) -> bool:
+        """Whether the enrolled member is on the roster today.
+
+        The sweeps leave a departed member's enrollment as it stood; opening
+        its page must not reset or expire it either.
+        """
+        found = await self.db.execute(
+            select(User.id).where(
+                User.id == str(enrollment.user_id),
+                User.organization_id == str(enrollment.organization_id),
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.deleted_at.is_(None),
+            )
+        )
+        return found.scalar_one_or_none() is not None
+
     async def auto_reset_if_due(
         self, enrollment: ProgramEnrollment, today: Optional[date] = None
     ) -> bool:
@@ -5558,6 +5811,8 @@ class TrainingProgramService:
         if today is None:
             today = await resolve_org_today(self.db, enrollment.organization_id)
         if reset_date > today:
+            return False
+        if not await self._member_is_current(enrollment):
             return False
         # Due on the copy loaded earlier: confirm it on the row as committed,
         # under its lock, before resetting it (TR2-29).
@@ -5620,6 +5875,10 @@ class TrainingProgramService:
                 await self._notify_enrollment_expired(enrollment, program)
         except Exception as e:
             logger.error(f"Failed to send enrollment-expiry notification: {e}")
+        await self._release_training_seats(
+            enrollment.program_id, [enrollment.user_id], enrollment.organization_id
+        )
+        await self.db.refresh(enrollment)
         return True
 
     async def auto_expire_if_overdue(
@@ -5634,6 +5893,8 @@ class TrainingProgramService:
         if today is None:
             today = await resolve_org_today(self.db, enrollment.organization_id)
         if not self._is_overdue(enrollment, today):
+            return False
+        if not await self._member_is_current(enrollment):
             return False
         return await self._expire_enrollment(enrollment, today)
 
@@ -5650,8 +5911,12 @@ class TrainingProgramService:
         result = await self.db.execute(
             select(ProgramEnrollment)
             .join(TrainingProgram, ProgramEnrollment.program_id == TrainingProgram.id)
+            .join(User, ProgramEnrollment.user_id == User.id)
             .where(
                 TrainingProgram.organization_id == str(organization_id),
+                # A member who has left keeps their enrollment as it stood.
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.deleted_at.is_(None),
                 ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
                 ProgramEnrollment.target_completion_date.isnot(None),
                 ProgramEnrollment.target_completion_date < today,
@@ -5727,8 +5992,13 @@ class TrainingProgramService:
         result = await self.db.execute(
             select(ProgramEnrollment, TrainingProgram)
             .join(TrainingProgram, ProgramEnrollment.program_id == TrainingProgram.id)
+            .join(User, ProgramEnrollment.user_id == User.id)
             .where(
                 TrainingProgram.organization_id == str(organization_id),
+                # Resetting a departed member would clear progress nobody is
+                # there to redo.
+                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                User.deleted_at.is_(None),
                 TrainingProgram.recert_enabled.is_(True),
                 # Deactivated programs are kept for their graduates' history.
                 TrainingProgram.active.is_(True),

@@ -14,6 +14,7 @@ import pytest
 
 from app.api.v1.endpoints import training as mod
 from app.models.training import RequirementType, TrainingStatus
+from app.services.training_compliance import ComplianceGrading
 
 
 def _scalars(items):
@@ -72,7 +73,9 @@ def _req(rid, **overrides):
 
 async def _call(monkeypatch, members, requirements, records, evaluate):
     monkeypatch.setattr(mod, "fetch_org_waivers", AsyncMock(return_value={}))
-    monkeypatch.setattr(mod, "_load_compliance_config", AsyncMock(return_value=None))
+    monkeypatch.setattr(
+        mod, "load_compliance_grading", AsyncMock(return_value=ComplianceGrading())
+    )
     monkeypatch.setattr(mod, "_evaluate_member_requirement", evaluate)
     monkeypatch.setattr(mod, "load_graded_records", AsyncMock(return_value=records))
 
@@ -160,7 +163,9 @@ class TestMemberPeriodStatus:
             return ("not_started", None, None)
 
         monkeypatch.setattr(
-            mod, "_load_compliance_config", AsyncMock(return_value=config)
+            mod,
+            "load_compliance_grading",
+            AsyncMock(return_value=ComplianceGrading.from_config(config)),
         )
         monkeypatch.setattr(mod, "fetch_org_waivers", AsyncMock(return_value={}))
         monkeypatch.setattr(mod, "_evaluate_member_requirement", evaluate)

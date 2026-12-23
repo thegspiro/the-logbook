@@ -49,6 +49,10 @@ export interface AdminHoursEntry {
   clockOutAt: string | null;
   durationMinutes: number | null;
   description: string | null;
+  /** What the system did to the session (closed at its limit, ended by an officer). */
+  systemNote?: string | null | undefined;
+  /** The member changed the times of a session they did not enter by hand. */
+  timesChangedByMember?: boolean | undefined;
   entryMethod: AdminHoursEntryMethod;
   status: 'active' | 'pending' | 'approved' | 'rejected' | 'withdrawn';
   approvedBy: string | null;

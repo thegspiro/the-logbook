@@ -73,6 +73,7 @@ from app.services.pending_file_deletions import (
 )
 from app.services.training_compliance import (
     MandatoryTiers,
+    TierExemptions,
     mandatory_tiers_for_requirements,
 )
 from app.services.training_credit_duplicates import (
@@ -1117,12 +1118,14 @@ class TrainingSessionService:
         settings_result = await self.db.execute(
             select(Organization.settings).where(Organization.id == str(organization_id))
         )
-        ladder = [
-            tier.id
-            for tier in mandatory_for_tiers(settings_result.scalar_one_or_none())
-        ]
+        settings = settings_result.scalar_one_or_none()
+        ladder = [tier.id for tier in mandatory_for_tiers(settings)]
         return (
-            mandatory_tiers_for_requirements([found[r] for r in wanted], ladder),
+            mandatory_tiers_for_requirements(
+                [found[r] for r in wanted],
+                ladder,
+                TierExemptions.from_settings(settings, str(organization_id)),
+            ),
             None,
         )
 

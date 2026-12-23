@@ -116,15 +116,7 @@ export default function InspectionRecordDialog({ form, titleId, facilities }: Pr
                 {formError}
               </p>
             )}
-            {/* A record's facility is chosen when it is created. The update schema has
-                no facility_id, so a picker here changed nothing on save (FAC2-8). */}
-            {facilities && editingInspection && (
-              <p className="text-theme-text-secondary text-sm">
-                <span className="font-medium">Facility:</span>{' '}
-                {facilities.find((f) => f.id === editingInspection.facilityId)?.name ?? 'Unknown facility'}
-              </p>
-            )}
-            {facilities && !editingInspection && (
+            {facilities && (
               <FormField {...field('facility_id')} label="Facility" required>
                 {(control) => (
                   <select
@@ -135,7 +127,9 @@ export default function InspectionRecordDialog({ form, titleId, facilities }: Pr
                   >
                     <option value="">Select facility...</option>
                     {facilities
-                      .filter((f) => !f.isArchived)
+                      // An archived facility takes no new records, but one already
+                      // there keeps it as its current value.
+                      .filter((f) => !f.isArchived || f.id === editingInspection?.facilityId)
                       .map((f) => (
                         <option key={f.id} value={f.id}>
                           {f.name}

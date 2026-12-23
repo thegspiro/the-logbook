@@ -449,6 +449,9 @@ app/api/v1/endpoints/membership_pipeline.py::list_my_sign_offs
 app/api/v1/endpoints/membership_pipeline.py::list_my_applicants
 
 app/api/v1/endpoints/messages.py::acknowledge_message
+# Scoped to the caller: hides one message on their own dashboard only, and the
+# service resolves the message in their organization and their inbox first.
+app/api/v1/endpoints/messages.py::clear_message
 app/api/v1/endpoints/messages.py::get_inbox
 app/api/v1/endpoints/messages.py::get_inbox_message
 app/api/v1/endpoints/messages.py::get_unread_count
@@ -924,3 +927,10 @@ app/api/v1/endpoints/meeting_waiver_requests.py::declined_meeting_without_asking
 # series through an org-scoped read of the event.
 app/api/v1/endpoints/attendance_waiver_requests.py::get_attendance_waiver_series_eligibility
 app/api/v1/endpoints/meeting_waiver_requests.py::get_meeting_waiver_series_eligibility
+
+# Added 2026-12-22: shift-report sign-offs waiting for a skill's named
+# evaluators, who need no permission of their own (owner decision CS6-4). The
+# service lists only the ones the caller is named to decide (every one for
+# training.manage), and refuses a decision from anybody else and on oneself.
+app/api/v1/endpoints/skill_evaluations.py::decide_pending_signoff
+app/api/v1/endpoints/skill_evaluations.py::list_pending_signoffs

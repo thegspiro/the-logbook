@@ -1398,7 +1398,11 @@ class TestActionItemMailStaysWithTheAudience:
         linked = await _board_minutes(db_session, department)
         items = [
             SimpleNamespace(
-                assignee_id=department.people[who], description=who, due_date=None
+                id=_uid(),
+                assignee_id=department.people[who],
+                assignment_emailed_to=None,
+                description=who,
+                due_date=None,
             )
             for who in ("trustee", "outsider")
         ]

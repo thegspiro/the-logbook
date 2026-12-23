@@ -133,6 +133,7 @@ _ADDED_AFTER_THE_FREEZE = {
     EmailTemplateType.APPLICATION_RECRUITMENT_REOPENED.value: "2ab993dafede",
     EmailTemplateType.EVENT_REQUEST_STATUS_LINK.value: "f3c81d27a6e4",
     EmailTemplateType.MEDICAL_CLEARANCE_DIGEST.value: "ff74d198ae14",
+    EmailTemplateType.INVENTORY_REQUEST_SUBMITTED.value: "5a0c7e93d1b6",
 }
 
 

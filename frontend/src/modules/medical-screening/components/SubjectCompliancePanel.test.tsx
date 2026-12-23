@@ -5,16 +5,22 @@ import type { ComplianceSummary } from '../types';
 
 const mockGetUserCompliance = vi.fn();
 const mockGetProspectCompliance = vi.fn();
+const mockAddBirthday = vi.fn();
 
 vi.mock('../services/api', () => ({
   medicalScreeningService: {
     getUserCompliance: (...a: unknown[]) => mockGetUserCompliance(...a) as unknown,
     getProspectCompliance: (...a: unknown[]) => mockGetProspectCompliance(...a) as unknown,
+    addBirthday: (...a: unknown[]) => mockAddBirthday(...a) as unknown,
   },
 }));
 
 import { SubjectCompliancePanel } from './SubjectCompliancePanel';
 import { useMedicalScreeningStore } from '../store/medicalScreeningStore';
+import { useAuthStore } from '../../../stores/authStore';
+
+const signInWith = (permissions: string[]) =>
+  useAuthStore.setState({ user: { id: 'me', permissions, positions: [] } as never, isAuthenticated: true });
 
 const summary = (overrides: Partial<ComplianceSummary> = {}): ComplianceSummary => ({
   subject_id: 'u-1',
@@ -228,5 +234,72 @@ describe('SubjectCompliancePanel', () => {
 
     expect(await screen.findByText('Waiver expired')).toBeInTheDocument();
     expect(screen.queryByText('No qualifying record')).not.toBeInTheDocument();
+  });
+
+  const one = (item: Partial<ComplianceSummary['items'][number]>) =>
+    summary({
+      items: [
+        {
+          requirement_id: 'req-1',
+          requirement_name: 'Annual physical',
+          screening_type: 'physical_exam',
+          is_compliant: true,
+          self_recorded: false,
+          ...item,
+        },
+      ],
+    });
+  const open = () =>
+    render(<SubjectCompliancePanel subject={{ type: 'user', id: 'u-1', name: 'Jake Thompson' }} onClose={vi.fn()} />);
+
+  it.each([
+    [true, 'Compliant, waiting on the doctor'],
+    [false, 'Waiting on the doctor, not cleared yet'],
+  ])('says a visit is waiting on the doctor (compliant: %s)', async (is_compliant, label) => {
+    mockGetUserCompliance.mockResolvedValue(one({ is_compliant, awaiting_result_since: '2026-05-20' }));
+    open();
+    expect(await screen.findByText(label)).toBeInTheDocument();
+    expect(screen.getByText(/visit on May 20, 2026/)).toBeInTheDocument();
+  });
+
+  it('says a yearly due date plainly, and what the Chief could allow', async () => {
+    mockGetUserCompliance.mockResolvedValue(
+      one({
+        expiration_date: '2027-02-10',
+        expiration_from_frequency: true,
+        due_basis: 'calendar',
+        days_until_expiration: 200,
+        due_without_chief_approval: '2027-06-30',
+      })
+    );
+    open();
+    expect(await screen.findByText(/due Feb 10, 2027/)).toBeInTheDocument();
+    expect(screen.queryByText(/by frequency/)).not.toBeInTheDocument();
+    expect(screen.getByText(/The Chief can allow Jun 30, 2027 instead/)).toBeInTheDocument();
+  });
+
+  describe('a missing birthday', () => {
+    beforeEach(() => {
+      mockAddBirthday.mockReset();
+      mockAddBirthday.mockResolvedValue(undefined);
+      mockGetUserCompliance.mockResolvedValue(one({ missing_birthday: true, due_basis: 'birth_month' }));
+    });
+
+    it('is added here by whoever manages screenings, and the standing is read again', async () => {
+      const user = userEvent.setup();
+      signInWith(['medical_screening.manage']);
+      open();
+      await user.type(await screen.findByLabelText('Date of birth'), '1990-03-28');
+      await user.click(screen.getByRole('button', { name: 'Add birthday' }));
+      expect(mockAddBirthday).toHaveBeenCalledWith({ user_id: 'u-1', date_of_birth: '1990-03-28' });
+      expect(mockGetUserCompliance).toHaveBeenCalledTimes(2);
+    });
+
+    it('is only reported to someone who can view', async () => {
+      signInWith(['medical_screening.view']);
+      open();
+      expect(await screen.findByText(/no birthday on file/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add birthday' })).not.toBeInTheDocument();
+    });
   });
 });

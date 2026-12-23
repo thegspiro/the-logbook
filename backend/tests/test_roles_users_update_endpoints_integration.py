@@ -21,6 +21,7 @@ from collections.abc import AsyncGenerator
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from fastapi import FastAPI
@@ -476,7 +477,15 @@ class TestARealChangeStillSaves:
     ) -> None:
         path = "/users/{user_id}/contact-info"
         url, row_id = await bench.make(path)
+        previous = await bench.stored(User, row_id, "email")
         address = f"changed-{uuid.uuid4().hex[:8]}@test.example"
-        assert await bench.patch(path, url, {"email": address}) == 200
+        # The notice is written on a session of its own, which cannot see this
+        # test's uncommitted department and would wait on its lock.
+        with patch(
+            "app.utils.security_notifications.deliver_security_notice", AsyncMock()
+        ) as notice:
+            assert await bench.patch(path, url, {"email": address}) == 200
+        # Sent to the address being replaced.
+        assert [call.args[2] for call in notice.await_args_list] == [previous]
         assert await bench.stored(User, row_id, "email") == address
         assert not await bench.stored(User, row_id, "email_verified")

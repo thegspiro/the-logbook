@@ -238,7 +238,7 @@ describe('MyTrainingHistory', () => {
 
     const row = await screen.findByRole('row', { name: /Hose Advancement/ });
     expect(within(row).getByText("Credit withdrawn: removed from 'Past Hose Drill' attendance.")).toBeInTheDocument();
-    expect(within(row).queryByText('voided')).not.toBeInTheDocument();
+    expect(within(row).queryByText('Voided')).not.toBeInTheDocument();
   });
 
   it('reports a failed load instead of an empty history', async () => {

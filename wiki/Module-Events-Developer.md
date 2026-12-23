@@ -114,10 +114,12 @@ carry a derived `user_on_leave` (default `false`, never stored), set by
 `services/event_leave.py`. It is true for a `training` or `business_meeting`
 event when, on the event's day in the department's scheduling timezone, the
 caller has an active `MemberLeaveOfAbsence` covering it, or (training only) an
-active `TrainingWaiver` covering it that is blanket or names a requirement
-the session counts toward (`EventService._excused_by_training_waiver`, the
-missed-mandatory rule). `on_leave_by_event` answers for many members and
-events in a fixed number of queries. The frontend (`OnLeaveBadge`,
+active `TrainingWaiver` covering it that is blanket or names every requirement
+the session counts toward for the member (`waiver_covers_session`, the waiver
+card's rule, _2026-12-22_). The missed-mandatory list keeps
+`EventService._excused_by_training_waiver`, where any one is enough.
+`on_leave_by_event` answers for many members and events in a fixed number of
+queries, plus a few for each member whose waiver names some of them. The frontend (`OnLeaveBadge`,
 `EventListCard`, `Dashboard`, `EventDetailPage`) shows **On leave** when the
 caller has not answered. `getEventUrgency` returns `routine` for an on-leave
 caller who has not answered; one who has gets the ordinary states, but never
@@ -158,7 +160,7 @@ GET    /events/{id}/rsvp-history                 # RSVP activity (attendance acc
 GET    /events/{id}/eligible-members             # Active members for manual check-in (attendance access)
 POST   /events/{id}/add-attendee                 # Add attendee (attendance access)
 POST   /events/{id}/bulk-add-attendees           # Bulk add (attendance access); moves the waitlist once after all rows, duplicate ids ignored (2026-12-16, #5317)
-PATCH  /events/{id}/rsvps/{user_id}/override     # Edit Times override (attendance access; not an organizer on Training)
+PATCH  /events/{id}/rsvps/{user_id}/override     # Edit Times override (attendance access; not an organizer on Training; add_member: true also adds one with no answer)
 DELETE /events/{id}/rsvps/{user_id}              # Remove attendee (attendance access)
 POST   /events/{id}/promote-waitlist             # Promote from waitlist (manage); works with no cap since 2026-12-15 (#5282)
 POST   /events/{id}/send-reminders               # Reminders to non-respondents or all members; sends to send_event_reminders' list (leave rule), 400 on a draft or with nobody due (manage; 2026-12-16, #5322)
@@ -204,7 +206,8 @@ session's phase is ahead of their current phase, they answer `409` with
 
 **`credited_check_in_at`** on `GET /events/{id}/rsvps` is the check-in the
 credit is computed from — the officer's override if one is set, otherwise
-the tap clamped forward to the scheduled start. Other RSVP responses leave it
+the tap clamped forward to the event's start (`credit_start`: the actual start,
+else the scheduled one). Other RSVP responses leave it
 null.
 
 ### Community risk reduction (CRR)
@@ -404,9 +407,9 @@ Upload and delete rewrite the JSON `events.attachments` list whole, so both
 re-read the event `FOR UPDATE` before the rewrite _(2026-12-01, #4845,
 EV2-33)_; the upload takes the lock after the file is stored and scanned, and
 deletes the stored file if the event vanished meanwhile. The edit form leaves
-`attachments` out of the `PATCH` (`useEventFormModel`, EV2-34); it still sends
-`custom_fields` as loaded (EV2-41; owner decision 2026-12-16: send them only
-when the form changed them, not yet built).
+`attachments` out of the `PATCH` (`useEventFormModel`, EV2-34), and
+`custom_fields` too _(2026-12-22, EV2-41)_, except where a Training edit drops
+old copies of its session's settings.
 
 `POST /events/import-csv` reads naive times in
 `resolve_scheduling_timezone` and stores UTC _(2026-12-01, EV2-29)_. Title
@@ -543,8 +546,8 @@ DELETE /event-requests/email-templates/{id}           # Delete
   calculation, used by `create_outreach_shift`, `move_event_staffing`,
   `sync_staffing_shift_date`, `sheet_owner_times` and
   `_sheet_is_on_its_events_time`; `frontend/src/utils/volunteerSetup.ts` is
-  its client twin. Credit is unchanged: `outreach_sheet_credit` still counts
-  from the event's scheduled start.
+  its client twin. `outreach_sheet_credit` counts from `credited_from`: the
+  arrival time for a volunteer, else the event's start.
 - **A calendar edit moves its request** _(2026-12-17, #5409)_. When the event
   has no sheet of its own, `_move_own_staffing` calls
   `follow_calendar_event` (`event_request_service.py`), which writes the
@@ -643,9 +646,9 @@ DELETE /event-requests/email-templates/{id}           # Delete
   existing rows NULL) and is audited as `event_volunteer_call_sent`. Refused
   (400) for a cancelled or past event, one with no sheet, and one linked to a
   request, and _(2026-12-01, #4845)_ for a draft ("This event has not been
-  published yet."). Opening the sheet on a draft is still allowed (EV2-38, in
-  `KNOWN_LIMITATIONS.md`; owner decision 2026-12-16: allowed, with the shift
-  hidden from members until the event is published, not yet built). Email only — not an `SmsAlert`.
+  published yet."). Opening staffing on a draft
+  saves the roles to `events.staffing_roles` and opens no shift; publishing
+  opens it _(2026-12-22, EV2-38)_. Email only — not an `SmsAlert`.
 - **Phone-only requests on a skipped migration.** Migration `c4e7a9d2f1b8`
   re-applies `5a41041e328b` (nullable `contact_email`, `source`) on an
   installation stamped past it by the "already exists" fallback in `main.py`,
@@ -791,7 +794,8 @@ prompt, and **Print Roster** omits them (owner decision 2026-12-03, #4896; `SHAR
 `early_check_in_minutes` records how many minutes before the scheduled
 start a _self_ check-in landed (null when it did not precede the start, and
 never set for a manager-recorded check-in). The tap time stays the arrival
-record, but credited attendance starts at the scheduled start: a
+record, but credited attendance starts at the event's start (the actual one
+when recorded, else the scheduled one): a
 self-recorded early check-in is clamped forward, while a late one is left
 alone. A manager's `override_check_in_at` is honoured verbatim. Check-In
 Monitoring (`GET /events/{id}/check-in-monitoring`) lists taps at least 10

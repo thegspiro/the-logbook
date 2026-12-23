@@ -11,6 +11,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
+from loguru import logger
 from sqlalchemy import ColumnElement, and_, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -26,7 +27,7 @@ from app.models.training import (
     TrainingSessionRequirement,
     TrainingStatus,
 )
-from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.services.shift_evaluation_rules import (
     EVALUATION_REQUIREMENT_TARGETS,
     credit_units,
@@ -52,10 +53,16 @@ from app.services.training_waiver_service import (
     override_covers,
     total_months_in_period,
 )
+from app.utils.certification_currency import current_certificate
 from app.utils.compliance_profiles import ordered_profiles
 from app.utils.duty_shifts import duty_shifts_only
 from app.utils.hours import meets_required_hours
-from app.utils.membership import MemberStatus, canonical_member_status
+from app.utils.membership import (
+    MemberStatus,
+    canonical_member_status,
+    tier_benefits,
+    tier_for_member,
+)
 from app.utils.org_timezone import (
     local_date,
     resolve_org_today,
@@ -738,6 +745,35 @@ def _name_match_is_legacy(req, record) -> bool:
         created_at = getattr(record, "created_at", None)
         when = created_at.date() if created_at is not None else None
     return when is not None and when <= until
+
+
+def requirement_credits_record(req, record) -> bool:
+    """Whether a completed ``record`` would count toward ``req`` at all.
+
+    The matching half of each branch of :func:`_grade_member_requirement`,
+    without its window: a self-report any requirement would credit needs an
+    officer's review (owner decision 2026-12-15, TR2-7).
+    """
+    req_type = str(getattr(req.requirement_type, "value", req.requirement_type))
+    if (
+        is_session_attendance(req)
+        or is_evaluation_credited(req)
+        or counts_shift_attendance(req)
+    ):
+        # Counted from sessions, evaluations and shifts, never from a record.
+        return False
+    if req_type == RequirementType.HOURS.value:
+        return hours_record_counts(req, record)
+    if req_type == RequirementType.COURSES.value:
+        course_id = getattr(record, "course_id", None)
+        return bool(course_id) and str(course_id) in {
+            str(c) for c in (req.required_courses or [])
+        }
+    if req_type == RequirementType.CERTIFICATION.value:
+        return certification_record_matches(req, record)
+    if req_type in (RequirementType.SHIFTS.value, RequirementType.CALLS.value):
+        return not req.training_type or record.training_type == req.training_type
+    return bool(fallback_record_matches(req, [record]))
 
 
 def fallback_record_matches(req, records) -> list:
@@ -1660,9 +1696,10 @@ def _grade_member_requirement(
     # ---- CERTIFICATION requirements: match by linked course, name, type, or
     # cert number (see certification_record_matches) ----
     if req_type == RequirementType.CERTIFICATION.value:
-        matching = [r for r in completed if certification_record_matches(req, r)]
-        if matching:
-            latest = max(matching, key=lambda r: r.completion_date or date.min)
+        latest = current_certificate(
+            r for r in completed if certification_record_matches(req, r)
+        )
+        if latest is not None:
             latest_comp = (
                 latest.completion_date.isoformat() if latest.completion_date else None
             )
@@ -1875,14 +1912,15 @@ def _grade_member_requirement(
 
     # ---- KNOWLEDGE_TEST requirements (online attempts) ----
     kt_in_window: list[Tuple[date, bool, bool]] = []
+    kt_attempts: Sequence[Tuple[date, bool, bool]] = ()
     if req_type == RequirementType.KNOWLEDGE_TEST.value and knowledge_test_attempts:
-        attempts = knowledge_test_attempts.get(str(getattr(req, "id", "")), ())
-        if attempts:
+        kt_attempts = knowledge_test_attempts.get(str(getattr(req, "id", "")), ())
+        if kt_attempts:
             kt_start, kt_end = completion_window(req, today, through)
             cutoff = recency_cutoff(req, today)
             kt_in_window = [
                 a
-                for a in attempts
+                for a in kt_attempts
                 if a[0] <= through
                 and (kt_start is None or a[0] >= kt_start)
                 and (kt_end is None or a[0] <= kt_end)
@@ -1908,7 +1946,16 @@ def _grade_member_requirement(
             return _ev("expired", latest_comp, latest_exp)
         return _ev("completed", latest_comp, latest_exp)
     else:
-        if kt_in_window:
+        # Only a member who is sitting it, awaiting a review, or may sit it
+        # again is in progress. A failure with no attempts left is not (owner
+        # decision CS9-2). The cap counts every online attempt, whatever its
+        # window, as starting one does.
+        max_attempts = getattr(req, "max_attempts", None)
+        if kt_in_window and (
+            any(not submitted for _, submitted, _ in kt_in_window)
+            or not max_attempts
+            or len(kt_attempts) < max_attempts
+        ):
             return _ev("in_progress", None, None)
         in_progress = [
             r for r in member_records if r.status == TrainingStatus.IN_PROGRESS
@@ -2937,7 +2984,9 @@ def _applies_to_no_one(req_id: str, name: str) -> UnmappedRequirement:
 
 
 def mandatory_tiers_for_requirements(
-    requirements: Sequence[Any], ladder: Sequence[str]
+    requirements: Sequence[Any],
+    ladder: Sequence[str],
+    exemptions: Optional["TierExemptions"] = None,
 ) -> MandatoryTiers:
     """Project who ``requirements`` grade onto an event's "Mandatory for".
 
@@ -2965,8 +3014,10 @@ def mandatory_tiers_for_requirements(
 
     Grandfathering and compliance profiles are ignored: they decide which
     members a requirement grades, not which tiers an event is mandatory for.
-    ``training_exempt`` tiers are not left out, because the requirement rule
-    does not leave them out either.
+
+    A tier exempt from the requirement (``exemptions``) is left out, as its
+    members are not graded on it. "Everyone" stays everyone: the form's All
+    members box cannot leave a tier out.
     """
     tiers: List[str] = []
     unmapped: List[UnmappedRequirement] = []
@@ -3027,6 +3078,19 @@ def mandatory_tiers_for_requirements(
                             f"No member type here stands for {key} members",
                         )
                     )
+                elif exemptions is not None:
+                    matched = [
+                        t for t in matched if not exemptions.tier_exempts(t, req)
+                    ]
+                    if not matched:
+                        unmapped.append(
+                            UnmappedRequirement(
+                                req_id,
+                                name,
+                                f"{key.capitalize()} members are exempt from "
+                                "training requirements",
+                            )
+                        )
                 tiers.extend(matched)
                 if matched and req_id not in contributed:
                     contributed.append(req_id)
@@ -3246,6 +3310,73 @@ async def _load_compliance_config(
     return compliance_config
 
 
+def _benefits_exempt(benefits: Mapping[str, Any], req: Any) -> bool:
+    """Whether a tier with ``benefits`` exempts its members from ``req``."""
+    if benefits.get("training_exempt"):
+        return True
+    training_type = getattr(req, "training_type", None)
+    types = benefits.get("training_exempt_types")
+    return (
+        training_type is not None
+        and isinstance(types, list)
+        and str(getattr(training_type, "value", training_type)) in types
+    )
+
+
+@dataclass(frozen=True)
+class TierExemptions:
+    """The training exemptions a department's membership tiers carry (TR2-6).
+
+    ``unreadable`` is set when the stored tiers are malformed. Members are
+    then graded with no exemption at all, and the per-member report says so
+    (owner decision 2026-12-16, TR2-35).
+    """
+
+    tiers: Tuple[Mapping[str, Any], ...] = ()
+    unreadable: bool = False
+
+    @classmethod
+    def from_settings(cls, settings: Any, org_id: str) -> "TierExemptions":
+        section = settings.get("membership_tiers") if settings else None
+        if section is None:
+            return cls()
+        tiers = section.get("tiers", []) if isinstance(section, Mapping) else None
+        if not isinstance(tiers, list) or not all(
+            isinstance(t, Mapping) and isinstance(t.get("benefits") or {}, Mapping)
+            for t in tiers
+        ):
+            logger.error(
+                "Membership tiers of organization {} could not be read; members "
+                "are graded without their tier's training exemption",
+                org_id,
+            )
+            return cls(unreadable=True)
+        return cls(tiers=tuple(tiers))
+
+    def exempts(self, member: Any, req: Any) -> bool:
+        """Whether ``member``'s tier exempts them from ``req``."""
+        if not self.tiers:
+            return False
+        return _benefits_exempt(
+            tier_benefits(tier_for_member([dict(t) for t in self.tiers], member)), req
+        )
+
+    def tier_exempts(self, tier_id: str, req: Any) -> bool:
+        """Whether members on the tier ``tier_id`` are exempt from ``req``."""
+        return any(
+            str(tier.get("id")) == tier_id
+            and _benefits_exempt(tier_benefits(tier), req)
+            for tier in self.tiers
+        )
+
+
+async def load_tier_exemptions(db: AsyncSession, org_id: str) -> TierExemptions:
+    settings = await db.scalar(
+        select(Organization.settings).where(Organization.id == str(org_id))
+    )
+    return TierExemptions.from_settings(settings, str(org_id))
+
+
 @dataclass(frozen=True)
 class MemberGrading:
     """What grades one member: their requirements and pass bars."""
@@ -3284,13 +3415,25 @@ class ComplianceGrading:
     # In resolution order (ordered_profiles); _find_matching_profile takes
     # the first match and re-applies the order for callers that do not.
     profiles: Tuple[ComplianceProfile, ...] = ()
+    # The membership tiers, for the training exemption each may carry.
+    exemptions: TierExemptions = TierExemptions()
 
     @classmethod
-    def from_config(cls, config: Optional[ComplianceConfig]) -> "ComplianceGrading":
-        """Defaults when the org has configured nothing (legacy behaviour)."""
+    def from_config(
+        cls,
+        config: Optional[ComplianceConfig],
+        exemptions: TierExemptions = TierExemptions(),
+    ) -> "ComplianceGrading":
+        """Defaults when the org has configured nothing (legacy behaviour).
+
+        A caller that grades a real department uses
+        :func:`load_compliance_grading`, which also reads the tier exemptions
+        this takes as an argument.
+        """
         if config is None:
-            return cls()
+            return cls(exemptions=exemptions)
         return cls(
+            exemptions=exemptions,
             compliant_threshold=config.compliant_threshold,
             at_risk_threshold=config.at_risk_threshold,
             threshold_type=config.threshold_type or "percentage",
@@ -3310,7 +3453,9 @@ class ComplianceGrading:
         requirements are resolved the same way into ``optional_requirements``
         and never graded; with no required list set, they are also left out
         of the graded set. ``member.positions``
-        must be loaded when any profile exists.
+        must be loaded when any profile exists. A requirement the member's
+        membership tier exempts them from is dropped last, so a member exempt
+        from all of them is graded on nothing and reads not applicable.
         """
         member_reqs = list(requirements)
         optional_reqs: List[TrainingRequirement] = []
@@ -3355,7 +3500,10 @@ class ComplianceGrading:
         # this is one shared check rather than a reimplementation per screen.
         return MemberGrading(
             requirements=[
-                req for req in member_reqs if requirement_applies_to_user(req, member)
+                req
+                for req in member_reqs
+                if requirement_applies_to_user(req, member)
+                and not self.exemptions.exempts(member, req)
             ],
             compliant_threshold=compliant_threshold,
             at_risk_threshold=at_risk_threshold,
@@ -3404,6 +3552,22 @@ class ComplianceGrading:
             ),
             mean,
         )
+
+
+async def load_compliance_grading(
+    db: AsyncSession, org_id: str, config: Optional[ComplianceConfig] = None
+) -> ComplianceGrading:
+    """The department's :class:`ComplianceGrading`: its compliance
+    configuration and its tiers' training exemptions.
+
+    ``config`` is the ``ComplianceConfig`` with profiles loaded, when the
+    caller already has it.
+    """
+    if config is None:
+        config = await _load_compliance_config(db, str(org_id))
+    return ComplianceGrading.from_config(
+        config, await load_tier_exemptions(db, str(org_id))
+    )
 
 
 async def get_org_include_current_month(db: AsyncSession, org_id: str) -> bool:
@@ -3545,7 +3709,7 @@ async def compute_org_compliance_tally(
     if not requirements:
         return OrgComplianceTally(0, 0, len(members), 0)
 
-    grading = ComplianceGrading.from_config(await _load_compliance_config(db, org_id))
+    grading = await load_compliance_grading(db, org_id)
 
     # The department's date, as every other compliance view uses: the dashboard
     # percentage and the matrix it links to must grade against the same day.
@@ -3686,7 +3850,7 @@ async def grade_org_members(
         members,
         requirements,
         today,
-        ComplianceGrading.from_config(config),
+        await load_compliance_grading(db, str(org_id), config),
         waivers_by_user=await fetch_org_waivers(db, str(org_id)),
         held_sessions=await load_held_sessions(db, str(org_id), requirements),
         expiry_as_of=expiry_as_of,

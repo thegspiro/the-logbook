@@ -308,6 +308,80 @@ class TestRecordExternalPayment:
         assert settled is not None
         assert settled.amount_paid == Decimal("45.00")
 
+    async def test_a_redelivery_applies_a_payment_recorded_but_not_applied(
+        self, db_session, monkeypatch
+    ):
+        """INT2-25: the first delivery recorded the payment and then failed."""
+        org = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        order = await _placed_order(db_session, org, service)
+        capture = _capture(order.order_number, Decimal("45.00"))
+
+        async def lost_connection(*_args, **_kwargs):
+            raise RuntimeError("connection lost")
+
+        with monkeypatch.context() as broken:
+            broken.setattr(service, "apply_payment_event", lost_connection)
+            with pytest.raises(RuntimeError):
+                await service.record_external_payment(org.id, "paypal", capture)
+
+        event = await service.record_external_payment(org.id, "paypal", capture)
+
+        assert event.status == StorePaymentEventStatus.APPLIED
+        settled = await service.get_order(order.id, org.id, reload=True)
+        assert settled is not None
+        assert settled.amount_paid == Decimal("45.00")
+
+    async def test_a_redelivery_does_not_pay_an_order_settled_meanwhile(
+        self, db_session
+    ):
+        org = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        order = await _placed_order(db_session, org, service)
+        capture = _capture(order.order_number, Decimal("45.00"))
+        await service.record_external_payment(
+            org.id, "paypal", capture, auto_apply=False
+        )
+        await service.record_payment(
+            order.id, org.id, Decimal("45.00"), None, notify_member=False
+        )
+
+        event = await service.record_external_payment(org.id, "paypal", capture)
+
+        assert event.status == StorePaymentEventStatus.AMBIGUOUS
+        settled = await service.get_order(order.id, org.id, reload=True)
+        assert settled is not None
+        assert settled.amount_paid == Decimal("45.00")
+
+    async def test_a_payment_on_a_waived_order_is_left_for_a_person(self, db_session):
+        org = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        order = await _placed_order(db_session, org, service)
+        first = _capture(order.order_number, Decimal("45.00"))
+        await service.record_external_payment(org.id, "paypal", first, auto_apply=False)
+        await service.waive_order_payment(order.id, org.id, None)
+
+        redelivered = await service.record_external_payment(org.id, "paypal", first)
+        assert redelivered.status == StorePaymentEventStatus.AMBIGUOUS
+
+        second = _capture(order.order_number, Decimal("45.00"), "CAP-WAIVED")
+        event = await service.record_external_payment(org.id, "paypal", second)
+        assert event.status == StorePaymentEventStatus.AMBIGUOUS
+        assert "waived" in (event.note or "")
+
+    async def test_a_redelivery_waits_while_automatic_application_is_off(
+        self, db_session
+    ):
+        org = await _make_org(db_session)
+        service = StorefrontService(db_session)
+        order = await _placed_order(db_session, org, service)
+        capture = _capture(order.order_number, Decimal("45.00"))
+        for _ in range(2):
+            event = await service.record_external_payment(
+                org.id, "paypal", capture, auto_apply=False
+            )
+        assert event.status == StorePaymentEventStatus.MATCHED
+
     async def test_a_capture_with_no_identifier_is_refused(self, db_session):
         org = await _make_org(db_session)
         service = StorefrontService(db_session)

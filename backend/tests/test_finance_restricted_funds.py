@@ -627,9 +627,13 @@ class TestOverspending:
         await db_session.flush()
         pr = await db_session.get(PurchaseRequest, funds["approved_pr"])
         pr.receipt_document_id = receipt.id
+        # Approved for 500, so neither amount below is over it by the 10% that
+        # sends a payment back for approval instead (FIN2-7).
+        pr.estimated_amount = D("500.00")
         await db_session.flush()
 
-        # Its own 150 estimate is released: 380 + 150 = 530 is what it may use.
+        # Its own estimate is released before the fund is read, so the 530 left
+        # besides it is what it may use.
         with pytest.raises(FundBalanceExceededError):
             await service.mark_pr_paid(
                 funds["approved_pr"],
