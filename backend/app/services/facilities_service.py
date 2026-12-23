@@ -79,12 +79,12 @@ from app.schemas.facilities import (
     FacilityUtilityReadingCreate,
     FacilityUtilityReadingUpdate,
 )
-from app.services.documents_service import DocumentsService
 from app.services.location_service import (
     LocationInUseError,
     LocationService,
     save_system_named_location,
 )
+from app.services.module_documents import rename_record_folder
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import resolve_org_today
@@ -1025,8 +1025,9 @@ class FacilitiesService:
         old_name = facility.display_name
         update_data = facility_data.model_dump(exclude_unset=True)
         apply_updates(facility, update_data)
-        await DocumentsService(self.db).rename_record_folder(
-            organization_id,
+        await rename_record_folder(
+            self.db,
+            str(organization_id),
             old_name,
             facility.display_name,
             slug=f"facility-{facility.id}",

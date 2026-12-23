@@ -103,7 +103,6 @@ from app.schemas.training_session import (
 )
 from app.services import event_attendance_rate as attendance_rule
 from app.services.admin_hours_service import AdminHoursService
-from app.services.documents_service import DocumentsService
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -120,6 +119,7 @@ from app.services.event_audience_service import (
 )
 from app.services.event_leave import as_leave_event, on_leave_by_event
 from app.services.location_service import LocationService
+from app.services.module_documents import rename_record_folder
 from app.services.notifications_service import NotificationsService
 from app.services.public_events import PUBLIC_OUTREACH_TITLE, private_outreach_event
 from app.services.suspension_policy import (
@@ -1592,8 +1592,12 @@ class EventService:
         )
         for field, value in update_data.items():
             setattr(event, field, value)
-        await DocumentsService(self.db).rename_record_folder(
-            organization_id, old_title, event.title, slug=f"event-{event.id}"
+        await rename_record_folder(
+            self.db,
+            str(organization_id),
+            old_title,
+            event.title,
+            slug=f"event-{event.id}",
         )
         self._settle_meeting_link(event, update_data)
         await EventAudienceService(self.db).replace(
@@ -2284,8 +2288,12 @@ class EventService:
                 if field == "custom_fields":
                     value = self._with_own_lifecycle_markers(event, value)
                 setattr(event, field, value)
-            await DocumentsService(self.db).rename_record_folder(
-                organization_id, old_title, event.title, slug=f"event-{event.id}"
+            await rename_record_folder(
+                self.db,
+                str(organization_id),
+                old_title,
+                event.title,
+                slug=f"event-{event.id}",
             )
             self._settle_meeting_link(event, update_data)
             follow_up = await self._follow_training_changes(

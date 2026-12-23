@@ -356,8 +356,8 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
           {preview.skipped_rows > 0 && (
             <p className="alert-info text-sm">
               {countOf(preview.skipped_rows, 'meeting row')} {preview.skipped_rows === 1 ? 'names' : 'name'} someone not
-              yet matched to a member. Decide who they are in an earlier step&apos;s member list and commit that step;
-              what was left out then counts here.
+              yet matched to a member. Decide who they are in an earlier step&apos;s member list and commit that step;{' '}
+              {preview.skipped_rows === 1 ? 'that row then counts' : 'those rows then count'} here.
             </p>
           )}
 

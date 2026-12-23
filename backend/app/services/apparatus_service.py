@@ -60,7 +60,7 @@ from app.schemas.apparatus import (
     ApparatusTypeUpdate,
     ApparatusUpdate,
 )
-from app.services.documents_service import DocumentsService
+from app.services.module_documents import rename_record_folder
 from app.utils.apparatus_ref import apparatus_in_use
 from app.utils.json_ids import json_array_contains
 from app.utils.model_updates import apply_updates
@@ -880,6 +880,8 @@ class ApparatusService:
             )
             self.db.add(location_history)
 
+        old_unit_number = apparatus.unit_number
+
         # Track mileage/hours updates
         if apparatus_data.current_mileage is not None:
             apparatus.mileage_updated_at = datetime.now(timezone.utc)
@@ -888,11 +890,11 @@ class ApparatusService:
         if apparatus_data.current_value is not None:
             apparatus.value_updated_at = datetime.now(timezone.utc)
 
-        old_unit_number = apparatus.unit_number
         update_data = apparatus_data.model_dump(exclude_unset=True)
         apply_updates(apparatus, update_data, skip={"id", "organization_id"})
-        await DocumentsService(self.db).rename_record_folder(
-            organization_id,
+        await rename_record_folder(
+            self.db,
+            str(organization_id),
             old_unit_number,
             apparatus.unit_number,
             slug=f"apparatus-{apparatus.id}",

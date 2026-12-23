@@ -28,7 +28,6 @@ from app.models.admin_hours import AdminHoursEntryMethod, AdminHoursEntryStatus
 from app.models.event import CheckInWindowType, EventType
 from app.schemas.event import EventUpdate
 from app.services.admin_hours_service import AdminHoursService
-from app.services.documents_service import DocumentsService
 from app.services.event_service import (
     ATTENDANCE_LOCKED_PREFIX,
     EventService,
@@ -56,7 +55,7 @@ def _no_record_folder(monkeypatch):
 
     ``test_record_folder_names.py`` covers the rename against real rows.
     """
-    monkeypatch.setattr(DocumentsService, "rename_record_folder", AsyncMock())
+    monkeypatch.setattr("app.services.event_service.rename_record_folder", AsyncMock())
 
 
 def _one(value):

@@ -108,7 +108,7 @@ from app.services.directory_account_service import (
     credentials_text,
     provider_info,
 )
-from app.services.documents_service import DocumentsService, member_folder_name
+from app.services.documents_service import member_folder_name
 from app.services.email_policy import (
     EMAIL_POLICIES,
     EmailAudience,
@@ -127,6 +127,7 @@ from app.services.member_service_history_service import MemberServiceHistoryServ
 from app.services.member_shift_release_service import (
     release_future_shift_commitments,
 )
+from app.services.module_documents import rename_record_folder
 from app.services.notification_erasure import erase_member_from_notifications
 from app.services.operational_rank_service import (
     OperationalRankService,
@@ -2611,8 +2612,9 @@ async def update_user_profile(
         if field in ALLOWED_PROFILE_FIELDS and hasattr(user, field):
             setattr(user, field, value)
     if renamed_from is not None:
-        await DocumentsService(db).rename_record_folder(
-            current_user.organization_id,
+        await rename_record_folder(
+            db,
+            str(current_user.organization_id),
             renamed_from,
             member_folder_name(user),
             owner_user_id=str(user.id),

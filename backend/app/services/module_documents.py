@@ -17,11 +17,11 @@ from typing import Iterable, Optional
 
 from fastapi import HTTPException, Response, UploadFile, status
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_uuid
-from app.models.document import Document, DocumentFolder
+from app.models.document import Document, DocumentFolder, FolderVisibility
 from app.models.user import User
 from app.services import file_storage_service as file_storage
 from app.services.documents_service import DocumentsService
@@ -223,3 +223,52 @@ async def delete_document(db: AsyncSession, document_id: str, user: User) -> Non
     await DocumentsService(db).delete_document(
         document_id, str(user.organization_id), user
     )
+
+
+async def rename_record_folder(
+    db: AsyncSession,
+    organization_id: str,
+    old_name: str,
+    new_name: str,
+    *,
+    slug: Optional[str] = None,
+    owner_user_id: Optional[str] = None,
+) -> None:
+    """Keep a record's own folder named after it when the record is renamed.
+
+    A member's personal folder and an apparatus, facility or event folder
+    take the record's name once, when they are made, and Documents went on
+    showing a member's former surname or an engine's old unit number. Only
+    a folder still carrying that name follows: one a manager renamed by
+    hand keeps the name they gave it. Runs in the caller's transaction.
+    """
+    if new_name == old_name:
+        return
+    query = (
+        select(DocumentFolder.id)
+        .where(DocumentFolder.organization_id == str(organization_id))
+        .where(DocumentFolder.is_system.is_(False))
+        .where(DocumentFolder.name == old_name)
+    )
+    if owner_user_id is not None:
+        query = query.where(
+            DocumentFolder.owner_user_id == str(owner_user_id),
+            DocumentFolder.visibility == FolderVisibility.OWNER,
+        )
+    elif slug is not None:
+        query = query.where(DocumentFolder.slug == slug)
+    else:
+        raise ValueError("Name the folder by its slug or its owner")
+    # Not flushed first: filing into the folder locks it and then the
+    # record it belongs to, so the folder has to be written before the
+    # caller's change to the record or the two can deadlock. Found by a
+    # plain read and written by id, which locks this folder alone.
+    with db.no_autoflush:
+        folder_ids = (await db.execute(query)).scalars().all()
+        if folder_ids:
+            await db.execute(
+                update(DocumentFolder)
+                .where(DocumentFolder.id.in_(folder_ids))
+                .where(DocumentFolder.name == old_name)
+                .values(name=new_name)
+            )
