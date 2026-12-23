@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { renderWithRouter } from '../../test/utils';
@@ -9,12 +9,15 @@ import type { CourseCohortClass, CourseCohortDetail } from '../../types/training
 const getCohort = vi.fn();
 const addMembers = vi.fn();
 const searchCandidates = vi.fn();
+const regenerate = vi.fn();
 const toastError = vi.fn();
+const toastSuccess = vi.fn();
 
 vi.mock('../../services/api', () => ({
   courseCohortService: {
     getCohort: (...args: unknown[]) => getCohort(...args) as unknown,
     addMembers: (...args: unknown[]) => addMembers(...args) as unknown,
+    regenerate: (...args: unknown[]) => regenerate(...args) as unknown,
   },
   skillsTestingService: {
     searchCandidates: (...args: unknown[]) => searchCandidates(...args) as unknown,
@@ -24,7 +27,7 @@ vi.mock('../../services/api', () => ({
 vi.mock('react-hot-toast', () => ({
   default: {
     error: (...args: unknown[]) => toastError(...args) as unknown,
-    success: vi.fn(),
+    success: (...args: unknown[]) => toastSuccess(...args) as unknown,
   },
 }));
 
@@ -113,7 +116,9 @@ describe('CohortDetailPage', () => {
     getCohort.mockReset();
     addMembers.mockReset();
     searchCandidates.mockReset();
+    regenerate.mockReset();
     toastError.mockReset();
+    toastSuccess.mockReset();
     signInWith([]);
   });
 
@@ -201,6 +206,42 @@ describe('CohortDetailPage', () => {
 
       expect(addMembers).toHaveBeenCalledExactlyOnceWith('c1', { user_ids: ['u4'] });
     });
+  });
+
+  describe('a member who was withdrawn', () => {
+    beforeEach(() => {
+      signInWith(['training.manage']);
+      const base = officerResponse();
+      const [dana] = base.members;
+      if (dana) dana.status = 'withdrawn';
+      getCohort.mockResolvedValue(base);
+    });
+
+    it('is not counted on the roster and can be added back', async () => {
+      addMembers.mockResolvedValueOnce({ success_count: 1, warnings: [] });
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(await screen.findByRole('button', { name: 'Roster (0)' }));
+      expect(screen.getByText('Withdrawn')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Remove Dana Classmate' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Add Dana Classmate back' }));
+
+      expect(addMembers).toHaveBeenCalledExactlyOnceWith('c1', { user_ids: ['u2'] });
+    });
+  });
+
+  it('does not say every class has an event when none could be made', async () => {
+    signInWith(['training.manage']);
+    getCohort.mockResolvedValue(officerResponse());
+    regenerate.mockResolvedValueOnce({ success_count: 0, warnings: ['Hose Handling: the room is booked'] });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: /Create 1 missing event/ }));
+
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('Hose Handling: the room is booked'));
+    expect(toastSuccess).not.toHaveBeenCalled();
   });
 
   describe('a member not on the roster', () => {

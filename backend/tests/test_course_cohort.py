@@ -288,7 +288,16 @@ class TestCohortDetailPrivacy:
                 _one(cohort),
                 _one(course),
                 _rows([(cohort_class, None)]),
-                _rows([(1, cohort_class.scheduled_start)]),
+                _rows(
+                    [
+                        (
+                            1,
+                            cohort_class.scheduled_start,
+                            cohort_class.scheduled_start,
+                            cohort_class.scheduled_end,
+                        )
+                    ]
+                ),
             ]
         )
 
@@ -321,7 +330,16 @@ class TestCohortDetailPrivacy:
                 _one(course),
                 _rows([(cohort_class, None)]),
                 _rows([(member, user, enrollment)]),
-                _rows([(1, cohort_class.scheduled_start)]),
+                _rows(
+                    [
+                        (
+                            1,
+                            cohort_class.scheduled_start,
+                            cohort_class.scheduled_start,
+                            cohort_class.scheduled_end,
+                        )
+                    ]
+                ),
                 _scalar(1),
             ]
         )
@@ -928,8 +946,10 @@ class TestRescheduleAndCancel:
     async def test_cancel_cancels_the_event_rather_than_deleting_it(self):
         cohort = _cohort(str(uuid4()))
         row = _cohort_class(cohort, 1)
-        db = RecordingSession([_one(row)])
-        svc = CourseCohortService(db)
+        event = MagicMock(id=row.event_id, is_cancelled=False)
+        svc = CourseCohortService(RecordingSession([_one(row)]))
+        svc._refuse_private_events = AsyncMock()
+        svc._class_events = AsyncMock(return_value={row.event_id: event})
 
         with patch(
             "app.services.course_cohort_service.EventService"
@@ -1192,10 +1212,14 @@ class TestRosterManagement:
         db = RecordingSession(
             [
                 _one(cohort),
-                _scalar(1),  # count before
                 _scalars([MagicMock(id=str(user_id))]),  # valid users
-                _scalars([str(user_id)]),  # already on the roster
-                _scalar(1),  # count after
+                _scalars(  # already on the roster
+                    [
+                        CourseCohortMember(
+                            user_id=str(user_id), status=CohortMemberStatus.ACTIVE
+                        )
+                    ]
+                ),
             ]
         )
         svc = CourseCohortService(db)
@@ -1207,7 +1231,7 @@ class TestRosterManagement:
             ACTOR,
         )
 
-        assert added == 0
+        assert added == []
         assert db.added_of(CourseCohortMember) == []
 
     async def test_a_late_joiner_is_only_invited_to_classes_still_to_come(self):
@@ -1222,11 +1246,9 @@ class TestRosterManagement:
         db = RecordingSession(
             [
                 _one(cohort),
-                _scalar(0),
                 _scalars([MagicMock(id=str(user_id), username="dana")]),
                 _scalars([]),  # nobody on the roster yet
                 _scalars([]),  # the future-only class query
-                _scalar(1),
             ]
         )
         svc = CourseCohortService(db)
@@ -1297,10 +1319,8 @@ class TestRosterManagement:
         db = RecordingSession(
             [
                 _one(cohort),
-                _scalar(0),
                 _scalars([]),  # org-scoped user lookup finds nothing
                 _scalars([]),
-                _scalar(0),
             ]
         )
         svc = CourseCohortService(db)
@@ -1312,7 +1332,7 @@ class TestRosterManagement:
             ACTOR,
         )
 
-        assert added == 0
+        assert added == []
         assert any("not in this organization" in w for w in warnings)
 
 

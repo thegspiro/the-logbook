@@ -49,10 +49,13 @@ import { useMemberSearch } from '../../hooks/useMemberSearch';
 import { formatDate, formatForDateTimeInput, formatShortDateTime, localToUTC } from '../../utils/dateFormatting';
 import {
   COHORT_CLASS_STATUS_COLORS,
+  COHORT_CLASS_STATUS_LABELS,
   COHORT_MEMBER_STATUS_COLORS,
+  COHORT_MEMBER_STATUS_LABELS,
   COHORT_STATUS_COLORS,
   COHORT_STATUS_LABELS,
   CohortClassStatus,
+  CohortMemberStatus,
 } from '../../constants/enums';
 import { getErrorMessage, toAppError } from '../../utils/errorHandling';
 import { useAuthStore } from '../../stores/authStore';
@@ -189,7 +192,7 @@ export const CohortDetailPage: React.FC = () => {
           scheduled_start: utcStart,
           scheduled_end: new Date(new Date(utcStart).getTime() + durationMs).toISOString(),
         });
-        toast.success('Class moved — the calendar event moved with it');
+        toast.success('Class moved. The calendar event moved with it');
         setReschedulingId(null);
         await load();
       } catch (err: unknown) {
@@ -236,10 +239,10 @@ export const CohortDetailPage: React.FC = () => {
       if (!cohortId) return;
       try {
         const result = await courseCohortService.regenerate(cohortId);
-        if (result.success_count === 0) {
-          toast.success('Every class already has an event');
-        } else {
+        if (result.success_count > 0) {
           toast.success(`Created ${result.success_count} missing event${result.success_count === 1 ? '' : 's'}`);
+        } else if (result.warnings.length === 0) {
+          toast.success('Every class already has an event');
         }
         result.warnings.forEach((w) => toast.error(w));
         await load();
@@ -259,7 +262,8 @@ export const CohortDetailPage: React.FC = () => {
         const result = await courseCohortService.addMembers(cohortId, { user_ids: [member.userId] });
         result.warnings.forEach((w) => toast.error(w));
         if (result.success_count === 0) {
-          toast.success(`${member.memberName} is already on the roster`);
+          // A refusal names its reason in the warnings above.
+          if (result.warnings.length === 0) toast.success(`${member.memberName} is already on the roster`);
           return;
         }
         toast.success(`${member.memberName} added — they are on every class still to come`);
@@ -334,6 +338,7 @@ export const CohortDetailPage: React.FC = () => {
     );
   }
 
+  const onRoster = cohort.members.filter((m) => m.status !== CohortMemberStatus.WITHDRAWN).length;
   const missingEvents = cohort.classes.filter((c) => !c.event_id && c.status !== CohortClassStatus.CANCELLED).length;
 
   return (
@@ -428,7 +433,7 @@ export const CohortDetailPage: React.FC = () => {
         <div className="tab-scroll mb-4">
           {[
             { id: 'classes' as const, label: `Classes (${cohort.classes.length})` },
-            { id: 'roster' as const, label: `Roster (${cohort.members.length})` },
+            { id: 'roster' as const, label: `Roster (${onRoster})` },
           ].map((t) => (
             <button
               key={t.id}
@@ -460,7 +465,9 @@ export const CohortDetailPage: React.FC = () => {
                         {item.sequence}
                       </span>
                       <span className="text-theme-text-primary font-medium">{item.title}</span>
-                      <span className={`badge ${COHORT_CLASS_STATUS_COLORS[item.status] ?? ''}`}>{item.status}</span>
+                      <span className={`badge ${COHORT_CLASS_STATUS_COLORS[item.status] ?? ''}`}>
+                        {COHORT_CLASS_STATUS_LABELS[item.status] ?? item.status}
+                      </span>
                       {canManage && !item.event_id && !cancelled && (
                         <span className="badge bg-amber-500/20 text-amber-800 dark:text-amber-400">No event</span>
                       )}
@@ -471,7 +478,11 @@ export const CohortDetailPage: React.FC = () => {
                     </p>
 
                     <div className="text-theme-text-muted mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                      {item.credit_hours != null && <span>{item.credit_hours} credits</span>}
+                      {item.credit_hours != null && (
+                        <span>
+                          {item.credit_hours} credit{item.credit_hours === 1 ? '' : 's'}
+                        </span>
+                      )}
                       {item.instructor && <span>{item.instructor}</span>}
                       {item.rsvp_count != null && (
                         <span className="flex items-center gap-1">
@@ -590,7 +601,7 @@ export const CohortDetailPage: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-theme-text-primary font-medium">{displayNameOf(member) || 'Member'}</span>
                       <span className={`badge ${COHORT_MEMBER_STATUS_COLORS[member.status] ?? ''}`}>
-                        {member.status}
+                        {COHORT_MEMBER_STATUS_LABELS[member.status] ?? member.status}
                       </span>
                     </div>
                     {member.email && <p className="text-theme-text-muted text-xs break-all">{member.email}</p>}
@@ -633,19 +644,36 @@ export const CohortDetailPage: React.FC = () => {
                         View progress
                       </Link>
                     )}
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setRemoveTarget({
-                          userId: member.user_id,
-                          name: displayNameOf(member) || 'this member',
-                        })
-                      }
-                      className="btn-icon hover:text-red-700 dark:hover:text-red-400"
-                      aria-label={`Remove ${displayNameOf(member) || 'member'}`}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    {member.status === CohortMemberStatus.WITHDRAWN ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleAddMember({
+                            userId: member.user_id,
+                            memberName: displayNameOf(member) || 'This member',
+                          })
+                        }
+                        disabled={busy}
+                        className="btn-icon px-3 text-sm"
+                        aria-label={`Add ${displayNameOf(member) || 'member'} back`}
+                      >
+                        Add back
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRemoveTarget({
+                            userId: member.user_id,
+                            name: displayNameOf(member) || 'this member',
+                          })
+                        }
+                        className="btn-icon hover:text-red-700 dark:hover:text-red-400"
+                        aria-label={`Remove ${displayNameOf(member) || 'member'}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
                   </div>
                 </li>
               ))}

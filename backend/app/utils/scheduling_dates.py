@@ -153,6 +153,10 @@ def offsets_from_meeting_pattern(
     return offsets
 
 
+def _spelled(day: date) -> str:
+    return f"{day:%B} {day.day}, {day.year}"
+
+
 def resolve_class_datetimes(
     start_date: date,
     day_offset: int,
@@ -191,8 +195,8 @@ def resolve_class_datetimes(
         else:
             reason = "not a meeting day"
         warning = (
-            f"Moved from {target.isoformat()} to {rolled.isoformat()} — "
-            f"{target.isoformat()} is {reason}."
+            f"Moved from {_spelled(target)} to {_spelled(rolled)}: "
+            f"{_spelled(target)} is {reason}."
         )
 
     clock = parse_hhmm(start_time, default_start_time or DEFAULT_START_TIME)

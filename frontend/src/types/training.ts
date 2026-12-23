@@ -374,6 +374,8 @@ export interface CohortMissedClassDecisionResult {
 export interface CourseCohortDetail extends CourseCohort {
   classes: CourseCohortClass[];
   members: CourseCohortMember[];
+  /** Filled by the create response only. */
+  warnings?: string[] | undefined;
 }
 
 export interface CourseCohortCreate extends CohortScheduleConfig {

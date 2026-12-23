@@ -23,7 +23,7 @@ interface Props {
 }
 
 const STATUS: Record<EventCountStatus, { label: string; text: string; bar: string }> = {
-  met: { label: 'Complete', text: 'text-green-700 dark:text-green-400', bar: 'bg-green-600' },
+  met: { label: 'Met', text: 'text-green-700 dark:text-green-400', bar: 'bg-green-600' },
   in_progress: { label: 'In progress', text: 'text-amber-800 dark:text-amber-300', bar: 'bg-amber-600' },
   not_met: { label: 'Not met', text: 'text-red-700 dark:text-red-400', bar: 'bg-red-700' },
   not_applicable: { label: 'Not required', text: 'text-theme-text-secondary', bar: 'bg-theme-surface-border' },
@@ -67,7 +67,9 @@ const EventAttendanceRequirementsSection: React.FC<Props> = ({ progress, failed,
               <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
                 <span className="text-theme-text-primary font-medium">{p.name}</span>
                 <span className="text-theme-text-primary font-medium">
-                  {p.target > 0 ? `${p.attended_count} of ${p.target} events` : `${p.attended_count} events`}
+                  {p.target > 0
+                    ? `${p.attended_count} of ${p.target} event${p.target === 1 ? '' : 's'}`
+                    : `${p.attended_count} event${p.attended_count === 1 ? '' : 's'}`}
                 </span>
               </div>
               <div
