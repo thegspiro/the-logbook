@@ -147,6 +147,13 @@ event participation, member activity]**
 > set the start and end time. Remember, the system handles timezone conversion
 > automatically, so enter times in your local timezone."
 
+**[PRODUCTION NOTE — 2026-12-22. Since #5524 the Location section starts with
+**How members attend** (In person, Virtual, Both), and **Who Can See It** below
+it can limit an event to invited positions and members. Show the current form
+when this is re-recorded. Nothing said here is wrong. Optional add, about 8
+seconds: _"Officers' meeting? Tick **Only invited members** and pick the
+positions. Nobody else sees it."_]**
+
 **[SCREEN: With Training chosen, the form switches to the four-step
 training-event form; show its **Training Info** step — Course (No course yet /
 From the Course Library / One-off course name), category, requirement.]**

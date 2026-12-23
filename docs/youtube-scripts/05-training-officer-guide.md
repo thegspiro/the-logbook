@@ -623,6 +623,10 @@ step.]**
 > number, check the preview, confirm. Every row needs a completion date. A row
 > without one is listed under Errors and isn't imported."
 
+**[EDITOR — 2026-12-22. Since #5483 a file of more than 5,000 rows is refused
+at upload. Optional add, about 5 seconds: _"More than five thousand rows? Split
+it into smaller files."_]**
+
 **[EDITOR — 2026-12-15. Since #5268 no row listed under Errors is imported
 (before, "abc" in the hours column was imported as a 0-hour record), and a
 negative hours value is now an error too. Optional add to the last line, about

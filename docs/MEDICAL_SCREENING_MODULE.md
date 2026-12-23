@@ -138,7 +138,10 @@ its cost in a separate charge row (see [Visit charges](#visit-charges-2026-12-18
   a charged cost is a row of its own, **Not linked to a requirement**
   (`UNLINKED_NAME`, `requirement_id` `""`), one per billing cadence, so the
   rows still add up to the year's total. Before, such a visit was counted as
-  unpriced.
+  unpriced. _(2026-12-21, #5511)_ `by_requirement` is keyed by requirement
+  **and** effective cadence throughout, so a requirement whose cadence changed
+  returns one row for visits held under the old one and one for the rest;
+  `requirement_id` alone is not unique in the response.
 - **Category setting**: `Organization.settings["finance"]["screening_cost_budget_category_id"]`,
   `GET /finance/settings/screening-costs` (`finance.view` or
   `finance.manage`) and `PUT` (`finance.manage`, audited). The category must be
