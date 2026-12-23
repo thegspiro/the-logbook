@@ -156,6 +156,8 @@ describe('KnowledgeTestAttemptPage', () => {
     await user.click(screen.getByRole('button', { name: 'Submit answers' }));
 
     expect(await screen.findByText(/1 question is unanswered/)).toBeInTheDocument();
+    // This test has no question that waits to be confirmed.
+    expect(screen.queryByText(/confirmed|scenario/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Submit' }));
 
     expect(await screen.findByText(/Not passed — 50%/)).toBeInTheDocument();

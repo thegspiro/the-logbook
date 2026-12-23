@@ -141,13 +141,16 @@ const TemplateRow: React.FC<{
         >
           <Eye className="text-theme-text-muted h-4 w-4" />
         </button>
-        <button
-          onClick={onEdit}
-          className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors"
-          title="Edit"
-        >
-          <Pencil className="text-theme-text-muted h-4 w-4" />
-        </button>
+        {/* The server refuses to change or re-archive an archived sheet. */}
+        {template.status !== FormStatus.ARCHIVED && (
+          <button
+            onClick={onEdit}
+            className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors"
+            title="Edit"
+          >
+            <Pencil className="text-theme-text-muted h-4 w-4" />
+          </button>
+        )}
         {template.status === FormStatus.DRAFT && (
           <button
             onClick={onPublish}
@@ -175,13 +178,15 @@ const TemplateRow: React.FC<{
         >
           <Printer className="text-theme-text-muted h-4 w-4" />
         </button>
-        <button
-          onClick={onDelete}
-          className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors"
-          title="Archive"
-        >
-          <Trash2 className="h-4 w-4 text-red-500" />
-        </button>
+        {template.status !== FormStatus.ARCHIVED && (
+          <button
+            onClick={onDelete}
+            className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1.5 transition-colors"
+            title="Archive"
+          >
+            <Trash2 className="h-4 w-4 text-red-500" />
+          </button>
+        )}
       </div>
     </td>
   </tr>
@@ -522,7 +527,7 @@ const SkillsTestingTemplatesTab: React.FC = () => {
         onClose={() => setArchiveTarget(null)}
         onConfirm={() => void handleArchive()}
         title="Archive this template?"
-        message={`"${archiveTarget?.name ?? ''}" stops appearing when starting a new test. It is not deleted — tests already taken against it keep their scorecards, and you can still find it under the Archived filter.`}
+        message={`"${archiveTarget?.name ?? ''}" stops appearing when starting a new test. It is not deleted — tests already taken against it keep their scorecards, and you can still find it under the Archived filter. An archived template cannot be brought back; duplicate it to use it again.`}
         cancelLabel="Keep it"
         confirmLabel="Archive"
         variant="warning"

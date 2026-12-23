@@ -26,11 +26,12 @@ function AttemptSession({ attemptId }: { attemptId: string }) {
     const unanswered =
       attempt.hidden_question_count +
       attempt.questions.filter((q) => needsLockConfirmation(q) || !hasAnswer(answers[q.id])).length;
+    const unconfirmed = attempt.questions.some((q) => needsLockConfirmation(q) && hasAnswer(answers[q.id]));
     const ok = await confirm({
       title: 'Submit your answers?',
       message:
         unanswered > 0
-          ? `${unanswered} question${unanswered === 1 ? ' is' : 's are'} unanswered and will be marked wrong. Unconfirmed scenario answers are not saved. You cannot change your answers after submitting.`
+          ? `${unanswered} question${unanswered === 1 ? ' is' : 's are'} unanswered and will be marked wrong.${unconfirmed ? ' Answers you have not confirmed are not saved.' : ''} You cannot change your answers after submitting.`
           : 'You cannot change your answers after submitting.',
       confirmLabel: 'Submit',
       cancelLabel: 'Keep working',

@@ -24,3 +24,13 @@ export function formatPoints(value: number): string {
 export function formatScore(value: number): string {
   return `${formatPoints(value)}%`;
 }
+
+/** A time limit in minutes and seconds: 90 -> "1 min 30 sec", 20 -> "20 sec".
+ *  Rounded to whole minutes, a 20-second limit read "0 min". */
+export function formatTimeLimit(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return [minutes > 0 ? `${minutes} min` : '', rest > 0 || minutes === 0 ? `${rest} sec` : '']
+    .filter(Boolean)
+    .join(' ');
+}

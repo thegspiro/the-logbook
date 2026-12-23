@@ -28,7 +28,9 @@ import { useSearchParams } from 'react-router';
 import { skillsTestingService } from '../../services/trainingServices';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate } from '../../utils/dateFormatting';
+import { formatTimeLimit } from '../../utils/skillScoreFormat';
 import { hydrateTemplateSections } from '../../utils/skillTemplateSections';
+import { scoreEffectLabel } from '../../utils/skillTestTallies';
 import type { SkillCriterion, SkillTemplate, SkillTemplateSection } from '../../types/skillsTesting';
 import PrintPageStyles from '../../components/print/PrintPageStyles';
 
@@ -99,7 +101,8 @@ const MarkingCell: React.FC<{ criterion: SkillCriterion }> = ({ criterion }) => 
         <span style={{ whiteSpace: 'nowrap', fontSize: '9pt' }}>
           <Rule width="26pt" />
           {criterion.max_score != null && <span> / {criterion.max_score}</span>}
-          {criterion.passing_score != null && (
+          {/* A minimum decides nothing on a step that is not critical. */}
+          {criterion.required && criterion.passing_score != null && (
             <span style={{ color: '#666', fontSize: '8pt' }}> (min {criterion.passing_score})</span>
           )}
         </span>
@@ -133,71 +136,77 @@ const MarkingCell: React.FC<{ criterion: SkillCriterion }> = ({ criterion }) => 
   }
 };
 
-const CriterionRow: React.FC<{ criterion: SkillCriterion; index: number }> = ({ criterion, index }) => (
-  <tr style={{ pageBreakInside: 'avoid' }}>
-    <td style={{ ...cellStyle, width: '22pt', textAlign: 'center', color: '#666' }}>{index + 1}</td>
-    <td style={cellStyle}>
-      <span style={{ fontWeight: criterion.required ? 600 : 400 }}>{criterion.label}</span>
-      {/* Critical steps decide the outcome on their own when the template
+const CriterionRow: React.FC<{ criterion: SkillCriterion; index: number; scorePassFailCriteria: boolean }> = ({
+  criterion,
+  index,
+  scorePassFailCriteria,
+}) => {
+  const effect = scoreEffectLabel(criterion, scorePassFailCriteria);
+  return (
+    <tr style={{ pageBreakInside: 'avoid' }}>
+      <td style={{ ...cellStyle, width: '22pt', textAlign: 'center', color: '#666' }}>{index + 1}</td>
+      <td style={cellStyle}>
+        <span style={{ fontWeight: criterion.required ? 600 : 400 }}>{criterion.label}</span>
+        {/* Critical steps decide the outcome on their own when the template
           requires all of them, so they have to be unmissable on paper. */}
-      {criterion.required && <span style={{ color: '#b00', fontWeight: 700, fontSize: '8pt' }}> ★ CRITICAL</span>}
-      {/* What a miss costs, on the paper sheet the examiner marks up. Without
+        {criterion.required && <span style={{ color: '#b00', fontWeight: 700, fontSize: '8pt' }}> ★ CRITICAL</span>}
+        {/* What a miss costs, on the paper sheet the examiner marks up. Without
           it the person with the clipboard cannot weigh a step they are about
           to fail, and the figure only reappears once the marks are transcribed. */}
-      {criterion.score_mode === 'deduct' && (
-        <span style={{ color: '#b00', fontWeight: 600, fontSize: '8pt' }}>
-          {' '}
-          (&minus;{criterion.deduction_points && criterion.deduction_points > 0 ? criterion.deduction_points : 1} if
-          failed)
-        </span>
-      )}
-      {criterion.score_mode === 'points' && (
-        <span style={{ color: '#555', fontSize: '8pt' }}>
-          {' '}
-          ({criterion.max_score && criterion.max_score > 0 ? criterion.max_score : 1} pt
-          {(criterion.max_score ?? 1) === 1 ? '' : 's'})
-        </span>
-      )}
-      {criterion.description && (
-        <div style={{ color: '#555', fontSize: '8pt', marginTop: '2pt' }}>{criterion.description}</div>
-      )}
-      {criterion.type === 'statement' && criterion.statement_text && (
-        <div
-          style={{
-            marginTop: '3pt',
-            padding: '3pt 5pt',
-            borderLeft: '2pt solid #888',
-            background: '#fafafa',
-            fontStyle: 'italic',
-            fontSize: '8.5pt',
-          }}
-        >
-          {criterion.statement_text}
-          {criterion.starts_timer && <strong style={{ fontStyle: 'normal' }}> — START THE CLOCK</strong>}
-        </div>
-      )}
-      {criterion.type === 'checklist' && (criterion.checklist_items?.length ?? 0) > 0 && (
-        <div style={{ marginTop: '3pt', display: 'flex', flexDirection: 'column', gap: '2pt' }}>
-          {(criterion.checklist_items ?? []).map((item, i) => (
-            <span key={i} style={{ fontSize: '8.5pt' }}>
-              <Box /> <span style={{ marginLeft: '2pt' }}>{item}</span>
-            </span>
-          ))}
-        </div>
-      )}
-    </td>
-    <td style={{ ...cellStyle, width: '86pt', textAlign: 'center' }}>
-      <MarkingCell criterion={criterion} />
-    </td>
-    <td style={{ ...cellStyle, width: '150pt' }} />
-  </tr>
-);
+        {effect && (
+          <span
+            style={
+              effect.startsWith('\u2212')
+                ? { color: '#b00', fontWeight: 600, fontSize: '8pt' }
+                : { color: '#555', fontSize: '8pt' }
+            }
+          >
+            {' '}
+            ({effect})
+          </span>
+        )}
+        {criterion.description && (
+          <div style={{ color: '#555', fontSize: '8pt', marginTop: '2pt' }}>{criterion.description}</div>
+        )}
+        {criterion.type === 'statement' && criterion.statement_text && (
+          <div
+            style={{
+              marginTop: '3pt',
+              padding: '3pt 5pt',
+              borderLeft: '2pt solid #888',
+              background: '#fafafa',
+              fontStyle: 'italic',
+              fontSize: '8.5pt',
+            }}
+          >
+            {criterion.statement_text}
+            {criterion.starts_timer && <strong style={{ fontStyle: 'normal' }}> — START THE CLOCK</strong>}
+          </div>
+        )}
+        {criterion.type === 'checklist' && (criterion.checklist_items?.length ?? 0) > 0 && (
+          <div style={{ marginTop: '3pt', display: 'flex', flexDirection: 'column', gap: '2pt' }}>
+            {(criterion.checklist_items ?? []).map((item, i) => (
+              <span key={i} style={{ fontSize: '8.5pt' }}>
+                <Box /> <span style={{ marginLeft: '2pt' }}>{item}</span>
+              </span>
+            ))}
+          </div>
+        )}
+      </td>
+      <td style={{ ...cellStyle, width: '86pt', textAlign: 'center' }}>
+        <MarkingCell criterion={criterion} />
+      </td>
+      <td style={{ ...cellStyle, width: '150pt' }} />
+    </tr>
+  );
+};
 
 const SectionBlock: React.FC<{
   section: SkillTemplateSection;
   sectionNumber: number;
   sectionCount: number;
-}> = ({ section, sectionNumber, sectionCount }) => (
+  scorePassFailCriteria: boolean;
+}> = ({ section, sectionNumber, sectionCount, scorePassFailCriteria }) => (
   <div style={{ pageBreakInside: 'avoid' }}>
     <h2 style={sectionHeading}>
       Section {sectionNumber} of {sectionCount} — {section.name}
@@ -216,7 +225,12 @@ const SectionBlock: React.FC<{
       </thead>
       <tbody>
         {section.criteria.map((criterion, index) => (
-          <CriterionRow key={criterion.id} criterion={criterion} index={index} />
+          <CriterionRow
+            key={criterion.id}
+            criterion={criterion}
+            index={index}
+            scorePassFailCriteria={scorePassFailCriteria}
+          />
         ))}
       </tbody>
     </table>
@@ -362,7 +376,7 @@ const SkillSheetPrintPage: React.FC = () => {
               )}
               {template.time_limit_seconds != null && (
                 <span>
-                  Overall time limit: <strong>{Math.round(template.time_limit_seconds / 60)} min</strong>.{' '}
+                  Overall time limit: <strong>{formatTimeLimit(template.time_limit_seconds)}</strong>.{' '}
                 </span>
               )}
               <span>
@@ -379,7 +393,13 @@ const SkillSheetPrintPage: React.FC = () => {
           </div>
 
           {sections.map((section, index) => (
-            <SectionBlock key={section.id} section={section} sectionNumber={index + 1} sectionCount={sections.length} />
+            <SectionBlock
+              key={section.id}
+              section={section}
+              sectionNumber={index + 1}
+              sectionCount={sections.length}
+              scorePassFailCriteria={template.score_pass_fail_criteria ?? false}
+            />
           ))}
 
           {/* Outcome and signatures */}

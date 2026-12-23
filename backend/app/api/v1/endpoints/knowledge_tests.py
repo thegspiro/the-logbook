@@ -2209,21 +2209,21 @@ async def list_retake_unlocks(
     """
     test = await _get_test(db, test_id, current_user)
     rows = (
-        (
-            await db.execute(
-                select(KnowledgeTestRetakeUnlock)
-                .where(KnowledgeTestRetakeUnlock.test_id == test.id)
-                .where(
-                    KnowledgeTestRetakeUnlock.organization_id == test.organization_id
-                )
-                .order_by(KnowledgeTestRetakeUnlock.created_at.desc())
-                .limit(LIST_MAX)
-            )
+        await db.execute(
+            select(KnowledgeTestRetakeUnlock, User)
+            .join(User, User.id == KnowledgeTestRetakeUnlock.user_id)
+            .where(KnowledgeTestRetakeUnlock.test_id == test.id)
+            .where(KnowledgeTestRetakeUnlock.organization_id == test.organization_id)
+            .order_by(KnowledgeTestRetakeUnlock.created_at.desc())
+            .limit(LIST_MAX)
         )
-        .scalars()
-        .all()
-    )
-    return [RetakeUnlockResponse.model_validate(r, from_attributes=True) for r in rows]
+    ).all()
+    return [
+        RetakeUnlockResponse.model_validate(unlock, from_attributes=True).model_copy(
+            update={"user_name": member.full_name}
+        )
+        for unlock, member in rows
+    ]
 
 
 @router.post(
@@ -2603,7 +2603,10 @@ async def _has_attempts_remaining(
     """
     if not requirement.max_attempts:
         return True
-    from app.services.skills_testing_service import lock_attempt_capacity
+    from app.services.skills_testing_service import (
+        attempt_cycle_start,
+        lock_attempt_capacity,
+    )
     from app.services.training_program_service import TrainingProgramService
 
     await lock_attempt_capacity(db, requirement.id)
@@ -2641,6 +2644,7 @@ async def _has_attempts_remaining(
         if str(progress.requirement_id)
         not in linked_by_program.get(str(program_id), set())
     ]
+    cycle_start = await attempt_cycle_start(db, user_id, str(requirement.id))
     attempt_rows = (
         await db.execute(
             select(
@@ -2665,6 +2669,11 @@ async def _has_attempts_remaining(
                         KnowledgeAttemptStatus.PENDING_REVIEW.value,
                         KnowledgeAttemptStatus.IN_PROGRESS.value,
                     )
+                ),
+                *(
+                    [KnowledgeTestAttempt.started_at >= cycle_start]
+                    if cycle_start
+                    else []
                 ),
             )
             .with_for_update(of=KnowledgeTestAttempt)

@@ -101,4 +101,18 @@ describe('PreceptorLinkDialog', () => {
     await waitFor(() => expect(mockRevoke).toHaveBeenCalledWith('entry-1'));
     expect(await screen.findByText('No link is open for this shift.')).toBeInTheDocument();
   });
+
+  // It said "No link is open", and Make link then turned the open one off.
+  it('says the link could not be loaded, and offers no new one until it is', async () => {
+    const user = userEvent.setup();
+    mockGet.mockRejectedValueOnce(new Error('Server unavailable')).mockResolvedValueOnce(link());
+    renderDialog();
+
+    expect(await screen.findByText(/Server unavailable/)).toBeInTheDocument();
+    expect(screen.queryByText('No link is open for this shift.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Make link' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /try again|retry/i }));
+    expect(await screen.findByRole('textbox', { name: 'Link' })).toBeInTheDocument();
+  });
 });

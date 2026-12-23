@@ -543,6 +543,10 @@ class TestRetakes:
             twice = await client.post(
                 f"/kt/{test['id']}/retake-unlocks", json={"user_id": dept["member"].id}
             )
+            listed_unlocks = await _ok(
+                await client.get(f"/kt/{test['id']}/retake-unlocks")
+            )
+        assert [u["user_name"] for u in listed_unlocks] == [dept["member"].full_name]
         assert outsider.status_code == 400
         assert twice.status_code == 409
         async with _client(db_session, dept["member"]) as client:

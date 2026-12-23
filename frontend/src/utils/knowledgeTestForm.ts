@@ -7,6 +7,7 @@ import type {
   KnowledgeQuestionWrite,
   KnowledgeRegion,
   KnowledgeScoringMode,
+  KnowledgeTestStatus,
   KnowledgeZone,
 } from '../types/knowledgeTest';
 
@@ -31,6 +32,12 @@ export const knowledgeQuestionLabels = {
   highlight_text: 'Highlight text',
   file_upload: 'File or video upload',
 } satisfies Record<KnowledgeQuestionType, string>;
+
+export const KNOWLEDGE_TEST_STATUS_LABELS = {
+  draft: 'Draft',
+  published: 'Published',
+  archived: 'Archived',
+} satisfies Record<KnowledgeTestStatus, string>;
 
 export function isChoiceQuestion(type: KnowledgeQuestionType): type is KnowledgeChoiceType {
   return type === 'single_choice' || type === 'multiple_choice' || type === 'true_false' || type === 'image_based';
@@ -394,6 +401,11 @@ function configProblem(form: QuestionForm): string | null {
         )
       )
         return 'Enter 1 to 10 uniquely named variables with valid ranges and 0 to 4 decimal places';
+      const shown = questionPromptTokens(form.prompt);
+      const unknown = shown.find((token) => !variables.some(({ name }) => name === token));
+      if (unknown) return `The question uses {{${unknown}}}, which is not one of its variables`;
+      const hidden = variables.find(({ name }) => !shown.includes(name));
+      if (hidden) return `Put {{${hidden.name}}} in the question, or members cannot see its value`;
       return inRange(tolerance, 0, 1e12) && fits(unit, 30) && integerInRange(answer_decimals, 0, 6)
         ? null
         : 'Set a tolerance from 0 to 1 trillion, a unit of up to 30 characters and 0 to 6 answer decimals';

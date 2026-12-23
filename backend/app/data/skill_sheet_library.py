@@ -248,7 +248,7 @@ SKILL_SHEETS: list[dict[str, Any]] = [
         "require_all_critical": True,
         "sections": [
             _s(
-                "Haemorrhage Control",
+                "Hemorrhage Control",
                 [
                     _c("Takes or verbalizes standard precautions", critical=True),
                     _c("Applies direct pressure to the wound", critical=True),
@@ -471,7 +471,7 @@ SKILL_SHEETS: list[dict[str, Any]] = [
                         critical=True,
                         checklist_items=[
                             "Fluid levels checked",
-                            "Tyres and wheels inspected",
+                            "Tires and wheels inspected",
                             "Warning lights and siren tested",
                             "Mirrors adjusted before moving",
                             "Seatbelt worn and crew secured",
@@ -480,7 +480,7 @@ SKILL_SHEETS: list[dict[str, Any]] = [
                 ],
             ),
             _s(
-                "Course Manoeuvres",
+                "Course Maneuvers",
                 [
                     _c(
                         "Alley dock",
@@ -527,7 +527,7 @@ SKILL_SHEETS: list[dict[str, Any]] = [
         "name": "Primary Search — Limited Visibility",
         "category": "Rescue",
         "description": (
-            "Two-firefighter primary search of a single-storey structure under "
+            "Two-firefighter primary search of a single-story structure under "
             "blacked-out facepiece conditions, with a victim removal."
         ),
         "tags": ["NFPA 1001", "Search", "RIT"],
@@ -648,7 +648,7 @@ SKILL_SHEETS: list[dict[str, Any]] = [
                         C_STATEMENT,
                         statement_text=(
                             'Read aloud: "You are first-due at 0230 to a '
-                            "two-storey wood-frame dwelling, smoke showing "
+                            "two-story wood-frame dwelling, smoke showing "
                             "from a second-floor window on side C. One "
                             "occupant is unaccounted for. Your engine has a "
                             'crew of three."'

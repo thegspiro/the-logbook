@@ -59,4 +59,16 @@ describe('MySkillTestsList', () => {
       expect(mockGetTests).toHaveBeenLastCalledWith(expect.objectContaining({ limit: 25, offset: 25 }))
     );
   });
+
+  it.each([
+    ['cancelled', 'incomplete', 'Cancelled'],
+    ['draft', 'incomplete', 'Not started'],
+    ['in_progress', 'incomplete', 'In progress'],
+    ['voided', 'pass', 'Withdrawn'],
+    ['completed', 'fail', 'Failed'],
+  ] as const)('calls a %s test %s/%s', async (status, result, words) => {
+    mockGetTests.mockResolvedValue({ items: [{ ...row, status, result }], total: 1 });
+    renderWithRouter(<MySkillTestsList userId="user-1" />);
+    expect(await screen.findByText(words)).toBeInTheDocument();
+  });
 });

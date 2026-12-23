@@ -8,7 +8,7 @@ and tracking pass/fail results for fire department skills assessments.
 
 import html
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, SupportsFloat
+from typing import Any, SupportsFloat, TypedDict
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -82,6 +82,7 @@ from app.services.skills_testing_service import (
     build_template_snapshot,
     calculate_test_result,
     candidate_result_view,
+    format_score_percent,
     is_pending_validation,
     lock_attempt_capacity,
     notify_candidate_result_available,
@@ -861,6 +862,16 @@ async def update_template(
     if "sections" in update_data and template_update.sections is not None:
         update_data["sections"] = [s.model_dump() for s in template_update.sections]
 
+    # A published sheet is in use, so it keeps to what publishing required.
+    if template.status == "published" and "sections" in update_data:
+        if not any(
+            section.get("criteria") for section in update_data["sections"] or []
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A published template must keep at least one criterion",
+            )
+
     # Validate/normalize the requirement link (UUID -> str for the FK column)
     if "requirement_id" in update_data:
         update_data["requirement_id"] = await _validate_requirement_link(
@@ -1383,14 +1394,14 @@ async def list_tests(
         None,
         description=(
             "Only tests completed (or, if unfinished, opened) on or after this "
-            "date (UTC)"
+            "date, in the department's timezone"
         ),
     ),
     date_to: date | None = Query(
         None,
         description=(
             "Only tests completed (or, if unfinished, opened) on or before this "
-            "date (UTC)"
+            "date, in the department's timezone"
         ),
     ),
     limit: int = Query(TEST_LIST_DEFAULT_LIMIT, ge=1, le=TEST_LIST_MAX_LIMIT),
@@ -1994,26 +2005,13 @@ async def get_test(
     examiner_result = await db.execute(select(User).where(User.id == test.examiner_id))
     examiner = examiner_result.scalar_one_or_none()
 
-    voider = None
-    if test.voided_by:
-        voider_result = await db.execute(select(User).where(User.id == test.voided_by))
-        voider = voider_result.scalar_one_or_none()
-
-    validator = None
-    if test.validated_by:
-        validator_result = await db.execute(
-            select(User).where(User.id == test.validated_by)
-        )
-        validator = validator_result.scalar_one_or_none()
-
     return _build_test_response(
         test,
         template,
         candidate,
         examiner,
-        voider,
         view=result_view,
-        validator=validator,
+        **await _test_officers(db, test),
         org_config=await _org_training_config(db, current_user.organization_id),
     )
 
@@ -2215,6 +2213,7 @@ async def update_test(
         candidate,
         examiner,
         org_config=await _org_training_config(db, current_user.organization_id),
+        **await _test_officers(db, test),
     )
 
 
@@ -2503,7 +2502,12 @@ async def complete_test(
     )
 
     return _build_test_response(
-        test, template, candidate, examiner, org_config=org_config
+        test,
+        template,
+        candidate,
+        examiner,
+        org_config=org_config,
+        **await _test_officers(db, test),
     )
 
 
@@ -2714,7 +2718,12 @@ async def validate_test(
 
     if test.validated_at:
         return _build_test_response(
-            test, template, candidate, examiner, org_config=org_config
+            test,
+            template,
+            candidate,
+            examiner,
+            org_config=org_config,
+            **await _test_officers(db, test),
         )
 
     # SEC (CS-8): validation is the step that makes a result count, so it is the
@@ -2796,7 +2805,12 @@ async def validate_test(
     )
 
     return _build_test_response(
-        test, template, candidate, examiner, org_config=org_config
+        test,
+        template,
+        candidate,
+        examiner,
+        org_config=org_config,
+        **await _test_officers(db, test),
     )
 
 
@@ -2913,7 +2927,12 @@ async def release_test_results(
 
     if test.released_at:
         return _build_test_response(
-            test, template, candidate, examiner, org_config=org_config
+            test,
+            template,
+            candidate,
+            examiner,
+            org_config=org_config,
+            **await _test_officers(db, test),
         )
 
     disclosure, _release = resolve_disclosure_policy(test, template, org_config)
@@ -2971,7 +2990,12 @@ async def release_test_results(
         )
 
     return _build_test_response(
-        test, template, candidate, examiner, org_config=org_config
+        test,
+        template,
+        candidate,
+        examiner,
+        org_config=org_config,
+        **await _test_officers(db, test),
     )
 
 
@@ -3351,6 +3375,7 @@ async def cancel_test(
         candidate,
         examiner,
         org_config=await _org_training_config(db, current_user.organization_id),
+        **await _test_officers(db, test),
     )
 
 
@@ -3498,8 +3523,8 @@ async def void_test(
         template,
         candidate,
         examiner,
-        current_user,
         org_config=org_config,
+        **await _test_officers(db, test),
     )
 
 
@@ -3589,6 +3614,7 @@ async def return_test_for_correction(
     # test would report a verdict for a submission nobody has accepted, and
     # complete_test recomputes it from the marks anyway.
     test.result = SkillTestResult.INCOMPLETE.value
+    test.overall_score = None
     test.completed_at = None
     test.version = (test.version or 1) + 1
     test.returned_at = datetime.now(timezone.utc)
@@ -3638,13 +3664,15 @@ async def return_test_for_correction(
         username=current_user.username,
     )
 
+    officers = await _test_officers(db, test)
+    officers["returner"] = current_user
     return _build_test_response(
         test,
         template,
         candidate,
         examiner,
         org_config=await _org_training_config(db, current_user.organization_id),
-        returner=current_user,
+        **officers,
     )
 
 
@@ -3735,14 +3763,19 @@ async def email_test_results(
     # A bare percentage in an email invites exactly the question this endpoint
     # cannot answer: which of the steps below it it was computed from. The point
     # total at least says how much of the sheet carried points.
-    if test.overall_score is None:
+    percent = (
+        format_score_percent(test.overall_score)
+        if test.overall_score is not None
+        else None
+    )
+    if percent is None:
         score_text = "N/A"
     elif email_breakdown and email_breakdown["method"] == "points":
         earned = _format_points(email_breakdown["earned"])
         available = _format_points(email_breakdown["available"])
-        score_text = f"{round(test.overall_score)}% ({earned} of {available} points)"
+        score_text = f"{percent} ({earned} of {available} points)"
     else:
-        score_text = f"{round(test.overall_score)}%"
+        score_text = percent
 
     # The email is another way for the candidate to read their result, so it
     # obeys the same disclosure policy the API does — otherwise "email results"
@@ -3786,12 +3819,21 @@ async def email_test_results(
             label = criterion.get("label", "")
             cr = _find_criterion_result(sr, si, ci, criterion)
 
-            if cr:
+            if cr and cr.get("waived"):
+                badge = "Not observed"
+            elif cr:
                 passed = cr.get("passed")
                 if c_type == "score":
-                    score = cr.get("score", 0)
-                    max_score = criterion.get("max_score", 0)
-                    badge = f"{score}/{max_score} pts"
+                    score = cr.get("score")
+                    max_score = criterion.get("max_score")
+                    if score is None:
+                        badge = "—"
+                    elif max_score:
+                        badge = (
+                            f"{_format_points(score)}/{_format_points(max_score)} pts"
+                        )
+                    else:
+                        badge = f"{_format_points(score)} pts"
                 elif passed is True:
                     badge = "PASS"
                 elif passed is False:
@@ -3961,14 +4003,14 @@ async def export_tests_csv(
         None,
         description=(
             "Required. Only tests completed (or, if unfinished, opened) on or "
-            "after this date (UTC)"
+            "after this date, in the department's timezone"
         ),
     ),
     date_to: date | None = Query(
         None,
         description=(
             "Required. Only tests completed (or, if unfinished, opened) on or "
-            f"before this date (UTC); at most {EXPORT_MAX_SPAN_DAYS} days after "
+            f"before this date, in the department's timezone; at most {EXPORT_MAX_SPAN_DAYS} days after "
             "date_from"
         ),
     ),
@@ -4426,6 +4468,28 @@ async def _validate_requirement_link(
             detail="Linked training requirement not found",
         )
     return str(requirement_id)
+
+
+class _TestOfficers(TypedDict):
+    voider: User | None
+    validator: User | None
+    returner: User | None
+
+
+async def _test_officers(db: AsyncSession, test: SkillTest) -> _TestOfficers:
+    """Who voided, validated and returned this test, for the response's names."""
+    ids = (test.voided_by, test.validated_by, test.returned_by)
+    wanted = {str(i) for i in ids if i}
+    people: dict[str, User] = {}
+    if wanted:
+        rows = await db.execute(
+            select(User)
+            .where(User.id.in_(wanted))
+            .where(User.organization_id == str(test.organization_id))
+        )
+        people = {str(u.id): u for u in rows.scalars().all()}
+    voider, validator, returner = (people.get(str(i)) if i else None for i in ids)
+    return _TestOfficers(voider=voider, validator=validator, returner=returner)
 
 
 def _build_test_response(

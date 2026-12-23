@@ -14,6 +14,7 @@ import { Copy, Link2, Loader2, Mail, RefreshCw, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 import { Modal } from '../Modal';
+import { LoadFailedNotice } from './LoadFailedNotice';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
 import { shiftEvaluationService } from '../../services/api';
@@ -35,15 +36,17 @@ export const PreceptorLinkDialog: React.FC<PreceptorLinkDialogProps> = ({ isOpen
   const { confirm } = useConfirm();
   const [link, setLink] = useState<PreceptorLink | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError('');
     try {
       setLink(await shiftEvaluationService.getPreceptorLink(entryId));
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'The preceptor link could not be loaded'));
+      setLoadError(getErrorMessage(err, 'The preceptor link could not be loaded'));
     } finally {
       setLoading(false);
     }
@@ -137,6 +140,10 @@ export const PreceptorLinkDialog: React.FC<PreceptorLinkDialogProps> = ({ isOpen
           <div className="flex justify-center py-6" aria-busy="true">
             <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-label="Loading link" />
           </div>
+        ) : loadError ? (
+          // Not "no link is open": there may be one, and making another would
+          // turn it off without asking.
+          <LoadFailedNotice message={loadError} onRetry={() => void load()} />
         ) : link ? (
           <>
             <div className="flex justify-center rounded-lg bg-white p-4">
@@ -166,59 +173,63 @@ export const PreceptorLinkDialog: React.FC<PreceptorLinkDialogProps> = ({ isOpen
           <p className="text-theme-text-muted text-sm">No link is open for this shift.</p>
         )}
 
-        <div>
-          <label htmlFor="pl-email" className="form-label">
-            Preceptor&apos;s email (optional)
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="pl-email"
-              type="email"
-              className="form-input min-w-0 flex-1"
-              value={email}
-              autoComplete="off"
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            {link && (
+        {!loadError && (
+          <>
+            <div>
+              <label htmlFor="pl-email" className="form-label">
+                Preceptor&apos;s email (optional)
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="pl-email"
+                  type="email"
+                  className="form-input min-w-0 flex-1"
+                  value={email}
+                  autoComplete="off"
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+                {link && (
+                  <button
+                    type="button"
+                    className="btn-secondary inline-flex shrink-0 items-center gap-1"
+                    disabled={busy || !email.trim()}
+                    onClick={() => void send()}
+                  >
+                    <Mail className="h-4 w-4" aria-hidden="true" /> Email
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2">
+              {link && (
+                <button
+                  type="button"
+                  className="btn-secondary inline-flex items-center gap-1"
+                  disabled={busy}
+                  onClick={() => void revoke()}
+                >
+                  <XCircle className="h-4 w-4" aria-hidden="true" /> Turn off link
+                </button>
+              )}
               <button
                 type="button"
-                className="btn-secondary inline-flex shrink-0 items-center gap-1"
-                disabled={busy || !email.trim()}
-                onClick={() => void send()}
+                className="btn-primary inline-flex items-center gap-1"
+                disabled={busy || loading}
+                onClick={() => void create()}
               >
-                <Mail className="h-4 w-4" aria-hidden="true" /> Email
+                {busy ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : link ? (
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Link2 className="h-4 w-4" aria-hidden="true" />
+                )}
+                {link ? 'Make a new link' : email.trim() ? 'Make and email link' : 'Make link'}
               </button>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap justify-end gap-2">
-          {link && (
-            <button
-              type="button"
-              className="btn-secondary inline-flex items-center gap-1"
-              disabled={busy}
-              onClick={() => void revoke()}
-            >
-              <XCircle className="h-4 w-4" aria-hidden="true" /> Turn off link
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn-primary inline-flex items-center gap-1"
-            disabled={busy || loading}
-            onClick={() => void create()}
-          >
-            {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : link ? (
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Link2 className="h-4 w-4" aria-hidden="true" />
-            )}
-            {link ? 'Make a new link' : email.trim() ? 'Make and email link' : 'Make link'}
-          </button>
-        </div>
+            </div>
+          </>
+        )}
       </div>
     </Modal>
   );

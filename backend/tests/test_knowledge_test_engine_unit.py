@@ -611,6 +611,7 @@ def test_calculated_values_are_drawn_per_attempt_and_shown_in_the_prompt():
 def test_calculated_answer_rounded_to_the_asked_decimals_is_right():
     entry = _entry(
         "calculated_numeric",
+        prompt="What is a third of {{a}}?",
         config={
             "formula": "a / 3",
             "variables": [{"name": "a", "min": 10, "max": 10}],
