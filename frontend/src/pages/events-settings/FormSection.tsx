@@ -1,7 +1,9 @@
 import React from 'react';
+import toast from 'react-hot-toast';
 import { ExternalLink, Loader2, Globe, Send, Copy, Check, AlertTriangle } from 'lucide-react';
 import { FORM_STATUS_LABELS, FormStatus } from '../../constants/enums';
 import { useTimezone } from '../../hooks/useTimezone';
+import { copyToClipboard } from '../../utils/clipboard';
 import { formatDate } from '../../utils/dateFormatting';
 import type { FormSectionProps } from './types';
 
@@ -15,11 +17,14 @@ const FormSection: React.FC<FormSectionProps> = ({
   const tz = useTimezone();
   const [copiedSlug, setCopiedSlug] = React.useState<string | null>(null);
 
-  const copyPublicUrl = (slug: string) => {
-    const url = `${window.location.origin}/f/${slug}`;
-    void navigator.clipboard.writeText(url);
-    setCopiedSlug(slug);
-    setTimeout(() => setCopiedSlug(null), 2000);
+  const copyPublicUrl = async (slug: string) => {
+    try {
+      await copyToClipboard(`${window.location.origin}/f/${slug}`);
+      setCopiedSlug(slug);
+      setTimeout(() => setCopiedSlug(null), 2000);
+    } catch {
+      toast.error('Could not copy the link. Open the form and copy its address instead.');
+    }
   };
 
   const statusBadge = (status: string) => {
@@ -108,7 +113,7 @@ const FormSection: React.FC<FormSectionProps> = ({
                         {window.location.origin}/f/{form.public_slug}
                       </span>
                       <button
-                        onClick={() => copyPublicUrl(form.public_slug ?? '')}
+                        onClick={() => void copyPublicUrl(form.public_slug ?? '')}
                         className="shrink-0 text-cyan-700 transition-colors hover:text-cyan-600 dark:text-cyan-400 dark:hover:text-cyan-300"
                         aria-label="Copy public URL"
                       >
