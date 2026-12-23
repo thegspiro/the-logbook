@@ -15,12 +15,34 @@ import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { DocumentTile } from '../components/DocumentDetails';
 import { MediaTile } from '../components/MediaDetails';
 import { historyDocumentService, historyMediaService } from '../services/api';
-import type { AlbumDetail, AlbumEntryRef } from '../types';
+import { useArchiveSearch } from '../utils/useArchiveSearch';
+import { SearchOutcome } from '../components/SearchOutcome';
+import { blankToNull } from '../../../utils/formValues';
+import type { AlbumDetail, AlbumEntryRef, MediaKind } from '../types';
 
 interface Found {
   ref: AlbumEntryRef;
+  /** What it is, as the add control names it. */
+  what: string;
   title: string;
 }
+
+const KIND_NAMES: Record<MediaKind, string> = { photo: 'photo', audio: 'recording', video: 'film' };
+
+const findForAlbum = async (search: string): Promise<Found[]> => {
+  const [media, documents] = await Promise.all([
+    historyMediaService.listMedia({ search, limit: 8 }),
+    historyDocumentService.listDocuments({ search, limit: 8 }),
+  ]);
+  return [
+    ...media.items.map((m) => ({
+      ref: { kind: 'media' as const, id: m.id },
+      what: KIND_NAMES[m.kind],
+      title: m.title,
+    })),
+    ...documents.items.map((d) => ({ ref: { kind: 'document' as const, id: d.id }, what: 'document', title: d.title })),
+  ];
+};
 
 export const HistoryAlbumPage: React.FC = () => {
   const { albumId = '' } = useParams();
@@ -30,49 +52,23 @@ export const HistoryAlbumPage: React.FC = () => {
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Found[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ name: string; description: string } | null>(null);
+  const { results, status } = useArchiveSearch(album?.can_edit ? query : '', findForAlbum);
 
   const load = useCallback(async () => {
     try {
       setAlbum(await historyMediaService.getAlbum(albumId));
+      setLoadError(null);
     } catch (err: unknown) {
       if (toAppError(err).status === 404) setMissing(true);
-      else toast.error(getErrorMessage(err, 'Unable to load this album.'));
+      else setLoadError(getErrorMessage(err, 'Unable to load this album.'));
     }
   }, [albumId]);
 
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    if (!album?.can_edit || query.trim().length < 2) {
-      setResults([]);
-      return undefined;
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      const search = query.trim();
-      Promise.all([
-        historyMediaService.listMedia({ search, limit: 8 }),
-        historyDocumentService.listDocuments({ search, limit: 8 }),
-      ])
-        .then(([media, documents]) => {
-          if (cancelled) return;
-          setResults([
-            ...media.items.map((m) => ({ ref: { kind: 'media' as const, id: m.id }, title: m.title })),
-            ...documents.items.map((d) => ({ ref: { kind: 'document' as const, id: d.id }, title: d.title })),
-          ]);
-        })
-        .catch(() => {
-          if (!cancelled) setResults([]);
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [query, album?.can_edit]);
 
   if (missing) {
     return (
@@ -86,14 +82,29 @@ export const HistoryAlbumPage: React.FC = () => {
       </div>
     );
   }
-  if (!album) return <SkeletonPage />;
+  if (!album) {
+    return loadError ? (
+      <div className="mx-auto max-w-3xl p-4 sm:p-6">
+        <div role="alert" className="alert-danger rounded-md p-3 text-sm">
+          <p>{loadError}</p>
+          <button type="button" className="btn-secondary btn-sm mt-2 rounded-md" onClick={() => void load()}>
+            Try again
+          </button>
+        </div>
+      </div>
+    ) : (
+      <SkeletonPage />
+    );
+  }
 
-  const save = async (action: () => Promise<AlbumDetail>, failure: string) => {
+  const save = async (action: () => Promise<AlbumDetail>, failure: string): Promise<boolean> => {
     setBusy(true);
     try {
       setAlbum(await action());
+      return true;
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, failure));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -112,6 +123,22 @@ export const HistoryAlbumPage: React.FC = () => {
     if (moved === undefined) return;
     next.splice(index + by, 0, moved);
     void setEntries(next);
+  };
+
+  const offered = results.filter((r) => !has(r.ref));
+
+  const saveName = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!draft?.name.trim()) return;
+    const stored = await save(
+      () =>
+        historyMediaService.updateAlbum(album.id, {
+          name: draft.name.trim(),
+          description: blankToNull(draft.description),
+        }),
+      'Could not save this album'
+    );
+    if (stored) setDraft(null);
   };
 
   const remove = async () => {
@@ -163,12 +190,58 @@ export const HistoryAlbumPage: React.FC = () => {
             >
               {album.level === 'draft' ? 'Show to members' : 'Return to draft'}
             </button>
+            <button
+              type="button"
+              disabled={busy}
+              aria-expanded={draft !== null}
+              onClick={() => setDraft(draft ? null : { name: album.name, description: album.description ?? '' })}
+              className="btn-secondary rounded-md px-3 py-2 text-sm"
+            >
+              Edit name and description
+            </button>
             <button type="button" onClick={() => void remove()} className="btn-secondary rounded-md px-3 py-2 text-sm">
               Delete album
             </button>
           </div>
         )}
       </div>
+
+      {album.can_edit && draft && (
+        <form onSubmit={(e) => void saveName(e)} className="card mb-4 space-y-3 p-4" aria-label="Name and description">
+          <label className="block">
+            <span className="form-label">Name</span>
+            <input
+              value={draft.name}
+              required
+              maxLength={200}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              className="form-input"
+            />
+          </label>
+          <label className="block">
+            <span className="form-label">Description</span>
+            <textarea
+              value={draft.description}
+              rows={2}
+              maxLength={20000}
+              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+              className="form-input"
+            />
+          </label>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={busy || !draft.name.trim()}
+              className="btn-primary rounded-md px-3 py-2 text-sm"
+            >
+              Save
+            </button>
+            <button type="button" onClick={() => setDraft(null)} className="btn-secondary rounded-md px-3 py-2 text-sm">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
 
       {album.can_edit && (
         <section className="card mb-4 p-4" aria-labelledby="album-add-heading">
@@ -189,22 +262,21 @@ export const HistoryAlbumPage: React.FC = () => {
               className="form-input pl-9"
             />
           </label>
-          {results.length > 0 && (
+          <SearchOutcome status={status} found={results.length} offered={offered.length} />
+          {offered.length > 0 && (
             <ul className="mt-2 space-y-1">
-              {results
-                .filter((r) => !has(r.ref))
-                .map((r) => (
-                  <li key={`${r.ref.kind}-${r.ref.id}`}>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void setEntries([...refs, r.ref])}
-                      className="touch-target-phone text-theme-text-primary text-left text-sm underline"
-                    >
-                      Add {r.ref.kind === 'document' ? 'document' : 'photo'} “{r.title}”
-                    </button>
-                  </li>
-                ))}
+              {offered.map((r) => (
+                <li key={`${r.ref.kind}-${r.ref.id}`}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void setEntries([...refs, r.ref])}
+                    className="touch-target-phone text-theme-text-primary text-left text-sm underline"
+                  >
+                    Add {r.what} “{r.title}”
+                  </button>
+                </li>
+              ))}
             </ul>
           )}
         </section>

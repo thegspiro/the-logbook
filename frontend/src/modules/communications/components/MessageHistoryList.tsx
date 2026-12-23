@@ -22,7 +22,7 @@ import { messageHistoryService } from '../../../services/api';
 import type { MessageHistoryRecord, EmailTemplate } from '../types';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { localToUTC, formatShortDateTime } from '../../../utils/dateFormatting';
+import { addCalendarDays, localToUTC, formatShortDateTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
@@ -32,6 +32,11 @@ interface MessageHistoryListProps {
 
 const PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
+
+/** The last instant of the day: the next midnight, less a millisecond, so a
+ * message sent in the day's final minute is listed. */
+const endOfDayUTC = (date: string, timezone: string): string =>
+  new Date(new Date(localToUTC(`${addCalendarDays(date, 1)}T00:00`, timezone)).getTime() - 1).toISOString();
 
 const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) => {
   const tz = useTimezone();
@@ -67,7 +72,7 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
         status_filter: statusFilter || undefined,
         search: debouncedSearch || undefined,
         sent_after: sentAfter ? localToUTC(sentAfter + 'T00:00', tz) : undefined,
-        sent_before: sentBefore ? localToUTC(sentBefore + 'T23:59', tz) : undefined,
+        sent_before: sentBefore ? endOfDayUTC(sentBefore, tz) : undefined,
       });
       if (requestId !== requestIdRef.current) return;
       setItems(result.items);
@@ -251,7 +256,7 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
             value={sentAfter}
             onChange={(e) => changeFilter(setSentAfter, e.target.value)}
             className={selectClass}
-            title="Sent after"
+            aria-label="Sent on or after"
           />
           <span className="text-theme-text-muted text-xs">to</span>
           <input
@@ -259,7 +264,7 @@ const MessageHistoryList: React.FC<MessageHistoryListProps> = ({ templates }) =>
             value={sentBefore}
             onChange={(e) => changeFilter(setSentBefore, e.target.value)}
             className={selectClass}
-            title="Sent before"
+            aria-label="Sent on or before"
           />
         </div>
       </div>

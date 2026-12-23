@@ -21,7 +21,8 @@ import {
 interface ImportRowCardProps {
   row: ImportRow;
   disabled: boolean;
-  onUpdate: (rowId: string, payload: ImportRowUpdate) => Promise<void>;
+  /** Whether the change was stored; the page says why when it was not. */
+  onUpdate: (rowId: string, payload: ImportRowUpdate) => Promise<boolean>;
 }
 
 const SUGGESTION_VERB: Record<string, string> = {
@@ -45,7 +46,7 @@ export const ImportRowCard: React.FC<ImportRowCardProps> = ({ row, disabled, onU
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<HistoricalMemberSummary[]>([]);
+  const [results, setResults] = useState<HistoricalMemberSummary[] | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
 
   const decided = row.decision !== null;
@@ -57,8 +58,7 @@ export const ImportRowCard: React.FC<ImportRowCardProps> = ({ row, disabled, onU
   };
 
   const saveEdits = async () => {
-    await onUpdate(row.id, { edits: draft });
-    setEditing(false);
+    if (await onUpdate(row.id, { edits: draft })) setEditing(false);
   };
 
   const decide = (decision: ImportDecision | null, target: Partial<ImportRowUpdate> = {}) =>
@@ -70,6 +70,7 @@ export const ImportRowCard: React.FC<ImportRowCardProps> = ({ row, disabled, onU
       const found = await historyService.listPeople({ search: query.trim() || undefined, limit: 10 });
       setResults(found.items);
     } catch (err: unknown) {
+      setResults(null);
       setSearchError(getErrorMessage(err, 'Search failed.'));
     }
   };
@@ -219,7 +220,12 @@ export const ImportRowCard: React.FC<ImportRowCardProps> = ({ row, disabled, onU
               {searchError}
             </p>
           )}
-          {results.length > 0 && (
+          {results?.length === 0 && (
+            <p role="status" className="text-theme-text-secondary mt-2 text-sm">
+              Nothing in the archive matches.
+            </p>
+          )}
+          {results && results.length > 0 && (
             <ul className="mt-2 space-y-1">
               {results.map((person) => (
                 <li key={person.id}>
@@ -227,7 +233,9 @@ export const ImportRowCard: React.FC<ImportRowCardProps> = ({ row, disabled, onU
                     type="button"
                     disabled={disabled}
                     onClick={() => {
-                      void decide('match', { target_member_id: person.id }).then(() => setSearching(false));
+                      void decide('match', { target_member_id: person.id }).then((stored) => {
+                        if (stored) setSearching(false);
+                      });
                     }}
                     className="touch-target-phone text-theme-text-primary text-left text-sm underline"
                   >

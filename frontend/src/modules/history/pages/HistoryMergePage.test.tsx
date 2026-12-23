@@ -8,13 +8,14 @@ import type { MergePreview } from '../types';
 const mockGetPerson = vi.fn();
 const mockPreview = vi.fn();
 const mockMerge = vi.fn();
+const mockListPeople = vi.fn();
 
 vi.mock('../services/api', () => ({
   historyService: {
     getPerson: (...args: unknown[]) => mockGetPerson(...args) as unknown,
     mergePreview: (...args: unknown[]) => mockPreview(...args) as unknown,
     mergePerson: (...args: unknown[]) => mockMerge(...args) as unknown,
-    listPeople: vi.fn().mockResolvedValue({ items: [], total: 0 }),
+    listPeople: (...args: unknown[]) => mockListPeople(...args) as unknown,
   },
 }));
 
@@ -86,6 +87,8 @@ describe('HistoryMergePage', () => {
     mockGetPerson.mockResolvedValue({ id: 'p1', display_name: 'John Smith', view: 'full' });
     mockPreview.mockReset();
     mockMerge.mockReset();
+    mockListPeople.mockReset();
+    mockListPeople.mockResolvedValue({ items: [], total: 0 });
   });
 
   it('waits for a choice on every difference, then merges with the choices', async () => {
@@ -119,5 +122,21 @@ describe('HistoryMergePage', () => {
     mockPreview.mockResolvedValue(preview({ warnings: ['The merged record stays draft.'] }));
     renderPage();
     expect(await screen.findByText('The merged record stays draft.')).toBeInTheDocument();
+  });
+
+  it('takes the last comparison away while another record is being compared', async () => {
+    mockPreview.mockResolvedValueOnce(preview({ fields: [] }));
+    // The second comparison never answers.
+    mockPreview.mockReturnValueOnce(new Promise(() => undefined));
+    mockListPeople.mockResolvedValue({
+      items: [{ id: 'p3', display_name: 'James Smith', service_years: '1970', publication_level: 'draft' }],
+      total: 1,
+    });
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Merge records' })).toBeInTheDocument();
+    await userEvent.type(screen.getByRole('searchbox'), 'James');
+    await userEvent.click(await screen.findByRole('button', { name: /James Smith/ }));
+    expect(mockPreview).toHaveBeenLastCalledWith('p1', 'p3');
+    expect(screen.queryByRole('button', { name: 'Merge records' })).not.toBeInTheDocument();
   });
 });

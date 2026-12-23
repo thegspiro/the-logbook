@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { HistoricalMemberFullView, HistoricalMemberMemberView } from '../types';
@@ -336,5 +337,17 @@ describe('HistoryPersonPage', () => {
     mockGetPerson.mockRejectedValue(Object.assign(new Error('nope'), { response: { status: 404 } }));
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Person not found' })).toBeInTheDocument();
+  });
+
+  it('shows the record, and says so, when only the title list fails', async () => {
+    mockGetPerson.mockResolvedValue(fullView());
+    mockListTitles.mockReset();
+    mockListTitles.mockRejectedValueOnce(new Error('The title list is down'));
+    mockListTitles.mockResolvedValue([]);
+    renderPage();
+    expect(await screen.findByRole('heading', { name: 'John Smith' })).toBeInTheDocument();
+    expect(await screen.findByText(/The title list is down/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByText(/The title list is down/)).not.toBeInTheDocument());
   });
 });

@@ -12,9 +12,33 @@ interface EditKindChoiceProps {
   onKindChange: (kind: EditKind) => void;
   onNoteChange: (note: string) => void;
   isPublic: boolean;
+  /** Changes to the public record are already waiting to be cleared. */
+  changesWaiting: boolean;
+  /**
+   * A person's minor edit reaches the public at once. Every other record's
+   * does so only when it touches nothing a reader sees: the server records
+   * the rest as substantial whatever is chosen here.
+   */
+  minorGoesLive?: boolean;
 }
 
-export const EditKindChoice: React.FC<EditKindChoiceProps> = ({ kind, note, onKindChange, onNoteChange, isPublic }) => (
+const publicEffect = (kind: EditKind, changesWaiting: boolean, minorGoesLive: boolean): string => {
+  if (kind === 'substantial') return 'The public keeps the last cleared version until this change is cleared.';
+  if (changesWaiting) return 'Other changes are already waiting to be cleared, so this one waits with them.';
+  return minorGoesLive
+    ? 'This change reaches the public copy straight away.'
+    : 'A change to anything readers see is held until it is cleared, even when marked minor. Changes only to the research notes or the source are not.';
+};
+
+export const EditKindChoice: React.FC<EditKindChoiceProps> = ({
+  kind,
+  note,
+  onKindChange,
+  onNoteChange,
+  isPublic,
+  changesWaiting,
+  minorGoesLive = false,
+}) => (
   <fieldset className="card-secondary rounded-md p-3">
     <legend className="form-label">What kind of change is this?</legend>
     <div className="flex flex-wrap gap-4">
@@ -33,11 +57,7 @@ export const EditKindChoice: React.FC<EditKindChoiceProps> = ({ kind, note, onKi
       </label>
     </div>
     {isPublic && (
-      <p className="text-theme-text-secondary mt-2 text-sm">
-        {kind === 'substantial'
-          ? 'The public keeps the last cleared version until this change is cleared.'
-          : 'This change reaches the public copy straight away.'}
-      </p>
+      <p className="text-theme-text-secondary mt-2 text-sm">{publicEffect(kind, changesWaiting, minorGoesLive)}</p>
     )}
     <label className="mt-2 block">
       <span className="form-label">Note for the change history (optional)</span>

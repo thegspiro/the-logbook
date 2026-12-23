@@ -245,4 +245,26 @@ describe('MemberAuditHistoryPage — app review B21 pass 7', () => {
     expect(await screen.findByRole('alert')).toBeInTheDocument();
     expect(screen.queryByText('No audit history found')).not.toBeInTheDocument();
   });
+
+  it('prints the recorded facts in words, and no raw id', async () => {
+    mockGetHistory.mockResolvedValue([
+      {
+        ...entry,
+        event_data: {
+          fields_updated: ['rank', 'station'],
+          position_ids: ['a8c2c854-7bb9-458c-bba4-dd99d88e5167'],
+          hire_date: '2020-03-01',
+          locked_until: '2026-08-09T14:30:00Z',
+          changes: { old_rank: 'Lieutenant', new_rank: 'Captain' },
+        },
+      },
+    ]);
+    renderWithRouter(<MemberAuditHistoryPage />);
+    await userEvent.click(await screen.findByRole('button', { name: /details/i }));
+    expect(screen.getByText('rank, station')).toBeInTheDocument();
+    expect(screen.getByText('Mar 1, 2020')).toBeInTheDocument();
+    expect(screen.getByText('Old Rank: Lieutenant; New Rank: Captain')).toBeInTheDocument();
+    expect(screen.queryByText(/2026-08-09T14/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/a8c2c854/)).not.toBeInTheDocument();
+  });
 });

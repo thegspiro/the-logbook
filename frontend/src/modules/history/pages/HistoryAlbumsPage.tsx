@@ -98,11 +98,13 @@ export const HistoryAlbumsPage: React.FC = () => {
       )}
 
       {!loading && albums.length === 0 ? (
-        <EmptyState
-          icon={FolderOpen}
-          title="No albums yet"
-          description={canManage ? 'Create an album to group photos.' : 'Nothing has been shared yet.'}
-        />
+        !error && (
+          <EmptyState
+            icon={FolderOpen}
+            title="No albums yet"
+            description={canManage ? 'Create an album to group photos.' : 'Nothing has been shared yet.'}
+          />
+        )
       ) : (
         <ul className="card-grid [--card-grid-min:18rem]" aria-busy={loading}>
           {albums.map((album) => (

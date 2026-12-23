@@ -382,6 +382,8 @@ export interface PeopleQuery {
   memorial?: boolean | undefined;
   line_of_duty?: boolean | undefined;
   level?: PublicationLevel | undefined;
+  /** Leave drafts out, for those who can see them. */
+  published?: boolean | undefined;
   limit?: number | undefined;
   offset?: number | undefined;
 }
@@ -1385,6 +1387,8 @@ export interface ArticleQuery {
   document_id?: string | undefined;
   media_id?: string | undefined;
   level?: PublicationLevel | undefined;
+  /** Leave drafts out, for those who can see them. */
+  published?: boolean | undefined;
   sort?: ArticleSort | undefined;
   limit?: number | undefined;
   offset?: number | undefined;

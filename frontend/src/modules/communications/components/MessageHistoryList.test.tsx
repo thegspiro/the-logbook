@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MessageHistoryList from './MessageHistoryList';
 import type { EmailTemplate } from '../types';
@@ -13,6 +13,8 @@ vi.mock('../../../services/api', () => ({
     sendTestEmail: (...args: unknown[]) => mockSendTestEmail(...args) as unknown,
   },
 }));
+
+vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
 
 const makeTemplate = (overrides: Partial<EmailTemplate> = {}): EmailTemplate => ({
   id: 'tmpl-1',
@@ -158,5 +160,13 @@ describe('MessageHistoryList', () => {
     await waitFor(() => {
       expect(mockList).toHaveBeenCalledWith(expect.objectContaining({ search: 'welcome' }));
     });
+  });
+
+  it('lists a message sent in the last minute of the chosen day', async () => {
+    render(<MessageHistoryList templates={[]} />);
+    fireEvent.change(await screen.findByLabelText('Sent on or before'), { target: { value: '2026-07-04' } });
+    await waitFor(() =>
+      expect(mockList).toHaveBeenLastCalledWith(expect.objectContaining({ sent_before: '2026-07-05T03:59:59.999Z' }))
+    );
   });
 });

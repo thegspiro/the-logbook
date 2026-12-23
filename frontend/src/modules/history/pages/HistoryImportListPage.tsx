@@ -26,6 +26,7 @@ function importSummaryText(item: ImportSummary): string {
     ['created', 'new'],
     ['mapped', 'linked to accounts'],
     ['matched', 'added to existing records'],
+    ['repeats', 'repeated lines added as extra service'],
     ['skipped', 'skipped'],
     ['removed', 'removed afterwards'],
   ]

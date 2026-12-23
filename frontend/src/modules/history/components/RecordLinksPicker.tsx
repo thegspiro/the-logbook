@@ -2,10 +2,12 @@
  * Photos, documents or events a record links to, found by searching the
  * archive. Their order is the order they are added.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { historyDocumentService, historyEventService, historyMediaService } from '../services/api';
 import type { LinkedRecord } from '../utils/eventCatalogue';
+import { keepEnterFromSaving, useArchiveSearch } from '../utils/useArchiveSearch';
+import { SearchOutcome } from './SearchOutcome';
 
 interface RecordLinksPickerProps {
   kind: 'media' | 'document' | 'event';
@@ -20,40 +22,24 @@ const LABELS = {
   event: { list: 'Linked events', add: 'Add an event' },
 };
 
+const find = async (kind: RecordLinksPickerProps['kind'], search: string): Promise<LinkedRecord[]> => {
+  const query = { search, limit: 10 };
+  const list =
+    kind === 'media'
+      ? await historyMediaService.listMedia(query)
+      : kind === 'event'
+        ? await historyEventService.listEvents(query)
+        : await historyDocumentService.listDocuments(query);
+  return list.items.map((item) => ({ id: item.id, label: item.title }));
+};
+
 export const RecordLinksPicker: React.FC<RecordLinksPickerProps> = ({ kind, value, onChange, disabled = false }) => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<LinkedRecord[]>([]);
   const labels = LABELS[kind];
-
-  useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults([]);
-      return undefined;
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      const search = { search: query.trim(), limit: 10 };
-      const request =
-        kind === 'media'
-          ? historyMediaService.listMedia(search).then((list) => list.items)
-          : kind === 'event'
-            ? historyEventService.listEvents(search).then((list) => list.items)
-            : historyDocumentService.listDocuments(search).then((list) => list.items);
-      request
-        .then((items) => {
-          if (!cancelled) setResults(items.map((item) => ({ id: item.id, label: item.title })));
-        })
-        .catch(() => {
-          if (!cancelled) setResults([]);
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [query, kind]);
+  const { results, status, clear } = useArchiveSearch(query, (search) => find(kind, search));
 
   const chosen = new Set(value.map((r) => r.id));
+  const offered = results.filter((record) => !chosen.has(record.id));
 
   return (
     <div className="space-y-2">
@@ -81,30 +67,30 @@ export const RecordLinksPicker: React.FC<RecordLinksPickerProps> = ({ kind, valu
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={keepEnterFromSaving}
           placeholder="Search the archive"
           className="form-input"
           disabled={disabled}
         />
       </label>
-      {results.length > 0 && (
+      <SearchOutcome status={status} found={results.length} offered={offered.length} />
+      {offered.length > 0 && (
         <ul className="space-y-1">
-          {results
-            .filter((record) => !chosen.has(record.id))
-            .map((record) => (
-              <li key={record.id}>
-                <button
-                  type="button"
-                  className="touch-target-phone text-theme-text-primary text-left text-sm underline"
-                  onClick={() => {
-                    onChange([...value, record]);
-                    setQuery('');
-                    setResults([]);
-                  }}
-                >
-                  {record.label}
-                </button>
-              </li>
-            ))}
+          {offered.map((record) => (
+            <li key={record.id}>
+              <button
+                type="button"
+                className="touch-target-phone text-theme-text-primary text-left text-sm underline"
+                onClick={() => {
+                  onChange([...value, record]);
+                  setQuery('');
+                  clear();
+                }}
+              >
+                {record.label}
+              </button>
+            </li>
+          ))}
         </ul>
       )}
     </div>

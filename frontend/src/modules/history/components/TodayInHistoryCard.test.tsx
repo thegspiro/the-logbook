@@ -66,4 +66,11 @@ describe('TodayInHistoryCard', () => {
     expect(screen.queryByRole('heading', { name: 'Today in history' })).not.toBeInTheDocument();
     expect(container).toBeEmptyDOMElement();
   });
+
+  it('does not call a failed load an empty day', async () => {
+    mockToday.mockRejectedValue(new Error('The server is down'));
+    renderCard(false);
+    expect(await screen.findByText("Today's history could not be loaded.")).toBeInTheDocument();
+    expect(screen.queryByText('Nothing in the archive happened on this day.')).not.toBeInTheDocument();
+  });
 });

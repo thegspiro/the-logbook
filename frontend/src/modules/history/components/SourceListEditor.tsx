@@ -9,6 +9,7 @@ import { ManagedListEditor, type ManagedListApi } from './ManagedListEditor';
 const SOURCES: ManagedListApi = {
   list: () => historyMediaService.listSources(true),
   create: (name) => historyMediaService.createSource(name),
+  rename: (id, name) => historyMediaService.updateSource(id, { name }),
   setRetired: (id, retired) => historyMediaService.updateSource(id, { is_retired: retired }),
   merge: (id, intoId) => historyMediaService.mergeSource(id, intoId),
 };

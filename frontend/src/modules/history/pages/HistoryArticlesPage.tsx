@@ -58,7 +58,11 @@ export const HistoryArticlesPage: React.FC = () => {
           setError(null);
         })
         .catch((err: unknown) => {
-          if (!cancelled) setError(getErrorMessage(err, 'Unable to load the articles.'));
+          if (cancelled) return;
+          // The old rows would read as the answer to the new filters.
+          setItems([]);
+          setTotal(0);
+          setError(getErrorMessage(err, 'Unable to load the articles.'));
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -145,17 +149,19 @@ export const HistoryArticlesPage: React.FC = () => {
       )}
 
       {!loading && items.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title={narrowed ? 'Nothing matches' : 'No articles yet'}
-          description={
-            narrowed
-              ? 'Try a different search or filter.'
-              : canManage
-                ? 'Write the first piece: a station’s story, a past chief, a fire the department remembers.'
-                : 'Nothing has been published yet.'
-          }
-        />
+        !error && (
+          <EmptyState
+            icon={FileText}
+            title={narrowed ? 'Nothing matches' : 'No articles yet'}
+            description={
+              narrowed
+                ? 'Try a different search or filter.'
+                : canManage
+                  ? 'Write the first piece: a station’s story, a past chief, a fire the department remembers.'
+                  : 'Nothing has been published yet.'
+            }
+          />
+        )
       ) : (
         <ul className="card divide-theme-surface-border divide-y" aria-busy={loading}>
           {items.map((item) => (

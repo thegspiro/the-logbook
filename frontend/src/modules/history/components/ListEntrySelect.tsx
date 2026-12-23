@@ -79,6 +79,13 @@ export const ListEntrySelect: React.FC<ListEntrySelectProps> = ({
                 value={name}
                 maxLength={150}
                 onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => {
+                  // The box sits inside the record's form: Enter adds the
+                  // entry it names rather than saving the record.
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  if (!saving) void add();
+                }}
                 className="form-input"
               />
             </label>

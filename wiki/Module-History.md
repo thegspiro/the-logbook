@@ -87,7 +87,8 @@ draft can be deleted. Publishing to members is direct. Publishing to the
 public needs the department's **clearance list** — an ordered set of
 positions — to clear the latest substantial change; with no list, it is
 direct. The clearance list is set up under **Titles and clearance →
-Clearance list**.
+Clearance list**. A record sent through the list only for review still needs
+clearing for the public before it can be published there.
 
 ## Importing a roster _(2026-11-13)_
 
@@ -103,7 +104,8 @@ Clearance list**.
 3. On **Review _file name_**, each line shows the server's suggestions, such
    as **Add to** an existing record or **Link to** a member account. Pick
    one, or select **New record**, **Skip**, **Another record…** or **Mark as**
-   the same person as another line (someone who left and rejoined). Use
+   the same person as another line (someone who left and rejoined, or one
+   person listed once for each title). Use
    **Correct values** to fix a cell, and **Undo decision** to start a row
    again.
 4. **Accept clear suggestions** decides every row with exactly one
@@ -147,7 +149,8 @@ and album.
 
 **Albums** group photos and documents in one order. Type a name under **New
 album** and select **Create**. On the album, use **Add photos and
-documents**, the arrows to reorder, and **Show to members** to share it.
+documents**, the arrows to reorder, **Edit name and description** to change
+either, and **Show to members** to share it.
 
 ## Documents _(2026-11-14)_
 
@@ -421,8 +424,8 @@ Clearance**) holds the **Clearance list**, **Historical titles**, **Public
 website** _(2026-11-24, see [above](#public-website-2026-11-24))_, **Sources
 and donors** (shared by photos, documents, events and apparatus),
 **Document types** and, since 2026-11-21, **Stations**, **Apparatus types**
-and **Event types**. Each of the managed lists is kept like sources: renaming an
-entry corrects every record, an entry in use is retired or merged, never
+and **Event types**. Each of the managed lists is kept like sources: typing over
+an entry's name corrects every record, an entry in use is retired or merged, never
 deleted, and each row shows how many records use it. A department starts
 with a set of apparatus and event types; stations start empty. Since
 2026-12-07 each station is also a record ([Stations](#stations-2026-12-07));

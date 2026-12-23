@@ -10,6 +10,7 @@ import { ManagedListEditor, type ManagedListApi } from './ManagedListEditor';
 const TYPES: ManagedListApi = {
   list: () => historyDocumentService.listTypes(true),
   create: (name) => historyDocumentService.createType(name),
+  rename: (id, name) => historyDocumentService.updateType(id, { name }),
   setRetired: (id, retired) => historyDocumentService.updateType(id, { is_retired: retired }),
   merge: (id, intoId) => historyDocumentService.mergeType(id, intoId),
 };

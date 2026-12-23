@@ -70,7 +70,7 @@ export const ImportTitlesPanel: React.FC<ImportTitlesPanelProps> = ({ titles, li
       </h2>
       <p className="text-theme-text-secondary mb-3 text-sm">
         {unresolved > 0
-          ? `${unresolved} title${unresolved === 1 ? '' : 's'} are not on your list yet. Choose what each one is; your answer is remembered for later imports.`
+          ? `${unresolved} ${unresolved === 1 ? 'title is' : 'titles are'} not on your list yet. Choose what each one is; your answer is remembered for later imports.`
           : 'Every title in this file has an answer. You can still change one.'}
       </p>
       <ul className="space-y-3">

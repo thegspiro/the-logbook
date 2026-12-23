@@ -15,7 +15,7 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useParams } from 'react-router';
 import { userService } from '../services/api';
-import { formatDateTime } from '../utils/dateFormatting';
+import { formatCalendarDate, formatDateTime } from '../utils/dateFormatting';
 import { toDisplayString } from '../utils/displayValue';
 import { useTimezone } from '../hooks/useTimezone';
 import type { MemberAuditLogEntry } from '../types/user';
@@ -54,6 +54,17 @@ const HIDDEN_EVENT_DATA_KEYS = new Set([
   'changed_by_user_id',
   'user_id',
 ]);
+
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Whether a value is a record's raw id, or a list of them, which names
+ * nothing to the reader. */
+const isOnlyIds = (value: unknown): boolean =>
+  Array.isArray(value) ? value.length > 0 && value.every(isOnlyIds) : typeof value === 'string' && ID.test(value);
+
+/** A time or a date as the backend stores it inside event data. */
+const STORED_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+const STORED_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 const SEVERITY_STYLES: Record<string, { dot: string; label: string }> = {
   info: { dot: 'bg-blue-500', label: 'Info' },
@@ -197,15 +208,24 @@ export const MemberAuditHistoryPage: React.FC = () => {
     return SEVERITY_STYLES[severity] ?? { dot: 'bg-blue-500', label: 'Info' };
   };
 
+  const formatEventDataKey = (key: string): string => {
+    return key.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
+  };
+
   const formatEventDataValue = (value: unknown): string => {
     if (value === null || value === undefined) return 'N/A';
     if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-    if (typeof value === 'object') return JSON.stringify(value);
+    if (Array.isArray(value)) return value.map(formatEventDataValue).join(', ') || 'None';
+    if (typeof value === 'object') {
+      return (
+        Object.entries(value)
+          .map(([key, inner]) => `${formatEventDataKey(key)}: ${formatEventDataValue(inner)}`)
+          .join('; ') || 'None'
+      );
+    }
+    if (typeof value === 'string' && STORED_TIME.test(value)) return formatDateTime(value, tz);
+    if (typeof value === 'string' && STORED_DATE.test(value)) return formatCalendarDate(value);
     return toDisplayString(value);
-  };
-
-  const formatEventDataKey = (key: string): string => {
-    return key.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase());
   };
 
   // A tertiary page: its parent is the member's edit screen, which no URL
@@ -318,7 +338,7 @@ export const MemberAuditHistoryPage: React.FC = () => {
               const severityStyle = getSeverityStyle(entry.severity);
               const isExpanded = expandedEntryIds.has(entry.id);
               const shownEventData = Object.entries(entry.event_data ?? {}).filter(
-                ([key]) => !HIDDEN_EVENT_DATA_KEYS.has(key)
+                ([key, value]) => !HIDDEN_EVENT_DATA_KEYS.has(key) && !isOnlyIds(value)
               );
               const hasEventData = shownEventData.length > 0;
               const isLast = index === entries.length - 1;

@@ -66,12 +66,14 @@ export const HistoryImportReviewPage: React.FC = () => {
       .catch(() => setTitles([]));
   }, [load]);
 
-  const run = async (action: () => Promise<void>, fallback: string) => {
+  const run = async (action: () => Promise<void>, fallback: string): Promise<boolean> => {
     setBusy(true);
     try {
       await action();
+      return true;
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, fallback));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -82,11 +84,12 @@ export const HistoryImportReviewPage: React.FC = () => {
       setDetail(await historyService.updateImportRow(importId, rowId, payload));
     }, 'Could not save this row.');
 
-  const saveTitles = (choices: ImportTitleChoice[]) =>
-    run(async () => {
+  const saveTitles = async (choices: ImportTitleChoice[]) => {
+    await run(async () => {
       setDetail(await historyService.setImportTitles(importId, choices));
       toast.success('Title answers saved');
     }, 'Could not save these titles.');
+  };
 
   const acceptSuggestions = () =>
     run(async () => {
@@ -155,6 +158,13 @@ export const HistoryImportReviewPage: React.FC = () => {
   useEffect(() => {
     setPage(1);
   }, [filter]);
+
+  // Deciding a row takes it out of "Need a decision", so the last page can
+  // empty under the reader: show the page before it.
+  const lastPage = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  useEffect(() => {
+    setPage((current) => Math.min(current, lastPage));
+  }, [lastPage]);
 
   if (error && !detail) {
     return (

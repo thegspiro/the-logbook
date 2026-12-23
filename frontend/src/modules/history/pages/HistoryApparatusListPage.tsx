@@ -12,6 +12,7 @@ import { EmptyState } from '../../../components/ux/EmptyState';
 import { Pagination } from '../../../components/ux/Pagination';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { listEntryName } from '../utils/listEntryName';
 import { PublicationBadge } from '../components/PublicationBadge';
 import { historyApparatusService, historyListService } from '../services/api';
 import {
@@ -44,11 +45,11 @@ export const HistoryApparatusListPage: React.FC = () => {
 
   useEffect(() => {
     void historyListService
-      .list('apparatus-types')
+      .list('apparatus-types', true)
       .then(setTypes)
       .catch(() => setTypes([]));
     void historyListService
-      .list('stations')
+      .list('stations', true)
       .then(setStations)
       .catch(() => setStations([]));
   }, []);
@@ -79,7 +80,11 @@ export const HistoryApparatusListPage: React.FC = () => {
           setError(null);
         })
         .catch((err: unknown) => {
-          if (!cancelled) setError(getErrorMessage(err, 'Unable to load the apparatus.'));
+          if (cancelled) return;
+          // The old rows would read as the answer to the new filters.
+          setItems([]);
+          setTotal(0);
+          setError(getErrorMessage(err, 'Unable to load the apparatus.'));
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -139,7 +144,7 @@ export const HistoryApparatusListPage: React.FC = () => {
             <option value="">Every type</option>
             {types.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name}
+                {listEntryName(t)}
               </option>
             ))}
           </select>
@@ -150,7 +155,7 @@ export const HistoryApparatusListPage: React.FC = () => {
             <option value="">Any station</option>
             {stations.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name}
+                {listEntryName(s)}
               </option>
             ))}
           </select>
@@ -188,17 +193,19 @@ export const HistoryApparatusListPage: React.FC = () => {
       )}
 
       {!loading && items.length === 0 ? (
-        <EmptyState
-          icon={Truck}
-          title={narrowed ? 'Nothing matches' : 'No apparatus yet'}
-          description={
-            narrowed
-              ? 'Try a different search or filter.'
-              : canManage
-                ? 'Add the department’s old engines and trucks, or start a record from one in the fleet.'
-                : 'Nothing has been published yet.'
-          }
-        />
+        !error && (
+          <EmptyState
+            icon={Truck}
+            title={narrowed ? 'Nothing matches' : 'No apparatus yet'}
+            description={
+              narrowed
+                ? 'Try a different search or filter.'
+                : canManage
+                  ? 'Add the department’s old engines and trucks, or start a record from one in the fleet.'
+                  : 'Nothing has been published yet.'
+            }
+          />
+        )
       ) : (
         <ul className="card-grid" aria-busy={loading}>
           {items.map((item) => (

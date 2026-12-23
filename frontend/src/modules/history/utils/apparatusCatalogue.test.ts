@@ -3,6 +3,7 @@ import {
   EMPTY_APPARATUS_FORM,
   apparatusForCreate,
   apparatusForUpdate,
+  figureProblem,
   blankDesignation,
   type ApparatusForm,
 } from './apparatusCatalogue';
@@ -21,19 +22,22 @@ const filled = (overrides: Partial<ApparatusForm> = {}): ApparatusForm => ({
 });
 
 describe('apparatusForCreate', () => {
-  it('omits blanks and numbers that are not whole numbers', () => {
+  it('omits blanks and reads a figure typed with commas', () => {
     const payload = apparatusForCreate(filled());
     expect(payload.name).toBe('1924 Ahrens-Fox');
     expect(payload.year).toBe(1924);
-    expect('pump_gpm' in payload).toBe(false);
+    expect(payload.pump_gpm).toBe(1000);
+    expect('tank_gallons' in payload).toBe(false);
     expect(payload.make).toBeUndefined();
     expect(payload.designations).toEqual([expect.objectContaining({ designation: 'Engine 1', station_id: 's1' })]);
   });
 
-  it('leaves out a fraction or a negative figure rather than sending it', () => {
-    const payload = apparatusForCreate(filled({ tank_gallons: '12.5', ladder_feet: '-3' }));
-    expect('tank_gallons' in payload).toBe(false);
-    expect('ladder_feet' in payload).toBe(false);
+  it('names a figure that is not a whole number, which would be stored as none', () => {
+    expect(figureProblem(filled({ tank_gallons: '12.5' }))).toBe('Tank must be a whole number');
+    expect(figureProblem(filled({ ladder_feet: '-3' }))).toBe('Ladder must be a whole number');
+    expect(figureProblem(filled({ year: 'c. 1924' }))).toBe('Year built must be a whole number');
+    expect(figureProblem(filled({ pump_gpm: '15,00' }))).toBe('Pump must be a whole number');
+    expect(figureProblem(filled())).toBeNull();
   });
 });
 

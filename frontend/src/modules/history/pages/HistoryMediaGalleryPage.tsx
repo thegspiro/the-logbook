@@ -74,7 +74,11 @@ export const HistoryMediaGalleryPage: React.FC = () => {
           setError(null);
         })
         .catch((err: unknown) => {
-          if (!cancelled) setError(getErrorMessage(err, 'Unable to load the gallery.'));
+          if (cancelled) return;
+          // The old rows would read as the answer to the new filters.
+          setItems([]);
+          setTotal(0);
+          setError(getErrorMessage(err, 'Unable to load the gallery.'));
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -190,17 +194,19 @@ export const HistoryMediaGalleryPage: React.FC = () => {
       )}
 
       {!loading && items.length === 0 ? (
-        <EmptyState
-          icon={Images}
-          title={narrowed ? 'Nothing matches' : 'No photos or media yet'}
-          description={
-            narrowed
-              ? 'Try a different search or filter.'
-              : canManage
-                ? 'Upload the first photos to start the collection.'
-                : 'Nothing has been published yet.'
-          }
-        />
+        !error && (
+          <EmptyState
+            icon={Images}
+            title={narrowed ? 'Nothing matches' : 'No photos or media yet'}
+            description={
+              narrowed
+                ? 'Try a different search or filter.'
+                : canManage
+                  ? 'Upload the first photos to start the collection.'
+                  : 'Nothing has been published yet.'
+            }
+          />
+        )
       ) : (
         <ul className="thumb-grid" aria-busy={loading}>
           {items.map((item) => (
