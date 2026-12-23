@@ -12,7 +12,7 @@ Complete reference of all pages in the application, organized by module.
 | `/login`                               | Login                     | User authentication                                                                                                                                                                 |
 | `/forgot-password`                     | Forgot Password           | Password reset request                                                                                                                                                              |
 | `/reset-password`                      | Reset Password            | Password reset form                                                                                                                                                                 |
-| `/auth/callback`                       | `OAuthCallbackPage`       | OAuth sign-in landing page (handles Google/Microsoft redirect)                                                                                                                      |
+| `/auth/callback`                       | `OAuthCallbackPage`       | OAuth sign-in landing page (Google, Microsoft or Authentik)                                                                                                                         |
 | `/f/:slug`                             | Public Form               | Public form submission (token-based)                                                                                                                                                |
 | `/embed/f/:slug`                       | Public Form (embedded)    | The same form inside an iframe on a department's own website; framing allowed only from the sites it lists _(2026-10-25)_                                                           |
 | `/embed/history/:token`                | History widget (embedded) | The "Today in history" widget inside an iframe on a department's own website, reached by its secret link; framing allowed only from the department's listed websites _(2026-11-24)_ |
@@ -118,7 +118,7 @@ Complete reference of all pages in the application, organized by module.
 
 > **Learning Center (`/learning`)** _(added 2026-08-11)_. The in-app guide index, sitting beside the dashboard inside `AppLayout`. Authenticated-only by design — it teaches the application rather than exposing any department record, so gating it on a permission would hide the help from the members most likely to need it.
 
-> **Learning lessons (`/learning/:pathId`)** _(added 2026-08-24)_. The lesson itself, taught in the app: per step, why it matters, how to do it against the current screens, and what proves it is done. The step content lives in `frontend/src/pages/learning/learningPaths.ts` rather than being rendered from `docs/training/*.md` — the frontend image copies only `frontend/`, so the guide library is not in its build context, and precaching ~25,000 lines plus 97MB of screenshots would be the cost of keeping help available offline. The external reference guide stays linked at the foot of each lesson for anyone who wants the full manual. Progress is stored per member in `localStorage` (`logbook.learning-progress.v2.<userId>`); the unnamespaced v1 key was shared by every member of a station browser and is discarded rather than migrated, since nothing records who entered it. Week-one coverage is Getting Started, the phone/PWA lesson, Events, Training, Scheduling and Issued Gear, module-gated where the module can be switched off. A dashboard prompt (`DashboardOrientation`) is the entry point and hides once orientation is complete or dismissed.
+> **Learning lessons (`/learning/:pathId`)** _(added 2026-08-24)_. The lesson itself, taught in the app: per step, why it matters, how to do it against the current screens, and what proves it is done. The step content lives in `frontend/src/pages/learning/learningPaths.ts` rather than being rendered from `docs/training/*.md` — the frontend image copies only `frontend/`, so the guide library is not in its build context, and precaching the whole guide library and its screenshots would be the cost of keeping help available offline. The external reference guide stays linked at the foot of each lesson for anyone who wants the full manual. Progress is stored per member in `localStorage` (`logbook.learning-progress.v2.<userId>`); the unnamespaced v1 key was shared by every member of a station browser and is discarded rather than migrated, since nothing records who entered it. Week-one coverage is Getting Started, the phone/PWA lesson, Events, Training, Scheduling and Issued Gear, module-gated where the module can be switched off. A dashboard prompt (`DashboardOrientation`) is the entry point and hides once orientation is complete or dismissed.
 
 > _(2026-05-02)_ The volunteer dashboard "Now" section has been redesigned. The dashboard "Upcoming Events" stat now counts only events in the **next 30 days** (card labeled "Next 30 days") rather than all future events. The top navigation shows an **offline / pending-sync pill** indicating queued training submissions and RSVPs that will sync when connectivity returns.
 
@@ -256,7 +256,7 @@ Member Management lists every member except the archived and dropped (voluntary 
 
 > _(2026-08-23)_ **Check-In Station** turns a phone, tablet or front-desk PC into an attendance reader: pick a shift, an event or meeting, or an admin hours category, arm the reader, and members tap the NFC tag inside their ID card to be checked in. Reads either through Web NFC (Chrome on Android, over HTTPS) or a USB reader that types the serial like a keyboard, so a department is not obliged to buy either. `members.check_in` is deliberately narrower than `events.manage` / `scheduling.manage`: running the station records attendance for other members but confers no ability to edit the shift or event it writes to.
 
-> **ID cards are issued by officers only.** The **ID Cards** section on a member's profile (`members.manage_id_cards`) is where a card is bound — either by writing a generated code to a blank NFC tag, or by recording the serial of an already-printed card — and where it is suspended, reported lost or removed. There is no self-service view and no member-facing route: a card records attendance on the member's behalf, so it is issued the way a key is. The whole feature is gated by the **NFC ID Cards** integration (Settings → Integrations); while it is off, the page, the profile section and the navigation entries are all absent and every `/nfc-tags` endpoint refuses.
+> **ID cards are issued by officers only.** The **ID Cards** section on a member's profile (`members.manage_id_cards`) is where a card is bound — either by writing a generated code to a blank NFC tag, or by recording the serial of an already-printed card — and where it is suspended, reported lost or removed. There is no self-service view and no member-facing route: a card records attendance on the member's behalf, so it is issued the way a key is. The whole feature is gated by the **NFC ID Cards** integration (Administration → Integrations); while it is off, the page, the profile section and the navigation entries are all absent and every `/nfc-tags` endpoint refuses.
 
 > **Add Member is its own page** _(2026-12-17, #5428)_. `/members/add` renders the Add Member form headed **Add New Member**, gated on `users.create` — the grant `POST /users` checks — so a delegated creator without `members.manage` can reach it. Quick Add's **Add a member** (now gated on `users.create`, was `members.manage`) and the command palette's **Add Member** both open it. It used to redirect to `/members/admin?tab=add`, behind the hub's `members.manage`. The hub's **Add Member** tab still embeds the same form, with a visually hidden heading.
 
@@ -544,37 +544,33 @@ Requires `events.manage` permission. One request from the Community Outreach **R
 
 Requires `training.manage` permission. Tab-based admin interface.
 
-| Tab                 | Label                         |
-| ------------------- | ----------------------------- |
-| `dashboard`         | Officer Dashboard             |
-| `waivers`           | Training Waivers              |
-| `submissions`       | Review Submissions            |
-| `requirements`      | Requirements                  |
-| `sessions`          | Sessions (Create Session)     |
-| `cohorts`           | Course Cohorts                |
-| `templates`         | Templates (Skills Testing)    |
-| `tests`             | Test Records (Skills Testing) |
-| `skill-evaluations` | Skill Evaluations (Setup)     |
-| `knowledge-tests`   | Knowledge Tests (Setup)       |
-| `compliance`        | Compliance Matrix             |
-| `expiring-certs`    | Expiring Certs                |
-| `pipelines`         | Programs                      |
-| `shift-reports`     | Shift Reports                 |
-| `integrations`      | Integrations                  |
-| `import`            | Import Past Training          |
-| `enhancements`      | Enhancements                  |
+The URL is `?page=<area>&tab=<page>`. The areas and their pages are declared in
+`components/training/trainingAdminAreas.ts`.
 
-> The two **Skills Testing** tabs were missing from this list. `templates` is the skill-sheet library (create, edit, publish, archive, and the per-template result-disclosure override); `tests` is the records tab, which is where an officer **validates**, **voids**, **releases** and **cancels** results, and where the "awaiting validation" filter lives. Both are officer-only, unlike `/training/skills-testing`, which is the member's entry point.
+| Area                 | `?page=`       | Pages (`?tab=`)                                                                                                                                                                                                                                                                                                    |
+| -------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Overview             | `dashboard`    | Dashboard (`overview`), Compliance Matrix (`compliance`), Expiring Certs (`expiring-certs`), Training Waivers (`waivers`)                                                                                                                                                                                          |
+| Records              | `records`      | Submissions to Review (`submissions`), Waiver Requests (`waiver-requests`), Waiver Report (`waiver-report`), Sessions (`sessions`), Possible Double Credit (`double-credit`), Course Cohorts (`cohorts`), Shift Reports (`shift-reports`), Monthly Status (`member-status`)                                        |
+| Curriculum           | `curriculum`   | Requirements (`requirements`), Course Library (`courses`), Course Links (`course-links`), Programs (`pipelines`), Qualifications (`qualifications`)                                                                                                                                                                |
+| Evaluations          | `evaluations`  | Skill Evaluations (`skill-evaluations`), Knowledge Tests (`knowledge-tests`), Skills Test Templates (`templates`), Skills Test Records (`tests`)                                                                                                                                                                   |
+| Program Management   | `enhancements` | Recertification (`recertification`), Competency (`competency`), Instructors (`instructors`), Effectiveness (`effectiveness`), Multi-Agency (`multi-agency`), Reports (`reports`)                                                                                                                                   |
+| Compliance Reporting | `compliance`   | Annual Report (`annual-report`), ISO Readiness (`iso-readiness`), Record Quality (`record-completeness`), Attestations (`attestations`), Forecast (`forecast`)                                                                                                                                                     |
+| Settings & Data      | `settings`     | Manual Entry (`manual-entry`), Practical Skills (`practical-skills`), Session Waivers (`session-waivers`), Shift Evaluations (`shift-evaluations`), Requirements (`requirements-link`), Compliance (`compliance-settings`), Integrations (`integrations`), Import History (`import`), Headline Metrics (`metrics`) |
+
+A department runs one practical-skills system, so Evaluations leaves out the
+pages of the other, and a page whose permission the viewer lacks is not listed.
+
+> `templates` is the skill-sheet library (create, edit, publish, archive, and the per-template result-disclosure override); `tests` is the records tab, which is where an officer **validates**, **voids**, **releases** and **cancels** results, and where the "awaiting validation" filter lives. Both are officer-only, unlike `/training/skills-testing`, which is the member's entry point.
 
 > The **Create Session** tab (`sessions`, under **Records**) is the training-event form _(2026-11-11)_: the same step-by-step form Events → Create Event opens for a Training event, with the type fixed to Training. It saves through `POST /events` and `/events/recurring`, which need `events.manage`, so a training manager without that permission sees a notice naming it instead of a form whose save would be refused.
 
 > The **Programs** tab (`pipelines`) lists the department's existing programs. Its New Pipeline button opens the create wizard in the same tab at `&view=new`; selecting Programs in the hub nav returns to the list. Its views are Programs and Templates. The standalone `/training/programs` page also has a Requirements view, but the hub leaves it out because the hub's own **Requirements** tab covers it, including **Import from Registry** (NFPA, Pro Board, NREMT).
 
-> The **Training Waivers** tab (within Officer Dashboard) shows all training waivers with summary cards, status filtering, and source tracking (Auto LOA vs Manual).
+> The **Training Waivers** page (under **Overview**) shows all training waivers with summary cards, status filtering, and source tracking (Auto LOA vs Manual).
 >
 > The **Shift Reports** tab contains sub-views: My Reports (trainee), Filed by Me (officer), Pending Review, Flagged _(2026-04-07)_, Drafts, and Create. The Flagged sub-view shows reports flagged by reviewers with re-review capability. Batch review (approve/flag up to 100 at once) is available in the Pending Review and Flagged sub-views _(2026-04-07)_.
 >
-> The **Enhancements** tab provides access to recertification pathway management, instructor qualification tracking, training effectiveness evaluations (Kirkpatrick model), multi-agency session coordination, and compliance officer tools.
+> The **Program Management** area covers recertification pathways, instructor qualifications, training effectiveness evaluations (Kirkpatrick model) and multi-agency session coordination. The compliance officer's tools are the **Compliance Reporting** area.
 
 ### Manual Shift Report _(2026-04-11)_
 
@@ -714,8 +710,6 @@ work (each row links to the record itself, not to a list); then a
 | `/inventory/admin/variant-groups`          | Variant Groups Management | `inventory.manage`                                                            |
 | `/inventory/checkouts`                     | Active Checkouts          | `inventory.manage`                                                            |
 | `/inventory/import`                        | CSV Import                | `inventory.manage`                                                            |
-| `/inventory/admin/kits`                    | Equipment Kits            | `inventory.manage`                                                            |
-| `/inventory/admin/variant-groups`          | Variant Groups            | `inventory.manage`                                                            |
 | `/inventory/print-labels`                  | Barcode Label Printing    | `inventory.manage`                                                            |
 | `/inventory/admin/nfc`                     | NFC Tag Settings          | any of `settings.manage`, `organization.update_settings`                      |
 | `/inventory/tag/:code`                     | NFC Tag Link (redirect)   | `inventory.view`                                                              |
@@ -760,7 +754,7 @@ work (each row links to the record itself, not to a list); then a
 > step links to its full admin page, which remains the place to do the work at
 > volume.
 
-> The admin dashboard provides summary statistics and quick-link navigation with grouped card sections. Individual sub-pages handle items, pool items, categories, maintenance, members, charges, return/equipment/write-off/reorder requests, equipment kits, and variant groups. The **Issuance Allowances** page (`/inventory/admin/allowances`) configures per-category issue limits by role and period (annual/career/one-time). The **Impact Planner** (`/inventory/admin/impact-planner`) scopes a prospective new issue: filter the roster to see who is impacted and the sizes needed, net demand against on-hand stock for the quantity to buy, estimate cost, then act on it (draft reorders, bulk-issue stock, request missing sizes, export PDF/CSV, save named plans). Member uniform/PPE sizing is captured via the **Size Preferences** modal — members edit their own (`/inventory/my/size-preferences`) and quartermasters edit any member's (`/inventory/members/{user_id}/size-preferences`). The Item Detail page (`/inventory/items/:id`) has a two-column layout with barcode sidebar and tabbed content (overview, history, maintenance, NFPA compliance). Non-admin users see only their own assigned equipment on the inventory dashboard.
+> The admin dashboard provides summary statistics and quick-link navigation with grouped card sections. Individual sub-pages handle items, pool items, categories, maintenance, members, charges, return/equipment/write-off/reorder requests, equipment kits, and variant groups. The **Issuance Allowances** page (`/inventory/admin/allowances`) configures per-category issue limits by role and period (annual/career/one-time). The **Impact Planner** (`/inventory/admin/impact-planner`) scopes a prospective new issue: filter the roster to see who is impacted and the sizes needed, net demand against on-hand stock for the quantity to buy, estimate cost, then act on it (draft reorders, bulk-issue stock, request missing sizes, export PDF/CSV, save named plans). Member uniform/PPE sizing is captured via the **Size Preferences** modal — members edit their own (`/inventory/my/size-preferences`) and quartermasters edit any member's (`/inventory/members/{user_id}/size-preferences`). The Item Detail page (`/inventory/items/:id`) has a two-column layout with barcode sidebar and tabbed content (overview, history, maintenance, NFPA compliance). Members see their own equipment on `/inventory/my-equipment`.
 
 ---
 
@@ -799,22 +793,20 @@ work (each row links to the record itself, not to a list); then a
 | `/scheduling`           | Scheduling             | Authenticated |
 | `/scheduling?tab=<tab>` | Scheduling (deep-link) | Authenticated |
 
-Supports `?tab=` query parameter for deep-linking to specific tabs: `schedule`, `my-shifts`, `open-shifts`, `requests`, `equipment-checks`. Shift notifications deep-link to the scheduling page with the relevant shift pre-selected.
+Supports `?tab=` query parameter for deep-linking to specific tabs: `schedule`, `my-shifts`, `open-shifts`, `requests`, `shift-reports`. An unknown value opens **Schedule**. Shift notifications deep-link to the scheduling page with the relevant shift pre-selected.
 
 The My Shifts tab has three sub-views, deep-linked with `?view=`: `upcoming` (default), `past`, and `hours` — the member's own hours and calls by month for a year.
 
-Tab-based interface with the following views:
+| Tab             | Label         | Shown when                        |
+| --------------- | ------------- | --------------------------------- |
+| `schedule`      | Schedule      | Always                            |
+| `my-shifts`     | My Shifts     | Always                            |
+| `open-shifts`   | Open Shifts   | Always                            |
+| `requests`      | Requests      | Always                            |
+| `shift-reports` | Shift Reports | The department uses shift reports |
 
-| Tab                | Label            | Admin Only |
-| ------------------ | ---------------- | ---------- |
-| `schedule`         | Schedule         | No         |
-| `my-shifts`        | My Shifts        | No         |
-| `open-shifts`      | Open Shifts      | No         |
-| `requests`         | Requests         | No         |
-| `equipment-checks` | Equipment Checks | No         |
-| `templates`        | Templates        | Yes        |
-| `reports`          | Reports          | Yes        |
-| `settings`         | Settings         | Yes        |
+Templates, reports and settings are pages of **Scheduling Administration**
+below, and equipment checks are on the **Fleet Board** (`/inventory/checklists`).
 
 ### Scheduling Administration (2026-09-05)
 
@@ -1049,7 +1041,7 @@ Sections are defined in
 | `shift-reports`     | `/scheduling/admin/settings/shift-reports`     | End-of-shift reporting options          | No              |
 | `outside-apparatus` | `/scheduling/admin/settings/outside-apparatus` | Other departments members ride with     | No              |
 
-> **The Save/Reset footer appears only on the three sections it actually
+> **The Save/Reset footer appears only on the two sections it actually
 > writes** (`LOCALLY_SAVED_SECTIONS`). It used to be shown on all seven while
 > saving three, so Notifications and Shift Reports offered a Save button that
 > flashed "Settings saved" without touching their values. Every other section
@@ -1680,7 +1672,7 @@ A missing or unknown `?tab=` opens Overview.
 >
 > **Permission: `notifications.manage`, `members.manage`, or `users.edit`.**
 > `users.view` was the first choice and was wrong _(corrected in review)_: it
-> reads as a narrow grant but 25 of the 30 default positions carry it — the EMS
+> reads as a narrow grant but most of the default positions carry it — the EMS
 > Supply Officer and Apparatus Officer among them — which would have made a
 > whole-department list a **weaker** gate than reading one member's consent via
 > `/users/{user_id}/consents` (`users.edit` or `members.manage`).
@@ -1712,7 +1704,7 @@ A missing or unknown `?tab=` opens Overview.
 > station, membership number.
 
 > The Email Templates page has a **Footers** tab _(2026-08-10)_. The footer used
-> to be copy-pasted into all 35 default bodies; it is now a named library on the
+> to be copy-pasted into every default body; it is now a named library on the
 > organization, and each template names the footer it closes with. Three are
 > seeded — **Internal** (members, the default), **Public** (outside the
 > department: invites a reply and carries the mailing address) and **Official
@@ -1730,8 +1722,8 @@ A missing or unknown `?tab=` opens Overview.
 > Permission: `settings.manage` **or** `organization.update_settings`.
 >
 > **Deep-linkable tabs** _(2026-08-11)_: `?tab=templates`, `?tab=footers`,
-> `?tab=officers`, `?tab=scheduled`, `?tab=history`. The page held its tab in
-> plain state, so none of the five could be linked — a secretary could not send
+> `?tab=officers`, `?tab=scheduled`, `?tab=history`, `?tab=recipients`. The page held its tab in
+> plain state, so none of them could be linked — a secretary could not send
 > a colleague a link to the footer library, and the screenshot harness could
 > only ever capture the default. Same fix, and the same reason, as the
 > Notifications page took on 2026-08-10.
@@ -1942,13 +1934,10 @@ the click.
 
 ---
 
-**Total: 203 declared routes + 25 admin hub tabs across 18 modules** _(counted
-2026-08-10 from `App.tsx` and every `modules/*/routes.tsx`; the previous
-"~110" predated the Finance, Grants, Storefront, Admin Hours, Communications,
-IP Security and print/label routes, all of which are now listed above.)_
+`scripts/check_route_permissions.py` compares every route declared in `App.tsx`
+and `modules/*/routes.tsx` with this page, and CI fails on a route that is
+missing here or listed with the wrong permission.
 
-> **Note (2026-03-26):** Notification cards redesigned with expand/collapse, pinned-first sorting, contextual CTAs, and mark-as-read on collapse. Notification metadata column added for rich card rendering. Scheduling page supports `?tab=` deep-linking (schedule, my-shifts, open-shifts, requests, equipment-checks). Shift notifications deep-link to scheduling with shift pre-selected. In-process scheduled task runner replaces external cron. Standalone equipment checks (not tied to shifts). Flat scrollable check form with inline compartments and section headers. Text check type changed to read-only statement. Critical minimum quantity threshold on check items. Template clone preserves is_header and critical_minimum_quantity. EVOC certification levels integrated across training, apparatus, and scheduling. Training record category tracking. Virginia NCCR recertification standards. Event attendees importable into election ballot lists. Linked elections displayed on event and minutes detail pages. Apparatus type/status badges render actual icons. navigate(-1) replaced with hardcoded back paths and breadcrumbs. Chrome label printing fixed via iframe-based approach. App startup handles MySQL not ready with retry backoff.
->
 > **Note (2026-03-24, corrected 2026-08-10):** Module availability is **per
 > organization**, held in the organization's `enabled_modules` setting and
 > consumed by the frontend navigation. The onboarding flow
