@@ -1017,9 +1017,8 @@ async def send_request_notification(
                     department_required_kinds(org),
                 )
             ):
-                from app.services.email_service import build_email_logo_html
-
                 from app.core.config import settings
+                from app.services.email_service import build_email_logo_html
 
                 outreach_label = outreach_type_label(org, event_request.outreach_type)
                 e_assignee = _html.escape(

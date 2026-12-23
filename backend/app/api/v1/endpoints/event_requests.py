@@ -2303,7 +2303,7 @@ async def postpone_request(
     if data.new_event_date:
         notes += (
             " — tentatively rescheduled to "
-            f"{format_local_when(event_request.event_date, org)}"
+            f"{format_local_when(data.new_event_date, org)}"
         )
         notes = _with_acknowledged_conflicts(notes, accepted_conflicts)
 
