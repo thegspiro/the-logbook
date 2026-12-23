@@ -5,6 +5,42 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 21 – 22, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-21--22-2026).
+
+- **Invite only some members to an event.** On **Create Event** or **Edit
+  Event**, tick **Only invited members** under **Who Can See It**, then choose
+  positions, add members, or leave someone out. Nobody else sees the event.
+  Officers who can manage events can do this. Templates do not carry it yet, so
+  set it on each new event. See [Events](Module-Events#restricted-events).
+- **Virtual and hybrid meetings.** **How members attend** offers **In person**,
+  **Virtual** and **Both**, with a meeting link. Members select **Join the
+  meeting** on the event page. See [Events](Module-Events#attendance-mode).
+- **Seats at a restricted event follow who is invited.** A member taken off the
+  list gives up their seat to the next person on the waitlist. An event with
+  applicants linked to it cannot be restricted.
+- **Last-day waiver requests.** The Chief (and the President, for a business
+  meeting) hears about one five minutes after it is filed. Withdrawing and
+  asking again restarts the wait, so they hear once. See
+  [Training](Module-Training).
+- **Training history files are limited to 5,000 rows.** Split a longer CSV
+  before using **Import History**.
+- **Screening costs report.** A requirement whose billing changed now shows one
+  row for each way it is billed. Totals are the same. See
+  [Finance](Module-Finance).
+- **On phones,** checkboxes and choices line up on the left, and the expiry
+  label on My Training sits under the item's name.
+- **The Member Feedback Survey starter no longer says it is anonymous.** A
+  signed-in member's name is saved with their answers. Use a suggestion box for
+  feedback without names.
+- **Videos.** Five new scripts are written and not yet filmed: Treasurer,
+  Historian, Quartermaster, Inventory Manager and Communications.
+
+**Screenshots:** 4 new ones are needed and 3 need replacing; see
+[`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 20 – 21, 2026
 
 The engineering audit is

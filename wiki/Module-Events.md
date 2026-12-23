@@ -42,10 +42,13 @@ requests, templates, analytics, and the public outreach request pipeline.
   [Recruitment Events and Prospect Provenance](#recruitment-events-and-prospect-provenance)
 - **Booking prevention** — the server refuses an event that double-books a
   location
-- **Restricted events** _(2026-12-20, #5478)_ — an event can be limited to
-  an audience of positions and named members; everyone else cannot see it,
-  and it never reaches a public or outside reader. API only for now. See
-  [Restricted Events](#restricted-events)
+- **Restricted events** _(2026-12-20, #5478; on the form since 2026-12-22,
+  #5524)_ — an event can be limited to an audience of positions and named
+  members; everyone else cannot see it, and it never reaches a public or
+  outside reader. See [Restricted Events](#restricted-events)
+- **Virtual and hybrid events** _(2026-12-22, #5524)_ — **How members attend**
+  on the event form takes a meeting link, shown as **Join the meeting** on the
+  event page. See [Attendance mode](#attendance-mode)
 - **Event attachments** — the event page's **Attachments** card (on
   **Overview**; one line reading "None yet" with **Attach file** until the
   first file, _2026-11-27_) uploads
@@ -170,11 +173,29 @@ default.
 ## Restricted Events
 
 _(2026-12-20, #5478; owner decisions of 2026-12-19)_ An event with
-`is_restricted` is seen only by its audience. **The event form has no control
-for it yet**: it is set through `POST /events`, `POST /events/recurring` and
-`PATCH /events/{id}`. Events made on the form are
-unrestricted, and every event that existed before migration `b44fd2e5aeb9` is
-unrestricted and in person.
+`is_restricted` is seen only by its audience. Events start unrestricted, and
+every event that existed before migration `b44fd2e5aeb9` is unrestricted and in
+person.
+
+**On the form** _(2026-12-22, #5524)_. **Who Can See It**
+(`event-form/sections/AudienceSection.tsx`) is on the single-page event form and
+at the end of the training-event form's **Event Details** step. **Only invited
+members** opens **Limit to these positions**, **Also invite** and **Leave
+out**. Only an `events.manage` holder gets the controls; any other editor (a
+training manager on a training event) sees a read-only note, and their save
+leaves out `is_restricted` and the lists. Positions come from
+`GET /events/settings/position-options` and members from `GET /users`, both
+loaded only once the box is ticked. A restricted event offers no
+**Volunteer Sign-Up** section. Unticking the box on an edit sends three empty
+lists, so an old audience does not come back.
+
+**This and all future events** (`utils/eventSeriesChanges.ts`) sends only what
+changed, so a later date's own invitations survive a list left unchanged. The
+two exceptions send every field in the group: opening a series up sends all
+three lists, and making it virtual sends the room clears.
+
+**Not built yet:** event templates do not carry the restriction, mode or link,
+and the calendar draws no marker or busy block for a restricted event.
 
 **Who sees it** (`app/core/event_audience.py`, in this order):
 
@@ -253,16 +274,57 @@ with who is reading.
   requests or attached files. Deleting it would make them visible to the whole
   department. Cancel the meeting instead, or remove those first."
 
+- _(2026-12-21, #5513)_ Restricting an event with an applicant linked to it:
+  "Prospective members are linked to this event, so it cannot be made private:
+  their records name it for every applicant reviewer." Guest check-in at a
+  restricted event opens no applicant record.
+- _(2026-12-21)_ A **Going** answer from a member outside the audience, an
+  `events.manage` holder included: "Only the members this private meeting is
+  for can say they are coming. Add yourself to its audience first."
+- _(2026-12-21)_ A change (not a restatement) of the restriction or lists by an
+  editor without `events.manage`: "Only an events manager can change who a
+  private meeting is for."
+- _(2026-12-21)_ A **This and all future events** edit reaching a date the
+  editor cannot see: "This series includes dates you cannot see, so it can only
+  be edited by an event manager." Before, those dates were silently skipped.
+- _(2026-12-21)_ Moving, canceling, shifting or canceling a cohort whose change
+  would reach a restricted class the caller cannot see: "This includes a private
+  meeting you cannot see, so only an events manager can change it." A
+  restricted class takes no make-up session: "A class held as a private meeting
+  has no make-up session; credit it instead."
+
+**Seats** _(2026-12-21, #5513)_. Only the audience holds seats
+(`rsvp_holds_seat` in `app/core/event_audience.py`): the capacity shown, RSVP
+admission and waitlist promotion all count through it. An audience edit, an
+organizer transfer or a position change frees the seat of a member who leaves
+and admits the next in line. A member who comes back keeps their old **Going**
+seat if it fits, and otherwise joins the back of the waitlist. Checked-in
+members stay **Going**, and nothing moves on an event that has ended, been
+canceled or been finalized.
+
+**Also hidden from outsiders** _(2026-12-21)_: check-in analytics and their
+export. A member's own admin-hours list shows "Private meeting" once they leave
+the audience. Minutes tied to two restricted events reach only members of both
+audiences.
+
 **Series.** A new series gives every occurrence the lists sent. A rolling
 extension and a duplicate copy the restriction and the positions only; named
 additions and removals belong to the date they were saved on.
 
-**Attendance mode.** `attendance_mode` is `in_person` (default), `virtual` or
+### Attendance mode
+
+`attendance_mode` is `in_person` (default), `virtual` or
 `hybrid`. A virtual event with a room is refused: "A virtual meeting does not
 book a room. Choose hybrid to use both." `virtual_meeting_url` must be
 `https://` with a host ("The virtual meeting link must be an https://
-address"), max 500 characters; an in-person event drops it. Both are API only
-for now.
+address"), max 500 characters; an in-person event drops it.
+
+_(2026-12-22, #5524)_ **How members attend** in the form's **Location** section
+offers **In person**, **Virtual** and **Both** (`hybrid`), to every editor.
+**Virtual** hides the room and directions, and the save clears them. The form
+checks the link first: "Enter the meeting link as a full https:// address." The
+event page shows **Join the meeting** for a virtual or hybrid event with an
+`https://` link.
 
 ---
 

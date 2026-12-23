@@ -5,6 +5,41 @@ section at the top of the current month's file, and a new month starts a
 new file. The plain-language handoff for each pass is in
 [`wiki/Recent-Changes-2026-12.md`](../wiki/Recent-Changes-2026-12.md).
 
+## Change audit: December 21 – 22, 2026
+
+The 22 first-parent merges after `04bd1675` (where the December 20 – 21 pass
+stopped) through `94e78513` (2026-12-22 12:52 UTC), less #5504, that pass's own
+write-up. The user-visible changes were read against the code on `main`.
+`CHANGELOG.md` stays closed.
+
+| Change                                                                                        | Guide                                             | Disposition                                                                                                                                                                                                                                                                                                                         |
+| --------------------------------------------------------------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Event form: invited positions and members; in person, virtual or both; meeting link (#5524)   | 04, 02, wiki Module-Events, KNOWN_LIMITATIONS     | **Wrong:** 04 and the wiki said neither had a control on the form. **Added** the steps, the read-only note for training managers, opening an event up again, what **This and all future events** does to each date's lists, a "Virtual and hybrid meetings" section with **Join the meeting**, and that templates carry none of it. |
+| Restricted events: review findings closed (#5513)                                             | 04, 02, wiki Module-Events                        | **Undocumented.** **Added** the refusals (linked applicants, RSVP from outside the audience, audience changes without Manage all events, a series with hidden dates, cohort changes and make-ups), seats following the audience, and the extra masking.                                                                             |
+| Last-day waiver escalation waits five minutes (#5485)                                         | 02, 04, wiki Module-Training, UPGRADING           | **Correct already.**                                                                                                                                                                                                                                                                                                                |
+| Training CSV limited to 5,000 rows (#5483)                                                    | 02, wiki Module-Training                          | The wiki was **correct**; the guide said nothing. **Added** the limit and the message.                                                                                                                                                                                                                                              |
+| Screening forecast rows split by billing cadence (#5511)                                      | 11, MEDICAL_SCREENING_MODULE, wiki Module-Finance | **Undocumented**; **added**.                                                                                                                                                                                                                                                                                                        |
+| Phone layout: checkbox rows line up, two squeezed rows (#5546)                                | —                                                 | No guide describes the old layout. One screenshot to replace.                                                                                                                                                                                                                                                                       |
+| Feedback survey no longer called anonymous; Script 26 (#5541)                                 | 07                                                | **Correct already.**                                                                                                                                                                                                                                                                                                                |
+| Scripts 17, 18, 22, 23 (#5515, #5516, #5527, #5526) and the guide 05 corrections they brought | youtube-scripts, 05                               | Listed in the series overview. Bold control names searched for in the source; all found.                                                                                                                                                                                                                                            |
+| Guide and short captures (#5501, #5510, #5514)                                                | —                                                 | **Correct.** Two more captures were broken by #5524 and are **fixed** here.                                                                                                                                                                                                                                                         |
+| Owner decisions of 2026-12-22 (#5540)                                                         | KNOWN_LIMITATIONS                                 | **Correct already**; recorded, not yet built, so the guides do not change.                                                                                                                                                                                                                                                          |
+| Pillow advisory accepted until 2027-01-21 (#5534)                                             | KNOWN_LIMITATIONS                                 | **Correct already.** From 2027-01-22 the policy check fails every pull request unless it is resolved or renewed.                                                                                                                                                                                                                    |
+| Facilities security review, pass 22 (#5500)                                                   | security-review PROGRESS                          | No fixes, no new findings.                                                                                                                                                                                                                                                                                                          |
+| Dependency bumps (#5505, #5506, #5508, #5509)                                                 | —                                                 | No version named in the docs changed.                                                                                                                                                                                                                                                                                               |
+
+**Found, not fixed** (in `docs/KNOWN_LIMITATIONS.md` → "Found by the
+December 21 – 22 Documentation Pass"):
+
+- Event templates do not carry a restriction, so an event made from one starts
+  open to everyone (#5537 is open for this).
+- The form says outsiders see that the room is busy, but no calendar shows it.
+- Changing an audience list on a whole series replaces later dates' own lists
+  without a warning.
+
+**Screenshots:** 4 to create, 3 to replace, the rest to check. See
+[`training/SCREENSHOT_CURRENCY.md`](training/SCREENSHOT_CURRENCY.md).
+
 ## Change audit: December 20 – 21, 2026
 
 The 25 first-parent merges after `f9448aa6` (where the December 18 – 20 pass

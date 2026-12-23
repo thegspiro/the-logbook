@@ -1129,7 +1129,10 @@ For each class, choose:
   completed training record for the class, dated the day it was held and worth
   its credit hours. The hours count toward their pipeline requirement. The
   class's own attendance does not change.
-- **Schedule make-up** — pick when it runs. A copy of the class ("Make-up: …")
+- **Schedule make-up** — pick when it runs. A class held as a
+  [restricted event](./04-events-meetings.md#restricted-events-who-can-see-an-event-2026-12-20)
+  cannot have one _(2026-12-21)_: _"A class held as a private meeting has no
+  make-up session; credit it instead."_ Otherwise, a copy of the class ("Make-up: …")
   is added to the cohort, with the same course, hours and pipeline link, and
   put on that member's calendar only. They are credited the usual way, when
   the make-up's attendance is finalized. If you cancel the make-up, the class
@@ -1140,6 +1143,12 @@ completed** and **Keep deciding**. The dialog is drawn as information, not as
 a deletion warning, because crediting adds a record and removes nothing
 _(2026-12-13; it used to show the red delete style)_. Once a class is credited,
 you cannot undo the decision from this panel.
+
+**A class you cannot see** _(2026-12-21)_. If a change to a cohort would reach
+a class held as a restricted event you are not invited to, moving or canceling
+that class, **Shift remaining** and **Cancel cohort** are refused, and nothing
+changes: _"This includes a private meeting you cannot see, so only an events
+manager can change it."_
 
 > **What students see on a cohort page.** A member on the roster opens the
 > cohort from **My classes** on My Training and sees its class schedule and
@@ -5980,7 +5989,11 @@ Historical Data Import** instead — see
    and more reliable) or **Email Address**. Choose this _before_ uploading. A
    file set up the other way is refused, with a message naming the column it
    expected and the columns it found.
-2. Upload the CSV file.
+2. Upload the CSV file. One file can hold up to 5,000 rows, not counting blank
+   lines _(2026-12-22)_. A longer one is refused before anything is read in:
+   _"The CSV file has more than 5,000 rows. Split it into files of 5,000 rows
+   or fewer and import each one."_ Keep the heading row at the top of each
+   file.
 3. **Match the course names** in the file to courses in your library, or let
    each one create a new course.
 4. Select **Continue to Preview**. It reads **Checking rows…** while each row
@@ -6730,7 +6743,11 @@ type set to **Training** opens the same form. It is the **training-event
 form**, in four steps — **Event Details**, **Training Info**, **Settings**,
 **Review** — with its steps shown across the top. **Next** checks the step
 and moves forward; **Previous** goes back. Steps 1 to 5 below are on **Event
-Details**; the course is on **Training Info**.
+Details**; the course is on **Training Info**. **Event Details** also sets
+[how members attend](./04-events-meetings.md#virtual-and-hybrid-meetings) and,
+for officers who can manage events,
+[who can see the session](./04-events-meetings.md#restricted-events-who-can-see-an-event-2026-12-20)
+_(2026-12-22)_.
 
 > **Starting from a template** _(2026-11-20)_. While **Event Details** is
 > open, **Start from a Template** above the form offers the department's

@@ -540,7 +540,10 @@ payment takes its grant line's class, and is unclassified if the line has none.
 **Screening costs** prices booked screenings and every current member's due
 screenings and renewals from the screening requirements' prices (see
 [Medical Screening](Module-Medical-Screening)), placing each in the month the
-clinic bills it (per visit, monthly, or the month after the quarter). The
+clinic bills it (per visit, monthly, or the month after the quarter).
+_(2026-12-21, #5511)_ The by-requirement table has one row per requirement
+**and** billing cadence: a held visit keeps the cadence it was charged under, so
+a requirement that changed cadence shows two rows. The totals are the same. The
 budget category it compares with is set on **Finance Settings → Medical
 screening costs**. No member's name or result reaches Finance.
 

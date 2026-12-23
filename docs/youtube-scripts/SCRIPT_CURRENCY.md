@@ -1,5 +1,42 @@
 # Script currency
 
+## 2026-12-22 pass
+
+Covers #5483 to #5546, including five new scripts: 17 Treasurer (#5515),
+18 Historian (#5516), 22 Quartermaster (#5527), 23 Inventory Manager (#5526)
+and 26 Communications (#5541). None of the five is filmed yet. The bold control
+names in all five were searched for in the app's source and every one was found;
+the narration itself was not re-checked line by line.
+
+**Edited:**
+
+- **04 Fire chief** and **07 Secretary.** Production notes in the
+  creating-an-event sections: the form now has **How members attend** and **Who
+  Can See It** (#5524). The narration is still right.
+- **05 Training officer.** Editor note in the Import History beat: a file over
+  5,000 rows is refused (#5483).
+- **Capture fixtures** (`video-production/guides/`): `07-secretary-04-events`
+  and `04-chief-03-events` check the exact body Create Event sends, which now
+  includes `is_restricted` and `attendance_mode`. Both failed on `main` after
+  #5524; the expected bodies are updated.
+
+**Not edited, needs re-recording:**
+
+- **`07-secretary-04-events`** and **`04-chief-03-events`**: the form shots
+  show it without the two new controls. Dated rather than wrong.
+- **Shorts at phone width that film an RSVP dialog or the phone navigation bar
+  setting** (`8a-rsvp`, `8s-bottom-bar`): #5546 moved the choices to the left
+  and the saved badge under its description. Cosmetic; pick up at the next
+  re-record.
+
+**Candidate new short:** inviting only the board to a meeting, with a link for
+members joining online (#5524). Wait for #5537, which adds both to event
+templates.
+
+**Checked, no change:** no script describes when the Chief hears about a
+last-day waiver request (#5485) or the by-requirement screening costs table
+(#5511).
+
 ## 2026-12-21 pass
 
 Covers #5478 to #5503. No short or guide in this window was filmed against

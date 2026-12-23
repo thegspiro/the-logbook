@@ -2486,9 +2486,12 @@ and at what price.
 - Two tables follow: by month (**Billed in**, **Booked**, **Due**, **Total**,
   with **Total for the year**) and by requirement (**Requirement**,
   **Billing**, **Visits**, **Amount**). Charged visits linked to no
-  requirement are listed as **Not linked to a requirement**, one row for each
-  way they are billed, so the rows still add up to the total. **Download CSV**
-  downloads it.
+  requirement are listed as **Not linked to a requirement**. A requirement has
+  one row for each way its visits are billed, so the rows still add up to the
+  total. If you change a requirement from **Monthly** to **Per visit**, visits
+  already held stay on a **Monthly** row and new ones go on a **Per visit** row
+  _(2026-12-21)_. Before, they shared one row that named only the new billing.
+  **Download CSV** downloads it.
 
 **Choosing the budget category.** On **Finance > Settings**, the **Medical
 screening costs** card sets the **Budget category** the report compares with
