@@ -136,7 +136,7 @@ const SortTh: React.FC<{
 
 const PhotoUseConsentPage: React.FC = () => {
   const tz = useTimezone();
-  const { ranks, formatRank } = useRanks();
+  const { ranks, formatRank } = useRanks(false);
   const [roster, setRoster] = useState<ConsentRoster | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

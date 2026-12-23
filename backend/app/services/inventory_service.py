@@ -15087,24 +15087,19 @@ class InventoryService:
         ]
 
         # Ranks: prefer the org's configured operational ranks (code →
-        # display name); fall back to any free-text rank values still in use.
+        # display name), with a retired one offered only while a member still
+        # holds it; fall back to any free-text rank values still in use.
         rank_rows = (
             (
                 await self.db.execute(
                     select(OperationalRank)
                     .where(OperationalRank.organization_id == org_id)
-                    .where(OperationalRank.is_active.is_(True))
                     .order_by(OperationalRank.sort_order, OperationalRank.display_name)
                 )
             )
             .scalars()
             .all()
         )
-        ranks = [
-            {"value": r.rank_code, "label": r.display_name or _humanize(r.rank_code)}
-            for r in rank_rows
-        ]
-        known_rank_codes = {r["value"] for r in ranks}
         distinct_ranks = (
             (
                 await self.db.execute(
@@ -15118,6 +15113,12 @@ class InventoryService:
             .scalars()
             .all()
         )
+        ranks = [
+            {"value": r.rank_code, "label": r.display_name or _humanize(r.rank_code)}
+            for r in rank_rows
+            if r.is_active or r.rank_code in distinct_ranks
+        ]
+        known_rank_codes = {r["value"] for r in ranks}
         for code in distinct_ranks:
             if code and code not in known_rank_codes:
                 ranks.append({"value": code, "label": _humanize(code)})

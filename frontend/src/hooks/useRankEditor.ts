@@ -11,6 +11,8 @@ import { getErrorDetail } from '../utils/errorHandling';
 export interface RankForm {
   rank_code: string;
   display_name: string;
+  /** Set while editing an existing rank; a new rank is always in use. */
+  retired?: boolean;
 }
 
 const EMPTY_FORM: RankForm = { rank_code: '', display_name: '' };
@@ -161,10 +163,12 @@ export function useRankEditor(options: UseRankEditorOptions = {}) {
   const handleUpdateRank = useCallback(async () => {
     if (!editingRank || !rankForm.display_name.trim()) return;
     setRankSaving(true);
+    const retired = rankForm.retired ?? !editingRank.is_active;
     try {
       await ranksService.updateRank(editingRank.id, {
         display_name: rankForm.display_name.trim(),
         ...(allowCodeEdit ? { rank_code: codeFor(rankForm) } : {}),
+        ...(retired === editingRank.is_active ? { is_active: !retired } : {}),
       });
       setEditingRank(null);
       setRankForm(EMPTY_FORM);

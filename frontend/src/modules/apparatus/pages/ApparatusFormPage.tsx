@@ -279,7 +279,7 @@ export const ApparatusFormPage: React.FC = () => {
   const isEditing = Boolean(id);
   // Ranks only append eligibility labels to options that are already known, so
   // the seat pickers stay usable while the fetch is in flight.
-  const { ranks } = useRanks();
+  const { ranks } = useRanks(false);
   // Department-configured custom scheduling positions (same source the shift
   // template builder uses). getPositionOptions reads a synchronous cache and
   // kicks a background load; re-read once that load lands so custom positions

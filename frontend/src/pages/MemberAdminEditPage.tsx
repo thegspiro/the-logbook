@@ -20,6 +20,7 @@ import type { Location } from '../services/api';
 import type { UserWithRoles } from '../types/role';
 import type { UserProfileUpdate, EmergencyContact } from '../types/user';
 import { useRanks } from '../hooks/useRanks';
+import { withStoredOption } from '../utils/storedOption';
 import { ADMINISTRATIVE_RANK_HINT, canonicalMemberStatus, effectiveMemberClass } from '../utils/membership';
 import { blankToNull } from '../utils/formValues';
 import { formatMemberName } from '../utils/memberName';
@@ -172,7 +173,7 @@ function createEmptyContact(): EmergencyContact {
 export const MemberAdminEditPage: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
-  const { rankOptions } = useRanks();
+  const { rankOptions, formatRank } = useRanks();
 
   const [user, setUser] = useState<
     (UserWithRoles & { personal_email?: string; membership_type?: string; compliance_exempt?: boolean }) | null
@@ -743,7 +744,7 @@ export const MemberAdminEditPage: React.FC = () => {
                     disabled={saving || isAdministrative}
                   >
                     <option value="">Select Rank</option>
-                    {rankOptions.map((r) => (
+                    {withStoredOption(rankOptions, initialForm?.rank, formatRank(initialForm?.rank)).map((r) => (
                       <option key={r.value} value={r.value}>
                         {r.label}
                       </option>

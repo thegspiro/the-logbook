@@ -36,6 +36,12 @@ const rank = (code: string, organizationId = 'org-1'): OperationalRankResponse =
   updated_at: '',
 });
 
+const retired = (code: string): OperationalRankResponse => ({
+  ...rank(code),
+  display_name: 'Fleet Commodore',
+  is_active: false,
+});
+
 const setOrganization = (organizationId: string) => {
   useAuthStore.setState({ user: { organization_id: organizationId } as never });
 };
@@ -47,45 +53,26 @@ describe('useRanks cache keys', () => {
     setOrganization('org-1');
   });
 
-  it('does not use active-only ranks for a later all-ranks query', async () => {
-    mockGetRankLadder.mockResolvedValueOnce([rank('active')]).mockResolvedValueOnce([rank('active'), rank('inactive')]);
+  it('leaves retired ranks out of the pickers, and still names one', async () => {
+    mockGetRankLadder.mockResolvedValueOnce([rank('captain'), retired('commodore')]);
 
-    const active = renderHook(() => useRanks(true));
+    const { result } = renderHook(() => useRanks());
+    await waitFor(() => expect(result.current.ranks).toEqual([rank('captain')]));
+
+    expect(result.current.rankOptions.map((option) => option.value)).toEqual(['captain']);
+    expect(result.current.formatRank('commodore')).toBe(retired('commodore').display_name);
+  });
+
+  it('answers both kinds of reader from one read of the ladder', async () => {
+    mockGetRankLadder.mockResolvedValueOnce([rank('captain'), retired('commodore')]);
+
+    const active = renderHook(() => useRanks());
     await waitFor(() => expect(active.result.current.ranks).toHaveLength(1));
     active.unmount();
 
     const all = renderHook(() => useRanks(false));
-    expect(all.result.current.ranks).toEqual([]);
-    await waitFor(() => expect(all.result.current.ranks).toHaveLength(2));
-    expect(mockGetRankLadder).toHaveBeenNthCalledWith(1, { is_active: true });
-    expect(mockGetRankLadder).toHaveBeenNthCalledWith(2, undefined);
-  });
-
-  it('does not use all-ranks data for a later active-only query', async () => {
-    mockGetRankLadder.mockResolvedValueOnce([rank('active'), rank('inactive')]).mockResolvedValueOnce([rank('active')]);
-
-    const all = renderHook(() => useRanks(false));
-    await waitFor(() => expect(all.result.current.ranks).toHaveLength(2));
-    all.unmount();
-
-    const active = renderHook(() => useRanks(true));
-    expect(active.result.current.ranks).toEqual([]);
-    await waitFor(() => expect(active.result.current.ranks).toEqual([rank('active')]));
-  });
-
-  it('clears visible ranks immediately when the filter changes on a mounted hook', async () => {
-    let resolveAll!: (ranks: OperationalRankResponse[]) => void;
-    mockGetRankLadder
-      .mockResolvedValueOnce([rank('active')])
-      .mockImplementationOnce(() => new Promise((resolve) => (resolveAll = resolve)));
-
-    const hook = renderHook(({ activeOnly }) => useRanks(activeOnly), { initialProps: { activeOnly: true } });
-    await waitFor(() => expect(hook.result.current.ranks).toEqual([rank('active')]));
-
-    hook.rerender({ activeOnly: false });
-    expect(hook.result.current.ranks).toEqual([]);
-    await act(async () => resolveAll([rank('active'), rank('inactive')]));
-    expect(hook.result.current.ranks).toHaveLength(2);
+    expect(all.result.current.ranks).toEqual([rank('captain'), retired('commodore')]);
+    expect(mockGetRankLadder).toHaveBeenCalledTimes(1);
   });
 
   it('refetch invalidates and replaces only the current cache entry', async () => {

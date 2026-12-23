@@ -508,7 +508,7 @@ class TestValidateRanks:
     async def test_accepts_custom_organization_rank(self):
         db = _db(
             [
-                _rows([("station_captain",)]),
+                _rows([("station_captain", True)]),
                 _rows(
                     [
                         SimpleNamespace(
@@ -555,7 +555,7 @@ class TestValidateRanks:
     async def test_surfaces_truly_unknown_value(self):
         db = _db(
             [
-                _rows([("station_captain",)]),
+                _rows([("station_captain", True)]),
                 _rows(
                     [
                         SimpleNamespace(
@@ -755,7 +755,7 @@ class TestIsKnownRank:
     """
 
     async def test_a_stored_row_is_known(self):
-        db = _db([_rows([("custom_rank",)])])
+        db = _db([_rows([("custom_rank", True)])])
         service = OperationalRankService(db)
         assert await service.is_known_rank("org-1", "custom_rank") is True
 
@@ -832,7 +832,7 @@ class TestResolveRankCodeCanonicalizes:
         assert await service.resolve_rank_code("org-1", spelling) == "firefighter"
 
     async def test_a_stored_row_returns_its_own_spelling(self):
-        db = _db([_rows([("station_captain",)])])
+        db = _db([_rows([("station_captain", True)])])
         service = OperationalRankService(db)
         assert (
             await service.resolve_rank_code("org-1", "STATION_CAPTAIN")
@@ -859,7 +859,7 @@ class TestResolveRankCodeCanonicalizes:
         member who cannot sign up for anything. The ladder is read whole and
         compared folded, so the query carries no rank-code predicate at all.
         """
-        db = _db([_rows([("Custom_Rank",)])])
+        db = _db([_rows([("Custom_Rank", True)])])
         service = OperationalRankService(db)
         assert await service.resolve_rank_code("org-1", "custom_rank") == (
             "Custom_Rank"
@@ -898,12 +898,12 @@ class TestADeletedSeedRungIsRefused:
     """
 
     async def test_a_seeded_code_missing_from_a_stored_ladder_is_refused(self):
-        db = _db([_rows([("fire_chief",), ("captain",)])])
+        db = _db([_rows([("fire_chief", True), ("captain", True)])])
         service = OperationalRankService(db)
         assert await service.resolve_rank_code("org-1", "firefighter") is None
 
     async def test_a_seeded_code_the_ladder_kept_still_resolves(self):
-        db = _db([_rows([("fire_chief",), ("firefighter",)])])
+        db = _db([_rows([("fire_chief", True), ("firefighter", True)])])
         service = OperationalRankService(db)
         assert await service.resolve_rank_code("org-1", "Firefighter") == (
             "firefighter"
@@ -917,6 +917,6 @@ class TestADeletedSeedRungIsRefused:
         assert await service.resolve_rank_code("org-1", "emt") == "emt"
 
     async def test_is_known_rank_follows_the_same_rule(self):
-        db = _db([_rows([("captain",)])])
+        db = _db([_rows([("captain", True)])])
         service = OperationalRankService(db)
         assert await service.is_known_rank("org-1", "emt") is False

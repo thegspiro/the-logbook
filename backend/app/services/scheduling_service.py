@@ -12193,7 +12193,6 @@ class SchedulingService:
                         OperationalRank.rank_code, OperationalRank.display_name
                     ).where(
                         OperationalRank.organization_id == str(organization_id),
-                        OperationalRank.is_active.is_(True),
                     )
                 )
             ).all()

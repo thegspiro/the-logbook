@@ -1144,7 +1144,9 @@ class TestImpactPlannerOptions:
     async def test_options_shape(self, service, mock_db):
         org_id = str(uuid4())
         ranks = [
-            SimpleNamespace(rank_code="captain", display_name="Captain"),
+            SimpleNamespace(
+                rank_code="captain", display_name="Captain", is_active=True
+            ),
         ]
         distinct_ranks = ["captain", "probie"]  # "probie" not in operational ranks
         stations = ["Station 1", None, "Station 2"]

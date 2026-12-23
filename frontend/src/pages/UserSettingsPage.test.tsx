@@ -118,7 +118,7 @@ vi.mock('../contexts/ThemeContext', () => ({
 // Mock useRanks hook
 vi.mock('../hooks/useRanks', () => ({
   useRanks: () => ({
-    rankOptions: [{ value: 'firefighter', label: 'Firefighter' }],
+    formatRank: (code: string | null | undefined) => (code === 'firefighter' ? 'Firefighter' : (code ?? '')),
   }),
 }));
 

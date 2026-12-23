@@ -83,7 +83,9 @@ class TestProfileUpdate:
             patch(
                 f"{USERS}.OperationalRankService",
                 return_value=SimpleNamespace(
-                    resolve_rank_code=AsyncMock(side_effect=lambda _org, code: code)
+                    resolve_rank_code=AsyncMock(
+                        side_effect=lambda _org, code, held_rank: code
+                    )
                 ),
             ),
             patch(f"{USERS}.log_audit_event", new=AsyncMock()),

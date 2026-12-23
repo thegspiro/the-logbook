@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -326,5 +327,85 @@ describe('RanksSettingsSection — editing a rank code', () => {
     const code = screen.getByLabelText('Code (internal identifier)');
     expect(code).not.toHaveAttribute('readonly');
     expect(screen.queryByText(/Built-in rank: the code is fixed/)).not.toBeInTheDocument();
+  });
+});
+
+describe('RanksSettingsSection — retiring a rank', () => {
+  const captain = rank({ rank_code: 'captain', display_name: 'Captain' });
+
+  // Holds the form the way the screens do, so pressing the switch shows.
+  const Editing: React.FC<{ editing: OperationalRankResponse; allowRetire?: boolean }> = ({
+    editing,
+    allowRetire = true,
+  }) => {
+    const [form, setForm] = useState<{ rank_code: string; display_name: string; retired?: boolean }>({
+      rank_code: '',
+      display_name: '',
+    });
+    const [current, setCurrent] = useState<OperationalRankResponse | null>(null);
+    return (
+      <RanksSettingsSection
+        allowRetire={allowRetire}
+        ranks={[editing]}
+        ranksLoading={false}
+        canReorder
+        editingRank={current}
+        addingRank={false}
+        rankForm={form}
+        rankSaving={false}
+        deletingRankId={null}
+        editingPositionsRankId={null}
+        rankValidationIssues={[]}
+        seatOptions={SEATS}
+        onSetEditingRank={setCurrent}
+        onSetAddingRank={vi.fn()}
+        onSetRankForm={setForm}
+        onSetEditingPositionsRankId={vi.fn()}
+        onAddRank={vi.fn()}
+        onUpdateRank={vi.fn()}
+        onDeleteRank={vi.fn()}
+        onMoveRank={vi.fn()}
+        onToggleEligiblePosition={vi.fn()}
+      />
+    );
+  };
+
+  it('offers a switch while editing, set to what is stored, and says what it does', async () => {
+    const user = userEvent.setup();
+    render(<Editing editing={captain} />, { wrapper: ConfirmProvider });
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Edit Captain' }));
+    const retire = screen.getByRole('switch', { name: 'Retired' });
+    expect(retire).not.toBeChecked();
+    expect(retire).toHaveAccessibleDescription(/Members who already hold it keep it/);
+
+    await user.click(retire);
+    expect(retire).toBeChecked();
+  });
+
+  it('starts on for a retired rank', async () => {
+    const user = userEvent.setup();
+    render(<Editing editing={{ ...captain, is_active: false }} />, { wrapper: ConfirmProvider });
+
+    await user.click(screen.getByRole('button', { name: 'Edit Captain' }));
+
+    expect(screen.getByRole('switch', { name: 'Retired' })).toBeChecked();
+  });
+
+  it('is not offered in the setup wizard', async () => {
+    const user = userEvent.setup();
+    render(<Editing editing={captain} allowRetire={false} />, { wrapper: ConfirmProvider });
+
+    await user.click(screen.getByRole('button', { name: 'Edit Captain' }));
+
+    expect(screen.getByLabelText('Display Name')).toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  it('marks a retired rank in the list, and only that one', () => {
+    renderSection([rank({ id: 'a', is_active: false }), rank({ id: 'b', display_name: 'Captain' })]);
+
+    expect(screen.getAllByText('Retired')).toHaveLength(1);
   });
 });

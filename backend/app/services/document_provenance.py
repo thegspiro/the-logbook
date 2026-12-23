@@ -27,7 +27,7 @@ async def preparer_label(db: AsyncSession, user: Any) -> Optional[str]:
 
     The rank is the department's own display name for the member's rank
     code (``operational_ranks``), as the reports themselves resolve it; a
-    code with no active rank row is left off rather than printed raw.
+    code with no rank row is left off rather than printed raw.
     """
     name = (getattr(user, "full_name", None) or "").strip() or None
     rank_code = getattr(user, "rank", None)
@@ -37,7 +37,6 @@ async def preparer_label(db: AsyncSession, user: Any) -> Optional[str]:
         select(OperationalRank.display_name).where(
             OperationalRank.organization_id == str(user.organization_id),
             OperationalRank.rank_code == rank_code,
-            OperationalRank.is_active.is_(True),
         )
     )
     return f"{name}, {rank}" if rank else name
