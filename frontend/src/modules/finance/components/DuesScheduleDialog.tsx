@@ -403,7 +403,7 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
             label="Frequency"
             required
             error={errors.frequency}
-            hint="A label for the list. Each schedule bills a member once, so add another schedule for the next period."
+            hint="How often members owe it. Generate dues once each period; it is fixed once members have been billed."
           >
             {(field) => (
               <select
@@ -425,7 +425,13 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
           </FormField>
         </div>
 
-        <FormField id={FIELD_IDS.dueDate} label="Due date" required error={errors.dueDate}>
+        <FormField
+          id={FIELD_IDS.dueDate}
+          label="Due date"
+          required
+          error={errors.dueDate}
+          hint="When the first period is due. Later periods fall due on the same day of the month."
+        >
           {(field) => (
             <input
               {...field}

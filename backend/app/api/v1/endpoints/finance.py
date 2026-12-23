@@ -107,6 +107,7 @@ from app.schemas.finance import (
     DuesDelinquencyReportResponse,
     DuesExportReadinessResponse,
     DuesPaymentResponse,
+    DuesPeriodResponse,
     DuesScheduleCreate,
     DuesScheduleResponse,
     DuesScheduleUpdate,
@@ -139,6 +140,8 @@ from app.schemas.finance import (
     FunctionalExpensesReportResponse,
     FundBalancesReportResponse,
     FundOptionResponse,
+    GenerateDuesRequest,
+    GenerateDuesResponse,
     GrantAccountsGrantResponse,
     GrantAccountsLineResponse,
     GrantChargeOptionResponse,
@@ -6149,17 +6152,20 @@ async def update_dues_schedule(
 
 @router.post(
     "/dues-schedules/{schedule_id}/generate",
-    response_model=dict,
+    response_model=GenerateDuesResponse,
 )
 async def generate_member_dues(
     schedule_id: str,
+    data: Optional[GenerateDuesRequest] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("finance.manage")),
 ):
     service = FinanceService(db)
     try:
         count = await service.generate_member_dues(
-            schedule_id, str(current_user.organization_id)
+            schedule_id,
+            str(current_user.organization_id),
+            data.period if data else None,
         )
         await _audit(
             db,
@@ -6168,13 +6174,34 @@ async def generate_member_dues(
             schedule_id=schedule_id,
             generated=count,
         )
-        return {"generated": count}
+        return {"generated": count, "exempt": service.dues_generated_exempt}
     except BudgetLimitExceededError as e:
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
+@router.get(
+    "/dues-schedules/{schedule_id}/periods",
+    response_model=list[DuesPeriodResponse],
+)
+async def list_dues_periods(
+    schedule_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """The periods this dues schedule can bill now, oldest first.
+
+    **Requires permission: finance.manage** — the gate on generating dues.
+    """
+    try:
+        return await FinanceService(db).dues_periods(
+            schedule_id, str(current_user.organization_id)
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=safe_error_detail(e))
 
 
 @router.get(

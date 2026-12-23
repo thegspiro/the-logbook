@@ -21,6 +21,7 @@ const dues = (amountPaid = '50.00'): MemberDues => ({
   organizationId: 'org-1',
   duesScheduleId: 'sched-1',
   userId: 'member-1',
+  billingPeriod: '2027',
   amountDue: '120.00',
   amountPaid,
   status: DuesStatus.PARTIAL,

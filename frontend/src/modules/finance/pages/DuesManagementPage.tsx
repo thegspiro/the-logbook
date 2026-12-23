@@ -24,13 +24,13 @@ import { formatDate } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { useTimezone } from '@/hooks/useTimezone';
 import { useAuthStore } from '@/stores/authStore';
-import { useConfirm } from '@/contexts/ConfirmContext';
 import { DuesStatus, DUES_STATUS_COLORS } from '../types';
 import type { DuesSchedule, DuesSummary, MemberDues } from '../types';
 import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { duesService } from '../services/api';
 import { DuesScheduleDialog } from '../components/DuesScheduleDialog';
 import { DUES_FREQUENCY_LABELS, outstandingOf } from '../utils/dues';
+import { GenerateDuesDialog } from '../components/GenerateDuesDialog';
 import { DuesPaymentDialog } from '../components/DuesPaymentDialog';
 import { DuesLedgerDialog } from '../components/DuesLedgerDialog';
 import { StatGrid } from '@/components/ux/StatGrid';
@@ -58,6 +58,7 @@ const HEADER_CELL = 'text-theme-text-secondary px-4 py-3 text-xs font-medium tra
 
 type DialogState =
   | { kind: 'schedule'; schedule?: DuesSchedule | undefined }
+  | { kind: 'generate'; schedule: DuesSchedule }
   | { kind: 'payment'; dues: MemberDues }
   | { kind: 'ledger'; dues: MemberDues }
   | { kind: 'waive'; dues: MemberDues }
@@ -120,7 +121,6 @@ const SummaryCards: React.FC<{ summary: DuesSummary }> = ({ summary }) => (
 
 const DuesManagementPage: React.FC = () => {
   const tz = useTimezone();
-  const { confirm } = useConfirm();
   const canManage = useAuthStore((st) => st.checkPermission('finance.manage'));
   const {
     duesSchedules,
@@ -172,32 +172,6 @@ const DuesManagementPage: React.FC = () => {
   const selectedSchedule = duesSchedules.find((sch) => sch.id === selectedScheduleId);
 
   const closeDialog = () => setDialog(null);
-
-  const handleGenerate = async (schedule: DuesSchedule) => {
-    const confirmed = await confirm({
-      title: 'Generate dues',
-      message: `Bill every active member ${formatCurrency(schedule.amount)} under "${schedule.name}", due ${formatDate(schedule.dueDate, tz)}. Members who already have dues for this schedule are skipped, so running it again only adds members who joined since.`,
-      confirmLabel: 'Generate dues',
-      cancelLabel: 'Not now',
-    });
-    if (!confirmed) return;
-    setBusy(true);
-    try {
-      const { generated } = await duesService.generateDues(schedule.id);
-      toast.success(
-        generated === 0
-          ? 'Every active member already has dues for this schedule'
-          : generated === 1
-            ? 'Dues generated for 1 member'
-            : `Dues generated for ${String(generated)} members`
-      );
-      refresh();
-    } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not generate dues'));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const handleWaive = async (dues: MemberDues, reason: string) => {
     setBusy(true);
@@ -339,12 +313,13 @@ const DuesManagementPage: React.FC = () => {
           {canManage && selectedSchedule && (
             <div className="split-row border-theme-surface-border gap-3 border-t pt-3 sm:items-center">
               <p className="split-row-main text-theme-text-secondary text-sm">
-                {formatCurrency(selectedSchedule.amount)} per member, due {formatDate(selectedSchedule.dueDate, tz)}
+                {formatCurrency(selectedSchedule.amount)} per member, first due{' '}
+                {formatDate(selectedSchedule.dueDate, tz)}
               </p>
               <div className="split-row-aside flex flex-wrap gap-2">
                 <button
                   type="button"
-                  onClick={() => void handleGenerate(selectedSchedule)}
+                  onClick={() => setDialog({ kind: 'generate', schedule: selectedSchedule })}
                   disabled={busy || !selectedSchedule.isActive}
                   title={selectedSchedule.isActive ? undefined : 'Reactivate the schedule to generate dues from it'}
                   className="btn-primary inline-flex items-center gap-2"
@@ -559,6 +534,16 @@ const DuesManagementPage: React.FC = () => {
           onSaved={(saved) => {
             closeDialog();
             if (!dialog.schedule) setSelectedScheduleId(saved.id);
+            refresh();
+          }}
+        />
+      )}
+      {dialog?.kind === 'generate' && (
+        <GenerateDuesDialog
+          schedule={dialog.schedule}
+          onClose={closeDialog}
+          onGenerated={() => {
+            closeDialog();
             refresh();
           }}
         />

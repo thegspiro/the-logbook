@@ -62,6 +62,7 @@ from app.schemas.finance import (
     FiscalYearStageChange,
     FiscalYearUpdate,
     FunctionalClassUpdate,
+    GenerateDuesRequest,
     ManualDenyRequest,
     MemberDuesExempt,
     MemberDuesPayment,
@@ -345,6 +346,7 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
     },
     MemberDuesWaive: {"reason": "Hardship"},
     MemberDuesUnwaive: {"reason": "Entered in error"},
+    GenerateDuesRequest: {"period": "2027-Q2"},
     MemberDuesExempt: {"reason": "Life member"},
     MemberDuesUnexempt: {"reason": "Entered in error"},
     ExportMappingCreate: {

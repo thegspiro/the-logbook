@@ -64,6 +64,7 @@ async def _payment(db, org_id, schedule, user_id, amount, when, **extra):
         dues = MemberDues(
             organization_id=org_id,
             dues_schedule_id=schedule.id,
+            billing_period="2027",
             user_id=user_id,
             amount_due=Decimal("100.00"),
             due_date=datetime(2026, 1, 31, tzinfo=timezone.utc),

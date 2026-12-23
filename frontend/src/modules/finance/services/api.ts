@@ -53,6 +53,7 @@ import type {
   CheckRequest,
   DuesPayment,
   DuesPaymentPayload,
+  DuesPeriod,
   DuesSchedule,
   DuesScheduleCreatePayload,
   DuesScheduleUpdatePayload,
@@ -1171,8 +1172,17 @@ export const duesService = {
     return response.data;
   },
 
-  async generateDues(scheduleId: string): Promise<{ generated: number }> {
-    const response = await api.post<{ generated: number }>(`/finance/dues-schedules/${scheduleId}/generate`);
+  /** The periods this schedule can bill now, oldest first. */
+  async periods(scheduleId: string): Promise<DuesPeriod[]> {
+    const response = await api.get<DuesPeriod[]>(`/finance/dues-schedules/${scheduleId}/periods`);
+    return response.data;
+  },
+
+  async generateDues(scheduleId: string, period: string): Promise<{ generated: number; exempt: number }> {
+    const response = await api.post<{ generated: number; exempt: number }>(
+      `/finance/dues-schedules/${scheduleId}/generate`,
+      { period }
+    );
     return response.data;
   },
 

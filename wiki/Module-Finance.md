@@ -490,9 +490,9 @@ or closes anything.
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
 amount, frequency, due date, grace period, late fee, fiscal year, the
-membership types it applies to), **Generate dues** for the members it applies
-to, **Record payment** (partial payments add up), **Waive**, **Reverse waiver**
-and **Payment history**, which names who recorded each payment. A payment with
+membership types it applies to), **Generate dues** for one period, **Record
+payment** (partial payments add up), **Waive**, **Reverse waiver**, **Mark
+exempt**, **Remove exemption** and **Payment history**, which names who recorded each payment. A payment with
 a transaction reference cannot be recorded twice.
 
 - **Late fees** _(2026-11-06)_ are added once, by a daily task, to dues still
@@ -506,6 +506,10 @@ a transaction reference cannot be recorded twice.
   rate is collected ÷ expected, with waived dues still in the expected figure.
 - **Generate dues** _(2026-11-27)_ run twice at once no longer bills members
   twice.
+- **Billing periods** _(2026-12-23)_: one schedule is billed again each year,
+  half-year, quarter or month, once per member per period. The treasurer picks
+  the period; nothing bills by itself. Someone exempt last period starts the
+  next one exempt.
 - **Schedules from before 2026-11-06** keep billing every active member with no
   late fee until saved; the form warns first.
 - **Finance → My Dues** shows every member their own dues, and members are

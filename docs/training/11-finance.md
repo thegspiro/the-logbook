@@ -2131,8 +2131,8 @@ A dues schedule defines the terms of a recurring fee:
 | ------------- | ---------------------------------------------------------------------------------------------- |
 | **Name**      | Description of the dues (e.g., "Annual Membership Dues", "Q1 Assessment") (max 200 characters) |
 | **Amount**    | The amount each member owes per period (must be greater than zero)                             |
-| **Frequency** | How often dues are collected (see table below). A label: generation does not repeat on its own |
-| **Due Date**  | When the period's payment is due                                                               |
+| **Frequency** | How often dues are collected (see table below). It cannot change once members have been billed |
+| **Due Date**  | When the first period is due. Later periods fall due on the same day of the month              |
 | **Active**    | Whether the schedule is in use. Shown on Edit only; an inactive schedule cannot generate dues  |
 | **Notes**     | Optional notes about the schedule                                                              |
 
@@ -2142,7 +2142,7 @@ _(2026-11-06)_ Four more fields decide who is billed and what lateness costs:
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **Grace period (days)** | How many days after the due date a member may still pay without the late fee. Default 30                                    |
 | **Late fee**            | Added once to dues still owing when the last day of the grace period has ended. Blank charges no fee                        |
-| **Fiscal year**         | Optional. The due date must fall inside it, and dues cannot be generated once the year is closing or locked                 |
+| **Fiscal year**         | Optional. Every period billed must fall due inside it, and dues cannot be generated once the year is closing or locked      |
 | **Applies to**          | The membership types (the department's membership tiers) billed by **Generate dues**. Tick none to bill every active member |
 
 Members may pay **on the due date itself**. Dues with nothing paid show as
@@ -2189,14 +2189,35 @@ To change a schedule, select it and select **Edit schedule**. Changes affect due
 After creating a schedule, you need to generate individual dues records for each member:
 
 1. On the **Finance > Dues** page, select the dues schedule.
-2. Select **Generate dues** and confirm.
-3. The Logbook bills every active member the schedule applies to (every
+2. Select **Generate dues**.
+3. Check the **Period to bill**. It opens on the period being collected now,
+   and shows when that period is due and how many members it has billed.
+4. Select **Generate dues**.
+5. The Logbook bills every active member the schedule applies to (every
    active member if no membership type is ticked) who does not already have
-   dues for this schedule. A member who already has them is skipped.
-4. Each new record is **Pending**, for the schedule's full amount and due date.
-5. A message reports how many members were billed — or that every active member already had dues for this schedule.
+   dues for that period. A member who already has them is skipped.
+6. Each new record is for the schedule's full amount, due on the period's due
+   date. It is **Pending**, or **Overdue** if that date has passed.
+7. A message reports how many members were billed, or that everyone already had
+   dues for that period.
 
-> **Hint:** Run **Generate dues** at the start of each dues period: at the start of the fiscal year for annual dues, at the start of each quarter for quarterly dues. Running it again never bills anyone twice.
+_(2026-12-23)_ One schedule covers every period: a quarterly schedule is billed
+again each quarter, and an annual one each year. The Logbook does not do this
+by itself. Before, a schedule billed each member once and you made a new one
+for the next period.
+
+- You can bill any period up to the one after the last you billed, or the next
+  one due, whichever is later. A quarter you missed can still be billed.
+- With a **fiscal year** on the schedule, only periods due inside that year are
+  offered. For the next year, make a new schedule, or edit this one's
+  due date and fiscal year together.
+- A member who was **Exempt** in the period before starts the new one Exempt,
+  with the same reason. Select **Remove exemption** if they now owe dues. A
+  waiver covers its own period only.
+- To charge a different amount, edit the schedule before you bill the period.
+  Dues already billed keep their amount.
+
+> **Hint:** Run **Generate dues** at the start of each period, and again when someone joins. Running it again for a period never bills anyone twice.
 
 ### Member Dues Statuses
 

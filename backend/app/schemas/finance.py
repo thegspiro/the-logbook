@@ -2727,6 +2727,35 @@ class DuesScheduleResponse(UTCResponseBase):
     updated_at: datetime
 
 
+class DuesPeriodResponse(UTCResponseBase):
+    """A period a dues schedule can bill now"""
+
+    model_config = _RESPONSE_CONFIG
+
+    key: str
+    label: str
+    due_date: datetime
+    members_billed: int
+    # The one the billing dialog opens on.
+    suggested: bool
+
+
+class GenerateDuesRequest(BaseModel):
+    """Which period to bill; the last one billed, or the first, when omitted"""
+
+    model_config = _REQUEST_CONFIG
+
+    period: Optional[str] = Field(None, max_length=10)
+
+
+class GenerateDuesResponse(BaseModel):
+    model_config = _RESPONSE_CONFIG
+
+    generated: int
+    # How many of those start exempt, carried over from the period before.
+    exempt: int
+
+
 class MemberDuesResponse(UTCResponseBase):
     """Member dues response"""
 
@@ -2736,6 +2765,7 @@ class MemberDuesResponse(UTCResponseBase):
     organization_id: str
     dues_schedule_id: str
     user_id: str
+    billing_period: str
     amount_due: Decimal
     amount_paid: Decimal
     status: str

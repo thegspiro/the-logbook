@@ -12788,6 +12788,8 @@ Adding one needs a migration that settles any duplicates already stored (pitfall
 
 ✅ **Owner decision 2026-12-16: add a unique key on `member_dues` (schedule, member);** nothing is stored, so nothing needs merging. Built in #5563. An upgrade that finds two paid or waived records for one member and schedule stops and names them (see `docs/UPGRADING.md`).
 
+✅ **Owner decision 2026-12-23: one schedule bills each period, once per member per period.** The key is now (schedule, member, billing period), `uq_member_dues_schedule_user_period`. A treasurer still presses **Generate dues** for each period; nothing bills by itself.
+
 ### FIN2-5 — Waiving paid dues, and what the collection rate measures
 
 A record already paid in full can be waived. The collection rate divides money

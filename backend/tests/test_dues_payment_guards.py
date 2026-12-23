@@ -42,6 +42,7 @@ def _dues(payments: list[DuesPayment] | None = None, **overrides) -> MemberDues:
         "id": str(uuid.uuid4()),
         "organization_id": ORG_ID,
         "dues_schedule_id": str(uuid.uuid4()),
+        "billing_period": "2027",
         "user_id": str(uuid.uuid4()),
         "amount_due": Decimal("100.00"),
         "amount_paid": Decimal("0.00"),
