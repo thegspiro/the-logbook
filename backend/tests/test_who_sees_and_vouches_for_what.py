@@ -331,6 +331,8 @@ class TestWhatGivesAnAnonymousGiftAway:
         gift = await _gift(
             db_session, org_id, campaign.id, is_anonymous=True, notes="From Margaret"
         )
+        # The defaults the database fills in are not on the object until read back.
+        await db_session.refresh(gift)
         await db_session.refresh(gift, ["donor"])
         assert present_donation(gift, can_see_identity=False).notes is None
         assert present_donation(gift, can_see_identity=True).notes == "From Margaret"
