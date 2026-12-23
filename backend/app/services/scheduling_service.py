@@ -3001,32 +3001,26 @@ class SchedulingService:
         seat on the board. ``assigned_by`` is whoever named the officer, and
         is what the new seat records; the officer did not assign themselves.
         """
-        # Resolve the seats the crew board actually renders, which is what
-        # `_enrich_shift_dict` puts on the wire as `apparatus_positions`: the
-        # apparatus's riding positions when it has them, the shift's own
-        # otherwise. Reading `apparatus.positions` alone left the designated
-        # officer off the board entirely on any department using the full
-        # Apparatus module — that module deliberately does not model riding
-        # positions, so the fallback is the only path there, and the panel
-        # named a Shift Officer who held no seat and appeared on no roster.
-        slots: List[Dict[str, Any]] = []
+        # The crew board draws the shift's own seats, or the apparatus's when
+        # the shift names none. An officer's seat in either list seats them: a
+        # shift that leaves the seat out still shows its named officer, as
+        # additional crew, and the full Apparatus module may list no crew
+        # positions at all, so the apparatus alone cannot say.
+        seat_lists = [self.normalize_positions(shift.positions)]
         apparatus_id = shift.apparatus_id
         if apparatus_id:
-            apparatus_map = await self._get_apparatus_map(
-                organization_id, [apparatus_id]
-            )
-            apparatus = apparatus_map.get(apparatus_id)
+            apparatus = (
+                await self._get_apparatus_map(organization_id, [apparatus_id])
+            ).get(apparatus_id)
             if apparatus:
-                slots = self.normalize_positions(apparatus.positions)
-        if not slots:
-            slots = self.normalize_positions(shift.positions)
-        if not slots:
-            return
+                seat_lists.append(self.normalize_positions(apparatus.positions))
 
         # An officer's seat a trainee is using is not one to put the officer in.
-        slots = crew_slots_left(slots, getattr(shift, "training_positions", None))
+        training = getattr(shift, "training_positions", None)
         has_officer_position = any(
-            str(slot.get("position") or "").lower() == "officer" for slot in slots
+            str(slot.get("position") or "").lower() == "officer"
+            for slots in seat_lists
+            for slot in crew_slots_left(slots, training)
         )
         if not has_officer_position:
             return
