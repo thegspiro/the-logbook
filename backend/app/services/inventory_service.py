@@ -12136,8 +12136,10 @@ class InventoryService:
                 )
             if data.get("vendor"):
                 row.vendor = data["vendor"].strip()
-            if data.get("purchase_order_number"):
-                row.purchase_order_number = data["purchase_order_number"].strip()
+            if "purchase_order_number" in data:
+                row.purchase_order_number = (
+                    data["purchase_order_number"] or ""
+                ).strip() or None
             org = await self.db.get(Organization, str(organization_id))
             if org is None:
                 return None, "Organization not found"

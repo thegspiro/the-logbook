@@ -22,6 +22,9 @@ import { getConditionColor } from '../types';
 import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { ITEM_CONDITION_OPTIONS } from '../../../constants/enums';
 import { Modal } from '../../../components/Modal';
+import { formatCurrency } from '../../../utils/currencyFormatting';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
+import { loadAllItems } from '../utils/loadAllItems';
 import { useTimezone } from '../../../hooks/useTimezone';
 import toast from 'react-hot-toast';
 import { formatDate, formatNumber, getTodayLocalDate } from '../../../utils/dateFormatting';
@@ -114,6 +117,7 @@ const InventoryMaintenancePage: React.FC = () => {
   const [dueItems, setDueItems] = useState<InventoryItem[]>([]);
   const [inMaintenanceItems, setInMaintenanceItems] = useState<InventoryItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'due' | 'never' | 'history'>('due');
   const [neverInspected, setNeverInspected] = useState<InventoryItem[]>([]);
   // Loaded after the due list, so it has a state of its own: without one the
@@ -124,6 +128,7 @@ const InventoryMaintenancePage: React.FC = () => {
   const [selectedItem, setSelectedItem] = useState<InventoryItem | null>(null);
   const [history, setHistory] = useState<MaintenanceRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [modalItem, setModalItem] = useState<InventoryItem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [completedItem, setCompletedItem] = useState<InventoryItem | null>(null);
@@ -138,15 +143,16 @@ const InventoryMaintenancePage: React.FC = () => {
 
   const loadData = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const [dueRes, maintRes] = await Promise.all([
         inventoryService.getMaintenanceDueItems(90),
-        inventoryService.getItems({ status: 'in_maintenance', limit: 100 }),
+        loadAllItems({ status: 'in_maintenance' }),
       ]);
       setDueItems(dueRes);
-      setInMaintenanceItems(maintRes.items);
+      setInMaintenanceItems(maintRes);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load maintenance data'));
+      setLoadError(getErrorMessage(err, 'Failed to load maintenance data'));
     } finally {
       setIsLoading(false);
     }
@@ -182,12 +188,13 @@ const InventoryMaintenancePage: React.FC = () => {
     setSelectedItem(item);
     setActiveTab('history');
     setHistoryLoading(true);
+    setHistoryError(null);
     setHistory([]);
     try {
       const records = await inventoryService.getItemMaintenanceHistory(item.id);
       if (seq === historySeq.current) setHistory(records);
     } catch (err: unknown) {
-      if (seq === historySeq.current) toast.error(getErrorMessage(err, 'Failed to load maintenance history'));
+      if (seq === historySeq.current) setHistoryError(getErrorMessage(err, 'Failed to load maintenance history'));
     } finally {
       if (seq === historySeq.current) setHistoryLoading(false);
     }
@@ -472,7 +479,7 @@ const InventoryMaintenancePage: React.FC = () => {
             <Clock className="h-5 w-5 text-yellow-700 dark:text-yellow-400" />
           </div>
           <div>
-            <p className="text-theme-text-primary text-2xl font-bold">{dueWithin30}</p>
+            <p className="text-theme-text-primary text-2xl font-bold">{loadError ? '—' : dueWithin30}</p>
             <p className="text-theme-text-muted text-xs">Due within 30 days</p>
           </div>
         </div>
@@ -481,7 +488,7 @@ const InventoryMaintenancePage: React.FC = () => {
             <AlertTriangle className="h-5 w-5 text-red-600 dark:text-red-400" />
           </div>
           <div>
-            <p className="text-theme-text-primary text-2xl font-bold">{overdueCount}</p>
+            <p className="text-theme-text-primary text-2xl font-bold">{loadError ? '—' : overdueCount}</p>
             <p className="text-theme-text-muted text-xs">Overdue</p>
           </div>
         </div>
@@ -490,7 +497,7 @@ const InventoryMaintenancePage: React.FC = () => {
             <Wrench className="h-5 w-5 text-orange-700 dark:text-orange-400" />
           </div>
           <div>
-            <p className="text-theme-text-primary text-2xl font-bold">{inMaintenanceItems.length}</p>
+            <p className="text-theme-text-primary text-2xl font-bold">{loadError ? '—' : inMaintenanceItems.length}</p>
             <p className="text-theme-text-muted text-xs">In Maintenance</p>
           </div>
         </div>
@@ -500,10 +507,10 @@ const InventoryMaintenancePage: React.FC = () => {
           instead, and says so to the mobile reflow checks. */}
       <div className="tab-scroll" data-mobile-scroll-region aria-label="Maintenance views">
         <button onClick={() => setActiveTab('due')} className={tabCls(activeTab === 'due')}>
-          Due Items ({allDueItems.length})
+          Due Items{loadError ? '' : ` (${allDueItems.length})`}
         </button>
         <button onClick={() => setActiveTab('never')} className={tabCls(activeTab === 'never')}>
-          Never Inspected ({neverInspected.length})
+          Never Inspected{neverStatus === 'loaded' ? ` (${neverInspected.length})` : ''}
         </button>
         <button onClick={() => setActiveTab('history')} className={tabCls(activeTab === 'history')}>
           Maintenance History
@@ -517,7 +524,9 @@ const InventoryMaintenancePage: React.FC = () => {
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
       ) : activeTab === 'due' ? (
-        allDueItems.length === 0 ? (
+        loadError ? (
+          <LoadErrorAlert message={loadError} onRetry={() => void loadData()} />
+        ) : allDueItems.length === 0 ? (
           <div className="py-16 text-center">
             <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-emerald-500" />
             <p className="text-theme-text-muted">No items due for maintenance.</p>
@@ -693,6 +702,8 @@ const InventoryMaintenancePage: React.FC = () => {
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
+      ) : historyError ? (
+        <LoadErrorAlert message={historyError} onRetry={() => void loadHistory(selectedItem)} />
       ) : history.length === 0 ? (
         <div className="py-16 text-center">
           <Wrench className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
@@ -745,17 +756,23 @@ const InventoryMaintenancePage: React.FC = () => {
                       Failed
                     </span>
                   )}
+                  {!rec.is_completed && (
+                    <span className="rounded-full bg-orange-500/10 px-2 py-0.5 text-xs text-orange-800 dark:text-orange-400">
+                      {rec.scheduled_date ? 'Scheduled' : 'Open'}
+                    </span>
+                  )}
                 </div>
                 <div className="text-theme-text-muted flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                  {!rec.is_completed && rec.scheduled_date && <span>Due: {formatDate(rec.scheduled_date, tz)}</span>}
                   {rec.completed_date && (
                     <span className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
                       {formatDate(rec.completed_date, tz)}
                     </span>
                   )}
-                  {rec.performed_by && <span>By: {rec.performed_by}</span>}
+                  {rec.performed_by_name && <span>By: {rec.performed_by_name}</span>}
                   {rec.next_due_date && <span>Next due: {formatDate(rec.next_due_date, tz)}</span>}
-                  {rec.cost != null && rec.cost > 0 && <span>${formatNumber(rec.cost)}</span>}
+                  {rec.cost != null && Number(rec.cost) > 0 && <span>{formatCurrency(Number(rec.cost))}</span>}
                   {rec.vendor_name && <span>Vendor: {rec.vendor_name}</span>}
                 </div>
                 {rec.description && <p className="text-theme-text-secondary mt-1 text-xs">{rec.description}</p>}
@@ -1038,7 +1055,7 @@ const InventoryMaintenancePage: React.FC = () => {
       <Modal
         isOpen={completedItem !== null}
         onClose={() => setCompletedItem(null)}
-        title="Work completed"
+        title="Return to service?"
         footer={
           <>
             <button className="btn-secondary btn-md" onClick={() => setCompletedItem(null)}>

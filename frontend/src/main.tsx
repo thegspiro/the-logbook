@@ -3,8 +3,11 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { setupGlobalErrorHandlers } from './services/errorReporting';
 import { registerServiceWorker } from './utils/serviceWorkerUpdate';
+import { installRandomUuid } from './utils/randomUuid';
 import { installSkipLinkFocus } from './utils/skipLink';
 import './styles/index.css';
+
+installRandomUuid();
 
 // Installed before render so failures during the initial mount — and any
 // thrown outside React's render cycle, which ErrorBoundary cannot see — are

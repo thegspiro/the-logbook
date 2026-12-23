@@ -2209,9 +2209,10 @@ export interface ReorderRequestUpdate {
 export interface ReorderTransition {
   action: 'approve' | 'mark_ordered' | 'cancel';
   expected_version: number;
-  vendor_id?: string;
+  /** Null clears it, as for the purchase order; omitted leaves it alone. */
+  vendor_id?: string | null;
   vendor?: string;
-  purchase_order_number?: string;
+  purchase_order_number?: string | null;
 }
 
 export interface ReorderReceiptCreate {
