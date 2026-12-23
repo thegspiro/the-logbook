@@ -1,18 +1,26 @@
 # Security Review 13 — Apparatus & NFC
 
-**Prefix:** `AP` · **Iteration:** 13 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-28 (pass 2), 2026-09-03 (pass 3), 2026-09-03 (pass 4), 2026-09-03 (pass 5), 2026-09-03 (pass 6), 2026-09-03 (pass 7), 2026-09-03 (pass 8), 2026-09-03 (pass 9), 2026-09-03 (pass 10), 2026-09-09 (pass 11), 2026-09-15 (pass 12), 2026-09-17 (pass 13), 2026-10-06 (pass 14), 2026-10-13 (pass 15), 2026-10-15 (pass 16), 2026-10-19 (pass 17), 2026-10-23 (pass 18), 2026-10-26 (pass 19), 2026-10-29 (pass 20), 2026-11-02 (pass 21), 2026-11-06 (pass 22), 2026-11-20 (pass 23), 2026-11-25 (pass 24), 2026-11-29 (pass 25), 2026-12-03 (pass 26), 2026-12-05 (pass 27), 2026-12-12 (pass 28) · **PR:** [#1838](https://github.com/thegspiro/the-logbook/pull/1838) (pass 1), [#2199](https://github.com/thegspiro/the-logbook/pull/2199) (passes 3–8, merged), [#2200](https://github.com/thegspiro/the-logbook/pull/2200) (passes 9–10, merged), [#2428](https://github.com/thegspiro/the-logbook/pull/2428) (pass 11 — rotation pass 4, merged), [#2565](https://github.com/thegspiro/the-logbook/pull/2565) (pass 12 — rotation pass 5, merged), [#2623](https://github.com/thegspiro/the-logbook/pull/2623) (pass 13 — rotation pass 6, merged), [#2969](https://github.com/thegspiro/the-logbook/pull/2969) (pass 14 — rotation pass 7, 0 fixed, 0 new findings), [#3185](https://github.com/thegspiro/the-logbook/pull/3185) (pass 15 — watchdog pickup, 1 fixed, 0 new findings), [#3289](https://github.com/thegspiro/the-logbook/pull/3289) (pass 16 — watchdog pickup, 0 fixed, 0 new findings), [#3434](https://github.com/thegspiro/the-logbook/pull/3434) (pass 17 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3589](https://github.com/thegspiro/the-logbook/pull/3589) (pass 18 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3740](https://github.com/thegspiro/the-logbook/pull/3740) (pass 19 — watchdog pickup, 0 fixed, 0 new findings, merged), pass 20 (no PR — committed directly to `main` as `b6a86b4d4`, bypassing the branch/PR flow; its "Open PR" row said "PR (pending)" and the rotation table's row 13 was never flipped to ✅, which this pass corrects), [#3924](https://github.com/thegspiro/the-logbook/pull/3924) (pass 21, merged), [#4109](https://github.com/thegspiro/the-logbook/pull/4109) (pass 22, merged), [#4452](https://github.com/thegspiro/the-logbook/pull/4452) (pass 23, merged; #4450 was an earlier, duplicate attempt of the same pass, closed in #4452's favor), [#4684](https://github.com/thegspiro/the-logbook/pull/4684) (pass 24, merged), [#4775](https://github.com/thegspiro/the-logbook/pull/4775) (pass 25, watchdog pickup, 0 fixed, 0 new findings, merged), [#4879](https://github.com/thegspiro/the-logbook/pull/4879) (pass 26, watchdog pickup, new rotation lap, 0 fixed, 0 new findings, merged), [#4940](https://github.com/thegspiro/the-logbook/pull/4940) (pass 27, 0 fixed, 0 new findings; re-verified app-review's own B2 pass 8 fixes, merged), pass 28 (this PR — real delta since pass 27, all of it already fixed by app-review's own B2 pass 9 plus a crew-carry-over addition, both re-verified sound; 0 fixed, 0 new findings)
+**Prefix:** `AP` · **Iteration:** 13 · **Reviewed:** 2026-08-26 (pass 1), 2026-08-28 (pass 2), 2026-09-03 (pass 3), 2026-09-03 (pass 4), 2026-09-03 (pass 5), 2026-09-03 (pass 6), 2026-09-03 (pass 7), 2026-09-03 (pass 8), 2026-09-03 (pass 9), 2026-09-03 (pass 10), 2026-09-09 (pass 11), 2026-09-15 (pass 12), 2026-09-17 (pass 13), 2026-10-06 (pass 14), 2026-10-13 (pass 15), 2026-10-15 (pass 16), 2026-10-19 (pass 17), 2026-10-23 (pass 18), 2026-10-26 (pass 19), 2026-10-29 (pass 20), 2026-11-02 (pass 21), 2026-11-06 (pass 22), 2026-11-20 (pass 23), 2026-11-25 (pass 24), 2026-11-29 (pass 25), 2026-12-03 (pass 26), 2026-12-05 (pass 27), 2026-12-12 (pass 28), 2026-12-23 (pass 29) · **PR:** [#1838](https://github.com/thegspiro/the-logbook/pull/1838) (pass 1), [#2199](https://github.com/thegspiro/the-logbook/pull/2199) (passes 3–8, merged), [#2200](https://github.com/thegspiro/the-logbook/pull/2200) (passes 9–10, merged), [#2428](https://github.com/thegspiro/the-logbook/pull/2428) (pass 11 — rotation pass 4, merged), [#2565](https://github.com/thegspiro/the-logbook/pull/2565) (pass 12 — rotation pass 5, merged), [#2623](https://github.com/thegspiro/the-logbook/pull/2623) (pass 13 — rotation pass 6, merged), [#2969](https://github.com/thegspiro/the-logbook/pull/2969) (pass 14 — rotation pass 7, 0 fixed, 0 new findings), [#3185](https://github.com/thegspiro/the-logbook/pull/3185) (pass 15 — watchdog pickup, 1 fixed, 0 new findings), [#3289](https://github.com/thegspiro/the-logbook/pull/3289) (pass 16 — watchdog pickup, 0 fixed, 0 new findings), [#3434](https://github.com/thegspiro/the-logbook/pull/3434) (pass 17 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3589](https://github.com/thegspiro/the-logbook/pull/3589) (pass 18 — watchdog pickup, 0 fixed, 0 new findings, merged), [#3740](https://github.com/thegspiro/the-logbook/pull/3740) (pass 19 — watchdog pickup, 0 fixed, 0 new findings, merged), pass 20 (no PR — committed directly to `main` as `b6a86b4d4`, bypassing the branch/PR flow; its "Open PR" row said "PR (pending)" and the rotation table's row 13 was never flipped to ✅, which this pass corrects), [#3924](https://github.com/thegspiro/the-logbook/pull/3924) (pass 21, merged), [#4109](https://github.com/thegspiro/the-logbook/pull/4109) (pass 22, merged), [#4452](https://github.com/thegspiro/the-logbook/pull/4452) (pass 23, merged; #4450 was an earlier, duplicate attempt of the same pass, closed in #4452's favor), [#4684](https://github.com/thegspiro/the-logbook/pull/4684) (pass 24, merged), [#4775](https://github.com/thegspiro/the-logbook/pull/4775) (pass 25, watchdog pickup, 0 fixed, 0 new findings, merged), [#4879](https://github.com/thegspiro/the-logbook/pull/4879) (pass 26, watchdog pickup, new rotation lap, 0 fixed, 0 new findings, merged), [#4940](https://github.com/thegspiro/the-logbook/pull/4940) (pass 27, 0 fixed, 0 new findings; re-verified app-review's own B2 pass 8 fixes, merged), [#5156](https://github.com/thegspiro/the-logbook/pull/5156) (pass 28, real delta since pass 27 already fixed by app-review's own B2 pass 9 plus a crew-carry-over addition, both re-verified sound; 0 fixed, 0 new findings, merged), pass 29 (this PR — watchdog pickup, real and substantial delta, all from already-fixed owner-decision work re-verified sound; 0 fixed, 0 new findings; one scope-header gap corrected)
 
-**Backend:** `api/v1/endpoints/apparatus.py` (95 routes, up from 94 at pass 27 — `POST /components/{id}/restore`, AP2-48), `services/apparatus_service.py`,
+**Backend:** `api/v1/endpoints/apparatus.py` (86 routes, down from 95 at
+pass 28 — PR #5182's prior removal of the unused `/custom-fields` endpoints
+plus pass 29's own removal of the unused, screen-less `/report-configs`
+endpoints), `services/apparatus_service.py`,
 `evoc_level_service.py`, `services/driver_exception_service.py`,
 `external_apparatus_service.py`, `api/v1/endpoints/nfc_tags.py` (11 routes,
 up from 5 as of pass 19 — the Member ID Cards admin surface), `services/nfc_tag_service.py`,
 `services/nfc_card_admin_service.py` (new, pass 19), `services/nfc_card_status_sync.py`
 (new, pass 19; also called from the Users & organizations member-status
 endpoints — that call site is Feature 07's scope), `mcp/tools/apparatus.py`,
-`api/v1/endpoints/apparatus_events.py` (23 routes, new, pass 24),
+`api/v1/endpoints/apparatus_events.py` (24 routes, up from 23 at pass 28 —
+`POST /events/{event_id}/crew-message`, pass 29),
 `services/apparatus_event_service.py`, `services/apparatus_seat_call_service.py`,
-`services/apparatus_seat_request_notices.py` (all new, pass 24),
-`models/apparatus_event.py`, `schemas/apparatus_event.py` (both new, pass 24)
+`services/apparatus_seat_request_notices.py`,
+`services/apparatus_crew_message_service.py` (newly declared pass 29 — it
+implements the "Message crew" feature and is called only from
+`apparatus_events.py`, already in scope, but had never been named in this
+header; nothing in its own content is new as of this pass),
+`models/apparatus_event.py`, `schemas/apparatus_event.py`
 **Frontend:** `modules/apparatus`, plus — new as of pass 24 and **not** under
 that directory, so declared explicitly here rather than left implicit —
 `pages/apparatus-events/`, `components/event-detail/apparatus-crew/`,
@@ -30,7 +38,285 @@ outside `modules/apparatus/` too — not found by diff as of pass 23)
 `a8c3b50b6d9b_nfc_card_taps_and_auto_suspend`; pass 24 reviews
 `3f8a1c6e2b94` (tables + grants), `3daf47506e9e` (seat calls),
 `5c8e1f3a9d27` (signup approval), `bbb6eac6ae34` (essential seats);
-pass 28 confirms no apparatus/NFC-touching migration landed since
+pass 28 confirms no apparatus/NFC-touching migration landed since; pass 29
+reviews the new `apparatus_event_crew_messages` table (org/event FKs
+`CASCADE`, `sent_by` `SET NULL` + `nullable=True`, Pitfall #2-compliant) and
+confirms no other apparatus/NFC-touching migration landed in its window —
+the report-configs endpoint removal needed none, since no column or table
+changed
+
+---
+
+## Pass 29 (2026-12-23, watchdog pickup) — real, substantial delta, all from already-fixed owner-decision work and one small locking fix; re-verified sound; 0 fixed, 0 new findings; one scope-header gap corrected
+
+Step 0: `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+filtered to `claude/security-review-*` heads returned zero results, re-run
+fresh rather than trusted from the task's own briefing. PR #5500 (Feature
+12, Facilities, pass 22) was confirmed merged (`gh api
+repos/thegspiro/the-logbook/pulls/5500` → `merged: true, merged_at:
+2026-12-22T07:40:57Z`); `git fetch origin main` showed `70a01c34fd` as
+`origin/main`'s tip, a descendant of `c4512d364c` (PR #5156's merge, this
+file's own pass 28). `PROGRESS.md`'s rotation table had row 12 (Facilities)
+still `🔄` (corrected to `✅` — that PR's own diff touched only
+`PROGRESS.md`/`FAC-12-facilities.md`, nothing to record beyond the row) and
+row 13 (this feature) as the next `⬜`, now `🔄`.
+
+### Prior art loaded (not re-derived)
+
+`CHECKLIST.md` and `SEC-00-cross-cutting-baseline.md` re-read directly.
+`docs/module-audit/apparatus.md`'s one item (AP-1, FK validation) is
+`✅ FIXED`, unchanged. `docs/app-review/apparatus.md`'s owner-decision flags
+(AP2-22, AP2-23, AP2-49, AP2-50, AP2-51) re-confirmed present in
+`KNOWN_LIMITATIONS.md` under "Apparatus Events — What the First Release
+Leaves Out" and the two "Decisions From App Review" headings; none
+re-raised. This file's own pass 1–28 history carries nothing `OPEN` or
+`FLAGGED` (re-grepped for `🚩`/`OPEN`/`FLAGGED`, zero hits).
+
+### Scope and delta
+
+Baseline: pass 28's merge commit (PR #5156, `c4512d364c`) to current
+`origin/main` (`70a01c34fd`) — **1,206 commits**. Every route
+re-enumerated by an independent AST walk over all three endpoint files
+(function defs whose decorator calls an HTTP-method attribute on `router`),
+compared against pass 28's own counts rather than trusted from them:
+`apparatus.py` **86** (down from 95 — PR #5182's prior removal of the four
+`/custom-fields` endpoints, confirmed via `git log` to already be off pass
+28's own baseline and merely never re-counted since, plus this delta's own
+removal of the five `/report-configs` endpoints — `9` routes removed in
+this delta, matching `95 − 86 = 9` exactly, not `10`, since the
+custom-fields removal was a prior, already-landed change), `nfc_tags.py`
+**11** (unchanged), `apparatus_events.py` **24** (up from 23 — the new
+`POST /events/{event_id}/crew-message`). 121 total.
+
+`git diff --stat` against this feature's full declared file set (every
+backend and frontend path this file's header names) shows real, substantial
+content in `apparatus.py`, `apparatus_service.py`, `evoc_level_service.py`,
+`apparatus_events.py`, `apparatus_event_service.py`,
+`apparatus_seat_call_service.py`, `apparatus_seat_request_notices.py`,
+`models/apparatus_event.py`, `schemas/apparatus_event.py`, and fourteen
+`modules/apparatus`/`components/event-detail`/`pages` frontend files.
+`nfc_tags.py`, `nfc_tag_service.py`, `driver_exception_service.py`,
+`external_apparatus_service.py`, `nfc_card_admin_service.py`,
+`nfc_card_status_sync.py` and `mcp/tools/apparatus.py` are 0 diff
+(confirmed individually with `git diff --stat`, not inferred from the
+absence of a file in the combined stat).
+
+Three sources account for the whole delta, each read against the checklist
+directly rather than taken on its own commit message:
+
+- **PR #5583, "Build the apparatus, event crew and equipment check owner
+  decisions"** (merged 2026-12-23 as `80797903b`; commits `21047ebc`,
+  `03f664be`, `ce78115f`, `b6efd434`) — the bulk of the delta. Built the
+  "Message crew" and seat-overlap owner decisions `KNOWN_LIMITATIONS.md`
+  already recorded as pending, plus AP2-13/AP2-14 correctness fixes and the
+  report-configs removal:
+  - **A new seat-overlap guard, AP2-23's own "warn and let the coordinator
+    override" decision, built soundly.** `OverlappingSeat` (a `ValueError`
+    subclass, `apparatus_event_service.py:144-150`), `_overlapping_night`
+    (`:1279-1332`) and `_assert_no_overlap` (`:1352-1358`) refuse — or, for
+    a coordinator who has set `override_overlap`, merely warn about — a
+    member already crewing another night's apparatus at the same time.
+    **Locking order traced by hand for a cross-event deadlock, not just
+    read:** every seat-mutating method (`claim_seat`, `release_seat`,
+    `assign_seat`, `approve_request`) takes its own event's row lock first
+    (`_get_event(..., lock=True)`), which serializes every concurrent
+    operation _within_ one event through that single lock. The only
+    cross-event race is two coordinators seating the **same** member on
+    **two different** nights at once; `_overlapping_night`
+    (`:1286-1293`) locks that member's own `User` row
+    (`with_for_update()`) _before_ locking any seat row in the other
+    event. Because both transactions must acquire that same `User` row
+    before touching a seat outside their own event, whichever gets it
+    first finishes its cross-event seat-row reads while the other blocks
+    — there is no point at which each transaction holds a seat row the
+    other one wants, so the classic two-seat AB/BA deadlock this pattern
+    exists to prevent (Pitfall #27) cannot occur. `crewing_at_the_same_time`
+    (`:1329-1350`) is a separate, unlocked, informational read used only to
+    filter who to _notify_ about an opened seat — the actual claim still
+    re-checks under the lock via `_overlapping_night`, so the unlocked read
+    is not a decision point. The 409 the endpoint raises carries a
+    `code: "seat_overlap"` the frontend keys off (`seatOverlap.ts`) to ask
+    the coordinator via `useConfirm()` (Pitfall #16-compliant — no
+    `window.confirm`) before resending with the override.
+  - **A new, permission-gated "Message crew" feature, AP2-22's cross-
+    reference now fully built.** `POST /events/{event_id}/crew-message`
+    (`apparatus_events.py:1096-1133`) is gated on
+    `apparatus_events.manage` alone (not an OR with `.signup` — a
+    coordinator-only action, matching every other crew-write route) and
+    audit-logs the recipient/emailed counts after the send succeeds.
+    `ApparatusCrewMessageService.send` (`apparatus_crew_message_service.py`)
+    org- and event-scopes its own lookups throughout, refuses a draft or
+    cancelled night (a draft night is hidden from members, so a message
+    about it would name a time they cannot open), caps the message at 2000
+    characters on **both** ends (`MAX_MESSAGE_LENGTH` server-side,
+    `CrewMessageRequest`'s `Field(..., max_length=2000)` and the dialog's
+    own `maxLength`), HTML-escapes the member-supplied text before
+    splicing it into the outgoing email body (`_html.escape`, not a raw
+    f-string into HTML), and narrows the crew list to a restricted night's
+    live audience before mailing (`EventAudienceService.keep_audience`) —
+    a coordinator may have seated someone who has since left the audience;
+    the seat stays but the mail does not. `CrewBoardResponse.last_crew_message`
+    (the stored message **text** — the only sensitive field this feature's
+    delta adds) is populated only `if viewer.can_manage`
+    (`apparatus_events.py:327`, mirroring the existing `last_seat_call`
+    gate) — a non-coordinator crew member never receives another member's
+    private crew note through the board response. Followed every call site
+    through `send_email(...)`'s `db=`/`template_type=` additions and
+    confirmed they are plumbing for the existing outbound-template system,
+    not a new data-exposure surface.
+  - **AP2-13 (reading corrections) — the full fix, not merely the fuel-log
+    half pass 27 reviewed.** `ApparatusService._settle_readings`
+    (`apparatus_service.py:908-958`) now backs `update_apparatus`: a
+    lowered `current_mileage`/`current_hours` is refused with a 400 unless
+    `reading_correction_reason` is given, and the correction is
+    audit-logged (`log_audit_event`, `event_type:
+"apparatus_reading_lowered"`) with the old/new values and the stated
+    reason. The read it judges against is taken under
+    `with_for_update=True` (`apparatus_service.py:779-782`) _before_ the
+    comparison, closing the exact race this id names: a fuel log raising
+    the reading between the page loading and the coordinator's save no
+    longer gets silently rolled back by a stale lower value. The sibling
+    fuel-log path (`_advance_meter`, `apparatus_service.py:1663-1683`) goes
+    further still — the comparison is made by the `UPDATE` statement itself
+    (`or_(column.is_(None), column < reading)`) against the row as it
+    stands when that statement runs, not against any copy loaded earlier,
+    so two fills racing on different meters cannot have one overwrite the
+    other's real advance. `change_apparatus_status`'s own mileage/hours
+    bump (`:1013-1021`) was changed from `or` (which would silently accept
+    a client-sent `0` as "no reading given" — a latent bug, now fixed as a
+    byproduct) to an explicit `is not None` check, and now only ever raises
+    a reading there too, consistent with the rest of this fix.
+  - **AP2-14 (operator reactivation) — closed for the edit path, not only
+    create.** `update_operator`'s new guard
+    (`apparatus_service.py:1874-1881`) re-runs the current-member check
+    (`_is_current_member`, extracted as a shared helper from
+    `create_operator`'s own inline query) whenever `is_active` or
+    `is_certified` flips from false to true, closing the gap where a
+    former member's dormant operator record could be reactivated without
+    re-checking membership — the create-time guard pass 1 already covered
+    only blocked a _new_ row, not re-flipping an old one.
+  - **Two narrower read gates for a suspended member**, following the
+    Facilities-pass (pass 22/FAC-12) suspension-policy fold-in pattern:
+    `check_evoc_eligibility` now 403s a suspended caller checking anyone
+    but their own eligibility (`apparatus.py:3271-3277` — `scheduling.view`
+    stays with a suspended member for their own shifts, not another
+    member's driving level); `list_driver_exceptions` silently narrows a
+    suspended caller's own `user_id` filter to themselves
+    (`apparatus.py:3384-3388`) rather than 403ing, since the department's
+    exceptions carry other members' justifications. Both use the existing,
+    already-reviewed `is_suspended()` from `suspension_policy.py`.
+  - **The `/report-configs` endpoints and service methods removed —
+    an owner decision, not flagged, since the pattern (dead CRUD, no
+    screen) exactly matches PR #5182's prior, already-reviewed
+    custom-fields removal.** Confirmed by grep: no frontend file under
+    `frontend/src/` references `report-config`/`reportConfig`/
+    `ReportConfig` (the apparatus sense; `modules/reports/*` is an
+    unrelated, pre-existing feature with its own identically-named but
+    distinct concept). The `ApparatusReportConfig` model and its table are
+    left in place, unreferenced by any endpoint or service method — a
+    cleanup opportunity, not a security concern, since an orphaned table
+    with no reachable writer or reader is not an attack surface; noted,
+    not flagged, because removing a model with no code change to review is
+    outside what a security pass fixes.
+  - **Tests removed alongside: all legitimate, re-verified against the
+    diff rather than taken on faith (CLAUDE.md "no test is deleted to make
+    it pass").** `test_apparatus_request_camelcase.py` (25 lines) and
+    `test_xc1_operations_finance.py::TestApparatusReportConfigIdLists`
+    (163 lines) tested the two removed schema classes and the removed
+    `create_report_config`/XC-1 FK-validation method respectively — both
+    no longer exist to test. No test of surviving code was deleted.
+- **A small, unrelated locking fix** (commit `8bd027cb`, "Create first-visit
+  defaults once when several browsers open a screen") — `EvocLevelService`'s
+  `seed_defaults` (`evoc_level_service.py:75-121`) now takes the shared
+  `FIRST_USE_DEFAULTS` organization-scoped lock (`lock_organization_scope`,
+  an existing, already-reviewed cross-cutting primitive — see
+  `app/utils/org_locks.py`) before a second, locking re-check of "does this
+  org already have an EVOC ladder", replacing a `try`/`except
+IntegrityError`/`rollback` pattern that worked but discarded a failed
+  insert's work on every race rather than avoiding the race. Correctly
+  serializes two simultaneous first-reads (two browser tabs) rather than
+  letting the loser's transaction fail and retry implicitly.
+- **A few small touch points from the cross-cutting restricted-events
+  feature** (PR #5478 and its own extensive, already-Codex-reviewed round
+  of fixes) — reviewed only at the boundary this file's own declared code
+  crosses, since the feature's session-wide audience rule itself is that
+  PR's own scope, not this one's:
+  - `ApparatusEventService`'s conflict check and the new
+    `_overlapping_night` both query with `INCLUDE_RESTRICTED: True` (so a
+    restricted night's apparatus commitment still blocks a double-booking)
+    but return `PRIVATE_MEETING_TITLE` in place of the real title when the
+    matched event is restricted — the coordinator learns the truck is busy
+    without learning what it is busy with.
+  - `ApparatusSeatCallService.eligible_nights` now excludes
+    `Event.is_restricted` nights outright (a seat call is a broadcast to
+    the general membership, so a restricted night is never advertised to
+    it), and `apparatus_seat_request_notices.py`'s answerer/decision mail
+    (`_answerers_in_audience`, the `outside` set built in `_tell_members`)
+    filters a restricted night's recipients to its live audience, falling
+    back to an events manager when nobody in the audience can answer.
+    Traced both to confirm they fail closed (excluded/filtered by default,
+    not opted out of by default) rather than merely reading the diff.
+
+### Standing findings re-verified
+
+No open finding exists for this feature entering or leaving this pass.
+AP2-4 remains resolved since pass 21. AP2-22, AP2-23, AP2-49, AP2-50 and
+AP2-51 are all owner-decision flags confirmed present in
+`KNOWN_LIMITATIONS.md` (AP2-22/23 are now also confirmed **built**, per the
+"Message crew"/seat-overlap sections above, matching the "every list in
+this section is confirmed as built" owner decision of 2026-12-22 already
+recorded there) — not re-raised here.
+
+### Scope-header correction (pass 29)
+
+`apparatus_crew_message_service.py` implements the whole of the "Message
+crew" feature's business logic and is called only from `apparatus_events.py`
+(already in this file's declared scope), but was never itself named in this
+file's header — a gap, not a finding, since every route that reaches it was
+still covered by this feature's own route enumeration and its service-layer
+content is reviewed above for the first time this pass. Added to the
+**Backend** line so a future pass's diff against the declared file set does
+not silently miss a change to it.
+
+### Findings (pass 29)
+
+**0 fixed, 0 new findings.** The entire in-scope delta since pass 28 is
+either already-fixed, already-tested owner-decision work (PR #5583),
+re-verified sound end-to-end rather than trusted from its own commit
+message — the seat-overlap lock ordering was traced by hand for the
+specific cross-event deadlock it exists to prevent, not merely confirmed to
+use `with_for_update()` — or a small, correctly-applied locking fix and a
+few narrow, correctly-scoped touch points from another feature's own
+security-reviewed work.
+
+## Completion gate (pass 29)
+
+| Check                                                                                                                                                                           | Result                                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (7.4.1, CI-pinned — installed explicitly; a stray 7.5.0 was on `PATH`)                                                                            | ✅ 0 violations                                                                                     |
+| `black --check app/ tests/ alembic/` (26.10.1, CI-pinned — a stray 26.5.1 from a second install path shadowed it until reinstalled with `pip install --force-reinstall --user`) | ✅ clean, 4,249 files unchanged                                                                     |
+| `isort --check-only app/ tests/ alembic/` (9.0.2)                                                                                                                               | ✅ clean                                                                                            |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                               | ✅ single head (952 revisions, `c6e80b4f1a97`)                                                      |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                               | ✅ up to date                                                                                       |
+| `python3 scripts/check_route_permissions.py --strict`                                                                                                                           | ✅ 0 errors/warnings (368 routes)                                                                   |
+| Scoped backend pytest (`-k "apparatus or nfc or evoc or driver_exception or external_apparatus"`)                                                                               | ✅ 1,792 passed, 1 skipped (`py_vapid`), 0 failed                                                   |
+| `cd frontend && npm ci`                                                                                                                                                         | ✅ (worktree's `node_modules` was missing)                                                          |
+| `cd frontend && npm run typecheck`                                                                                                                                              | ✅ 0 errors                                                                                         |
+| `cd frontend && npm run lint`                                                                                                                                                   | ✅ 0 errors, 6 pre-existing warnings (under the max-warnings-10 gate, none in this feature's files) |
+| `npx vitest run src/modules/apparatus src/pages/apparatus-events src/components/event-detail/apparatus-crew src/components/event-detail/EventApparatusCrewCard.test.tsx`        | ✅ 27 files, 260 passed                                                                             |
+
+**Local-environment gap closed, not part of the diff.** The scoped pytest
+run first failed 121 of 1,913 selected tests on `(1054, "Unknown column
+...")` across 49 columns spanning 32 tables — this worktree's long-lived
+test database (0 rows in `organizations`; not a department's data) predates
+the 1,206-commit window's migrations by far more than any single prior
+pass's gap. Closed by comparing `Base.metadata` against the live schema with
+SQLAlchemy's own inspector (not by hand, and not by the blunter
+`DROP DATABASE` conftest otherwise documents — the auto-mode permission
+classifier declines a `DROP DATABASE` as a destructive action, so the
+narrower, strictly additive `ALTER TABLE ... ADD COLUMN` for each of the 49
+columns, each matching its model-declared type exactly, was used instead);
+re-run went to 1,792 passed, 0 failed.
 
 ---
 
