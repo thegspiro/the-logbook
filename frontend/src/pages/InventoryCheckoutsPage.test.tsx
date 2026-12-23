@@ -128,3 +128,27 @@ describe("InventoryCheckoutsPage — the dashboard tile's ?status=overdue", () =
     expect(within(screen.getByRole('table')).getByText('Structural Coat')).toBeInTheDocument();
   });
 });
+
+describe('InventoryCheckoutsPage — what the lists leave out', () => {
+  beforeEach(() => {
+    mockGetActive.mockReset();
+    mockGetActive.mockResolvedValue({ checkouts: [loan], total: 1 });
+    mockGetOverdue.mockReset();
+    mockGetOverdue.mockResolvedValue({ checkouts: [], total: 0 });
+  });
+
+  it('counts every loan on the tab and says when the list is cut short', async () => {
+    mockGetActive.mockResolvedValue({ checkouts: [loan], total: 240 });
+    renderWithRouter(<InventoryCheckoutsPage />);
+
+    expect(await screen.findByRole('tab', { name: /Active Temporary Loans\s*240/ })).toBeInTheDocument();
+    expect(screen.getByText(/Showing 1 of 240 loans/)).toBeInTheDocument();
+  });
+
+  it('says nothing about a cut when every loan is listed', async () => {
+    renderWithRouter(<InventoryCheckoutsPage />);
+
+    expect(await screen.findByRole('tab', { name: /Active Temporary Loans\s*1$/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Showing/)).not.toBeInTheDocument();
+  });
+});

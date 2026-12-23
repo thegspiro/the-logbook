@@ -37,6 +37,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { EmptyState } from '../../../components/ux';
 import { useAuthStore } from '../../../stores/authStore';
 import { useTablist } from '../../../hooks/useTablist';
+import { apparatusTypeLabel } from './equipmentCheckPresets';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
 
 const TABS = [
@@ -99,7 +100,9 @@ export const ApparatusDetailPage: React.FC = () => {
   // Supply is only needed by the Findings tab, so it is not on the critical
   // path for opening the page.
   useEffect(() => {
-    if (activeTab !== 'findings') return undefined;
+    // Asking without the permission only brings back a refusal, which would
+    // read as a list that failed to load.
+    if (activeTab !== 'findings' || !canOpenSupply) return undefined;
     // Only this visit's request may set the list: one still in flight from
     // an earlier visit, or another apparatus, would otherwise land over it.
     let current = true;
@@ -125,7 +128,7 @@ export const ApparatusDetailPage: React.FC = () => {
     return () => {
       current = false;
     };
-  }, [activeTab, apparatusId]);
+  }, [activeTab, apparatusId, canOpenSupply]);
 
   const setTab = (tab: TabId) => {
     const next = new URLSearchParams(searchParams);
@@ -177,6 +180,12 @@ export const ApparatusDetailPage: React.FC = () => {
     );
   }
 
+  const openNow = [
+    unit.failedItemCount > 0 && `${unit.failedItemCount} failed on the latest checks`,
+    unit.outOfServiceItemCount > 0 && `${unit.outOfServiceItemCount} out of service`,
+    unit.expiringItemCount > 0 && `${unit.expiringItemCount} expired or expiring`,
+  ].filter(Boolean);
+
   return (
     <div className="mx-auto max-w-7xl space-y-4">
       {/* The verdict sits beside the unit in the title so the two read as one
@@ -200,7 +209,7 @@ export const ApparatusDetailPage: React.FC = () => {
         subtitle={
           <>
             {unit.name ? `${unit.name} · ` : ''}
-            <span className="capitalize">{unit.apparatusType ?? 'Apparatus'}</span>
+            {unit.apparatusType ? apparatusTypeLabel(unit.apparatusType) : 'Apparatus'}
           </>
         }
       />
@@ -328,6 +337,13 @@ export const ApparatusDetailPage: React.FC = () => {
 
         {activeTab === 'findings' && (
           <div className="space-y-4">
+            {/* The tab's badge counts these three; the lists below reach
+                further, so without this line neither one adds up to it. */}
+            {openNow.length > 0 && (
+              <p className="text-theme-text-secondary text-sm">
+                Open now: {openNow.join(', ')}. The lists below also cover earlier checks and short stock.
+              </p>
+            )}
             <section>
               <h2 className="text-theme-text-primary mb-2 text-sm font-semibold">Found on recent checks</h2>
               {findings.length === 0 ? (
@@ -359,7 +375,11 @@ export const ApparatusDetailPage: React.FC = () => {
 
             <section>
               <h2 className="text-theme-text-primary mb-2 text-sm font-semibold">Expiring or short</h2>
-              {supplyLoading ? (
+              {!canOpenSupply ? (
+                <p className="text-theme-text-muted card p-4 text-sm">
+                  Your account cannot open the supply list, so expiring and short items are not shown here.
+                </p>
+              ) : supplyLoading ? (
                 <p className="text-theme-text-muted card p-4 text-sm" role="status">
                   Loading the supply list…
                 </p>
@@ -394,6 +414,13 @@ export const ApparatusDetailPage: React.FC = () => {
                       {item.restockNeeded && (
                         <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-400">
                           Needs restock
+                        </span>
+                      )}
+                      {item.isShort && (
+                        <span className="rounded-full border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-400">
+                          {item.quantityOnTruck != null && item.targetQuantity != null
+                            ? `${item.quantityOnTruck} of ${item.targetQuantity} aboard`
+                            : 'Short'}
                         </span>
                       )}
                     </li>

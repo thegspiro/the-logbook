@@ -457,7 +457,11 @@ export const inventoryService = {
   },
 
   async getOverdueCheckouts(): Promise<{ checkouts: UserCheckoutItem[]; total: number }> {
-    const response = await api.get<{ checkouts: UserCheckoutItem[]; total: number }>('/inventory/checkout/overdue');
+    // The endpoint's maximum: the work queue lists every overdue loan, and the
+    // default of 50 left the rest out without saying so.
+    const response = await api.get<{ checkouts: UserCheckoutItem[]; total: number }>('/inventory/checkout/overdue', {
+      params: { limit: 200 },
+    });
     return response.data;
   },
 
@@ -480,7 +484,9 @@ export const inventoryService = {
   },
 
   async getActiveTemporaryLoans(): Promise<{ checkouts: UserCheckoutItem[]; total: number }> {
-    const response = await api.get<{ checkouts: UserCheckoutItem[]; total: number }>('/inventory/checkout/active');
+    const response = await api.get<{ checkouts: UserCheckoutItem[]; total: number }>('/inventory/checkout/active', {
+      params: { limit: 200 },
+    });
     return response.data;
   },
 
