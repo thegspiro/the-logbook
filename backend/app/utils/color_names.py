@@ -20,10 +20,6 @@ and read off shelves.
 
 from typing import Iterable, Optional
 
-# Collapses runs of any whitespace, so "Dark  Navy" and "Dark\tNavy" are one
-# colour rather than two that look identical in every UI that renders them.
-_WHITESPACE = "\t\n\r\v\f "
-
 
 def normalize_color(value: Optional[str]) -> Optional[str]:
     """Trim and collapse internal whitespace. Empty becomes ``None``.
@@ -34,6 +30,8 @@ def normalize_color(value: Optional[str]) -> Optional[str]:
     """
     if value is None:
         return None
+    # Any run of whitespace becomes one space, so "Dark  Navy" and "Dark\tNavy"
+    # are one colour rather than two that look identical wherever they are drawn.
     collapsed = " ".join(str(value).split())
     return collapsed or None
 

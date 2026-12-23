@@ -35,6 +35,7 @@ from app.utils.label_renderer import (
     validate_symbology,
 )
 from app.utils.print_document import PrintDocument
+from app.utils.printer_text import printable_ascii
 
 
 class EscposPaper(TypedDict):
@@ -110,13 +111,8 @@ def paper_width_dots(label_format: str) -> int:
     return int(paper["printable_dots"])
 
 
-def _ascii_only(text: str) -> str:
-    """Drop anything the printer's resident code page cannot render."""
-    return "".join(ch for ch in text if 32 <= ord(ch) < 127)
-
-
 def _clean(text: Optional[str]) -> str:
-    return _ascii_only(str(text or "").strip())
+    return printable_ascii(str(text or "").strip())
 
 
 def _truncate(text: str, characters: int) -> str:

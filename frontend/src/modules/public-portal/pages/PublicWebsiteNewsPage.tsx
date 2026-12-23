@@ -84,6 +84,8 @@ const PublicWebsiteNewsPage: React.FC = () => {
   const [editing, setEditing] = useState<Editing>(null);
   const [values, setValues] = useState<EditorValues>(BLANK);
   const [focusKey, setFocusKey] = useState(0);
+  // Bumped by "Try again".
+  const [attempt, setAttempt] = useState(0);
   const { errors, formError, summary, clear, setError, setErrors, setFromApiError, focusFirst } =
     useFieldErrors(FIELDS);
 
@@ -113,13 +115,14 @@ const PublicWebsiteNewsPage: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
+    setLoadError(null);
     load().catch((err: unknown) => {
       if (!cancelled) setLoadError(getErrorMessage(err, 'Unable to load the news posts'));
     });
     return () => {
       cancelled = true;
     };
-  }, [load]);
+  }, [load, attempt]);
 
   const loadMore = async () => {
     if (!posts) return;
@@ -162,6 +165,16 @@ const PublicWebsiteNewsPage: React.FC = () => {
     setError(name, null);
   };
 
+  // After a write has succeeded. Its own failure is reported as what it is: told
+  // that the post was not saved, somebody saves it a second time.
+  const reread = async () => {
+    try {
+      await load();
+    } catch {
+      toast.error('The list could not be read again. Reload the page to see the change.');
+    }
+  };
+
   const save = async () => {
     if (!editing) return;
     const publishAt = timed && values.publishAt ? localToUTC(values.publishAt, tz) : null;
@@ -194,13 +207,13 @@ const PublicWebsiteNewsPage: React.FC = () => {
       } else {
         await updatePublicSitePost(editing.id, payload);
       }
-      await load();
       close();
       if (waits) {
         toast.success(`Saved. It will appear on ${formatDateTime(publishAt, tz)}`);
       } else {
         toast.success(payload.status === 'published' ? 'Saved and published' : 'Saved as a draft');
       }
+      await reread();
     } catch (err: unknown) {
       setFromApiError(err, 'Could not save the post');
       setFocusKey((key) => key + 1);
@@ -214,8 +227,8 @@ const PublicWebsiteNewsPage: React.FC = () => {
     try {
       // "Publish now" on a waiting post: the null takes its time off.
       await updatePublicSitePost(post.id, post.scheduled && status === 'published' ? { publish_at: null } : { status });
-      await load();
       toast.success(status === 'published' ? 'Published' : 'Taken back to draft');
+      await reread();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not change the post'));
     } finally {
@@ -235,8 +248,8 @@ const PublicWebsiteNewsPage: React.FC = () => {
     setBusy(true);
     try {
       await deletePublicSitePost(post.id);
-      await load();
       toast.success('Post deleted');
+      await reread();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not delete the post'));
     } finally {
@@ -265,9 +278,12 @@ const PublicWebsiteNewsPage: React.FC = () => {
     return (
       <div className="max-w-4xl">
         {header}
-        <p className="alert-warning rounded-md p-3 text-sm" role="alert">
-          {loadError}
-        </p>
+        <div className="alert-warning rounded-md p-3 text-sm" role="alert">
+          <p>{loadError}</p>
+          <button type="button" className="btn-secondary mt-3" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        </div>
       </div>
     );
   }

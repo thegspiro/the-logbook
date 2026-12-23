@@ -14,8 +14,10 @@ all three (CLAUDE.md pitfall 19). Owner decision, 2026-10-27, defines each:
 The four hour sources overlap, so each hour is taken from one of them only. An
 event check-in can also produce an admin-hours entry (``source_rsvp_id``) or a
 training record (``source_event_id``); the admin entry counts when it is
-approved and the attendance then does not, and an event's training record never
-counts because its attendance does. The department-wide "contributed hours" in
+approved and the attendance then does not, and an event's training record does
+not count where the member's attendance does. It does count where there is no
+attendance: the historical import gives a past drill records and no check-ins,
+so the records are the only place its hours are. The department-wide "contributed hours" in
 the compliance report is a different, narrower figure (training plus admin
 hours); the portal's was chosen separately and is not that one.
 """
@@ -105,13 +107,23 @@ async def volunteer_hours_ytd(
             AdminHoursEntry.clock_in_at <= end,
         )
     )
+    counted_as_attendance = (
+        select(EventRSVP.id)
+        .where(
+            EventRSVP.event_id == TrainingRecord.source_event_id,
+            EventRSVP.user_id == TrainingRecord.user_id,
+            EventRSVP.checked_in.is_(True),
+            EventRSVP.attendance_duration_minutes.is_not(None),
+        )
+        .exists()
+    )
     training_hours = await db.scalar(
         select(func.coalesce(func.sum(TrainingRecord.hours_completed), 0)).where(
             TrainingRecord.organization_id == org_id,
             TrainingRecord.status == TrainingStatus.COMPLETED,
             TrainingRecord.completion_date >= jan_1,
             TrainingRecord.completion_date <= today,
-            TrainingRecord.source_event_id.is_(None),
+            ~counted_as_attendance,
         )
     )
     shift_minutes = await db.scalar(

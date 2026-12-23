@@ -762,7 +762,7 @@ async def api_root():
             "onboarding": "/api/v1/onboarding/status",
             "auth": "/api/v1/auth",
             "users": "/api/v1/users",
-            "organizations": "/api/v1/organizations",
+            "organization": "/api/v1/organization",
             "roles": "/api/v1/roles",
             "events": "/api/v1/events",
             "locations": "/api/v1/locations",

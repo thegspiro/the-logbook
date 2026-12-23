@@ -112,6 +112,8 @@ class _PdfBlocks(HTMLParser):
         self._buf: List[str] = []
         self._lists: List[dict] = []
         self._open_links = 0
+        # Set between a list item's bullet and its first text.
+        self._at_item_start = False
 
     def _flush(self) -> None:
         text = "".join(self._buf).strip()
@@ -120,6 +122,10 @@ class _PdfBlocks(HTMLParser):
             self.blocks.append((self._kind, text))
 
     def handle_starttag(self, tag, attrs):
+        if tag == "p" and self._at_item_start:
+            # The editor wraps an item's text in a paragraph, which belongs on
+            # the bullet's line.
+            return
         if tag in ("p", "h2", "h3", "blockquote"):
             self._flush()
             self._kind = {"p": "p", "h2": "h2", "h3": "h3", "blockquote": "quote"}[tag]
@@ -132,6 +138,7 @@ class _PdfBlocks(HTMLParser):
             current["n"] += 1
             self._kind = "li"
             self._buf.append(f"{current['n']}. " if current["ordered"] else "• ")
+            self._at_item_start = True
         elif tag == "br":
             self._buf.append("<br/>")
         elif tag in self._INLINE:
@@ -146,6 +153,7 @@ class _PdfBlocks(HTMLParser):
         if tag in ("p", "h2", "h3", "blockquote", "li"):
             self._flush()
             self._kind = "p"
+            self._at_item_start = False
         elif tag in ("ul", "ol"):
             self._flush()
             if self._lists:
@@ -157,6 +165,8 @@ class _PdfBlocks(HTMLParser):
             self._open_links -= 1
 
     def handle_data(self, data):
+        if data.strip():
+            self._at_item_start = False
         self._buf.append(html.escape(data))
 
     def close(self):

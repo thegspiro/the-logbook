@@ -128,4 +128,17 @@ describe('ConfigurationTab', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(mockRefetch).toHaveBeenCalledTimes(1);
   });
+
+  // The hook shows the failure and rethrows. Left uncaught here, every refused
+  // save was also reported as an application error.
+  it('stays usable after a save is refused', async () => {
+    mockUpdateConfig.mockRejectedValue(new Error('Refused'));
+    const user = userEvent.setup();
+    renderWithRouter(<ConfigurationTab />);
+
+    await user.click(screen.getByRole('button', { name: 'Save Configuration' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save Configuration' })).toBeEnabled());
+    expect(mockUpdateConfig).toHaveBeenCalledTimes(1);
+  });
 });

@@ -451,3 +451,18 @@ class TestRichTextOverHttp:
         assert by_key["opening"]["content"] == (
             "<p>The chair <strong>opened</strong>.</p>"
         )
+
+
+def test_a_list_item_holding_a_paragraph_is_one_bullet():
+    """The editor wraps each item's text in a paragraph. Splitting there
+    printed the bullet on a line of its own above unindented text."""
+    assert html_to_pdf_blocks(
+        "<ul><li><p>Pump <strong>test</strong></p></li><li><p>Hose</p></li></ul>"
+        "<ol><li><p>First</p><p>More on it</p></li></ol><p>After</p>"
+    ) == [
+        ("li", "• Pump <b>test</b>"),
+        ("li", "• Hose"),
+        ("li", "1. First"),
+        ("p", "More on it"),
+        ("p", "After"),
+    ]

@@ -30,31 +30,26 @@ const PublicPortalAdmin: React.FC = () => {
       id: 'config' as TabType,
       label: 'Configuration',
       icon: Settings,
-      description: 'Portal settings and CORS',
     },
     {
       id: 'keys' as TabType,
       label: 'API Keys',
       icon: Key,
-      description: 'Manage API keys',
     },
     {
       id: 'logs' as TabType,
       label: 'Access Logs',
       icon: FileText,
-      description: 'View access logs',
     },
     {
       id: 'stats' as TabType,
       label: 'Statistics',
       icon: BarChart3,
-      description: 'Usage analytics',
     },
     {
       id: 'whitelist' as TabType,
       label: 'Data Control',
       icon: Shield,
-      description: 'Whitelist fields',
     },
   ];
 

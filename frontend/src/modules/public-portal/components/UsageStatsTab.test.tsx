@@ -16,6 +16,7 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { PublicPortalUsageStats } from '../types';
 
 const mockGetUsageStats = vi.fn();
@@ -158,5 +159,17 @@ describe('UsageStatsTab', () => {
       expect(within(card).getByText('No requests in 24h')).toBeInTheDocument();
       expect(screen.queryByText('Attention Required')).not.toBeInTheDocument();
     });
+  });
+
+  it('offers another try after the statistics could not be loaded', async () => {
+    const user = userEvent.setup();
+    mockGetUsageStats.mockReset();
+    mockGetUsageStats.mockRejectedValueOnce(new Error('No answer'));
+    mockGetUsageStats.mockResolvedValue(QUIET);
+    render(<UsageStatsTab />);
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Traffic to the public API')).toBeInTheDocument();
   });
 });

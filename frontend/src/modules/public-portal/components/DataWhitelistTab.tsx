@@ -171,7 +171,7 @@ const CategorySection: React.FC<CategorySectionProps> = ({ category, fields, onT
 };
 
 export const DataWhitelistTab: React.FC = () => {
-  const { whitelist, loading, error, toggleField } = useDataWhitelist();
+  const { whitelist, loading, error, refetch, toggleField } = useDataWhitelist();
   const [searchTerm, setSearchTerm] = useState('');
   const totalCardId = useId();
   const enabledCardId = useId();
@@ -243,8 +243,20 @@ export const DataWhitelistTab: React.FC = () => {
 
   if (error) {
     return (
-      <div className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10">
+      <div
+        role="alert"
+        className="rounded-md border border-red-200 bg-red-50 p-4 dark:border-red-500/30 dark:bg-red-500/10"
+      >
         <p className="text-red-800 dark:text-red-400">Couldn't load data fields: {error}</p>
+        <button
+          type="button"
+          onClick={() => {
+            void refetch();
+          }}
+          className="btn-secondary mt-3"
+        >
+          Try again
+        </button>
       </div>
     );
   }
