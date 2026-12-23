@@ -79,10 +79,14 @@ import Dashboard from './pages/Dashboard';
 import { LoginPage } from './pages/LoginPage';
 import { OAuthCallbackPage } from './pages/OAuthCallbackPage';
 
-// Auth pages - loaded immediately for password reset flow
-import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { FinanceApprovalPage } from './pages/FinanceApprovalPage';
+// Reached from a link, not on every visit, so they stay out of the first load.
+const ForgotPasswordPage = lazyWithRetry(() =>
+  import('./pages/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage }))
+);
+const ResetPasswordPage = lazyWithRetry(() =>
+  import('./pages/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage }))
+);
+const FinanceApprovalPage = lazyWithRetry(() => import('./pages/FinanceApprovalPage'));
 const PreceptorShiftEvaluationPage = lazyWithRetry(() => import('./pages/PreceptorShiftEvaluationPage'));
 
 const PublicMinutesPage = lazyWithRetry(() => import('./pages/PublicMinutesPage'));
