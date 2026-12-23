@@ -749,7 +749,7 @@ describe('EventDetailPage', () => {
       await user.click(await screen.findByRole('button', { name: 'Export CSV' }));
       const dialog = await screen.findByRole('dialog', { name: /includes members/ });
       const exportButton = within(dialog).getByRole('button', { name: 'Export' });
-      expect(exportButton).toHaveClass('bg-yellow-700');
+      expect(exportButton).toHaveClass('bg-amber-800');
       expect(exportButton).not.toHaveClass('bg-red-800');
     });
 
