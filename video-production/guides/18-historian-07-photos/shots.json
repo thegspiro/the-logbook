@@ -1,0 +1,64 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 7",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 7",
+  "title": "A Shoebox of Photos",
+  "callout": "They said no? Ask before you publish.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Sort before you scan",
+      "say": "Before you scan anything, sort the box into piles. Same event, same year, same family that gave them to you. You'll see why in a minute."
+    },
+    {
+      "id": "upload",
+      "section": "Upload a pile",
+      "say": "In Photos and media, choose Upload. You can add twenty-five files at a time. Scan them as JPEG or PNG. It won't take a TIFF."
+    },
+    {
+      "id": "batch",
+      "say": "What you fill in here goes on every file in the batch. That's why you made piles. Put in the year, the place, and who gave them to you, once, and it's on all eight."
+    },
+    {
+      "id": "sound",
+      "say": "It takes recordings too. So if you sit down with that retired chief, press record on your phone, and put it in here."
+    },
+    {
+      "id": "who",
+      "section": "Who's in the picture",
+      "say": "Then open each one, choose Edit, give it a real title, and tag the people in it. They need a record in the archive first. Once they're tagged, the photo shows up on their page as well."
+    },
+    {
+      "id": "consent",
+      "say": "Look at Photo-use consent. If someone you tagged has an account, it shows what they said about using their picture."
+    },
+    {
+      "id": "ask",
+      "say": "If they said no, or never answered, you'll be asked before you publish. It won't stop you. So let it make you stop and call them."
+    },
+    {
+      "id": "original",
+      "section": "The original is safe",
+      "say": "The file you uploaded is kept exactly as it was, and only the historian can download it. Everyone else sees a copy, with the location and camera details taken out."
+    },
+    {
+      "id": "album",
+      "section": "Make an album",
+      "say": "To put a set together, go to Albums, name a new one, and choose Create. Add your photos, put them in order, and pick a cover."
+    },
+    {
+      "id": "show",
+      "say": "Then choose Show to members. Members see only the photos you've published, so do those first, or they'll open an empty album."
+    }
+  ]
+}

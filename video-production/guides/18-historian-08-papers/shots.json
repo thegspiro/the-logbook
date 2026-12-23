@@ -1,0 +1,65 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 8",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 8",
+  "title": "Save the Papers",
+  "callout": "It can't read a scan. Type the names in.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Paper doesn't last",
+      "say": "Paper doesn't last. One burst pipe, and the first forty years of your minutes are gone. Let's get them scanned."
+    },
+    {
+      "id": "upload",
+      "section": "Upload",
+      "say": "In History, open Documents, and choose Upload. It takes PDFs, and scans saved as JPEG or PNG. If you've got a Word file, save it as a PDF first."
+    },
+    {
+      "id": "batch",
+      "say": "Same as with photos, one batch shares its details, so upload the minutes together, and the letters together."
+    },
+    {
+      "id": "describe",
+      "section": "Describe it",
+      "say": "Open one, and choose Edit. Say what it is, when it's from, who wrote it, and who it was for."
+    },
+    {
+      "id": "shelf",
+      "say": "And fill in where the physical original is kept. A year from now, somebody will want to hold the real one, and you'll know which shelf it's on."
+    },
+    {
+      "id": "search",
+      "section": "Make it searchable",
+      "say": "Search looks inside your documents. If a PDF has real text in it, that already works. But The Logbook can't read handwriting, or a picture of a page.",
+      "speak": "Search looks inside your documents. If a PDF has real text in it, that already works. But The [[lˈɒɡ bˌʊk]] can't read handwriting, or a picture of a page."
+    },
+    {
+      "id": "type",
+      "say": "For those, type the words into Transcription. Even a few names will do."
+    },
+    {
+      "id": "found",
+      "say": "Then when somebody searches for their grandmother, that letter comes up."
+    },
+    {
+      "id": "read",
+      "section": "Read it first",
+      "say": "Before you publish, read the whole thing. The copy members open has the hidden file details taken out. But it can't take out what's on the page."
+    },
+    {
+      "id": "blunt",
+      "say": "Old minutes were blunt. They have home addresses, medical news, and who owed money. If a page shouldn't be shared, leave the document as a draft. It's still saved, and you can still find it."
+    }
+  ]
+}

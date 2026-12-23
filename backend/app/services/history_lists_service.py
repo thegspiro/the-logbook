@@ -53,7 +53,7 @@ DEFAULT_EVENT_TYPES = (
     "Fire or incident",
     "Station",
     "Apparatus",
-    "Organisation",
+    "Organization",
     "Ceremony or celebration",
     "Line-of-duty death",
     "Community",

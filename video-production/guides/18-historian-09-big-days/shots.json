@@ -1,0 +1,63 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 9",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 9",
+  "title": "Trucks, Stations and Big Days",
+  "callout": "History events don't come from the calendar. You add them.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Trucks",
+      "say": "Ask any old-timer about the first engine they rode, and clear your afternoon. Those trucks deserve a page."
+    },
+    {
+      "id": "fleet",
+      "say": "In History, open Apparatus, and choose Add an apparatus. If it's a truck you run today, you can start from the fleet, and its details are copied over once. Do that before it's sold, because this record stays after the fleet record is gone."
+    },
+    {
+      "id": "older",
+      "say": "For an older one, type it in. When it went into service, when it came out, and what became of it. That's a great question to ask around about."
+    },
+    {
+      "id": "numbers",
+      "say": "Under Unit numbers, add every number it carried. The truck everybody remembers as Engine 3 might have started out as Engine 1."
+    },
+    {
+      "id": "station",
+      "section": "Stations",
+      "say": "Stations work the same way. When it opened, when it closed, what it used to be called, and what's there now. Maybe the first firehouse is a bakery. Somebody in town would love to know that."
+    },
+    {
+      "id": "event",
+      "section": "Big days",
+      "say": "Then the big days: the fires, the parades, the day the new station opened. In Events, choose Add an event. It needs a title and a date, even if it's only a year."
+    },
+    {
+      "id": "connect",
+      "say": "Now connect it. Add the people who were there, and what they did. Add the trucks, the photos and the newspaper clipping."
+    },
+    {
+      "id": "leads",
+      "say": "Now if you open any one of them, it leads you back to that day."
+    },
+    {
+      "id": "missing",
+      "section": "Two things to watch",
+      "say": "Members only see the links they're allowed to open. If a photo is still a draft, they won't see it on the event, so publish them together."
+    },
+    {
+      "id": "names",
+      "say": "And be careful with names from outside the department, like the family whose house it was. Unless the name belongs in the story, keep it in your research notes, where only you will see it."
+    }
+  ]
+}
