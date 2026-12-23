@@ -481,7 +481,7 @@ class TestGeneratedSeats:
         assert await self._roster(dept, created[0].id) == [(b.id, "firefighter")]
         warnings = service.last_generation_seat_warnings
         assert len(warnings) == 2
-        assert any("officer" in w for w in warnings)
+        assert any("Officer" in w for w in warnings)
 
     async def test_the_scheduled_run_tells_the_schedulers_who_was_not_seated(
         self, db_session
