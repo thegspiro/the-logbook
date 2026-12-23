@@ -20,7 +20,10 @@ from app.models.history import (
     HistoryImportRow,
     HistoryImportStatus,
     HistoryImportTitleMapping,
+    HistoryMedia,
+    HistoryMediaTag,
     HistoryTitle,
+    MediaKind,
     PublicationLevel,
     RelationType,
 )
@@ -425,6 +428,30 @@ class TestRemoveRecords:
             "Cy Cole": "Published",
             "Di Dunn": "Linked to family",
         }
+
+    async def test_a_record_tagged_in_a_photo_is_kept(self, db_session, dept):
+        # Deleting the person would take the tag off the photo with it.
+        org_id, actor = dept
+        draft = await _draft(db_session, dept, "Adams,Abe,,,,,,\n")
+        service = HistoryImportService(db_session)
+        await service.accept_suggestions(org_id, draft.id)
+        await service.commit(org_id, draft.id, actor)
+        (person,) = await _people(db_session, org_id)
+        media = HistoryMedia(
+            organization_id=org_id,
+            kind=MediaKind.PHOTO,
+            title="Parade",
+            original_filename="parade.jpg",
+        )
+        db_session.add(media)
+        await db_session.flush()
+        db_session.add(HistoryMediaTag(media_id=media.id, member_id=person.id))
+        await db_session.flush()
+        result = await service.remove_records(org_id, draft.id)
+        assert result["removed"] == 0
+        assert [k["reason"] for k in result["kept"]] == [
+            "Linked to a photo, document, event or article"
+        ]
 
     async def test_untouched_records_go_and_matched_ones_stay(self, db_session, dept):
         org_id, actor = dept

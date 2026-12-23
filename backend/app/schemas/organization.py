@@ -26,6 +26,7 @@ from app.schemas.column_bounds import INT32_MAX, INT32_MIN
 from app.utils import membership_numbers
 from app.utils.embed_origins import MAX_EMBED_ORIGINS, normalize_embed_origin
 from app.utils.mileage_rate import parse_mileage_rate
+from app.utils.website_address import validate_website
 
 
 class OrganizationTypeEnum(str, Enum):
@@ -2224,12 +2225,7 @@ class OrganizationSetupCreate(BaseModel):
     @classmethod
     def validate_website(cls, v: Optional[str]) -> Optional[str]:
         """Validate website URL"""
-        if v is None:
-            return v
-        v = v.strip()
-        if not re.match(r"^https?://", v, re.IGNORECASE):
-            v = "https://" + v
-        return v
+        return validate_website(v)
 
 
 class SetupChecklistItem(BaseModel):

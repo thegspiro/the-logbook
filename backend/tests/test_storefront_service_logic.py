@@ -54,7 +54,7 @@ class TestRemainingUnits:
             is None
         )
 
-    def test_stock_cap_subtracts_what_is_already_ordered(self):
+    def test_stock_is_what_is_on_hand_after_the_orders_already_placed(self):
         remaining = _service()._remaining_units(
             product=_product(track_stock=True, stock_quantity=10),
             offering=None,
@@ -62,13 +62,13 @@ class TestRemainingUnits:
             member_totals={},
             max_per_member=None,
         )
-        assert remaining == 6
+        assert remaining == 10
 
     def test_stock_cap_never_goes_negative(self):
         remaining = _service()._remaining_units(
-            product=_product(track_stock=True, stock_quantity=3),
+            product=_product(track_stock=True, stock_quantity=-2),
             offering=None,
-            window_totals={("p1", None): 9},
+            window_totals={},
             member_totals={},
             max_per_member=None,
         )
@@ -128,13 +128,20 @@ class TestRemainingUnits:
             member_totals={("p1", None): 0},
             max_per_member=3,
         )
-        # stock leaves 6, window leaves 48, per-member leaves 3
+        # stock leaves 8, window leaves 48, per-member leaves 3
         assert remaining == 3
 
     def test_variant_totals_count_against_the_parent_product(self):
+        offering = StoreWindowProduct(
+            id="o1",
+            organization_id="org1",
+            window_id="w1",
+            product_id="p1",
+            quantity_limit=10,
+        )
         remaining = _service()._remaining_units(
-            product=_product(track_stock=True, stock_quantity=10),
-            offering=None,
+            product=_product(),
+            offering=offering,
             window_totals={("p1", "v1"): 4, ("p1", "v2"): 2},
             member_totals={},
             max_per_member=None,
@@ -147,8 +154,8 @@ class TestVariantRemaining:
         variant = StoreProductVariant(
             id="v1", organization_id="org1", product_id="p1", label="L"
         )
-        assert _service()._variant_remaining(variant, {}, 5) == 5
-        assert _service()._variant_remaining(variant, {}, None) is None
+        assert _service()._variant_remaining(variant, 5) == 5
+        assert _service()._variant_remaining(variant, None) is None
 
     def test_uses_its_own_stock_when_set(self):
         variant = StoreProductVariant(
@@ -158,7 +165,7 @@ class TestVariantRemaining:
             label="L",
             stock_quantity=6,
         )
-        assert _service()._variant_remaining(variant, {("p1", "v1"): 2}, None) == 4
+        assert _service()._variant_remaining(variant, None) == 6
 
     def test_is_capped_by_the_product_remainder(self):
         variant = StoreProductVariant(
@@ -168,7 +175,7 @@ class TestVariantRemaining:
             label="L",
             stock_quantity=6,
         )
-        assert _service()._variant_remaining(variant, {}, 2) == 2
+        assert _service()._variant_remaining(variant, 2) == 2
 
 
 class TestPaymentInstructions:

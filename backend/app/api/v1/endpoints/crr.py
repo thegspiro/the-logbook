@@ -96,9 +96,11 @@ async def get_catalogue(
     **Requires permission: events.manage**
     """
     service = CrrCatalogueService(db)
-    data = await service.catalogue(str(current_user.organization_id))
-    # The first read may have seeded the defaults.
+    # Committed before the catalogue is read: a first visit that waited for
+    # another one's defaults still cannot see them until its transaction ends.
+    await service.ensure_defaults(str(current_user.organization_id))
     await db.commit()
+    data = await service.catalogue(str(current_user.organization_id))
     return CrrCatalogueResponse(**data)
 
 
@@ -472,9 +474,10 @@ async def get_form_options(
 
     **Requires permission: crr.record OR events.manage**
     """
-    data = await CrrActivityService(db).form_options(str(current_user.organization_id))
-    # The first read may have seeded the catalogue.
+    # Committed before the options are read, as in get_catalogue.
+    await CrrCatalogueService(db).ensure_defaults(str(current_user.organization_id))
     await db.commit()
+    data = await CrrActivityService(db).form_options(str(current_user.organization_id))
     return CrrFormOptionsResponse(
         **data, can_view_contact=_can_view_contact(current_user)
     )

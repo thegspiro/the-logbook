@@ -66,6 +66,8 @@ class _Session:
         self.added = []
         self.commit = AsyncMock()
         self.refresh = AsyncMock()
+        # The department has no requirement a submission could count toward.
+        self.scalars = AsyncMock(return_value=[])
 
     def add(self, obj):
         self.added.append(obj)
@@ -78,6 +80,7 @@ def _config(**overrides):
         max_hours_per_submission=16,
         allowed_training_types=None,
         field_config={},
+        organization_id="org-1",
     )
     base.update(overrides)
     return SimpleNamespace(**base)
@@ -99,6 +102,7 @@ def _submission(**overrides):
         recorded_by=None,
         crew_batch_id=None,
         course_name="Pump Ops",
+        completion_date=None,
     )
     base.update(overrides)
     return SimpleNamespace(**base)

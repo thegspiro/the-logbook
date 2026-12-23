@@ -1,13 +1,17 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { DialogPanel } from '../components/ux/DialogPanel';
+import { FormField } from '../components/ux/FormField';
 import { DollarSign, CheckCircle, XCircle, Clock, AlertTriangle } from 'lucide-react';
 import { inventoryService } from '../services/inventoryService';
 import type { IssuanceChargeListItem } from '../services/eventServices';
-import { getErrorMessage } from '../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../utils/errorHandling';
 import { formatDate } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import toast from 'react-hot-toast';
+
+// Mirrors IssuanceChargeRequest.reason (FreeText).
+const REASON_MAX = 2000;
 
 const CHARGE_STATUS_BADGES: Record<string, string> = {
   pending: 'bg-yellow-500/10 text-yellow-800 dark:text-yellow-400',
@@ -27,6 +31,7 @@ const ChargeManagementPanel: React.FC = () => {
     action: string;
   }>({ open: false, item: null, action: '' });
   const [chargeAmount, setChargeAmount] = useState('');
+  const [reverseReason, setReverseReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const loadCharges = useCallback(async () => {
@@ -39,8 +44,10 @@ const ChargeManagementPanel: React.FC = () => {
         charged: Number(data.total_charged),
         waived: data.total_waived,
       });
+      return data.items;
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to load charges'));
+      return null;
     } finally {
       setLoading(false);
     }
@@ -50,26 +57,50 @@ const ChargeManagementPanel: React.FC = () => {
     void loadCharges();
   }, [loadCharges]);
 
+  // A reversed charge goes back to pending, where it can be charged again at
+  // the right amount or waived.
+  const reversing = actionModal.action === 'pending';
+
   const handleAction = async () => {
     if (!actionModal.item) return;
     setSubmitting(true);
     try {
       const amount = chargeAmount ? parseFloat(chargeAmount) : undefined;
-      await inventoryService.updateIssuanceCharge(actionModal.item.issuance_id, actionModal.action, amount);
-      toast.success(`Charge ${actionModal.action === 'charged' ? 'applied' : 'waived'}`);
+      if (reversing) {
+        await inventoryService.updateIssuanceCharge(
+          actionModal.item.issuance_id,
+          actionModal.action,
+          undefined,
+          reverseReason.trim(),
+          Number(actionModal.item.charge_amount)
+        );
+      } else {
+        await inventoryService.updateIssuanceCharge(actionModal.item.issuance_id, actionModal.action, amount);
+      }
+      toast.success(
+        reversing ? 'Charge reversed' : `Charge ${actionModal.action === 'charged' ? 'applied' : 'waived'}`
+      );
       setActionModal({ open: false, item: null, action: '' });
       setChargeAmount('');
+      setReverseReason('');
       await loadCharges();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to update charge'));
+      if (toAppError(err).status === 409) {
+        // Another officer changed the charge. Show the one there now, keeping
+        // the typed reason, or close if there is no longer one to reverse.
+        const current = (await loadCharges())?.find((i) => i.issuance_id === actionModal.item?.issuance_id);
+        if (current?.charge_status === 'charged') setActionModal({ ...actionModal, item: current });
+        else setActionModal({ open: false, item: null, action: '' });
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
-  // A charge is final once applied — the row loses its Charge and Waive
-  // actions — so a blank or $0 amount recorded "charged $0.00" with no way
-  // back. Waive is the action for billing nothing.
+  // A blank or $0 amount recorded "charged $0.00". Waive is the action for
+  // billing nothing. The server refuses it as well.
+  const actionLabel = reversing ? 'Reverse Charge' : actionModal.action === 'charged' ? 'Apply Charge' : 'Waive Charge';
   const chargeAmountMissing = actionModal.action === 'charged' && !(parseFloat(chargeAmount) > 0);
 
   const openChargeModal = (item: IssuanceChargeListItem) => {
@@ -78,6 +109,12 @@ const ChargeManagementPanel: React.FC = () => {
       ? (Number(item.unit_cost_at_issuance) * item.quantity_issued).toFixed(2)
       : '';
     setChargeAmount(defaultAmount);
+  };
+
+  const openReverseModal = (item: IssuanceChargeListItem) => {
+    setActionModal({ open: true, item, action: 'pending' });
+    setChargeAmount('');
+    setReverseReason('');
   };
 
   const openWaiveModal = (item: IssuanceChargeListItem) => {
@@ -182,6 +219,14 @@ const ChargeManagementPanel: React.FC = () => {
                     </button>
                   </div>
                 )}
+                {item.charge_status === 'charged' && (
+                  <button
+                    onClick={() => openReverseModal(item)}
+                    className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 mt-3 w-full rounded-lg border px-3 py-1.5 text-xs transition-colors"
+                  >
+                    Reverse charge
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -268,6 +313,14 @@ const ChargeManagementPanel: React.FC = () => {
                           </button>
                         </div>
                       )}
+                      {item.charge_status === 'charged' && (
+                        <button
+                          onClick={() => openReverseModal(item)}
+                          className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 rounded border px-2 py-1 text-xs transition-colors"
+                        >
+                          Reverse charge
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -302,7 +355,7 @@ const ChargeManagementPanel: React.FC = () => {
                     <CheckCircle className="h-5 w-5 text-green-500" />
                   )}
                   <h3 id="charge-action-title" className="text-theme-text-primary text-lg font-medium">
-                    {actionModal.action === 'charged' ? 'Apply Charge' : 'Waive Charge'}
+                    {actionLabel}
                   </h3>
                 </div>
                 <div className="space-y-3">
@@ -337,7 +390,8 @@ const ChargeManagementPanel: React.FC = () => {
                         aria-describedby="charge-amount-hint"
                       />
                       <p id="charge-amount-hint" className="text-theme-text-muted mt-1 text-xs">
-                        Enter an amount above $0. To bill nothing, waive the charge instead.
+                        Enter an amount above $0. To bill nothing, waive the charge instead. An applied charge can be
+                        reversed later, with a reason.
                       </p>
                       {actionModal.item.unit_cost_at_issuance && (
                         <p className="text-theme-text-muted mt-1 text-xs">
@@ -348,6 +402,32 @@ const ChargeManagementPanel: React.FC = () => {
                         </p>
                       )}
                     </div>
+                  )}
+                  {reversing && (
+                    <>
+                      <p className="text-theme-text-secondary text-sm">
+                        This takes back the {formatCurrency(actionModal.item.charge_amount ?? null)} charge and returns
+                        the item to pending, where it can be charged again or waived. The reversal, its reason and your
+                        name are kept in the audit log.
+                      </p>
+                      <FormField
+                        id="charge-reverse-reason"
+                        label="Reason"
+                        required
+                        maxLength={REASON_MAX}
+                        count={reverseReason.length}
+                      >
+                        {(field) => (
+                          <textarea
+                            {...field}
+                            rows={3}
+                            value={reverseReason}
+                            onChange={(e) => setReverseReason(e.target.value)}
+                            className="form-input"
+                          />
+                        )}
+                      </FormField>
+                    </>
                   )}
                   {actionModal.action === 'waived' && (
                     <p className="text-theme-text-secondary text-sm">
@@ -367,12 +447,12 @@ const ChargeManagementPanel: React.FC = () => {
                   onClick={() => {
                     void handleAction();
                   }}
-                  disabled={submitting || chargeAmountMissing}
+                  disabled={submitting || chargeAmountMissing || (reversing && !reverseReason.trim())}
                   className={`rounded-lg px-4 py-2 text-white transition-colors disabled:opacity-50 ${
                     actionModal.action === 'charged' ? 'bg-red-800 hover:bg-red-900' : 'bg-gray-600 hover:bg-gray-700'
                   }`}
                 >
-                  {submitting ? 'Processing...' : actionModal.action === 'charged' ? 'Apply Charge' : 'Waive Charge'}
+                  {submitting ? 'Processing...' : actionLabel}
                 </button>
               </div>
             </DialogPanel>

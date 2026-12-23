@@ -108,7 +108,7 @@ const HistoryRow: React.FC<{ record: MyTrainingHistoryRecord; showHours: boolean
         {record.voided_at ? (
           <div className="flex flex-col gap-1">
             <span className="w-fit rounded-sm bg-amber-500/10 px-2 py-1 text-xs text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-              voided
+              Voided
             </span>
             {record.void_reason && (
               <span className="text-theme-text-secondary text-xs whitespace-pre-line">

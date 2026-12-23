@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 import pytest
+from sqlalchemy import select
 
 from app.models.finance import (
     DuesFrequency,
@@ -53,15 +54,22 @@ async def _schedule(db, org_id, user_id, name="Annual dues", **accounts):
 
 
 async def _payment(db, org_id, schedule, user_id, amount, when, **extra):
-    dues = MemberDues(
-        organization_id=org_id,
-        dues_schedule_id=schedule.id,
-        user_id=user_id,
-        amount_due=Decimal("100.00"),
-        due_date=datetime(2026, 1, 31, tzinfo=timezone.utc),
+    # A schedule bills a member once; later payments land on the same record.
+    dues = await db.scalar(
+        select(MemberDues).where(
+            MemberDues.dues_schedule_id == schedule.id, MemberDues.user_id == user_id
+        )
     )
-    db.add(dues)
-    await db.flush()
+    if dues is None:
+        dues = MemberDues(
+            organization_id=org_id,
+            dues_schedule_id=schedule.id,
+            user_id=user_id,
+            amount_due=Decimal("100.00"),
+            due_date=datetime(2026, 1, 31, tzinfo=timezone.utc),
+        )
+        db.add(dues)
+        await db.flush()
     payment = DuesPayment(
         organization_id=org_id,
         member_dues_id=dues.id,

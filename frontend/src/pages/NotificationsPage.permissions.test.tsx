@@ -160,11 +160,14 @@ describe('NotificationsPage tab permissions', () => {
     expect(selectedTab()).toBe('Notification Rules');
   });
 
-  it('offers Email Templates to a settings.manage holder', async () => {
-    held = ['notifications.view', 'settings.manage'];
-    renderAt('/notifications?tab=templates');
+  it.each(['settings.manage', 'organization.update_settings'])(
+    'offers Email Templates to a %s holder',
+    async (grant) => {
+      held = ['notifications.view', grant];
+      renderAt('/notifications?tab=templates');
 
-    await tabNames();
-    expect(selectedTab()).toBe('Email Templates');
-  });
+      await tabNames();
+      expect(selectedTab()).toBe('Email Templates');
+    }
+  );
 });

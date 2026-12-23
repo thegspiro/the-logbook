@@ -126,15 +126,3 @@ def format_shift_card(shift: dict[str, Any]) -> dict[str, Any]:
         lines.append(f"**Crew:** {', '.join(crew[:10])}")
 
     return {"title": f"🚒 {shift_type} Update", "message": "\n".join(lines)}
-
-
-def format_training_card(record: dict[str, Any]) -> dict[str, Any]:
-    """Format a training completion as a Teams Adaptive Card payload."""
-    member = record.get("member_name", "A member")
-    course = record.get("course_name", "training")
-    hours = record.get("hours", 0)
-
-    return {
-        "title": "📋 Training Completed",
-        "message": f"**{member}** completed **{course}** ({hours} hours)",
-    }

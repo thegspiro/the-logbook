@@ -33,7 +33,6 @@ from app.services.integration_services.calcom_service import (
 from app.services.integration_services.discord_service import (
     format_event_embed,
     format_shift_embed,
-    format_training_embed,
 )
 from app.services.integration_services.documenso_service import (
     DocumensoService,
@@ -58,12 +57,10 @@ from app.services.integration_services.nfirs_service import (
 from app.services.integration_services.slack_service import (
     format_event_notification,
     format_shift_notification,
-    format_training_notification,
 )
 from app.services.integration_services.teams_service import (
     format_event_card,
     format_shift_card,
-    format_training_card,
 )
 from app.services.integration_services.webhook_service import (
     _sign_payload,
@@ -176,12 +173,6 @@ class TestSlackFormatting:
         result = format_shift_notification(shift)
         assert "A Shift" in result["text"]
 
-    def test_format_training_notification(self):
-        record = {"member_name": "John", "course_name": "CPR", "hours": 4}
-        result = format_training_notification(record)
-        assert "John" in result["text"]
-        assert "CPR" in result["text"]
-
 
 # ============================================
 # Discord Formatting Tests
@@ -204,12 +195,6 @@ class TestDiscordFormatting:
         embed = format_shift_embed(shift)
         assert "B Shift" in embed["title"]
 
-    def test_format_training_embed(self):
-        record = {"member_name": "Jane", "course_name": "HAZMAT", "hours": 8}
-        embed = format_training_embed(record)
-        assert "Jane" in embed["description"]
-        assert "HAZMAT" in embed["description"]
-
 
 # ============================================
 # Teams Formatting Tests
@@ -230,11 +215,6 @@ class TestTeamsFormatting:
         shift = {"type": "Day Shift", "start_time": "08:00", "end_time": "20:00"}
         card = format_shift_card(shift)
         assert "Day Shift" in card["title"]
-
-    def test_format_training_card(self):
-        record = {"member_name": "Bob", "course_name": "EMT-B", "hours": 16}
-        card = format_training_card(record)
-        assert "Bob" in card["message"]
 
 
 # ============================================

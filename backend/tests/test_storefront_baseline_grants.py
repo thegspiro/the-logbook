@@ -69,8 +69,9 @@ def test_backfill_covers_every_seeded_position_holding_the_grants():
     with the storefront grants already in place. ``compliance_officer``
     (2026-09-24) likewise, by revision ``3c918c06466d``. The four seeded
     committees (2026-10-29) likewise, by revision ``d8f1a4c27b93``, which
-    inserts each with a copy of the baseline list, and the Youth Firesetter
-    Interventionist (2026-11-29) by revision ``7e4b1c9d2a63``.
+    inserts each with a copy of the baseline list, the Youth Firesetter
+    Interventionist (2026-11-29) by revision ``7e4b1c9d2a63``, and the
+    Physicals Coordinator (2026-12-21) by revision ``5d1a7c93e0b4``.
     """
     # Thirteen corporate positions gained the grants in a later revision, which
     # carries its own backfill — they are not this migration's to cover.
@@ -100,6 +101,7 @@ def test_backfill_covers_every_seeded_position_holding_the_grants():
             "fundraising_committee",
             "membership_committee",
             "youth_firesetter_interventionist",
+            "physicals_coordinator",
         }
         and "storefront.view" in definition["permissions"]
         # A wildcard row already covers the grants and the backfill skips it.
