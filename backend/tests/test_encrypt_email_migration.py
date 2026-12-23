@@ -418,6 +418,8 @@ def test_the_migration_and_the_models_agree():
     fingerprint and index it creates is one the models declare."""
     module = _load("encrypt_emails_real")
     tables = Base.metadata.tables
+    # Dropped by 1c4857b759ad, after this migration encrypted its column.
+    assert "apparatus_report_configs" not in tables
 
     for table, columns in module._SCALAR.items():
         for column, _before, _nullable in columns:
@@ -426,6 +428,8 @@ def test_the_migration_and_the_models_agree():
                 column,
             )
     for table, columns in module._JSON.items():
+        if table == "apparatus_report_configs":
+            continue
         for column, _nullable in columns:
             assert isinstance(tables[table].c[column].type, EncryptedJSON), (
                 table,
