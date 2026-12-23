@@ -167,6 +167,12 @@ class TestBody:
         assert data.needs_attention
         assert report.build_subject(data, _org()).startswith("Action needed")
 
+    def test_the_labels_name_no_length_the_period_may_not_have(self):
+        body = report.build_body(self._data(alerts_total=2, errors_total=3), NEW_YORK)
+        assert "Raised in this period" in body
+        assert "Recorded in this period" in body
+        assert "this week" not in body
+
     def test_unconfigured_off_host_shipping_is_flagged(self):
         body = report.build_body(self._data(audit_shipping_configured=False), NEW_YORK)
         assert "Off-host audit shipping is not configured" in body
@@ -565,6 +571,62 @@ class TestSend:
                 == 0
             )
         assert report.read_schedule(org).last_sent_at is None
+
+    async def test_the_days_of_a_missed_report_are_in_the_next_one(
+        self, db_session, org, send_email, clean_chain
+    ):
+        """Mail was down for one Monday. The report after it starts where the
+        last one that arrived ended, so no day is left out of every report."""
+        await _member(db_session, org, slug="it_manager", permissions=["*"])
+        moment = await self._due_now(org)
+        with patch.object(
+            report, "_is_single_organization", AsyncMock(return_value=False)
+        ):
+            await report.send_weekly_security_report(db_session, org, now=moment)
+            last_sent = report.read_schedule(org).last_sent_at
+            with patch.object(
+                report,
+                "gather_report_data",
+                AsyncMock(wraps=report.gather_report_data),
+            ) as gather:
+                await report.send_weekly_security_report(
+                    db_session, org, now=moment + timedelta(days=14)
+                )
+
+        assert gather.await_args.args[2] == last_sent
+        assert "this week" not in send_email.await_args.kwargs["html_body"]
+
+    async def test_a_retried_recipient_gets_the_same_longer_period(
+        self, db_session, org, send_email, clean_chain
+    ):
+        good, bad, _bad_id = await self._two_recipients(db_session, org)
+        state = self._reaching_everyone_but(send_email, bad)
+        state["healthy"] = True
+        moment = await self._due_now(org)
+        later = moment + timedelta(days=14)
+        with (
+            patch.object(
+                report, "_is_single_organization", AsyncMock(return_value=False)
+            ),
+            patch.object(
+                report,
+                "gather_report_data",
+                AsyncMock(wraps=report.gather_report_data),
+            ) as gather,
+        ):
+            await report.send_weekly_security_report(db_session, org, now=moment)
+            state["healthy"] = False
+            await report.send_weekly_security_report(db_session, org, now=later)
+            state["healthy"] = True
+            await report.send_weekly_security_report(
+                db_session, org, now=later + timedelta(hours=1)
+            )
+
+        starts = [call.args[2] for call in gather.await_args_list]
+        assert len(starts) == 3
+        assert starts[2] == starts[1]
+        stored = org.settings["security"]["weekly_report"]
+        assert "retry_period_start" not in stored
 
     async def test_a_run_that_reached_nobody_still_commits_its_failure_history(
         self, db_session, org, send_email, clean_chain

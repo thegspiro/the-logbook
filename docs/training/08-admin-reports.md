@@ -3879,7 +3879,8 @@ Every department gets a weekly email of **counts**: security alerts by severity
 and type, application errors by type, and whether the audit log's tamper-check
 chain verified. It links to **Security Alerts** and the **Audit Log** and names
 no member, username or event. A quiet week sends a short all-clear, so a missing
-email means the scheduler or mail is broken, not that the week was calm.
+email means the scheduler or mail is broken, not that the week was calm. The next
+report that does go out covers the days of any that did not.
 
 - **On by default, Monday 07:00** on the department's clock. Change the day and
   hour, or turn it off, under **Organization Settings → Authentication →

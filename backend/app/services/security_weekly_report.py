@@ -88,6 +88,7 @@ class ReportSchedule:
     last_sent_at: Optional[datetime]
     retry_user_ids: tuple[str, ...] = ()
     retry_attempts: int = 0
+    retry_period_start: Optional[datetime] = None
 
 
 @dataclass
@@ -122,6 +123,16 @@ def _security_section(organization: Organization) -> Dict[str, Any]:
     return section if isinstance(section, dict) else {}
 
 
+def _stored_time(value: Any) -> Optional[datetime]:
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
 def read_schedule(organization: Organization) -> ReportSchedule:
     """The stored schedule, with every bad or missing value read as its default.
 
@@ -139,15 +150,6 @@ def read_schedule(organization: Organization) -> ReportSchedule:
     retry_ids = raw.get("retry_user_ids")
     retry_attempts = raw.get("retry_attempts")
 
-    parsed_last: Optional[datetime] = None
-    if isinstance(last_sent, str):
-        try:
-            parsed_last = datetime.fromisoformat(last_sent)
-            if parsed_last.tzinfo is None:
-                parsed_last = parsed_last.replace(tzinfo=timezone.utc)
-        except ValueError:
-            parsed_last = None
-
     return ReportSchedule(
         enabled=enabled if isinstance(enabled, bool) else DEFAULT_ENABLED,
         weekday=(
@@ -162,7 +164,7 @@ def read_schedule(organization: Organization) -> ReportSchedule:
             if isinstance(hour, int) and not isinstance(hour, bool) and 0 <= hour <= 23
             else DEFAULT_HOUR
         ),
-        last_sent_at=parsed_last,
+        last_sent_at=_stored_time(last_sent),
         retry_user_ids=(
             tuple(i for i in retry_ids if isinstance(i, str))
             if isinstance(retry_ids, list)
@@ -175,6 +177,7 @@ def read_schedule(organization: Organization) -> ReportSchedule:
             and retry_attempts >= 0
             else 0
         ),
+        retry_period_start=_stored_time(raw.get("retry_period_start")),
     )
 
 
@@ -209,6 +212,7 @@ def _record_sent(
     *,
     retry_user_ids: Sequence[str] = (),
     retry_attempts: int = 0,
+    retry_period_start: Optional[datetime] = None,
 ) -> None:
     """Stamp the send and keep the members still to be retried (none, usually)."""
     current = copy.deepcopy(organization.settings or {})
@@ -222,9 +226,12 @@ def _record_sent(
     if retry_user_ids:
         report["retry_user_ids"] = list(retry_user_ids)
         report["retry_attempts"] = retry_attempts
+        if retry_period_start is not None:
+            report["retry_period_start"] = retry_period_start.isoformat()
     else:
         report.pop("retry_user_ids", None)
         report.pop("retry_attempts", None)
+        report.pop("retry_period_start", None)
     security[REPORT_SETTINGS_KEY] = report
     current[SECURITY_SETTINGS_KEY] = security
     organization.settings = current
@@ -454,7 +461,7 @@ def build_body(data: ReportData, tz: ZoneInfo) -> str:
 
     parts.append("<h3>Security alerts</h3>")
     if data.alerts_total:
-        rows = [_row("Raised this week", str(data.alerts_total))]
+        rows = [_row("Raised in this period", str(data.alerts_total))]
         for level in ("critical", "high", "medium", "low"):
             if data.alerts_by_level.get(level):
                 rows.append(_row(_pretty(level), str(data.alerts_by_level[level])))
@@ -471,7 +478,7 @@ def build_body(data: ReportData, tz: ZoneInfo) -> str:
 
     parts.append("<h3>Application errors</h3>")
     if data.errors_total:
-        rows = [_row("Recorded this week", str(data.errors_total))]
+        rows = [_row("Recorded in this period", str(data.errors_total))]
         rows.extend(
             _row(f"Type: {_pretty(error_type)}", str(count))
             for error_type, count in data.errors_by_type
@@ -545,11 +552,21 @@ async def _send_to_members(
     return sent_total, missed
 
 
+def _period_start(moment: datetime, reported_until: Optional[datetime]) -> datetime:
+    """A week back, or further when the last report ended before that: the days
+    of a report that never went out belong in the next one that does."""
+    week_ago = moment.astimezone(timezone.utc) - timedelta(days=REPORT_WINDOW_DAYS)
+    return min(week_ago, reported_until) if reported_until else week_ago
+
+
 async def _build_report(
-    db: AsyncSession, organization: Organization, moment: datetime, local_tz: Any
+    db: AsyncSession,
+    organization: Organization,
+    moment: datetime,
+    local_tz: Any,
+    period_start: datetime,
 ) -> tuple[str, str]:
     period_end = moment.astimezone(timezone.utc)
-    period_start = period_end - timedelta(days=REPORT_WINDOW_DAYS)
     data = await gather_report_data(db, organization, period_start, period_end)
     html_body = wrap_email_body(
         organization,
@@ -578,7 +595,11 @@ async def _retry_missed_recipients(
         _record_sent(organization, schedule.last_sent_at or moment)
         await db.commit()
         return 0
-    subject, html_body = await _build_report(db, organization, moment, local_tz)
+    # The period the others were sent, not one measured from that send.
+    period_start = _period_start(moment, schedule.retry_period_start)
+    subject, html_body = await _build_report(
+        db, organization, moment, local_tz, period_start
+    )
     sent_total, missed = await _send_to_members(
         db, organization, members, subject, html_body
     )
@@ -596,6 +617,7 @@ async def _retry_missed_recipients(
         schedule.last_sent_at or moment,
         retry_user_ids=missed,
         retry_attempts=attempts,
+        retry_period_start=period_start,
     )
     await db.commit()
     return sent_total
@@ -632,7 +654,10 @@ async def send_weekly_security_report(
         )
         return 0
 
-    subject, html_body = await _build_report(db, organization, moment, local_tz)
+    period_start = _period_start(moment, schedule.last_sent_at)
+    subject, html_body = await _build_report(
+        db, organization, moment, local_tz, period_start
+    )
     sent_total, missed = await _send_to_members(
         db, organization, recipients, subject, html_body
     )
@@ -641,6 +666,7 @@ async def send_weekly_security_report(
             organization,
             moment.astimezone(timezone.utc),
             retry_user_ids=missed,
+            retry_period_start=period_start,
         )
     # Committed whatever the outcome: the mailer has written a history row for
     # every attempt, refused ones included, and the scheduler closes this
