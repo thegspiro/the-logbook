@@ -67,22 +67,23 @@ Two lessons since #5419. **Join a Crew** is for every member where Events is
 on. **Coordinate a Crew** is shown only to a member holding both
 `events.manage` and `apparatus_events.manage`; anyone else does not see it in
 the index, it does not count toward their progress, and a link to it does not
-open. Its shots therefore need a coordinator's account, not the demo member's,
-and `learning-center.mjs` signs in only as the demo member. Neither lesson has
-a picture yet.
+open. `learning-center.mjs` signs in only as the demo member, so for the
+coordinator's shot it returns that member's profile with the two permissions
+added. The demo has no apparatus events, so both pictures show served data.
 
-| Lesson / step                           | Screen and viewer                                              | Show                                                          | Guide image | Pri | Needs a new capture? |
-| --------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------- | ----------- | --- | -------------------- |
-| Join a Crew, `take-seat`                | An apparatus event's page, member                              | The crew seats with an open one to take                       | not checked | 1   | Yes                  |
-| Coordinate a Crew, `template`–`confirm` | The apparatus event screens, coordinator with both permissions | One shot of the step a coordinator is most likely to stall on | not checked | 2   | Yes                  |
+| Lesson / step                 | Screen and viewer                                      | Show                                                        | Guide image | Pri | Needs a new capture?                                  |
+| ----------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- | ----------- | --- | ----------------------------------------------------- |
+| Join a Crew, `take-seat`      | An apparatus event's page, member                      | The crew seats with an open one to take                     | none        | 1   | No: `apparatus-events-take-seat`, captured 2026-12-22 |
+| Coordinate a Crew, `template` | The template editor, coordinator with both permissions | The seats of one apparatus: type, count, Essential and note | none        | 2   | No: `apparatus-events-template`, captured 2026-12-22  |
 
 ### Training
 
-| Step      | Screen and viewer                                  | Show                                                                                 | Guide image                                           | Pri | Needs a new capture?                                     |
-| --------- | -------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------- | --- | -------------------------------------------------------- |
-| `history` | `/training/my-training`, member                    | **Required Training** tile, **Upcoming Expirations & Due Dates**, a requirement card | `02-01-my-training`, `02-107-my-training-history-tab` | 2   | No                                                       |
-| `submit`  | `/training/submit`, member                         | **The Class** / **When** / **Details**, **Save Draft**, **Submit Training**          | `02-03-submit-training`                               | 1   | No                                                       |
-| `verify`  | `/training/submit` with a submission needing edits | **Recent Submissions** with the **Needs Edits** badge and the revision notice        | `02-110-returned-submission`                          | 1   | No. Confirm it still matches the **Needs Edits** wording |
+| Step             | Screen and viewer                                  | Show                                                                                                        | Guide image                                           | Pri | Needs a new capture?                                     |
+| ---------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --- | -------------------------------------------------------- |
+| `history`        | `/training/my-training`, member                    | **Required Training** tile, **Upcoming Expirations & Due Dates**, a requirement card                        | `02-01-my-training`, `02-107-my-training-history-tab` | 2   | No                                                       |
+| `submit`         | `/training/submit`, member                         | **The Class** / **When** / **Details**, **Save Draft**, **Submit Training**                                 | `02-03-submit-training`                               | 1   | No                                                       |
+| `verify`         | `/training/submit` with a submission needing edits | **Recent Submissions** with the **Needs Edits** badge and the revision notice                               | `02-110-returned-submission`                          | 1   | No. Confirm it still matches the **Needs Edits** wording |
+| `knowledge-test` | `/training/knowledge-tests`, member                | Each test with its passing score, time limit and last result, and **Start**, **Continue** or **Take again** | `02-262-knowledge-test-phone`                         | 1   | No                                                       |
 
 ### Scheduling
 

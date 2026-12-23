@@ -1001,7 +1001,9 @@ async def activate_remote(
         raise ValueError(f"{platform.incomplete_hint} Then test the connection.")
     await asyncio.to_thread(platform.check_config, config)
 
-    backend = platform.backend(config)
+    # Building a client can block: with the server's own credentials, boto3
+    # fetches them from the credentials endpoint when the client is made.
+    backend = await asyncio.to_thread(platform.backend, config)
     probe = os.urandom(32)
     probe_key = f"{org}/.storage-check/{uuid.uuid4().hex}.bin"
 

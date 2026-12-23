@@ -1468,7 +1468,7 @@ Member credit is different again. A member who came on at 0300 was not on the
 
 ![Call Volume for a count-only department: Total Calls, Avg Calls/Day and Peak Calls, with no per-unit footnote](./images/03-82-call-volume-count-only.png)
 
-![The same department and period in detailed mode: the identical cards read Total Calls, Avg Calls/Day and Peak Calls, and the per-unit footnote is gone](./images/03-83-call-volume-detailed.png)
+![The same department and period in detailed mode: the cards read Member-Reported Calls, Avg Member-Reported/Day and Peak Member-Reported, with a note that a shift two members reported is counted once for each](./images/03-83-call-volume-detailed.png)
 
 In count-only mode the report cards read **Total Calls**, **Avg Calls/Day**
 and **Peak Calls**. When you log individual calls, they read **Member-Reported
@@ -1843,7 +1843,10 @@ Everything else in this section applies to both.
    - **Noted on the record** shows things that are recorded but do not block
      you.
 4. Add any pass-down notes for the next crew (optional).
-5. Select **Close out shift** at the foot of the checklist.
+5. Select **Close out shift** at the foot of the checklist. If it is greyed
+   out and the checklist says _"A shift evaluation is still needed for:"_ or
+   names trainees without a shift report, see the note on required reports
+   under [Shift Reports Settings](#shift-reports-settings).
 
 ![The close-out checklist with the equipment-check block, attendance, call count, pass-down notes and the Close out shift button](./images/03-45-finalize-checklist.png)
 
@@ -1933,8 +1936,8 @@ shift.
 | The shift is cancelled                            | **Close out shift** is not shown                                                                                  |
 | The shift is already closed out                   | The green badge replaces the button                                                                               |
 | You want to edit a past or closed-out shift       | **Edit** and **Delete** are hidden once a shift is in the past. Reopen a closed-out shift to correct it           |
-| Someone tries to delete a closed-out shift        | Refused: "Cannot delete a finalized shift."                                                                       |
-| Someone tries to delete a shift that has reports  | Refused: "Cannot delete shift with N completion report(s). Remove the reports first."                             |
+| Someone tries to delete a closed-out shift        | Refused: "Cannot delete a shift that has started; its attendance and calls would be lost." A closed-out shift has always started, so this is the answer it gets |
+| Someone tries to delete a shift that has reports  | A shift that has started is refused with the line above. One that has not started is refused with "Cannot delete shift with N completion report(s). Remove the reports first." |
 | You try to reopen a shift that was never closed   | Refused: "Shift is not finalized"                                                                                 |
 | Anyone, a scheduling administrator included, assigns, removes or edits a crew member, or a member confirms, declines or withdraws, on a closed-out shift | Refused _(2026-12-07)_: "Shift was finalized". The crew stays listed, without the controls. Reopen the shift to correct it |
 | Someone adds, edits or removes attendance, or adds or edits a call, on a closed-out shift | Refused _(2026-10-24)_. Close-out has already credited the hours. Reopen the shift to correct it |
@@ -2653,10 +2656,11 @@ reports under the new heading: only the view you picked last fills the list.
 You write reports for a whole crew at once, starting from the shift.
 
 1. On **Shift Reports**, select **New report**.
-2. **Select a Shift.** The list shows shifts from the last two weeks. Each
-   card names the apparatus, the date, and how many members, calls and hours
-   it had. You can search by apparatus, date or officer. Choosing a shift
-   loads its crew.
+2. **Select a Shift.** The list shows shifts from the last two weeks, newest
+   first. Each card names the apparatus, the date and start time, and how
+   many members, calls and hours it had. You can search by apparatus name or
+   unit number ("E-1"), by date as it is written ("Dec 22") or by officer.
+   Choosing a shift loads its crew.
 3. Check **Hours on Shift**. This is the only required field. It is used for a
    member with no recorded attendance. You can also write an **Overall Shift
    Narrative** about the shift as a whole.
@@ -2837,7 +2841,8 @@ or an approved report is refused with "This report is not awaiting review".
 Open a report and select review to open the review window. It shows the whole
 report:
 
-- hours on shift, calls and call types;
+- hours on shift, calls and call types (a type run more than once is shown
+  once with a count, such as "EMS ×2");
 - the performance rating (with your department's labels);
 - areas of strength and improvement;
 - the officer's narrative;
@@ -4944,7 +4949,7 @@ Members on leave are listed, not hidden, because "why is this shift short?"
 and "who can I call?" are the same question. The **Assign** button shows only
 to officers who can assign, and not on a shift that has been closed out.
 
-![Platoon A's roster on a shift, as a scheduler: six members on shift, one on leave, and one available with an Assign control beside them](./images/03-84-platoon-roster-scheduler.png)
+![Platoon A's roster on a shift, as a scheduler: five members on shift, two available with an Assign button beside them, and one on time off](./images/03-84-platoon-roster-scheduler.png)
 
 _As a scheduler: six on shift, one on leave, and one available with
 **Assign** beside them._
@@ -6189,7 +6194,7 @@ dates its end in the card heading, so a 25.5-hour attendance no longer reads as
 "6:00 AM - 7:30 AM". Counts read "1 shift", "1 entry" and "1 archived
 former-member record".
 
-![Shift History Import: the upload form with its time zone picker above the list of imports, one draft waiting for review](./images/03-120-history-import-list.png)
+![Shift History Import: the upload form, with its note naming the time zone the file is read in, above the list of imports, one draft waiting for review](./images/03-120-history-import-list.png)
 
 _(2026-12-21)_ The upload form no longer offers a time zone. Every file is read
 in the department's time zone, which the form names; export the file in that
@@ -6213,9 +6218,6 @@ matches with shifts already on the schedule (**Add to that shift** /
 pair a row with a different shift. Batches sent from a **Historical Data
 Import** keep that import's zone and show no such warning.
 
-> **Screenshot needed**: `03-651-history-import-stale-zone` — at 1280px, a
-> draft's **Columns & time zone** tab after the department's zone was changed
-> from America/Chicago to America/New_York: "Times are read in
-> America/Chicago." and the warning with **Re-read in America/New York**.
+![The Time zone box of a draft's Columns & time zone tab: Times are read in America/Chicago, and a warning that the department's time zone is now America/New York, with the Re-read in America/New York button](./images/03-651-history-import-stale-zone.png)
 
 ![A draft import's Members tab with Show settled ticked: three names from the file marked No match, each with a Choose… picker, above the names matched automatically to members on file](./images/03-121-history-import-members.png)

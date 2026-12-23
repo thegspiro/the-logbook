@@ -34,6 +34,20 @@ import type { CallTypeOption } from '../types';
 export const callTypesAreOrgSlugs = (report: { data_sources?: Record<string, string> | undefined }): boolean =>
   report.data_sources?.['call_types'] === 'org_calls';
 
+/**
+ * A report's call types as they are shown: each type once, in the order it
+ * first appears, with a count when the member ran it more than once.
+ *
+ * The column holds one entry per call, so two EMS runs are `['ems', 'ems']`.
+ * Shown as stored that read "EMS EMS", and as chips it handed React one key
+ * twice.
+ */
+export const summarizeCallTypes = (types: string[], label: (value: string) => string): string[] => {
+  const counts = new Map<string, number>();
+  for (const type of types) counts.set(type, (counts.get(type) ?? 0) + 1);
+  return Array.from(counts, ([type, count]) => (count > 1 ? `${label(type)} ×${count}` : label(type)));
+};
+
 export const useCallTypeLabels = (): ((value: string) => string) => {
   const labels = useSchedulingStore((s) => s.callTypeLabels);
   const loadSettings = useSchedulingStore((s) => s.loadSettings);

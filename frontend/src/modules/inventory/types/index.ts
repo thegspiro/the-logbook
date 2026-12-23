@@ -450,6 +450,19 @@ export function getStatusLabel(status: string): string {
   return STATUS_OPTIONS.find((s) => s.value === status)?.label ?? status.replace(/_/g, ' ');
 }
 
+/** Labels for `WriteOffReason` in backend/app/models/inventory.py. */
+const WRITE_OFF_REASON_LABELS: Readonly<Record<string, string>> = {
+  lost: 'Lost',
+  damaged_beyond_repair: 'Damaged beyond repair',
+  obsolete: 'Obsolete',
+  stolen: 'Stolen',
+  other: 'Other',
+};
+
+export function getWriteOffReasonLabel(reason: string): string {
+  return WRITE_OFF_REASON_LABELS[reason] ?? reason.replace(/_/g, ' ');
+}
+
 /** Get the text color class for an item condition */
 export function getConditionColor(condition: string): string {
   switch (condition) {

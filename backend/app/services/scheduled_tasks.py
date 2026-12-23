@@ -8777,27 +8777,33 @@ async def run_mark_overdue_dues(db: AsyncSession) -> Dict[str, Any]:
     Reads already report a past-due PENDING record as overdue (see
     ``effective_dues_status``); this persists that status so the stored column
     catches up. Recalculating a record from its payment ledger is the only
-    other writer of OVERDUE. Runs daily. Only PENDING (fully unpaid) records are moved — a partially
-    paid record keeps its PARTIAL status so the payment information is not lost,
-    and its balance still shows in the amount-based outstanding total.
+    other writer of OVERDUE. Runs daily. Only PENDING (fully unpaid) records are
+    moved — a partially paid record keeps its PARTIAL status so the payment
+    information is not lost, and its balance still shows in the amount-based
+    outstanding total.
     """
-    from datetime import timezone as dt_timezone
-
     from sqlalchemy import update as sa_update
 
     from app.models.finance import DuesStatus, MemberDues
+    from app.services.dues_terms import dues_cutoff
     from app.services.finance_service import dues_past_due_unpaid_clause
 
-    now = datetime.now(dt_timezone.utc)
-    # The same predicate the dues list and summary report through, so what
-    # this persists is exactly what those screens already showed.
-    result = await db.execute(
-        sa_update(MemberDues)
-        .where(dues_past_due_unpaid_clause(now))
-        .values(status=DuesStatus.OVERDUE)
-    )
+    count = 0
+    # One update per department: when a due day ends depends on its timezone.
+    org_ids = (await db.execute(select(Organization.id))).scalars().all()
+    for org_id in org_ids:
+        # The same predicate the dues list and summary report through, so what
+        # this persists is exactly what those screens already showed.
+        result = await db.execute(
+            sa_update(MemberDues)
+            .where(
+                MemberDues.organization_id == org_id,
+                dues_past_due_unpaid_clause(await dues_cutoff(db, org_id)),
+            )
+            .values(status=DuesStatus.OVERDUE)
+        )
+        count += rows_affected(result) or 0
     await db.commit()
-    count = rows_affected(result) or 0
     if count:
         logger.info("Marked {} dues record(s) overdue", count)
     return {"task": "mark_overdue_dues", "marked_overdue": count}
