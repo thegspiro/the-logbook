@@ -31,6 +31,9 @@ _BOT = re.compile(
     re.IGNORECASE,
 )
 
+# A whole word: "Microsoft" contains "cros" too.
+_CROS = re.compile(r"\bcros\b")
+
 
 class UserAgentFamily(NamedTuple):
     device_type: str
@@ -46,7 +49,7 @@ def _os(ua: str) -> str:
         return "Android"
     if "windows" in ua:
         return "Windows"
-    if "cros" in ua:
+    if _CROS.search(ua):
         return "ChromeOS"
     if "macintosh" in ua or "mac os x" in ua:
         return "macOS"
@@ -86,7 +89,7 @@ def _device(ua: str) -> str:
         or "macintosh" in ua
         or "x11" in ua
         or "linux" in ua
-        or "cros" in ua
+        or _CROS.search(ua)
     ):
         return DEVICE_DESKTOP
     return DEVICE_OTHER

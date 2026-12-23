@@ -261,10 +261,13 @@ const looksLikePhone = (value: string): boolean => !value.includes('@') && (valu
  * columns to a Pydantic `date`, which accepts ISO only — without this every row
  * of an Excel-edited file fails with an opaque 422.
  *
+ * `latestYear` is the last year the column can hold, which settles a two-digit
+ * year: `65` in a birth date is 1965, because nobody was born in 2065.
+ *
  * Returns the ISO form, or null when the value is not a date this importer
  * recognizes.
  */
-const toIsoDate = (value: string): string | null => {
+const toIsoDate = (value: string, latestYear: number): string | null => {
   const trimmed = value.trim();
 
   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(trimmed);
@@ -282,14 +285,8 @@ const toIsoDate = (value: string): string | null => {
     month = Number(us[1] ?? '');
     day = Number(us[2] ?? '');
     const rawYear = us[3] ?? '';
-    // A two-digit year is ambiguous; 70+ reads as 19xx so that a 1972 date of
-    // birth does not land in 2072.
-    year =
-      rawYear.length === 2
-        ? Number(rawYear) >= 70
-          ? 1900 + Number(rawYear)
-          : 2000 + Number(rawYear)
-        : Number(rawYear);
+    year = Number(rawYear);
+    if (rawYear.length === 2) year += 2000 + year > latestYear ? 1900 : 2000;
   } else {
     return null;
   }
@@ -302,6 +299,13 @@ const toIsoDate = (value: string): string | null => {
 
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 };
+
+/**
+ * The last year each date column can hold: a birth date is never in the future,
+ * and a join date may be recorded shortly before the member starts.
+ */
+const birthDateToIso = (value: string): string | null => toIsoDate(value, new Date().getFullYear());
+const joinDateToIso = (value: string): string | null => toIsoDate(value, new Date().getFullYear() + 1);
 
 /**
  * One parsed record: its cells, plus the 1-based line the record started on.
@@ -491,27 +495,42 @@ const validateRow = (data: CSVMemberRow): string[] => {
 
   // EmergencyContact requires name, relationship and phone together; a partial
   // contact is rejected by the API rather than saved with blanks.
-  for (const [label, suffix, name, relationship, phone] of [
-    ['Emergency contact 1', '1', data.emergencyName1, data.emergencyRelationship1, data.emergencyPhone1],
-    ['Emergency contact 2', '2', data.emergencyName2, data.emergencyRelationship2, data.emergencyPhone2],
+  for (const [label, suffix, name, relationship, phone, email] of [
+    [
+      'Emergency contact 1',
+      '1',
+      data.emergencyName1,
+      data.emergencyRelationship1,
+      data.emergencyPhone1,
+      data.emergencyEmail1,
+    ],
+    [
+      'Emergency contact 2',
+      '2',
+      data.emergencyName2,
+      data.emergencyRelationship2,
+      data.emergencyPhone2,
+      data.emergencyEmail2,
+    ],
   ] as const) {
-    if (!name) continue;
+    if (!name && !relationship && !phone && !email) continue;
     const absent = [
+      name ? '' : `emergencyName${suffix}`,
       relationship ? '' : `emergencyRelationship${suffix}`,
       phone ? '' : `emergencyPhone${suffix}`,
     ].filter(Boolean);
     if (absent.length > 0) {
       problems.push(
-        `${label} "${name}" is missing ${absent.join(' and ')} — name, relationship and phone are stored together or not at all`
+        `${label}${name ? ` "${name}"` : ''} is missing ${absent.join(' and ')} — name, relationship and phone are stored together or not at all`
       );
     }
   }
 
-  for (const [column, value] of [
-    ['dateOfBirth', data.dateOfBirth],
-    ['joinDate', data.joinDate],
+  for (const [column, value, toIso] of [
+    ['dateOfBirth', data.dateOfBirth, birthDateToIso],
+    ['joinDate', data.joinDate, joinDateToIso],
   ] as const) {
-    if (value && toIsoDate(value) === null) {
+    if (value && toIso(value) === null) {
       problems.push(`${column} "${value}" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`);
     }
   }
@@ -781,7 +800,7 @@ const ImportMembers: React.FC = () => {
     // import kept creating the first file's members under the new one.
     if (validating || importing) return;
 
-    if (!selectedFile.name.endsWith('.csv')) {
+    if (!selectedFile.name.toLowerCase().endsWith('.csv')) {
       toast.error('Choose a CSV file.');
       return;
     }
@@ -793,6 +812,9 @@ const ImportMembers: React.FC = () => {
 
   const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     acceptFile(event.target.files?.[0]);
+    // A browser fires no change event when the same path is chosen again, so a
+    // file corrected in place could not be checked a second time.
+    event.target.value = '';
   };
 
   const validateFile = async (file: File) => {
@@ -955,9 +977,9 @@ const ImportMembers: React.FC = () => {
         const username = rowData.username || usernameFromEmail(rowData.email);
         const roleId = rowData.role ? roleIdsByName.get(rowData.role.trim().toLowerCase()) : undefined;
 
-        // Pre-flight has already rejected anything toIsoDate cannot parse.
-        const dateOfBirth = rowData.dateOfBirth ? toIsoDate(rowData.dateOfBirth) : null;
-        const joinDate = rowData.joinDate ? toIsoDate(rowData.joinDate) : null;
+        // Pre-flight has already rejected any date it cannot parse.
+        const dateOfBirth = rowData.dateOfBirth ? birthDateToIso(rowData.dateOfBirth) : null;
+        const joinDate = rowData.joinDate ? joinDateToIso(rowData.joinDate) : null;
 
         const emergencyContacts: Array<{
           name: string;

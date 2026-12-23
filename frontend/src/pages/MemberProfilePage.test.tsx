@@ -9,6 +9,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../test/utils';
 import type { UserWithRoles } from '../types/role';
@@ -990,6 +991,31 @@ describe('MemberProfilePage membership and privacy', () => {
     await user.click(await screen.findByTitle('Change member status'));
     await user.selectOptions(await screen.findByRole('combobox'), UserStatus.DROPPED_VOLUNTARY);
     expect(screen.queryByLabelText('Effective date')).not.toBeInTheDocument();
+  });
+
+  it('says when a drop was saved but its property letter was not', async () => {
+    const user = userEvent.setup();
+    const shown = vi.spyOn(toast, 'error');
+    grantedPermissions = ['members.manage'];
+    changeStatus.mockResolvedValue({
+      user_id: TARGET_ID,
+      previous_status: 'active',
+      new_status: 'dropped_voluntary',
+      property_return_error: 'The status was changed, but the property return letter could not be created.',
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    await user.click(await screen.findByTitle('Change member status'));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'New Status' }), UserStatus.DROPPED_VOLUNTARY);
+    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+
+    await waitFor(() =>
+      expect(shown).toHaveBeenCalledWith(
+        'The status was changed, but the property return letter could not be created.',
+        expect.anything()
+      )
+    );
+    shown.mockRestore();
   });
 
   it('names both fields of the status dialog and sends the reason typed', async () => {

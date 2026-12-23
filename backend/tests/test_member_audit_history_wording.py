@@ -159,3 +159,76 @@ async def test_a_row_written_before_the_change_keeps_its_wording(
     (entry,) = await _history(db_session, officer, member_id)
 
     assert entry.description == "All roles replaced"
+
+
+@pytest.mark.parametrize(
+    ("event_type", "extra", "expected"),
+    [
+        (
+            "member_drop_undone",
+            {"undone_status": "dropped_voluntary", "restored_status": "active"},
+            "Drop undone: Dropped voluntary → Active",
+        ),
+        (
+            "member_auto_archived",
+            {"previous_status": "dropped_voluntary", "new_status": "archived"},
+            "Member archived automatically after returning all property",
+        ),
+        ("member_status_reason_updated", {}, "Status reason updated"),
+        ("admin_passkey_removed", {}, "Passkey removed by administrator"),
+        ("member_supervisor_set", {}, "Supervisor assigned"),
+        ("member_supervisor_ended", {}, "Supervisor assignment ended"),
+        ("member_service_history_updated", {}, "Service history updated"),
+        (
+            "user_role_removed",
+            {"role_name": "Historian", "action": "role_removed"},
+            "Role removed: Historian",
+        ),
+    ],
+)
+async def test_every_change_to_the_member_is_listed(
+    db_session: AsyncSession, officer_and_member, event_type, extra, expected
+):
+    """These were recorded against the member and left out of their history."""
+    officer, member_id = officer_and_member
+    await log_audit_event(
+        db=db_session,
+        event_type=event_type,
+        event_category="user_management",
+        severity="info",
+        event_data={"target_user_id": member_id, **extra},
+        user_id=str(officer.id),
+        username=officer.username,
+    )
+    await db_session.flush()
+
+    (entry,) = await _history(db_session, officer, member_id)
+
+    assert entry.description == expected
+
+
+async def test_the_status_filter_finds_an_undone_drop(
+    db_session: AsyncSession, officer_and_member
+):
+    officer, member_id = officer_and_member
+    await log_audit_event(
+        db=db_session,
+        event_type="member_drop_undone",
+        event_category="user_management",
+        severity="warning",
+        event_data={"target_user_id": member_id},
+        user_id=str(officer.id),
+        username=officer.username,
+    )
+    await db_session.flush()
+
+    entries = await get_member_audit_history(
+        user_id=UUID(member_id),
+        page=1,
+        page_size=50,
+        event_type="status_change",
+        db=db_session,
+        current_user=officer,
+    )
+
+    assert [e.event_type for e in entries] == ["member_drop_undone"]

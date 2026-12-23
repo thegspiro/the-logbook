@@ -28,6 +28,7 @@ import type { AdminHoursComplianceItem } from '../modules/admin-hours/types';
 import type { AdminHoursSummary } from '../modules/admin-hours/types';
 import type { LeaveOfAbsenceResponse } from '../services/api';
 import { CreditCard, EyeOff, Pencil } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useAuthStore } from '../stores/authStore';
 import { getErrorMessage } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
@@ -539,12 +540,13 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
     try {
       setStatusChanging(true);
       setStatusError(null);
-      await memberStatusService.changeStatus(userId, {
+      const result = await memberStatusService.changeStatus(userId, {
         new_status: newStatus,
         reason: statusReason.trim() || undefined,
         ...(isRejoining ? rejoin.options : {}),
         ...(isLeaving ? { separation_date: separationDate || undefined } : {}),
       });
+      if (result.property_return_error) toast.error(result.property_return_error, { duration: 10_000 });
       // Re-fetch user to get the updated status
       await fetchUserData(userId);
       setStatusModalOpen(false);

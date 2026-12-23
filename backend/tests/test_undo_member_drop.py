@@ -50,6 +50,7 @@ async def _user(db_session, org, **overrides) -> User:
         password_hash="x",
         status=UserStatus.ACTIVE,
         hire_date=date(2018, 3, 1),
+        positions=[],
     )
     fields.update(overrides)
     user = User(**fields)

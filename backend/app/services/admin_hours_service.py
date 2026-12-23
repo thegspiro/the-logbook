@@ -2623,7 +2623,8 @@ class AdminHoursService:
             )
         )
         user = user_result.scalar_one_or_none()
-        if not user:
+        # An exempt member is left out of compliance everywhere else.
+        if not user or user.compliance_exempt:
             return []
 
         # Get compliance config with profiles

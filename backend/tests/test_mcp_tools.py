@@ -5327,3 +5327,74 @@ class TestEventDraftsFollowTheMembersGrant:
         assert draft.id in {e["id"] for e in listed["items"]}
         got = await _call(server, manager, "get_event", event_id=draft.id)
         assert got["is_draft"] is True
+
+
+class TestFormerMembers:
+    """The roster rule `/users` applies: a dropped, retired or archived member
+    is listed only for somebody who manages the membership."""
+
+    async def _former(self, db_session, member_id):
+        await db_session.execute(
+            text("UPDATE users SET status = 'dropped_voluntary' WHERE id = :id"),
+            {"id": member_id},
+        )
+        await db_session.flush()
+
+    def _connection(self, org_id, admin_id, permission):
+        return _principal(
+            org_id,
+            admin_id,
+            auth_method="oauth",
+            member_permissions=frozenset({permission}),
+        )
+
+    @pytest.mark.usefixtures("_use_test_session")
+    async def test_a_view_only_member_does_not_see_them(
+        self, server, org_with_members, db_session
+    ):
+        org_id, admin_id, member_id = org_with_members
+        await self._former(db_session, member_id)
+        viewer = self._connection(org_id, admin_id, "members.view")
+
+        listed = await _call(server, viewer, "list_members")
+        assert [m["id"] for m in listed["items"]] == [admin_id]
+        assert listed["total"] == 1
+        named = await _call(server, viewer, "list_members", status="dropped_voluntary")
+        assert named["items"] == []
+        with pytest.raises(ToolError, match="not found"):
+            await _call(server, viewer, "get_member", member_id=member_id)
+
+    @pytest.mark.usefixtures("_use_test_session")
+    async def test_a_former_member_may_still_read_their_own_entry(
+        self, server, org_with_members, db_session
+    ):
+        org_id, _, member_id = org_with_members
+        await self._former(db_session, member_id)
+        own = self._connection(org_id, member_id, "members.view")
+
+        one = await _call(server, own, "get_member", member_id=member_id)
+        assert one["id"] == member_id
+
+    @pytest.mark.usefixtures("_use_test_session")
+    async def test_a_membership_manager_does(
+        self, server, org_with_members, db_session
+    ):
+        org_id, admin_id, member_id = org_with_members
+        await self._former(db_session, member_id)
+        manager = self._connection(org_id, admin_id, "members.manage")
+
+        listed = await _call(server, manager, "list_members")
+        assert {m["id"] for m in listed["items"]} == {admin_id, member_id}
+        one = await _call(server, manager, "get_member", member_id=member_id)
+        assert one["id"] == member_id
+
+    @pytest.mark.usefixtures("_use_test_session")
+    async def test_a_department_key_sees_the_current_roster_only(
+        self, server, org_with_members, db_session
+    ):
+        """A department key names no member who could hold the permission."""
+        org_id, admin_id, member_id = org_with_members
+        await self._former(db_session, member_id)
+
+        listed = await _call(server, _principal(org_id, admin_id), "list_members")
+        assert [m["id"] for m in listed["items"]] == [admin_id]

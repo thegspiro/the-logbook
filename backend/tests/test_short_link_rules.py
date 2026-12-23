@@ -47,6 +47,14 @@ ANDROID_TABLET = (
     "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 )
 FIREFOX_LINUX = "Mozilla/5.0 (X11; Linux x86_64; rv:127.0) Gecko/20100101 Firefox/127.0"
+CHROMEBOOK = (
+    "Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+)
+MICROSOFT_ON_MAC = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
+    "(KHTML, like Gecko) Version/17.5 Safari/605.1.15 Microsoft Outlook"
+)
 SAFARI_MAC = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 "
     "(KHTML, like Gecko) Version/17.5 Safari/605.1.15"
@@ -177,6 +185,9 @@ class TestUserAgentFamilies:
             (ANDROID_TABLET, ("tablet", "Chrome", "Android")),
             (FIREFOX_LINUX, ("desktop", "Firefox", "Linux")),
             (SAFARI_MAC, ("desktop", "Safari", "macOS")),
+            (CHROMEBOOK, ("desktop", "Chrome", "ChromeOS")),
+            # "Microsoft" contains "cros".
+            (MICROSOFT_ON_MAC, ("desktop", "Safari", "macOS")),
         ],
     )
     def test_a_browser_is_sorted_into_its_family(self, user_agent, expected):

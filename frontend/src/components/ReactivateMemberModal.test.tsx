@@ -269,4 +269,16 @@ describe('ReactivateMemberModal', () => {
       previous_service_end: yesterday,
     });
   });
+
+  it('does not call a reactivation that worked a failure when the page cannot refresh', async () => {
+    const user = userEvent.setup();
+    onReactivated.mockRejectedValue(new Error('Network Error'));
+    renderModal();
+    const submit = await screen.findByRole('button', { name: 'Reactivate' });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await user.click(submit);
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });
