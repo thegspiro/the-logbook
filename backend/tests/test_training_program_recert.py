@@ -313,7 +313,9 @@ class TestNotifyRecertReset:
             user_id="u1",
             next_recert_reset_at=date(2028, 3, 30),
         )
-        program = SimpleNamespace(id="prog-1", name="NREMT Paramedic")
+        program = SimpleNamespace(
+            id="prog-1", name="NREMT Paramedic", recert_enabled=True
+        )
         svc = TrainingProgramService(RecordingSession([_one(user)]))
 
         mock_log = AsyncMock()
@@ -325,7 +327,7 @@ class TestNotifyRecertReset:
         log_data = mock_log.await_args.kwargs["log_data"]
         assert log_data["recipient_id"] == "u1"
         assert "NREMT Paramedic" in log_data["subject"]
-        assert "2028-03-30" in log_data["message"]
+        assert "March 30, 2028" in log_data["message"]
         # The member's link must reach a route that exists — /training/programs/
         # {id}/progress is not one, and the router's catch-all silently bounced
         # it to the dashboard.

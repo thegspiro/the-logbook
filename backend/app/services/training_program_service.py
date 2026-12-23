@@ -88,7 +88,10 @@ from app.services.email_policy import (
 from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_theme import ACCENT_GREEN, ACCENT_RED
 from app.services.notifications_service import NotificationsService
-from app.services.program_requirement_deadlines import notify_completed_requirements
+from app.services.program_requirement_deadlines import (
+    long_date,
+    notify_completed_requirements,
+)
 from app.services.shift_evaluation_rules import EVALUATION_REQUIREMENT_TARGETS
 from app.services.shift_evaluation_template_service import INACTIVE_FORM_MESSAGE
 from app.services.training_compliance import (
@@ -340,8 +343,6 @@ class TrainingProgramService:
         organization_id: UUID | str,
     ) -> None:
         """Send enrollment notification to the member."""
-        from app.services.program_requirement_deadlines import long_date
-
         notif_service = NotificationsService(self.db)
 
         # Notify the member
@@ -513,7 +514,7 @@ class TrainingProgramService:
             subject = f"Training deadline passed: {program.name}"
             message = (
                 f"The deadline for {program.name} "
-                f"{'was ' + str(deadline) if deadline else 'has passed'} and "
+                f"{'was ' + long_date(deadline) if deadline else 'has passed'} and "
                 f"you finished {progress}% of it. Your progress is saved — "
                 f"talk to a training officer about getting more time."
             )
@@ -570,9 +571,10 @@ class TrainingProgramService:
         enrollment: ProgramEnrollment,
         program: TrainingProgram,
     ) -> None:
-        """Tell the member that a new recertification cycle
-        has started and their progress was reset for it. Best-effort — callers
-        wrap this so a notification failure never breaks the reset itself."""
+        """Tell the member their progress was reset: for a new recertification
+        cycle, or, on a program without recertification, because an officer
+        started it over. Best-effort — callers wrap this so a notification
+        failure never breaks the reset itself."""
         organization_id = enrollment.organization_id
         user_result = await self.db.execute(
             select(User).where(User.id == str(enrollment.user_id))
@@ -584,13 +586,22 @@ class TrainingProgramService:
         notif_service = NotificationsService(self.db)
         deadline = getattr(enrollment, "next_recert_reset_at", None)
         deadline_clause = (
-            f" Complete the requirements before {deadline}." if deadline else ""
+            f" Complete the requirements before {long_date(deadline)}."
+            if deadline
+            else ""
         )
-        subject = f"Recertification cycle started: {program.name}"
-        message = (
-            f"A new recertification cycle for {program.name} has begun and "
-            f"your progress has been reset for it.{deadline_clause}"
-        )
+        if program.recert_enabled:
+            subject = f"Recertification cycle started: {program.name}"
+            message = (
+                f"A new recertification cycle for {program.name} has begun and "
+                f"your progress has been reset for it.{deadline_clause}"
+            )
+        else:
+            subject = f"Program started over: {program.name}"
+            message = (
+                f"An officer started {program.name} over for you and your "
+                "progress has been reset."
+            )
         action_path = f"/training/my-progress/{enrollment.id}"
         await notif_service.log_notification(
             organization_id=organization_id,
@@ -5371,7 +5382,7 @@ class TrainingProgramService:
                 )
             if completed_on < cutoff:
                 return None, (
-                    f"That training was completed on {completed_on.isoformat()}, "
+                    f"That training was completed on {long_date(completed_on)}, "
                     f"outside this requirement's {requirement.recency_days}-day "
                     "window — it can't be credited toward it."
                 )
