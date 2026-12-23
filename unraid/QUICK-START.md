@@ -225,9 +225,9 @@ This stack runs in **production posture**, and logins depend on HTTPS:
   host) so LAN clients cannot bypass the proxy.
 - **API docs (`/docs`) are OFF by default** and enabling them blocks boot in
   production.
-- **Leave `TRUSTED_PROXY_IPS` empty** — the compose publishes the backend port
-  directly, so the connecting peer is the real client. Only set it if you add a
-  reverse proxy.
+- **`TRUSTED_PROXY_IPS`** defaults to `172.16.0.0/12`, Docker's own range, so
+  each member's real address is recorded. If your reverse proxy runs on another
+  machine, add its address after a comma.
 
 See [HTTPS with Reverse Proxy](../docs/deployment/unraid.md#https-with-reverse-proxy)
 in the full guide for proxy configuration examples.
