@@ -81,4 +81,23 @@ describe('CandidateManagement — accept on behalf and frozen slate (W50-38)', (
     expect(await screen.findByRole('button', { name: 'Accept on behalf of Blair Carter' })).toBeDisabled();
     expect(screen.getByText('Not accepted before nominations closed')).toBeInTheDocument();
   });
+
+  it.each([
+    ['open', {}],
+    ['closed', {}],
+    ['draft', { nominations_closed_at: '2026-10-08T12:00:00Z' }],
+  ])('does not offer Add Candidate when the slate is final (%s)', async (status, extra) => {
+    getCandidates.mockResolvedValue([pending]);
+    renderWithRouter(<CandidateManagement electionId="elec-1" election={election({ status, ...extra })} />);
+
+    expect(await screen.findByText('Blair Carter')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '+ Add Candidate' })).not.toBeInTheDocument();
+  });
+
+  it.each(['draft', 'nominations'])('offers Add Candidate while the slate can change (%s)', async (status) => {
+    getCandidates.mockResolvedValue([pending]);
+    renderWithRouter(<CandidateManagement electionId="elec-1" election={election({ status })} />);
+
+    expect(await screen.findByRole('button', { name: '+ Add Candidate' })).toBeInTheDocument();
+  });
 });

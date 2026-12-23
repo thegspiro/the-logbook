@@ -2,7 +2,7 @@ import React from 'react';
 import { MessageSquare } from 'lucide-react';
 import { StarRating } from './StarRating';
 import { DEFAULT_COMPETENCY_LABELS } from '../constants/shiftReportConstants';
-import { callTypesAreOrgSlugs, useCallTypeLabels } from '../hooks/useCallTypeLabels';
+import { callTypesAreOrgSlugs, summarizeCallTypes, useCallTypeLabels } from '../hooks/useCallTypeLabels';
 import type { ShiftCompletionReport } from '../../../types/training';
 
 interface ReportContentDisplayProps {
@@ -52,14 +52,16 @@ export const ReportContentDisplay: React.FC<ReportContentDisplayProps> = ({
         <div>
           <p className="text-theme-text-secondary mb-2 text-xs font-semibold tracking-wider uppercase">Call Types</p>
           <div className="flex flex-wrap gap-1.5">
-            {report.call_types.map((type) => (
-              <span
-                key={type}
-                className="rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-xs text-blue-700 dark:text-blue-400"
-              >
-                {callTypesAreOrgSlugs(report) ? callTypeLabel(type) : type}
-              </span>
-            ))}
+            {summarizeCallTypes(report.call_types, callTypesAreOrgSlugs(report) ? callTypeLabel : (type) => type).map(
+              (shown) => (
+                <span
+                  key={shown}
+                  className="rounded-full border border-blue-500/20 bg-blue-500/10 px-2 py-0.5 text-xs text-blue-700 dark:text-blue-400"
+                >
+                  {shown}
+                </span>
+              )
+            )}
           </div>
         </div>
       )}

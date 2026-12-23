@@ -610,16 +610,12 @@ REST app. Without it the daily check cannot see your payments, and your error
 monitoring reports it. PayPal's search runs a few hours behind, so a missed
 payment appears the next day.
 
-> **Check it yourself (INT2-25): a payment message that failed once may
-> wait for the daily check.** If The Logbook hit an error while recording a
-> PayPal payment, PayPal sends it again, and a resend within 10 minutes is
-> taken as a duplicate and dropped. The payment then appears only through the
-> daily check — so without **Transaction Search** it never appears. A payment
-> recorded but not applied to its order also stays unapplied. If a member says
-> they paid and the order still reads unpaid, look for the payment on the
-> store console's **Payments** tab (below) and select **Apply to order**.
-> The owner decided on 2026-12-16 that a resend will no longer be dropped,
-> and will apply a payment recorded but not applied; that is not built yet.
+_(2026-12-22)_ If The Logbook hit an error while recording a PayPal payment,
+PayPal sends it again, and the resend finishes the job: a payment not yet
+recorded is recorded, and one recorded but not applied to its order is applied.
+If the order was settled another way in the meantime, the payment waits on the
+store console's **Payments** tab under **Needs a decision**. Before, a resend
+within 10 minutes was dropped as a duplicate.
 
 ### Getting the Order Number onto the Payment
 

@@ -438,11 +438,18 @@ What the report does and does not count, settled in review on 2026-12-11:
   category, and any category added later still shows its count, recipients
   and positions, with the note "Subject lines are not shown for this
   notification…". `tests/test_recipient_subject_categories.py` fails on a
-  category the code writes that nobody has decided on. **Held back for now,
-  and the owner's to release:** subjects that are an event's title
+  category the code writes that nobody has decided on. **Shown by owner
+  decision (2026-12-22):** subjects that are an event's title
   (`event_reminder`, `event_validation`, `series_end_reminder` and the like)
-  and a department message's title. They are hidden because a title is typed
-  by a person, not because one was found to be restricted.
+  and a department message's title, though a person types them. Between
+  2026-12-18 and that decision they were hidden. **A restricted event's
+  title is not listed**, nor is the title of a department message addressed
+  to chosen roles, statuses or members: each notification is checked against
+  its event or message, and one whose record is restricted, targeted,
+  deleted or not named on the row is counted in a note ("3 subject lines are
+  not shown…") in place of its title. Recipients are still listed. An event
+  restricted after its reminder went out is withheld too, because the check
+  reads the event as it is now.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming
@@ -1703,9 +1710,9 @@ the guide must be revisited when it is made.
   (remove the floor; apply the tier exemption everywhere) and guide 02 says
   so; both guides need revisiting again when the code is built.
 - **When dues read Overdue** (FIN2-6). Guide 11 said the day after the due
-  date in four places; the code makes it the due date itself. If the decision
-  is to measure from the end of the due day, guide 11 and `wiki/Module-Finance`
-  go back to "the day after".
+  date in four places; the code made it the due date itself. _(2026-12-22)_ Built
+  as decided, from the end of the due day (#5561); guide 11 and
+  `wiki/Module-Finance` say "the day after" again.
 - **Time off approved after a shift** (SCH2-6). Guide 03 said every shift in
   the dates is cancelled. A finalized shift now keeps the seat (SCH2-16); a
   past shift not yet closed out still loses it.
@@ -1723,6 +1730,7 @@ the guide must be revisited when it is made.
 **Left as written, on purpose.** Guides 01 and 15 still say an applicant who
 was not elected cannot advance. MP2-19 records that a new election package
 lets them through; the guides state the intended rule until that is decided.
+(Built in #5568: only a new, decided ballot supersedes a "not elected" vote.)
 
 **Not settled by this pass.** `wiki/Module-Inventory.md` says My Checklists
 and the fleet board both treat an overnight shift's check as overdue only once
@@ -3133,7 +3141,7 @@ Phase 8, station records (2026-12-07 spec), ships with these:
 
 From the department store follow-up
 ([W67b](workflow-review/W67b-department-store-follow-up.md)). Both were seen in
-the browser. Neither is fixed, because each changes what departments already
+the browser. Both were decided on 2026-12-16 and built on 2026-12-22; each changed what departments already
 see or rely on.
 
 - **Tracked stock is sold again in every order window (W67b-1, HIGH).**
@@ -3147,7 +3155,7 @@ see or rely on.
 
   Either changes the availability existing departments see.
 
-  ✅ **Owner decision 2026-12-16: (a), units on hand: an order lowers `stock_quantity` and a cancel restores it, across every window.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-16: (a), units on hand: an order lowers `stock_quantity` and a cancel restores it, across every window.** Built in #5561.
 
 - **Money on an order the member cancels drops out of the books (W67b-2,
   HIGH).**
@@ -3162,7 +3170,7 @@ see or rely on.
   reported. The likely shape is to refuse it, notify staff on any member
   cancel, and list "cancelled with money held" on the admin hub.
 
-  ✅ **Owner decision 2026-12-16: a member may not cancel once money is recorded or reported; staff are notified of any member cancel; the admin hub lists orders cancelled with money held.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-16: a member may not cancel once money is recorded or reported; staff are notified of any member cancel; the admin hub lists orders cancelled with money held.** Built in #5561.
 
 ## Medical Screening — Gaps for the Owner (2026-11-02, updated 2026-11-03)
 
@@ -12108,7 +12116,7 @@ the live record.
 correction. Or keep items added after approval out of the snapshot, as
 follow-ups rather than part of what was adopted.
 
-✅ **Owner decision 2026-12-16: no action item is added to approved minutes;** a late item goes through a reopen. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: no action item is added to approved minutes;** a late item goes through a reopen. Built in #5568.
 
 ### MM6-19 — How is an approved meeting's attendance corrected?
 
@@ -12122,7 +12130,7 @@ un-approve one.
 the correction path is (an un-approve action with a reason, or an audited
 attendance correction).
 
-✅ **Owner decision 2026-12-16: attendance on approved minutes is locked;** a correction is a reopen with a stated reason, audited. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: attendance on approved minutes is locked;** a correction is a reopen with a stated reason, audited. Built in #5568.
 
 ### MM6-20 — When is the quorum result settled?
 
@@ -12490,7 +12498,7 @@ Reproduced both: 0 tasks each.
 missing tasks) when the dates or reporting frequency are entered after award,
 or leave generation to a deliberate "Generate tasks" action.
 
-✅ **Owner decision 2026-12-16: compliance tasks are generated when a grant is created as Awarded, and missing tasks are added when dates or a frequency arrive later.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: compliance tasks are generated when a grant is created as Awarded, and missing tasks are added when dates or a frequency arrive later.** Built in #5561.
 
 ### GF2-4 — What the grant report counts as overdue
 
@@ -12513,7 +12521,7 @@ since the 2020 revision; check the current rule before relying on either figure.
 **The decision:** use the entered final-report date when there is one, and
 what default to use when there is not.
 
-✅ **Owner decision 2026-12-16: closeout is due on the entered Final Report Due date, otherwise 120 days after the period ends (2 CFR 200.344).** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: closeout is due on the entered Final Report Due date, otherwise 120 days after the period ends (2 CFR 200.344).** Built in #5561.
 
 ### GF2-6 — The report's spending by category does not add up to Total Spent
 
@@ -12533,7 +12541,7 @@ donor").
 **The decision:** refuse the donor change while another donor's gifts are
 linked, or check the donor only when a gift is newly linked or its donor changes.
 
-✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-33).** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-33).** Built in #5561.
 
 ### GF2-8 — The Budget tab's Total Spent disagrees with the overspend banner
 
@@ -12643,7 +12651,7 @@ year's actuals.
 **The decision:** refuse a line from another year at create, update and submit
 (expense lines too), or allow it for open years only and refuse locked ones.
 
-✅ **Owner decision 2026-12-16: a request or expense line must use a budget line from its own fiscal year, checked on create, update and submit.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a request or expense line must use a budget line from its own fiscal year, checked on create, update and submit.** Built in #5561.
 
 ### FIN2-4 — Dues can be stored twice for one member and schedule
 
@@ -12679,7 +12687,7 @@ guide said dues show as Overdue the day after the due date (reproduced) until
 late fees are charged by a day and means guide 11 goes back to "the day after",
 or keep the start of the due day, which the guide now describes.
 
-✅ **Owner decision 2026-12-16: dues become overdue from the end of the due day;** guide 11 goes back to "the day after". Recorded, not yet built.
+✅ **Owner decision 2026-12-16: dues become overdue from the end of the due day;** guide 11 goes back to "the day after". Built in #5561.
 
 ### FIN2-7 — Mark Paid has no ceiling over the approved estimate
 
@@ -12700,7 +12708,7 @@ is now refused.
 
 **The decision:** whether overlapping years should be refused.
 
-✅ **Owner decision 2026-12-16: overlapping fiscal years are refused.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: overlapping fiscal years are refused.** Built in #5561.
 
 ### FIN2-9 — The dues summary shows viewers the whole department
 
@@ -13306,7 +13314,7 @@ applicant can then be advanced or converted.
 **The decision:** whether a decided vote can be superseded only by a new
 ballot, or a new package must say it is for a new vote and record why.
 
-✅ **Owner decision 2026-12-16: only a new, decided ballot supersedes a "not elected" vote;** a new package alone does not pass the gate. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: only a new, decided ballot supersedes a "not elected" vote;** a new package alone does not pass the gate. Built in #5568.
 
 ### MP2-20 — What does an interview panel require?
 
@@ -13318,7 +13326,7 @@ template reads "require two interviews with positive recommendations".
 **The decision:** distinct interviewers or not, and whether every
 recommendation must qualify or just one. The template's wording should follow.
 
-✅ **Owner decision 2026-12-16: count distinct interviewers, and each counted interview needs a positive recommendation.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: count distinct interviewers, and each counted interview needs a positive recommendation.** Built in #5568.
 
 ### MP2-21 — The medical screening panel shows nothing
 
@@ -13355,7 +13363,7 @@ stage's entry effects.
 
 **The decision:** each of the four.
 
-✅ **Owner decision 2026-12-16: (1) a withdrawn or rejected applicant is pulled from the ballot before voting opens, and once it is open is left out of the tally; (2) moving back clears approvals and checklist ticks for the stage moved to and every later stage; (3) one member, one required approval position; (4) a same-name match is a warning an officer can override, and the message is corrected.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: (1) a withdrawn or rejected applicant is pulled from the ballot before voting opens, and once it is open is left out of the tally; (2) moving back clears approvals and checklist ticks for the stage moved to and every later stage; (3) one member, one required approval position; (4) a same-name match is a warning an officer can override, and the message is corrected.** Built in #5568.
 
 ## Compliance & Skills — Decisions From App Review B22 Pass 6 (2026-11-30)
 
@@ -14338,7 +14346,7 @@ archived form refuses submissions, so a stage using it stops working.
 
 **The decision:** refuse it, as delete does, or warn and allow it.
 
-✅ **Owner decision 2026-12-16: refuse it, as delete does.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse it, as delete does.** Built in #5568.
 
 ### FORM2-39 (LOW) — Reprocessing an equipment assignment can assign the item again
 
@@ -14351,7 +14359,7 @@ old submission creates a new assignment and sends another notice
 **The decision:** keep a previous successful result on reprocess, as FORM2-10
 did for event requests, or refuse to reprocess a successful assignment.
 
-✅ **Owner decision 2026-12-16: refuse to reprocess a successful assignment.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse to reprocess a successful assignment.** Built in #5568.
 
 ## Orgs, Roles & Users — Decisions From App Review B21 Pass 7 (2026-12-01)
 
@@ -14422,7 +14430,7 @@ the hourly task finish what it finds (the application stays held in effect).
 Or release the applicant and flag them for a coordinator. Either way the hold
 column gains a value, so this is not a review fix.
 
-✅ **Owner decision 2026-12-16: keep a "starting" marker until the start commits, and the hourly task finishes what it finds.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: keep a "starting" marker until the start commits, and the hourly task finishes what it finds.** Built in #5568.
 
 ### MP2-47 — Closed recruitment and the form's application path disagree
 
@@ -14439,7 +14447,7 @@ recruitment is closed or let through like an officer's entry, and whether a
 submission that loses the race is refused (409) or kept and shown to a
 coordinator.
 
-✅ **Owner decision 2026-12-16: refuse signed-in applications while recruitment is closed; a submission that loses the race is kept and shown to a coordinator.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: refuse signed-in applications while recruitment is closed; a submission that loses the race is kept and shown to a coordinator.** Built in #5568.
 
 ### MP2-48 — Saving a stale pause screen pauses recruitment again
 
@@ -14454,7 +14462,7 @@ with 409 when the pipeline's state differs, so that the screen reloads.
 Alternatively, split "edit the pause" from "start a pause". Either is an API
 change.
 
-✅ **Owner decision 2026-12-16: the pause request sends the expected state; a mismatch is a 409 and the screen reloads.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the pause request sends the expected state; a mismatch is a 409 and the screen reloads.** Built in #5568.
 
 ## Membership Pipeline — Decisions From App Review B9 Pass 7 (2026-11-30)
 
@@ -15255,7 +15263,7 @@ reverses it.
 **The decision:** whether deleting a return waits for, or is refused during, a
 running transactions export (the export's scope lock would do either).
 
-✅ **Owner decision 2026-12-16: deleting a return is refused while a transactions export is running.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: deleting a return is refused while a transactions export is running.** Built in #5561.
 
 ### FIN2-34 (LOW) — Approval steps that share an order
 
@@ -15267,7 +15275,7 @@ seven-day expiry is already running.
 **The decision:** whether steps with the same order are parallel (both may act
 at once) or a configuration error to refuse when steps are saved.
 
-✅ **Owner decision 2026-12-16: approval steps that share an order are refused on save.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: approval steps that share an order are refused on save.** Built in #5561.
 
 ### FIN2-35 (LOW) — The review's Approved total ignores leadership's amounts
 
@@ -15290,7 +15298,7 @@ requests already waiting are approved in (see FIN2-34).
 **The decision:** whether to move reordering into one server request, which
 changes how approval order is stored.
 
-✅ **Owner decision 2026-12-16: reordering chain steps is one atomic server request.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: reordering chain steps is one atomic server request.** Built in #5561.
 
 ### FIN2-37 (LOW) — "Leave them out" on the QuickBooks re-import prompt downloads nothing
 
@@ -15406,7 +15414,7 @@ donor"). Refusing the change could stop an officer correcting a mistake.
 **The decision:** refuse it, refuse it only while gifts are linked, or allow it
 and relink.
 
-✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-7).** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a pledge's donor change is refused while another donor's gifts are linked to it (decided with GF2-7).** Built in #5561.
 
 ### GF2-34 — Two "awarded" updates can each generate compliance tasks
 
@@ -15417,7 +15425,7 @@ read on a path with eager loads.
 **The decision:** whether to take that change now; a duplicate set is
 removable by hand.
 
-✅ **Owner decision 2026-12-16: take the row-lock fix, so two "awarded" updates generate one task set.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: take the row-lock fix, so two "awarded" updates generate one task set.** Built in #5561.
 
 ### GF2-35 — View-only users can tie some anonymous gifts to donors
 
@@ -15451,7 +15459,7 @@ edit there survives.
 Zeffy's own figure changed. The latter means returning early when the net
 equals the applied amount.
 
-✅ **Owner decision 2026-12-16: the Zeffy sync changes a donation only when Zeffy's own figure changed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: the Zeffy sync changes a donation only when Zeffy's own figure changed.** Built in #5561.
 
 ### GF2-28 (LOW-MED) — The Zeffy payments list shows an anonymous gift's payer to view-only members
 
@@ -15657,7 +15665,7 @@ returns the existing row on a repeat (pitfall #36).
 
 It is flagged rather than changed because it is a payments path.
 
-✅ **Owner decision 2026-12-16: drop the Redis replay check (the unique key on the provider id already guards), and a redelivery applies a row that was recorded but not applied.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: drop the Redis replay check (the unique key on the provider id already guards), and a redelivery applies a row that was recorded but not applied.** Built in #5561.
 
 ### INT2-26 (LOW, auth) — The Salesforce OAuth flow is weaker than the calendar flows
 
@@ -16261,7 +16269,7 @@ not a fix in a review pass.
 **The decision:** whether to read the lines under the lock in
 `get_expense_report` for every locked caller, or only in `submit_expense_report`.
 
-✅ **Owner decision 2026-12-16: expense lines are re-read under the report's lock in every caller that takes it.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: expense lines are re-read under the report's lock in every caller that takes it.** Built in #5561.
 
 ## Core Infra — Decisions From App Review B24 Pass 9 (2026-12-11)
 
@@ -16558,7 +16566,7 @@ attendance-required items:
 
 **The decision:** re-check links live, or correct the documented rule.
 
-✅ **Owner decision 2026-12-16: links re-check eligibility live,** matching the in-app vote and the 2026-11-13 rule. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: links re-check eligibility live,** matching the in-app vote and the 2026-11-13 rule. Built in #5568.
 
 ### ELEC2-31 — A retried paper-ballot request records the batch twice
 
@@ -16582,7 +16590,7 @@ agree.
 **The decision:** whether to correct the count for such elections, which would
 change the quorum outcome they display.
 
-✅ **Owner decision 2026-12-16: correct the count to respect tier attendance.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: correct the count to respect tier attendance.** Built in #5568.
 
 ## Elections — Decisions From App Review B5 Pass 9 (2026-12-05)
 
@@ -16601,7 +16609,7 @@ meeting rules a tied motion fails.
 the election's tie policy. That changes the outcome of every tied motion, so
 it is not made here.
 
-✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Partly built 2026-12-16 (#5368): under the default co-winners policy a tied Yes/No item now has no winner, and the results screen, close email and certified PDF read it as failed. Whether every other tie policy also fails a tied motion has not been checked against this decision (documentation pass of 2026-12-17).
+✅ **Owner decision 2026-12-16: a tie on an Approve/Deny item always fails, whatever the election's tie policy.** Built for the default co-winners policy 2026-12-16 (#5368), and for every other tie policy in #5568.
 
 ### ELEC2-41 — What a motion reads when quorum was not met
 
@@ -16612,7 +16620,7 @@ agrees with the membership-package status.
 **The decision:** keep "Motion failed", or say "No valid vote" for an item
 decided by no quorum.
 
-✅ **Owner decision 2026-12-16: a motion decided by no quorum reads "No valid vote (quorum not met)".** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a motion decided by no quorum reads "No valid vote (quorum not met)".** Built in #5568.
 
 ## Elections — Decisions From App Review B5 Pass 9 (2026-12-10)
 
@@ -16637,7 +16645,7 @@ attestation counter on the batch row, which needs a migration.
 **The decision:** which of the two, and whether a stuck batch should be
 re-evaluated when it is listed.
 
-✅ **Owner decision 2026-12-16: a locking read of the attestation count (every writer already holds the election and batch locks in the same order), and a stuck pending batch is re-evaluated when listed.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a locking read of the attestation count (every writer already holds the election and batch locks in the same order), and a stuck pending batch is re-evaluated when listed.** Built in #5568.
 
 ### ELEC2-48 (LOW) — Two nominations of the same member can both be stored
 
@@ -16666,7 +16674,7 @@ already voted never saw the name.
 open ballot as removal does, or whether officers rely on it to add a late
 candidate.
 
-✅ **Owner decision 2026-12-16: Add Candidate is refused once the slate is frozen or voting is open,** as removal is. Recorded, not yet built.
+✅ **Owner decision 2026-12-16: Add Candidate is refused once the slate is frozen or voting is open,** as removal is. Built in #5568.
 
 ### ELEC2-50 (MED) — A merge chain stored before the ELEC2-42 fix still loses votes
 
@@ -16990,7 +16998,7 @@ races, or the race is reported as unverifiable without it.
 failed quorum leads to a runoff, and whether a post-close correction should
 re-run either step.
 
-✅ **Owner decision 2026-12-16: a runoff only for a tie or no majority (with runoffs on); none for unfilled seats or a failed quorum; a void after close re-runs the runoff check and the package sync.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a runoff only for a tie or no majority (with runoffs on); none for unfilled seats or a failed quorum; a void after close re-runs the runoff check and the package sync.** Built in #5568.
 
 ### ELEC2-21 — What should a ranked-choice result show?
 
