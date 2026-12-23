@@ -1396,6 +1396,7 @@ class EventService:
             limit=500,
         )
         candidates = [item for item in items if not item["user_attended"]]
+        candidates = await self._in_audience(candidates, user_id)
         if not candidates:
             return []
 
@@ -1440,6 +1441,41 @@ class EventService:
                 counts_toward.get(str(item["event"].id), set()),
                 waivers,
             )
+        ]
+
+    async def _in_audience(
+        self, items: List[Dict[str, Any]], user_id: UUID | str
+    ) -> List[Dict[str, Any]]:
+        """The items whose event expects ``user_id``: every unrestricted one,
+        and a restricted one only when they are in its audience.
+
+        A restricted mandatory meeting counts only against its audience (owner
+        decision, 2026-12-19). An events manager outside it can open it, so
+        the list read for them carries it, but they were never asked to come.
+        """
+        restricted = [
+            str(item["event"].id) for item in items if item["event"].is_restricted
+        ]
+        if not restricted:
+            return items
+        invited = set(
+            (
+                await self.db.execute(
+                    select(Event.id)
+                    .where(
+                        Event.id.in_(restricted),
+                        audience_clause(Event, str(user_id)),
+                    )
+                    .execution_options(**{INCLUDE_RESTRICTED: True})
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return [
+            item
+            for item in items
+            if not item["event"].is_restricted or str(item["event"].id) in invited
         ]
 
     async def _excused_event_ids(

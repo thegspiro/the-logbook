@@ -4421,3 +4421,52 @@ class TestOutsidersSeeABusyBlock:
             )
 
         assert refused.value.status_code == 400
+
+
+class TestMandatoryCountsOnlyAgainstTheAudience:
+    """A restricted mandatory meeting counts only against its audience (owner
+    decision, 2026-12-19): nobody outside it is told they missed it, an events
+    manager who could open it included."""
+
+    async def _held_and_missed(self, db_session, department):
+        held = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=3)
+        await db_session.execute(
+            text(
+                "UPDATE events SET is_mandatory = 1, start_datetime = :s, "
+                "end_datetime = :e WHERE id = :id"
+            ),
+            {"s": held, "e": held + timedelta(hours=2), "id": department.restricted_id},
+        )
+        db_session.expire_all()
+
+    async def _missed(self, db_session, department, who, permissions):
+        caller = _caller(department.org_id, department.people[who], permissions)
+        with as_viewer(caller):
+            rows = await EventService(db_session).list_missed_mandatory_events(
+                department.org_id,
+                department.people[who],
+                since=datetime.now(timezone.utc) - timedelta(days=30),
+            )
+        return [str(row["event"].id) for row in rows]
+
+    @pytest.mark.parametrize("who", ["trustee", "guest"])
+    async def test_the_audience_missed_it(self, db_session, department, who):
+        await self._held_and_missed(db_session, department)
+
+        assert await self._missed(db_session, department, who, ["events.view"]) == [
+            department.restricted_id
+        ]
+
+    async def test_an_events_manager_outside_it_did_not(self, db_session, department):
+        await self._held_and_missed(db_session, department)
+
+        assert (
+            await self._missed(db_session, department, "manager", ["events.manage"])
+            == []
+        )
+
+    @pytest.mark.parametrize("who", ["outsider", "recused"])
+    async def test_a_member_outside_it_did_not(self, db_session, department, who):
+        await self._held_and_missed(db_session, department)
+
+        assert await self._missed(db_session, department, who, ["events.view"]) == []

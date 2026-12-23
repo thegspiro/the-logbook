@@ -250,6 +250,11 @@ and action-item emails and the scheduled action-item reminders and digest.
 `events.manage` holders see the event but are not its audience, so they are
 not mailed unless they are in it.
 
+**Mandatory counts only against the audience.** A restricted mandatory
+meeting appears under missed mandatory events only for members of its
+audience who did not check in. An events manager outside the audience can
+open the meeting but was never expected at it, so it is not listed for them.
+
 **Counted but masked as "Private meeting".** A restricted event still holds
 its room and apparatus; conflict messages name it "Private meeting" to anyone
 without `events.manage`, its own organizer included. Admin-hours entries
