@@ -156,8 +156,21 @@ button". If a line warns, reword it.
 A word the voice cannot say at all, in any wording, gets a respelling. Put the
 line as it should be heard in `say`, which captions nothing but is what the
 check scores against, and the respelt line in `speak`, which is what the voice
-reads. "Schedule" is the one so far: across five takes each, "Schedule" was
+reads. "Schedule" was the first: across five takes each, "Schedule" was
 heard right once and "Sked-yool" four times, so 8H's line speaks the second.
+
+When a respelling is not enough, give the sounds themselves in double square
+brackets, in the phonetic letters the voice is built on. The voice reads British
+letters with an American accent, so `ɑː` comes out with an R in it ("Nadia" was
+heard as "Najar") and `ɒ` is the plain American "ah". Punctuation right
+after the brackets is lost, and its pause with it, so put it inside, before a
+space: `[[lˈɒɡ bˌʊk. ]] Install it free`. Use these in `speak` for new lines:
+
+| Word        | In `speak`          | Without it, heard as |
+| ----------- | ------------------- | -------------------- |
+| The Logbook | `The [[lˈɒɡ bˌʊk]]` | "the logo"           |
+| Nadia       | `[[nˈɒ diːə]]`      | "Najar"              |
+| Nadia's     | `[[nˈɒdiːʌz]]`      | the same             |
 
 To see what a capture sends while it runs, set `VIDEO_DEBUG=1`: the 8E
 capture logs each request that changes something and each console error.
@@ -324,6 +337,19 @@ recording of that one shows a different paper.
 `27-testing-04-skills-test-phone` is filmed on a phone. It passes `PHONE` as its
 screen, and its `shots.json` names the same size.
 
+## The home page overview
+
+[`overviews/overview-home-page/`](./overviews/overview-home-page/README.md) is
+the two-minute introduction on thelogbook.us. It is neither a short nor a guide:
+it has its own steps, described there, and `place_videos.py` lists it under
+**Overview**, apart from the lesson series and their playlists.
+
+[`overviews/ad-30-seconds/`](./overviews/ad-30-seconds/README.md) is the ad: 30
+seconds of music, words and app screens, wide and tall.
+[`overviews/ad-60-seconds/`](./overviews/ad-60-seconds/README.md) is the funny one: a
+drawn paper binder retires and the app takes over. Both reuse the overview's filmed
+screens and are listed beside it.
+
 ## Thumbnails and playlist covers
 
 YouTube shows a thumbnail beside every guide and a cover on every playlist.
@@ -368,7 +394,7 @@ pulls in files that use all three.
 ## Placing videos in the documentation
 
 Every video is placed in the docs and wiki pages it demonstrates, by the file
-name its render produces: `<id>.mp4` for a guide, `<id>-vertical.mp4` for a
+name its render produces: `<id>.mp4` for a guide or an overview, `<id>-vertical.mp4` for a
 short (the file uploaded as a YouTube Short). Under each chosen heading sits an
 empty marker pair, invisible on GitHub and on the docs site:
 

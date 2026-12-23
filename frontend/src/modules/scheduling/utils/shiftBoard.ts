@@ -741,7 +741,7 @@ export const statusBadgeLabel = (info: ShiftStatusInfo): string => {
   }
   if (info.shortBy > 0 && info.openSeats === 0) return `Crew short by ${info.shortBy}, no open seats`;
   if (info.openSeats === 0) return 'Fully staffed';
-  return `${info.openSeats} of ${info.capacity} seat${info.openSeats === 1 ? '' : 's'} open`;
+  return `${info.openSeats} of ${info.capacity} seat${info.capacity === 1 ? '' : 's'} open`;
 };
 
 export interface DaySummary {
