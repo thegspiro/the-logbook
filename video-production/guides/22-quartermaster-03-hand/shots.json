@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 3",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 3",
+  "title": "Hand Gear to One Member",
+  "callout": "Read the results before they leave.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Pick the member",
+      "say": "Dana needs a helmet, a flashlight and two pairs of gloves. Dana also has to be at work in ten minutes. Let's go."
+    },
+    {
+      "id": "scan",
+      "say": "Open Members. No card handy? Search the name, and press Assign on their row. If they've got their ID card, press Scan Member ID, and scan it."
+    },
+    {
+      "id": "check",
+      "say": "Either way you land on Distribute Items, with Dana's name on top. Check the name. It's the easiest mistake to make, and the most annoying to undo."
+    },
+    {
+      "id": "howlong",
+      "section": "How long, and what",
+      "say": "Next, how long are they keeping it? Pick Ongoing assignment, Temporary assignment or Temporary loan. The Logbook won't guess for you. For Dana, it's ongoing.",
+      "speak": "Next, how long are they keeping it? Pick Ongoing assignment, Temporary assignment or Temporary loan. The Log Book won't guess for you. For Dana, it's ongoing."
+    },
+    {
+      "id": "add",
+      "say": "Now scan each piece. If there's no barcode, type the name or the serial number. For the gloves, set the quantity to two."
+    },
+    {
+      "id": "confirm",
+      "say": "Press Review, look over the list, then Confirm. You wrote nothing down."
+    },
+    {
+      "id": "results",
+      "section": "If something doesn't go through",
+      "say": "Each item stands on its own. If one fails, the others still go through, so read the result before anybody walks away."
+    },
+    {
+      "id": "transfer",
+      "say": "And if you scan something another member already has, you'll see Transfer item. That moves it from one person to the other, and it asks why. Only do it when the gear is really in front of you."
+    }
+  ]
+}

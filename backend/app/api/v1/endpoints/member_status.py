@@ -735,7 +735,10 @@ async def change_member_status(
                 initiated_by=officer_id,
                 departure_type=new_status.value,
                 return_deadline_days=request.return_deadline_days,
-                notes=f"Auto-created from status change to {new_status.value}",
+                notes=(
+                    "Auto-created from status change to "
+                    f"{new_status.value.replace('_', ' ')}"
+                ),
                 counted_from=dropped_at,
             )
             if _cl_err:

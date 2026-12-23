@@ -1,0 +1,78 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 16",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 16",
+  "title": "Your Phone Is the Scanner",
+  "callout": "Label everything. Tag what you handle most.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "It's already in your pocket",
+      "say": "You don't need a special scanner, and you don't need to drag a laptop into the storeroom. The phone in your pocket does the job. And it keeps your records right, because you fix them while you're standing at the shelf."
+    },
+    {
+      "id": "small",
+      "say": "The Logbook is built to fit the phone. Every item gets its own card, with buttons big enough for a thumb."
+    },
+    {
+      "id": "camera",
+      "section": "Scan the QR code",
+      "say": "Start with your labels. In Storage Areas, choose Put away, and turn on the camera. Point it at the code on the shelf."
+    },
+    {
+      "id": "scan",
+      "say": "Now point it at each thing you're putting there. It reads QR codes and regular barcodes, on an iPhone or an Android phone."
+    },
+    {
+      "id": "file",
+      "say": "One button, and they're all filed. There's no clipboard, and nothing to type up later, so nothing gets typed wrong."
+    },
+    {
+      "id": "tag",
+      "section": "Or just touch the tag",
+      "say": "An NFC tag is even quicker. It's a small sticker, and your phone reads it by touch. There's nothing to aim. It works in the dark, and it works when the sticker is scratched or dirty."
+    },
+    {
+      "id": "open",
+      "say": "Say you find a radio sitting in the bay. Touch your phone to the tag, and its page opens. You can see what it is, where it belongs, and who has it signed out. That works on an iPhone too. Just press the notice that pops up."
+    },
+    {
+      "id": "away",
+      "section": "Put it away with a touch",
+      "say": "With an Android phone, you can put things away by touch. Open Put Away by NFC. Touch the shelf, then touch each item. Every touch saves by itself."
+    },
+    {
+      "id": "audit",
+      "section": "Count a shelf",
+      "say": "Counting is just as quick. In Shelf Audit, touch the shelf, touch everything on it, and finish. It tells you what's missing, and it keeps a record of the count."
+    },
+    {
+      "id": "offline",
+      "section": "No signal? Keep going",
+      "say": "What if your storeroom's in the basement, with no signal? Open the page before you go down, and keep touching tags. Your phone saves every one."
+    },
+    {
+      "id": "online",
+      "say": "When the signal comes back, it sends them all, in order."
+    },
+    {
+      "id": "which",
+      "section": "Which one should you use?",
+      "say": "So, which one? Put a printed label on everything. Labels are cheap, and any phone with a camera can read them. Then add tags to the gear you handle most. Your administrator turns tags on first."
+    },
+    {
+      "id": "start",
+      "say": "Try it today. Take your phone, pick one shelf, and put it away. You won't miss the clipboard."
+    }
+  ]
+}

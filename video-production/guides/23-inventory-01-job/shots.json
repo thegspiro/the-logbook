@@ -1,0 +1,60 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 1",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 1",
+  "title": "Your Job in the Storeroom",
+  "callout": "No emails? Check which position you hold.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "What you own, and where",
+      "say": "Every station has a closet nobody wants to open. There are three boxes of gloves in there, or maybe none. There's a meter that might still work. You're the inventory manager, so now it's your closet. Here's how to always know what you own, where it is, and what's about to run out."
+    },
+    {
+      "id": "page",
+      "section": "One page to start from",
+      "say": "Open Inventory Administration. The numbers across the top are the big picture."
+    },
+    {
+      "id": "areas",
+      "say": "The cards below them are areas, and each one opens a row of pages. Catalog is what you own and where it lives. Readiness and Compliance is inspections and dates. Setup and Tools is where you build it all."
+    },
+    {
+      "id": "action",
+      "say": "Under that is Waiting for action. It's a to-do list that writes itself: late deliveries, low stock, inspections that are due. Every row has a button that takes you straight to the fix."
+    },
+    {
+      "id": "split",
+      "section": "You and the quartermaster",
+      "say": "In some departments, one person does this whole job. In others, the quartermaster hands gear to people, and you look after the stock behind them. The Logbook uses the same permission for both, so you'll see each other's pages.",
+      "speak": "In some departments, one person does this whole job. In others, the quartermaster hands gear to people, and you look after the stock behind them. The Log Book uses the same permission for both, so you'll see each other's pages."
+    },
+    {
+      "id": "agree",
+      "say": "Agree on who does what. This series is about the stock. The quartermaster has a series of their own."
+    },
+    {
+      "id": "email",
+      "section": "Check this first",
+      "say": "One thing to check today. If your department has a quartermaster, the emails about low stock go to the quartermaster, not to a position you made up called inventory manager."
+    },
+    {
+      "id": "ask",
+      "say": "The page still shows you everything. But if you want the emails too, ask your administrator to give you the Quartermaster position as well."
+    },
+    {
+      "id": "next",
+      "say": "Next, we'll set up the storeroom in the right order."
+    }
+  ]
+}

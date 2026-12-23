@@ -115,7 +115,8 @@ export const ScanCodeField: React.FC<ScanCodeFieldProps> = ({ viewportId, label,
           </div>
         </div>
       </form>
-      <div className={`relative overflow-hidden rounded-lg ${scanning ? '' : 'hidden'}`}>
+      {/* Never hidden: html5-qrcode sizes its video from this element as the camera starts, and a hidden one is 0px wide. It is empty, so it takes no room until then. */}
+      <div className="relative overflow-hidden rounded-lg">
         <div id={viewportId} className="w-full" />
         {scanning && flashlightSupported && <FlashlightToggle on={flashlightOn} onToggle={toggleFlashlight} />}
         <ScanSuccessFlash active={flashing} />

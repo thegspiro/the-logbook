@@ -1,0 +1,52 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 4",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 4",
+  "title": "One Shirt, Sixteen Sizes",
+  "callout": "Read the count before you create.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Don't type it sixteen times",
+      "say": "You stock one polo shirt. Except it comes in four sizes, two sleeve lengths and two colors. That's sixteen things to count. Please don't type them in sixteen times."
+    },
+    {
+      "id": "name",
+      "section": "Generate them",
+      "say": "Choose Add Item, and give it the plain name and a uniform or protective gear category. Now turn on Generate Sizes and Styles."
+    },
+    {
+      "id": "pick",
+      "say": "Pick the sizes. Pick the sleeves. Type the colors, with a comma between them."
+    },
+    {
+      "id": "count",
+      "say": "Then read the preview before you press anything. It tells you how many items it's about to make, and how it got that number. If it says ninety-six, you picked something you don't need."
+    },
+    {
+      "id": "grid",
+      "section": "See the whole rack",
+      "say": "They're kept together as one variant group, like this T-shirt. Open it, and you get a grid with sizes down the side and colors across the top. Green means you have some. A red zero means you're out of extra-larges again."
+    },
+    {
+      "id": "later",
+      "section": "Add a size later",
+      "say": "When somebody finally needs a 3XL, do the same thing again with the same name and category. It only adds what's missing.",
+      "speak": "When somebody finally needs a three X L, do the same thing again with the same name and category. It only adds what's missing."
+    },
+    {
+      "id": "rename",
+      "say": "And if the shirt's name changes, rename the group once, and every size follows."
+    }
+  ]
+}
