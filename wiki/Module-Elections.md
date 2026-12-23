@@ -1228,8 +1228,9 @@ membership tiers marked not voting-eligible are excluded, and
 secretary-override members are counted back in.
 
 The **Results & Publishing** panel (`PublishResultsPanel`) shows vote count
-and turnout, a **Publish Results** toggle (only when closed), and **Email
-Results Report** / **Send Report** (only after close).
+and turnout. Closing the election is what releases its results; there is no
+separate publish switch. After the close the panel offers **Results Report**
+with **Send Me a Copy**.
 
 ### Reports
 
@@ -1237,7 +1238,7 @@ Results Report** / **Send Report** (only after close).
 <!-- /video -->
 
 - **Results report email** (`POST /elections/{id}/send-report`) is refused
-  with 400 until the election closes. **Send Report** emails it to the officer
+  with 400 until the election closes. **Send Me a Copy** emails it to the officer
   who pressed it. The automatic copy at close goes, one message each, to the
   election's creator and every leadership member who is a current member
   (active or probationary) and receives election-administration email; a
