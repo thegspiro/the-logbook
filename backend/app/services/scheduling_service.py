@@ -11153,7 +11153,11 @@ class SchedulingService:
         yours = wording.yours(shift_date_str)
         offer = wording.offer
         recipients: List[Tuple[str, str, str]] = []
-        tell_officer = not swap_request.kept_between_members
+        # Also what the member below is told, so a shift with no officer must
+        # not promise that one heard about it.
+        tell_officer = bool(
+            shift.shift_officer_id and not swap_request.kept_between_members
+        )
 
         if swap_request.requesting_user_id:
             recipients.append(
@@ -11182,7 +11186,7 @@ class SchedulingService:
                     ),
                 )
             )
-        if shift.shift_officer_id and tell_officer:
+        if tell_officer:
             recipients.append(
                 (
                     str(shift.shift_officer_id),
@@ -11550,15 +11554,15 @@ class SchedulingService:
             time_off.reviewer_notes = reviewer_notes
 
             # When approving, cancel conflicting shift assignments
-            vacated_seats: List[Tuple[Any, Any]] = []
+            cancelled: List[Tuple[str, str, str]] = []
             if status == TimeOffStatus.APPROVED and time_off.user_id:
-                vacated_seats = await self._cancel_conflicting_assignments(
+                cancelled = await self._cancel_conflicting_assignments(
                     organization_id=organization_id,
                     user_id=time_off.user_id,
                     start_date=time_off.start_date,
                     end_date=time_off.end_date,
                 )
-                cancelled_count = len(vacated_seats)
+                cancelled_count = len(cancelled)
                 if cancelled_count > 0:
                     conflict_note = (
                         f" ({cancelled_count} conflicting assignment"
@@ -11576,7 +11580,18 @@ class SchedulingService:
                 organization_id=organization_id,
                 status=status,
             )
+            # Each shift's officer hears of the empty seat, as they do when the
+            # member gives it up (owner decision 2026-12-23).
+            for shift_id, member_id, position in cancelled:
+                await self._notify_shift_decline(
+                    shift_id=shift_id,
+                    user_id=member_id,
+                    position=position,
+                    organization_id=organization_id,
+                    action="has approved time off and no longer holds",
+                )
             await self.db.commit()
+            vacated_seats = [(shift_id, member) for shift_id, member, _ in cancelled]
             await self._cancel_swaps_for_vacated_seats(organization_id, vacated_seats)
             # A seat cancelled here is a seat freed on a signup sheet like any
             # other: the member is no longer going, and whoever is waiting for
@@ -11595,11 +11610,12 @@ class SchedulingService:
         user_id: str,
         start_date,
         end_date,
-    ) -> List[Tuple[str, str]]:
+    ) -> List[Tuple[str, str, str]]:
         """Cancel shift assignments that overlap with an approved time-off range.
 
-        Returns the (shift_id, user_id) seat of each assignment cancelled, so
-        the caller can withdraw the swaps offering them once it has committed.
+        Returns the (shift_id, user_id, position) of each seat cancelled, so
+        the caller can tell the shift's officer and withdraw the swaps
+        offering it once it has committed.
 
         Only shifts that have not started (owner decision 2026-12-15). Time
         off can be requested for dates already past, and approved partway
@@ -11634,7 +11650,10 @@ class SchedulingService:
         conflicting = result.scalars().all()
         for assignment in conflicting:
             assignment.assignment_status = AssignmentStatus.CANCELLED
-        return [(str(a.shift_id), str(a.user_id)) for a in conflicting]
+        return [
+            (str(a.shift_id), str(a.user_id), str(a.position or ""))
+            for a in conflicting
+        ]
 
     async def cancel_time_off(
         self, time_off_id: UUID, organization_id: UUID | str, user_id: UUID | str

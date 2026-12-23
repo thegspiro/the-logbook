@@ -2095,25 +2095,25 @@ How much a partly covered month excuses is the department's **Months on leave** 
 
 ```
 # Daily at 6:00 AM — cert expiration alerts
-0 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=cert_expiration_alerts
+0 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=cert_expiration_alerts
 
 # Weekly Monday 7:00 AM — struggling member detection
-0 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=struggling_member_check
+0 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=struggling_member_check
 
 # Weekly Monday 7:30 AM — enrollment deadline warnings
-30 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
+30 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
 
 # Monthly 1st at 8:00 AM — membership tier auto-advance
-0 8 1 * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=membership_tier_advance
+0 8 1 * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=membership_tier_advance
 
 # Daily 7:45 AM — 30/90-day property return reminders to dropped members
-45 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=property_return_reminders
+45 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=property_return_reminders
 
 # Every 15 minutes — publish & escalate scheduled department messages
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=publish_scheduled_messages
+*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=publish_scheduled_messages
 
 # Hourly at :55 — scheduled reports to anyone the first send did not reach
-55 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=saved_report_retries
+55 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=saved_report_retries
 ```
 
 > **Note:** Department messages scheduled for a future time are published by the

@@ -1179,6 +1179,8 @@ is. Each was read from the code, not run.
 
 ✅ **Owner decision 2026-12-23:** the Special Operations tile and the Station filter on these tiles were removed. No screen records either on a shift, so the tile always read 0.
 
+✅ **Owner decision 2026-12-23:** the Special Operations tile and the Station filter on these tiles were removed. No screen records either on a shift, so the tile always read 0.
+
 ## Found by the December 20 – 21 Documentation Pass (2026-12-21)
 
 Found while checking the docs against the code for #5478 to #5503. None was

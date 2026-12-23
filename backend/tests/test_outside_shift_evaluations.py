@@ -16,10 +16,12 @@ Pins the rules agreed for outside shifts (e.g. riding an ACFD unit):
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy import func, select
 
+from app.api.v1.endpoints.external_shift_hours import delete_my_external_shift
 from app.models.external_shift_hours import (
     ExternalAgency,
     ExternalApparatus,
@@ -27,6 +29,7 @@ from app.models.external_shift_hours import (
 )
 from app.models.shift_evaluation import EXTERNAL_OCCASION, ShiftEvaluation
 from app.models.training import RequirementType, TrainingModuleConfig
+from app.services.evaluation_credit_retry import retry_failed_resyncs
 from app.services.external_apparatus_service import ExternalApparatusService
 from app.services.external_shift_hours_service import ExternalShiftHoursService
 from app.services.shift_evaluation_service import ShiftEvaluationService
@@ -304,6 +307,39 @@ class TestVisibilityAndCredit:
         assert kept is not None
         await db_session.refresh(kept)
         assert kept.external_shift_id is None
+
+    async def test_a_deletion_whose_credit_sync_failed_stands_and_is_retried(
+        self, db_session
+    ):
+        scene = await _scene(db_session)
+        _, entry = await _outside(db_session, scene)
+        shifts = await _requirement(
+            db_session, scene, RequirementType.EVALUATED_SHIFTS, required_shifts=10
+        )
+        await _submit(db_session, scene, entry)
+        entry_id, org_id, trainee_id = entry.id, scene.org_id, scene.trainee.id
+
+        with patch.object(
+            ShiftEvaluationService,
+            "sync_credit",
+            AsyncMock(side_effect=RuntimeError("ledger conflict")),
+        ):
+            # Through the endpoint: its audit entry reads the member after the
+            # failed sync rolled the session back.
+            await delete_my_external_shift(
+                uuid.UUID(entry_id), db=db_session, current_user=scene.trainee
+            )
+
+        assert (
+            await ExternalShiftHoursService(db_session).get(
+                org_id, entry_id, user_id=trainee_id
+            )
+            is None
+        )
+        assert await _value(db_session, shifts) == 1
+        assert await retry_failed_resyncs(db_session, org_id) == 1
+        assert await _value(db_session, shifts) == 0
+        assert await retry_failed_resyncs(db_session, org_id) == 0
 
 
 class TestAgencySwitch:

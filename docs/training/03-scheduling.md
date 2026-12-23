@@ -4745,7 +4745,7 @@ once email is ticked.
 
 | Group                              | Who is told                                                                                     |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
-| **Shift Decline / Drop Alerts**    | The shift officer (if ticked) and the ranks you pick, when a member declines or drops a shift   |
+| **Shift Decline / Drop Alerts**    | The shift officer (if ticked) and the ranks you pick, when a member declines or drops a shift, or approved time off empties their seat |
 | **Shift Assignment Alerts**        | The member, when an officer assigns them to a shift                                             |
 | **Start-of-Shift Reminders**       | Members assigned to a shift that is about to start                                              |
 | **Equipment Check Alerts**         | Chosen ranks and the shift officer, when an equipment check fails                               |
@@ -4991,7 +4991,8 @@ When you generate shifts from a platoon pattern:
 - **Approving time off cancels the member's shifts in that time,** whether the
   shift was generated or made by hand. The number cancelled is added to the
   reviewer's notes. Shifts that have already started are skipped
-  _(2026-12-22)_.
+  _(2026-12-22)_. The people chosen under **Shift Decline / Drop Alerts**, the
+  shift officer included, are told of each empty seat _(2026-12-23)_.
 
 ### Who Can See the Platoon Roster
 
@@ -5496,7 +5497,7 @@ the vehicle and a count of open seats. Each seat is a row:
   its own **Assign someone** and **Sign myself up** buttons. On a phone they
   read **Assign** and **Sign up**.
 
-When a member declines or is removed:
+When a member declines, is removed or has time off approved for that day:
 
 - the people chosen under **Shift Decline / Drop Alerts** are told;
 - the seat goes back on the board as an open seat; and

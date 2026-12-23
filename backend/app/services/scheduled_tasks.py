@@ -13,176 +13,176 @@ the rest from SCHEDULE.
 Recommended crontab (add to host or container cron):
 -----------------------------------------------------
 # Daily at 6:00 AM — certification expiration alerts
-0 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=cert_expiration_alerts
+0 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=cert_expiration_alerts
 
 # Daily at 6:15 AM — medical screening expiry reminders
-15 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_expiry_reminders
+15 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=medical_screening_expiry_reminders
 
 # Daily at 6:20 AM — medical clearance digest to medical screening viewers
-20 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_clearance_digest
+20 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=medical_clearance_digest
 
 # Daily at 6:25 AM — physicals still without the doctor's answer after 30 days
-25 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=screening_awaiting_reminders
+25 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=screening_awaiting_reminders
 
 # Hourly — remind members of a medical screening scheduled for tomorrow, and on
 # the day for one booked too late for that; sends only 06:00-12:00 department time
-20 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
+20 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
 
 # Weekly on Mondays at 7:00 AM — struggling member detection
-0 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=struggling_member_check
+0 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=struggling_member_check
 
 # Weekly on Mondays at 7:30 AM — enrollment deadline warnings
-30 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
+30 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
 
 # Daily at 5:00 AM — reset training-program enrollments past their recert deadline
-0 5 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=recert_resets
+0 5 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=recert_resets
 
 # Daily at 5:15 AM — expire training-program enrollments past their deadline
-15 5 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_expiry
-40 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=evaluation_credit_retry
+15 5 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=enrollment_expiry
+40 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=evaluation_credit_retry
 
 # Daily at 7:15 AM — per-requirement due-date reminders and overdue notices
-15 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=program_requirement_deadlines
+15 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=program_requirement_deadlines
 
 # Every 30 minutes — announce training-program milestones met by courses and tests
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=program_milestones
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=program_milestones
 
 # Monthly on the 1st at 8:00 AM — membership tier auto-advancement
-0 8 1 * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=membership_tier_advance
+0 8 1 * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=membership_tier_advance
 
 # Daily at 7:20 AM — email reminders about open action items from adopted minutes, and the weekly open-items list to minutes managers
-20 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=minutes_action_item_reminders
+20 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=minutes_action_item_reminders
 
 # Daily at 7:25 AM — the weekly list of document folders only full administrators can open
-25 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=admin_only_folder_digest
+25 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=admin_only_folder_digest
 
 # Daily at 7:28 AM — re-suspend a departed member's account turned back on in the directory
-28 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=directory_account_departure_check
+28 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=directory_account_departure_check
 
 # Daily at 7:35 AM — Google Workspace accounts waiting over a day for an administrator
-35 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=google_workspace_attention_digest
+35 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=google_workspace_attention_digest
 
 # Hourly — the weekly security and audit report to the IT Manager (each department sets its own day and hour; this only checks whether one is due)
-0 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=weekly_security_report
+0 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=weekly_security_report
 
 # Every 15 minutes — process delayed inventory change notifications
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=inventory_notifications
+*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=inventory_notifications
 
 # Every 30 minutes — send event reminders
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=event_reminders
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=event_reminders
 
 # Daily at 7:00 AM — outreach request pre-event reminders to requesters
-0 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=event_request_reminders
+0 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=event_request_reminders
 
 # Every 30 minutes — post-event validation notifications
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=post_event_validation
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=post_event_validation
 
 # Daily at 7:40 AM — ask the organizers and outreach managers of an outreach event that has ended to close it out (headcount, how it went)
-40 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=guest_headcount_reminders
+40 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=guest_headcount_reminders
 
 # Daily at 7:50 AM — tell the organizers and outreach managers of an upcoming outreach event that essential volunteer roles are still open
-50 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=outreach_unfilled_roles_reminders
+50 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=outreach_unfilled_roles_reminders
 
 # Daily at 10:10 AM — once, ask an outreach requester whose request was completed 3 days ago to share feedback
-10 10 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=outreach_feedback_reminders
+10 10 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=outreach_feedback_reminders
 
 # Daily at 7:50 AM — remind training officers of a session sign-off waiting 7 (then 14) days
-50 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=training_approval_reminders
+50 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=training_approval_reminders
 
 # Every 15 minutes — decline apparatus seat requests left unanswered when the night starts
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=apparatus_seat_request_lapse
+*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=apparatus_seat_request_lapse
 
 # Every 30 minutes — post-shift validation notifications
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=post_shift_validation
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=post_shift_validation
 
 # Every 30 minutes — start-of-shift reminders with equipment checklists
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=shift_reminders
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=shift_reminders
 
 # Every 15 minutes — record the equipment checklists each started shift owes
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=equipment_occasion_recording
+*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=equipment_occasion_recording
 
 # Every 30 minutes — end-of-shift checklist reminders
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=end_of_shift_checklist_reminders
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=end_of_shift_checklist_reminders
 
 # Every 30 minutes — per-member end-of-shift summary email + in-app notification
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=end_of_shift_summary
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=end_of_shift_summary
 
 # Daily at 8:00 AM — escalate unacknowledged trainee shift reports
-0 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=trainee_report_escalation
+0 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=trainee_report_escalation
 
 # Weekly on Sundays at 2:00 AM — audit log archival and integrity checkpoint
-0 2 * * 0 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=audit_log_archival
+0 2 * * 0 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=audit_log_archival
 
 # Every minute — seal audit-log rows that commit-time sealing missed
-* * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=audit_chain_seal
+* * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=audit_chain_seal
 
 # Daily at 7:00 AM — inventory low stock alerts
-0 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=inventory_low_stock_alerts
+0 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=inventory_low_stock_alerts
 
 # Daily at 7:30 AM — overdue equipment checkout reminders
-30 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=inventory_overdue_alerts
+30 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=inventory_overdue_alerts
 
 # Daily at 7:45 AM — 30/90-day property return reminders to dropped members
-45 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=property_return_reminders
+45 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=property_return_reminders
 
 # Weekly on Mondays at 8:00 AM — NFPA PPE retirement alerts
-0 8 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=nfpa_retirement_alerts
+0 8 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=nfpa_retirement_alerts
 
 # Weekly on Mondays at 7:15 AM — expiring supplies on apparatus + replacement stock
-15 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=supply_expiration_alerts
+15 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=supply_expiration_alerts
 
 # Daily at 6:30 AM — compliance auto-report generation (monthly on configured day, yearly on Jan 1)
-30 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=compliance_auto_reports
-40 13 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=compliance_member_notices
+30 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=compliance_auto_reports
+40 13 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=compliance_member_notices
 
 # Daily at 9:15 AM — monthly training emails, sent in the first week for the month before
-15 9 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=monthly_training_emails
-50 12 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=saved_report_delivery
+15 9 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=monthly_training_emails
+50 12 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=saved_report_delivery
 
 # Hourly at :55 — email a saved report again to recipients whose copy failed
-55 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=saved_report_retries
+55 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=saved_report_retries
 
 # Daily at 3:00 AM — message history cleanup (delete records older than 90 days)
-0 3 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=message_history_cleanup
+0 3 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=message_history_cleanup
 
 # Daily at 7:00 AM — recurring event series end reminders (6 months prior)
-0 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=series_end_reminders
+0 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=series_end_reminders
 
 # Daily at 2:30 AM — extend rolling recurring event series (12-month horizon)
-30 2 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=rolling_recurrence_extend
+30 2 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=rolling_recurrence_extend
 
 # Every 30 minutes — auto-sync external training providers (Vector Solutions, etc.)
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=external_training_auto_sync
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=external_training_auto_sync
 
 # Every 30 minutes — auto-sync Salesforce for orgs with auto-sync enabled
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=salesforce_auto_sync
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=salesforce_auto_sync
 
 # Every 5 minutes — publish events to connected Google Calendar / Outlook calendars (no-op unless CALENDAR_SYNC_ENABLED)
-*/5 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=calendar_sync
+*/5 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=calendar_sync
 
 # Every 15 minutes — election lifecycle: auto-open flagged drafts, auto-close overdue elections, pre-close non-voter reminders
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=election_lifecycle
+*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=election_lifecycle
 
 # Daily at 4:45 AM — recover PayPal store payments the webhook never recorded
-45 4 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=paypal_capture_backfill
+45 4 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=paypal_capture_backfill
 
 # Hourly at :35 — read linked Zeffy campaigns' payments into donations, event revenue and dues
-35 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=zeffy_payment_sync
+35 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=zeffy_payment_sync
 
 # Daily at 8:10 AM — remind budget-line owners before a draft year's request deadline
-10 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=budget_request_reminders
+10 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=budget_request_reminders
 
 # Daily at 8:15 AM — email the Treasurer when a fiscal year's start or year-end close is due
-15 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=fiscal_year_due_reminders
+15 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=fiscal_year_due_reminders
 
 # Daily at 8:20 AM — remind about grant compliance tasks and pledges coming due, and tell fundraising managers of donor names waiting for review
-20 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=grant_reminders
+20 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=grant_reminders
 
 # Daily at 8:25 AM — email quarterly statements for cash advances on the periodic method
-25 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=advance_statements
+25 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=advance_statements
 
 # Daily at 8:30 AM — lapse reimbursement requests past their completion deadline; remind members 14 days before it
-30 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=reimbursement_request_deadlines
+30 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=reimbursement_request_deadlines
 -----------------------------------------------------
 """
 
