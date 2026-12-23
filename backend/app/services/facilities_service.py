@@ -5,7 +5,7 @@ Business logic for facility/building management.
 """
 
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from loguru import logger
 from sqlalchemy import and_, desc, func, or_, select, update
@@ -85,6 +85,7 @@ from app.services.location_service import (
     save_system_named_location,
 )
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import resolve_org_today
 from app.utils.sql_ordering import nulls_last_asc
@@ -207,22 +208,53 @@ class FacilitiesService:
         if system_facility is not None and str(system_facility) != str(facility_id):
             raise ValueError("That system belongs to a different facility")
 
-    async def _ensure_system_defaults(self) -> None:
+    async def _resolve_facility_move(
+        self,
+        update_data: Dict[str, Any],
+        current_facility_id: str,
+        organization_id: str,
+    ) -> bool:
+        """Check the facility an update moves a record to; True if it moves.
+
+        The edit forms resend the facility on every save, so the id the
+        record already has is not a move and is not checked again.
+        """
+        if "facility_id" not in update_data:
+            return False
+        target = update_data["facility_id"]
+        if target and str(target) == str(current_facility_id):
+            return False
+        if not target or not await self.get_facility(
+            target, organization_id, include_relations=False
+        ):
+            raise ValueError("Invalid facility")
+        return True
+
+    async def _ensure_system_defaults(self, organization_id: str) -> None:
         """Create system-level facility types and statuses if missing.
 
         The Alembic seed migration (20260214_2000 / 20260306_0200) inserts
         these records, but if migrations were partially applied or the
         database was recreated without re-running seeds, the module would
         be unusable.  This method acts as a safety net.
+
+        The unique key on (organization_id, name) does not cover these rows,
+        because their organization is NULL, so two facilities created at once
+        would each add a full set. The department's lock and the locking
+        counts below stop the second one (pitfall #27).
         """
         from app.core.utils import generate_uuid
 
+        await lock_organization_scope(self.db, organization_id, FIRST_USE_DEFAULTS)
+
         # Check for any system types
         result = await self.db.execute(
-            select(func.count(FacilityType.id)).where(
+            select(func.count(FacilityType.id))
+            .where(
                 FacilityType.organization_id.is_(None),
                 FacilityType.is_system.is_(True),
             )
+            .with_for_update()
         )
         if not result.scalar():
             logger.warning("No system facility types found — inserting defaults")
@@ -242,10 +274,12 @@ class FacilitiesService:
 
         # Check for any system statuses
         result = await self.db.execute(
-            select(func.count(FacilityStatus.id)).where(
+            select(func.count(FacilityStatus.id))
+            .where(
                 FacilityStatus.organization_id.is_(None),
                 FacilityStatus.is_system.is_(True),
             )
+            .with_for_update()
         )
         if not result.scalar():
             logger.warning("No system facility statuses found — inserting defaults")
@@ -265,45 +299,43 @@ class FacilitiesService:
             await self.db.flush()
 
     async def _find_default_lookup(
-        self, model_class, preferred_name: str, organization_id: str
+        self,
+        model_class,
+        preferred_name: str,
+        organization_id: str,
+        lock: bool = False,
     ):
-        """Find a default lookup record by preferred name, falling back to any active record."""
-        result = await self.db.execute(
-            select(model_class).where(
-                or_(
-                    model_class.organization_id == organization_id,
-                    model_class.organization_id.is_(None),
-                ),
-                model_class.is_active.is_(True),
-                model_class.name == preferred_name,
-            )
+        """Find a default lookup record by preferred name, falling back to any active record.
+
+        ``lock`` reads the latest committed rows, for a look after
+        ``_ensure_system_defaults`` waited for another request to add them.
+        """
+        active = select(model_class).where(
+            or_(
+                model_class.organization_id == organization_id,
+                model_class.organization_id.is_(None),
+            ),
+            model_class.is_active.is_(True),
         )
+        if lock:
+            active = active.with_for_update()
+        result = await self.db.execute(active.where(model_class.name == preferred_name))
         default = result.scalar_one_or_none()
         if not default:
-            result = await self.db.execute(
-                select(model_class)
-                .where(
-                    or_(
-                        model_class.organization_id == organization_id,
-                        model_class.organization_id.is_(None),
-                    ),
-                    model_class.is_active.is_(True),
-                )
-                .limit(1)
-            )
+            result = await self.db.execute(active.limit(1))
             default = result.scalar_one_or_none()
         return default
 
-    async def _find_default_type(self, organization_id: str):
+    async def _find_default_type(self, organization_id: str, lock: bool = False):
         """Find the default facility type (Fire Station or any active type)."""
         return await self._find_default_lookup(
-            FacilityType, "Fire Station", organization_id
+            FacilityType, "Fire Station", organization_id, lock
         )
 
-    async def _find_default_status(self, organization_id: str):
+    async def _find_default_status(self, organization_id: str, lock: bool = False):
         """Find the default facility status (Operational or any active status)."""
         return await self._find_default_lookup(
-            FacilityStatus, "Operational", organization_id
+            FacilityStatus, "Operational", organization_id, lock
         )
 
     # =========================================================================
@@ -915,8 +947,8 @@ class FacilitiesService:
             default_type = await self._find_default_type(organization_id)
             if not default_type:
                 # Seed data may be missing — create system defaults and retry
-                await self._ensure_system_defaults()
-                default_type = await self._find_default_type(organization_id)
+                await self._ensure_system_defaults(organization_id)
+                default_type = await self._find_default_type(organization_id, lock=True)
             if default_type:
                 facility_dict["facility_type_id"] = default_type.id
             else:
@@ -930,8 +962,10 @@ class FacilitiesService:
             if not operational:
                 # _ensure_system_defaults was already called above for types;
                 # statuses should exist now, but retry just in case.
-                await self._ensure_system_defaults()
-                operational = await self._find_default_status(organization_id)
+                await self._ensure_system_defaults(organization_id)
+                operational = await self._find_default_status(
+                    organization_id, lock=True
+                )
             if operational:
                 facility_dict["status_id"] = operational.id
             else:
@@ -1814,6 +1848,10 @@ class FacilitiesService:
             update_data["maintenance_type_id"], organization_id
         ):
             raise ValueError("Invalid maintenance type")
+        moved = await self._resolve_facility_move(
+            update_data, maintenance.facility_id, organization_id
+        )
+        facility_id = update_data.get("facility_id", maintenance.facility_id)
         if "system_id" in update_data:
             await assert_in_org(
                 self.db,
@@ -1824,7 +1862,11 @@ class FacilitiesService:
                 label="facility system",
             )
             await self._assert_system_on_facility(
-                update_data["system_id"], maintenance.facility_id, organization_id
+                update_data["system_id"], facility_id, organization_id
+            )
+        elif moved:
+            await self._assert_system_on_facility(
+                maintenance.system_id, facility_id, organization_id
             )
 
         # A historic entry is dated by when the work happened; create refuses
@@ -2194,6 +2236,9 @@ class FacilitiesService:
             return None
 
         update_data = inspection_data.model_dump(exclude_unset=True)
+        await self._resolve_facility_move(
+            update_data, inspection.facility_id, organization_id
+        )
 
         apply_updates(inspection, update_data)
 

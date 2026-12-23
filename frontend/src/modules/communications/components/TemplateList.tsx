@@ -51,6 +51,7 @@ import {
   Store,
   Lightbulb,
   PackageCheck,
+  PackagePlus,
   PauseCircle,
   PlayCircle,
   BadgeCheck,
@@ -250,6 +251,11 @@ const TEMPLATE_TYPE_DISPLAY: Record<string, { icon: React.ElementType; label: st
   equipment_request_update: {
     icon: PackageCheck,
     label: 'Equipment Request Update',
+    color: 'text-amber-700 dark:text-amber-600',
+  },
+  inventory_request_submitted: {
+    icon: PackagePlus,
+    label: 'Inventory Request Submitted',
     color: 'text-amber-700 dark:text-amber-600',
   },
   external_course_match: { icon: GraduationCap, label: 'New Course Version to Map', color: 'text-purple-500' },
@@ -476,7 +482,7 @@ const TEMPLATE_CATEGORIES: { id: string; label: string; types: string[] }[] = [
   {
     id: 'inventory',
     label: 'Inventory & Property',
-    types: ['inventory_change', 'property_return_reminder', 'equipment_request_update'],
+    types: ['inventory_change', 'property_return_reminder', 'equipment_request_update', 'inventory_request_submitted'],
   },
   {
     id: 'evaluations',

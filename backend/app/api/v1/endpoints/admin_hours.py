@@ -444,6 +444,8 @@ async def force_clock_out(
             "clock_out_at": entry.clock_out_at,
             "duration_minutes": entry.duration_minutes,
             "description": entry.description,
+            "system_note": entry.system_note,
+            "times_changed_by_member": entry.times_changed_by_member,
             "entry_method": entry.entry_method.value,
             "status": entry.status.value,
             "approved_by": entry.approved_by,
@@ -499,6 +501,8 @@ async def create_manual_entry(
             "clock_out_at": entry.clock_out_at,
             "duration_minutes": entry.duration_minutes,
             "description": entry.description,
+            "system_note": entry.system_note,
+            "times_changed_by_member": entry.times_changed_by_member,
             "entry_method": entry.entry_method.value,
             "status": entry.status.value,
             "approved_by": entry.approved_by,
@@ -651,6 +655,8 @@ async def edit_entry(
                 if await service.masks_description(entry)
                 else entry.description
             ),
+            "system_note": entry.system_note,
+            "times_changed_by_member": entry.times_changed_by_member,
             "entry_method": entry.entry_method.value,
             "status": entry.status.value,
             "approved_by": entry.approved_by,
@@ -683,6 +689,8 @@ def _own_entry_response(entry, category) -> dict:
         "clock_out_at": entry.clock_out_at,
         "duration_minutes": entry.duration_minutes,
         "description": entry.description,
+        "system_note": entry.system_note,
+        "times_changed_by_member": entry.times_changed_by_member,
         "entry_method": entry.entry_method.value,
         "status": entry.status.value,
         "approved_by": entry.approved_by,
@@ -844,6 +852,8 @@ async def review_entry(
                 if await service.masks_description(entry)
                 else entry.description
             ),
+            "system_note": entry.system_note,
+            "times_changed_by_member": entry.times_changed_by_member,
             "entry_method": entry.entry_method.value,
             "status": entry.status.value,
             "approved_by": entry.approved_by,
@@ -1093,11 +1103,12 @@ async def create_event_hour_mapping(
 ):
     """Create a mapping from an event type to an admin hours category."""
     service = AdminHoursService(db)
+    event_type = data.event_type.value if data.event_type else None
     try:
         mapping = await service.create_event_hour_mapping(
             organization_id=str(current_user.organization_id),
             created_by=str(current_user.id),
-            event_type=data.event_type,
+            event_type=event_type,
             custom_category=data.custom_category,
             admin_hours_category_id=data.admin_hours_category_id,
             percentage=data.percentage,
@@ -1112,7 +1123,7 @@ async def create_event_hour_mapping(
             event_category="administration",
             severity="info",
             event_data={
-                "event_type": data.event_type,
+                "event_type": event_type,
                 "custom_category": data.custom_category,
                 "category_name": cat.name if cat else None,
                 "percentage": data.percentage,

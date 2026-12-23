@@ -23,6 +23,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from app.models.inventory import InventoryLot
 from app.services.equipment_check_service import EquipmentCheckService
 from tests.clock_support import reread_each_test
 
@@ -81,7 +82,9 @@ def item():
 
 @pytest.fixture
 def fresh_lot():
-    return SimpleNamespace(
+    # A real row, not a stand-in: the swap notes the change for the stock
+    # ledger, which asks the row whether it is stored.
+    return InventoryLot(
         id="inv-lot-fresh",
         organization_id="org-1",
         inventory_item_id="inv-item-1",
@@ -99,6 +102,8 @@ def service(item, fresh_lot):
     db.scalar = AsyncMock(return_value=fresh_lot)
     svc = EquipmentCheckService(db)
     svc._get_item_with_template = AsyncMock(return_value=(item, "tmpl-1"))
+    # A checklist written for one apparatus; test_truck_stock.py covers shared.
+    svc._is_shared = AsyncMock(return_value=False)
     svc._materialize_untracked_units = MagicMock()
     svc._sync_restock_after_restocking = MagicMock()
     svc.log_template_change = AsyncMock()

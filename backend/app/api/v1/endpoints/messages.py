@@ -67,6 +67,8 @@ class MessageUpdate(BaseModel):
     requires_acknowledgment: bool | None = None
     expires_at: datetime | None = None
     scheduled_at: datetime | None = None
+    # Ask every member to acknowledge again, setting aside those already given.
+    ask_again: bool = False
 
 
 class MessageResponse(BaseModel):
@@ -141,6 +143,9 @@ class AckReportRecipient(BaseModel):
     read_at: str | None = None
     is_acknowledged: bool
     acknowledged_at: str | None = None
+    # Given before members were last asked to acknowledge again; it no longer
+    # counts as acknowledging the message.
+    previous_acknowledged_at: str | None = None
     # Declared, not incidental: the report lists a member whose audience
     # membership was withdrawn after they had already read or acknowledged,
     # because that receipt is the only record they saw the notice — but the
@@ -401,6 +406,13 @@ async def update_message(
                 current_user.organization_id,
                 set(newly_targeted),
             )
+        if getattr(message, "_ack_requested", False):
+            background_tasks.add_task(
+                deliver_department_message,
+                message.id,
+                current_user.organization_id,
+                ack_requests=True,
+            )
     await log_audit_event(
         db=db,
         event_type="message_updated",
@@ -453,6 +465,25 @@ async def mark_as_read(
     )
     if not success:
         raise HTTPException(status_code=400, detail=error)
+    return {"status": "ok"}
+
+
+@router.post("/{message_id}/clear")
+async def clear_message(
+    message_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Take a standing message off the current user's own dashboard.
+
+    It stays in their Messages list and on every other member's dashboard.
+    """
+    service = MessagingService(db)
+    success, error = await service.clear_message(
+        message_id, current_user.id, current_user.organization_id
+    )
+    if not success:
+        _raise_message_error(error or "An unexpected error occurred")
     return {"status": "ok"}
 
 

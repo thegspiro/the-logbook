@@ -239,6 +239,16 @@ export const minutesService = {
     await api.get(`/minutes-records/${minutesId}/quorum`);
   },
 
+  /** Record the quorum result by hand; the reason is printed with the minutes. */
+  async overrideQuorum(minutesId: string, quorumMet: boolean, reason: string): Promise<void> {
+    await api.put(`/minutes-records/${minutesId}/quorum-override`, { quorum_met: quorumMet, reason });
+  },
+
+  /** Return to the result calculated from the roll. */
+  async clearQuorumOverride(minutesId: string): Promise<void> {
+    await api.delete(`/minutes-records/${minutesId}/quorum-override`);
+  },
+
   // ── Election results ──
 
   async getImportableElections(minutesId: string): Promise<ImportableElection[]> {

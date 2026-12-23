@@ -21,7 +21,7 @@ from sqlalchemy import select, text
 
 from app.core.database import database_manager
 from app.models.apparatus import Apparatus, ApparatusFuelLog
-from app.schemas.apparatus import ApparatusFuelLogCreate
+from app.schemas.apparatus import ApparatusFuelLogCreate, ApparatusUpdate
 from app.services.apparatus_service import ApparatusService
 from tests.test_apparatus_service_fk_scoping_integration import (
     _actor,
@@ -118,4 +118,49 @@ async def test_two_fills_recorded_together_both_save(truck, monkeypatch):
     finally:
         await reader.close()
     assert sorted(logs.scalars().all()) == [50_100, 50_200]
+    assert mileage == 50_200
+
+
+async def test_an_edit_is_judged_against_a_fill_saved_since_it_loaded(
+    truck, monkeypatch
+):
+    """50,100 is a raise from the 50,000 the edit loaded and a rollback from
+    the 50,200 a fill has recorded since, so it needs a reason (AP2-13)."""
+    real_get = ApparatusService.get_apparatus
+    filled = False
+
+    async def fill_after_load(self, *args, **kwargs):
+        nonlocal filled
+        loaded = await real_get(self, *args, **kwargs)
+        if not filled:
+            filled = True
+            other = database_manager.session_factory()
+            try:
+                await ApparatusService(other).create_fuel_log(
+                    _fill(truck["apparatus_id"], 50_200),
+                    truck["org_id"],
+                    truck["actor"],
+                )
+            finally:
+                await other.close()
+        return loaded
+
+    monkeypatch.setattr(ApparatusService, "get_apparatus", fill_after_load)
+    session = database_manager.session_factory()
+    try:
+        with pytest.raises(ValueError, match="needs a reason"):
+            await ApparatusService(session).update_apparatus(
+                truck["apparatus_id"],
+                ApparatusUpdate(current_mileage=50_100),
+                truck["org_id"],
+                truck["actor"],
+            )
+        await session.rollback()
+        mileage = await session.scalar(
+            select(Apparatus.current_mileage).where(
+                Apparatus.id == truck["apparatus_id"]
+            )
+        )
+    finally:
+        await session.close()
     assert mileage == 50_200

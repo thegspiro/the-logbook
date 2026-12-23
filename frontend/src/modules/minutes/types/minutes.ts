@@ -202,8 +202,9 @@ export interface OpenActionItem extends ActionItem {
 
 /** An item assigned to the caller, with the minutes it came from. */
 export interface MyActionItem extends ActionItem {
-  minutes_title: string;
-  meeting_date: string;
+  /** Null for minutes the member may not read. */
+  minutes_title: string | null;
+  meeting_date: string | null;
   minutes_status: MinutesStatus;
 }
 
@@ -227,8 +228,14 @@ export interface MeetingMinutes {
   attendance_listing?: AttendanceListing | null;
   /** What is in force: the choice above, else the department default. */
   attendance_listing_effective?: AttendanceListing;
-  quorum_met?: boolean;
-  quorum_count?: number;
+  quorum_met?: boolean | null;
+  quorum_count?: number | null;
+  /** The head-count the result was measured against. */
+  quorum_required?: number | null;
+  /** Set only when an officer entered the result by hand, with who and when. */
+  quorum_override_reason?: string | null;
+  quorum_override_by_name?: string | null;
+  quorum_override_at?: string | null;
   event_id?: string;
   template_id?: string;
   sections: SectionEntry[];

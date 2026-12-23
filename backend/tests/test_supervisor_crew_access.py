@@ -676,6 +676,11 @@ class TestTimeOffRoutesToTheSupervisor:
 
         time_off = await _request(db_session, crew)
         own = await _request(db_session, crew, by=crew.captain)
+        # Decided already: the supervisor has nothing left to review on it, so
+        # it is neither listed nor counted (SCH2-9).
+        decided = await _request(db_session, crew)
+        decided.status = TimeOffStatus.APPROVED
+        await db_session.flush()
 
         page = await ep.list_time_off_requests(
             status_filter=None,
@@ -686,6 +691,7 @@ class TestTimeOffRoutesToTheSupervisor:
         )
         flags = {i["id"]: i["reviewable_as_supervisor"] for i in page["items"]}
         assert flags == {time_off.id: True, own.id: False}
+        assert page["total"] == 2
 
         stranger_page = await ep.list_time_off_requests(
             status_filter=None,

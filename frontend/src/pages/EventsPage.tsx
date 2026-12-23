@@ -52,7 +52,12 @@ import { EventsPageHeader } from '../components/events/EventsPageHeader';
 import { NfcTapButton } from '../components/nfc/NfcTapButton';
 import { useRegisterPullToRefresh } from '../hooks/useRegisterPullToRefresh';
 import { useEscapeToClose } from '../hooks/useEscapeToClose';
-import { DEFAULT_PAGE_SIZE, EVENT_MANDATORY_RSVP_WINDOW_DAYS, EVENT_MISSED_LOOKBACK_DAYS } from '../constants/config';
+import {
+  DEFAULT_PAGE_SIZE,
+  PAST_EVENTS_PAGE_SIZE,
+  EVENT_MANDATORY_RSVP_WINDOW_DAYS,
+  EVENT_MISSED_LOOKBACK_DAYS,
+} from '../constants/config';
 import { EventType as EventTypeEnum } from '../constants/enums';
 import { CalendarView } from '../components/CalendarView';
 
@@ -381,6 +386,14 @@ export const EventsPage: React.FC = () => {
    * shown, because the RSVP itself succeeded and the only casualty is a
    * slightly stale seat count.
    */
+  // Past events come a page at a time, newest first (EV2-12). The cutoff is
+  // fixed when the list is loaded, so an event ending meanwhile cannot shift
+  // the pages behind it.
+  const pastCutoff = React.useRef('');
+  const pastLoaded = React.useRef(0);
+  const [hasOlderEvents, setHasOlderEvents] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+
   const fetchEvents = useCallback(
     async (background = false) => {
       try {
@@ -404,11 +417,27 @@ export const EventsPage: React.FC = () => {
           setEvents(data.filter((e) => new Date(e.start_datetime).getTime() < end));
           return;
         }
-        const params = showPastEvents
-          ? { end_before: new Date().toISOString(), include_drafts: seesDrafts }
-          : { end_after: new Date().toISOString(), include_drafts: seesDrafts };
-        const data = await eventService.getEvents(params);
-        setEvents(data);
+        if (showPastEvents) {
+          // A refresh keeps every page already on screen, up to the most the
+          // endpoint returns at once.
+          const limit = background
+            ? Math.min(500, Math.max(PAST_EVENTS_PAGE_SIZE, pastLoaded.current))
+            : PAST_EVENTS_PAGE_SIZE;
+          pastCutoff.current = new Date().toISOString();
+          const data = await eventService.getEvents({
+            end_before: pastCutoff.current,
+            include_drafts: seesDrafts,
+            newest_first: true,
+            limit,
+          });
+          pastLoaded.current = data.length;
+          setHasOlderEvents(data.length === limit);
+          setEvents(data);
+          return;
+        }
+        pastCutoff.current = '';
+        setHasOlderEvents(false);
+        setEvents(await eventService.getEvents({ end_after: new Date().toISOString(), include_drafts: seesDrafts }));
       } catch (err: unknown) {
         if (background) {
           errorTracker.logError(
@@ -424,6 +453,32 @@ export const EventsPage: React.FC = () => {
     },
     [showPastEvents, seesDrafts, nextThirtyDays, tz]
   );
+
+  const loadOlderEvents = async () => {
+    setLoadingOlder(true);
+    const cutoff = pastCutoff.current;
+    try {
+      const older = await eventService.getEvents({
+        end_before: cutoff,
+        include_drafts: seesDrafts,
+        newest_first: true,
+        skip: pastLoaded.current,
+        limit: PAST_EVENTS_PAGE_SIZE,
+      });
+      // The list was reloaded, or left for Upcoming, while this was in flight.
+      if (cutoff !== pastCutoff.current) return;
+      pastLoaded.current += older.length;
+      setHasOlderEvents(older.length === PAST_EVENTS_PAGE_SIZE);
+      setEvents((shown) => {
+        const ids = new Set(shown.map((e) => e.id));
+        return [...shown, ...older.filter((e) => !ids.has(e.id))];
+      });
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to load older events.'));
+    } finally {
+      setLoadingOlder(false);
+    }
+  };
 
   /** Upcoming, Past and the chip's clear all leave the dashboard's window. */
   const clearNextThirtyDays = useCallback(() => {
@@ -1388,6 +1443,24 @@ export const EventsPage: React.FC = () => {
               </div>
             )}
           </>
+        )}
+
+        {/* Under the empty state and the calendar too: a search or a month with
+            nothing in it may be answered by events not loaded yet. */}
+        {showPastEvents && !nextThirtyDays && hasOlderEvents && (
+          <div className="mt-6 flex flex-col items-center gap-2">
+            <p className="text-theme-text-muted text-sm">
+              Showing your {events.length} most recent past events. Searches and filters cover only these.
+            </p>
+            <button
+              type="button"
+              onClick={() => void loadOlderEvents()}
+              disabled={loadingOlder}
+              className="btn-secondary text-sm font-medium"
+            >
+              {loadingOlder ? 'Loading...' : 'Load older events'}
+            </button>
+          </div>
         )}
       </div>
 

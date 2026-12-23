@@ -325,14 +325,15 @@ export const InventoryShelfAuditPage: React.FC = () => {
   /**
    * Finish without signal: the audit goes into the offline queue as it stands
    * and is saved when the phone next has signal. The page is cleared, as it
-   * is after an audit saved online.
+   * is after an audit saved online. `submissionId` is the one an online send
+   * already used, when its answer was lost: the server may have saved it.
    */
-  const queueOfflineAudit = async () => {
+  const queueOfflineAudit = async (submissionId: string) => {
     const current = shelfRef.current;
     await putGenericItem(
       auditReplayItem(
         {
-          client_submission_id: newOfflineId('audit'),
+          client_submission_id: submissionId,
           storage_area_id: current?.id,
           tapped: tappedRef.current.map((t) => ({ item_id: t.id, tag_id: t.tagId ?? undefined })),
           taps: offlineReadsRef.current,
@@ -356,12 +357,13 @@ export const InventoryShelfAuditPage: React.FC = () => {
     // finished with signal is the ordinary one.
     await runQueued(() => identifyRef.current());
     const current = shelfRef.current;
+    const submissionId = newOfflineId('audit');
     if (offlineReadsRef.current.length > 0 || !navigator.onLine) {
       if (!current && offlineReadsRef.current.length === 0) return;
       setSubmitting(true);
       setError(null);
       try {
-        await queueOfflineAudit();
+        await queueOfflineAudit(submissionId);
       } catch (err: unknown) {
         setError(getErrorMessage(err, 'Could not keep the audit on this phone.'));
       } finally {
@@ -385,6 +387,7 @@ export const InventoryShelfAuditPage: React.FC = () => {
       const result = await inventoryService.createNfcAudit({
         storage_area_id: current.id,
         tapped: tappedRef.current.map((t) => ({ item_id: t.id, tag_id: t.tagId ?? undefined })),
+        client_submission_id: submissionId,
       });
       stop();
       setAudit(result);
@@ -394,7 +397,7 @@ export const InventoryShelfAuditPage: React.FC = () => {
       void loadLists();
     } catch (err: unknown) {
       if (isNetworkError(err)) {
-        await queueOfflineAudit();
+        await queueOfflineAudit(submissionId);
       } else {
         setError(getErrorMessage(err, 'Could not save the audit.'));
       }

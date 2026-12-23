@@ -116,6 +116,89 @@ describe('skillsTestingStore offline', () => {
     expect((await getOwnSkillsPending('t1'))?.complete).toBe(true);
   });
 
+  it('keeps marks made while a save was on its way', async () => {
+    useSkillsTestingStore.setState({ currentTest: liveTest() });
+    let answer: (test: SkillTest) => void = () => undefined;
+    updateTest.mockReturnValueOnce(new Promise<SkillTest>((resolve) => (answer = resolve)));
+    const saving = useSkillsTestingStore.getState().updateTest('t1', { section_results: [], expected_version: 4 });
+    await vi.waitFor(() => expect(updateTest).toHaveBeenCalledTimes(1));
+
+    const marked = { ...liveTest(), section_results: scored };
+    useSkillsTestingStore.setState({ currentTest: marked });
+    answer(liveTest({ version: 5, section_results: [] }));
+    await saving;
+
+    expect(useSkillsTestingStore.getState().currentTest).toMatchObject({ version: 5, section_results: scored });
+  });
+
+  describe('saving as the examiner leaves', () => {
+    it('sends the scoring without putting the test back on another screen', async () => {
+      useSkillsTestingStore.setState({ currentTest: null });
+      updateTest.mockResolvedValueOnce(liveTest({ version: 5 }));
+
+      await useSkillsTestingStore
+        .getState()
+        .saveTestOnExit(liveTest(), { section_results: scored, expected_version: 4 }, true);
+
+      expect(updateTest).toHaveBeenCalledWith(
+        't1',
+        { section_results: scored, expected_version: 4 },
+        { keepalive: true }
+      );
+      expect(useSkillsTestingStore.getState().currentTest).toBeNull();
+    });
+
+    it('queues the scoring when there is no signal', async () => {
+      updateTest.mockRejectedValueOnce(networkError());
+
+      await useSkillsTestingStore
+        .getState()
+        .saveTestOnExit(liveTest(), { section_results: scored, elapsed_seconds: 75 }, false);
+
+      expect((await getOwnSkillsPending('t1'))?.update?.elapsed_seconds).toBe(75);
+    });
+  });
+
+  it('queues the marks on screen, not the older copy a failed save carried', async () => {
+    useSkillsTestingStore.setState({ currentTest: liveTest() });
+    let fail: (err: Error) => void = () => undefined;
+    updateTest.mockReturnValueOnce(new Promise<SkillTest>((_, reject) => (fail = reject)));
+    const saving = useSkillsTestingStore.getState().updateTest('t1', { section_results: [], expected_version: 4 });
+    await vi.waitFor(() => expect(updateTest).toHaveBeenCalledTimes(1));
+
+    useSkillsTestingStore.setState({ currentTest: { ...liveTest(), section_results: scored } });
+    fail(networkError());
+    await saving;
+
+    expect(useSkillsTestingStore.getState().currentTest?.section_results).toEqual(scored);
+    expect((await getOwnSkillsPending('t1'))?.update?.section_results).toEqual(scored);
+  });
+
+  it('holds marks on the device at once, and sends them only after the save on its way', async () => {
+    useSkillsTestingStore.setState({ currentTest: liveTest() });
+    const announced = vi.fn();
+    window.addEventListener('skills-offline-queued', announced);
+    let settle: () => void = () => undefined;
+    const inFlight = new Promise<void>((resolve) => (settle = resolve));
+
+    const holding = useSkillsTestingStore
+      .getState()
+      .holdSaveBehind(liveTest(), { section_results: scored, expected_version: 4 }, { section_results: [] }, inFlight);
+    await vi.waitFor(async () =>
+      expect(await getOwnSkillsPending('t1')).toMatchObject({
+        update: { section_results: scored },
+        baseVersion: 4,
+        sentScoring: { section_results: [] },
+      })
+    );
+    expect(announced).not.toHaveBeenCalled();
+
+    settle();
+    await holding;
+    window.removeEventListener('skills-offline-queued', announced);
+    expect(announced).toHaveBeenCalledTimes(1);
+  });
+
   it('a refusal from the server is not queued', async () => {
     useSkillsTestingStore.setState({ currentTest: liveTest() });
     updateTest.mockRejectedValueOnce(

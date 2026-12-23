@@ -265,13 +265,13 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
       const secret = dialog.getByLabel('Secret (optional)');
       await tap(page, secret);
       await secret.pressSequentially(WEBHOOK_SECRET, { delay: 45 });
-      await tap(page, dialog.getByRole('checkbox', { name: /^A training record is added/ }));
+      await tap(page, dialog.getByRole('checkbox', { name: /^A shift is created/ }));
       await page.waitForTimeout(800);
       await tap(page, dialog.getByRole('button', { name: 'Connect', exact: true }));
       await expect.poll(() => state.connects.length).toBe(4);
       expect(state.connects[3]).toEqual({
         id: 'int-generic-webhook',
-        body: { config: { url: PUBLIC_WEBHOOK, secret: WEBHOOK_SECRET, event_types: ['training.recorded'] } },
+        body: { config: { url: PUBLIC_WEBHOOK, secret: WEBHOOK_SECRET, event_types: ['shift.created'] } },
       });
       await expect(dialog).toHaveCount(0);
     });

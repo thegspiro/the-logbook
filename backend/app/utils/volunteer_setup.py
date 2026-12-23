@@ -58,14 +58,32 @@ def arrival_if_earlier(start: Optional[datetime], minutes: Any) -> Optional[date
 def credited_from(event: Any, rsvp: Any) -> Optional[datetime]:
     """The earliest moment attendance at an event counts for one RSVP.
 
-    The scheduled start, for everybody but a volunteer from the signup sheet
-    of an event with a setup time: they are asked to arrive earlier and are
-    working from then, so their time counts from the arrival time. Any other
-    attendee who turns up early is still credited from the start.
+    When the event started (``credit_start``), for everybody but a volunteer
+    from the signup sheet of an event with a setup time: they are asked to
+    arrive earlier and are working from then, so their time counts from the
+    arrival time. Any other attendee who turns up early is still credited from
+    the start.
     """
-    start = getattr(event, "start_datetime", None)
-    if start is None:
+    started = credit_start(event)
+    if started is None:
         return None
-    if getattr(rsvp, "is_volunteer", False) is True:
-        return volunteer_arrival(start, owner_setup_minutes(event))
-    return volunteer_arrival(start, 0)
+    setup = owner_setup_minutes(event)
+    if getattr(rsvp, "is_volunteer", False) is True and setup:
+        # Asked to come before the scheduled start, and there from then even
+        # when the event itself began late.
+        return min(started, volunteer_arrival(event.start_datetime, setup))
+    return started
+
+
+def as_utc(value: datetime) -> datetime:
+    """A stored time as aware UTC; MySQL hands it back without an offset."""
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def credit_start(event: Any) -> Optional[datetime]:
+    """When the event started, for credit: the recorded actual start, else the
+    scheduled one (owner decision 2026-12-16, EV2-84)."""
+    start = getattr(event, "actual_start_time", None) or getattr(
+        event, "start_datetime", None
+    )
+    return as_utc(start) if start is not None else None

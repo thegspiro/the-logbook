@@ -65,6 +65,7 @@ from app.schemas.inventory import (
     InventoryItemCreateIfAbsentResult,
     InventoryItemResponse,
     InventoryItemUpdate,
+    InventoryLotBase,
     InventoryLotBulkCreate,
     InventoryLotCreate,
     InventoryLotResponse,
@@ -81,6 +82,7 @@ from app.schemas.inventory import (
     MedicalStorageAreaOption,
     MedicalStorageOptionsResponse,
     MedicalStorageRoom,
+    StockMovementListResponse,
 )
 from app.services.equipment_check_service import EquipmentCheckService
 from app.services.inventory_service import (
@@ -88,7 +90,10 @@ from app.services.inventory_service import (
     InventoryService,
     ItemNameTakenOutsideDomainError,
     ItemOutsideDomainError,
+    LotHoldsUnitsError,
+    LotQuantityChangedError,
     LotReceivedAgainstReorderError,
+    StockRequestKeyReusedError,
     is_pool_without_stock,
 )
 from app.services.upload_scanning import reject_if_malicious
@@ -571,7 +576,7 @@ async def _attach_medical_list_extras(
         item.apparatus_uncounted = parts["uncounted"]
         item.apparatus_uncounted_places = sorted(
             (
-                {"template_item_id": position, **places[position]}
+                {"template_item_id": position[0], **places[position]}
                 for position in unseen.get(str(item.id), [])
                 if position in places
             ),
@@ -1415,9 +1420,9 @@ async def import_medical_items_csv(
                 failed += 1
                 continue
             item_data["tracking_type"] = "pool"
-            lot_data = InventoryLotCreate(
-                quantity=lot_quantity, **lot_fields
-            ).model_dump(exclude_unset=True)
+            lot_data = InventoryLotBase(quantity=lot_quantity, **lot_fields).model_dump(
+                exclude_unset=True
+            )
 
             existing_id = pool_by_name.get(normalize_name(item_data["name"]))
             if existing_id is not None and existing_id not in kept_in_stock:
@@ -1824,6 +1829,7 @@ async def update_medical_item(
         organization_id=current_user.organization_id,
         update_data=data,
         required_item_types=MEDICAL_ITEM_TYPES,
+        updated_by=str(current_user.id),
     )
     if error:
         raise HTTPException(
@@ -2087,6 +2093,34 @@ async def list_medical_item_lots(
     return await service.list_lots(item_id, org_id)
 
 
+@router.get(
+    "/items/{item_id}/stock-movements",
+    response_model=StockMovementListResponse,
+)
+async def list_medical_item_stock_movements(
+    item_id: str,
+    skip: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=100),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("inventory.manage_medical", "inventory.manage")
+    ),
+):
+    """
+    List every change to a medical supply's on-hand stock, newest first
+
+    **Authentication required**
+    **Requires permission: inventory.manage_medical or inventory.manage**
+    """
+    service = InventoryService(db)
+    org_id = str(current_user.organization_id)
+    await _require_medical_item(service, item_id, org_id)
+    rows, total = await service.list_stock_movements(
+        item_id, org_id, skip=skip, limit=limit
+    )
+    return StockMovementListResponse(items=rows, total=total, skip=skip, limit=limit)
+
+
 @router.post(
     "/items/{item_id}/lots",
     response_model=InventoryLotResponse,
@@ -2110,13 +2144,17 @@ async def add_medical_item_lot(
     org_id = str(current_user.organization_id)
     await _require_medical_item(service, item_id, org_id)
 
-    lot = await service.add_lot(
-        item_id=item_id,
-        organization_id=org_id,
-        data=data.model_dump(exclude_unset=True),
-        created_by=str(current_user.id),
-        required_item_types=MEDICAL_ITEM_TYPES,
-    )
+    try:
+        lot = await service.add_lot(
+            item_id=item_id,
+            organization_id=org_id,
+            data=data.model_dump(exclude_unset=True, exclude={"idempotency_key"}),
+            created_by=str(current_user.id),
+            required_item_types=MEDICAL_ITEM_TYPES,
+            idempotency_key=data.idempotency_key,
+        )
+    except StockRequestKeyReusedError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if lot is None:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
     return lot
@@ -2159,6 +2197,7 @@ async def receive_medical_delivery(
             entries=[e.model_dump(exclude_unset=True) for e in data.entries],
             created_by=str(current_user.id),
             required_item_types=MEDICAL_ITEM_TYPES,
+            idempotency_key=data.idempotency_key,
         )
     except ItemOutsideDomainError:
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
@@ -2178,6 +2217,9 @@ async def update_medical_lot(
     """
     Update a medical stock lot (quantity, expiration, lot number, notes)
 
+    A quantity is sent with `expected_quantity`, the count it was loaded with;
+    409 when the lot has changed since.
+
     **Authentication required**
     **Requires permission: inventory.manage_medical or inventory.manage**
     """
@@ -2192,6 +2234,11 @@ async def update_medical_lot(
             organization_id=org_id,
             data=data.model_dump(exclude_unset=True),
             required_item_types=MEDICAL_ITEM_TYPES,
+            updated_by=str(current_user.id),
+        )
+    except LotQuantityChangedError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -2211,6 +2258,9 @@ async def delete_medical_lot(
     """
     Delete a medical stock lot
 
+    Refused (409) while it holds units, or when it was received against a
+    reorder.
+
     **Authentication required**
     **Requires permission: inventory.manage_medical or inventory.manage**
     """
@@ -2221,9 +2271,12 @@ async def delete_medical_lot(
 
     try:
         deleted = await service.delete_lot(
-            lot_id, org_id, required_item_types=MEDICAL_ITEM_TYPES
+            lot_id,
+            org_id,
+            required_item_types=MEDICAL_ITEM_TYPES,
+            deleted_by=str(current_user.id),
         )
-    except LotReceivedAgainstReorderError as e:
+    except (LotHoldsUnitsError, LotReceivedAgainstReorderError) as e:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
         )

@@ -441,6 +441,22 @@ class ShiftEvaluationRoster(UTCResponseBase):
     requirements: List[ShiftEvaluationRequirement]
 
 
+class ShiftEvaluationDifference(BaseModel):
+    """One answer a change replaced, as the reader sees it."""
+
+    label: str
+    before: str
+    after: str
+
+
+class ShiftEvaluationChange(UTCResponseBase):
+    """One change to an evaluation after it was submitted."""
+
+    changed_at: datetime
+    changed_by_name: Optional[str] = None
+    differences: List[ShiftEvaluationDifference] = Field(default_factory=list)
+
+
 class ShiftEvaluationDetail(UTCResponseBase):
     id: str
     member_id: str
@@ -474,6 +490,8 @@ class ShiftEvaluationDetail(UTCResponseBase):
     low_rating_count: int = 0
     submitted_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+    # Every change since it was submitted, newest first.
+    changes: List[ShiftEvaluationChange] = Field(default_factory=list)
 
 
 class ShiftEvaluationForm(UTCResponseBase):

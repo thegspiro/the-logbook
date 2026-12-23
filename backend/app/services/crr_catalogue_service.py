@@ -85,23 +85,25 @@ class CrrCatalogueService:
     async def ensure_defaults(self, organization_id: str) -> None:
         """Seed the default catalogue once per department (caller commits).
 
-        The department's row is locked first: two officers opening the screen
-        at once would otherwise both see nothing seeded and both insert, and
-        the unique codes would turn the second insert into an error page.
+        The department's row is locked before anything is inserted: two
+        officers opening the screen at once would otherwise both see nothing
+        seeded and both insert, and the unique codes would turn the second
+        insert into an error page. What is seeded is then read again with a
+        locking read, because a plain one answers from before the wait
+        (pitfall #27).
         Seeded rows are never deleted (only retired), so "no seeded row" means
         "never seeded", not "the department removed them all".
         """
         org_id = str(organization_id)
+        if await self._is_seeded(CrrTag, org_id) and await self._is_seeded(
+            CrrActivityType, org_id
+        ):
+            return
         await self.db.execute(
             select(Organization.id).where(Organization.id == org_id).with_for_update()
         )
 
-        seeded_tags = await self.db.scalar(
-            select(func.count(CrrTag.id)).where(
-                CrrTag.organization_id == org_id, CrrTag.is_system.is_(True)
-            )
-        )
-        if not seeded_tags:
+        if not await self._is_seeded(CrrTag, org_id, lock=True):
             for order, tag in enumerate(DEFAULT_TAGS):
                 self.db.add(
                     CrrTag(
@@ -115,13 +117,7 @@ class CrrCatalogueService:
                 )
             await self.db.flush()
 
-        seeded_types = await self.db.scalar(
-            select(func.count(CrrActivityType.id)).where(
-                CrrActivityType.organization_id == org_id,
-                CrrActivityType.is_system.is_(True),
-            )
-        )
-        if seeded_types:
+        if await self._is_seeded(CrrActivityType, org_id, lock=True):
             return
 
         tags_by_code = {
@@ -168,6 +164,20 @@ class CrrCatalogueService:
                         )
                     )
         await self.db.flush()
+
+    async def _is_seeded(
+        self,
+        model: type[CrrTag] | type[CrrActivityType],
+        org_id: str,
+        *,
+        lock: bool = False,
+    ) -> bool:
+        query = select(func.count(model.id)).where(
+            model.organization_id == org_id, model.is_system.is_(True)
+        )
+        if lock:
+            query = query.with_for_update()
+        return bool(await self.db.scalar(query))
 
     # ------------------------------------------------------------------
     # Reads
