@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+
+const mockCheckConflicts = vi.fn();
 
 vi.mock('../../services/api', () => ({
   apparatusEventService: {
-    checkConflicts: () => Promise.resolve([]),
+    checkConflicts: (...args: unknown[]) => mockCheckConflicts(...args) as unknown,
     scheduleNights: vi.fn(),
   },
 }));
@@ -31,6 +33,8 @@ const dateOf = (n: number) => screen.getByLabelText(`Night ${n}`);
 describe('ScheduleNightsForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCheckConflicts.mockReset();
+    mockCheckConflicts.mockResolvedValue([]);
   });
 
   it('adds a run of nights in a row, copying the last night', async () => {
@@ -81,5 +85,52 @@ describe('ScheduleNightsForm', () => {
   it('starts each night at the template length, shown in hours', () => {
     renderWithRouter(<ScheduleNightsForm template={template} onScheduled={vi.fn()} onCancel={vi.fn()} />);
     expect(screen.getByLabelText('Hours')).toHaveValue(3);
+  });
+});
+
+describe('ScheduleNightsForm carries over and accepts only what is on screen', () => {
+  beforeEach(() => {
+    mockCheckConflicts.mockReset();
+    mockCheckConflicts.mockResolvedValue([]);
+  });
+
+  it('starts an added night with the start time, length and route of the last one', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ScheduleNightsForm template={template} onScheduled={vi.fn()} onCancel={vi.fn()} />);
+    await user.clear(screen.getByLabelText('Starts'));
+    await user.type(screen.getByLabelText('Starts'), '17:15');
+    await user.type(screen.getByLabelText(/^Route or place/), 'North loop');
+
+    await user.click(screen.getByRole('button', { name: 'Add a night' }));
+
+    expect(nth(screen.getAllByLabelText('Starts'), 1)).toHaveValue('17:15');
+    expect(nth(screen.getAllByLabelText(/^Route or place/), 1)).toHaveValue('North loop');
+  });
+
+  it('asks again when a moved night trades one conflict for another', async () => {
+    const conflict = (reason: string) => [
+      {
+        night_index: 0,
+        apparatus_id: 'engine-1',
+        unit_number: 'E1',
+        reason,
+        conflicting_event_id: null,
+        conflicting_title: null,
+      },
+    ];
+    mockCheckConflicts.mockResolvedValue(conflict('E1 is on Friday’s parade.'));
+    const user = userEvent.setup();
+    renderWithRouter(<ScheduleNightsForm template={template} onScheduled={vi.fn()} onCancel={vi.fn()} />);
+    expect(await screen.findByText('E1 is on Friday’s parade.')).toBeInTheDocument();
+    await user.click(screen.getByRole('checkbox', { name: /Schedule anyway/ }));
+    expect(screen.getByRole('button', { name: 'Create 1 night' })).toBeEnabled();
+
+    mockCheckConflicts.mockResolvedValue(conflict('E1 is on Saturday’s festival.'));
+    // A date picker swaps the whole date at once; typing it passes through blank.
+    fireEvent.change(dateOf(1), { target: { value: '2031-06-14' } });
+
+    expect(await screen.findByText('E1 is on Saturday’s festival.')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /Schedule anyway/ })).not.toBeChecked();
+    expect(screen.getByRole('button', { name: 'Create 1 night' })).toBeDisabled();
   });
 });

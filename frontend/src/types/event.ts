@@ -1482,6 +1482,8 @@ export interface EventVolunteerSeatBoard {
    * full ones and ones members already wait for; none once signups have closed.
    */
   waitable_roles?: { role: string; label: string }[];
+  /** Why members can no longer sign themselves up, in the server's words. */
+  signup_closed_reason?: string | null;
 }
 
 export interface EventStaffing extends EventRequestStaffing {

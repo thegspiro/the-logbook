@@ -183,7 +183,9 @@ async def _board(
         raise HTTPException(status_code=404, detail="Apparatus event not found")
 
     checked_in = await service.checked_in_users(event_id, organization_id)
-    series = await service.series_nights(organization_id, plan.series_id)
+    series = await service.series_nights(
+        organization_id, plan.series_id, include_drafts=can_manage
+    )
     template_names = await service.template_names(organization_id, [plan.template_id])
     categories = await service.category_names(
         organization_id, [plan.admin_hours_category_id]

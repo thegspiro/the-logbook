@@ -3868,14 +3868,22 @@ async def get_event_volunteer_seats(
         org,
         str(current_user.id),
     )
-    from app.services.scheduling_service import SchedulingService
+    from app.services.scheduling_service import SchedulingService, SignupActor
 
     service = SchedulingService(db)
     shift = await service.get_shift_by_id(
         state["shift_id"], current_user.organization_id
     )
     waitable = await waitable_roles(service, shift, state, waitlist)
-    return seat_board(state, str(current_user.id), waitlist, waitable)
+    board = seat_board(state, str(current_user.id), waitlist, waitable)
+    board["signup_closed_reason"] = (
+        await service.signup_closed_reason(
+            shift, str(current_user.organization_id), SignupActor.MEMBER
+        )
+        if shift is not None
+        else None
+    )
+    return board
 
 
 @router.post(

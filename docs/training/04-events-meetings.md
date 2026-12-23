@@ -2446,13 +2446,14 @@ needs, and how many of each.
    the date, **Starts**, **Hours** and the **Route or place**. **Add a
    night** adds one more. To add several at once, type how many in **More
    nights after the last one** and select **Every day** (nights in a row,
-   as a Santamobile usually runs) or **Every week** _(2026-11-23)_. The new
-   nights copy the last night's start time, hours and route, so change the
-   first night before you repeat it.
+   as a Santamobile usually runs) or **Every week** _(2026-11-23)_. Every new
+   night copies the last night's start time, hours and route, so change the
+   first night before you add more.
 3. If the apparatus is already committed at that time — another apparatus
    night, or a status that is out of service — the night is flagged with the
    reason. You can still go ahead by ticking **Schedule anyway** once you have
-   confirmed the apparatus can cover both.
+   confirmed the apparatus can cover both. The tick clears when the conflicts
+   or the nights they are on change.
 4. Select **Create** _n_ **nights**. Each night is its own event with its own
    crew, so a member can sign up for Monday and not Wednesday.
 
@@ -2605,8 +2606,10 @@ it lists every upcoming night that still has a seat members can take, with the
 date, place, apparatus, which seats are open, and a link to take one. The link
 opens the night's page on **Staffing & outreach**, where the seats are
 _(2026-12-05; it used to open on Overview)_. Nights
-that are full, have started, or take no self sign-ups are left out, and you
-can add a note that goes at the top. A
+that are full, have started, are still drafts, or take no self sign-ups are
+left out, and you can add a note that goes at the top. The email says the first
+to sign up gets the seat, or, on a night where the coordinator approves
+sign-ups, that a member asks for the seat. A
 [restricted](#restricted-events-who-can-see-an-event-2026-12-20) night is always left
 out, because the email goes to members outside its audience.
 
@@ -2639,7 +2642,9 @@ is committed; they never count toward a shift's staffing.
 
 ### Confirming the crew and posting hours
 
-After the night, it appears under **Needs confirmation**. Open it and finish
+After the night, it appears under **Needs confirmation**, and under **Past**
+once its hours are posted. A cancelled night moves to **Past** straight away.
+Open the night and finish
 the way you finish any event: correct any times, add anyone who helped
 without signing up, then **Finalize Attendance**. The crew's hours post to the
 template's **Admin Hours** category **instead of** the category the event type
@@ -5043,7 +5048,8 @@ There are three places to sign up, and they all work the same way:
   **Give up**), which asks you to confirm, and the card reads "You are signed up as Tour Guide. You
   can give your spot up above, or from My Shifts." The card is not shown on a
   cancelled event, and offers no seat once the event is over or after you
-  hold one. _(Until 2026-11-23 this card listed role counts with a **What
+  hold one. Once members can no longer sign themselves up, the card says why
+  instead of offering the button. _(Until 2026-11-23 this card listed role counts with a **What
   would you like to do?** menu and **Sign me up**, and the role could be given
   up only from My Shifts.)_
 - **From the shift on the schedule.** Opening the sheet's shift shows **Sign

@@ -171,3 +171,41 @@ describe('ApparatusEventsTab', () => {
     expect(mockListTemplates).not.toHaveBeenCalled();
   });
 });
+
+describe('ApparatusEventsTab when a template names something retired since', () => {
+  beforeEach(() => {
+    mockListTemplates.mockReset();
+    mockGetOptions.mockReset();
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+    mockListTemplates.mockResolvedValue([TEMPLATE]);
+    mockGetOptions.mockResolvedValue({
+      apparatus: [{ ...ENGINE, id: 'engine-2', unit_number: 'E2', name: 'Engine 2' }],
+      categories: [],
+      mapped_event_types: ['public_education'],
+    });
+  });
+
+  it('names the archived apparatus and asks for another before saving', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ApparatusEventsTab />);
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+
+    expect(screen.getByRole('combobox', { name: 'Apparatus' })).toHaveDisplayValue('E1 (left the fleet)');
+    expect(screen.getByLabelText('Admin Hours category')).toHaveDisplayValue('Community Outreach (no longer in use)');
+    await user.click(screen.getByRole('button', { name: 'Save template' }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent('E1 has left the fleet. Choose another apparatus.');
+  });
+
+  it('does not show a copy as being on an apparatus it is not on', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ApparatusEventsTab />);
+    await user.click(await screen.findByRole('button', { name: 'Duplicate' }));
+
+    expect(screen.getByLabelText('Apparatus for the copy')).toHaveDisplayValue('E1 (left the fleet)');
+    expect(screen.getByRole('button', { name: /Create copy/ })).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText('Apparatus for the copy'), 'engine-2');
+    expect(screen.getByRole('button', { name: /Create copy/ })).toBeEnabled();
+  });
+});
