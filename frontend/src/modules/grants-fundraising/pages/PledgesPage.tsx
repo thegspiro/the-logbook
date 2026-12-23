@@ -24,9 +24,6 @@ import { SkeletonPage } from '@/components/ux/Skeleton';
 import { PledgeDialog } from '../components/PledgeDialog';
 import { PLEDGE_STATUS_COLORS, PLEDGE_STATUS_LABELS, donorDisplayName } from '../utils/labels';
 
-/** The API's page ceiling; used for the pickers and this list alike. */
-const LIST_LIMIT = 1000;
-
 const STATUS_TABS: { value: string; label: string }[] = [
   { value: '', label: 'All' },
   ...Object.values(PledgeStatus).map((value) => ({ value, label: PLEDGE_STATUS_LABELS[value] })),
@@ -55,10 +52,7 @@ const PledgesPage: React.FC = () => {
   const loadPledges = useCallback(async () => {
     const request = ++loadRequest.current;
     try {
-      const rows = await fundraisingService.listPledges({
-        ...(statusFilter ? { status: statusFilter } : {}),
-        limit: LIST_LIMIT,
-      });
+      const rows = await fundraisingService.listPledges(statusFilter ? { status: statusFilter } : undefined);
       if (request !== loadRequest.current) return;
       setPledges(rows);
       setLoadFailed(false);
@@ -77,14 +71,13 @@ const PledgesPage: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    void Promise.allSettled([
-      fundraisingService.listDonors({ limit: LIST_LIMIT }),
-      fundraisingService.listCampaigns({ limit: LIST_LIMIT }),
-    ]).then(([donorResult, campaignResult]) => {
-      if (cancelled) return;
-      if (donorResult.status === 'fulfilled') setDonors(donorResult.value);
-      if (campaignResult.status === 'fulfilled') setCampaigns(campaignResult.value);
-    });
+    void Promise.allSettled([fundraisingService.listDonors(), fundraisingService.listCampaigns()]).then(
+      ([donorResult, campaignResult]) => {
+        if (cancelled) return;
+        if (donorResult.status === 'fulfilled') setDonors(donorResult.value);
+        if (campaignResult.status === 'fulfilled') setCampaigns(campaignResult.value);
+      }
+    );
     return () => {
       cancelled = true;
     };

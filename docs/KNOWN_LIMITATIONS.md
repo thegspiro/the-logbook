@@ -3260,6 +3260,11 @@ as the record of what the integration leaves to the treasurer:
 - **A refund made more than 7 days after the sale arrives only by webhook.**
   Zeffy's payment list has no "changed since" filter, so the hourly sync cannot
   find it. Departments without the webhook will not see such refunds.
+- **Open for the owner (2026-12-23): a payment that needs review cannot be
+  marked as dealt with.** Once the treasurer has corrected the dues or the
+  donation by hand, the payment keeps reading **Needs review** and stays in the
+  Zeffy page's count of payments waiting on someone. Recommended: a **Mark as
+  handled** action that asks for a short note and is written to the audit log.
 - ~~**Membership payments are matched to members by email only.**~~
   Superseded 2026-11-21 (ADV2-11): no membership payment is credited on the
   payer's email. Each waits as **Awaiting confirmation** until a treasurer

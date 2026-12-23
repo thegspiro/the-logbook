@@ -22,14 +22,21 @@ import {
   ClipboardCheck,
 } from 'lucide-react';
 import { useGrantsStore } from '../store/grantsStore';
-import type { GrantOpportunity, GrantComplianceTask, Donation, Donor, PipelineSummaryItem } from '../types';
+import type {
+  GrantOpportunity,
+  GrantComplianceTask,
+  Donation,
+  Donor,
+  FundraisingCampaign,
+  PipelineSummaryItem,
+} from '../types';
 import { fundraisingService } from '../services/api';
 import { donorDisplayName } from '../utils/labels';
 import { APPLICATION_STATUS_COLORS, COMPLIANCE_STATUS_COLORS } from '../types';
 import { Skeleton, SkeletonRow } from '../../../components/ux/Skeleton';
 import { KpiTile } from '../../../components/ux/KpiTile';
 import { formatDate, calendarDaysFromToday } from '../../../utils/dateFormatting';
-import { formatCurrencyWhole } from '@/utils/currencyFormatting';
+import { formatCurrency, formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { StatGrid } from '../../../components/ux/StatGrid';
@@ -47,9 +54,6 @@ const PAYMENT_METHOD_LABELS: Record<string, string> = {
   venmo: 'Venmo',
   other: 'Other',
 };
-
-/** The API's page ceiling, as the Donations page reads the directory. */
-const DONOR_LIST_LIMIT = 1000;
 
 // =============================================================================
 // Pipeline Status Labels
@@ -326,7 +330,10 @@ const ComplianceTasksDue: React.FC<ComplianceTasksProps> = ({ tasks, timezone })
     <div className="border-theme-surface-border flex items-center justify-between border-b p-4">
       <div className="flex items-center gap-2">
         <ClipboardCheck className="text-theme-text-secondary h-4 w-4" />
-        <h2 className="text-theme-text-primary text-sm font-semibold">Compliance Tasks Due</h2>
+        <div>
+          <h2 className="text-theme-text-primary text-sm font-semibold">Compliance Tasks Due</h2>
+          <p className="text-theme-text-secondary text-xs">Overdue, or due in the next 30 days</p>
+        </div>
       </div>
     </div>
     {tasks.length === 0 ? (
@@ -386,9 +393,10 @@ interface RecentDonationsProps {
   timezone: string;
   /** Directory donors' names by id; a gift from one stores only the id. */
   donorNames: ReadonlyMap<string, string>;
+  campaignNames: ReadonlyMap<string, string>;
 }
 
-const RecentDonationsTable: React.FC<RecentDonationsProps> = ({ donations, timezone, donorNames }) => (
+const RecentDonationsTable: React.FC<RecentDonationsProps> = ({ donations, timezone, donorNames, campaignNames }) => (
   <div className="card">
     <div className="border-theme-surface-border flex items-center justify-between border-b p-4">
       <div className="flex items-center gap-2">
@@ -463,7 +471,7 @@ const RecentDonationsTable: React.FC<RecentDonationsProps> = ({ donations, timez
                   data-label="Amount"
                   className="text-theme-text-primary px-3 py-3 text-right text-sm font-semibold whitespace-nowrap"
                 >
-                  {formatCurrencyWhole(Number(donation.amount))}
+                  {formatCurrency(Number(donation.amount))}
                 </td>
                 <td data-label="Campaign" className="text-theme-text-secondary px-3 py-3 text-sm">
                   {donation.campaignId ? (
@@ -476,7 +484,7 @@ const RecentDonationsTable: React.FC<RecentDonationsProps> = ({ donations, timez
                       to="/grants/campaigns"
                       className="touch:min-h-11 touch:inline-flex touch:items-center text-red-600 hover:text-red-700 hover:underline"
                     >
-                      View Campaign
+                      {campaignNames.get(donation.campaignId) ?? 'View Campaign'}
                     </Link>
                   ) : (
                     <span className="text-theme-text-secondary">--</span>
@@ -527,7 +535,7 @@ const GrantsDashboardPage: React.FC = () => {
     if (!needsDonorNames) return undefined;
     let cancelled = false;
     fundraisingService
-      .listDonors({ limit: DONOR_LIST_LIMIT })
+      .listDonors()
       .then((list) => {
         if (!cancelled) setDonors(list);
       })
@@ -537,6 +545,23 @@ const GrantsDashboardPage: React.FC = () => {
     };
   }, [needsDonorNames]);
   const donorNames = useMemo(() => new Map(donors.map((d) => [d.id, donorDisplayName(d)])), [donors]);
+
+  const [campaigns, setCampaigns] = useState<FundraisingCampaign[]>([]);
+  const needsCampaignNames = recentDonations.some((d) => d.campaignId);
+  useEffect(() => {
+    if (!needsCampaignNames) return undefined;
+    let cancelled = false;
+    fundraisingService
+      .listCampaigns()
+      .then((list) => {
+        if (!cancelled) setCampaigns(list);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [needsCampaignNames]);
+  const campaignNames = useMemo(() => new Map(campaigns.map((c) => [c.id, c.name])), [campaigns]);
 
   useEffect(() => {
     if (error) {
@@ -681,7 +706,12 @@ const GrantsDashboardPage: React.FC = () => {
       </div>
 
       {/* Recent Donations */}
-      <RecentDonationsTable donations={recentDonations} timezone={tz} donorNames={donorNames} />
+      <RecentDonationsTable
+        donations={recentDonations}
+        timezone={tz}
+        donorNames={donorNames}
+        campaignNames={campaignNames}
+      />
     </div>
   );
 };

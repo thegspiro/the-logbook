@@ -94,6 +94,11 @@ def _public_choices(campaign: FundraisingCampaign) -> Dict[str, Any]:
     return choices
 
 
+def _check_campaign_dates(start: Optional[date], end: Optional[date]) -> None:
+    if start and end and end < start:
+        raise ValueError("The campaign's end date cannot be before its start date.")
+
+
 def pledge_share(pledge_id: Any, amount: Any, payment_status: Any) -> Decimal:
     """What a donation counts toward its pledge: its amount once completed.
 
@@ -187,6 +192,7 @@ class FundraisingService:
     async def create_campaign(
         self, organization_id: str, data: Dict[str, Any], user_id: str
     ) -> FundraisingCampaign:
+        _check_campaign_dates(data.get("start_date"), data.get("end_date"))
         campaign = FundraisingCampaign(
             organization_id=organization_id,
             created_by=user_id,
@@ -244,6 +250,11 @@ class FundraisingService:
             raise ValueError(
                 "Payments are charged to this restricted fund, so it cannot be "
                 "made unrestricted."
+            )
+        if "start_date" in data or "end_date" in data:
+            _check_campaign_dates(
+                data.get("start_date", campaign.start_date),
+                data.get("end_date", campaign.end_date),
             )
         apply_updates(
             campaign,
@@ -625,11 +636,6 @@ class FundraisingService:
         old_campaign_id = donation.campaign_id
         old_donor_id = donation.donor_id
         old_pledge_id = donation.pledge_id
-        old_share = (
-            pledge_share(old_pledge_id, donation.amount, donation.payment_status)
-            if old_pledge_id
-            else Decimal(0)
-        )
 
         # Validate any reassigned FK is in-org before applying — the recompute
         # below fetches and writes the referenced campaign/donor.
@@ -658,6 +664,27 @@ class FundraisingService:
         new_pledge_id = str(new_pledge_id) if new_pledge_id else None
         pledges = await self._lock_pledges(
             [old_pledge_id, new_pledge_id], organization_id
+        )
+        # Another edit of this gift may have committed while the locks above
+        # were waited for. Its share is taken off the pledge from the row as it
+        # stands now, or the amount before that edit would come off twice.
+        # Read after the parents, the order every other write takes them in.
+        await self.db.refresh(
+            donation,
+            ["campaign_id", "donor_id", "pledge_id", "amount", "payment_status"],
+            with_for_update=True,
+        )
+        if (donation.campaign_id, donation.donor_id, donation.pledge_id) != (
+            old_campaign_id,
+            old_donor_id,
+            old_pledge_id,
+        ):
+            raise ValueError(
+                "This donation was changed while you were saving it. Reload it "
+                "and try again."
+            )
+        old_share = pledge_share(
+            old_pledge_id, donation.amount, donation.payment_status
         )
         if new_pledge_id:
             self._check_pledge_link(
@@ -873,6 +900,7 @@ class FundraisingService:
         organization_id: str,
         status: Optional[str] = None,
         campaign_id: Optional[str] = None,
+        donor_id: Optional[str] = None,
         skip: int = 0,
         limit: int = 100,
     ) -> List[Pledge]:
@@ -881,6 +909,8 @@ class FundraisingService:
             query = query.where(Pledge.status == status)
         if campaign_id:
             query = query.where(Pledge.campaign_id == campaign_id)
+        if donor_id:
+            query = query.where(Pledge.donor_id == donor_id)
         # Tie-broken by id: due_date is nullable and often shared — see
         # list_campaigns for why an unbroken ORDER BY breaks pagination.
         query = query.order_by(*nulls_last_asc(Pledge.due_date), Pledge.id.asc())

@@ -81,13 +81,15 @@ Finance](#spending-recorded-by-finance)).
 - **Upcoming Deadlines** — grant deadlines in the next 90 days, with how many
   days are left
 - **Compliance Tasks Due** — open tasks (Pending, In Progress or Overdue) due
-  in the next 30 days or already past due, soonest first, up to ten.
+  in the next 30 days or already past due, soonest first. _(2026-12-23)_ Every
+  such task is listed; before, the list stopped at ten.
   _(2026-11-27)_ A task you marked **Overdue** used to drop off this list
 - **Recent Donations**
 - **Grant Pipeline** — applications in each stage
 
 _(2026-12-05)_ **Recent Donations** names a donor from the donor directory
-instead of "Unknown". **Grant Pipeline** lists every stage, including
+instead of "Unknown", and _(2026-12-23)_ shows each gift to the cent with its
+campaign's name. **Grant Pipeline** lists every stage, including
 Internal Review and Denied. A deadline or task due today reads **Due today**,
 counted in the department's own calendar day, not from midnight UTC. If the
 dashboard cannot be loaded it says so with **Try again**, instead of showing
@@ -150,8 +152,8 @@ Retiring one keeps it under **Show retired**; it is not added back.
    known** when its **Deadline** was left on **Not known**. Before, a program
    whose deadline nobody had entered read **Rolling deadline**, as if it took
    applications at any time.
-5. Select **Details** to see eligible uses, eligibility, match details and the
-   application link.
+5. Select **Details** to see eligible uses, eligibility, match details, the
+   federal program code, notes, and the application and program links.
 6. Select **Start Application** to open a new application already linked to the
    program.
 
@@ -165,7 +167,7 @@ Retiring one keeps it under **Show retired**; it is not added back.
    uses and who is eligible.
 3. Enter the typical award range (smallest and largest). Tick **The department
    must contribute a local match** to give the match percentage and a note about
-   it.
+   it. The largest award cannot be below the smallest.
 4. Choose the **Deadline**: **Fixed date** (the date is then required),
    **Recurring (each cycle)** (enter the next deadline if known), **Rolling —
    no deadline** (no date), or leave it on **Not known**.
@@ -233,8 +235,12 @@ program and leave the applications started from it without one (#5178).
      ("Only current members can be chosen as the assignee").
    - once decided, **Amount Awarded**, **Submitted** and **Award Date**, and
      under **Reporting** the **Next Report Due** and **Final Report Due**
+   - **Grant Start Date** and **Grant End Date** — the end cannot be before the
+     start
 3. Select **Create Application**. The application starts in **Researching**.
-   When you edit it later, save with **Save Changes**.
+   When you edit it later, save with **Save Changes**. _(2026-12-23)_ Leaving
+   this form, the donation form or the opportunity form with something entered
+   asks before discarding it.
 
 ![Create grant application form with program, agency, and amount fields](./images/12-04-create-application.png)
 
@@ -292,7 +298,8 @@ You can view applications two ways:
 
 - **Pipeline** — one column per stage. Each column's header shows how many
   applications are in that stage. A column shows 25 cards at a time; **Show
-  more** at the bottom shows the next batch. Change an application's stage from
+  more** at the bottom shows the next batch. A passed deadline is red only until
+  the application is submitted. Change an application's stage from
   its own page.
 - **Table** — a sortable, filterable list with status badges, one page at a
   time. The pager under the table moves between pages and sets how many rows a
@@ -338,6 +345,9 @@ The tab shows **Total Budgeted**, **Reserved** ("Approved in Finance, not yet
 paid"), **Total Spent** and **Remaining**, and the table gives each line's
 **Budgeted**, **Reserved**, **Spent**, **Remaining** and **Progress**.
 Spending on a line is added up from the expenditures linked to it.
+**Progress** is rounded down, so 100% means the line is fully spent; an overspent
+line shows how far over it is, such as 150%, and a line with spending but no
+budget reads **Over**.
 **Remaining** is budgeted less spent less reserved, so money approved in
 Finance but not yet paid is already off it.
 
@@ -487,6 +497,9 @@ records the completion date (the department's date) and adds an entry to the
 **Activity Log**. A task's status does not become **Overdue** by itself,
 although the [Grant Report](#grant-report) counts an open task past its due
 date as overdue.
+Moving a completed task back to an open status clears its completion date. A
+passed due date is red only while the task is open, and the task shows its
+**Report Template** if one was entered.
 _(2026-12-01)_ The button greys out while the completion saves, so a double
 click no longer records it twice.
 
@@ -607,7 +620,7 @@ Each entry is labelled with its type:
 
 A campaign groups fundraising around one goal. **Campaigns** — "Track each
 campaign's progress toward its goal" — lists them with a progress bar toward
-each goal. Filter by status or type.
+each goal, rounded down so it reads 100% only once the goal is met. Filter by status or type.
 
 ### Creating a Campaign
 
@@ -991,9 +1004,10 @@ totals.
 
 ### Donation Acknowledgments
 
-The Donations list has a **Receipt** column, which reads **Sent** when a tax
-receipt is on record as sent. There is no button for marking receipts or
-thank-you letters as sent, so keep track of those in your own records.
+The Logbook does not send tax receipts or thank-you letters or record that they
+were sent, so keep track of those in your own records. _(2026-12-23)_ The
+Donations list no longer has a **Receipt** column: nothing could ever mark a
+receipt as sent.
 
 ### Edge Cases
 
@@ -1355,7 +1369,8 @@ webhook is set up; ask your administrator if **Instant updates** reads _Off_.
 Select **Grants & Fundraising → Reports** — _"Grant results and fundraising
 totals for the dates you choose"_. Choose a **Start date** and **End date**. The
 range includes the whole end date, and dates are counted in the department's
-time zone (UTC if none is set). The page has two tabs.
+time zone (UTC if none is set). An end date before the start date is pointed out
+under the dates. The page has two tabs.
 
 ### Grant Report
 
@@ -1366,7 +1381,8 @@ The **Grants** tab shows:
 - **Total Spent**
 - **Compliance Summary** — tasks by status. **Overdue** counts the tasks you
   marked Overdue and every open task (Pending or In Progress) whose due date
-  has passed; **Pending** counts the open tasks not yet past due. A task due
+  has passed; **Pending** counts the open tasks not yet past due; **Waived**
+  counts the excused ones _(2026-12-23)_. A task due
   today is not yet overdue. _(2026-12-14)_ Before, an open task past its due
   date was counted as pending, so a financial report a month late left
   Overdue at 0

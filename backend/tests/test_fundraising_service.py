@@ -262,6 +262,8 @@ class TestDonationParentLockOrdering:
             campaign_id="cOLD",
             donor_id=None,
             pledge_id=None,
+            amount=100,
+            payment_status=PaymentStatus.COMPLETED,
         )
         order = []
 
@@ -301,6 +303,8 @@ class TestUpdateDonationReassignment:
             campaign_id="cOLD",
             donor_id=None,
             pledge_id=None,
+            amount=100,
+            payment_status=PaymentStatus.COMPLETED,
         )
         # Donation fetch, the in-org check for the reassigned campaign, then
         # the old+new campaign locks (results discarded).
@@ -325,6 +329,8 @@ class TestUpdateDonationReassignment:
             campaign_id=None,
             donor_id="dOLD",
             pledge_id=None,
+            amount=100,
+            payment_status=PaymentStatus.COMPLETED,
         )
         # Donation fetch, the in-org check for the reassigned donor, then
         # the old+new donor locks (results discarded).

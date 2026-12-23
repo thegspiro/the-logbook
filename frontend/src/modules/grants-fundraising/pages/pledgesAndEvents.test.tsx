@@ -151,7 +151,7 @@ describe('PledgesPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Overdue' }));
 
-    await waitFor(() => expect(listPledges).toHaveBeenLastCalledWith({ status: 'overdue', limit: 1000 }));
+    await waitFor(() => expect(listPledges).toHaveBeenLastCalledWith({ status: 'overdue' }));
   });
 
   it('records a pledge with blanks omitted', async () => {

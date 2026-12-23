@@ -82,7 +82,7 @@ import { getErrorMessage } from '@/utils/errorHandling';
 import { blankToNull } from '@/utils/formValues';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { calendarDaysFromToday, formatDate, getTodayLocalDate } from '../../../utils/dateFormatting';
-import { formatCurrency, formatCurrencyWhole } from '@/utils/currencyFormatting';
+import { formatCurrency } from '@/utils/currencyFormatting';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
@@ -675,7 +675,9 @@ export const GrantDetailPage: React.FC = () => {
     if (!id) return;
     const ok = await confirm({
       title: 'Delete this expenditure?',
-      message: `"${exp.description}" (${formatCurrency(exp.amount)}) will be removed, and its budget line's amount spent goes down by that much.`,
+      message: exp.budgetItemId
+        ? `"${exp.description}" (${formatCurrency(exp.amount)}) will be removed, and its budget line's amount spent goes down by that much.`
+        : `"${exp.description}" (${formatCurrency(exp.amount)}) will be removed. It is not charged to a budget line.`,
       confirmLabel: 'Delete expenditure',
       cancelLabel: 'Keep it',
     });
@@ -1012,7 +1014,7 @@ export const GrantDetailPage: React.FC = () => {
                 Amount Requested
               </div>
               <p className="text-theme-text-primary mt-1 text-xl font-bold">
-                {formatCurrencyWhole(application.amountRequested)}
+                {formatCurrency(application.amountRequested)}
               </p>
             </div>
             <div className="border-theme-surface-border bg-theme-surface-secondary rounded-lg border p-4">
@@ -1021,7 +1023,7 @@ export const GrantDetailPage: React.FC = () => {
                 Amount Awarded
               </div>
               <p className="mt-1 text-xl font-bold text-emerald-700 dark:text-emerald-600">
-                {formatCurrencyWhole(application.amountAwarded)}
+                {formatCurrency(application.amountAwarded)}
               </p>
             </div>
             <div className="border-theme-surface-border bg-theme-surface-secondary rounded-lg border p-4">
@@ -1030,7 +1032,7 @@ export const GrantDetailPage: React.FC = () => {
                 Match Amount
               </div>
               <p className="text-theme-text-primary mt-1 text-xl font-bold">
-                {formatCurrencyWhole(application.matchAmount)}
+                {formatCurrency(application.matchAmount)}
               </p>
             </div>
             <div className="border-theme-surface-border bg-theme-surface-secondary rounded-lg border p-4">
@@ -1346,8 +1348,10 @@ export const GrantDetailPage: React.FC = () => {
                         const budgeted = Number(item.amountBudgeted);
                         const spent = Number(item.amountSpent);
                         const remaining = lineRemaining(item);
-                        const percent = budgeted > 0 ? Math.min((spent / budgeted) * 100, 100) : 0;
                         const isOver = spent > budgeted;
+                        // Rounded down, so 100% means spent in full. A line
+                        // with no budget has no percentage of it to show.
+                        const percent = budgeted > 0 ? Math.floor((spent / budgeted) * 100) : isOver ? null : 0;
                         return (
                           <tr key={item.id}>
                             <td
@@ -1388,10 +1392,12 @@ export const GrantDetailPage: React.FC = () => {
                                 <div className="bg-theme-surface-hover h-2 w-24 overflow-hidden rounded-full">
                                   <div
                                     className={`h-full rounded-full transition-all ${isOver ? 'bg-red-500' : 'bg-green-500'}`}
-                                    style={{ width: `${percent}%` }}
+                                    style={{ width: `${Math.min(percent ?? 100, 100)}%` }}
                                   />
                                 </div>
-                                <span className="text-theme-text-secondary text-xs">{Math.round(percent)}%</span>
+                                <span data-testid="budget-progress" className="text-theme-text-secondary text-xs">
+                                  {percent === null ? 'Over' : `${percent}%`}
+                                </span>
                               </div>
                             </td>
                             {canManageFinance && (
@@ -1734,11 +1740,23 @@ export const GrantDetailPage: React.FC = () => {
                         )}
 
                         <div className="mt-2 flex flex-wrap items-center gap-4 text-xs">
-                          <span className={getDueDateClasses(task.dueDate, tz)}>
+                          <span
+                            className={
+                              task.status === ComplianceTaskStatusEnum.COMPLETED ||
+                              task.status === ComplianceTaskStatusEnum.WAIVED
+                                ? 'text-theme-text-secondary'
+                                : getDueDateClasses(task.dueDate, tz)
+                            }
+                          >
                             Due: {formatDate(task.dueDate, tz)}
                           </span>
                           {task.assignedTo && (
                             <span className="text-theme-text-secondary">Assigned: {nameOf(task.assignedTo)}</span>
+                          )}
+                          {task.reportTemplate && (
+                            <span className="text-theme-text-secondary min-w-0 break-words">
+                              Report template: {task.reportTemplate}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -1750,6 +1768,7 @@ export const GrantDetailPage: React.FC = () => {
                         {canManage ? (
                           <>
                             <select
+                              aria-label={`Status of ${task.title}`}
                               value={task.status}
                               onChange={(e) =>
                                 void handleChangeTaskStatus(task.id, e.target.value as ComplianceTaskStatus)

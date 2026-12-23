@@ -42,7 +42,7 @@ const application = (deadline: string): GrantApplication =>
     id: `app-${deadline}`,
     grantProgramName: `Program due ${deadline}`,
     grantAgency: 'FEMA',
-    applicationStatus: 'submitted',
+    applicationStatus: 'preparing',
     priority: 'medium',
     applicationDeadline: deadline,
   }) as unknown as GrantApplication;
@@ -82,7 +82,7 @@ describe('grant deadlines count calendar days', () => {
       total: 2,
     });
     render(
-      <MemoryRouter initialEntries={['/grants/applications?status=submitted']}>
+      <MemoryRouter initialEntries={['/grants/applications?status=preparing']}>
         <GrantApplicationsPage />
       </MemoryRouter>
     );

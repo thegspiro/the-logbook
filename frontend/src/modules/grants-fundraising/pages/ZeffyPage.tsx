@@ -40,7 +40,6 @@ import { Pagination } from '@/components/ux/Pagination';
 import { SkeletonPage } from '@/components/ux/Skeleton';
 
 const PAGE_SIZE = 50;
-const LIST_LIMIT = 1000;
 
 const STATE_FILTERS: { value: ZeffyPaymentState | ''; label: string }[] = [
   { value: '', label: 'All' },
@@ -145,8 +144,8 @@ const ZeffyPage: React.FC = () => {
   const loadTargets = useCallback(async () => {
     try {
       const [nextCampaigns, nextEvents, nextSchedules] = await Promise.all([
-        fundraisingService.listCampaigns({ limit: LIST_LIMIT }),
-        fundraisingService.listFundraisingEvents({ limit: LIST_LIMIT }),
+        fundraisingService.listCampaigns(),
+        fundraisingService.listFundraisingEvents(),
         canLinkDues ? zeffyService.listDuesSchedules() : Promise.resolve([]),
       ]);
       setCampaigns(nextCampaigns);

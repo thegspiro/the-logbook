@@ -25,6 +25,7 @@ vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() 
 // The Assigned To picker loads the roster; these tests are not about it.
 vi.mock('@/services/api', () => ({ userService: { getUsers: () => Promise.resolve([]) } }));
 
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import GrantApplicationFormPage from './GrantApplicationFormPage';
 
 function optionsOf(select: HTMLElement): string[] {
@@ -50,9 +51,11 @@ describe('GrantApplicationFormPage — grant lifecycle', () => {
   it('offers the current status and the allowed next ones when editing', async () => {
     render(
       <MemoryRouter initialEntries={['/grants/applications/app-1/edit']}>
-        <Routes>
-          <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
-        </Routes>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
+          </Routes>
+        </ConfirmProvider>
       </MemoryRouter>
     );
 
@@ -73,9 +76,11 @@ describe('GrantApplicationFormPage — grant lifecycle', () => {
     });
     render(
       <MemoryRouter initialEntries={['/grants/applications/app-1/edit']}>
-        <Routes>
-          <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
-        </Routes>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
+          </Routes>
+        </ConfirmProvider>
       </MemoryRouter>
     );
 
@@ -86,7 +91,9 @@ describe('GrantApplicationFormPage — grant lifecycle', () => {
   it('offers every status on a new application', async () => {
     render(
       <MemoryRouter initialEntries={['/grants/applications/new']}>
-        <GrantApplicationFormPage />
+        <ConfirmProvider>
+          <GrantApplicationFormPage />
+        </ConfirmProvider>
       </MemoryRouter>
     );
 
@@ -119,10 +126,12 @@ describe('GrantApplicationFormPage — amount awarded', () => {
   function renderEdit() {
     render(
       <MemoryRouter initialEntries={['/grants/applications/app-1/edit']}>
-        <Routes>
-          <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
-          <Route path="/grants/applications/:id" element={<p>detail</p>} />
-        </Routes>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
+            <Route path="/grants/applications/:id" element={<p>detail</p>} />
+          </Routes>
+        </ConfirmProvider>
       </MemoryRouter>
     );
   }
@@ -161,10 +170,12 @@ describe('GrantApplicationFormPage — amount awarded', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/grants/applications/new']}>
-        <Routes>
-          <Route path="/grants/applications/new" element={<GrantApplicationFormPage />} />
-          <Route path="/grants/applications/:id" element={<p>detail</p>} />
-        </Routes>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/grants/applications/new" element={<GrantApplicationFormPage />} />
+            <Route path="/grants/applications/:id" element={<p>detail</p>} />
+          </Routes>
+        </ConfirmProvider>
       </MemoryRouter>
     );
     await user.type(await screen.findByLabelText(/grant program name/i), 'AFG');
@@ -179,10 +190,12 @@ describe('GrantApplicationFormPage — amount awarded', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/grants/applications/new']}>
-        <Routes>
-          <Route path="/grants/applications/new" element={<GrantApplicationFormPage />} />
-          <Route path="/grants/applications/:id" element={<p>detail</p>} />
-        </Routes>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/grants/applications/new" element={<GrantApplicationFormPage />} />
+            <Route path="/grants/applications/:id" element={<p>detail</p>} />
+          </Routes>
+        </ConfirmProvider>
       </MemoryRouter>
     );
     await user.type(await screen.findByLabelText(/grant program name/i), 'AFG');

@@ -847,6 +847,7 @@ export interface GrantReport {
     completed: number;
     overdue: number;
     pending: number;
+    waived: number;
   };
   spendingByCategory: Record<string, number>;
 }

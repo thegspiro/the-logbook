@@ -48,6 +48,25 @@ import { asArray } from '../../../utils/asArray';
 
 const api = createApiClient();
 
+/** The API's page ceiling (`PaginationParams`). */
+const PAGE_SIZE = 1000;
+
+/**
+ * Every record a list endpoint holds, a page at a time.
+ *
+ * The screens search, total and count what they loaded and the pickers offer
+ * it, so stopping at one page left records out without saying so.
+ */
+async function listEvery<T>(url: string, filters: Record<string, unknown> = {}): Promise<T[]> {
+  const rows: T[] = [];
+  for (let skip = 0; ; skip += PAGE_SIZE) {
+    const response = await api.get<T[]>(url, { params: { ...filters, skip, limit: PAGE_SIZE } });
+    const page = asArray(response.data);
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) return rows;
+  }
+}
+
 // =============================================================================
 // Grants Service
 // =============================================================================
@@ -60,19 +79,12 @@ export const grantsService = {
     /** `false` includes retired opportunities. The backend defaults to `true`. */
     activeOnly?: boolean;
     search?: string;
-    skip?: number;
-    limit?: number;
   }): Promise<GrantOpportunity[]> {
-    const response = await api.get<GrantOpportunity[]>('/grants', {
-      params: {
-        category: params?.category,
-        active_only: params?.activeOnly,
-        search: params?.search,
-        skip: params?.skip ?? 0,
-        limit: params?.limit ?? 100,
-      },
+    return listEvery<GrantOpportunity>('/grants', {
+      category: params?.category,
+      active_only: params?.activeOnly,
+      search: params?.search,
     });
-    return asArray(response.data);
   },
 
   async getOpportunity(id: string): Promise<GrantOpportunity> {
@@ -100,20 +112,13 @@ export const grantsService = {
     priority?: string;
     assignedTo?: string;
     search?: string;
-    skip?: number;
-    limit?: number;
   }): Promise<GrantApplication[]> {
-    const response = await api.get<GrantApplication[]>('/grants/applications', {
-      params: {
-        status: params?.status,
-        priority: params?.priority,
-        assigned_to: params?.assignedTo,
-        search: params?.search,
-        skip: params?.skip ?? 0,
-        limit: params?.limit ?? 100,
-      },
+    return listEvery<GrantApplication>('/grants/applications', {
+      status: params?.status,
+      priority: params?.priority,
+      assigned_to: params?.assignedTo,
+      search: params?.search,
     });
-    return asArray(response.data);
   },
 
   /**
@@ -260,23 +265,11 @@ export const grantsService = {
 export const fundraisingService = {
   // --- Campaigns ---
 
-  async listCampaigns(params?: {
-    status?: string;
-    campaignType?: string;
-    search?: string;
-    skip?: number;
-    limit?: number;
-  }): Promise<FundraisingCampaign[]> {
-    const response = await api.get<FundraisingCampaign[]>('/grants/campaigns', {
-      params: {
-        status: params?.status,
-        campaign_type: params?.campaignType,
-        search: params?.search,
-        skip: params?.skip ?? 0,
-        limit: params?.limit ?? 100,
-      },
+  async listCampaigns(params?: { status?: string; campaignType?: string }): Promise<FundraisingCampaign[]> {
+    return listEvery<FundraisingCampaign>('/grants/campaigns', {
+      status: params?.status,
+      campaign_type: params?.campaignType,
     });
-    return asArray(response.data);
   },
 
   async createCampaign(data: Partial<FundraisingCampaign>): Promise<FundraisingCampaign> {
@@ -289,7 +282,10 @@ export const fundraisingService = {
     return response.data;
   },
 
-  /** Takes the campaign out of every list; its donations are kept. Needs `fundraising.manage`. */
+  /**
+   * Takes a campaign entered by mistake out of every list. The server refuses
+   * one that anything refers to. Needs `fundraising.manage`.
+   */
   async deleteCampaign(id: string): Promise<void> {
     await api.delete(`/grants/campaigns/${id}`);
   },
@@ -342,23 +338,11 @@ export const fundraisingService = {
 
   // --- Donors ---
 
-  async listDonors(params?: {
-    donorType?: string;
-    active?: boolean;
-    search?: string;
-    skip?: number;
-    limit?: number;
-  }): Promise<Donor[]> {
-    const response = await api.get<Donor[]>('/grants/donors', {
-      params: {
-        donor_type: params?.donorType,
-        active: params?.active,
-        search: params?.search,
-        skip: params?.skip ?? 0,
-        limit: params?.limit ?? 100,
-      },
+  async listDonors(params?: { donorType?: string; search?: string }): Promise<Donor[]> {
+    return listEvery<Donor>('/grants/donors', {
+      donor_type: params?.donorType,
+      search: params?.search,
     });
-    return asArray(response.data);
   },
 
   async createDonor(data: Partial<Donor>): Promise<Donor> {
@@ -376,24 +360,15 @@ export const fundraisingService = {
   async listDonations(params?: {
     campaignId?: string;
     donorId?: string;
-    paymentMethod?: string;
     startDate?: string;
     endDate?: string;
-    skip?: number;
-    limit?: number;
   }): Promise<Donation[]> {
-    const response = await api.get<Donation[]>('/grants/donations', {
-      params: {
-        campaign_id: params?.campaignId,
-        donor_id: params?.donorId,
-        payment_method: params?.paymentMethod,
-        start_date: params?.startDate,
-        end_date: params?.endDate,
-        skip: params?.skip ?? 0,
-        limit: params?.limit ?? 100,
-      },
+    return listEvery<Donation>('/grants/donations', {
+      campaign_id: params?.campaignId,
+      donor_id: params?.donorId,
+      start_date: params?.startDate,
+      end_date: params?.endDate,
     });
-    return asArray(response.data);
   },
 
   async getDonation(id: string): Promise<Donation> {
@@ -413,23 +388,12 @@ export const fundraisingService = {
 
   // --- Pledges ---
 
-  async listPledges(params?: {
-    campaignId?: string;
-    donorId?: string;
-    status?: string;
-    skip?: number;
-    limit?: number;
-  }): Promise<Pledge[]> {
-    const response = await api.get<Pledge[]>('/grants/pledges', {
-      params: {
-        campaign_id: params?.campaignId,
-        donor_id: params?.donorId,
-        status: params?.status,
-        skip: params?.skip ?? 0,
-        limit: params?.limit ?? 100,
-      },
+  async listPledges(params?: { campaignId?: string; donorId?: string; status?: string }): Promise<Pledge[]> {
+    return listEvery<Pledge>('/grants/pledges', {
+      campaign_id: params?.campaignId,
+      donor_id: params?.donorId,
+      status: params?.status,
     });
-    return asArray(response.data);
   },
 
   async createPledge(data: PledgeCreatePayload): Promise<Pledge> {
@@ -444,21 +408,11 @@ export const fundraisingService = {
 
   // --- Fundraising Events ---
 
-  async listFundraisingEvents(params?: {
-    campaignId?: string;
-    status?: string;
-    skip?: number;
-    limit?: number;
-  }): Promise<FundraisingEvent[]> {
-    const response = await api.get<FundraisingEvent[]>('/grants/fundraising-events', {
-      params: {
-        campaign_id: params?.campaignId,
-        status: params?.status,
-        skip: params?.skip ?? 0,
-        limit: params?.limit ?? 100,
-      },
+  async listFundraisingEvents(params?: { campaignId?: string; status?: string }): Promise<FundraisingEvent[]> {
+    return listEvery<FundraisingEvent>('/grants/fundraising-events', {
+      campaign_id: params?.campaignId,
+      status: params?.status,
     });
-    return asArray(response.data);
   },
 
   async createFundraisingEvent(data: FundraisingEventCreatePayload): Promise<FundraisingEvent> {
@@ -536,18 +490,8 @@ export const zeffyService = {
   },
 
   /** Dues schedules to link a membership campaign to; needs finance access. */
-  async listDuesSchedules(): Promise<ZeffyDuesScheduleOption[]> {
-    // The endpoint pages (at most 1000 a page); an older schedule past the
-    // first page may still be active and must be offered.
-    const pageSize = 1000;
-    const schedules: ZeffyDuesScheduleOption[] = [];
-    for (let skip = 0; ; skip += pageSize) {
-      const response = await api.get<ZeffyDuesScheduleOption[]>('/finance/dues-schedules', {
-        params: { skip, limit: pageSize },
-      });
-      const page = asArray(response.data);
-      schedules.push(...page);
-      if (page.length < pageSize) return schedules;
-    }
+  listDuesSchedules(): Promise<ZeffyDuesScheduleOption[]> {
+    // An older schedule past the first page may still be active.
+    return listEvery<ZeffyDuesScheduleOption>('/finance/dues-schedules');
   },
 };
