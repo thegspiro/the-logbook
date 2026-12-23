@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-550 videos, 11 with a link.
+551 videos, 11 with a link.
 
 ## Generated so far
 
@@ -580,6 +580,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `23-inventory-14-letgo.mp4`: Let It Go
 - [ ] `23-inventory-15-routine.mp4`: Your Weekly, Monthly and Yearly Routine
 - [ ] `23-inventory-16-phone.mp4`: Your Phone Is the Scanner
+- [ ] `24-membership-01-journey.mp4`: From Application to Voted In
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -2261,3 +2262,10 @@ YouTube link; an empty one is still to upload.
 - `23-inventory-16-phone.mp4`: Your Phone Is the Scanner
   - Placed in [05-inventory.md](../docs/training/05-inventory.md) › NFC Tags
   - Placed in [Inventory-NFC-Tags.md](../wiki/Inventory-NFC-Tags.md) › Using the tags
+
+## Membership Coordinator Guide (`24-membership-coordinator-guide.md`)
+
+- `24-membership-01-journey.mp4`: From Application to Voted In
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Pipeline Overview
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Realistic Example: New Firefighter Application
+  - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Working the pipeline

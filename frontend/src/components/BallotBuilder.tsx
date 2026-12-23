@@ -752,6 +752,8 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
   // A refused write drops only its own edits, so an item another write added
   // meanwhile, or text typed after it, is never lost or overwritten.
   const acceptedItemsRef = useRef<BallotItem[]>(election.ballot_items || []);
+  // Every item id this builder has held, deleted ones included.
+  const knownItemIdsRef = useRef<Set<string>>(new Set((election.ballot_items || []).map((item) => item.id)));
   const saveQueueRef = useRef<QueuedBallotEdit[]>([]);
   const drainingRef = useRef(false);
   // A whole-ballot replacement (a saved template) gives every item a new id,
@@ -953,6 +955,18 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
     );
   }, []);
 
+  // An applicant added from the election page arrives in the election, not
+  // through an edit. Take it in, or the next save, which replaces the whole
+  // ballot, would remove it. Only ids never held here: a refetch that started
+  // before a save can still carry an item the officer has since deleted.
+  useEffect(() => {
+    const added = (election.ballot_items || []).filter((item) => !knownItemIdsRef.current.has(item.id));
+    if (added.length === 0) return;
+    added.forEach((item) => knownItemIdsRef.current.add(item.id));
+    acceptedItemsRef.current = [...acceptedItemsRef.current, ...added];
+    showQueuedBallot();
+  }, [election.ballot_items, showQueuedBallot]);
+
   const drainSaveQueue = useCallback(async () => {
     if (drainingRef.current) return;
     drainingRef.current = true;
@@ -974,6 +988,7 @@ export const BallotBuilder: React.FC<BallotBuilderProps> = ({
             ...first.settings,
           });
           acceptedItemsRef.current = items;
+          items.forEach((item) => knownItemIdsRef.current.add(item.id));
           onUpdate(updated);
           toast.success('Ballot items saved');
           ok = true;

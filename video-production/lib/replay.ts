@@ -56,13 +56,14 @@ export interface Department {
 }
 
 /**
- * Give each status-link token a readable name, in the answers and in the URLs
- * that carry it. A random one reads as a leaked secret to the repository's scan.
+ * Give each status-link and guest sign-in token a readable name, in the answers
+ * and in the URLs that carry it. A random one reads as a leaked secret to the
+ * repository's scan.
  */
 function plainTokens(json: string): string {
   const tokens = [
     ...new Set(
-      [...json.matchAll(/status_token\\*":\\*"([\w-]{20,})/g)].map(
+      [...json.matchAll(/(?:status|confirm)_token\\*":\\*"([\w.-]{20,})/g)].map(
         (found) => found[1] ?? "",
       ),
     ),

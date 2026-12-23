@@ -43,6 +43,23 @@ an operator an officer made inactive is left alone. If the training is later
 voided, an officer lowers the level by hand. A lapsed certificate at the _same_
 level is not renewed by this; an officer updates its dates.
 
+## Elections — An Applicant's Statement Can Outlive Anonymization in a Reworked Copy (Owner Decision, 2026-12-22)
+
+The coordinator's supporting statement about an applicant is shown on the
+membership ballot. Anonymizing that person later clears it from the original
+ballot and from ordinary copies of it. Two copies are not cleared:
+
+- An officer clones the election, then both retitles the applicant's question
+  and rewords its statement.
+- An officer clones the election, changes the applicant's question to a General
+  Vote with the statement left in, and saves that ballot as a template.
+
+In both, nothing left on the question ties the text to the applicant. Clearing
+by the question's id alone would also erase questions that an officer reused
+for something else.
+
+**Owner decision (2026-12-22): accept both.**
+
 ## Historical Import — Business Meetings and the Department's Time Zone (Owner Decisions, 2026-12-20)
 
 The historical import brings in past business meetings for voting eligibility

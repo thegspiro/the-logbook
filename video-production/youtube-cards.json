@@ -94,6 +94,11 @@
       "name": "Inventory Manager Guide",
       "tag": "Inventory Manager",
       "description": "Know what you own, and where it is"
+    },
+    "24": {
+      "name": "Membership Coordinator Guide",
+      "tag": "Membership Coordinator",
+      "description": "From the first form to the membership vote"
     }
   },
   "thumbnails": {

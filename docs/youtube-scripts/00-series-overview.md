@@ -42,6 +42,7 @@ services.
 | 20  | The Community Outreach Manager's Guide — First Call to Thank-You        | Community outreach managers, educators | 18–22 min   |
 | 22  | The Quartermaster's Guide — Getting Gear Out and Getting It Back        | Quartermasters, supply officers        | 22–27 min   |
 | 23  | The Inventory Manager's Guide — Know What You Own, and Where It Is      | Inventory managers, supply officers    | 21–25 min   |
+| 24  | The Membership Coordinator's Guide — From Application to Voted In       | Membership coordinators, officers      | 5 min       |
 | 26  | The Communications Guide — Say It Once, and Know They Got It            | Communications officers, secretaries   | 20–25 min   |
 
 > **Script 21 is a series of 12 short episodes.** Episodes 1–2 are the job and who can
@@ -92,6 +93,10 @@ services.
 > (13–15), and working from a phone (16). Issuing gear to members is the Quartermaster's guide, Script 22. No
 > Inventory Manager position comes with the application, so the demo department
 > needs one created first.
+
+> **Script 24 is one video, not a series.** It follows one applicant from the
+> public interest form through every stage of a pipeline to the membership vote
+> and her new member record, so a coordinator sees how the stages connect.
 
 > **Script 26 is a series of 16 short episodes about the communications tools.** The
 > map (1), department messages (2–4), who gets which notification (5–6), email

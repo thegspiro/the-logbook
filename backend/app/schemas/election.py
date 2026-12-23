@@ -280,6 +280,11 @@ def clean_voter_types(values: List[str]) -> List[str]:
 MAX_OVERRIDE_REASON_LENGTH = 2000
 
 
+BALLOT_ITEM_DESCRIPTION_MAX = 10_000
+
+# Starts the id of a question made from an applicant's election package.
+APPLICANT_ITEM_ID_PREFIX = "pkg_"
+
 # ``candidates.position`` and ``votes.position`` are String(100).
 POSITION_MAX_LENGTH = 100
 
@@ -336,7 +341,9 @@ class BallotItem(BaseModel):
         ..., description="Type: membership_approval, officer_election, general_vote"
     )
     title: str = Field(..., min_length=1, max_length=200)
-    description: Optional[str] = Field(default=None, max_length=10_000)
+    description: Optional[str] = Field(
+        default=None, max_length=BALLOT_ITEM_DESCRIPTION_MAX
+    )
     position: Optional[str] = Field(
         None, max_length=200, description="Position name for officer elections"
     )

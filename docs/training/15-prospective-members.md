@@ -36,6 +36,9 @@ that matches its own onboarding process.
 
 ## Pipeline Overview
 
+<!-- video: 24-membership-01-journey.mp4 -->
+<!-- /video -->
+
 Select **Prospective Members** in the menu. The main page shows every applicant
 in the pipeline, grouped by their current stage.
 
@@ -1865,6 +1868,9 @@ for label format options.
 ![Print Applicant Badges with three demo applicants' labels, each with the name and a short-id barcode](./images/15-29-print-labels.png)
 
 ## Realistic Example: New Firefighter Application
+
+<!-- video: 24-membership-01-journey.mp4 -->
+<!-- /video -->
 
 ### Background
 
