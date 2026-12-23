@@ -37,7 +37,11 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.event_audience import INCLUDE_RESTRICTED, PRIVATE_MEETING_TITLE
+from app.core.event_audience import (
+    INCLUDE_RESTRICTED,
+    PRIVATE_MEETING_TITLE,
+    limited_viewer_id,
+)
 from app.models.compliance_config import ComplianceConfig, ComplianceProfile
 from app.models.event import Event, EventRSVP
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
@@ -188,6 +192,7 @@ class EventCountRequirementService:
             )
         ).all()
         hidden = await self._hidden_event_ids({str(r[1]) for r in rows})
+        viewer_id = limited_viewer_id()
         out: Dict[str, List[CountedEvent]] = {}
         seen: set[Tuple[str, str]] = set()
         for user_id, event_id, title, starts, kind, category in rows:
@@ -201,7 +206,14 @@ class EventCountRequirementService:
             out.setdefault(str(user_id), []).append(
                 CountedEvent(
                     event_id=str(event_id),
-                    title=(PRIVATE_MEETING_TITLE if str(event_id) in hidden else title),
+                    # A member's own history keeps the meeting's name, even
+                    # after they leave its audience (owner decision,
+                    # 2026-12-19); anyone else outside it sees the mask.
+                    title=(
+                        PRIVATE_MEETING_TITLE
+                        if str(event_id) in hidden and str(user_id) != viewer_id
+                        else title
+                    ),
                     start_datetime=starts,
                     event_type=str(getattr(kind, "value", kind)),
                     custom_category=category,
