@@ -5,13 +5,14 @@ beat, with no narration. It reads with the sound off, because every word is on
 screen. Two files come out of it: `ad-30-seconds.mp4` (16:9) for YouTube and the
 website, and `ad-30-seconds-tall.mp4` (9:16) for Shorts, Reels and stories.
 
-| File         | What it does                                              |
-| ------------ | --------------------------------------------------------- |
-| `shots.json` | the script: each shot's words, app screens and beats      |
-| `stage.js`   | the picture at any moment, wide or tall                   |
-| `music.py`   | the tune, the whooshes and the hits, from the same beats  |
-| `render.mjs` | draws stills, the thumbnail and every frame (60 a second) |
-| `finish.py`  | joins frames and music (−14 LUFS)                         |
+| File                | What it does                                              |
+| ------------------- | --------------------------------------------------------- |
+| `shots.json`        | the script: each shot's words, app screens and beats      |
+| `stage.js`          | the picture at any moment, wide or tall                   |
+| `music.py`          | the tune, the whooshes and the hits, from the same beats  |
+| `music_drumline.py` | the other tune: drumline, piano and horns, with no synth  |
+| `render.mjs`        | draws stills, the thumbnail and every frame (60 a second) |
+| `finish.py`         | joins frames and music (−14 LUFS)                         |
 
 Changing a word or a shot's length in `shots.json` moves the picture and the
 music together. A shot starts on a whole beat, and `logo`, the last `claim` and
@@ -24,6 +25,10 @@ part of a still to show: left, top and width in page pixels.
 
 Only the logo and the closing address flash white, 22 seconds apart. More than three
 flashes in a second can harm a viewer with photosensitive epilepsy.
+
+There are two tunes to choose from. For the drumline one, run `music_drumline.py` in
+place of `music.py` and add `drumline` to the end of the `finish.py` command; it
+writes `ad-30-seconds-drumline.mp4` and `ad-30-seconds-tall-drumline.mp4`.
 
 ## Rendering
 

@@ -58,8 +58,9 @@ def test_the_ads_shots_fill_its_bars_without_a_gap() -> None:
             assert shot["beat"] % 4 == 0, shot["word"]
 
 
-def test_the_ads_tune_runs_from_the_logo_to_the_first_claim() -> None:
-    music = _load(AD / "music.py")
+@pytest.mark.parametrize("name", ["music.py", "music_drumline.py"])
+def test_the_ads_tune_runs_from_the_logo_to_the_first_claim(name: str) -> None:
+    music = _load(AD / name)
     shots = json.loads((AD / "shots.json").read_text(encoding="utf-8"))["shots"]
     logo = next(s for s in shots if s["kind"] == "logo")
     claim = next(s for s in shots if s["kind"] == "claim")
