@@ -232,7 +232,7 @@ The backend applies database migrations itself when it starts.
 | Template            | Contents                                                                                                                             |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `.env.example`      | About 40 variables: secrets, database, Redis, CORS, `FRONTEND_URL`, ports, timezone, email. Defaults to `ENVIRONMENT=development`    |
-| `.env.example.full` | About 180 variables: adds storage, SSO, SMS, HIPAA and security tuning, and development tools. Defaults to `ENVIRONMENT=development` |
+| `.env.example.full` | About 210 variables: adds storage, SSO, SMS, HIPAA and security tuning, and development tools. Defaults to `ENVIRONMENT=development` |
 
 Start from `.env.example` and copy individual settings from
 `.env.example.full` as needed. Do not copy `.env.example.full` wholesale for
