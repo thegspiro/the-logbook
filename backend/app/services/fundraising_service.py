@@ -97,11 +97,6 @@ def _public_choices(campaign: FundraisingCampaign) -> Dict[str, Any]:
     return choices
 
 
-def _check_campaign_dates(start: Optional[date], end: Optional[date]) -> None:
-    if start and end and end < start:
-        raise ValueError("The campaign's end date cannot be before its start date.")
-
-
 def pledge_share(pledge_id: Any, amount: Any, payment_status: Any) -> Decimal:
     """What a donation counts toward its pledge: its amount once completed.
 
@@ -313,11 +308,6 @@ class FundraisingService:
             raise ValueError(
                 "Payments are charged to this restricted fund, so it cannot be "
                 "made unrestricted."
-            )
-        if "start_date" in data or "end_date" in data:
-            _check_campaign_dates(
-                data.get("start_date", campaign.start_date),
-                data.get("end_date", campaign.end_date),
             )
         apply_updates(
             campaign,
