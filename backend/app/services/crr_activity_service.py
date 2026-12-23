@@ -64,6 +64,9 @@ RESIDENT_FIELDS = (
     "resident_email",
 )
 
+#: How far ahead of the server a recorder's own clock may run.
+CLOCK_ALLOWANCE = timedelta(minutes=5)
+
 _US_NAMES = {"us", "usa", "u.s.", "u.s.a.", "united states", "united states of america"}
 
 
@@ -118,12 +121,16 @@ class CrrActivityService:
             )
         ).scalars()
         address = department_address(org) if org else {}
+        types = [
+            {**t, "measures": [m for m in t["measures"] if m["is_active"]]}
+            for t in catalogue["activity_types"]
+        ]
         return {
-            "activity_types": [
-                {**t, "measures": [m for m in t["measures"] if m["is_active"]]}
-                for t in catalogue["activity_types"]
-                if t["is_active"]
-            ],
+            "activity_types": [t for t in types if t["is_active"]],
+            # Not offered for new activities. Those already recorded keep
+            # their type, so the edit form needs its counts and the list
+            # filter its name.
+            "retired_activity_types": [t for t in types if not t["is_active"]],
             "tags": [t for t in catalogue["tags"] if t["is_active"]],
             "default_city": address.get("city"),
             "default_state": address.get("state"),
@@ -492,6 +499,9 @@ class CrrActivityService:
         may_enter_resident_details: bool = True,
     ) -> CrrActivity:
         org_id = str(organization_id)
+        # The log records what was done, and an entry credits its hours at once.
+        if as_utc(data["occurred_at"]) > datetime.now(timezone.utc) + CLOCK_ALLOWANCE:
+            raise ValueError("An activity cannot be recorded before it has happened")
         activity_type = await self._active_type(org_id, data["activity_type_id"])
         counts = self._counts(activity_type, data.get("counts") or {})
         tag_ids = await self._tags(

@@ -57,6 +57,7 @@ async def _changed(
     user: User,
     action: str,
     run: Callable[[], Awaitable[Any]],
+    created_id_as: Optional[str] = None,
     **details: Any,
 ) -> Any:
     """Run a catalogue write, commit it, and audit it; map errors to HTTP.
@@ -64,6 +65,9 @@ async def _changed(
     No rollback on a refusal: the raised HTTPException reaches get_db's
     session, which rolls back whatever was flushed. Rolling back here as well
     would expire every loaded object, the signed-in user included.
+
+    ``created_id_as`` names the key a new row's id is audited under: it does
+    not exist until ``run`` has answered.
     """
     try:
         result = await run()
@@ -72,6 +76,8 @@ async def _changed(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     await db.commit()
+    if created_id_as is not None:
+        details[created_id_as] = result["id"]
     await log_audit_event(
         db=db,
         event_type=f"crr.catalogue.{action}",
@@ -124,6 +130,7 @@ async def create_activity_type(
             body.description,
             body.measures,
         ),
+        created_id_as="activity_type_id",
     )
     return CrrActivityTypeResponse(**row)
 
@@ -275,6 +282,7 @@ async def create_tag(
         lambda: service.create_tag(
             str(current_user.organization_id), body.kind, body.label
         ),
+        created_id_as="tag_id",
         kind=body.kind,
     )
     return CrrTagResponse(**row)
@@ -467,6 +475,7 @@ async def get_form_options(
 ):
     """
     What the activity form offers: active types with their active counts, the
+    retired types (for editing and finding what was recorded under them), the
     active tags, the department's city and state, whether the ZIP lookup is
     on, and the members who can be named.
 

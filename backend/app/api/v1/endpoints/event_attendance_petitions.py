@@ -151,7 +151,8 @@ async def submit_attendance_petition(
 
     Accepted once the event's check-in window has closed and for 30 days after
     the event ends. One request per member per event. The event's organizer is
-    notified (or, failing one, every event manager).
+    notified or, where it has none who can answer, whoever the department's
+    attendance request fallback names.
 
     **Authentication required**
     """

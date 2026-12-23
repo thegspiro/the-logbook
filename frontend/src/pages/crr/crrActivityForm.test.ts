@@ -25,6 +25,7 @@ const smoke: CrrActivityType = {
 };
 
 const options: CrrFormOptions = {
+  retired_activity_types: [],
   activity_types: [smoke],
   tags: [
     { id: 'tag-fire', kind: 'risk', code: 'fire', label: 'Fire', is_system: true, is_active: true, sort_order: 0 },
@@ -73,6 +74,12 @@ describe('withType', () => {
 });
 
 describe('buildCreatePayload', () => {
+  it('refuses a time that has not come yet, as the server does', () => {
+    const { payload, error } = buildCreatePayload(filled({ occurredAt: '2999-01-01T09:00' }), TZ);
+    expect(payload).toBeNull();
+    expect(error).toBe('An activity cannot be recorded before it has happened.');
+  });
+
   it('refuses the same member listed twice, rather than keeping one silently', () => {
     const { payload, error } = buildCreatePayload(
       filled({

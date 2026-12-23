@@ -94,4 +94,20 @@ describe('EventOutreachCloseoutCard', () => {
     expect(screen.getByText('Give every item a name and a number.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save close-out' })).toBeDisabled();
   });
+
+  it('keeps what is typed when the event is refreshed without a change to its record', async () => {
+    const user = userEvent.setup();
+    const fromServer = (): Event => ({ ...event, outreach_apparatus_ids: [], outreach_materials: [] });
+    const { rerender } = render(<EventOutreachCloseoutCard event={fromServer()} onSaved={onSaved} />);
+    await user.type(screen.getByLabelText('Outcome and follow-ups'), 'Kids loved the hose.');
+
+    // Another card on the page saved: same record, new arrays.
+    rerender(<EventOutreachCloseoutCard event={fromServer()} onSaved={onSaved} />);
+    expect(screen.getByLabelText('Outcome and follow-ups')).toHaveValue('Kids loved the hose.');
+
+    rerender(
+      <EventOutreachCloseoutCard event={{ ...fromServer(), outreach_outcome_note: 'Saved note' }} onSaved={onSaved} />
+    );
+    expect(screen.getByLabelText('Outcome and follow-ups')).toHaveValue('Saved note');
+  });
 });

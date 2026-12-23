@@ -204,6 +204,7 @@ const CrrActivitiesPage: React.FC<CrrActivitiesPageProps> = ({ embedded = false 
         setOptions({
           ...data,
           activity_types: asArray(data?.activity_types),
+          retired_activity_types: asArray(data?.retired_activity_types),
           tags: asArray(data?.tags),
           members: asArray(data?.members),
         })
@@ -316,6 +317,11 @@ const CrrActivitiesPage: React.FC<CrrActivitiesPageProps> = ({ embedded = false 
             {(options?.activity_types ?? []).map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name}
+              </option>
+            ))}
+            {(options?.retired_activity_types ?? []).map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name} (retired)
               </option>
             ))}
           </select>

@@ -392,3 +392,66 @@ describe('WaiverManagementPage — when training waivers cannot be loaded', () =
     expect(mockListWaivers).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('WaiverManagementPage — what the lists say a waiver covers', () => {
+  beforeEach(() => {
+    useAuthStore.setState({ user: { id: 'u9', permissions: ['training.manage'] } as unknown as CurrentUser });
+    for (const m of [mockListLeaves, mockListWaivers, mockGetUsers, mockGetRequirements, mockCreateWaiver])
+      m.mockReset();
+    mockGetUsers.mockResolvedValue([chief]);
+    mockListLeaves.mockResolvedValue([]);
+    mockListWaivers.mockResolvedValue([]);
+    mockGetRequirements.mockResolvedValue([{ id: 'req-drill', name: 'Monthly Drill Attendance' }]);
+  });
+
+  afterEach(() => {
+    useAuthStore.setState({ user: null });
+    window.history.replaceState({}, '', '/');
+  });
+
+  it.each(['active', 'history'])('names the only requirements a limited waiver excuses (%s tab)', async (tab) => {
+    mockListWaivers.mockResolvedValue([
+      {
+        id: 'w1',
+        user_id: 'u1',
+        waiver_type: 'medical',
+        reason: null,
+        start_date: '2026-01-01',
+        end_date: null,
+        requirement_ids: ['req-drill', 'req-retired'],
+        granted_by: null,
+        granted_at: null,
+        active: true,
+      },
+    ]);
+    window.history.replaceState({}, '', `/members/admin/waivers?tab=${tab}`);
+    renderWithRouter(<WaiverManagementPage />);
+
+    expect(await screen.findByText('Only: Monthly Drill Attendance, 1 requirement not named here')).toBeInTheDocument();
+  });
+
+  it('offers Edit in All Waivers for a leave that has not started, which the Active tab leaves out', async () => {
+    mockListLeaves.mockResolvedValue([{ ...leave, start_date: '2999-01-01' }]);
+    window.history.replaceState({}, '', '/members/admin/waivers?tab=history');
+    renderWithRouter(<WaiverManagementPage />);
+
+    expect(await screen.findByRole('button', { name: 'Edit the leave for Casey Morgan' })).toBeInTheDocument();
+  });
+
+  it('warns that a training waiver would excuse everything when the requirements cannot be listed', async () => {
+    const user = userEvent.setup();
+    mockGetRequirements.mockRejectedValueOnce(new Error('Network down'));
+    window.history.replaceState({}, '', '/members/admin/waivers?tab=create');
+    renderWithRouter(<WaiverManagementPage />);
+    await screen.findByRole('group', { name: 'Applies To' });
+    await user.click(screen.getByLabelText('Meeting Attendance & Shift Requirements'));
+
+    const warning = await screen.findByRole('alert');
+    expect(warning).toHaveTextContent('this waiver would excuse every one of them');
+    await user.click(within(warning).getByRole('button', { name: 'Try again' }));
+
+    const scope = await screen.findByRole('group', { name: 'Training requirements excused' });
+    expect(within(scope).getByLabelText('Monthly Drill Attendance')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

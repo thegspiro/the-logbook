@@ -7,7 +7,7 @@
  * Lazy-loaded as a tab in EventsAdminHub.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { CalendarDays, Clock, Download, Globe, Inbox, Loader2, Printer, Users } from 'lucide-react';
@@ -72,15 +72,21 @@ const CommunityEngagementTab: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
+  // Only the newest period's answer is shown: a slow one for a period the
+  // viewer has left would put its figures under the other's name.
+  const latestLoad = useRef(0);
+
   const load = useCallback(async (which: CommunityPeriod) => {
+    const request = ++latestLoad.current;
     setLoading(true);
     setError(null);
     try {
-      setData(await dashboardService.getCommunityEngagement(which));
+      const answer = await dashboardService.getCommunityEngagement(which);
+      if (request === latestLoad.current) setData(answer);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Failed to load community engagement data'));
+      if (request === latestLoad.current) setError(getErrorMessage(err, 'Failed to load community engagement data'));
     } finally {
-      setLoading(false);
+      if (request === latestLoad.current) setLoading(false);
     }
   }, []);
 

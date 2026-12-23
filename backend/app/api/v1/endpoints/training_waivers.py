@@ -179,7 +179,9 @@ async def create_training_waiver(
     if is_own_grant(current_user.id, data.user_id):
         raise HTTPException(status_code=400, detail=_OWN_WAIVER)
     if data.end_date and data.end_date < data.start_date:
-        raise HTTPException(status_code=400, detail="End date must be after start date")
+        raise HTTPException(
+            status_code=400, detail="The end date cannot be before the start date"
+        )
 
     # The target member must belong to the caller's org — otherwise a waiver
     # could be attached to an arbitrary user id and skew that org's compliance.
@@ -336,7 +338,9 @@ async def update_training_waiver(
     start = updates.get("start_date", waiver.start_date)
     end = updates.get("end_date", waiver.end_date)
     if start is not None and end is not None and end < start:
-        raise HTTPException(status_code=400, detail="End date must be after start date")
+        raise HTTPException(
+            status_code=400, detail="The end date cannot be before the start date"
+        )
 
     try:
         await assert_all_in_org(
