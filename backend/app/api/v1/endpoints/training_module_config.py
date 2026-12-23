@@ -58,10 +58,9 @@ from app.services.training_compliance import (
     NOT_YET_HELD_STATUS,
     STANDING_NOT_CURRENT_MEMBER,
     STANDING_NOT_CURRENT_MEMBER_LABEL,
-    ComplianceGrading,
-    _load_compliance_config,
     credit_through,
     is_current_member,
+    load_compliance_grading,
     load_credited_shift_dates,
     load_evaluation_credits,
     load_held_sessions,
@@ -84,6 +83,7 @@ from app.services.training_waiver_service import (
     fetch_user_waivers,
     get_leave_month_rule,
 )
+from app.utils.certification_currency import not_renewed
 from app.utils.org_timezone import resolve_org_today
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 from app.utils.training_attachments import removal_notices
@@ -334,9 +334,7 @@ async def _evaluate_member_requirements(
     # apply by type, rank, position or join date drop out. My Training used to
     # skip the profile step and list requirements the department never grades
     # the member on (D10).
-    grading = ComplianceGrading.from_config(
-        await _load_compliance_config(db, str(org_id))
-    )
+    grading = await load_compliance_grading(db, str(org_id))
     subject = member_with_roles or member
     member_grading = grading.for_member(subject, list(all_requirements))
     applicable: list[Any] = member_grading.requirements
@@ -661,7 +659,10 @@ async def get_my_training_summary(
             .where(
                 TrainingRecord.organization_id == org_id,
                 TrainingRecord.user_id == user_id,
+                # Voided records are cancelled, not completed.
+                TrainingRecord.status == TrainingStatus.COMPLETED,
                 TrainingRecord.expiration_date.isnot(None),
+                not_renewed(),
             )
             .order_by(TrainingRecord.expiration_date.asc())
         )

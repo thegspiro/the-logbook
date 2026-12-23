@@ -261,7 +261,7 @@ async def create_shift_report(
                 "shift_date": str(data.shift_date),
                 "shift_id": data.shift_id,
                 "review_status": review_status,
-                "hours_on_shift": data.hours_on_shift,
+                "hours_on_shift": report.hours_on_shift,
             },
             user_id=str(current_user.id),
             username=current_user.username,
@@ -344,6 +344,7 @@ async def batch_create_shift_reports(
             ),
             review_status=review_status,
             member_call_counts=data.member_call_counts,
+            member_hours=data.member_hours,
         )
         await log_audit_event(
             db=db,

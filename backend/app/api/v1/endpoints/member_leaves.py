@@ -34,13 +34,18 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, safe_error_detail
-from app.models.user import MemberLeaveOfAbsence, User
+from app.models.user import LeaveType, MemberLeaveOfAbsence, User
 from app.services.leave_of_absence_notices import (
     notice_kind,
     send_leave_notice,
     snapshot,
 )
-from app.services.member_leave_service import MemberLeaveService
+from app.services.member_leave_service import (
+    LeaveDays,
+    MemberLeaveService,
+    covering_day,
+    newly_covered_days,
+)
 from app.services.scheduling_service import SchedulingService
 from app.utils.org_timezone import resolve_org_today
 from app.utils.separation_of_duties import is_own_grant
@@ -88,6 +93,8 @@ async def leave_widget_summary(
 
     **Requires permission: members.manage**
     """
+    # Leaves whose dates cover today (owner decision 2026-12-15, ORU2-6): one
+    # that has ended keeps its active flag, and one yet to begin has it already.
     today = await resolve_org_today(db, current_user.organization_id)
     # Counted in SQL (USR-5): leave rows are never deleted and the `active`
     # flag only clears when somebody deactivates one, so loading them to count
@@ -104,7 +111,6 @@ async def leave_widget_summary(
                             (
                                 and_(
                                     end.is_not(None),
-                                    end >= today,
                                     end <= today + timedelta(days=30),
                                 ),
                                 1,
@@ -117,7 +123,7 @@ async def leave_widget_summary(
                 func.coalesce(func.sum(case((end.is_(None), 1), else_=0)), 0),
             ).where(
                 MemberLeaveOfAbsence.organization_id == current_user.organization_id,
-                MemberLeaveOfAbsence.active.is_(True),
+                covering_day(today),
             )
         )
     ).one()
@@ -164,6 +170,9 @@ class LeaveOfAbsenceResponse(BaseModel):
     active: bool
     exempt_from_training_waiver: bool = False
     linked_training_waiver_id: str | None = None
+    # Set by the create endpoint when the dates touched a leave the member was
+    # already on, and that leave was extended (or already covered them).
+    extended_existing: bool = False
     created_at: datetime | None = None
     updated_at: datetime | None = None
 
@@ -173,8 +182,36 @@ class LeaveOfAbsenceResponse(BaseModel):
 # ==================== Helpers ====================
 
 
-def _to_response(leave) -> LeaveOfAbsenceResponse:
+def _dates(days: LeaveDays) -> dict:
+    return {"start_date": days[0], "end_date": days[1]}
+
+
+async def _release_seats(
+    db: AsyncSession,
+    current_user: User,
+    leave: MemberLeaveOfAbsence,
+    had: LeaveDays | None,
+) -> None:
+    """Free the member's seats on the days this change added to their leave.
+
+    ``had`` is the dates the leave covered before, None when it covered none.
+    Best-effort: the leave itself is already committed.
+    """
+    try:
+        await SchedulingService(db).release_seats_for_leave(
+            current_user.organization_id,
+            str(leave.user_id),
+            newly_covered_days(had, (leave.start_date, leave.end_date)),
+        )
+    except Exception as exc:  # pragma: no cover - defensive
+        logger.warning(
+            "Failed to cancel shift assignments for leave {}: {}", leave.id, exc
+        )
+
+
+def _to_response(leave, extended_existing: bool = False) -> LeaveOfAbsenceResponse:
     return LeaveOfAbsenceResponse(
+        extended_existing=extended_existing,
         id=str(leave.id),
         organization_id=str(leave.organization_id),
         user_id=str(leave.user_id),
@@ -214,6 +251,9 @@ async def create_leave_of_absence(
 ):
     """Create a leave of absence for a member.
 
+    Dates touching a leave the member already has extend that leave instead,
+    keeping its type, reason and training setting (``extended_existing``).
+
     Not for oneself (owner decision 2026-11-16, ADV2-9): the caller's own
     leave goes through a leave request, which they cannot approve. 400.
     """
@@ -222,7 +262,7 @@ async def create_leave_of_absence(
 
     svc = MemberLeaveService(db)
     try:
-        leave = await svc.create_leave(
+        leave, had = await svc.record_leave(
             organization_id=str(current_user.organization_id),
             user_id=data.user_id,
             start_date=data.start_date,
@@ -235,17 +275,27 @@ async def create_leave_of_absence(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=safe_error_detail(exc))
 
+    now = (leave.start_date, leave.end_date)
+    before = None if had is None else {**snapshot(leave), **_dates(had)}
+    if had == now:
+        # Already covered, a repeat of the same request included: nothing
+        # changed, so there is nothing to record, release or announce.
+        return _to_response(leave, extended_existing=True)
+
     await log_audit_event(
         db=db,
-        event_type="leave_of_absence_created",
+        event_type=(
+            "leave_of_absence_created" if had is None else "leave_of_absence_updated"
+        ),
         event_category="user_management",
         severity="info",
         event_data={
             "target_user_id": str(leave.user_id),
             "leave_id": str(leave.id),
-            "leave_type": data.leave_type,
-            "start_date": data.start_date.isoformat(),
-            "end_date": data.end_date.isoformat() if data.end_date else None,
+            "leave_type": LeaveType(leave.leave_type).value,
+            "start_date": leave.start_date.isoformat(),
+            "end_date": leave.end_date.isoformat() if leave.end_date else None,
+            **({} if had is None else {"extended_existing": True}),
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -254,22 +304,10 @@ async def create_leave_of_absence(
     # Keep the schedule representative: drop the member's existing shift
     # assignments during the leave so those slots show as open for fill-in or
     # hold-over. Best-effort — the leave itself is already committed.
-    try:
-        await SchedulingService(db).cancel_member_assignments_in_range(
-            current_user.organization_id,
-            data.user_id,
-            data.start_date,
-            data.end_date,
-        )
-    except Exception as exc:  # pragma: no cover - defensive
-        logger.warning(
-            "Failed to cancel shift assignments for leave (user {}): {}",
-            data.user_id,
-            exc,
-        )
+    await _release_seats(db, current_user, leave, had)
 
-    _notify_member(background_tasks, current_user, leave, None)
-    return _to_response(leave)
+    _notify_member(background_tasks, current_user, leave, before)
+    return _to_response(leave, extended_existing=had is not None)
 
 
 @router.get("/leaves-of-absence", response_model=list[LeaveOfAbsenceResponse])
@@ -403,22 +441,15 @@ async def update_leave_of_absence(
     # Extending or re-activating a leave covers days the member may still be
     # rostered on. Creating a leave and approving an extension both release
     # those shifts; this edit did not, and left the member scheduled on the
-    # new days (app-review ORU6-6). Best-effort, as on create: the edit is
-    # already recorded.
-    if leave.active and updates.keys() & {"start_date", "end_date", "active"}:
-        try:
-            await SchedulingService(db).cancel_member_assignments_in_range(
-                current_user.organization_id,
-                str(leave.user_id),
-                leave.start_date,
-                leave.end_date,
-            )
-        except Exception as exc:  # pragma: no cover - defensive
-            logger.warning(
-                "Failed to cancel shift assignments for leave {}: {}",
-                leave.id,
-                exc,
-            )
+    # new days (app-review ORU6-6). Only the new days: a shift the member
+    # signed up for during the leave stays theirs.
+    if leave.active and before is not None:
+        await _release_seats(
+            db,
+            current_user,
+            leave,
+            (before["start_date"], before["end_date"]) if before["active"] else None,
+        )
 
     if before is not None:
         _notify_member(background_tasks, current_user, leave, before)

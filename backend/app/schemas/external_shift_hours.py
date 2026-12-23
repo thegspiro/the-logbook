@@ -51,6 +51,11 @@ class ExternalShiftHoursCreate(BaseModel):
     external_apparatus_id: UUID
     role: Optional[str] = Field(None, max_length=100)
     notes: Optional[str] = Field(None, max_length=2000)
+    # The device picks one before its first attempt and repeats it on every
+    # resend, so an entry sent twice is stored once.
+    client_request_id: Optional[str] = Field(
+        None, min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
 
     @field_validator("role", "notes")
     @classmethod

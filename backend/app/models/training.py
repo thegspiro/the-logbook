@@ -23,12 +23,15 @@ from sqlalchemy import (
     Time,
     TypeDecorator,
     UniqueConstraint,
+    and_,
     event,
 )
 from sqlalchemy import inspect as sa_inspect
-from sqlalchemy import select, text, update
+from sqlalchemy import or_, select, text, update
 from sqlalchemy.dialects import mysql
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, Session, mapped_column, relationship
+from sqlalchemy.sql import ColumnElement
 from sqlalchemy.sql import false as sa_false
 from sqlalchemy.sql import func
 from sqlalchemy.sql import true as sa_true
@@ -568,7 +571,16 @@ class TrainingRecord(Base):
     )
     escalation_sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
-    )  # CC to training/compliance officers
+    )  # Set once the expired-certification escalation needs nothing more
+
+    # The in-app half of that escalation is stamped on its own, so an email
+    # that will not go out does not repeat the alert every day (NOTIF2-12).
+    escalation_in_app_sent_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    escalation_email_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
 
     # Timestamps
     created_at: Mapped[Optional[datetime]] = mapped_column(
@@ -4271,6 +4283,13 @@ class Shift(Base):
     # count was never asked for.
     closeout_step: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
+    # The apparatus whose equipment checklists were recorded for this shift
+    # (``equipment_check_occasions``), NULL until they are. Compared with
+    # ``apparatus_id``, so a shift moved to another truck is recorded again.
+    checks_recorded_for: Mapped[Optional[str]] = mapped_column(
+        String(36), nullable=True
+    )
+
     # Leadership reopening signup after the department's cutoff has passed:
     # an absolute UTC instant until which this shift still accepts additions,
     # from members and officers alike. NULL — every shift, until somebody
@@ -5220,6 +5239,11 @@ class ShiftSwapRequest(Base):
     target_user_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+    # When the named colleague agreed to a two-way exchange. Until then the
+    # request is between the two members and has not reached an officer.
+    target_accepted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     status: Mapped[SwapRequestStatus] = mapped_column(
         Enum(SwapRequestStatus, values_callable=lambda x: [e.value for e in x]),
@@ -5249,6 +5273,64 @@ class ShiftSwapRequest(Base):
         Index("idx_swap_req_user", "requesting_user_id"),
         Index("idx_swap_req_status", "status"),
     )
+
+    @hybrid_property
+    def awaiting_target(self) -> bool:
+        """A two-way exchange its named colleague has not agreed to yet (owner
+        decision 2026-12-16, SCH2-87). Officers neither see nor decide it."""
+        return bool(
+            self.status == SwapRequestStatus.PENDING
+            and self.target_user_id
+            and self.requesting_shift_id
+            and self.target_accepted_at is None
+        )
+
+    @awaiting_target.inplace.expression
+    @classmethod
+    def _awaiting_target_expression(cls) -> ColumnElement[bool]:
+        return and_(
+            cls.status == SwapRequestStatus.PENDING,
+            cls.target_user_id.isnot(None),
+            cls.requesting_shift_id.isnot(None),
+            cls.target_accepted_at.is_(None),
+        )
+
+    @hybrid_property
+    def kept_between_members(self) -> bool:
+        """An exchange that closed, or is still open, without its colleague
+        ever agreeing. It never reached an officer, so neither it nor its
+        reason is shown to one who is not in it. ``reviewed_by`` tells the
+        colleague's own refusal from an officer's decision made before the
+        colleague was asked first."""
+        return bool(
+            self.target_user_id
+            and self.requesting_shift_id
+            and self.target_accepted_at is None
+            and (
+                self.status in (SwapRequestStatus.PENDING, SwapRequestStatus.CANCELLED)
+                or self.reviewed_by == self.target_user_id
+            )
+        )
+
+    @kept_between_members.inplace.expression
+    @classmethod
+    def _kept_between_members_expression(cls) -> ColumnElement[bool]:
+        # Each nullable column is tested for NULL first: the officer list
+        # negates this, and NOT NULL would drop the row instead of keeping it.
+        return and_(
+            cls.target_user_id.isnot(None),
+            cls.requesting_shift_id.isnot(None),
+            cls.target_accepted_at.is_(None),
+            or_(
+                cls.status.in_(
+                    (SwapRequestStatus.PENDING, SwapRequestStatus.CANCELLED)
+                ),
+                and_(
+                    cls.reviewed_by.isnot(None),
+                    cls.reviewed_by == cls.target_user_id,
+                ),
+            ),
+        )
 
     def __repr__(self):
         return (
@@ -6532,6 +6614,10 @@ class ShiftEquipmentCheck(Base):
     client_submission_id: Mapped[Optional[str]] = mapped_column(
         String(100), nullable=True
     )
+    # The checklist's content_revision the answers were given to (EC2-22). A
+    # check saved part-way is reopened on this version, whatever has been
+    # edited since (EC2-24).
+    template_revision: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -6606,11 +6692,11 @@ class ShiftEquipmentCheckItem(Base):
         ForeignKey("shift_equipment_checks.id", ondelete="CASCADE"),
         nullable=False,
     )
-    template_item_id: Mapped[Optional[str]] = mapped_column(
-        String(36),
-        ForeignKey("check_template_items.id", ondelete="SET NULL"),
-        nullable=True,
-    )
+    # Deliberately unconstrained: it names the question that was answered, and a
+    # check filed against an earlier version of its checklist can answer one an
+    # officer has since deleted. The id is what matches a later save, or a
+    # photo upload, to this row.
+    template_item_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     # Full nested storage paths may exceed the per-compartment name limit.
     compartment_name: Mapped[str] = mapped_column(Text, nullable=False)
     item_name: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -6663,6 +6749,13 @@ class ShiftEquipmentCheckItem(Base):
     __table_args__ = (
         Index("idx_shift_equip_check_item_check", "check_id"),
         Index("idx_shift_equip_check_item_tmpl", "template_item_id"),
+        # One result per checklist line (EC2-21). A deleted line leaves NULL
+        # here, and NULLs never collide.
+        UniqueConstraint(
+            "check_id",
+            "template_item_id",
+            name="uq_shift_equip_check_item_line",
+        ),
     )
 
 
@@ -6690,10 +6783,9 @@ class ShiftEquipmentCheckSeal(Base):
         ForeignKey("shift_equipment_checks.id", ondelete="CASCADE"),
         nullable=False,
     )
+    # Unconstrained for the reason ShiftEquipmentCheckItem.template_item_id is.
     template_compartment_id: Mapped[Optional[str]] = mapped_column(
-        String(36),
-        ForeignKey("check_template_compartments.id", ondelete="SET NULL"),
-        nullable=True,
+        String(36), nullable=True
     )
     # Full nested storage paths may exceed the per-compartment name limit.
     compartment_name: Mapped[str] = mapped_column(Text, nullable=False)

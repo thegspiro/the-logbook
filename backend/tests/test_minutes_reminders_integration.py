@@ -135,6 +135,24 @@ class TestAssigneeReminders:
         assert await _run(world) == 0
         assert mail.await_count == 1
 
+    async def test_an_item_carried_into_a_draft_is_still_emailed(self, world, mail):
+        earlier = await _approved(world, [_item("Order hose", world.assignee, 2)])
+        current = await _create(world, title="Next month")
+        async with _client(world.db, world.secretary) as c:
+            carried = await c.post(
+                f"/minutes/{current['id']}/carry-forward",
+                json={"item_ids": [earlier["action_items"][0]["id"]]},
+            )
+        assert carried.status_code == 201, carried.text
+
+        assert await _run(world) == 1
+        assert _sent_to(mail) == [world.assignee.email]
+        # The draft it was carried to is not named to a member who may not
+        # read it.
+        for part in ("html_body", "text_body"):
+            assert "Order hose" in mail.await_args.kwargs[part]
+            assert "Next month" not in mail.await_args.kwargs[part]
+
     async def test_an_item_outside_the_window_is_left_alone(self, world, mail):
         await _approved(world, [_item("Later", world.assignee, 10)])
 

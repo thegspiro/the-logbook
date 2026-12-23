@@ -1162,6 +1162,11 @@ class CoverReasonRequiredError(ValueError):
     """An override of a cover approval needs a reason (→ 400, not 403)."""
 
 
+# A payment above this share of the approved estimate goes back for approval
+# (owner decision FIN2-7).
+REAPPROVAL_CEILING = Decimal("1.10")
+
+
 class FinanceService:
     """Core finance business logic"""
 
@@ -4418,6 +4423,7 @@ class FinanceService:
             .where(
                 ApprovalStepRecord.entity_type == entity_type,
                 ApprovalStepRecord.entity_id == entity_id,
+                ApprovalStepRecord.superseded_at.is_(None),
                 ApprovalChain.organization_id == org_id,
             )
             # Chain position, not created_at alone: records for one entity are
@@ -5370,11 +5376,13 @@ class FinanceService:
         deliberately not joined to the chain: every record counts, whatever its
         status, because a request that was routed through a chain is decided by
         that chain — including one it denied — and never by the manual path.
+        Steps superseded by a return for approval belong to an earlier round.
         """
         return exists(
             select(1).where(
                 ApprovalStepRecord.entity_type == entity_type_value,
                 ApprovalStepRecord.entity_id == entity_id_column,
+                ApprovalStepRecord.superseded_at.is_(None),
             )
         )
 
@@ -5580,15 +5588,26 @@ class FinanceService:
             if entity_type == ApprovalEntityType.PURCHASE_REQUEST
             else CheckRequestStatus.PENDING_APPROVAL
         )
-        self.db.add(
-            GrantCoverApproval(
-                organization_id=org_id,
-                entity_type=entity_type,
-                entity_id=entity.id,
-                cover_budget_id=entity.cover_budget_id,
-                status=CoverApprovalStatus.PENDING,
+        earlier = await self.get_cover_approval(entity_type, entity.id, org_id)
+        if earlier is not None:
+            # One row per document, so a request sent back for approval
+            # (FIN2-7) puts the same question to the owner again.
+            earlier.cover_budget_id = entity.cover_budget_id
+            earlier.status = CoverApprovalStatus.PENDING
+            earlier.acted_by = None
+            earlier.acted_at = None
+            earlier.reason = None
+            earlier.overridden = False
+        else:
+            self.db.add(
+                GrantCoverApproval(
+                    organization_id=org_id,
+                    entity_type=entity_type,
+                    entity_id=entity.id,
+                    cover_budget_id=entity.cover_budget_id,
+                    status=CoverApprovalStatus.PENDING,
+                )
             )
-        )
         await self.db.flush()
         # Only this submit creates the pending record, under the document's
         # row lock, so a retried submit -- refused as no longer a draft --
@@ -6745,6 +6764,13 @@ class FinanceService:
                     entity.grant_budget_item_id, entity.estimated_amount, org_id
                 )
             entity.status = PurchaseRequestStatus.APPROVED
+            if entity.reapproval_from_amount is not None:
+                # Approved again after ordering: it returns to where it was,
+                # so nobody is asked to order what has already arrived.
+                if entity.received_at is not None:
+                    entity.status = PurchaseRequestStatus.RECEIVED
+                elif entity.ordered_at is not None:
+                    entity.status = PurchaseRequestStatus.ORDERED
         elif entity_type == ApprovalEntityType.EXPENSE_REPORT:
             entity.status = ExpenseReportStatus.APPROVED
             await self._commit_report_lines(entity, org_id, now)
@@ -7358,6 +7384,15 @@ class FinanceService:
         if paid <= 0:
             raise ValueError("The amount paid must be more than zero")
 
+        if paid > pr.estimated_amount * REAPPROVAL_CEILING:
+            await self._return_for_approval(pr, org_id, paid)
+            # A chain that approves the new amount on its own has nobody to
+            # ask, and the payment goes ahead.
+            if pr.status == PurchaseRequestStatus.PENDING_APPROVAL:
+                await self.db.flush()
+                await self.db.refresh(pr, ["updated_at"])
+                return pr
+
         # The approval committed the estimate; paying more than it spends the
         # difference, which the fund must still have.
         if paid > pr.estimated_amount:
@@ -7432,6 +7467,52 @@ class FinanceService:
         # Transient, for the endpoint to report; overspend never blocks (GF-7).
         setattr(pr, "_grant_warnings", warnings)
         return pr
+
+    async def _return_for_approval(
+        self, pr: PurchaseRequest, org_id: str, amount: Decimal
+    ) -> None:
+        """Send an approved request back for approval at ``amount`` (FIN2-7).
+
+        Everything its approval held is released, the earlier approvals are
+        set aside, and it takes the route a new request of this amount would.
+        The caller holds the request's lock and records no payment.
+        """
+        # Budget rows before grant lines, as approval and payment take them.
+        if pr.budget_id:
+            await self._release_encumbrance(pr.budget_id, pr.estimated_amount, org_id)
+        if pr.cover_budget_id and pr.cover_portion:
+            await self._release_encumbrance(
+                pr.cover_budget_id, pr.cover_portion, org_id
+            )
+        await self._reserve_grant(
+            pr.grant_budget_item_id, -self._grant_reserved(pr), org_id
+        )
+        # Unlike a cancelled request, this one is approved again and the split
+        # is worked out afresh from what the grant can pay then.
+        pr.grant_portion = None
+        pr.cover_portion = None
+
+        now = datetime.now(timezone.utc)
+        for record in await self.get_approval_records(
+            ApprovalEntityType.PURCHASE_REQUEST, pr.id, org_id
+        ):
+            record.superseded_at = now
+        pr.reapproval_from_amount = pr.estimated_amount
+        pr.estimated_amount = amount
+        pr.approved_by = None
+        pr.approved_at = None
+        pr.first_approved_by = None
+        pr.first_approved_at = None
+        pr.second_approval_requested_at = None
+        await self.db.flush()
+
+        if pr.cover_budget_id:
+            await self._hold_for_cover(ApprovalEntityType.PURCHASE_REQUEST, pr, org_id)
+        else:
+            await self._route_purchase_request(pr, org_id)
+        logger.info(
+            "Purchase request {} returned for approval at {}", pr.request_number, amount
+        )
 
     async def cancel_purchase_request(
         self, pr_id: str, org_id: str, requester_id: Optional[str] = None

@@ -61,6 +61,28 @@ MEMBER_EDITABLE_STATUSES = (
 )
 
 
+# Opens the description of an approved entry its event stopped earning, which
+# goes back for review (EV2-7). Matched on, so an entry is sent back only once.
+UNEARNED_NOTE = (
+    "Sent back for review: the event's attendance no longer earns these hours."
+)
+
+
+def _sent_back(entry: AdminHoursEntry) -> bool:
+    return bool(entry.description and entry.description.startswith(UNEARNED_NOTE))
+
+
+def _private_description(entry: AdminHoursEntry) -> str:
+    """What stands in for the title of a private meeting the reader is not in.
+
+    The note that an entry was sent back names no meeting, and without it the
+    approver would see ordinary pending hours and approve them again.
+    """
+    if _sent_back(entry):
+        return f"{UNEARNED_NOTE} {PRIVATE_MEETING_TITLE}"
+    return PRIVATE_MEETING_TITLE
+
+
 def _ensure_utc(dt: datetime) -> datetime:
     """Ensure a datetime is timezone-aware (UTC).
 
@@ -87,6 +109,10 @@ def _require_utc(dt: datetime, field: str) -> datetime:
             "(UTC, e.g. 2026-08-12T14:00:00Z)"
         )
     return dt.astimezone(timezone.utc)
+
+
+def _utc_or_none(dt: Optional[datetime]) -> Optional[datetime]:
+    return _ensure_utc(dt) if dt is not None else None
 
 
 def mapping_effect(event_type: Optional[str]) -> Dict[str, Any]:
@@ -128,10 +154,7 @@ def _cap_over_limit(
         return False
     entry.clock_out_at = clock_in + max_duration
     entry.duration_minutes = int(max_hours * 60)
-    entry.description = (
-        f"{entry.description + ' — ' if entry.description else ''}"
-        f"Auto-closed: exceeded {max_hours}h session limit"
-    )
+    entry.system_note = f"Auto-closed: exceeded {max_hours}h session limit"
     entry.status = AdminHoursEntryStatus.PENDING
     return True
 
@@ -682,10 +705,7 @@ class AdminHoursService:
         entry.duration_minutes = int(duration.total_seconds() / 60)
 
         # Force-ended sessions go to pending for review
-        entry.description = (
-            f"{entry.description + ' — ' if entry.description else ''}"
-            f"Session ended by admin"
-        )
+        entry.system_note = "Session ended by admin"
         entry.status = AdminHoursEntryStatus.PENDING
         await self.db.flush()
         await self.db.refresh(entry, ["created_at", "updated_at"])
@@ -861,7 +881,7 @@ class AdminHoursService:
             if row[7]:
                 # A member taken out of a private meeting's audience keeps the
                 # hours, as the list of everyone's does, but not its title.
-                d["description"] = PRIVATE_MEETING_TITLE
+                d["description"] = _private_description(entry)
                 d["source_event_name"] = PRIVATE_MEETING_TITLE
             if approver_first and approver_last:
                 d["approver_name"] = format_display_name(
@@ -957,7 +977,7 @@ class AdminHoursService:
             if row[10]:
                 # Hours from a restricted meeting the reader may not see
                 # still count; its title, copied into the entry, does not show.
-                d["description"] = PRIVATE_MEETING_TITLE
+                d["description"] = _private_description(entry)
                 d["source_event_name"] = PRIVATE_MEETING_TITLE
             d["user_name"] = format_display_name(first_name, last_name, preferred_name)
             if approver_first and approver_last:
@@ -1172,6 +1192,10 @@ class AdminHoursService:
         previous decision is cleared, because the officer's rejection applied
         to hours that no longer exist. Returns the entry and whether it was
         resubmitted.
+
+        Changing the times of a session the member did not type in by hand
+        marks it, so the reviewer does not read the new times as the clock's
+        (owner decision AH2-2). The mark stays, even if the times are put back.
         """
         entry = await self._get_own_open_entry(entry_id, organization_id, user_id)
 
@@ -1184,6 +1208,10 @@ class AdminHoursService:
                 "Ask an officer to correct the attendance instead."
             )
 
+        times_before = (
+            _utc_or_none(entry.clock_in_at),
+            _utc_or_none(entry.clock_out_at),
+        )
         await self._apply_entry_edits(
             entry,
             organization_id,
@@ -1192,6 +1220,15 @@ class AdminHoursService:
             description=description,
             category_id=category_id,
         )
+        times_after = (
+            _utc_or_none(entry.clock_in_at),
+            _utc_or_none(entry.clock_out_at),
+        )
+        if (
+            entry.entry_method != AdminHoursEntryMethod.MANUAL
+            and times_after != times_before
+        ):
+            entry.times_changed_by_member = True
 
         resubmitted = entry.status == AdminHoursEntryStatus.REJECTED
         if resubmitted:
@@ -1218,8 +1255,17 @@ class AdminHoursService:
         The row is kept as `withdrawn` rather than deleted so the record of
         what was claimed survives; withdrawn entries count toward nothing and
         do not block the member re-logging the same time.
+
+        Hours an officer had approved, sent back because the event no longer
+        earns them, are the officer's to settle (EV2-7): withdrawing them would
+        take them out of review with nobody having decided.
         """
         entry = await self._get_own_open_entry(entry_id, organization_id, user_id)
+        if _sent_back(entry):
+            raise ValueError(
+                "An officer is reviewing these hours again after the event's "
+                "attendance changed, so they can't be withdrawn."
+            )
         entry.status = AdminHoursEntryStatus.WITHDRAWN
         await self.db.flush()
         await self.db.refresh(entry, ["created_at", "updated_at"])
@@ -1647,10 +1693,12 @@ class AdminHoursService:
                 "Status",
                 "Approved By",
                 "Description",
-                # Last, so a sheet that reads the columns by position keeps
+                # Added at the end, as anything new is, so a sheet that reads the columns by position keeps
                 # working. "Method" says how it was entered; this says whether
                 # it came from an import or from The Logbook itself.
                 "Source",
+                "System Note",
+                "Times Changed By Member",
             ]
         )
         yield writer.drain()
@@ -1704,8 +1752,14 @@ class AdminHoursService:
                         entry.entry_method.value if entry.entry_method else "manual",
                         entry.status.value if entry.status else "",
                         approver_name,
-                        PRIVATE_MEETING_TITLE if row[6] else entry.description or "",
+                        (
+                            _private_description(entry)
+                            if row[6]
+                            else entry.description or ""
+                        ),
                         label_for(admin_hours_imported(entry.entry_method)),
+                        entry.system_note or "",
+                        "Yes" if entry.times_changed_by_member else "",
                     ]
                 )
             yield writer.drain()
@@ -1901,6 +1955,8 @@ class AdminHoursService:
             "clock_out_at": entry.clock_out_at,
             "duration_minutes": entry.duration_minutes,
             "description": entry.description,
+            "system_note": entry.system_note,
+            "times_changed_by_member": entry.times_changed_by_member,
             "entry_method": (
                 entry.entry_method.value if entry.entry_method else "manual"
             ),
@@ -2438,7 +2494,7 @@ class AdminHoursService:
                 )
             )
             for stale in stale_result.scalars().all():
-                await self.db.delete(stale)
+                await self._withdraw_unearned(stale)
 
         # Checked after the cleanup, not before: an event corrected to a type
         # that maps to nothing maps the member to no category at all, so every
@@ -2542,6 +2598,56 @@ class AdminHoursService:
 
         return created_count
 
+    async def _withdraw_unearned(self, entry: AdminHoursEntry) -> bool:
+        """Take back one entry its event's attendance no longer earns.
+
+        Owner decision 2026-12-16 (EV2-7): an entry nobody approved by hand is
+        removed; one a supervisor approved goes back to Pending with a note,
+        because the decision to undo is theirs. One already waiting on that
+        review is left for it, however often the event is finalized again.
+        Returns True when the entry was removed.
+        """
+        if _sent_back(entry):
+            return False
+        if (
+            entry.status == AdminHoursEntryStatus.APPROVED
+            and entry.approved_by is not None
+        ):
+            entry.status = AdminHoursEntryStatus.PENDING
+            entry.approved_by = None
+            entry.approved_at = None
+            entry.description = f"{UNEARNED_NOTE} {entry.description or ''}".strip()
+            return False
+        await self.db.delete(entry)
+        return True
+
+    async def withdraw_unearned_event_entries(
+        self,
+        organization_id: str,
+        *,
+        rsvp_id: Optional[str] = None,
+        event_id: Optional[str] = None,
+    ) -> int:
+        """``_withdraw_unearned`` for every attendance-derived entry of one
+        attendee, or of a whole event, when it is finalized again.
+
+        A Training event's finalize calls this too: it credits training records
+        instead, and an entry from before it was re-typed would count the same
+        hours twice. Returns how many were removed, not those sent back."""
+        query = select(AdminHoursEntry).where(
+            AdminHoursEntry.organization_id == organization_id,
+            AdminHoursEntry.entry_method == AdminHoursEntryMethod.EVENT_ATTENDANCE,
+        )
+        if rsvp_id is not None:
+            query = query.where(AdminHoursEntry.source_rsvp_id == rsvp_id)
+        elif event_id is not None:
+            query = query.where(AdminHoursEntry.source_event_id == event_id)
+        else:
+            raise ValueError("Name the attendee or the event")
+        entries = list((await self.db.execute(query)).scalars().all())
+        removed = [await self._withdraw_unearned(entry) for entry in entries]
+        return sum(removed)
+
     async def delete_event_attendance_entries(
         self, rsvp_id: str, organization_id: str
     ) -> int:
@@ -2569,36 +2675,13 @@ class AdminHoursService:
             await self.db.delete(entry)
         return len(entries)
 
-    async def delete_event_attendance_entries_for_event(
-        self, event_id: str, organization_id: str
-    ) -> int:
-        """Remove every admin-hours entry an event's attendance credited.
-
-        Called when a Training event's attendance is finalized. Training events
-        no longer credit admin hours, but one mapped before that rule — or a
-        business meeting reopened and re-typed as training — still carries the
-        entries its earlier finalize wrote, and they would keep counting the
-        same hours the training records now hold. Only attendance-derived
-        entries go; one a member or officer took over by hand is theirs.
-        """
-        result = await self.db.execute(
-            select(AdminHoursEntry).where(
-                AdminHoursEntry.organization_id == organization_id,
-                AdminHoursEntry.source_event_id == event_id,
-                AdminHoursEntry.entry_method == AdminHoursEntryMethod.EVENT_ATTENDANCE,
-            )
-        )
-        entries = list(result.scalars().all())
-        for entry in entries:
-            await self.db.delete(entry)
-        return len(entries)
-
     async def delete_event_attendance_entries_for_events(
         self, event_ids: List[str], organization_id: str
     ) -> int:
-        """``delete_event_attendance_entries_for_event`` for a whole series,
-        in one read: the entries the attendance of any of *event_ids*
-        credited. The same rule about which entries go."""
+        """Remove every entry the attendance of any of *event_ids* credited,
+        for occurrences cancelled or deleted together, in one read. Only
+        attendance-derived entries go; one a member or officer took over by
+        hand is theirs."""
         if not event_ids:
             return 0
         result = await self.db.execute(

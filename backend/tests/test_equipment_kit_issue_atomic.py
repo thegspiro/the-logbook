@@ -121,7 +121,7 @@ class TestKitIssueIsAllOrNothing:
             issued_by=uuid.UUID(user_id),
         )
 
-        assert issued is None
+        assert issued == 0
         assert err is not None
         assert "Insufficient stock" in err
         assert await _issued(db_session, user_id) == []
@@ -144,8 +144,7 @@ class TestKitIssueIsAllOrNothing:
         )
 
         assert err is None
-        assert issued is not None
-        assert len(issued) == 1
+        assert issued == 1
         assert await _issued(db_session, user_id) == [polo.id]
         assert await _on_hand(db_session, polo.id) == 7
         assert await _on_hand(db_session, boots.id) == 0

@@ -904,6 +904,17 @@ sections on receipts, the paid amount and expense reports).
   difference. A paid request reports `paid_difference` (paid less approved);
   the page shows it as "$30.00 over" or "$14.50 under". A request paid before
   this with no amount recorded shows none.
+- **More than 10% over goes back for approval** _(2026-12-22, #5578,
+  FIN2-7)_. When `actual_amount` is above 110% of the approved estimate,
+  `mark_pr_paid` records no payment. `_return_for_approval` releases the
+  encumbrance, any cover hold and the grant reservation, stamps the earlier
+  approval steps `superseded_at`, sets `estimated_amount` to the new amount and
+  routes the request as a new one of that amount would be. The endpoint still
+  answers 200: read `status`, which is `pending_approval`, and
+  `reapproval_from_amount`, the amount first approved, which stays on the
+  request after it is approved again. A chain that approves the new amount
+  with nobody to ask lets the payment go ahead in the same call. Superseded
+  steps are stored but left out of the approval history the API returns.
 - **A receipt before payment.** `mark_pr_paid` and `issue_check` refuse (400,
   `ReceiptRequiredError`, which says to attach it) a purchase request or a
   check request with no uploaded receipt; a typed `receipt_url` does not
@@ -2306,7 +2317,7 @@ Enums:
 
 - `GET/POST /finance/dues-schedules`
 - `PUT /finance/dues-schedules/{id}`
-- `POST /finance/dues-schedules/{id}/generate` (bulk-create member_dues for all eligible members — see "Schedule terms" below). _(2026-11-27)_ It locks the schedule row and reads the already-billed members with a locking read, so two runs at once no longer bill every member twice. `member_dues` still has no unique key on schedule and member (KNOWN_LIMITATIONS, FIN2-4)
+- `POST /finance/dues-schedules/{id}/generate` (bulk-create member_dues for all eligible members — see "Schedule terms" below). _(2026-11-27)_ It locks the schedule row and reads the already-billed members with a locking read, so two runs at once no longer bill every member twice. _(2026-12-22, FIN2-4)_ `uq_member_dues_schedule_user` makes a second record for one member and schedule impossible
 - `GET /finance/dues-schedules/membership-type-options` _(2026-11-06)_ — the department's membership tiers (`id`, `name`), for the schedule form's "Applies to". `finance.manage`
 - `GET /finance/dues` (list with member/status filters). Each row carries `memberName` _(2026-10-11)_ — the member's display name, joined in the query, because the Treasurer reading the Dues page holds `finance.manage` but not necessarily `users.view`. The single-record write responses (payment, waive, unwaive) do not carry it; the page re-reads the list after every write
 - `PUT /finance/dues/{id}` (record payment — appends to the ledger; idempotent on `transaction_reference`; refuses `WAIVED`/`EXEMPT`). A resubmitted reference records nothing and, _(2026-11-27)_, writes no audit event; it used to be audited as a second payment

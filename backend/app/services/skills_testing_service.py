@@ -21,6 +21,7 @@ from uuid import UUID
 from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.utils.edit_window import as_utc
 from app.utils.rounding import round_half_up
 
 if TYPE_CHECKING:
@@ -240,6 +241,33 @@ def _criterion_point_value(
     if max_score is not None and max_score > 0:
         return float(max_score)
     return DEFAULT_CRITERION_WEIGHT
+
+
+PASS_MARK_WITHOUT_POINTS = (
+    "This skill sheet has a passing percentage but no step that earns points, "
+    "so the pass mark could never fail anyone. Score at least one step, turn "
+    "on scoring for pass/fail steps, or clear the passing percentage."
+)
+
+
+def pass_mark_has_no_points(
+    sections: Any, passing_percentage: float | None, score_pass_fail: bool
+) -> bool:
+    """Whether a sheet sets a pass mark that no step can count toward.
+
+    With no point-earning step a test has no percentage, and
+    :func:`calculate_test_result` reads a missing percentage as meeting the
+    mark. Saving or publishing such a sheet is refused (owner decision CS6-3).
+    """
+    if passing_percentage is None:
+        return False
+    return not any(
+        _criterion_point_value(criterion, score_pass_fail) is not None
+        for section in (sections or [])
+        if isinstance(section, dict)
+        for criterion in (section.get("criteria") or [])
+        if isinstance(criterion, dict)
+    )
 
 
 def _criterion_deduction(criterion: dict[str, Any], score_pass_fail: bool) -> float:
@@ -974,11 +1002,39 @@ async def apply_test_pass_to_pipeline(
         logger.error(f"Failed to apply skills-test pipeline progress: {e}")
 
 
+async def _latest_standing_pass(
+    db: AsyncSession, voided: SkillTest, requirement_id: str
+) -> datetime | None:
+    """When the newest validated pass other than *voided* was validated.
+
+    Read after the void has committed, so that of two passes voided at once
+    the later one sees neither.
+    """
+    from sqlalchemy import func, select
+
+    from app.models import skills_testing as models
+
+    latest = await db.execute(
+        select(func.max(models.SkillTest.validated_at)).where(
+            models.SkillTest.organization_id == str(voided.organization_id),
+            models.SkillTest.candidate_id == str(voided.candidate_id),
+            models.SkillTest.requirement_id == str(requirement_id),
+            models.SkillTest.id != str(voided.id),
+            models.SkillTest.is_practice.is_(False),
+            models.SkillTest.status == models.SkillTestStatus.COMPLETED.value,
+            models.SkillTest.result == models.SkillTestResult.PASS.value,
+            models.SkillTest.validated_at.isnot(None),
+        )
+    )
+    return as_utc(latest.scalar_one_or_none())
+
+
 async def revert_test_pass_from_pipeline(
     db: AsyncSession,
     candidate_id: str,
     requirement_id: str,
     organization_id: UUID | str,
+    voided_test: SkillTest | None = None,
 ) -> None:
     """Release the requirement a now-voided passing test had credited.
 
@@ -997,10 +1053,18 @@ async def revert_test_pass_from_pipeline(
     member never earned. ``WAIVED`` is deliberately left alone: a waiver is an
     officer's own decision, not something this test granted.
 
+    With ``voided_test``, a requirement stays met while another official,
+    validated pass by the member stands (owner decision CS6-9), if that pass
+    was validated in the enrollment's current cycle. One from before a
+    recertification reset earned the cycle that reset ended, not this one. For
+    the same reason voiding a pass from an earlier cycle takes nothing from
+    this one.
+
     Runs after the void has committed; failures are logged, never surfaced,
     since the void itself is already saved.
     """
     from sqlalchemy import select
+    from sqlalchemy.orm import selectinload
 
     from app.models.training import (
         EnrollmentStatus,
@@ -1014,6 +1078,7 @@ async def revert_test_pass_from_pipeline(
     try:
         rows = await db.execute(
             select(RequirementProgress)
+            .options(selectinload(RequirementProgress.enrollment))
             .join(
                 ProgramEnrollment,
                 RequirementProgress.enrollment_id == ProgramEnrollment.id,
@@ -1034,8 +1099,21 @@ async def revert_test_pass_from_pipeline(
         if not progress_rows:
             return
 
+        voided_at = latest_pass = None
+        if voided_test is not None:
+            voided_at = as_utc(voided_test.validated_at)
+            latest_pass = await _latest_standing_pass(db, voided_test, requirement_id)
         service = TrainingProgramService(db)
         for progress in progress_rows:
+            if voided_test is not None:
+                enrollment = progress.enrollment
+                cycle_start = as_utc(
+                    enrollment.cycle_started_at or enrollment.enrolled_at
+                )
+                if voided_at and cycle_start and voided_at < cycle_start:
+                    continue
+                if latest_pass and (cycle_start is None or latest_pass >= cycle_start):
+                    continue
             _, error = await service.update_requirement_progress(
                 progress_id=progress.id,
                 organization_id=organization_id,

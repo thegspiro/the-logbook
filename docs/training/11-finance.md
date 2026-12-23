@@ -1227,6 +1227,8 @@ Once approved, officers can progress the request through the fulfillment stages:
 2. Select **Mark as Received** when the item arrives at the department. The date and time are recorded.
 3. Select **Mark as Paid** when payment has been made. At this point, you can optionally enter the **actual amount** paid (if it differs from the estimate). The actual amount is what gets recorded as spent against the budget.
 
+> **Important — more than 10% over goes back for approval** _(2026-12-22)_. If the amount you enter is more than 10% above the approved amount, the request is **not** marked paid. It returns to **Pending Approval** at the new amount, and what was reserved for it is released until it is approved again. For a request approved at $200, up to $220.00 is paid and $220.01 goes back. The request shows what it was first approved for. Once it is approved, select **Mark as Paid** again.
+
 > **Hint:** If the actual amount differs from the estimated amount, the budget adjusts automatically. For example, if $500 was encumbered but the actual payment was $475, only $475 moves to "spent" and the full $500 encumbrance is released (the $25 difference returns to the available balance). Payment can also be recorded directly from the Approved or Ordered status -- the Received step is optional.
 
 ### Paying Yourself Back for a Purchase

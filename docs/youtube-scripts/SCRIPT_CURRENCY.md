@@ -379,6 +379,7 @@ need nothing.
 - **03 IT manager, update chapter (about line 2086).** A callout and a beat of
   about 25 seconds: a restart re-runs today's daily tasks, so the low-stock
   email can arrive twice; update between 00:00 and 00:30 (#5142, CI2-11).
+  Removed again in #5573: a restart no longer repeats them.
 - **04 Fire Chief (about line 1268).** A new Chief's escalation email beat, with
   a production note (#5095).
 - **05 Training officer (about line 384).** Editor note on the escalation field
@@ -428,8 +429,8 @@ need nothing.
 - **07 Secretary, Public Website (about line 920).** Still accurate; could
   mention campaign pages (#5083) and scheduled news posts (#5081).
 - **12 Elections, nominations (about line 820).** "Duplicates are rejected"
-  holds in normal use; two simultaneous nominations can still both land
-  (ELEC2-48, open).
+  now holds for two simultaneous nominations as well (ELEC2-48, closed
+  2026-12-22).
 - **12 Elections, write-in merges (about lines 944 and 1474).** Accurate for new
   merges; a two-step merge made before 2026-12-10 keeps its old count
   (ELEC2-50, open).
@@ -632,8 +633,8 @@ Ubuntu 24.04, and no `alembic upgrade head` in the update steps.
   failed-load notice with **Try again** (#4828).
 - **04 Fire Chief, Attendance (about lines 183 and 309).** Still accurate; a
   re-shoot of the Attendance tab could show **Has a request** (#4896).
-- **04 Fire Chief, Certification Expiration (about line 1190).** Accurate,
-  but a renewed certificate's old record can still count as expired (RPT2-59).
+- **04 Fire Chief, Certification Expiration (about line 1190).** Accurate; a
+  renewed certificate's old record is no longer counted (RPT2-59).
 - **03 IT manager, Platform Analytics (about lines 1184 – 1192).** Adoption
   now counts current members only (#4844).
 - **01 Installing, bundled nginx (about lines 481 – 505).** Could add that the
@@ -803,15 +804,15 @@ summary strip.
 **Flagged, not edited:** nothing they say is wrong.
 
 - **02 First-time setup.** "Are they exempt from training" narrates the tier
-  setting correctly, but only the member's own training report honours it
-  (TR2-6, open). Hold any re-record until that is decided.
+  setting correctly, and every graded screen now follows it (TR2-6).
 - **03 IT Manager.** The last-administrator line could add that clearing the
   chief's rank is now refused too (#4751). The Historical Data Import beat
   could show **Review every unpaired seat and hours entry** (#4737).
 - **04 Fire Chief.** The Evaluations chapter could show a figure's detail
   lines and **Download PDF** on the Preview tab (#4761, #4762). The reminders
   beat could show **More → Remind Non-respondents**, which now sends (#4747).
-  The Messages beat could show **Clear this message for everyone?** (#4736).
+  The Messages beat could show the ✕ that clears a persistent message from
+  your own dashboard.
 - **05 Training Officer.** The Shift Credit beat could add **Only time in
   this seat** (#4735).
 - **06 Member guide.** The time-off beat could add that a closed-out shift
@@ -819,9 +820,10 @@ summary strip.
   now alerts (#4729).
 - **07 Secretary.** The Treasurer note on dues could add that Total Waived
   counts only the unpaid part (#4750) and that dues read Overdue the day after
-  the due date (FIN2-6, 2026-12-22). Admin Hours could add the clock-out cap (#4745). Forms could warn
-  that Signature and File Upload questions are not reliable yet (FORM2-4,
-  open). Messages could add that an edit does not re-send (#4736).
+  the due date (FIN2-6, 2026-12-22). Admin Hours could add the clock-out cap
+  (#4745). Forms could warn that Signature and File Upload questions store a
+  document (FORM2-4, built in #5572). Messages could add that an edit does not
+  re-send (#4736).
 
 ## 2026-11-26 pass
 

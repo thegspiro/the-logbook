@@ -410,7 +410,8 @@ keeping only the subtitle and notice. Test: `OutlineEditorModal.test.tsx` →
 - **MM7-9 —** A meeting's waiver list shows a waiver the attendance tally no
   longer counts: a member also checked in, or on leave (pitfall #29).
 - **MM7-10 —** A decline reminder is sent once per member per session, and not
-  again when the session moves, so its stated deadline can be stale.
+  again when the session moves, so its stated deadline can be stale. Built
+  2026-12-22: the reminder is keyed on the deadline.
 
 ### Open (LOW, not fixed this pass)
 

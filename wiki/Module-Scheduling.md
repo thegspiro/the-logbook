@@ -38,7 +38,7 @@ reports.
   decide which seats a member may take, enforced on self-signup and on officer
   assignment alike
 - **Shift Conflict Detection** — prevents duplicate assignment and overlapping
-  shift times
+  shift times, including two claims made at the same moment _(#5573)_
 - **Shift Officer Assignment** — assigning the "Officer" seat makes that member
   the shift officer, who then holds per-shift authority over the crew
 - **Understaffing Indicators** — staffing chips and warnings when a shift is
@@ -489,7 +489,10 @@ signup. It is refused when submitted, `GET
 /scheduling/shifts/{id}/exchange-candidates` lists only qualifying pairs, and
 approval re-checks it: a pair that lapsed while pending is refused with
 `LB-SCHED-002`, which a duty officer may override (`override_qualification` on
-the review, noted on the request and audited). The override waives only that
+the review, noted on the request and audited). _(2026-12-22, SCH2-87)_ The
+named member answers first: until they accept (`target_accepted_at`) officers
+neither see nor may review the request, and declining closes it; one that ends
+without their acceptance stays with the two members. The override waives only that
 position check; leave, overlap, capacity and the EVOC driver block still apply.
 One-way offers and moves are not gated by this rule.
 
@@ -1112,7 +1115,10 @@ after the backend starts, then on its interval _(2026-12-06, #5007)_. A daily,
 weekly or monthly task runs at the time in its `SCHEDULE` cron entry, read on
 the department's timezone _(2026-12-09, #5092,
 `app/services/scheduled_task_timetable.py`)_: at startup it catches up once if
-that time has already passed today, and otherwise waits for it, so
+that time has already passed today and the task has not run today, and
+otherwise waits for it. The day of each task's last run is kept in Redis
+beside the scheduler claim, so a restart or a takeover does not repeat one
+_(#5573, CI2-11)_. So
 `trainee_report_escalation` sends at 08:00 department time rather than at
 whatever hour the backend last restarted. The paragraph below describes the
 2026-12-06 fix, which still applies to the short-interval tasks. Before, the loop seeded each task's last run
@@ -1138,10 +1144,8 @@ department's timezone; a shift that has already started is skipped. The
 checklists are resolved by `resolve_check_templates`, which since 2026-11-30
 (EC2-35) reads a BasicApparatus's type too and names no type-level checklist
 when the unit has no type, matching what the crew is offered. Recipients are
-every assignment not declined or cancelled, so pending and no-show members
-are reminded and listed on the roster (EC2-40; owner decision 2026-12-15, not
-yet built: pending members stay reminded, no-shows are neither reminded nor
-listed).
+every assignment not declined, cancelled or marked a no-show, and the roster
+lists the same members (EC2-40, 2026-12-22). A pending member is reminded.
 _(2026-12-05, #4942)_ The apparatus line is resolved through
 `resolve_apparatus_display_map`, org-scoped, in the reminder and the
 end-of-shift summary alike, so departments on the full Apparatus module get
@@ -1431,6 +1435,10 @@ record it at the time instead of leaving it for the next morning's check.
 A position that carries four of something can be carrying units from three lots
 with three dates, and the truck's real exposure is the **soonest date aboard**.
 
+- On a checklist several trucks share, each truck has its own row in
+  `check_item_truck_stock`, and its lots point at that row
+  (`truck_stock_id`). The item's own columns are used only by a checklist
+  written for one truck.
 - A position's count is the **sum** of its deployed lots; its expiration is the
   **earliest** of them. The supply worklist, the apparatus view, the check form
   and the item-to-apparatus lookup all read those derivations.

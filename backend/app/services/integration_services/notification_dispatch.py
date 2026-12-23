@@ -1,6 +1,6 @@
 """Chat notification dispatch.
 
-Fans a domain event (a new calendar event, shift, or training record) out to a
+Fans a domain event (a new calendar event or shift) out to a
 department's enabled chat integrations — Slack, Discord, or Microsoft Teams —
 using each platform's existing formatter + sender. Delivery is best-effort and
 never raises into the caller: a failing webhook must not break the create.
@@ -9,6 +9,9 @@ Callers pass a plain ``payload`` dict describing the entity; each platform's
 formatter reads the fields it needs (title/event_type/start_time/location for
 events, type/start/end/crew for shifts, etc.), so callers don't need to know
 platform-specific shapes.
+
+Training is not announced: the post would name a member and their training to a
+third-party service (INT2-15; owner decision 2026-12-16).
 """
 
 from datetime import datetime
@@ -35,7 +38,6 @@ _NOT_ACCEPTED = "The platform did not accept the message."
 _DISCORD_CONTENT = {
     "event": "📅 New event",
     "shift": "🚒 Shift update",
-    "training": "🎓 Training recorded",
 }
 
 
@@ -93,7 +95,7 @@ async def send_integration_notification(
 ) -> bool:
     """Format ``payload`` for ``kind`` and send it to one chat integration.
 
-    ``kind`` is ``"event"``, ``"shift"``, or ``"training"``. Returns True only
+    ``kind`` is ``"event"`` or ``"shift"``. Returns True only
     when the platform webhook accepted the message.
     """
     itype = integration.integration_type
@@ -107,14 +109,12 @@ async def send_integration_notification(
         from app.services.integration_services.discord_service import (
             format_event_embed,
             format_shift_embed,
-            format_training_embed,
             send_discord_notification,
         )
 
         formatter = {
             "event": format_event_embed,
             "shift": format_shift_embed,
-            "training": format_training_embed,
         }.get(kind)
         if formatter is None:
             return False
@@ -128,14 +128,12 @@ async def send_integration_notification(
         from app.services.integration_services.slack_service import (
             format_event_notification,
             format_shift_notification,
-            format_training_notification,
             send_slack_notification,
         )
 
         formatter = {
             "event": format_event_notification,
             "shift": format_shift_notification,
-            "training": format_training_notification,
         }.get(kind)
         if formatter is None:
             return False
@@ -148,14 +146,12 @@ async def send_integration_notification(
         from app.services.integration_services.teams_service import (
             format_event_card,
             format_shift_card,
-            format_training_card,
             send_teams_notification,
         )
 
         formatter = {
             "event": format_event_card,
             "shift": format_shift_card,
-            "training": format_training_card,
         }.get(kind)
         if formatter is None:
             return False
@@ -346,11 +342,9 @@ async def dispatch_generic_webhooks(
     sent = 0
     for integration in integrations:
         config = integration.config or {}
-        chosen = [
-            e
-            for e in (config.get("event_types") or [])
-            if e in WEBHOOK_EVENT_TYPES.values()
-        ]
+        # Unfiltered on purpose: a list naming only an event no longer sent is
+        # still a choice, and must not read as the empty list that means all.
+        chosen = config.get("event_types") or []
         if chosen and event_type not in chosen:
             continue
         url = integration.get_secret("url") or config.get("url", "")

@@ -530,7 +530,9 @@ Each option has:
 
 **Stock is what you have on hand** _(2026-12-22)_. With **Limit sales to stock on
 hand** ticked, each order lowers the item's count and its option's count, and
-cancelling the order puts them back. One count serves every order window, so a
+cancelling the order puts them back. Cancelling an order that was already
+fulfilled does not, because the member has the goods: if they come back, add
+them to the count yourself. One count serves every order window, so a
 unit sold in one window is not offered again in the next. When a delivery
 arrives, or you hand something out outside the store, edit the item and enter the
 new number on hand. Before, each window started again from the full count: check

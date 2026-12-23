@@ -195,6 +195,15 @@ const LATE: (LateResponse & { path: string; viewport: { width: number; height: n
     url: '**/api/v1/admin-hub/training/metrics',
     placeholder: (page) => page.getByTestId('admin-hub-body').locator('[aria-busy="true"]'),
   },
+  // The totals row above the folders was drawn only once its figures arrived.
+  // When the folders answered first, it pushed them and the search box down:
+  // 0.16 on a phone.
+  {
+    path: '/documents',
+    viewport: PHONE,
+    url: '**/api/v1/documents/stats/summary**',
+    placeholder: (page) => page.getByRole('heading', { name: 'All Documents' }),
+  },
 ];
 
 test.describe('A page does not jump when its own data arrives after it is shown on a phone', () => {

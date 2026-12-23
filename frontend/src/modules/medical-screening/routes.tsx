@@ -10,6 +10,9 @@ import { lazyWithRetry } from '../../utils/lazyWithRetry';
 const MedicalScreeningPage = lazyWithRetry(() =>
   import('./pages/MedicalScreeningPage').then((m) => ({ default: m.MedicalScreeningPage }))
 );
+const FirstAnnualApprovalsPage = lazyWithRetry(() =>
+  import('./pages/FirstAnnualApprovalsPage').then((m) => ({ default: m.FirstAnnualApprovalsPage }))
+);
 const PhysicalsInfoPage = lazyWithRetry(() =>
   import('./pages/PhysicalsInfoPage').then((m) => ({ default: m.PhysicalsInfoPage }))
 );
@@ -30,6 +33,18 @@ export function getMedicalScreeningRoutes() {
             moduleLabel="Medical Screening"
           >
             <MedicalScreeningPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/medical-screening/first-annuals"
+        element={
+          <ProtectedRoute
+            requiredPermission="medical_screening.approve_gap"
+            requiredModule="medical_screening"
+            moduleLabel="Medical Screening"
+          >
+            <FirstAnnualApprovalsPage />
           </ProtectedRoute>
         }
       />

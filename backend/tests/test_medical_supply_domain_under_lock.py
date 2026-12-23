@@ -218,10 +218,13 @@ class TestLots:
             item.id, org.id, {"quantity": 3}, required_item_types=MEDICAL_ITEM_TYPES
         )
         updated = await service.update_lot(
-            lot.id, org.id, {"quantity": 4}, required_item_types=MEDICAL_ITEM_TYPES
+            lot.id,
+            org.id,
+            {"quantity": 0, "expected_quantity": 3},
+            required_item_types=MEDICAL_ITEM_TYPES,
         )
 
-        assert updated.quantity == 4
+        assert updated.quantity == 0
         assert await service.delete_lot(
             lot.id, org.id, required_item_types=MEDICAL_ITEM_TYPES
         )

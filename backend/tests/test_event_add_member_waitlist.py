@@ -18,7 +18,7 @@ from sqlalchemy.dialects import mysql
 
 from app.models.event import RSVPStatus
 from app.schemas.event import BulkAddAttendees
-from app.services.event_service import EventService
+from app.services.event_service import ALREADY_ANSWERED, EventService
 
 pytestmark = pytest.mark.unit
 
@@ -37,6 +37,8 @@ def _event(max_attendees=10):
         custom_fields={},
         attendance_finalized_at=None,
         is_cancelled=False,
+        is_draft=False,
+        allow_guests=True,
         max_attendees=max_attendees,
         is_restricted=False,
         start_datetime=now + timedelta(days=2),
@@ -166,35 +168,36 @@ async def test_a_checked_in_member_asked_onto_the_waitlist_keeps_their_answer_ti
     assert rsvp.responded_at == first_answer
 
 
-async def test_a_caller_setting_many_answers_is_told_and_left_to_fill_the_seats():
-    service = _service(_event(), _rsvp(RSVPStatus.GOING))
+async def test_adding_many_leaves_a_member_who_answered_alone():
+    rsvp = _rsvp(RSVPStatus.NOT_GOING, guests=0)
+    service = _service(_event(), rsvp)
 
-    rsvp, _ = await service.manager_add_attendee(
-        "event-1",
-        "user-1",
-        "org-1",
-        "officer-1",
-        status="not_going",
-        fill_freed_seats=False,
+    result, error = await service.manager_add_attendee(
+        "event-1", "user-1", "org-1", "officer-1", status="going", skip_existing=True
     )
 
-    assert rsvp.freed_seats is True
+    assert (result, error) == (None, ALREADY_ANSWERED)
+    assert rsvp.status == RSVPStatus.NOT_GOING
     service.promote_from_waitlist.assert_not_awaited()
 
 
-async def test_filling_seats_passes_over_only_the_rows_moved_to_the_waitlist():
+@pytest.mark.parametrize(
+    ("status", "passed_over"),
+    [(RSVPStatus.NOT_GOING, []), (RSVPStatus.WAITLISTED, ["rsvp-moved"])],
+)
+async def test_filling_seats_passes_over_only_a_row_moved_to_the_waitlist(
+    status, passed_over
+):
     service = EventService(MagicMock())
     service.promote_from_waitlist = AsyncMock(return_value=None)
     service._waitlist_size = AsyncMock(return_value=2)
-    declined = _rsvp(RSVPStatus.NOT_GOING)
-    declined.id = "rsvp-declined"
-    waiting = _rsvp(RSVPStatus.WAITLISTED)
-    waiting.id = "rsvp-waiting"
+    moved = _rsvp(status)
+    moved.id = "rsvp-moved"
 
-    await service.fill_freed_seats("event-1", "org-1", moved=[declined, waiting])
+    await service._fill_freed_seats("event-1", "org-1", moved=moved)
 
     service.promote_from_waitlist.assert_awaited_once_with(
-        "event-1", "org-1", passing_over=["rsvp-waiting"]
+        "event-1", "org-1", passing_over=passed_over
     )
 
 
@@ -223,13 +226,15 @@ async def test_the_head_of_the_queue_is_read_without_the_rows_passed_over():
 
 
 async def test_filling_seats_goes_on_for_as_many_members_as_are_waiting():
-    # Sixty Going members set to Not going in one request free sixty seats;
-    # a ceiling of fifty left ten of them empty with members still waiting.
+    # A party's seats can let many smaller ones in; the waitlist's own length
+    # is the only bound.
     service = EventService(MagicMock())
     service._waitlist_size = AsyncMock(return_value=60)
     service.promote_from_waitlist = AsyncMock(return_value=object())
 
-    await service.fill_freed_seats("event-1", "org-1")
+    await service._fill_freed_seats(
+        "event-1", "org-1", moved=_rsvp(RSVPStatus.NOT_GOING)
+    )
 
     assert service.promote_from_waitlist.await_count == 60
 

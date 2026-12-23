@@ -28,6 +28,8 @@ export const BALLOT_SEND_POLL_MAX_FAILURES = 5;
 // Pagination defaults
 // ============================================
 export const DEFAULT_PAGE_SIZE = 25;
+/** How many past events the Events list and Past Events tab fetch at a time, newest first. */
+export const PAST_EVENTS_PAGE_SIZE = 100;
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 
 // ============================================

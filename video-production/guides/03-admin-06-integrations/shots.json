@@ -63,12 +63,12 @@
     {
       "id": "webhook-refused",
       "section": "Webhooks",
-      "say": "Generic Webhooks tells another system when an event, a shift or a training record is created. Oakville's records system sits on the station network, so its address is refused. Every address an integration sends to must be public."
+      "say": "Generic Webhooks tells another system when an event or a shift is created. Oakville's records system sits on the station network, so its address is refused. Every address an integration sends to must be public."
     },
     {
       "id": "webhook-connect",
-      "say": "So Oakville uses its public relay. With a secret, each request is signed with HMAC SHA-256, so the receiver can check it came from you. Tick the events it needs, or none for all of them. Oakville sends training records.",
-      "speak": "So Oakville uses its public relay. With a secret, each request is signed with H MAC SHA two fifty-six, so the receiver can check it came from you. Tick the events it needs, or none for all of them. Oakville sends training records."
+      "say": "So Oakville uses its public relay. With a secret, each request is signed with HMAC SHA-256, so the receiver can check it came from you. Tick the events it needs, or none for all of them. Oakville sends shifts.",
+      "speak": "So Oakville uses its public relay. With a secret, each request is signed with H MAC SHA two fifty-six, so the receiver can check it came from you. Tick the events it needs, or none for all of them. Oakville sends shifts."
     },
     {
       "id": "webhook-test",

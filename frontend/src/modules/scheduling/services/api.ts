@@ -47,7 +47,7 @@ import type {
   AvailabilityFilters,
   MemberHoursReport,
   CoverageReportEntry,
-  CallVolumeReportEntry,
+  CallVolumeReport,
   AvailabilityRecord,
   ShiftSignupResponse,
   EligiblePositionsResponse,
@@ -778,6 +778,8 @@ export interface ExternalShiftCreate {
   external_apparatus_id: string;
   role?: string | undefined;
   notes?: string | undefined;
+  /** Repeated when the same entry is sent again, so it is logged once. */
+  client_request_id?: string | undefined;
 }
 
 /** Omit a key to leave it alone; `null` clears an optional field. */
@@ -1530,9 +1532,9 @@ export const schedulingService = {
     const response = await api.get<CoverageReportEntry[]>('/scheduling/reports/coverage', { params });
     return asArray(response.data);
   },
-  async getCallVolumeReport(params?: ReportFilters): Promise<CallVolumeReportEntry[]> {
-    const response = await api.get<CallVolumeReportEntry[]>('/scheduling/reports/call-volume', { params });
-    return asArray(response.data);
+  async getCallVolumeReport(params?: ReportFilters): Promise<CallVolumeReport> {
+    const response = await api.get<CallVolumeReport>('/scheduling/reports/call-volume', { params });
+    return response.data;
   },
   async getAvailability(params?: AvailabilityFilters): Promise<AvailabilityRecord[]> {
     const response = await api.get<AvailabilityRecord[]>('/scheduling/availability', { params });

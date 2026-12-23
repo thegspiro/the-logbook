@@ -51,8 +51,8 @@ USER = uuid4()
 class _ValidationSession:
     """Replays the query sequence `_validate_assignment_candidate` issues.
 
-    In order: the member is active, they are not already on the shift, they
-    have no overlapping shift, they have no approved time off, and then the
+    In order: the member is active, their row is locked, they hold no other
+    seat (so nothing to overlap), they have no approved time off, and then the
     seat counts. Only the counts vary between these tests, so the first four
     are fixed and every later query answers with `filled`.
     """
@@ -70,10 +70,10 @@ class _ValidationSession:
         self.calls += 1
         if self.calls == 1:  # member is active and in-org
             return SimpleNamespace(scalar_one_or_none=lambda: str(USER))
-        if self.calls == 2:  # not already assigned
-            return SimpleNamespace(scalar_one_or_none=lambda: None)
-        if self.calls == 3:  # no overlapping shift
-            return SimpleNamespace(scalars=lambda: SimpleNamespace(all=lambda: []))
+        if self.calls == 2:  # the member's row lock, whose rows are not read
+            return SimpleNamespace()
+        if self.calls == 3:  # no seat held, on this shift or another
+            return SimpleNamespace(scalars=lambda: [])
         if self.calls == 4:  # no approved time off
             return SimpleNamespace(scalar=lambda: None)
         return SimpleNamespace(scalar=lambda: self._filled)

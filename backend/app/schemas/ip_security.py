@@ -193,7 +193,8 @@ class IPExceptionAuditLogResponse(UTCResponseBase):
     id: str
     exception_id: str
     action: str
-    performed_by: str
+    # Null when the daily expiry sweep acted rather than a person.
+    performed_by: Optional[str] = None
     performed_at: Optional[datetime] = None
     details: Optional[str] = None
     ip_address: Optional[str] = None
