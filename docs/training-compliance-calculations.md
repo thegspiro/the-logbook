@@ -165,8 +165,8 @@ and "(1 expired)" either way. Her colour depends on what grades her:
 department's real date even when the current month is left out of
 compliance, so a certificate that lapsed earlier this month is graded expired
 at once, as the tile counts it. Before, it was graded completed until the
-month ended. One gap remains on its last valid day: the tile counts a
-certificate expiring today as expired.
+month ended. A certificate is in force through its last day, on the tile and in
+the grade alike.
 
 ### Output Fields
 
@@ -559,10 +559,45 @@ percentage  = (2 / 3) × 100 = 66.7%
 
 Jake needs to finish the SOGs Review before the period ends.
 
-### 2e. Fallback (Other Types)
+### 2e. Session Attendance Requirements
 
-Skills evaluation, checklist, knowledge test, and every other type not
-covered above, are met by the latest completed record in the window that is
+A member must attend a set percentage of the sessions linked to the
+requirement (`required_attendance_pct`).
+
+```
+held     = finalized linked sessions in the window, on or before the cut-off and on or
+           after the member's join date
+charged  = held − sessions excused by a leave, waiver or approved request
+attended = sessions whose finalized attendance credited the member
+
+is_complete = attended meets required_attendance_pct of charged,
+              or a Chief's override covers the as-of date
+```
+
+With no session held yet the requirement is not graded. With sessions held and
+every one excused, the member owes nothing and the cell reads **Excused**. The
+rule is `tally_session_attendance`.
+
+### 2f. Shift-Evaluation Requirements
+
+`evaluated_shifts`, `evaluated_calls`, `transports` and `refusals` are counted
+from submitted shift evaluations, never from training records. The window and
+waiver adjustment are the same as for shifts, with the target rounded down to a
+whole number. An evaluation at the lowest rating can be left out of
+`evaluated_shifts` (`evaluation_excludes_lowest_rating`).
+
+### 2g. Knowledge Test Requirements
+
+A passed online attempt from a test that counts toward the requirement meets
+it, when the attempt falls inside the window. A submitted attempt that did not
+pass, or one still open or awaiting review, reads in progress. Without one, the
+requirement falls through to the rule below, so a paper exam recorded as a
+training record still counts.
+
+### 2h. Fallback (Other Types)
+
+Skills evaluation, checklist, a knowledge test with no passed online attempt,
+and every other type not covered above, are met by the latest completed record in the window that is
 of the requirement's `training_type`; when none is, by a record matched by
 name under the certification rule — on or before the requirement's
 `name_match_until`, with the same match key (see Certification Matching
@@ -611,9 +646,13 @@ periods:
 IF requirement.due_date_type = "rolling"
    AND requirement.rolling_period_months is set:
 
-   period_start = today − rolling_period_months
+   period_start = the first day of the month, rolling_period_months − 1
+                  months before today's month
    period_end   = today
 ```
+
+The window is whole calendar months, ending with the current one
+(`rolling_window`): 12 months on October 15, 2025 starts on November 1, 2024.
 
 #### Example: Calendar Year vs. Rolling Window
 
@@ -633,7 +672,7 @@ He has 22 hours so far (see §2a).
 **Rolling 12 months** (`due_date_type = rolling`, `rolling_period_months = 12`):
 
 ```
-Period: Oct 15, 2024 – Oct 15, 2025
+Period: Nov 1, 2024 – Oct 15, 2025
 ```
 
 Now Jake's records from late 2024 (before he was even hired) would count if
@@ -666,8 +705,8 @@ log all 4 hours between October 1 and December 31.
 Jake completed a 3-hour EMS session on October 3 (Q4). He only needs 1 more
 hour this quarter.
 
-**Source:** `_get_requirement_date_window()`
-(`backend/app/api/v1/endpoints/training.py`)
+**Source:** `get_requirement_date_window()` and `rolling_window()`
+(`backend/app/services/training_compliance.py`)
 
 ### Including or Excluding the In-Progress Month (2026-05-03)
 
@@ -746,7 +785,7 @@ Saturday) and nothing yet in October.
 ```
 Window includes October. October target is due, October hours = 0.
 Maria shows a gap for the current month and is flagged at-risk,
-even though Riverside's October drill is still 11 days away.
+even though Riverside's October drill is still 10 days away.
 ```
 
 **`include_current_month = false`** (resolved as-of = **Sep 30, 2025** —
@@ -798,7 +837,10 @@ Waivers come from two database tables:
 | `training_waivers`         | May target specific requirement IDs      |
 | `member_leaves_of_absence` | Applies to **all** training requirements |
 
-Both are merged into a unified `WaiverPeriod` for calculation purposes.
+Both are merged into a unified `WaiverPeriod` for calculation purposes. A
+Chief's override of a session-attendance requirement
+(`training_requirement_overrides`) is loaded the same way, for the one
+requirement it names.
 
 ### 4b. Counting Waived Months
 
@@ -806,7 +848,7 @@ How much of a month a waiver excuses is a department setting,
 **Months on leave** on the compliance settings page
 (`compliance_configs.leave_month_rule`, added 2026-11-02). It applies to
 leaves of absence and training waivers alike, and to every hours, shift and
-call requirement on every screen.
+call and shift-evaluation requirement on every screen.
 
 | Rule                         | A month partly covered by leave…                                   |
 | ---------------------------- | ------------------------------------------------------------------ |
@@ -875,7 +917,9 @@ is **rounded down** (owner decision 2026-11-02): 3 shifts a year with half a
 month excused is 2.875, so 2 are owed. A target that rounds down to 0 is met.
 Hours targets keep two decimals.
 
-> **Bug Fix (2026-02-24):** A rolling period of N months can span N+1 calendar months (e.g., Feb 15 – Feb 14 next year = 12 rolling months spanning 13 calendar months). Previously, `total_months` was set from the rolling period config (12) while the calendar month walk counted 13 months, causing `waived_months > total_months` and negative `active_months`. The fix ensures `total_months` is computed from the actual evaluation period dates rather than the rolling period config value.
+> **Rolling windows** span exactly `rolling_period_months` calendar months, the
+> current one included, and `total_months` is that number, so waived months can
+> never exceed it.
 
 > **Permanent waivers (2026-02-24):** Waivers with no end date (permanent) use a far-future sentinel (9999-12-31) internally. The overlap calculation naturally caps at `period_end`, so only months within the evaluation period are counted as waived.
 
@@ -1009,11 +1053,11 @@ The system monitors certification expiration dates and sends tiered alerts.
 
 ### 5a. Expiration Classification
 
-| Condition                                    | Classification |
-| -------------------------------------------- | -------------- |
-| `expiration_date > today + 90 days`          | Current        |
-| `today < expiration_date <= today + 90 days` | Expiring Soon  |
-| `expiration_date <= today`                   | Expired        |
+| Condition                                     | Classification |
+| --------------------------------------------- | -------------- |
+| `expiration_date > today + 90 days`           | Current        |
+| `today <= expiration_date <= today + 90 days` | Expiring Soon  |
+| `expiration_date < today`                     | Expired        |
 
 ### Example: Classifying Three Members' Certifications
 
@@ -1021,7 +1065,7 @@ On October 15, 2025:
 
 | Member | Certification | Expiration   | Days Until | Classification |
 | ------ | ------------- | ------------ | ---------- | -------------- |
-| Maria  | EMT-B         | Jun 15, 2027 | +609       | Current        |
+| Maria  | EMT-B         | Jun 15, 2027 | +608       | Current        |
 | Carla  | Paramedic     | Nov 30, 2025 | +46        | Expiring Soon  |
 | Tom    | EMT-B         | Sep 30, 2025 | -15        | Expired        |
 
@@ -1330,16 +1374,16 @@ Tom must recertify.
 #### Example: Biannual EMT Refresher Hours
 
 Riverside also has an every-2-years **hours** requirement: 40 hours of EMT
-refresher (training type EMS) in 2024–2025.
+refresher (training type `refresher`) in 2024–2025.
 
-**Jake** logged 44 EMS hours in 2024–2025. One of those records, his EMT
+**Jake** logged 44 refresher hours in 2024–2025. One of those records, his EMT
 refresher from February 2024, carries an expiration date of February 28, 2025. On October 15, 2025:
 
 - 44 ≥ 40, but the counted record with the latest expiry (Feb 28, 2025) has
   lapsed → **expired**, on the matrix and on My Training alike.
 
-**Ana** also logged 44 EMS hours in 2024–2025, none carrying an expiry date.
-Her only dated EMS record is from 2022, with a certificate that lapsed in 2023. It is outside the window, so it is not read:
+**Ana** also logged 44 refresher hours in 2024–2025, none carrying an expiry date.
+Her only dated refresher record is from 2022, with a certificate that lapsed in 2023. It is outside the window, so it is not read:
 
 - 44 ≥ 40 → **completed**. (Before 2026-11-21, My Training read the 2022
   record and showed her expired while the matrix showed her met.)
@@ -1582,8 +1626,8 @@ Mar 10 – Jul 15.
 This changes July's coverage from 25 days to 15. Under the default
 `full_month` rule July is still excused in full and Danielle's requirement
 stays at 21.0 hours. Under `half` July stays half excused at 15 days, but a
-return on July 14 would leave July owed in full (waived months 5 → 4,
-requirement 21.0 → 24.0 hours); under `proportional` each day moves the
+return on July 14 would leave July owed in full (waived share 4 → 3.5,
+requirement 24.0 → 25.5 hours); under `proportional` each day moves the
 target by a thirty-first of a month.
 
 ---

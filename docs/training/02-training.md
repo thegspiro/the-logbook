@@ -2595,7 +2595,7 @@ The areas are:
 | Area                     | What is in it                                                                                                                                |
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Overview**             | Dashboard, Compliance Matrix, Expiring Certs, Training Waivers                                                                               |
-| **Records**              | Submissions to Review, Waiver Requests, Sessions, Possible Double Credit, Course Cohorts, Shift Reports, Monthly Status                      |
+| **Records**              | Submissions to Review, Waiver Requests, Waiver Report, Sessions, Possible Double Credit, Course Cohorts, Shift Reports, Monthly Status       |
 | **Curriculum**           | Requirements, Course Library, Course Links, Programs, Qualifications                                                                         |
 | **Evaluations**          | Practical-skills tools, Knowledge Tests                                                                                                      |
 | **Program Management**   | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                               |
@@ -6673,7 +6673,7 @@ Configuration**).
 | A member on leave still shows non-compliant                       | Check the leave of absence is active under **Members > Admin > Waivers**. Check the department's **Months on leave** setting: under a 15-day rule, a month with only a few days of leave is still mostly or wholly owed. Only requirements with a count are adjusted: hours, shifts, calls, and evaluated shifts, calls, transports and refusals.                                                                                                                                                                                                                                       |
 | A leave was created but training was not adjusted                 | The leave may have been created with **Meeting Attendance & Shift Requirements** only. Its training waiver should appear on the Training Waivers tab. If it is missing, create a training waiver on the Waivers page.                                                                                                                                                                                                                                                                                                                                                                   |
 | A duplicate training record warning                               | The Logbook spots records with the same member, the same course name (ignoring capitals) and a completion date within a day. Check the warning, then go ahead or skip the duplicate.                                                                                                                                                                                                                                                                                                                                                                                                    |
-| The compliance card shows the wrong color                         | Red = an expired certification or fewer than half the requirements met. Yellow = a certification expiring soon, or some requirements not met. Green = all met. Check each requirement's progress.                                                                                                                                                                                                                                                                                                                                                                                       |
+| The compliance card shows the wrong color                         | The colour is the member's standing on the Compliance Matrix: green is compliant, yellow at risk and red non-compliant, at the percentages set in Compliance Settings. A certification that is only expiring soon does not change it. Check each requirement's progress on the matrix.                                                                                                                                                                                                                                                                                                  |
 | A certification alert was not received                            | Each alert stage (90, 60, 30, 7 days) is sent only once. If all stages have been sent, no more alerts come.                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | A rank shows as unrecognized                                      | Open Members Admin to see the rank check. Change the member's rank to one of the ranks set up in Settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | You cannot see the Training module                                | Training is an optional module. Your administrator must turn it on in Settings > Modules.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
@@ -6790,7 +6790,7 @@ details from the form.
 
 | What happened                                      | What it means                                                     |
 | -------------------------------------------------- | ----------------------------------------------------------------- |
-| You delete the parent event                        | The linked training session is not deleted with it.               |
+| You delete the parent event                        | The linked training session is deleted with it.                   |
 | A time from imported data is not on a quarter hour | It is rounded to the nearest quarter hour.                        |
 | The form fills in details from a course            | Nothing is locked. You can change any filled-in value.            |
 | No start date is chosen                            | A Quick Duration button says "Set a start date first".            |
@@ -7037,10 +7037,10 @@ The printed matrix includes:
   only the requirements that grade that class;
 - one mark per cell, explained in a key under the table: **✓** met, **◐** in
   progress, **✗** not started, **Exp** expired, **Due** an existing member
-  before their catch-up deadline, and **—** only where the requirement does not
-  apply to that member. A cell can also read **Exc**, excused for the whole
-  period and counted as met _(2026-12-01)_, or **None held**, a session
-  requirement with no session held yet; the key does not list these two yet;
+  before their catch-up deadline, **Exc** excused for the whole period and
+  counted as met _(2026-12-01)_, **None held** a session requirement with no
+  session held yet, and **—** only where the requirement does not apply to
+  that member;
 - _(2026-11-23)_ under the mark in a certification column, the date the
   member's certificate expires in short form (for example _3/14/27_), and a
   line in the key saying so. A certificate with no expiry date, or none on
@@ -7234,8 +7234,9 @@ Phase 3 is now 100% complete, and Alex moves on to Phase 4.
 
 **Edge case — certification expiring soon:** Alex's CPR/AED card expires in
 September. It appears on **Expiring Certs**, and on her list of upcoming
-expirations. If your department has turned on **Email members when a certification is close to expiring**, Alex gets an in-app and email alert at 90 days before expiry. Her
-compliance card shows yellow.
+expirations. If your department has turned on **Email members when a certification is close to expiring**, Alex gets an in-app and email alert at 90 days before expiry. The
+warning does not lower her compliance: the certification counts as met until the
+day after it expires.
 
 ### Part 5: Phase 4 — Live Fire & Graduation (August – September)
 
@@ -7307,7 +7308,7 @@ Lt. Santos opens **Events > Create Event** and fills in the drill:
 | Event Type           | Training                                              |
 | Recurring            | No                                                    |
 | Date                 | Saturday, June 13, 2026                               |
-| Time                 | 08:00 – 12:00                                         |
+| Time                 | 08:30 – 12:30                                         |
 | Location             | 415 Industrial Pkwy (acquired structure)              |
 | RSVP Required        | Yes                                                   |
 | RSVP Fields          | Dietary restrictions, accessibility needs (for lunch) |
@@ -7373,7 +7374,8 @@ By 08:15, 24 of the 28 have checked in. Two more arrive by 08:20 and scan in.
 phone camera. Lt. Santos opens the event's check-in list on his tablet, finds
 Thompson, and checks him in.
 
-Final attendance at 08:30: 27 present out of 28. FF Garcia called in sick.
+Final attendance at 08:30: 27 present out of 28. FF Garcia, one of the two
+observers, called in sick.
 
 ### Part 4: Drill Execution & Documentation
 
@@ -7416,12 +7418,12 @@ roof ventilation. All 10 get 4 hours.
 
 **The result:**
 
-| Measure            | Value                              |
-| ------------------ | ---------------------------------- |
-| Reports filed      | 26 (one per trainee present)       |
-| Credit hours each  | 4                                  |
-| Total hours logged | 104                                |
-| Linked course      | Structural Firefighting Operations |
+| Measure            | Value                                       |
+| ------------------ | ------------------------------------------- |
+| Reports filed      | 26 (one per trainee; the observer has none) |
+| Credit hours each  | 4                                           |
+| Total hours logged | 104 before the correction below, 102 after  |
+| Linked course      | Structural Firefighting Operations          |
 
 ![The Crew summary table on Scheduling > Shift Reports — one row per crew member with report count, hours, calls and average rating](./images/02-90-crew-summary-table.png)
 
@@ -7429,8 +7431,8 @@ There is no table for one drill. **Scheduling > Shift Reports** totals the
 reports per crew member — Crew member, Reports, Hours, Calls and average
 rating — and the individual reports are in the **Review Queue** beside it.
 
-**Edge case — leaving early:** FF Patel leaves after Rotation 2 because of a
-family emergency, so she trained 2 of the 4 hours. Before finalizing, Lt.
+**Edge case — leaving early:** FF Patel leaves at 10:30, during
+Rotation 2, because of a family emergency, so she trained 2 of the 4 hours. Before finalizing, Lt.
 Santos uses **Edit Times** to set her real time, and the Ladder 1 officer
 changes her report to 2 hours. She is credited 2 hours, and her compliance
 reflects the partial credit.
@@ -7467,13 +7469,13 @@ green, thanks to the 4 hours from the drill.
 **Drill figures:** The event page has no summary panel for a drill. Worked out
 by hand, this drill's figures are:
 
-| Measure            | Value                               |
-| ------------------ | ----------------------------------- |
-| Attendance rate    | 93% (26 of 28 who replied)          |
-| Average hours      | 3.9 (because of one 2-hour partial) |
-| Total participants | 26                                  |
-| Skills sign-offs   | 78 (about 3 per trainee)            |
-| Apparatus used     | 3 (Engine 1, Engine 3, Ladder 1)    |
+| Measure            | Value                                |
+| ------------------ | ------------------------------------ |
+| Attendance rate    | 96% (27 of 28 who replied)           |
+| Average hours      | 3.9 per trainee (one 2-hour partial) |
+| Total participants | 27 (26 trainees and 1 observer)      |
+| Skills sign-offs   | 78 (about 3 per trainee)             |
+| Apparatus used     | 3 (Engine 1, Engine 3, Ladder 1)     |
 
 The department-wide events analytics page (from the Events page's menu) shows attendance trends across
 all events. An event's own analytics page reports QR check-in activity — scans,

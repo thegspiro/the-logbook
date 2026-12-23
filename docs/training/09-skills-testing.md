@@ -402,7 +402,7 @@ department.
 | Some members cannot use the search                      | It needs the **View training records** or **Manage training records** permission                        |
 
 The search shows **only a name** — no phone number, email or address. That is
-why every member can use it without opening the member directory.
+why it does not need access to the member directory.
 
 ![Candidate name search on the Start Skill Test page with matching members listed](./images/09-07-candidate-search.png)
 
@@ -988,7 +988,7 @@ is greyed out and the line under the date picker says why. For a longer
 period, export one year at a time. Export is for officers only.
 
 **When a list fails to load** _(2026-12-01)_. If **Skills Test Records**, the
-**Skill Test Templates** list, or a member's **Available Tests** or **My
+**Skills Test Templates** list, or a member's **Available Tests** or **My
 Results** cannot be loaded, the list is replaced by a red notice giving the
 reason (for example _"Failed to load tests"_ or _"Failed to load templates"_)
 and a **Try again** button. Before, a failed load fell through to the empty
@@ -1012,7 +1012,7 @@ _(2026-12-08)_ Three more screens do the same:
 
 ![Skills Test Records with Needs Validation selected shows a load failure and Try again](./images/09-36-review-queue-load-failed.png)
 
-![Skill Test Templates shows a load failure and Try again instead of an empty list](./images/09-37-templates-load-failed.png)
+![Skills Test Templates shows a load failure and Try again instead of an empty list](./images/09-37-templates-load-failed.png)
 
 ### What the member sees
 
@@ -1603,10 +1603,10 @@ get an in-app notice (SKT17-1); until that is built, tell them yourself.
 
 ![The Void test result dialog, saying the record stays in the member's history marked as voided, with an example reason typed in and the amber Void result button enabled](./images/09-28-void-result-dialog.png)
 
-The void icon on a row in **Skill Test Records** opens the same dialog, so you
+The void icon on a row in **Skills Test Records** opens the same dialog, so you
 can withdraw a result without opening it first.
 
-![The Void test result dialog opened from a Skill Test Records row, naming the candidate and the test, with an example reason typed in and the amber Void result button enabled](./images/09-29-void-dialog-test-records.png)
+![The Void test result dialog opened from a Skills Test Records row, naming the candidate and the test, with an example reason typed in and the amber Void result button enabled](./images/09-29-void-dialog-test-records.png)
 
 > **An official result cannot be deleted.** A scored evaluation is a record of
 > what an examiner saw. It is withdrawn, not erased. Void is the action, and
@@ -1615,7 +1615,7 @@ can withdraw a result without opening it first.
 > **Cancel is not void.** An unscored test has no result to withdraw and
 > nothing to give back, so it needs neither.
 
-The cancel icon on an unfinished test's row in **Skill Test Records** opens a
+The cancel icon on an unfinished test's row in **Skills Test Records** opens a
 dialog that names the candidate and the test and says what will happen: anything
 already scored is kept, and no result is recorded. The reason is optional. **Keep
 it open** leaves the test as it was.
@@ -1753,7 +1753,7 @@ records** permission.
 | **Validate**, send back, **void** or **release** a result | Officers                                                                                             |
 | Delete a **practice** run                                 | The candidate, the examiner, or an officer                                                           |
 | Delete an **official** result                             | Nobody — use **Void**                                                                                |
-| **Cancel** an unscored test                               | Officers, from Skill Test Records. The examiner can also cancel it until an officer has validated it |
+| **Cancel** an unscored test                               | Officers, from Skills Test Records. The examiner can also cancel it until an officer has validated it |
 | Add or remove a **named viewer**                          | Officers                                                                                             |
 | Set the department disclosure defaults                    | Officers                                                                                             |
 | Export test records                                       | Officers                                                                                             |
