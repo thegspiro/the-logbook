@@ -28,6 +28,8 @@ NC='\033[0m' # No Color
 INSTALL_DIR="/mnt/user/appdata/the-logbook"
 BACKUP_DIR="/mnt/user/backups/the-logbook"
 REPO_URL="https://github.com/thegspiro/the-logbook.git"
+# Every container_name in unraid/docker-compose-*.yml.
+CONTAINERS="logbook-frontend logbook-backend logbook-backup logbook-clamav logbook-db logbook-redis"
 
 # ============================================
 # Helper Functions
@@ -118,6 +120,35 @@ echo "4) Uninstall / Remove Application"
 echo ""
 ask INSTALL_TYPE "Choose option [1-4]: "
 
+# Runs before anything is stopped. The database can only be read with the
+# passwords and encryption key in the .env it was created with, so writing a
+# new .env beside an existing database would lock the department out of it.
+check_install_choice() {
+    case "$INSTALL_TYPE" in
+        1|2|3|4) ;;
+        *)
+            print_error "'$INSTALL_TYPE' is not one of the options. Nothing was changed."
+            exit 1
+            ;;
+    esac
+
+    if [ -z "$(ls -A "$INSTALL_DIR/mysql" 2>/dev/null)" ]; then
+        return 0
+    fi
+    if [ "$INSTALL_TYPE" = "1" ]; then
+        print_error "$INSTALL_DIR already holds a Logbook database. Nothing was changed."
+        print_error "Run this script again and choose option 2 to keep using it, or option 3"
+        print_error "to move it aside and start with an empty department."
+        exit 1
+    fi
+    if [ "$INSTALL_TYPE" = "2" ] && [ ! -f "$INSTALL_DIR/.env" ]; then
+        print_error "$INSTALL_DIR holds a database but its .env file is missing. Nothing was changed."
+        print_error "The passwords and encryption key in that file are the only way to read the"
+        print_error "data. Put it back (backups are in $BACKUP_DIR), then run this script again."
+        exit 1
+    fi
+}
+
 # ============================================
 # Clean Up Existing Containers
 # ============================================
@@ -128,10 +159,12 @@ cleanup_containers() {
     # Stop and remove containers
     if docker ps -a | grep -q "logbook"; then
         print_info "Stopping existing containers..."
-        docker stop logbook-frontend logbook-backend logbook-db logbook-redis 2>/dev/null || true
+        # shellcheck disable=SC2086  # one argument per container
+        docker stop $CONTAINERS 2>/dev/null || true
 
         print_info "Removing existing containers..."
-        docker rm -f logbook-frontend logbook-backend logbook-db logbook-redis 2>/dev/null || true
+        # shellcheck disable=SC2086
+        docker rm -f $CONTAINERS 2>/dev/null || true
 
         print_success "Existing containers removed"
     else
@@ -156,32 +189,36 @@ cleanup_containers() {
 # Backup Existing Data
 # ============================================
 
+# Copy the database, stored files and .env into the new folder $1. Returns
+# non-zero if any part could not be copied, so a caller never replaces or
+# deletes data on the strength of a copy that is not there. -H follows a folder
+# that is itself a symlink (uploads kept on another disk), which would
+# otherwise be copied as a link.
+copy_install_data() {
+    local dest="$1" item
+    mkdir -p "$dest" || return 1
+    # The .env in it holds the key that unlocks the data beside it.
+    chmod 700 "$dest" || return 1
+    for item in mysql data uploads .env; do
+        [ -e "$INSTALL_DIR/$item" ] || continue
+        cp -RH --preserve=mode,timestamps "$INSTALL_DIR/$item" "$dest/$item" || return 1
+    done
+}
+
 backup_existing_data() {
     if [ "$INSTALL_TYPE" == "2" ] || [ "$INSTALL_TYPE" == "3" ]; then
         if [ -d "$INSTALL_DIR" ]; then
             print_header "BACKING UP EXISTING DATA"
 
-            BACKUP_DATE=$(date +%Y%m%d_%H%M%S)
-            BACKUP_PATH="${BACKUP_DIR}/backup_${BACKUP_DATE}"
-
-            mkdir -p "$BACKUP_DIR"
-
+            BACKUP_PATH="${BACKUP_DIR}/backup_$(date +%Y%m%d_%H%M%S)"
             print_info "Creating backup at: $BACKUP_PATH"
 
-            # Backup data directories
-            if [ -d "$INSTALL_DIR/mysql" ]; then
-                cp -r "$INSTALL_DIR/mysql" "$BACKUP_PATH/mysql" 2>/dev/null || true
-            fi
-            if [ -d "$INSTALL_DIR/data" ]; then
-                cp -r "$INSTALL_DIR/data" "$BACKUP_PATH/data" 2>/dev/null || true
-            fi
-            if [ -d "$INSTALL_DIR/uploads" ]; then
-                cp -r "$INSTALL_DIR/uploads" "$BACKUP_PATH/uploads" 2>/dev/null || true
-            fi
-
-            # Backup .env file
-            if [ -f "$INSTALL_DIR/.env" ]; then
-                cp "$INSTALL_DIR/.env" "$BACKUP_PATH/.env" 2>/dev/null || true
+            if ! copy_install_data "$BACKUP_PATH"; then
+                print_error "The backup could not be completed (see the message above; a full disk is"
+                print_error "the usual cause). Nothing was updated, and your data is untouched."
+                print_error "Delete the partial copy in $BACKUP_PATH, then run this script again."
+                print_error "To restart the version you had, run: cd $INSTALL_DIR && $COMPOSE up -d"
+                exit 1
             fi
 
             print_success "Backup created: $BACKUP_PATH"
@@ -483,6 +520,15 @@ generate_env() {
 
     prompt_https_origin
 
+    # An uninstall leaves the old .env behind. Its key is what opens the
+    # backups made with it, so keep it. .gitignore names this pattern.
+    if [ -f "$ENV_FILE" ]; then
+        old_env="$ENV_FILE.old.$(date +%Y%m%d_%H%M%S)"
+        mv "$ENV_FILE" "$old_env"
+        chmod 600 "$old_env"
+        print_info "The previous settings and encryption key are kept in $old_env"
+    fi
+
     # Generate secrets
     SECRET_KEY=$(openssl rand -hex 32)
     ENCRYPTION_KEY=$(openssl rand -hex 32)
@@ -623,6 +669,16 @@ start_services() {
 # Verify Deployment
 # ============================================
 
+# Asks docker for the state rather than searching `docker ps` text, which
+# prints the name after the status.
+report_container() {
+    if [ -n "$(docker ps -q --filter "status=running" --filter "name=^$1\$" 2>/dev/null)" ]; then
+        print_success "$2 container is running"
+    else
+        print_warning "$2 container may not be running correctly"
+    fi
+}
+
 verify_deployment() {
     print_header "VERIFYING DEPLOYMENT"
 
@@ -637,23 +693,12 @@ verify_deployment() {
     $COMPOSE ps
 
     # Check if containers are healthy
-    if docker ps | grep -q "logbook-frontend.*Up"; then
-        print_success "Frontend container is running"
-    else
-        print_warning "Frontend container may not be running correctly"
-    fi
-
-    if docker ps | grep -q "logbook-backend.*Up"; then
-        print_success "Backend container is running"
-    else
-        print_warning "Backend container may not be running correctly"
-    fi
-
-    if docker ps | grep -q "logbook-db.*Up"; then
-        print_success "Database container is running"
-    else
-        print_warning "Database container may not be running correctly"
-    fi
+    report_container logbook-frontend Frontend
+    report_container logbook-backend Backend
+    report_container logbook-db Database
+    report_container logbook-redis Redis
+    report_container logbook-backup Backup
+    report_container logbook-clamav "Malware scanner"
 
     # Test connectivity
     print_info "Testing application connectivity..."
@@ -700,6 +745,7 @@ verify_deployment() {
 
 display_summary() {
     PUBLIC_ORIGIN=$(sed -n 's/^ALLOWED_ORIGINS=//p' "$INSTALL_DIR/.env" | head -n 1)
+    BACKEND_PORT_CFG=$(sed -n 's/^BACKEND_PORT=//p' "$INSTALL_DIR/.env" | tail -n 1)
     print_header "INSTALLATION COMPLETE!"
 
     echo ""
@@ -707,7 +753,7 @@ display_summary() {
     echo ""
     echo -e "${BLUE}Access Information:${NC}"
     echo -e "  Frontend:  ${GREEN}${PUBLIC_ORIGIN}${NC}"
-    echo -e "  Backend:   ${GREEN}http://${UNRAID_IP}:7881/health${NC}"
+    echo -e "  Backend:   ${GREEN}http://${UNRAID_IP}:${BACKEND_PORT_CFG:-7881}/health${NC}"
     echo "  (API docs are disabled in production; enabling them blocks startup)"
     echo ""
     echo -e "${BLUE}Useful Commands:${NC}"
@@ -759,6 +805,13 @@ uninstall_application() {
     echo "2) Remove everything (containers, images, and all data)"
     echo ""
     ask UNINSTALL_TYPE "Choose option [1-2]: "
+    case "$UNINSTALL_TYPE" in
+        1|2) ;;
+        *)
+            print_error "'$UNINSTALL_TYPE' is not one of the options. Nothing was removed."
+            exit 1
+            ;;
+    esac
 
     # Stop and remove containers via compose if available
     if [ -f "$INSTALL_DIR/docker-compose.yml" ]; then
@@ -770,8 +823,10 @@ uninstall_application() {
 
     # Force-remove any remaining containers by name
     print_info "Removing any remaining containers..."
-    docker stop logbook-frontend logbook-backend logbook-db logbook-redis 2>/dev/null || true
-    docker rm -f logbook-frontend logbook-backend logbook-db logbook-redis 2>/dev/null || true
+    # shellcheck disable=SC2086  # one argument per container
+    docker stop $CONTAINERS 2>/dev/null || true
+    # shellcheck disable=SC2086
+    docker rm -f $CONTAINERS 2>/dev/null || true
 
     # Remove the docker network
     for net in $(docker network ls --filter "name=logbook" -q 2>/dev/null); do
@@ -782,17 +837,12 @@ uninstall_application() {
     if [ "$UNINSTALL_TYPE" == "2" ]; then
         # Create a final backup before deleting data
         print_info "Creating final backup before removal..."
-        BACKUP_DATE=$(date +%Y%m%d_%H%M%S)
-        BACKUP_PATH="${BACKUP_DIR}/backup_final_${BACKUP_DATE}"
-        mkdir -p "$BACKUP_PATH"
-
-        for dir in mysql data uploads; do
-            if [ -d "$INSTALL_DIR/$dir" ]; then
-                cp -r "$INSTALL_DIR/$dir" "$BACKUP_PATH/$dir" 2>/dev/null || true
-            fi
-        done
-        if [ -f "$INSTALL_DIR/.env" ]; then
-            cp "$INSTALL_DIR/.env" "$BACKUP_PATH/.env" 2>/dev/null || true
+        BACKUP_PATH="${BACKUP_DIR}/backup_final_$(date +%Y%m%d_%H%M%S)"
+        if ! copy_install_data "$BACKUP_PATH"; then
+            print_error "The final backup could not be completed (see the message above), so no data"
+            print_error "was deleted. It is still in $INSTALL_DIR. Free some space, delete the"
+            print_error "partial copy in $BACKUP_PATH, and run this script again."
+            exit 1
         fi
         print_success "Final backup saved to: $BACKUP_PATH"
 
@@ -816,9 +866,10 @@ uninstall_application() {
     print_success "The Logbook has been uninstalled."
     if [ "$UNINSTALL_TYPE" == "1" ]; then
         echo -e "  Your data is preserved in: ${BLUE}$INSTALL_DIR${NC}"
-        echo "  You can reinstall at any time by running this script again."
+        echo "  You can reinstall at any time: run this script again and choose option 2."
     else
         echo -e "  A final backup was saved to: ${BLUE}$BACKUP_PATH${NC}"
+        echo "  Your settings and encryption key are still in $INSTALL_DIR/.env."
     fi
     echo ""
 }
@@ -828,6 +879,8 @@ uninstall_application() {
 # ============================================
 
 main() {
+    check_install_choice
+
     # Handle uninstall separately
     if [ "$INSTALL_TYPE" == "4" ]; then
         uninstall_application

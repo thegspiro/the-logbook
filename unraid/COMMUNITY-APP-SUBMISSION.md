@@ -346,7 +346,7 @@ https://raw.githubusercontent.com/thegspiro/the-logbook/main/unraid/screenshots/
 - [ ] Project URL points to GitHub
 - [ ] Icon URL publicly accessible
 - [ ] Repository URL correct
-- [ ] WebUI template uses placeholders: `http://[IP]:[PORT:7880]`
+- [ ] WebUI template uses placeholders and the container port: `http://[IP]:[PORT:3000]`
 
 ### Testing Checklist
 
