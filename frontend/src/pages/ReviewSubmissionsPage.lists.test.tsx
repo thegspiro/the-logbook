@@ -94,11 +94,13 @@ describe('ReviewSubmissionsPage — All Submissions', () => {
     renderWithRouter(<ReviewSubmissionsPage />);
     await user.click(await screen.findByRole('button', { name: /All Submissions/ }));
 
-    await user.click(await screen.findByRole('button', { name: 'Show older submissions' }));
+    // By text: working out a role and name for every control on a hundred cards
+    // takes seconds, and passed the time limit on a busy CI machine.
+    await user.click(await screen.findByText('Show older submissions'));
 
     expect(await screen.findByText('Class 102')).toBeInTheDocument();
     expect(screen.getByText('Class 0')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Show older submissions' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Show older submissions')).not.toBeInTheDocument();
   });
 });
 
