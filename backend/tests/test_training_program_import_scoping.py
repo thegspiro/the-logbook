@@ -39,6 +39,7 @@ class RecordingSession:
         self.refresh = AsyncMock()
         self.flush = AsyncMock()
         self.rollback = AsyncMock()
+        self.begin_nested = AsyncMock()
 
     def add(self, obj):
         self.added.append(obj)

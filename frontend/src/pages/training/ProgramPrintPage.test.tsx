@@ -137,6 +137,60 @@ describe('ProgramPrintPage enrolled members', () => {
     });
   });
 
+  it('prints the status and structure in words', async () => {
+    mockGetProgram.mockResolvedValue({ ...structuredClone(program), time_limit_days: 1 });
+    mockGetProgramEnrollments.mockResolvedValue([{ ...structuredClone(enrollment), status: 'on_hold' }]);
+    renderAt('?id=prog-1');
+
+    expect(within(await memberRow('A. Ferraro')).getByText('On Hold')).toBeInTheDocument();
+    const details = (await screen.findAllByRole('cell')).map((c) => c.textContent);
+    expect(details).toContain('Structure: Phased');
+    expect(details).toContain('Time Limit: 1 day');
+  });
+
+  it('counts only the members still in the program as enrolled', async () => {
+    mockGetProgramEnrollments.mockResolvedValue(
+      ['active', 'on_hold', 'completed', 'withdrawn', 'expired'].map((status, i) => ({
+        ...structuredClone(enrollment),
+        id: `enr-${i}`,
+        user_name: `Member ${i}`,
+        status,
+      }))
+    );
+    renderAt('?id=prog-1');
+
+    expect(await enrolledCell()).toHaveTextContent('Enrolled: 2');
+    // Everyone is still listed, with where they stand.
+    expect(await memberRow('Member 3')).toHaveTextContent('Withdrawn');
+  });
+
+  it('says the requirements could not be read instead of printing none', async () => {
+    mockGetProgramRequirements.mockRejectedValue(new Error('offline'));
+    renderAt('?id=prog-1');
+
+    expect(await screen.findByText(/requirements could not be loaded/i)).toBeInTheDocument();
+    const orientation = screen.getAllByRole('row').find((r) => within(r).queryByText('Orientation'));
+    expect(within(orientation as HTMLElement).queryByText('0')).not.toBeInTheDocument();
+  });
+
+  it('marks a requirement that is not currently required', async () => {
+    mockGetProgramRequirements.mockResolvedValue([
+      {
+        id: 'pr-1',
+        program_id: 'prog-1',
+        requirement_id: 'r-1',
+        phase_id: 'phase-1',
+        is_required: true,
+        sort_order: 0,
+        requirement: { id: 'r-1', name: 'Ladders', active: false },
+      },
+    ]);
+    renderAt('?id=prog-1');
+
+    const row = (await screen.findAllByRole('row')).find((r) => within(r).queryByText(/Ladders/));
+    expect(row).toHaveTextContent('Not currently required');
+  });
+
   it('reads the roster from its own endpoint, not from the programme', async () => {
     renderAt('?id=prog-1');
 
@@ -148,7 +202,7 @@ describe('ProgramPrintPage enrolled members', () => {
     renderAt('?id=prog-1');
 
     const row = await memberRow('A. Ferraro');
-    expect(within(row).getByText('active')).toBeInTheDocument();
+    expect(within(row).getByText('Active')).toBeInTheDocument();
     expect(within(row).getByText('42%')).toBeInTheDocument();
   });
 

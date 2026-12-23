@@ -19,7 +19,7 @@ from loguru import logger
 from sqlalchemy import delete, func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import or_, select, update
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import IntegrityError, StatementError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -88,7 +88,10 @@ from app.services.email_policy import (
 from app.services.email_service import EmailService, wrap_email_body
 from app.services.email_theme import ACCENT_GREEN, ACCENT_RED
 from app.services.notifications_service import NotificationsService
-from app.services.program_requirement_deadlines import notify_completed_requirements
+from app.services.program_requirement_deadlines import (
+    long_date,
+    notify_completed_requirements,
+)
 from app.services.shift_evaluation_rules import EVALUATION_REQUIREMENT_TARGETS
 from app.services.shift_evaluation_template_service import INACTIVE_FORM_MESSAGE
 from app.services.training_compliance import (
@@ -159,6 +162,30 @@ MANUALLY_COMPLETABLE_STATUSES = (EnrollmentStatus.ACTIVE, EnrollmentStatus.ON_HO
 # _withdraw_in_progress_enrollments).
 PROGRAM_DEACTIVATED_WITHDRAWAL_REASON = (
     "Withdrawn automatically: the pipeline was deactivated."
+)
+
+
+#: Carried by a copy, an export and an import of a program.
+_RECERT_FIELDS = (
+    "recert_enabled",
+    "recert_interval_months",
+    "recert_anchor_month",
+    "recert_anchor_day",
+)
+
+#: What a requirement needs to be graded, beyond the fields the export names
+#: one by one. Linked course and skill ids are left out: they are this
+#: department's, and would point at nothing in the one importing the file.
+_PORTABLE_REQUIREMENT_FIELDS = (
+    "required_shifts",
+    "required_calls",
+    "required_call_types",
+    "required_transports",
+    "required_refusals",
+    "evaluation_excludes_lowest_rating",
+    "checklist_items",
+    "recency_days",
+    "allows_external_credit",
 )
 
 
@@ -334,7 +361,7 @@ class TrainingProgramService:
                 "subject": f"Enrolled in Training Program: {program.name}",
                 "message": (
                     f"You have been enrolled in the {program.name} training program. "
-                    f"{'Target completion: ' + str(enrollment.target_completion_date) if enrollment.target_completion_date else 'Check your training dashboard for details.'}"
+                    f"{'Target completion: ' + long_date(enrollment.target_completion_date) if enrollment.target_completion_date else 'Check your training dashboard for details.'}"
                 ),
                 "category": NotificationCategory.TRAINING,
                 "action_url": f"/training/my-progress/{enrollment.id}",
@@ -494,7 +521,7 @@ class TrainingProgramService:
             subject = f"Training deadline passed: {program.name}"
             message = (
                 f"The deadline for {program.name} "
-                f"{'was ' + str(deadline) if deadline else 'has passed'} and "
+                f"{'was ' + long_date(deadline) if deadline else 'has passed'} and "
                 f"you finished {progress}% of it. Your progress is saved — "
                 f"talk to a training officer about getting more time."
             )
@@ -551,9 +578,10 @@ class TrainingProgramService:
         enrollment: ProgramEnrollment,
         program: TrainingProgram,
     ) -> None:
-        """Tell the member that a new recertification cycle
-        has started and their progress was reset for it. Best-effort — callers
-        wrap this so a notification failure never breaks the reset itself."""
+        """Tell the member their progress was reset: for a new recertification
+        cycle, or, on a program without recertification, because an officer
+        started it over. Best-effort — callers wrap this so a notification
+        failure never breaks the reset itself."""
         organization_id = enrollment.organization_id
         user_result = await self.db.execute(
             select(User).where(User.id == str(enrollment.user_id))
@@ -565,13 +593,22 @@ class TrainingProgramService:
         notif_service = NotificationsService(self.db)
         deadline = getattr(enrollment, "next_recert_reset_at", None)
         deadline_clause = (
-            f" Complete the requirements before {deadline}." if deadline else ""
+            f" Complete the requirements before {long_date(deadline)}."
+            if deadline
+            else ""
         )
-        subject = f"Recertification cycle started: {program.name}"
-        message = (
-            f"A new recertification cycle for {program.name} has begun and "
-            f"your progress has been reset for it.{deadline_clause}"
-        )
+        if program.recert_enabled:
+            subject = f"Recertification cycle started: {program.name}"
+            message = (
+                f"A new recertification cycle for {program.name} has begun and "
+                f"your progress has been reset for it.{deadline_clause}"
+            )
+        else:
+            subject = f"Program started over: {program.name}"
+            message = (
+                f"An officer started {program.name} over for you and your "
+                "progress has been reset."
+            )
         action_path = f"/training/my-progress/{enrollment.id}"
         await notif_service.log_notification(
             organization_id=organization_id,
@@ -628,24 +665,23 @@ class TrainingProgramService:
                 EvocLevel.is_active.is_(True),
             )
         )
-        evoc_level = evoc_result.scalar_one_or_none()
-        if not evoc_level:
-            return
-
+        # Nothing stops two levels naming the same program; it certifies both.
         evoc_service = EvocLevelService(self.db)
-        new_operators = await evoc_service.auto_add_operators_for_evoc_completion(
-            user_id=str(enrollment.user_id),
-            evoc_level_id=str(evoc_level.id),
-            organization_id=str(program.organization_id),
-            completion_credit_id=completion_credit_id,
-        )
-
-        if new_operators:
-            logger.info(
-                f"Auto-added {len(new_operators)} operator record(s) for user "
-                f"{enrollment.user_id} after EVOC level {evoc_level.level_number} "
-                f"completion"
+        for evoc_level in evoc_result.scalars().all():
+            new_operators = await evoc_service.auto_add_operators_for_evoc_completion(
+                user_id=str(enrollment.user_id),
+                evoc_level_id=str(evoc_level.id),
+                organization_id=str(program.organization_id),
+                completion_credit_id=completion_credit_id,
             )
+            if new_operators:
+                logger.info(
+                    "Auto-added {} operator record(s) for user {} after EVOC "
+                    "level {} completion",
+                    len(new_operators),
+                    enrollment.user_id,
+                    evoc_level.level_number,
+                )
 
     async def _claim_completion(
         self,
@@ -1359,6 +1395,14 @@ class TrainingProgramService:
         except ValueError:
             return None, f"Invalid structure type: {prog.structure_type}"
 
+        numbers = [phase.phase_number for phase in payload.phases]
+        for number in numbers:
+            if numbers.count(number) > 1:
+                return None, (
+                    f"Two phases are numbered {number}. "
+                    "Give each phase its own number."
+                )
+
         # Validate every linked course up front, before anything is added to the
         # session — a rejection part-way through the build would otherwise leave
         # flushed rows behind for this transaction to roll back.
@@ -1406,10 +1450,15 @@ class TrainingProgramService:
             description=prog.description,
             code=prog.code,
             target_position=prog.target_position,
-            target_roles=prog.target_roles,
+            target_roles=normalize_id_list(prog.target_roles) or None,
             structure_type=structure_type,
             time_limit_days=prog.time_limit_days,
             warning_days_before=prog.warning_days_before,
+            reminder_conditions=(
+                prog.reminder_conditions.model_dump(exclude_none=True)
+                if prog.reminder_conditions
+                else None
+            ),
             is_template=prog.is_template,
             recert_enabled=getattr(prog, "recert_enabled", False),
             recert_interval_months=getattr(prog, "recert_interval_months", None),
@@ -1531,7 +1580,7 @@ class TrainingProgramService:
             try:
                 frequency = RequirementFrequency(req_input.frequency)
             except ValueError:
-                frequency = RequirementFrequency.ONE_TIME
+                return f"Invalid frequency: {req_input.frequency}"
 
             checklist = to_storage(req_input.checklist_items) or None
 
@@ -2348,7 +2397,8 @@ class TrainingProgramService:
         Delete a phase and everything anchored to it, cleaning up enrolled
         members (auto-clean): drop the phase's requirement links and their
         progress rows, delete the phase's milestones, re-anchor any enrollee
-        parked on this phase to the first remaining phase, then recompute /
+        parked on this phase to the next phase (the previous one
+        when it was the last), then recompute /
         re-advance those enrollments. Returns (ok, error_message).
         """
         phase = await self._get_program_phase(phase_id, program_id, organization_id)
@@ -2403,7 +2453,9 @@ class TrainingProgramService:
                 )
             )
 
-        # Re-anchor enrollees parked on this phase to the first remaining phase.
+        # Re-anchor enrollees parked on this phase to the one after it: they
+        # have finished everything before. Sending them back to the first phase
+        # left them behind any phase an officer has to advance them out of.
         remaining_result = await self.db.execute(
             select(ProgramPhase)
             .where(
@@ -2413,7 +2465,9 @@ class TrainingProgramService:
             .order_by(ProgramPhase.phase_number)
         )
         remaining_phases = list(remaining_result.scalars().all())
-        fallback_phase_id = remaining_phases[0].id if remaining_phases else None
+        later = [p for p in remaining_phases if p.phase_number > phase.phase_number]
+        landing = later[:1] or remaining_phases[-1:]
+        fallback_phase_id = landing[0].id if landing else None
 
         # Drop the deleted phase from every other phase's prerequisite list. A
         # dangling id gates nothing, but it survives duplication and export, and
@@ -2702,6 +2756,10 @@ class TrainingProgramService:
             and data["is_required"] != program_requirement.is_required
         )
 
+        phase_changed = "phase_id" in data and str(data["phase_id"] or "") != str(
+            program_requirement.phase_id or ""
+        )
+
         # Moving to a different phase: the target must belong to this program.
         if data.get("phase_id") is not None:
             target_phase = await self._get_program_phase(
@@ -2720,8 +2778,9 @@ class TrainingProgramService:
         pr_id = program_requirement.id
         program_id_str = str(program_requirement.program_id)
 
-        # Recompute enrollments whose completion math just changed.
-        if required_changed:
+        # Recompute enrollments whose completion math just changed. Moving the
+        # last open item out of a phase finishes the phase for its members.
+        if required_changed or phase_changed:
             enrollment_rows = await self.db.execute(
                 select(ProgramEnrollment.id).where(
                     ProgramEnrollment.program_id == program_id_str,
@@ -3161,7 +3220,20 @@ class TrainingProgramService:
             enrolled_by=enrolled_by,
         )
         if enrollment is None:
-            return None, "User is already enrolled in this program"
+            # Locking, so it sees what add_enrollment_rows' own read saw.
+            active = await self.db.scalar(
+                select(ProgramEnrollment.id)
+                .where(
+                    ProgramEnrollment.user_id == str(enrollment_data.user_id),
+                    ProgramEnrollment.program_id == str(program.id),
+                    ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
+                )
+                .limit(1)
+                .with_for_update()
+            )
+            if active:
+                return None, "User is already enrolled in this program"
+            return None, "This member is already enrolled in this program, on hold"
 
         await self.db.commit()
         await self.db.refresh(enrollment)
@@ -3189,8 +3261,8 @@ class TrainingProgramService:
 
         The one builder of these rows, for ``enroll_member`` and for the
         automatic enrollment inside a conversion, which cannot commit or send
-        a notice midway. Returns None when the member already has an active
-        enrollment in the program. The caller has checked the program, the
+        a notice midway. Returns None when the member already has an active or
+        on-hold enrollment in the program. The caller has checked the program, the
         member and the prerequisites.
         """
         # Check for existing active enrollment. A read-then-insert: two
@@ -3205,11 +3277,14 @@ class TrainingProgramService:
             .where(
                 ProgramEnrollment.user_id == str(user_id),
                 ProgramEnrollment.program_id == str(program.id),
-                ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
+                ProgramEnrollment.status.in_(
+                    [EnrollmentStatus.ACTIVE, EnrollmentStatus.ON_HOLD]
+                ),
             )
             .with_for_update()
         )
-        if existing.scalar_one_or_none():
+        # Not scalar_one_or_none: a member can hold one of each.
+        if existing.scalars().first() is not None:
             return None
 
         # Calculate target completion date if not provided
@@ -3450,7 +3525,8 @@ class TrainingProgramService:
         ``bulk_enroll_members`` so the enroll picker can surface eligibility up
         front instead of failing on submit:
 
-          * ``enrolled``      — already actively enrolled in *this* program
+          * ``enrolled``      — already enrolled in *this* program, active or
+                                on hold
           * ``prerequisite``  — hasn't completed a required prerequisite program
           * ``concurrent``    — active in another program and this one forbids
                                 concurrent enrollment
@@ -3475,12 +3551,18 @@ class TrainingProgramService:
 
         # Already actively enrolled in THIS program.
         enrolled_result = await self.db.execute(
-            select(ProgramEnrollment.user_id).where(
+            select(ProgramEnrollment.user_id, ProgramEnrollment.status).where(
                 ProgramEnrollment.program_id == str(program_id),
-                ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
+                ProgramEnrollment.status.in_(
+                    [EnrollmentStatus.ACTIVE, EnrollmentStatus.ON_HOLD]
+                ),
             )
         )
-        enrolled_ids = {str(row[0]) for row in enrolled_result.all()}
+        enrolled_rows = enrolled_result.all()
+        enrolled_ids = {str(row[0]) for row in enrolled_rows}
+        on_hold_ids = {
+            str(row[0]) for row in enrolled_rows if row[1] == EnrollmentStatus.ON_HOLD
+        }
 
         # Missing prerequisites — per user, the specific programs not yet done.
         missing_prereqs = await self.missing_prerequisites(
@@ -3511,7 +3593,11 @@ class TrainingProgramService:
             if uid in enrolled_ids:
                 status, reason, eligible = (
                     "enrolled",
-                    "Already enrolled in this program",
+                    (
+                        "Already enrolled in this program, on hold"
+                        if uid in on_hold_ids
+                        else "Already enrolled in this program"
+                    ),
                     False,
                 )
             elif uid in missing_prereqs:
@@ -4234,6 +4320,7 @@ class TrainingProgramService:
                 if progress.status != RequirementProgressStatus.IN_PROGRESS:
                     progress.status = RequirementProgressStatus.IN_PROGRESS
                 progress.completed_at = None
+                progress.progress_percentage = self._derived_percentage(progress)
 
         # Checklist step sign-off: the officer sends the full set of ticked
         # steps and the percentage is ticked/total, which is what turns a
@@ -4445,6 +4532,17 @@ class TrainingProgramService:
             ) >= 100.0 and progress.status != RequirementProgressStatus.COMPLETED:
                 progress.status = RequirementProgressStatus.COMPLETED
                 progress.completed_at = datetime.now(timezone.utc)
+            elif (
+                acting_user_id is not None
+                and not updates.status
+                and progress.status == RequirementProgressStatus.COMPLETED
+                and (progress.progress_percentage or 0.0) < 100.0
+            ):
+                # An officer typed a figure below the target. A correction to a
+                # source (acting_user_id None) reopens through
+                # _reopen_if_below_target, which also tells the officers.
+                progress.status = RequirementProgressStatus.IN_PROGRESS
+                progress.completed_at = None
 
         # Update notes. progress_notes is a whole-dict replacement for officers
         # and system callers, but a member's update is merged: officer-recorded
@@ -4539,12 +4637,21 @@ class TrainingProgramService:
             if status != waived and current != waived:
                 return None, LINKED_PROGRESS_REFUSAL
             if status == waived:
+                # Phase gates and the rollup read the percentage, so a waived
+                # item left at 0% still blocked the member. Who waived it is
+                # recorded as on any other sign-off.
                 progress.status = RequirementProgressStatus.WAIVED
+                progress.progress_percentage = 100.0
                 progress.completed_at = datetime.now(timezone.utc)
+                progress.verified_by = str(acting_user_id)
+                progress.verified_at = datetime.now(timezone.utc)
             else:
                 # Lifting a waiver hands the row back to the compliance result.
                 progress.status = RequirementProgressStatus.NOT_STARTED
+                progress.progress_percentage = 0.0
                 progress.completed_at = None
+                progress.verified_by = None
+                progress.verified_at = None
             await self.db.commit()
             await self._recalculate_enrollment_progress(UUID(str(enrollment.id)))
             await self._maybe_auto_advance_phase(UUID(str(enrollment.id)))
@@ -4691,6 +4798,11 @@ class TrainingProgramService:
             # would drop the correction on the floor, which is how a reopened
             # and re-finalized session left the member's training record showing
             # the corrected hours while the pipeline kept the original figure.
+            if await self._credited_last_cycle(progress, existing_credit):
+                # The corrected work belongs to a cycle already closed.
+                existing_credit.units = float(units)
+                await self.db.commit()
+                return progress, None
             # Reverse the old units through the normal reversal path — so the
             # requirement percentage, enrollment rollup and phase state all
             # unwind exactly as they accrued — then fall through and apply the
@@ -4793,6 +4905,31 @@ class TrainingProgramService:
                 ledger.phase_after_id = str(phase_after_id) if phase_after_id else None
                 await self.db.commit()
         return result
+
+    async def _credited_last_cycle(
+        self, progress: RequirementProgress, credit: RequirementProgressCredit
+    ) -> bool:
+        """Whether ``credit`` was written before the enrollment's last reset.
+
+        A reset blanks progress and keeps the ledger, so that old work is not
+        credited again to the new cycle. Reversing such a credit must not take
+        its units off work done since.
+        """
+        row = (
+            await self.db.execute(
+                select(
+                    ProgramEnrollment.cycle_started_at, ProgramEnrollment.enrolled_at
+                ).where(ProgramEnrollment.id == str(progress.enrollment_id))
+            )
+        ).first()
+        if row is None or not row[0] or not credit.created_at or row[0] == row[1]:
+            return False
+        # MySQL hands back naive UTC; a value just set in this session is aware.
+        credited, started = (
+            value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+            for value in (credit.created_at, row[0])
+        )
+        return bool(credited < started)
 
     async def _phase_still_in_program(
         self, phase_id: Optional[str], program_id: Any
@@ -4915,6 +5052,10 @@ class TrainingProgramService:
         )
         credit = credit_result.scalar_one_or_none()
         if credit is None:
+            return progress, None
+        if await self._credited_last_cycle(progress, credit):
+            await self.db.delete(credit)
+            await self.db.commit()
             return progress, None
 
         units = float(credit.units or 0)
@@ -5303,7 +5444,7 @@ class TrainingProgramService:
                 )
             if completed_on < cutoff:
                 return None, (
-                    f"That training was completed on {completed_on.isoformat()}, "
+                    f"That training was completed on {long_date(completed_on)}, "
                     f"outside this requirement's {requirement.recency_days}-day "
                     "window — it can't be credited toward it."
                 )
@@ -5573,7 +5714,9 @@ class TrainingProgramService:
 
         await clear_for_new_cycle(self.db, enrollment.id)
 
-        now = datetime.now(timezone.utc)
+        # Whole seconds, as the credit ledger's server-set timestamps are, so
+        # a credit written in this same second counts as the new cycle's.
+        now = datetime.now(timezone.utc).replace(microsecond=0)
         enrollment.status = EnrollmentStatus.ACTIVE
         enrollment.progress_percentage = 0.0
         enrollment.completed_at = None
@@ -5585,12 +5728,24 @@ class TrainingProgramService:
         enrollment.deadline_warning_sent = False
         enrollment.deadline_warning_sent_at = None
 
+        if today is None:
+            today = await resolve_org_today(self.db, enrollment.organization_id)
+
+        # The new cycle gets the program's time limit again. A deadline already
+        # behind it would expire the member at the next load.
+        time_limit = getattr(program, "time_limit_days", None)
+        if time_limit:
+            enrollment.target_completion_date = today + timedelta(days=time_limit)
+        elif (
+            enrollment.target_completion_date
+            and enrollment.target_completion_date < today
+        ):
+            enrollment.target_completion_date = None
+
         # Schedule the next recert deadline (from today) so the cycle repeats, and
         # move the completion target to it so the member isn't instantly "overdue".
         if program is not None and getattr(program, "recert_enabled", False):
             enrollment.last_recert_reset_at = now
-            if today is None:
-                today = await resolve_org_today(self.db, enrollment.organization_id)
             next_reset = self._compute_next_recert_date(program, today)
             enrollment.next_recert_reset_at = next_reset
             if next_reset is not None:
@@ -6004,12 +6159,17 @@ class TrainingProgramService:
         if enrollment.status != EnrollmentStatus.EXPIRED:
             return None, "Only an expired enrollment can be reopened"
 
+        today = await resolve_org_today(self.db, organization_id)
         if target_completion_date is not None:
-            if target_completion_date < await resolve_org_today(
-                self.db, organization_id
-            ):
-                return None, "The new deadline must be in the future"
+            if target_completion_date < today:
+                return None, "The new deadline cannot be in the past"
             enrollment.target_completion_date = target_completion_date
+        elif (
+            enrollment.target_completion_date
+            and enrollment.target_completion_date < today
+        ):
+            # Reopened on the old date, it would expire again at the next load.
+            return None, "The deadline has passed. Set a new one to reopen."
 
         enrollment.status = EnrollmentStatus.ACTIVE
         # Only an EXPIRED enrollment reaches here, and none should carry a
@@ -6711,6 +6871,7 @@ class TrainingProgramService:
             time_limit_days=source_program.time_limit_days,
             warning_days_before=source_program.warning_days_before,
             reminder_conditions=source_program.reminder_conditions,
+            **{f: getattr(source_program, f) for f in _RECERT_FIELDS},
             active=True,
             is_template=False,  # Duplicates are not templates by default
             created_by=created_by,
@@ -7175,6 +7336,7 @@ class TrainingProgramService:
                 "time_limit_days": program.time_limit_days,
                 "warning_days_before": program.warning_days_before,
                 "reminder_conditions": program.reminder_conditions,
+                **{f: getattr(program, f) for f in _RECERT_FIELDS},
             },
             "phases": phases,
             "program_requirements": program_reqs,
@@ -7219,6 +7381,7 @@ class TrainingProgramService:
             "category_ids": req.category_ids,
             "passing_score": req.passing_score,
             "max_attempts": req.max_attempts,
+            **{f: getattr(req, f) for f in _PORTABLE_REQUIREMENT_FIELDS},
         }
 
     async def import_program_from_json(
@@ -7241,22 +7404,32 @@ class TrainingProgramService:
         category ids) and count requirements exactly as the import resolves
         them, and a second implementation would drift from the first.
         """
-        if not dry_run:
+        savepoint = await self.db.begin_nested()
+        try:
             program, summary = await self._build_program_from_json(
                 data, organization_id, created_by
             )
-            await self.db.commit()
-            await self.db.refresh(program)
-            return ProgramImportResult(program=program, summary=summary)
-
-        savepoint = await self.db.begin_nested()
-        try:
-            _, summary = await self._build_program_from_json(
-                data, organization_id, created_by
-            )
-        finally:
+        except StatementError as exc:
             await savepoint.rollback()
-        return ProgramImportResult(program=None, summary=summary)
+            raise ValueError(
+                "A value in this file is too long, or not the kind of value "
+                "its field takes."
+            ) from exc
+        except (AttributeError, TypeError) as exc:
+            await savepoint.rollback()
+            raise ValueError(
+                "This file is not laid out like a program export."
+            ) from exc
+        except ValueError:
+            await savepoint.rollback()
+            raise
+        if dry_run:
+            await savepoint.rollback()
+            return ProgramImportResult(program=None, summary=summary)
+        await savepoint.commit()
+        await self.db.commit()
+        await self.db.refresh(program)
+        return ProgramImportResult(program=program, summary=summary)
 
     async def _build_program_from_json(
         self,
@@ -7269,6 +7442,10 @@ class TrainingProgramService:
         Returns the program and a summary of what the import creates.
         """
         prog_data = data.get("program", {})
+        numbers = [p.get("phase_number", 0) for p in data.get("phases", [])]
+        for number in numbers:
+            if numbers.count(number) > 1:
+                raise ValueError(f"Phase {number} appears twice in this file")
         # A requirement referenced twice in one file is created once and then
         # resolved; tracking the ids created here keeps that second reference
         # from being reported as a pre-existing requirement being reused.
@@ -7338,6 +7515,7 @@ class TrainingProgramService:
             time_limit_days=prog_data.get("time_limit_days"),
             warning_days_before=prog_data.get("warning_days_before"),
             reminder_conditions=prog_data.get("reminder_conditions"),
+            **{f: prog_data[f] for f in _RECERT_FIELDS if prog_data.get(f) is not None},
             active=True,
             is_template=False,
             created_by=created_by,
@@ -7577,6 +7755,11 @@ class TrainingProgramService:
             category_ids=req_data.get("category_ids"),
             passing_score=req_data.get("passing_score"),
             max_attempts=req_data.get("max_attempts"),
+            **{
+                f: req_data[f]
+                for f in _PORTABLE_REQUIREMENT_FIELDS
+                if req_data.get(f) is not None
+            },
             is_editable=True,
             created_by=created_by,
         )
@@ -7667,7 +7850,7 @@ class TrainingProgramService:
             )
 
             if error:
-                errors.append(f"{user_id}: {error}")
+                errors.append(f"{_user_name(user_id)}: {error}")
             elif enrollment:
                 enrollments.append(enrollment)
 
@@ -7744,7 +7927,7 @@ class TrainingProgramService:
         created_by: UUID | str,
         skip_existing: bool = True,
         selected_codes: Optional[List[str]] = None,
-    ) -> Tuple[int, int, List[str], Optional[str], Optional[str]]:
+    ) -> Tuple[int, int, int, List[str], Optional[str], Optional[str]]:
         """
         Import requirements from a registry JSON file.
 
@@ -7753,11 +7936,13 @@ class TrainingProgramService:
         path); when it is None, the whole registry is imported.
 
         Returns:
-            (imported_count, categories_created, errors, last_updated, source_url)
+            (imported_count, skipped_count, categories_created, errors,
+             last_updated, source_url)
         """
         file_path = Path(registry_file_path)
         if not file_path.exists():
             return (
+                0,
                 0,
                 0,
                 [f"Registry file not found: {registry_file_path}"],
@@ -7772,7 +7957,7 @@ class TrainingProgramService:
         try:
             registry_data = await asyncio.to_thread(_read_json, file_path)
         except json.JSONDecodeError as e:
-            return 0, 0, [f"Invalid JSON in registry file: {str(e)}"], None, None
+            return 0, 0, 0, [f"Invalid JSON in registry file: {str(e)}"], None, None
 
         registry_name = registry_data.get("registry_name")
         last_updated = registry_data.get("last_updated")
@@ -7795,6 +7980,7 @@ class TrainingProgramService:
         selected = set(selected_codes) if selected_codes is not None else None
 
         imported_count = 0
+        skipped_count = 0
         errors = []
 
         for req_data in requirements_data:
@@ -7817,6 +8003,7 @@ class TrainingProgramService:
                     .limit(1)
                 )
                 if existing.scalar_one_or_none():
+                    skipped_count += 1
                     continue
 
             try:
@@ -7898,4 +8085,11 @@ class TrainingProgramService:
                 )
 
         await self.db.commit()
-        return imported_count, categories_created, errors, last_updated, source_url
+        return (
+            imported_count,
+            skipped_count,
+            categories_created,
+            errors,
+            last_updated,
+            source_url,
+        )

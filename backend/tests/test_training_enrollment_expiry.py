@@ -180,9 +180,10 @@ class TestReopenEnrollment:
         # for the next progress edit to be marked complete.
         svc._recalculate_enrollment_progress.assert_awaited_once()
 
-    async def test_reopening_without_a_date_keeps_the_old_one(self):
+    async def test_reopening_without_a_date_keeps_one_still_ahead(self):
+        original = date.today() + timedelta(days=10)
         enrollment = _enrollment(status=EnrollmentStatus.EXPIRED)
-        original = enrollment.target_completion_date
+        enrollment.target_completion_date = original
         svc = self._svc(enrollment)
 
         out, error = await svc.reopen_enrollment(uuid4(), uuid4())
@@ -200,7 +201,7 @@ class TestReopenEnrollment:
         )
 
         assert out is None
-        assert "must be in the future" in error
+        assert error == "The new deadline cannot be in the past"
 
     async def test_only_an_expired_enrollment_can_be_reopened(self):
         enrollment = _enrollment(status=EnrollmentStatus.WITHDRAWN)
