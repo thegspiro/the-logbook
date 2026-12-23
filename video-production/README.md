@@ -215,8 +215,10 @@ it has its own steps, described there, and `place_videos.py` lists it under
 **Overview**, apart from the lesson series and their playlists.
 
 [`overviews/ad-30-seconds/`](./overviews/ad-30-seconds/README.md) is the ad: 30
-seconds of music, words and app screens, wide and tall. It reuses the overview's
-filmed screens and is listed beside it.
+seconds of music, words and app screens, wide and tall.
+[`overviews/ad-60-seconds/`](./overviews/ad-60-seconds/README.md) is the funny one: a
+drawn paper binder retires and the app takes over. Both reuse the overview's filmed
+screens and are listed beside it.
 
 ## Thumbnails and playlist covers
 

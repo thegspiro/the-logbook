@@ -14,6 +14,10 @@ website, and `ad-30-seconds-tall.mp4` (9:16) for Shorts, Reels and stories.
 | `render.mjs`        | draws stills, the thumbnail and every frame (60 a second) |
 | `finish.py`         | joins frames and music (−14 LUFS)                         |
 
+The commands `render.mjs` takes are in `../../lib/ad.mjs`, and `finish.py` joins with
+`../../lib/join_ad.py`. [`../ad-60-seconds`](../ad-60-seconds/README.md) uses both, and
+this ad's `stage.js` and drumline tune, so draw a few of its stills after changing them.
+
 Changing a word or a shot's length in `shots.json` moves the picture and the
 music together. A shot starts on a whole beat, and `logo`, the last `claim` and
 `close` start on a bar (a multiple of 4), where the tune changes.

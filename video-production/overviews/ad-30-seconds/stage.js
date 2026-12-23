@@ -346,7 +346,17 @@
 
   // ---- the ad ----------------------------------------------------------------
 
-  const MAKERS = { logo: logoScene, phone: phoneScene, screen: screenScene, wall: wallScene, close: closeScene };
+  // An ad with scenes of its own defines window.AD_MAKERS before this runs. Its scenes
+  // shake the picture as they land only if they say so, with `blow`.
+  const own = window.AD_MAKERS?.({ $, clamp, mix, out, spring, decay, scatter, W, H, TALL, BEAT }) ?? {};
+  const MAKERS = {
+    logo: logoScene,
+    phone: phoneScene,
+    screen: screenScene,
+    wall: wallScene,
+    close: closeScene,
+    ...own,
+  };
   let rooms = 0;
   const scenes = script.shots.map((shot) => {
     const make = MAKERS[shot.kind] ?? word;
@@ -357,7 +367,7 @@
   });
   // Few enough, and dim enough, to be safe for photosensitive viewers.
   const flashes = scenes.filter(({ shot }) => ['logo', 'close'].includes(shot.kind));
-  const blows = scenes.filter(({ shot }) => !['phone', 'screen', 'wall'].includes(shot.kind));
+  const blows = scenes.filter(({ shot, blow }) => blow ?? !['phone', 'screen', 'wall'].includes(shot.kind));
   const wipes = scenes.filter(({ shot }) => ['phone', 'screen', 'wall'].includes(shot.kind));
 
   window.renderAt = (t) => {

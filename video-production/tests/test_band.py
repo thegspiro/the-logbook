@@ -1,4 +1,4 @@
-"""Tests for lib/band.py and for the ad's script and music, which share a beat."""
+"""Tests for lib/band.py and for the ads' scripts and music, which share a beat."""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import pytest
 
 VIDEO = Path(__file__).resolve().parent.parent
 AD = VIDEO / "overviews" / "ad-30-seconds"
+STORY_AD = VIDEO / "overviews" / "ad-60-seconds"
 
 
 def _load(path: Path) -> types.ModuleType:
@@ -44,8 +45,9 @@ def test_midi_track_states_its_own_length() -> None:
     assert band.varint(480) == b"\x83\x60"
 
 
-def test_the_ads_shots_fill_its_bars_without_a_gap() -> None:
-    script = json.loads((AD / "shots.json").read_text(encoding="utf-8"))
+@pytest.mark.parametrize("ad", [AD, STORY_AD], ids=lambda ad: ad.name)
+def test_the_ads_shots_fill_its_bars_without_a_gap(ad: Path) -> None:
+    script = json.loads((ad / "shots.json").read_text(encoding="utf-8"))
     at = 0
     for shot in script["shots"]:
         assert shot["beat"] == at, shot["word"]
@@ -54,7 +56,7 @@ def test_the_ads_shots_fill_its_bars_without_a_gap() -> None:
     # music.py changes the tune on these, a bar at a time.
     claims = [s for s in script["shots"] if s["kind"] == "claim"]
     for shot in script["shots"]:
-        if shot["kind"] in ("logo", "close") or shot is claims[-1]:
+        if shot["kind"] in ("logo", "close", "beach", "lost") or shot in claims[-1:]:
             assert shot["beat"] % 4 == 0, shot["word"]
 
 
@@ -68,3 +70,22 @@ def test_the_ads_tune_runs_from_the_logo_to_the_first_claim(name: str) -> None:
     score = music.compose(shots)
     assert all(score.notes[part] for part in music.BAND)
     assert score.notes == music.compose(shots).notes
+
+
+def test_the_story_ads_tune_runs_from_the_logo_to_the_beach() -> None:
+    music = _load(STORY_AD / "music.py")
+    text = (STORY_AD / "shots.json").read_text(encoding="utf-8")
+    shots = json.loads(text)["shots"]
+    start = {shot["kind"]: shot["beat"] for shot in shots}
+    assert len(music.TUNE) * 4 == start["beach"] - start["logo"]
+    # Every scene before the logo has a chord, and no chord is left over.
+    assert list(music.STORY) == [s["kind"] for s in shots if s["beat"] < start["logo"]]
+    score = music.compose(shots)
+    assert all(score.notes[part] for part in music.BAND)
+    assert score.notes == music.compose(shots).notes
+    # The roll into the logo ends on it: nothing of the story sounds past it.
+    story_only = ("solo piano", "cello", "marimba", "shaking strings", "sad trombone")
+    logo = start["logo"] * sys.modules["band"].TICKS
+    for part in story_only:
+        last = max(at + length for at, length, _, _ in score.notes[part])
+        assert last <= logo + 40, part
