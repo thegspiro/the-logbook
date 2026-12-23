@@ -9,7 +9,7 @@ import { formatDate } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
 import { TRAINING_TYPE_LABELS } from '../../constants/enums';
 import SessionAttendanceRequirements from './SessionAttendanceRequirements';
-import { isOneOffCourse } from '../training-event/trainingDetailsModel';
+import { isOneOffCourse, monthsLabel } from '../training-event/trainingDetailsModel';
 
 interface TrainingSessionLinkageCardProps {
   eventId: string;
@@ -66,7 +66,8 @@ const notAppliedEntries = (session: TrainingSessionResponse, legacy: Record<stri
   const agency = text(legacy.issuing_agency);
   if (agency && agency !== session.issuing_agency) entries.push(`Issuing agency: ${agency}`);
   const months = text(legacy.expiration_months);
-  if (months && months !== String(session.expiration_months ?? '')) entries.push(`Expires after ${months} months`);
+  if (months && months !== String(session.expiration_months ?? ''))
+    entries.push(`Expires after ${monthsLabel(months)}`);
   if (typeof legacy.auto_create_records === 'boolean' && legacy.auto_create_records !== session.auto_create_records)
     entries.push(
       legacy.auto_create_records
@@ -254,7 +255,7 @@ const TrainingSessionLinkageCard: React.FC<TrainingSessionLinkageCardProps> = ({
     ? [
         session.issuing_agency ? `Issued by ${session.issuing_agency}` : 'Issued',
         session.certification_number_prefix ? `prefix ${session.certification_number_prefix}` : null,
-        session.expiration_months ? `expires after ${session.expiration_months} months` : null,
+        session.expiration_months ? `expires after ${monthsLabel(session.expiration_months)}` : null,
       ]
         .filter(Boolean)
         .join(' · ')

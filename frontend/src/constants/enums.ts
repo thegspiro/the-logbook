@@ -1031,6 +1031,13 @@ export const COHORT_CLASS_STATUS_COLORS: Record<string, string> = {
   cancelled: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',
 };
 
+/** Human-readable labels for a cohort class's status. */
+export const COHORT_CLASS_STATUS_LABELS: Record<string, string> = {
+  [CohortClassStatus.SCHEDULED]: 'Scheduled',
+  [CohortClassStatus.COMPLETED]: 'Completed',
+  [CohortClassStatus.CANCELLED]: 'Cancelled',
+};
+
 /** Status of a member on a cohort roster. */
 export const CohortMemberStatus = {
   ACTIVE: 'active',
@@ -1038,6 +1045,13 @@ export const CohortMemberStatus = {
   COMPLETED: 'completed',
 } as const;
 export type CohortMemberStatus = (typeof CohortMemberStatus)[keyof typeof CohortMemberStatus];
+
+/** Human-readable labels for a member's place on a cohort roster. */
+export const COHORT_MEMBER_STATUS_LABELS: Record<string, string> = {
+  [CohortMemberStatus.ACTIVE]: 'Active',
+  [CohortMemberStatus.WITHDRAWN]: 'Withdrawn',
+  [CohortMemberStatus.COMPLETED]: 'Completed',
+};
 
 export const COHORT_MEMBER_STATUS_COLORS: Record<string, string> = {
   active: 'bg-green-500/10 text-green-800 dark:text-green-400 border-green-500/20',

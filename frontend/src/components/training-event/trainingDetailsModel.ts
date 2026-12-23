@@ -925,3 +925,6 @@ export const validateTrainingDetails = (
   }
   return invalid;
 };
+
+/** "1 month", "24 months"; the form holds what was typed, so it takes text too. */
+export const monthsLabel = (months: string | number): string => `${months} month${Number(months) === 1 ? '' : 's'}`;

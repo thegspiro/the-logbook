@@ -79,7 +79,7 @@ class TestWhichNotice:
             GRANTED, "Tina Officer", date(2026, 1, 1), None, ["Drill hours"]
         )
         assert words[0] == "Tina Officer granted you a training waiver."
-        assert "Drill hours, from January 01, 2026 to no end date" in words[1]
+        assert "Drill hours, from January 1, 2026, with no end date" in words[1]
         every = notice_sentences(
             ENDED, "Tina Officer", date(2026, 1, 1), date(2026, 3, 31), None
         )

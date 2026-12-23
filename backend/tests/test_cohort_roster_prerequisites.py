@@ -170,7 +170,7 @@ class TestRosterSyncHonoursPrerequisites:
         )
 
         # Everyone is on the roster: the officer's selection stands.
-        assert added == 3
+        assert set(added) == {users[k] for k in ("finished", "unfinished", "already")}
         for key in ("finished", "unfinished", "already"):
             assert await _roster_row(db, cohort.id, users[key]) is not None
 

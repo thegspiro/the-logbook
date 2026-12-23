@@ -1377,6 +1377,8 @@ class TrainingProgramService:
         payload: Any,
         organization_id: UUID | str,
         created_by: UUID | str,
+        *,
+        commit: bool = True,
     ) -> Tuple[Optional[TrainingProgram], Optional[str]]:
         """Create a program and its full structure (phases, requirements,
         milestones) in a single transaction.
@@ -1384,7 +1386,8 @@ class TrainingProgramService:
         The create-pipeline wizard used to fire one request per entity with no
         rollback, so any failure part-way left an orphaned, half-built program.
         Persisting everything under one commit makes the whole build atomic:
-        it either lands complete or not at all.
+        it either lands complete or not at all. ``commit=False`` leaves it in
+        the caller's transaction, for a caller building more than the program.
 
         Returns: (program, error_message)
         """
@@ -1538,7 +1541,10 @@ class TrainingProgramService:
                 )
             )
 
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
+        else:
+            await self.db.flush()
         await self.db.refresh(program)
         await self.attach_prerequisite_summaries([program], organization_id)
 
@@ -3167,9 +3173,14 @@ class TrainingProgramService:
         enrollment_data: ProgramEnrollmentCreate,
         organization_id: UUID | str,
         enrolled_by: UUID | str | None = None,
+        *,
+        commit: bool = True,
     ) -> Tuple[Optional[ProgramEnrollment], Optional[str]]:
         """
         Enroll a member in a training program
+
+        ``commit=False`` leaves the enrollment in the caller's transaction,
+        and the member's notice to ``announce_enrollment`` once that commits.
 
         Returns: (enrollment, error_message)
         """
@@ -3234,6 +3245,9 @@ class TrainingProgramService:
             if active:
                 return None, "User is already enrolled in this program"
             return None, "This member is already enrolled in this program, on hold"
+
+        if not commit:
+            return enrollment, None
 
         await self.db.commit()
         await self.db.refresh(enrollment)
@@ -3357,6 +3371,30 @@ class TrainingProgramService:
 
         await self.db.flush()
         return enrollment
+
+    async def announce_enrollment(
+        self, enrollment_id: str, organization_id: UUID | str
+    ) -> None:
+        """Tell a member about an enrollment made with ``commit=False``."""
+        row = (
+            await self.db.execute(
+                select(ProgramEnrollment, TrainingProgram, User)
+                .join(
+                    TrainingProgram, ProgramEnrollment.program_id == TrainingProgram.id
+                )
+                .join(User, ProgramEnrollment.user_id == User.id)
+                .where(
+                    ProgramEnrollment.id == str(enrollment_id),
+                    ProgramEnrollment.organization_id == str(organization_id),
+                )
+            )
+        ).first()
+        if row is None:
+            return
+        try:
+            await self._notify_enrollment(row[0], row[1], row[2], organization_id)
+        except Exception as e:
+            logger.error(f"Failed to send enrollment notification: {e}")
 
     async def missing_prerequisites(
         self,
@@ -4771,7 +4809,16 @@ class TrainingProgramService:
         if (
             acting_user_id is not None
             and not can_manage
-            and str(progress.enrollment.user_id) != str(acting_user_id)
+            # Read, not walked to through the relationship: the row above was
+            # loaded without it.
+            and str(
+                await self.db.scalar(
+                    select(ProgramEnrollment.user_id).where(
+                        ProgramEnrollment.id == str(progress.enrollment_id)
+                    )
+                )
+            )
+            != str(acting_user_id)
         ):
             return None, "You are not authorized to update this training progress"
 

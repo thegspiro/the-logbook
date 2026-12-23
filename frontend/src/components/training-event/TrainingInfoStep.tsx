@@ -23,6 +23,7 @@ import {
   courseCreditHours,
   creditHoursFromCourse,
   effectiveCreditHours,
+  monthsLabel,
 } from './trainingDetailsModel';
 
 const TRAINING_TYPES = Object.keys(TRAINING_TYPE_LABELS) as TrainingType[];
@@ -334,7 +335,7 @@ export const TrainingInfoStep: React.FC<TrainingInfoStepProps> = ({
                   selectedCourse.code ? `Code: ${selectedCourse.code}` : null,
                   `Type: ${TRAINING_TYPE_LABELS[selectedCourse.training_type] ?? selectedCourse.training_type}`,
                   courseHours !== undefined && courseHours !== null ? `Credits: ${courseHours}h` : null,
-                  selectedCourse.expiration_months ? `Expires: ${selectedCourse.expiration_months} months` : null,
+                  selectedCourse.expiration_months ? `Expires: ${monthsLabel(selectedCourse.expiration_months)}` : null,
                   selectedCourse.instructor ? `Instructor: ${selectedCourse.instructor}` : null,
                   selectedCourse.max_participants ? `Max participants: ${selectedCourse.max_participants}` : null,
                   categoryName ? `Category: ${categoryName}` : null,
@@ -618,7 +619,7 @@ export const TrainingInfoStep: React.FC<TrainingInfoStepProps> = ({
                     : value.expiration_months === String(selectedCourse.expiration_months)
                       ? 'From the course.'
                       : !value.expiration_months.trim()
-                        ? `Left blank, the course's ${selectedCourse.expiration_months} months is used.`
+                        ? `Left blank, the course's ${monthsLabel(selectedCourse.expiration_months)} is used.`
                         : undefined
                 }
               >

@@ -16,10 +16,12 @@ import json
 import re
 import uuid
 from datetime import date
+from io import BytesIO
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, UploadFile
 from pydantic import ValidationError
 from sqlalchemy import select, text
 
@@ -29,6 +31,7 @@ from app.api.v1.endpoints import training as training_endpoints
 from app.core.utils import MAX_ERROR_DETAIL_LENGTH, safe_error_detail
 from app.models.qualification import MemberQualification, OrganizationQualification
 from app.models.training import TrainingRecord, TrainingStatus, TrainingType
+from app.models.user import User
 from app.schemas.department_qualification import (
     DepartmentQualificationUpdate,
     DepartmentQualificationWrite,
@@ -1437,6 +1440,30 @@ class TestImportingTheDepartmentsOwn:
                 member_id, org_id
             )
             assert [h.qualification_code for h in held] == [row.code]
+
+    async def test_the_preview_names_it_rather_than_showing_its_code(
+        self, db_session, monkeypatch
+    ):
+        org_id = await _add_org(db_session)
+        member_id = await _add_member(db_session, org_id)
+        await _define(db_session, org_id)
+        email = await db_session.scalar(select(User.email).where(User.id == member_id))
+        monkeypatch.setattr(member_endpoints, "reject_if_malicious", AsyncMock())
+
+        preview = await member_endpoints.import_member_qualifications(
+            file=UploadFile(
+                BytesIO(
+                    f"email,qualification\n{email},Rescue Swimmer\n".encode(),
+                ),
+                filename="cards.csv",
+            ),
+            dry_run=True,
+            preview_token=None,
+            db=db_session,
+            current_user=_caller(org_id, "members.manage"),
+        )
+
+        assert [r.label for r in preview.rows] == ["Rescue Swimmer"]
 
     async def test_a_built_in_code_can_only_mean_the_built_in(self, db_session):
         """Found in review: a department qualification named "Driver_Operator"

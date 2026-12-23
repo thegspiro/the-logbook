@@ -209,6 +209,13 @@ class TestProration:
         # 3 x 50% = 1.5, rounded up to 2, for both.
         assert early == late == (2, True)
 
+    def test_a_share_rounded_up_to_the_full_count_is_not_a_reduction(self):
+        # The card would read "3 of 3, reduced from 3".
+        assert _target(date(2026, 1, 20)) == (3, False)
+        assert _target(
+            date(2026, 6, 1), proration="fixed_percent", proration_percent=90
+        ) == (3, False)
+
     def test_a_hundred_percent_is_not_reported_as_prorated(self):
         assert _target(
             date(2026, 6, 1), proration="fixed_percent", proration_percent=100

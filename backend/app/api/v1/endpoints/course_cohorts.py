@@ -12,7 +12,8 @@ rest of the training module (courses, requirements, pipelines) already gates on
 officers out of their own feature.
 """
 
-from typing import List, Optional
+from datetime import datetime, timezone
+from typing import Any, List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -48,10 +49,56 @@ from app.schemas.course_cohort import (
     CourseCohortResponse,
     CourseCohortUpdate,
 )
-from app.services.course_cohort_service import CourseCohortService
+from app.services.course_cohort_service import (
+    CourseCohortService,
+    shown_class_status,
+    shown_cohort_status,
+)
 from app.services.event_audience_service import hidden_event_ids
 
 router = APIRouter()
+
+
+def _value(enum_or_text: Any) -> str:
+    return str(getattr(enum_or_text, "value", enum_or_text))
+
+
+def _refusal(e: ValueError) -> HTTPException:
+    """The status a cohort change's refusal is answered with.
+
+    A class whose attendance is finalized is a conflict with its state (409),
+    a record that is not there is a 404, and a rule refusing the change is a
+    400: "This class is already cancelled" is no missing record.
+    """
+    detail = safe_error_detail(e)
+    return attendance_lock_http_error(e) or HTTPException(
+        status_code=(
+            status.HTTP_404_NOT_FOUND
+            if detail.endswith("not found")
+            else status.HTTP_400_BAD_REQUEST
+        ),
+        detail=detail,
+    )
+
+
+async def _audit(
+    db: AsyncSession,
+    current_user: User,
+    event_type: str,
+    cohort_id: Any,
+    *,
+    severity: str = "info",
+    **event_data: Any,
+) -> None:
+    await log_audit_event(
+        db=db,
+        event_type=event_type,
+        event_category="training",
+        severity=severity,
+        event_data={"cohort_id": str(cohort_id), **event_data},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
 
 
 def _cohort_response(
@@ -61,6 +108,8 @@ def _cohort_response(
     class_count: int = 0,
     member_count: int = 0,
     end_date=None,
+    first_start: Optional[datetime] = None,
+    last_end: Optional[datetime] = None,
 ) -> CourseCohortResponse:
     """Map a cohort row plus its computed counts onto the list response."""
     return CourseCohortResponse(
@@ -71,8 +120,10 @@ def _cohort_response(
         code=cohort.code,
         description=cohort.description,
         start_date=cohort.start_date,
-        status=(
-            cohort.status.value if hasattr(cohort.status, "value") else cohort.status
+        status=_value(
+            shown_cohort_status(
+                cohort, first_start, last_end, datetime.now(timezone.utc)
+            )
         ),
         program_id=cohort.program_id,
         meeting_days=cohort.meeting_days,
@@ -118,7 +169,7 @@ def _class_response(
         scheduled_end=row.scheduled_end,
         event_id=row.event_id,
         training_session_id=row.training_session_id,
-        status=row.status.value if hasattr(row.status, "value") else row.status,
+        status=_value(shown_class_status(row, datetime.now(timezone.utc))),
         class_course_id=row.class_course_id,
         credit_hours=row.credit_hours,
         instructor_id=row.instructor_id,
@@ -228,9 +279,12 @@ async def list_cohorts(
         _cohort_response(
             r["cohort"],
             course_name=r.get("course_name"),
+            program_name=r.get("program_name"),
             class_count=r.get("class_count", 0),
             member_count=r.get("member_count", 0),
             end_date=r.get("end_date"),
+            first_start=r.get("first_start"),
+            last_end=r.get("last_end"),
         )
         for r in rows
     ]
@@ -254,9 +308,12 @@ async def list_my_cohorts(
         _cohort_response(
             r["cohort"],
             course_name=r.get("course_name"),
+            program_name=r.get("program_name"),
             class_count=r.get("class_count", 0),
             member_count=r.get("member_count", 0),
             end_date=r.get("end_date"),
+            first_start=r.get("first_start"),
+            last_end=r.get("last_end"),
         )
         for r in rows
     ]
@@ -311,12 +368,14 @@ async def create_cohort(
         user_id=str(current_user.id),
         username=current_user.username,
     )
-    return await _build_detail(
+    detail = await _build_detail(
         service,
         cohort.id,
         current_user.organization_id,
         include_member_data=True,
     )
+    detail.warnings = warnings
+    return detail
 
 
 async def _build_detail(
@@ -339,6 +398,8 @@ async def _build_detail(
         class_count=detail.get("class_count", 0),
         member_count=detail.get("member_count", 0),
         end_date=detail.get("end_date"),
+        first_start=detail.get("first_start"),
+        last_end=detail.get("last_end"),
     )
     if not include_member_data:
         # Notes are the training officers' own (the wizard says so); a roster
@@ -448,10 +509,18 @@ async def update_cohort(
             cohort_id, data, current_user.organization_id
         )
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
-    return _cohort_response(cohort)
+        raise _refusal(e)
+    await _audit(
+        db,
+        current_user,
+        "course_cohort_updated",
+        cohort_id,
+        fields=sorted(data.model_fields_set),
+    )
+    return _cohort_response(
+        cohort,
+        **await service.cohort_summary(cohort, current_user.organization_id),
+    )
 
 
 @router.post("/{cohort_id}/regenerate", response_model=CohortOperationResult)
@@ -477,8 +546,14 @@ async def regenerate_cohort_events(
             actor_id=current_user.id,
         )
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=safe_error_detail(e)
+        raise _refusal(e)
+    if created:
+        await _audit(
+            db,
+            current_user,
+            "course_cohort_events_generated",
+            cohort_id,
+            events_created=created,
         )
     return CohortOperationResult(success_count=created, warnings=warnings)
 
@@ -508,11 +583,7 @@ async def shift_cohort_classes(
             actor_id=current_user.id,
         )
     except ValueError as e:
-        # A class whose attendance is finalized refuses the change: a
-        # conflict with its state, not a bad request or a missing record.
-        raise attendance_lock_http_error(e) or HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
+        raise _refusal(e)
 
     await log_audit_event(
         db=db,
@@ -555,11 +626,7 @@ async def cancel_cohort(
             actor_id=current_user.id,
         )
     except ValueError as e:
-        # A class whose attendance is finalized refuses the change: a
-        # conflict with its state, not a bad request or a missing record.
-        raise attendance_lock_http_error(e) or HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=safe_error_detail(e)
-        )
+        raise _refusal(e)
 
     await log_audit_event(
         db=db,
@@ -570,7 +637,10 @@ async def cancel_cohort(
         user_id=str(current_user.id),
         username=current_user.username,
     )
-    return _cohort_response(cohort)
+    return _cohort_response(
+        cohort,
+        **await service.cohort_summary(cohort, current_user.organization_id),
+    )
 
 
 @router.post(
@@ -599,15 +669,26 @@ async def add_cohort_class(
             actor_id=current_user.id,
         )
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
+        raise _refusal(e)
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=safe_error_detail(e),
         )
-    return _class_response(cohort_class)
+    await _audit(
+        db,
+        current_user,
+        "course_cohort_class_added",
+        cohort_id,
+        class_id=str(cohort_class.id),
+        scheduled_start=cohort_class.scheduled_start.isoformat(),
+    )
+    return _class_response(
+        cohort_class,
+        class_course_name=await service.class_course_name(
+            cohort_class, current_user.organization_id
+        ),
+    )
 
 
 @router.patch(
@@ -637,13 +718,23 @@ async def reschedule_cohort_class(
             cohort_id=cohort_id,
         )
     except ValueError as e:
-        # A class whose attendance is finalized refuses the change: a
-        # conflict with its state, not a bad request or a missing record.
-        raise attendance_lock_http_error(e) or HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
+        raise _refusal(e)
 
-    return _class_response(cohort_class)
+    await _audit(
+        db,
+        current_user,
+        "course_cohort_class_rescheduled",
+        cohort_id,
+        class_id=str(cohort_class_id),
+        scheduled_start=data.scheduled_start.isoformat(),
+        scheduled_end=data.scheduled_end.isoformat(),
+    )
+    return _class_response(
+        cohort_class,
+        class_course_name=await service.class_course_name(
+            cohort_class, current_user.organization_id
+        ),
+    )
 
 
 @router.post(
@@ -673,11 +764,7 @@ async def cancel_cohort_class(
             cohort_id=cohort_id,
         )
     except ValueError as e:
-        # A class whose attendance is finalized refuses the change: a
-        # conflict with its state, not a bad request or a missing record.
-        raise attendance_lock_http_error(e) or HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=safe_error_detail(e)
-        )
+        raise _refusal(e)
 
     await log_audit_event(
         db=db,
@@ -692,7 +779,12 @@ async def cancel_cohort_class(
         user_id=str(current_user.id),
         username=current_user.username,
     )
-    return _class_response(cohort_class)
+    return _class_response(
+        cohort_class,
+        class_course_name=await service.class_course_name(
+            cohort_class, current_user.organization_id
+        ),
+    )
 
 
 @router.post("/{cohort_id}/members", response_model=CohortOperationResult)
@@ -721,10 +813,16 @@ async def add_cohort_members(
             actor_id=current_user.id,
         )
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+        raise _refusal(e)
+    if added:
+        await _audit(
+            db,
+            current_user,
+            "course_cohort_members_added",
+            cohort_id,
+            member_ids=added,
         )
-    return CohortOperationResult(success_count=added, warnings=warnings)
+    return CohortOperationResult(success_count=len(added), warnings=warnings)
 
 
 @router.delete("/{cohort_id}/members/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -750,9 +848,14 @@ async def remove_cohort_member(
             organization_id=current_user.organization_id,
         )
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=safe_error_detail(e)
-        )
+        raise _refusal(e)
+    await _audit(
+        db,
+        current_user,
+        "course_cohort_member_withdrawn",
+        cohort_id,
+        member_id=str(user_id),
+    )
 
 
 def _missed_class_response(entry: dict, hidden: set[str]) -> CohortMissedClassResponse:
@@ -829,9 +932,7 @@ async def list_missed_classes(
             cohort_id, user_id, current_user.organization_id
         )
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=safe_error_detail(e)
-        )
+        raise _refusal(e)
     return await _missed_class_responses(db, entries)
 
 
@@ -865,9 +966,7 @@ async def credit_missed_class(
             current_user.id,
         )
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
+        raise _refusal(e)
 
     await log_audit_event(
         db=db,
@@ -922,9 +1021,7 @@ async def schedule_makeup_class(
             current_user.id,
         )
     except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
-        )
+        raise _refusal(e)
 
     await log_audit_event(
         db=db,

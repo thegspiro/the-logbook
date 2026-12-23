@@ -447,6 +447,9 @@ class CourseCohortDetailResponse(CourseCohortResponse):
 
     classes: List[CourseCohortClassResponse] = Field(default_factory=list)
     members: List[CourseCohortMemberResponse] = Field(default_factory=list)
+    # Only the create response fills these: what the officer should know about
+    # the cohort just generated (a member not enrolled, a room clash).
+    warnings: List[str] = Field(default_factory=list)
 
 
 # ── Cohort management ────────────────────────────────────────────────

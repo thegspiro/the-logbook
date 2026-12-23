@@ -1049,12 +1049,13 @@ later"** — the way most officers describe a schedule out loud.
      shows the room it will book and why: _chosen for this class_, _from the
      syllabus_, or _the cohort's room_, in that order of priority;
    - tick **Skip this class** to leave one out of this intake;
-   - tick any suggested holidays to skip them, then select **Recalculate**.
+   - tick any suggested holidays to skip them. The dates are worked out again
+     at once, and a class that falls on one moves to the next open day.
 6. **Roster** — select the members taking the course. They are enrolled in
    the pipeline and added to every class on their calendar. Only current
    members (active or probationary) are listed; a former member sent anyway
-   by an out-of-date screen is skipped with the warning "A selected member is
-   no longer a current member." _(2026-11-19)_
+   by an out-of-date screen is skipped with a warning that names them.
+   _(2026-11-19)_
 7. **Generate** — review the summary. If the course has no pipeline yet,
    **Build a matching pipeline** is ticked for you (untick it if you do not want
    one); if it already has one, members are enrolled in that pipeline instead.
@@ -1062,7 +1063,8 @@ later"** — the way most officers describe a schedule out loud.
    RSVP** (each class event asks the roster to confirm attendance) and **Start
    an in-progress training record when members check in** (records are
    completed when attendance is finalized either way). Then select **Generate
-   N classes**.
+   N classes**. Anything that needs a second look, such as a member who could
+   not be enrolled in the pipeline, is shown as soon as the cohort is made.
 
 Generating creates **one training event per class**, each with a linked
 training session. Students see the classes on their calendar, sign in and out
@@ -1082,6 +1084,11 @@ Open a cohort to see its **Classes** timeline and its **Roster**. The
 cohort's description, and for training officers its notes, show above the
 tabs _(2026-11-04)_. There is no screen to edit them after the cohort is
 generated.
+
+A cohort reads **Scheduled** until its first class begins, **In progress**
+until its last class ends, and **Completed** after that. A class reads
+**Completed** once its end time has passed. Cancelled classes are left out of
+the cohort's class count and its dates.
 
 The class timeline numbers each class. It shows the class's date and start
 time, status, credit hours, instructor, how many members signed up, and an
@@ -1107,7 +1114,10 @@ days and select **Apply**.
 
 The **Roster** tab lists each member with their progress through the pipeline,
 a link to their full progress, and a **Remove** action. **Add member** puts
-someone on a cohort that is already running.
+someone on a cohort that is already running. A member who was removed stays
+listed as **Withdrawn**, is not counted in the tab's number, and has **Add
+back** in place of **Remove**: they return to the roster and to every class
+still to come.
 
 _(2026-12-07)_ **Add member** opens **Add a member to this cohort**: type at
 least 2 letters of the member's name in **Search members by name** and choose

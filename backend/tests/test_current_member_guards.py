@@ -331,7 +331,7 @@ class TestTheCohortRoster:
         former = await _member(db_session, org, UserStatus.RETIRED)
         cohort = SimpleNamespace(id=str(uuid.uuid4()), program_id=None)
 
-        warnings = await CourseCohortService(db_session)._add_members(
+        added, warnings = await CourseCohortService(db_session)._add_members(
             cohort=cohort,
             user_ids=[former.id],
             organization_id=org.id,
@@ -341,7 +341,12 @@ class TestTheCohortRoster:
             future_only=True,
         )
 
-        assert warnings == ["A selected member is no longer a current member."]
+        assert added == []
+        # Named, so an officer adding ten people knows which one.
+        assert warnings == [
+            f"{former.display_name} is no longer a current member, so they were "
+            "not added."
+        ]
 
 
 class TestTheTrainingSessionEndpoint:

@@ -77,9 +77,9 @@ def notice_kind(
     return None
 
 
-def _date(value: Optional[date]) -> str:
+def _date(value: date) -> str:
     # The format every other email date uses.
-    return value.strftime("%B %d, %Y") if value else "no end date"
+    return f"{value:%B} {value.day}, {value.year}"
 
 
 def notice_sentences(
@@ -105,7 +105,11 @@ def notice_sentences(
         # Every requirement it named has since been deleted: say so rather
         # than leave a blank where the names go.
         covers = "training requirements that have since been removed"
-    span = f"from {_date(start)} to {_date(end)}"
+    span = (
+        f"from {_date(start)} to {_date(end)}"
+        if end
+        else f"from {_date(start)}, with no end date"
+    )
     if kind == ENDED:
         return [
             f"{officer_name} {action[kind]}.",
