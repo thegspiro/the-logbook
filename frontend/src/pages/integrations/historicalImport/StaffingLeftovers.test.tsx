@@ -144,7 +144,7 @@ describe('StaffingLeftovers', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Mark 1 reviewed?')).toBeInTheDocument();
     // Nothing is deleted, so the dialog is not drawn as a deletion.
-    expect(within(dialog).getByRole('button', { name: 'Mark reviewed' })).toHaveClass('bg-blue-600');
+    expect(within(dialog).getByRole('button', { name: 'Mark reviewed' })).toHaveClass('bg-blue-800');
     await user.click(within(dialog).getByRole('button', { name: 'Mark reviewed' }));
 
     await waitFor(() =>
