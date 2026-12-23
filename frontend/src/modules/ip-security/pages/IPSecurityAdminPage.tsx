@@ -15,7 +15,11 @@ import { BlockedCountriesTable } from '../components/BlockedCountriesTable';
 import { Modal } from '../../../components/Modal';
 import { Pagination } from '../../../components/ux';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { IPExceptionApprovalStatus, IP_EXCEPTION_USE_CASE_LABELS } from '../../../constants/enums';
+import {
+  IPExceptionApprovalStatus,
+  IP_EXCEPTION_STATUS_LABELS,
+  IP_EXCEPTION_USE_CASE_LABELS,
+} from '../../../constants/enums';
 import type { CountryBlockRuleCreate } from '../types';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 
@@ -43,6 +47,7 @@ const IPSecurityAdminPage: React.FC = () => {
     blockedAttempts,
     blockedAttemptsTotal,
     blockedCountries,
+    canManageCountries,
     isLoading,
     isSaving,
     error,
@@ -354,7 +359,7 @@ const IPSecurityAdminPage: React.FC = () => {
                       <option value="">All statuses</option>
                       {Object.values(IPExceptionApprovalStatus).map((s) => (
                         <option key={s} value={s}>
-                          {s}
+                          {IP_EXCEPTION_STATUS_LABELS[s] ?? s}
                         </option>
                       ))}
                     </select>
@@ -396,22 +401,34 @@ const IPSecurityAdminPage: React.FC = () => {
 
               {activeTab === 'blocked-countries' && (
                 <>
-                  <div className="border-theme-surface-border flex items-center justify-end border-b px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => setCountryModal(true)}
-                      className="btn-primary inline-flex items-center gap-2 text-sm font-medium"
-                    >
-                      <Plus className="h-4 w-4" />
-                      Add Country
-                    </button>
-                  </div>
+                  {canManageCountries ? (
+                    <div className="border-theme-surface-border flex items-center justify-end border-b px-4 py-3">
+                      <button
+                        type="button"
+                        onClick={() => setCountryModal(true)}
+                        className="btn-primary inline-flex items-center gap-2 text-sm font-medium"
+                      >
+                        <Plus className="h-4 w-4" />
+                        Add Country
+                      </button>
+                    </div>
+                  ) : (
+                    !isLoading && (
+                      <p className="border-theme-surface-border text-theme-text-secondary border-b px-4 py-3 text-sm">
+                        This list can only be changed by whoever runs the server.
+                      </p>
+                    )
+                  )}
                   <BlockedCountriesTable
                     countries={blockedCountries}
                     removing={isSaving}
-                    onRemove={(code) => {
-                      void handleRemoveCountry(code);
-                    }}
+                    onRemove={
+                      canManageCountries
+                        ? (code) => {
+                            void handleRemoveCountry(code);
+                          }
+                        : undefined
+                    }
                   />
                 </>
               )}
@@ -562,12 +579,16 @@ const IPSecurityAdminPage: React.FC = () => {
                   id="country-code"
                   type="text"
                   value={newCountry.countryCode}
+                  aria-describedby="country-code-hint"
                   onChange={(e) => setNewCountry({ ...newCountry, countryCode: e.target.value })}
                   placeholder="e.g. CN"
                   maxLength={2}
                   className={inputClass}
                   required
                 />
+                <p id="country-code-hint" className="text-theme-text-muted mt-1 text-xs">
+                  The United Kingdom is GB, not UK.
+                </p>
               </div>
               <div>
                 <label htmlFor="country-name" className={labelClass}>

@@ -91,6 +91,18 @@ describe('IPSecurityAdminPage', () => {
     expect(mockToastError).toHaveBeenCalledTimes(1);
   });
 
+  it('names each status in the filter as the badges do', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<IPSecurityAdminPage />);
+
+    await user.click(screen.getByRole('button', { name: 'All Exceptions' }));
+    const filter = await screen.findByLabelText('Filter by status');
+    expect(within(filter).getByRole('option', { name: 'Approved' })).toHaveValue('approved');
+
+    await user.selectOptions(filter, 'expired');
+    expect(await screen.findByText('No expired IP exceptions.')).toBeInTheDocument();
+  });
+
   it('pages All Exceptions past the first 50', async () => {
     mockGetAll.mockResolvedValue({ items: [request('c', '198.51.100.7')], total: 120 });
     const user = userEvent.setup();

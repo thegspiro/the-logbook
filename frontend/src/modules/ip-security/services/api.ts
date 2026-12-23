@@ -107,6 +107,12 @@ export const ipSecurityService = {
     return asArray(res.data);
   },
 
+  // Admin: whether this server lets the blocked-country list be changed
+  async getCountryRuleManagement(): Promise<boolean> {
+    const res = await api.get<{ enabled: boolean }>(`${BASE}/blocked-countries/management`);
+    return res.data.enabled === true;
+  },
+
   // Admin: add blocked country
   async addBlockedCountry(data: CountryBlockRuleCreate): Promise<CountryBlockRule> {
     const res = await api.post<CountryBlockRule>(`${BASE}/blocked-countries`, {

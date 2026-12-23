@@ -13,14 +13,15 @@ Zero-Trust Model:
 import ipaddress
 import json
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Sequence, Set
 
 from loguru import logger
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, func, not_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.geoip import get_geoip_service
 from app.models.ip_security import (
+    BlockedAccessAttempt,
     CountryBlockRule,
     IPException,
     IPExceptionApprovalStatus,
@@ -71,6 +72,23 @@ def _live_or_pending() -> Any:
             IPException.valid_until > datetime.now(timezone.utc),
         ),
     )
+
+
+def has_effective_status(status: IPExceptionApprovalStatus) -> Any:
+    """The rows whose badge reads *status*: a lapsed approval is expired.
+
+    The SQL form of ``IPExceptionResponse.effective_status``; the two, and
+    ``_live_or_pending`` above, must move together.
+    """
+    lapsed = and_(
+        IPException.approval_status == IPExceptionApprovalStatus.APPROVED,
+        IPException.valid_until <= datetime.now(timezone.utc),
+    )
+    if status == IPExceptionApprovalStatus.EXPIRED:
+        return or_(IPException.approval_status == status, lapsed)
+    if status == IPExceptionApprovalStatus.APPROVED:
+        return and_(IPException.approval_status == status, not_(lapsed))
+    return IPException.approval_status == status
 
 
 class IPSecurityService:
@@ -163,6 +181,11 @@ class IPSecurityService:
         country_name = None
         if geoip:
             geo_info = geoip.lookup_ip(ip_address)
+            if geo_info.get("is_private"):
+                raise ValueError(
+                    "This is a private network address, which is never blocked. "
+                    "Enter the public address the connection comes from."
+                )
             country_code = geo_info.get("country_code")
             country_name = geo_info.get("country_name")
 
@@ -291,7 +314,7 @@ class IPSecurityService:
 
         if exception.approval_status != IPExceptionApprovalStatus.PENDING:
             raise ValueError(
-                f"Exception is not pending (status: {exception.approval_status})"
+                f"Exception is not pending (status: {exception.approval_status.value})"
             )
 
         # W74-5: an administrator could approve an exception for themselves, or
@@ -410,7 +433,7 @@ class IPSecurityService:
 
         if exception.approval_status != IPExceptionApprovalStatus.PENDING:
             raise ValueError(
-                f"Exception is not pending (status: {exception.approval_status})"
+                f"Exception is not pending (status: {exception.approval_status.value})"
             )
 
         # Update exception
@@ -492,7 +515,7 @@ class IPSecurityService:
 
         if exception.approval_status != IPExceptionApprovalStatus.APPROVED:
             raise ValueError(
-                f"Can only revoke approved exceptions (status: {exception.approval_status})"
+                f"Can only revoke approved exceptions (status: {exception.approval_status.value})"
             )
 
         # Update exception
@@ -635,7 +658,9 @@ class IPSecurityService:
                 IPException.approval_status == IPExceptionApprovalStatus.PENDING,
                 IPException.organization_id == str(organization_id),
             )
-            .order_by(IPException.requested_at.asc())  # Oldest first
+            # Oldest first. The id settles requests made in the same second, so
+            # each is on exactly one page.
+            .order_by(IPException.requested_at.asc(), IPException.id.asc())
             .limit(limit)
             .offset(offset)
         )
@@ -662,7 +687,9 @@ class IPSecurityService:
         if not include_expired:
             query = query.where(_live_or_pending())
 
-        query = query.order_by(IPException.created_at.desc()).limit(limit)
+        query = query.order_by(
+            IPException.created_at.desc(), IPException.id.desc()
+        ).limit(limit)
 
         result = await db.execute(query)
         return list(result.scalars().all())
@@ -840,7 +867,9 @@ class IPSecurityService:
                 IPExceptionAuditLog.exception_id == exception_id,
                 IPException.organization_id == str(organization_id),
             )
-            .order_by(IPExceptionAuditLog.performed_at.asc())
+            .order_by(
+                IPExceptionAuditLog.performed_at.asc(), IPExceptionAuditLog.id.asc()
+            )
         )
         return list(result.scalars().all())
 
@@ -856,6 +885,23 @@ class IPSecurityService:
             .order_by(CountryBlockRule.country_code)
         )
         return list(result.scalars().all())
+
+    async def blocked_attempts_by_country(
+        self, db: AsyncSession, country_codes: Sequence[str]
+    ) -> Dict[str, tuple[int, Optional[datetime]]]:
+        """How many requests each country's block has stopped, and the latest."""
+        if not country_codes:
+            return {}
+        rows = await db.execute(
+            select(
+                BlockedAccessAttempt.country_code,
+                func.count(BlockedAccessAttempt.id),
+                func.max(BlockedAccessAttempt.blocked_at),
+            )
+            .where(BlockedAccessAttempt.country_code.in_(country_codes))
+            .group_by(BlockedAccessAttempt.country_code)
+        )
+        return {code: (count, latest) for code, count, latest in rows.all() if code}
 
     async def add_blocked_country(
         self,
