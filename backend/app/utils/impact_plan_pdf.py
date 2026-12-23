@@ -218,7 +218,7 @@ def render_impact_plan_pdf(data: Dict[str, Any], meta: Dict[str, Any]) -> BytesI
                 header += ["On hand", "Buy"]
             if data.get("cost_estimated"):
                 header += ["Unit", "Est. cost"]
-            rows = [header]
+            rows: List[List[Any]] = [header]
             for b in breakdown:
                 row = [
                     wrapped(b.get("size"), 1.0 * inch),
@@ -260,7 +260,7 @@ def render_impact_plan_pdf(data: Dict[str, Any], meta: Dict[str, Any]) -> BytesI
         # doc.width is the frame's; its 6pt padding each side is not table room.
         scale = min(1.0, (doc.width - 12) / sum(widths))
         widths = [w * scale for w in widths]
-        rows = [header]
+        member_rows: List[List[Any]] = [header]
         for m in members:
             values = [
                 m.get("full_name") or "Unknown",
@@ -274,9 +274,11 @@ def render_impact_plan_pdf(data: Dict[str, Any], meta: Dict[str, Any]) -> BytesI
                 values.append(_existing_status(m))
             if show_contact:
                 values.append(m.get("email") or m.get("phone"))
-            rows.append([wrapped(v, w) for v, w in zip(values, widths, strict=True)])
+            member_rows.append(
+                [wrapped(v, w) for v, w in zip(values, widths, strict=True)]
+            )
 
-        story.append(_styled_table(rows, widths))
+        story.append(_styled_table(member_rows, widths))
 
         doc.build(story, onFirstPage=onpage, onLaterPages=onpage)
         buf.seek(0)

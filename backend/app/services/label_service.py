@@ -609,7 +609,8 @@ class LabelService:
         exclude_ids: Optional[Set[str]] = None,
     ) -> List[Dict[str, Any]]:
         """Return label preview data (record id, name, barcode value, subtitle)
-        for the on-screen preview — read-only, no side effects.
+        for the on-screen preview. A storage area with no code yet is given one
+        first, as printing does, so the preview shows the code that prints.
 
         Each item names its own record (AP2-51): a builder may return rows in
         another order than they were asked for and leaves out ids it cannot
