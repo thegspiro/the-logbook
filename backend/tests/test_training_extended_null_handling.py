@@ -88,15 +88,16 @@ class TestSyllabusClassUpdateNullabilityGuard:
         with pytest.raises(ValueError, match="cannot be cleared"):
             apply_updates(course_class, {"day_offset": None})
 
-    def test_duration_minutes_cannot_be_nulled(self):
+    def test_duration_minutes_can_be_cleared(self):
+        """Blank means the cohort's default class length."""
         course_class = CourseClass(
             organization_id="org-1",
             course_id="course-1",
             class_course_id="course-2",
             duration_minutes=60,
         )
-        with pytest.raises(ValueError, match="cannot be cleared"):
-            apply_updates(course_class, {"duration_minutes": None})
+        apply_updates(course_class, {"duration_minutes": None})
+        assert course_class.duration_minutes is None
 
     def test_instructor_id_can_still_be_cleared(self):
         course_class = CourseClass(
