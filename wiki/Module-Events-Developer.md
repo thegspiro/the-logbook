@@ -8,23 +8,25 @@ events module. What the module does and how departments use it is on
 
 ### Member and manager pages
 
-| URL                                 | Page                                                                                                                            | Permission       |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `/events`                           | Events List                                                                                                                     | Authenticated    |
-| `/events/:id`                       | Event Detail; `?tab=overview\|attendance\|staffing\|messages` selects a section _(2026-11-27)_                                  | Authenticated    |
-| `/events/:id/qr-code`               | Event QR Code (and NFC tag writer)                                                                                              | Authenticated    |
-| `/events/:id/check-in`              | Self Check-In                                                                                                                   | Authenticated    |
-| `/events/attendance-requests`       | Attendance requests across events — pending "I was there" requests sent to the viewer; **All events** for `events.manage`       | Authenticated    |
-| `/locations/:locationId/check-in`   | Room check-in — where a room's NFC tag lands; forwards to the open event's `/events/:id/check-in`                               | Authenticated    |
-| `/events/:id/edit`                  | Edit Event                                                                                                                      | `events.manage`  |
-| `/events/:id/monitoring`            | Check-In Monitoring                                                                                                             | `events.manage`  |
-| `/events/:id/analytics`             | Per-event analytics dashboard                                                                                                   | `analytics.view` |
-| `/events/analytics`                 | Event Analytics Dashboard                                                                                                       | `analytics.view` |
-| `/events/templates`                 | Event Templates Management                                                                                                      | `events.manage`  |
-| `/events/admin`                     | Events Admin Hub (the **Events Administration** menu entry); Create/Settings deep-link here via `?tab=create` / `?tab=settings` | `events.manage`  |
-| `/events/new`                       | Redirects to `/events/admin?tab=create`                                                                                         | `events.manage`  |
-| `/events/admin/requests/:requestId` | One outreach request on its own page (`EventRequestPage`, which renders `EventRequestsTab` with `requestId`) _(2026-11-21)_     | `events.manage`  |
-| `/events/admin/community/print`     | Printable Outreach Impact summary (`?period=`)                                                                                  | `events.manage`  |
+| URL                                 | Page                                                                                                                            | Permission                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `/events`                           | Events List                                                                                                                     | Authenticated                        |
+| `/events/:id`                       | Event Detail; `?tab=overview\|attendance\|staffing\|messages` selects a section _(2026-11-27)_                                  | Authenticated                        |
+| `/events/:id/qr-code`               | Event QR Code (and NFC tag writer)                                                                                              | Authenticated                        |
+| `/events/:id/check-in`              | Self Check-In                                                                                                                   | Authenticated                        |
+| `/events/attendance-requests`       | Attendance requests across events — pending "I was there" requests sent to the viewer; **All events** for `events.manage`       | Authenticated                        |
+| `/locations/:locationId/check-in`   | Room check-in — where a room's NFC tag lands; forwards to the open event's `/events/:id/check-in`                               | Authenticated                        |
+| `/events/:id/edit`                  | Edit Event                                                                                                                      | `events.manage` or `training.manage` |
+| `/events/:id/monitoring`            | Check-In Monitoring                                                                                                             | `events.manage`                      |
+| `/events/:id/analytics`             | Per-event analytics dashboard                                                                                                   | `analytics.view`                     |
+| `/events/analytics`                 | Event Analytics Dashboard                                                                                                       | `analytics.view`                     |
+| `/events/templates`                 | Event Templates Management                                                                                                      | `events.manage`                      |
+| `/events/admin`                     | Events Admin Hub (the **Events Administration** menu entry); Create/Settings deep-link here via `?tab=create` / `?tab=settings` | `events.manage`                      |
+| `/events/new`                       | Redirects to `/events/admin?tab=create`                                                                                         | `events.manage`                      |
+| `/events/admin/requests/:requestId` | One outreach request on its own page (`EventRequestPage`, which renders `EventRequestsTab` with `requestId`) _(2026-11-21)_     | `events.manage`                      |
+| `/events/admin/community/print`     | Printable Outreach Impact summary (`?period=`)                                                                                  | `events.manage`                      |
+| `/events/crr-activities`            | Community risk reduction activity log                                                                                           | `crr.record` or `events.manage`      |
+| `/events/youth-firesetter`          | Youth firesetter cases                                                                                                          | `youth_firesetter.manage`            |
 
 The Events Admin Hub (`EVENTS_ADMIN_TABS` / `EVENTS_ADMIN_AREAS` in
 `pages/eventsAdminTabs.ts`) groups ten pages under four areas: **Events**
@@ -323,14 +325,15 @@ GET    /events/attendance-petitions/pending?scope=mine|all   # Pending across ev
 POST   /events/{id}/attendance-petitions                     # "I was there" request
 GET    /events/{id}/attendance-petitions/mine                # Caller's request, can_request, can_withdraw
 DELETE /events/{id}/attendance-petitions/mine                # Withdraw a pending request
-GET    /events/{id}/attendance-petitions                     # All requests (organizer, alternate or manage)
+GET    /events/{id}/attendance-petitions                     # All requests (whoever may review, below)
 POST   /events/{id}/attendance-petitions/{pid}/approve
 POST   /events/{id}/attendance-petitions/{pid}/reject
 ```
 
 All seven routes require authentication only; who may review is checked per
-event in the handler (the organizer, the alternate or an `events.manage`
-holder), because an organizer need not hold `events.manage`.
+event in the handler (`may_decide_attendance_request`: the organizer, the
+alternate, an `events.manage` holder, or a holder of a fallback position the
+request was routed to), because none of the others need hold `events.manage`.
 `GET .../pending` lists pending requests with `event_title`,
 `event_start_datetime`, `event_end_datetime`, `event_actual_start_time`,
 `event_actual_end_time` and `attendance_finalized`, oldest first; `scope=mine`
@@ -365,7 +368,7 @@ Nobody decides their own request. Audit events:
 | Status | When                                                                                                           |
 | ------ | -------------------------------------------------------------------------------------------------------------- |
 | `400`  | Not eligible (the sentence says why), invalid times, or the request is already decided (including on withdraw) |
-| `403`  | Not the organizer, alternate or an `events.manage` holder, or deciding one's own request                       |
+| `403`  | Not someone who may review it, or deciding one's own request                                                   |
 | `404`  | Event or request not in the caller's organization, the event is a draft, or no request to withdraw             |
 | `409`  | Approve while attendance is finalized — reopen attendance first                                                |
 
@@ -385,7 +388,7 @@ DELETE /events/{id}/external-attendees/{attendee_id}         # (manage)
 ### Attachments and templates
 
 ```
-POST   /events/{id}/attachments                              # Upload (manage; API only)
+POST   /events/{id}/attachments                              # Upload (manage)
 GET    /events/{id}/attachments                              # List (events.view or manage)
 GET    /events/{id}/attachments/{attachment_id}/download     # Download (events.view or manage)
 DELETE /events/{id}/attachments/{attachment_id}              # Delete (manage)
@@ -423,10 +426,12 @@ PUT    /locations/{id}/badge-check-in                        # Per-room ID-card 
 GET    /api/public/v1/display/{code}                                       # Kiosk display
 POST   /api/public/v1/display/{code}/badge-tap                             # Kiosk ID-card tap
 GET    /api/public/v1/display/{code}/events/{event_id}/guest               # Guest sign-in info
-POST   /api/public/v1/display/{code}/events/{event_id}/guest-check-in      # Guest sign-in
+POST   /api/public/v1/display/{code}/events/{event_id}/guest-check-in      # Guest sign-in (not at a pipeline event)
+POST   /api/public/v1/display/{code}/events/{event_id}/guest-lookup        # Pipeline event: recognise an applicant by email
+POST   /api/public/v1/display/{code}/events/{event_id}/guest-confirm       # Pipeline event: sign in the applicant just recognised
 ```
 
-**Guest check-in.** Both guest routes work only when the event has
+**Guest check-in.** The guest routes work only when the event has
 `allow_guest_check_in` set **and** is held in the room the display code
 belongs to (`404` otherwise). The department is resolved from the display
 code, never from the body, so an anonymous caller cannot name the
@@ -453,12 +458,18 @@ the description is withheld.
 
 The cap is spent only by a sign-in that passed every other gate. Guests get
 no early-arrival grace. Every sign-in writes an `event_external_attendees`
-row with `source = 'kiosk_qr'`; with `guest_check_in_creates_prospect` and an
-email it also opens or reuses a prospect, links it through
-`prospect_event_links` and stores `prospect_id` on the row — a pipeline
-failure is logged and swallowed. A repeat sign-in matches on email, else on
+row with `source = 'kiosk_qr'`. A repeat sign-in matches on email, else on
 name, and returns `already_checked_in`; a guest pre-registered by staff keeps
 the staff-entered details and the kiosk only fills blanks.
+
+**Pipeline events ask for the email first.** With
+`guest_check_in_creates_prospect` on, the typed `guest-check-in` is refused
+with `LB-EVT-006`. `guest-lookup` takes an email and, for an active applicant,
+answers with their first name, last initial and a token good for ten minutes
+at that event and room; `guest-confirm` takes only the token, writes the
+attendance row and links the prospect. Anyone else, a member's own address
+included, is told to see a member of staff. On any other event both routes
+answer `404`.
 
 ### Event requests (outreach pipeline)
 
@@ -745,7 +756,7 @@ serialized with an explicit UTC offset.
 
 | Column                                                                                                                                                                                                                            | Notes                                                                                                                                                                                                                                                      |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `event_type`                                                                                                                                                                                                                      | `business_meeting`, `public_education`, `training`, `social`, `fundraiser`, `ceremony`, `other`, `recruitment` (order is load-bearing — see above)                                                                                                         |
+| `event_type`                                                                                                                                                                                                                      | `business_meeting`, `public_education`, `training`, `social`, `fundraiser`, `ceremony`, `other`, `recruitment` (the order matters: see [why recruitment is last](Module-Events#why-recruitment-is-last-in-the-type-list))                                  |
 | `custom_category`                                                                                                                                                                                                                 | Organization-defined category id (indexed)                                                                                                                                                                                                                 |
 | `location_id`, `location`, `location_details`                                                                                                                                                                                     | Booked location or free text                                                                                                                                                                                                                               |
 | `start_datetime`, `end_datetime`, `actual_start_time`, `actual_end_time`                                                                                                                                                          | UTC                                                                                                                                                                                                                                                        |
@@ -773,9 +784,8 @@ serialized with an explicit UTC offset.
 
 A member's own RSVP also copies whichever of `dietary_restrictions` /
 `accessibility_needs` it sent onto `users.event_dietary_restrictions` /
-`users.event_accessibility_needs` (`EncryptedText`; the RSVP's own
-`event_rsvps` columns stay plain `VARCHAR(500)`, an open owner decision, EV-32
-in `docs/KNOWN_LIMITATIONS.md`) in the same transaction
+`users.event_accessibility_needs` (`EncryptedText`, as the RSVP's own
+`event_rsvps` columns have been since 2026-12-18, EV-32) in the same transaction
 (`EventService._remember_event_needs`, 2026-12-02); `GET`/`PUT
 /users/me/event-needs` read and replace them. The RSVP form (`useRSVPForm`)
 prefills from that endpoint and marks a box touched only when the profile
@@ -841,8 +851,8 @@ Backend counterparts: `api/v1/endpoints/events.py`,
 `guest_headcount_reminders` (the outreach close-out reminder) and
 `outreach_unfilled_roles_reminders` in `scheduled_tasks.py`.
 
-Cache: `/events/missed-mandatory` and `/attendance-petitions` are in
-`UNCACHEABLE_PREFIXES` (`utils/apiCache.ts`); the QR check-in payload is
+Cache: `/events/missed-mandatory` is in `UNCACHEABLE_PREFIXES` and
+`/attendance-petitions` in `UNCACHEABLE_SUBSTRINGS` (`utils/apiCache.ts`); the QR check-in payload is
 fetched with `_skipCache`.
 
 ---

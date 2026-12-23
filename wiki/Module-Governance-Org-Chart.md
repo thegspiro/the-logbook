@@ -84,8 +84,6 @@ would produce a diagram nobody recognises. Add your top seat, then work down.
 
 ## Screenshots
 
-Not yet captured — see
-[`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
-The outline view and the diagram view are **not interchangeable** and both
-need shooting, as does the node modal showing a multi-holder seat and a
-non-member holder.
+The outline, the diagram and a seat's own window are pictured in the
+[administration guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/08-admin-reports.md),
+under its organizational chart section.

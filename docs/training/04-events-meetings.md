@@ -109,12 +109,8 @@ depends on when you actually checked in and out.
 **The Needs You band.** Events that need something from you sit in a **Needs
 You** band at the top of the list — an RSVP that is due, or a check-in that is
 open now. The band clears itself as you respond. A **mandatory** event you have
-not answered appears there only once it is **within the department's response
-window** of starting _(2026-11-16)_, so a weekly mandatory drill series no
-longer fills the band with every drill for the year ahead. The window is 60
-days unless an officer changes it under **Events settings → Attendance →
-Mandatory event responses** (1 to 365 days). One whose RSVP deadline is less
-than two days away is listed whenever it starts. A member who joined after an
+not answered appears there only once it is within the department's response
+window, explained below. A member who joined after an
 event ran, or who was not in its audience, is never listed as having missed
 it.
 
@@ -1498,16 +1494,13 @@ _(2026-11-23)_ for a Training event, to training managers. When it
 is ready, open it and select **Publish**. Editing and saving a draft keeps it a
 draft; before 2026-10-26 the edit form did not know the event was a draft, and
 saving it published it. _(2026-11-15)_ Nobody can check in to a draft, by QR
-code, NFC tag, kiosk or self check-in, and its QR code does not work until it
+code, NFC tag, kiosk or self check-in: each refuses it with "Cannot check in to
+an unpublished event", and its QR code shows nothing about the event until it
 is published. Its folder and training session stay hidden from anyone who
 cannot see the draft, and the training calendar leaves it out for them too.
 A training manager sees draft Training events on the Events page as well, and
 can open them, but no other type's drafts. Only an officer who can manage
 events can publish it.
-
-_(2026-11-15)_ Nobody can check in to a draft: a QR scan, an NFC tap and a
-kiosk all refuse it with "Cannot check in to an unpublished event", and its QR
-code shows nothing about the event. Publish it first.
 
 **Lead time when you edit.** An event saved without a lead time opens the form
 with the value the server uses: 15 minutes on a Window-type event, 60 on others.
@@ -1676,8 +1669,7 @@ the summary strip, and the **Check In** button beside the title, which opens
 **Remove** them, and use **Edit Times**. Two limits apply:
 
 - **You cannot record your own attendance** at an event you organize. You are
-  left out of the **Check In Members** list, and your own row has no check-in
-  , **Edit Times** or **Remove**. Check in like any member, or ask the alternate or a manager.
+  left out of the **Check In Members** list, and your own row has no check-in, **Edit Times** or **Remove**. Check in like any member, or ask the alternate or a manager.
   This is the same rule as ["I was there"](#i-was-there--asking-to-be-marked-present):
   someone else vouches for you.
 - **On a Training event, the organizer pair do not get Edit Times.** Those
@@ -3283,8 +3275,8 @@ each result shows its status.
 
 **Minutes Settings.** _(2026-10-19)_ The department-wide choices about minutes
 are on one screen, opened with the **Settings** button beside **Outlines** at the
-top of the Minutes page (`minutes.manage`). It has five sections: **Attendance**
-(who the minutes name), **Signatures** (who signs adopted minutes), **Reminders**
+top of the Minutes page (`minutes.manage`). It has six sections: **Attendance**
+(who the minutes name), **Quorum** (who counts toward it), **Signatures** (who signs adopted minutes), **Reminders**
 (following up action items), **Publishing** (the library and the public page)
 and **Elections** (whether a closed election files its result with the minutes
 of its meeting).
@@ -5872,7 +5864,7 @@ The event is on the department calendar. FF Martinez, FF Okafor and FF Lee
 see it in their events. The event's QR code is ready for check-in.
 
 After the presentation, Lt. Chen opens the event, enters the **Guest
-headcount** (62 students and teachers), fills in **How it went** — Engine 3
+headcount** (124 students and teachers), fills in **How it went** — Engine 3
 attended, 60 coloring books handed out, no photos — and finalizes the
 attendance. Finalizing completes the request: its status changes to
 **Completed**, and Maria gets the completion email. (Had the event not been

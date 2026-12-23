@@ -1425,7 +1425,7 @@ check-in" before anything is written.
 A member with no check-in can ask to be marked present after the event. Stored
 in `event_attendance_petitions`, unique on `(event_id, user_id)` — one request
 per member per event, a double tap included. Responses are excluded from the
-client API cache (`/attendance-petitions` in `UNCACHEABLE_PREFIXES`).
+client API cache (`/attendance-petitions` in `UNCACHEABLE_SUBSTRINGS`).
 
 - **Eligibility is the server's** (`GET /events/{id}/attendance-petitions/mine`
   returns `can_request` and `unavailable_reason`):
@@ -2357,16 +2357,17 @@ behind pace. The outreach figures count exactly what Outreach Impact counts.
 `SettingsLayout`: a section sidebar with descriptions on desktop and a
 scrollable tab strip on phones. A deep-linked Settings tab scrolls into view.
 
-| Section          | Holds                                                                                                                                                                                                            |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Visibility       | Event type visibility (primary filter categories)                                                                                                                                                                |
-| Categories       | Custom event categories (`{id, label, color}`)                                                                                                                                                                   |
-| Attendance       | Attendee visibility default; attendance-request fallback positions; mandatory event responses                                                                                                                    |
-| Hour Tracking    | Event → admin hours category mappings                                                                                                                                                                            |
-| Public Requests  | Five pages: **Overview** (Accept Public Requests, lead time), **Request form**, **Types & roles** (types, role presets, outreach roles), **Handling** (coordinator, checklist), **Emails** (triggers, templates) |
-| CRR Catalogue    | CRR activity types, their counts, risk and priority-population tags, each type's Admin Hours category, resident-detail retention                                                                                 |
-| Outreach Goals   | Yearly targets for events held, people reached, member hours or any CRR count; see [Outreach goals](#outreach-goals)                                                                                             |
-| Headline Metrics | The four cards at the top of the admin hub                                                                                                                                                                       |
+| Section            | Holds                                                                                                                                                                                                            |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visibility         | Event type visibility (primary filter categories)                                                                                                                                                                |
+| Categories         | Custom event categories (`{id, label, color}`)                                                                                                                                                                   |
+| Attendance         | Attendee visibility default; attendance-request fallback positions; mandatory event responses                                                                                                                    |
+| Hour Tracking      | Event → admin hours category mappings                                                                                                                                                                            |
+| Public Requests    | Five pages: **Overview** (Accept Public Requests, lead time), **Request form**, **Types & roles** (types, role presets, outreach roles), **Handling** (coordinator, checklist), **Emails** (triggers, templates) |
+| Outreach Reminders | Reminders about roles still open before an outreach event, and about closing it out afterwards: on or off, and how many days                                                                                     |
+| CRR Catalogue      | CRR activity types, their counts, risk and priority-population tags, each type's Admin Hours category, resident-detail retention                                                                                 |
+| Outreach Goals     | Yearly targets for events held, people reached, member hours or any CRR count; see [Outreach goals](#outreach-goals)                                                                                             |
+| Headline Metrics   | The four cards at the top of the admin hub                                                                                                                                                                       |
 
 Settings are stored in `organization.settings.events`; nested JSON writes use
 `copy.deepcopy()` so changes persist.
