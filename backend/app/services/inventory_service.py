@@ -8354,14 +8354,12 @@ class InventoryService:
             "current_holder": ", ".join(holder_names) if holder_names else None,
             "current_status": item.status.value,
             "replacement_value": replacement_float,
+            # Read by the officer deciding the request, so words, not row ids.
             "clearance_record": (
-                f"Clearance {wo.clearance_id}" if wo.clearance_id else None
+                "Part of a departure clearance" if wo.clearance_id else None
             ),
             "linked_charge_record": (
-                f"Issuance {charged.id} "
-                f"({getattr(charged.charge_status, 'value', charged.charge_status)})"
-                if charged
-                else None
+                self._charge_in_words(charged) if charged else None
             ),
             "open_maintenance_record": (
                 f"{maintenance.maintenance_type.value.replace('_', ' ').capitalize()}"
@@ -8377,6 +8375,16 @@ class InventoryService:
             "acknowledgement_threshold": threshold,
             "holder_signature": signature,
         }
+
+    @staticmethod
+    def _charge_in_words(issuance: ItemIssuance) -> str:
+        status = ChargeStatus(issuance.charge_status)
+        if status is ChargeStatus.CHARGED:
+            amount = issuance.charge_amount
+            return "Charged" if amount is None else f"Charged ${amount:,.2f}"
+        if status is ChargeStatus.WAIVED:
+            return "Charge waived"
+        return "Charge pending"
 
     async def review_write_off(
         self,

@@ -405,6 +405,32 @@ class TestIssuanceCharges:
         assert event.event_data["reason"] == "Wrong member"
         assert "45.00" in str(event.event_data)
 
+    @pytest.mark.parametrize(
+        ("status", "amount", "words"),
+        [
+            ("pending", None, "Charge pending"),
+            ("charged", Decimal("1045.00"), "Charged $1,045.00"),
+            ("waived", None, "Charge waived"),
+        ],
+    )
+    async def test_the_write_off_review_describes_the_charge_in_words(
+        self, db_session, dept, status, amount, words
+    ):
+        """It showed the issuance's row id."""
+        org, chief, _, member = dept
+        issuance = await self._issuance(
+            db_session, org, member, charge_status=status, charge_amount=amount
+        )
+        service = InventoryService(db_session)
+        request = WriteOffRequest(
+            organization_id=org.id, item_id=issuance.item_id, clearance_id="c" * 36
+        )
+
+        detail = await service._write_off_item_detail(request, org.id)
+
+        assert detail["linked_charge_record"] == words
+        assert detail["clearance_record"] == "Part of a departure clearance"
+
 
 class TestTransfer:
     async def _assigned(self, db_session, org, officer, member):
