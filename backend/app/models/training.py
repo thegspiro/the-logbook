@@ -569,6 +569,15 @@ class TrainingRecord(Base):
     alert_7_sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Which of those reminders (90, 60, 30 or 7) last reached the bell, and how
+    # often its email has been tried, so an email that fails is tried again
+    # without repeating the notice.
+    expiry_alert_in_app_tier: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
+    expiry_alert_email_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
     escalation_sent_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )  # Set once the expired-certification escalation needs nothing more
@@ -1265,7 +1274,8 @@ class CourseClass(Base):
     # spans a DST transition still meets at the same clock time.
     day_offset: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     start_time: Mapped[Optional[str]] = mapped_column(String(5))
-    duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False, default=60)
+    # Blank means the cohort's default class length.
+    duration_minutes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
 
     credit_hours: Mapped[Optional[float]] = mapped_column(
         Float

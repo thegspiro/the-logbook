@@ -419,6 +419,39 @@ class TestCohortClassOverride:
 
 
 class TestPreviewSchedule:
+    @pytest.mark.parametrize("moved", [False, True])
+    async def test_a_class_with_no_length_takes_the_cohorts_default(self, moved):
+        """Every class stored a length, so the wizard's default never applied;
+        a class moved in the preview ignored it even without one."""
+        course = _course()
+        own_length = _klass(1, course.id, 0)
+        no_length = _klass(2, course.id, 1)
+        no_length.duration_minutes = None
+        db = RecordingSession(
+            [
+                _one(course),
+                _rows([(own_length, _course("A")), (no_length, _course("B"))]),
+                _one("UTC"),
+            ]
+        )
+        start = datetime(2026, 9, 10, 18, 0, tzinfo=timezone.utc)
+        moves = [
+            CohortClassOverride(course_class_id=no_length.id, scheduled_start=start)
+        ]
+
+        result = await CourseCohortService(db).preview_schedule(
+            CohortSchedulePreviewRequest(
+                course_id=course.id,
+                start_date=date(2026, 9, 8),
+                default_duration_minutes=90,
+                classes=moves if moved else None,
+            ),
+            ORG,
+        )
+
+        lengths = [c["scheduled_end"] - c["scheduled_start"] for c in result["classes"]]
+        assert lengths == [timedelta(minutes=180), timedelta(minutes=90)]
+
     async def test_resolves_every_offset_into_a_real_date(self):
         course = _course()
         syllabus = [

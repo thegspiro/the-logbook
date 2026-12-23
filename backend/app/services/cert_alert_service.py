@@ -78,9 +78,9 @@ ALERT_TIERS = [
 # linking it opened the Not Found page (NOTIF2-8).
 MY_TRAINING_PATH = "/training/my-training"
 
-# After the first failed escalation email, how many more days it is tried
-# (owner decision NOTIF2-12).
-MAX_ESCALATION_EMAIL_RETRIES = 3
+# After the first failed reminder or escalation email, how many more days it
+# is tried (owner decision NOTIF2-12).
+MAX_EMAIL_RETRIES = 3
 
 
 def restart_expiry_alerts(record: TrainingRecord) -> None:
@@ -91,6 +91,8 @@ def restart_expiry_alerts(record: TrainingRecord) -> None:
     """
     for _days, field, _cc in ALERT_TIERS:
         setattr(record, field, None)
+    record.expiry_alert_in_app_tier = None
+    record.expiry_alert_email_attempts = 0
     record.escalation_sent_at = None
     record.escalation_in_app_sent_at = None
     record.escalation_email_attempts = 0
@@ -441,18 +443,8 @@ class CertAlertService:
                     f"Please renew before it expires."
                 )
 
+                settled = True
                 try:
-                    # Always send in-app notification
-                    await self._log_in_app_notification(
-                        organization_id=organization_id,
-                        recipient_id=str(member.id),
-                        subject=subject,
-                        message=message,
-                        action_url=MY_TRAINING_PATH,
-                    )
-                    in_app_sent += 1
-
-                    # Also notify officers in-app for escalation tiers
                     officers: List[User] = []
                     if cc_officers:
                         officers = await self._get_officers_with_roles(
@@ -468,6 +460,18 @@ class CertAlertService:
                         # a compliance role was notified twice, as the
                         # escalation path already guards against.
                         officers = list({str(o.id): o for o in officers}.values())
+
+                    # The bell rings once for each reminder, however often its
+                    # email has to be tried again.
+                    if record.expiry_alert_in_app_tier != tier_days:
+                        await self._log_in_app_notification(
+                            organization_id=organization_id,
+                            recipient_id=str(member.id),
+                            subject=subject,
+                            message=message,
+                            action_url=MY_TRAINING_PATH,
+                        )
+                        in_app_sent += 1
                         for officer in officers:
                             await self._log_in_app_notification(
                                 organization_id=organization_id,
@@ -476,6 +480,9 @@ class CertAlertService:
                                 message=f"{member.display_name}'s {record.course_name} certification expires {_expires_when(days_until)}.",
                                 action_url=f"/members/{member.id}/training",
                             )
+                        record.expiry_alert_in_app_tier = tier_days
+                        record.expiry_alert_email_attempts = 0
+                    record.expiry_alert_email_attempts += 1
 
                     # The member's copy follows their own email choice; the
                     # officers' copy at the later tiers does not, as with an
@@ -558,7 +565,26 @@ class CertAlertService:
                             alerts_sent += 1
                         else:
                             errors += 1
+                            settled = False
 
+                except Exception as e:
+                    logger.error(f"Failed to send cert alert: {e}")
+                    errors += 1
+                    settled = False
+
+                if (
+                    not settled
+                    and record.expiry_alert_email_attempts > MAX_EMAIL_RETRIES
+                ):
+                    logger.warning(
+                        "Certification reminder email given up after {} attempts "
+                        "| org={} record={}",
+                        record.expiry_alert_email_attempts,
+                        organization_id,
+                        record.id,
+                    )
+                    settled = True
+                if settled:
                     # Mark the fired tier as sent, and suppress any earlier
                     # (less-urgent) tiers that were skipped so they don't fire
                     # backwards on subsequent daily runs.
@@ -566,10 +592,6 @@ class CertAlertService:
                     for _td, _field, _cc in applicable:
                         if getattr(record, _field) is None:
                             setattr(record, _field, now)
-
-                except Exception as e:
-                    logger.error(f"Failed to send cert alert: {e}")
-                    errors += 1
 
                 break
 
@@ -723,8 +745,7 @@ class CertAlertService:
 
             if (
                 record.escalation_sent_at is None
-                and (record.escalation_email_attempts or 0)
-                > MAX_ESCALATION_EMAIL_RETRIES
+                and (record.escalation_email_attempts or 0) > MAX_EMAIL_RETRIES
             ):
                 # The alert reached the bell on the first day; the email is
                 # given up rather than tried for as long as mail is down.

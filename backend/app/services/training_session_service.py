@@ -60,6 +60,7 @@ from app.schemas.training_session import (
 )
 from app.services.admin_hours_service import AdminHoursService
 from app.services.attendance_waiver_service import add_months
+from app.services.cert_alert_service import restart_expiry_alerts
 from app.services.event_audience_service import EventAudienceService
 from app.services.event_service import (
     EventService,
@@ -3434,8 +3435,9 @@ class TrainingSessionService:
                 existing_record.instructor = training_session.instructor
                 existing_record.location = location
                 # A blank here leaves an officer's own entry on the record.
-                if expires_on:
+                if expires_on and existing_record.expiration_date != expires_on:
                     existing_record.expiration_date = expires_on
+                    restart_expiry_alerts(existing_record)
                 if issuing_agency:
                     existing_record.issuing_agency = issuing_agency
                 existing_record.updated_at = now

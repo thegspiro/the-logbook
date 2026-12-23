@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**478 tables · 7240 columns · 1583 foreign keys**
+**478 tables · 7242 columns · 1583 foreign keys**
 
 ---
 
@@ -986,7 +986,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`training_effectiveness_evaluations`](#training_effectiveness_evaluations) | `TrainingEffectivenessEvaluation` | 20 | Training Effectiveness Evaluation model |
 | [`training_module_configs`](#training_module_configs) | `TrainingModuleConfig` | 50 | Training Module Configuration model |
 | [`training_programs`](#training_programs) | `TrainingProgram` | 24 | Training Program model |
-| [`training_records`](#training_records) | `TrainingRecord` | 49 | Training Record model |
+| [`training_records`](#training_records) | `TrainingRecord` | 51 | Training Record model |
 | [`training_requirement_overrides`](#training_requirement_overrides) | `TrainingRequirementOverride` | 11 | A Chief's ruling that a member meets a requirement over a period. |
 | [`training_requirements`](#training_requirements) | `TrainingRequirement` | 54 | Training Requirement model |
 | [`training_session_requirements`](#training_session_requirements) | `TrainingSessionRequirement` | 5 | A session that counts toward a SESSION_ATTENDANCE requirement. |
@@ -13374,7 +13374,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `description` | TEXT | yes |  |  |  |
 | `day_offset` | INTEGER | no |  | `0` |  |
 | `start_time` | VARCHAR(5) | yes |  |  |  |
-| `duration_minutes` | INTEGER | no |  | `60` |  |
+| `duration_minutes` | INTEGER | yes |  |  |  |
 | `credit_hours` | FLOAT | yes |  |  |  |
 | `instructor_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `instructor` | VARCHAR(255) | yes |  |  |  |
@@ -15108,6 +15108,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `alert_60_sent_at` | DATETIME | yes |  |  |  |
 | `alert_30_sent_at` | DATETIME | yes |  |  |  |
 | `alert_7_sent_at` | DATETIME | yes |  |  |  |
+| `expiry_alert_in_app_tier` | INTEGER | yes |  |  |  |
+| `expiry_alert_email_attempts` | INTEGER | no |  | `0` |  |
 | `escalation_sent_at` | DATETIME | yes |  |  |  |
 | `escalation_in_app_sent_at` | DATETIME | yes |  |  |  |
 | `escalation_email_attempts` | INTEGER | no |  | `0` |  |

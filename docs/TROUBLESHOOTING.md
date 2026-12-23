@@ -2299,6 +2299,7 @@ Only explicitly named users can evaluate.
 
 - `POST /api/v1/training/certifications/process-alerts` — designed to be called by a daily cron job
 - Each tier is tracked per-record (`alert_90_sent_at`, etc.) — idempotent, won't re-send. Changing the record's expiration date clears the stamps, so the reminders start again for the new date
+- If a reminder's email fails, it is tried again on the next three daily runs, without repeating the notice in the app
 
 **Common Issue**: No alerts being sent — verify that training records have an `expiration_date` set and that the email service is configured.
 
