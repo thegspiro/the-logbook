@@ -2376,7 +2376,7 @@ async def list_expiring_medical_stock(
     One list for everything to pull: shelf lots (with their storage path) and
     units aboard the trucks (with the apparatus and compartment), soonest
     first. Units under an active recall are listed too, whatever their date,
-    flagged ``recalled``. ``/expiring-lots`` remains the shelf-only list.
+    flagged ``recalled``. ``/lots/expiring`` remains the shelf-only list.
 
     **Authentication required**
     **Requires permission: inventory.view_medical or inventory.view**

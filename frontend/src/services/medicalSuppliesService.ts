@@ -434,12 +434,6 @@ export const medicalSuppliesService = {
     return response.data;
   },
 
-  /**
-   * Every unit of a lot, on the shelves and the apparatus: the recall lookup.
-   * A substring of the lot number, case-insensitive; at least 2 characters.
-   * Read past the cache: after a recall the officer pulls units and searches
-   * again, and a 30-second-old answer would still list the ones just pulled.
-   */
   async getRecalls(includeLifted = false, options?: MedicalReadOptions): Promise<MedicalLotRecall[]> {
     const response = await api.get<MedicalLotRecall[]>('/medical-supplies/recalls', {
       params: { include_lifted: includeLifted },
@@ -461,6 +455,12 @@ export const medicalSuppliesService = {
     return response.data;
   },
 
+  /**
+   * Every unit of a lot, on the shelves and the apparatus: the recall lookup.
+   * A substring of the lot number, case-insensitive; at least 2 characters.
+   * Read past the cache: after a recall the officer pulls units and searches
+   * again, and a 30-second-old answer would still list the ones just pulled.
+   */
   async searchLots(lotNumber: string): Promise<MedicalExpiringStockRow[]> {
     const response = await api.get<MedicalExpiringStockRow[]>('/medical-supplies/lots/search', {
       params: { lot_number: lotNumber },

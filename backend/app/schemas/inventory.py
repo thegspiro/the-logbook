@@ -1041,6 +1041,8 @@ class InventoryLotResponse(InventoryLotBase):
     created_at: datetime
     updated_at: datetime
     created_by: Optional[UUID] = None
+    # Set by the lists of an item's lots: an active recall names this number.
+    recalled: bool = False
 
     model_config = _response_config
 

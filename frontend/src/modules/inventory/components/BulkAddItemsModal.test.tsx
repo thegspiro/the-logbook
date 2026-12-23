@@ -44,8 +44,10 @@ describe('parseBulkLines', () => {
     expect(parseBulkLines('Airway Set | 2 | Set')).toEqual([{ name: 'Airway Set', quantity: 2, unitOfMeasure: 'Set' }]);
   });
 
-  it('ignores a quantity that is not a number', () => {
-    expect(parseBulkLines('Gauze | lots')).toEqual([{ name: 'Gauze' }]);
+  it('keeps a quantity it cannot read for the author to fix', () => {
+    expect(parseBulkLines('Gauze | lots')).toEqual([{ name: 'Gauze', badQuantity: 'lots' }]);
+    expect(parseBulkLines('Gauze | 2.5 | Box')).toEqual([{ name: 'Gauze', badQuantity: '2.5', unitOfMeasure: 'Box' }]);
+    expect(parseBulkLines('Gauze | -3')).toEqual([{ name: 'Gauze', badQuantity: '-3' }]);
   });
 
   it('accepts a quantity of zero', () => {
@@ -188,6 +190,17 @@ describe('BulkAddItemsModal', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
     expect(screen.getByLabelText(/One item per line/)).toHaveValue('Gauze');
+  });
+
+  it('refuses a quantity it cannot read instead of adding the item at zero', async () => {
+    const user = userEvent.setup();
+    open();
+
+    await user.type(screen.getByLabelText(/One item per line/), 'Gauze | 2.5');
+    await user.click(screen.getByRole('button', { name: /Add 1 item/ }));
+
+    expect(await screen.findByText(/Item 1: “2.5” is not a whole number/)).toBeInTheDocument();
+    expect(mockCreateItemsBulk).not.toHaveBeenCalled();
   });
 
   it('names a refused line under the list, announced, and adds nothing', async () => {

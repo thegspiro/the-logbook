@@ -73,6 +73,16 @@ describe('StockLotsPanel', () => {
     expect(summary).toHaveTextContent('3 ready units across 2 lots · 2 expired');
   });
 
+  it('does not count a recalled lot as ready stock', async () => {
+    mockGetItemLots.mockResolvedValue([
+      lot({ id: 'r', lot_number: 'TQ-R', expiration_date: '2027-01-01', quantity: 4, recalled: true }),
+      lot({ id: 'a', lot_number: 'TQ-A', expiration_date: '2026-10-10', quantity: 3 }),
+    ]);
+    renderWithRouter(<StockLotsPanel itemId="item-1" canManage={false} />);
+    expect(await screen.findByText(/ready unit/)).toHaveTextContent('3 ready units across 2 lots · 4 recalled');
+    expect(screen.getByText('Recalled')).toBeInTheDocument();
+  });
+
   // Every lot's controls read "Decrease quantity", "Increase quantity" and
   // "Delete lot", with nothing saying which lot they act on.
   it('names each lot on its own controls', async () => {

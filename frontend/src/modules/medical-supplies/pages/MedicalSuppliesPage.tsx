@@ -760,8 +760,6 @@ const MedicalSuppliesPage: React.FC = () => {
 
   useRegisterPullToRefresh(refresh);
 
-  /** Lot stock is the real count for dated items; quantity is what's left over. */
-
   /**
    * Resolve the category from the list this page already loaded.
    *

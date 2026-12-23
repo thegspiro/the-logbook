@@ -93,7 +93,9 @@ brings someone to the page.
 
 The headline tiles read **Expiring within 30 days** and **Low stock**
 _(2026-09-29; the second was "Below reorder point", though it counts items at or
-below it)_. A category's threshold reads "Low stock at _N_ or below", and a
+below it)_. A category's threshold reads "Low stock at _N_ or below, all supplies
+together": it is compared with the whole category for the inventory officer's
+work queue, while the tile and tab use each supply's own reorder point. A
 search that matches nothing says **No matching supplies** rather than claiming
 the catalog is empty.
 

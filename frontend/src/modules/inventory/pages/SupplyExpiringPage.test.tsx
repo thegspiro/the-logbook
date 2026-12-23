@@ -118,6 +118,16 @@ describe('SupplyExpiringPage — Add stock', () => {
       expect(button).not.toHaveAttribute('title');
     });
 
+    it('asks before closing the form throws a typed lot away', async () => {
+      await renderPage();
+      await userEvent.click(screen.getByRole('button', { name: /add stock/i }));
+      await userEvent.type(screen.getByLabelText('Lot Number'), 'L-9');
+      await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+      expect(await screen.findByRole('button', { name: /discard/i })).toBeInTheDocument();
+      expect(screen.getByLabelText('Lot Number')).toHaveValue('L-9');
+    });
+
     it('opens the add-stock form on click', async () => {
       await renderPage();
       await userEvent.click(screen.getByRole('button', { name: /add stock/i }));
@@ -212,6 +222,16 @@ describe('SupplyExpiringPage — phone layout', () => {
     await userEvent.click(screen.getByRole('button', { name: /2 lots/ }));
     expect(screen.getByText(/L-NEW · 3×/)).toBeInTheDocument();
     expect(screen.getByText(/L-GONE · 1×.*expired/)).toBeInTheDocument();
+  });
+
+  it('does not call a position with no inventory link out of stock', async () => {
+    mockGetSupplyExpiringItems.mockResolvedValue({
+      items: [{ ...expiredItem, inventoryItemId: null, readyLots: [], readyStock: 0 }],
+    });
+    await renderPage();
+
+    expect(screen.getByText('Stock not known')).toBeInTheDocument();
+    expect(screen.queryByText('No stock')).not.toBeInTheDocument();
   });
 
   it('shows what is on the truck now when adding stock', async () => {

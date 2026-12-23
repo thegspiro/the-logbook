@@ -14,6 +14,8 @@ export interface ParsedBulkLine {
   name: string;
   quantity?: number | undefined;
   unitOfMeasure?: string | undefined;
+  /** What was typed for the quantity, when it is not a whole number of 0 or more. */
+  badQuantity?: string | undefined;
 }
 
 export function parseBulkLines(text: string): ParsedBulkLine[] {
@@ -24,10 +26,12 @@ export function parseBulkLines(text: string): ParsedBulkLine[] {
     .map((line) => {
       const [rawName, rawQty, rawUnit] = line.split('|').map((p) => p.trim());
       const name = rawName ?? '';
-      const quantity = rawQty ? Number.parseInt(rawQty, 10) : undefined;
+      // The whole text has to be a number: parseInt read "2.5" as 2 and "24ea" as 24.
+      const readable = /^\d+$/.test(rawQty ?? '');
       return {
         name,
-        ...(quantity !== undefined && Number.isFinite(quantity) && quantity >= 0 ? { quantity } : {}),
+        ...(readable ? { quantity: Number(rawQty) } : {}),
+        ...(rawQty && !readable ? { badQuantity: rawQty } : {}),
         ...(rawUnit ? { unitOfMeasure: rawUnit } : {}),
       };
     })

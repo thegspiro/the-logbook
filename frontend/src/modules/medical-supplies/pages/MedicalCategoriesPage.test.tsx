@@ -284,7 +284,7 @@ describe('MedicalCategoriesPage low stock threshold', () => {
     renderWithRouter(<MedicalCategoriesPage />);
     await screen.findByText('Airway');
 
-    expect(screen.getByText('Low stock at 4 or below')).toBeInTheDocument();
+    expect(screen.getByText('Low stock at 4 or below, all supplies together')).toBeInTheDocument();
     expect(screen.getAllByText(/Low stock at/)).toHaveLength(1);
   });
 });

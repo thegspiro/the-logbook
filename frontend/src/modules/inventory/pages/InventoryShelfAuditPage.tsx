@@ -733,6 +733,11 @@ const AuditResult: React.FC<AuditResultProps> = ({ audit, tz, selected, onToggle
     audit.items.filter((line) => line.result === result);
   const missing = byResult(InventoryNfcAuditResult.MISSING);
   const unexpected = byResult(InventoryNfcAuditResult.UNEXPECTED);
+  // Already recorded on this shelf, but signed out or out of service, so the
+  // shelf was not expecting it. There is nothing to move.
+  const isRecordedHere = (line: InventoryNfcAuditLine) =>
+    line.recorded_storage_area_id !== null && line.recorded_storage_area_id === audit.storage_area_id;
+  const canMove = (line: InventoryNfcAuditLine) => line.item_id !== null && !line.moved && !isRecordedHere(line);
   const found = byResult(InventoryNfcAuditResult.FOUND);
   const shelfGone = audit.storage_area_id === null;
 
@@ -787,12 +792,13 @@ const AuditResult: React.FC<AuditResultProps> = ({ audit, tz, selected, onToggle
       <div>
         <h3 className="text-theme-text-primary text-sm font-semibold">Unexpected ({unexpected.length})</h3>
         <p className="text-theme-text-muted text-xs">
-          Tapped here but recorded somewhere else. Tick the ones that belong here to move them onto this shelf.
+          Tapped here but not expected on this shelf. Tick the ones recorded somewhere else that belong here to move
+          them onto it.
         </p>
         {unexpected.length > 0 && (
           <ul className="mt-1 space-y-1">
             {unexpected.map((line) => {
-              const movable = !shelfGone && line.item_id !== null && !line.moved;
+              const movable = !shelfGone && canMove(line);
               const itemId = line.item_id ?? '';
               return (
                 <li key={line.id} className="flex items-start gap-2 text-sm">
@@ -812,7 +818,9 @@ const AuditResult: React.FC<AuditResultProps> = ({ audit, tz, selected, onToggle
                     <span className="text-theme-text-secondary">
                       {line.moved
                         ? '· moved here'
-                        : `· recorded on ${line.recorded_storage_area_name ?? 'no storage area'}`}
+                        : isRecordedHere(line)
+                          ? '· recorded here, but signed out or out of service'
+                          : `· recorded on ${line.recorded_storage_area_name ?? 'no storage area'}`}
                     </span>
                   </label>
                 </li>
@@ -820,7 +828,7 @@ const AuditResult: React.FC<AuditResultProps> = ({ audit, tz, selected, onToggle
             })}
           </ul>
         )}
-        {unexpected.some((line) => line.item_id !== null && !line.moved) && !shelfGone && (
+        {unexpected.some(canMove) && !shelfGone && (
           <button
             type="button"
             className="btn-primary mt-2 inline-flex items-center gap-2"

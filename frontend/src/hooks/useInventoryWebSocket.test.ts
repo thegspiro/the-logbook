@@ -70,13 +70,24 @@ describe('useInventoryWebSocket', () => {
     expect(sockets()).toHaveLength(2);
   });
 
-  it('does not retry a first connection the server refused', () => {
+  it('retries a first connection made while the server is starting', () => {
     renderHook(() => useInventoryWebSocket({ onEvent: vi.fn() }));
 
     latest().drop(1006);
-    vi.advanceTimersByTime(60_000);
+    vi.advanceTimersByTime(1000);
 
-    expect(sockets()).toHaveLength(1);
+    expect(sockets()).toHaveLength(2);
+  });
+
+  it('gives up on a server that never accepts the connection', () => {
+    renderHook(() => useInventoryWebSocket({ onEvent: vi.fn() }));
+
+    for (let i = 0; i < 20; i += 1) {
+      latest().drop(1006);
+      vi.advanceTimersByTime(30_000);
+    }
+
+    expect(sockets()).toHaveLength(9);
   });
 
   it('does not reconnect after a deliberate close', () => {

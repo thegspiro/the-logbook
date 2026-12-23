@@ -140,8 +140,9 @@ bare delete would carry every supply in it off this page and into the uniform
 closet. So the route refuses (409) while the category holds supplies unless
 `?move_items_to=<medical category id>` names a destination, and then moves
 them, **retired supplies included**, before deleting. A category with
-subcategories is refused (400). A supply's low-stock threshold comes from its
-category, so a moved supply takes on the new category's. Both ids must be
+subcategories is refused (400). A category's low-stock threshold is compared
+with everything in it added together, so a moved supply counts toward the new
+category's; a supply's own reorder point moves with it. Both ids must be
 medical categories in the caller's organization, so a gear category can be
 neither deleted nor chosen as the destination here. The delete is recorded in
 the audit log as `medical_category_deleted`, with the count moved.
@@ -157,7 +158,8 @@ the page; "what do we stock" is the reference behind it.
 **The headline tiles** _(labels from 2026-09-29)_ read **Expiring within 30
 days** and **Low stock** — the latter was "Below reorder point", which was
 wrong: it counts items **at or below** their reorder point. A category's
-threshold reads "Low stock at _N_ or below" for the same reason. A search that
+threshold reads "Low stock at _N_ or below, all supplies together" for the same
+reason; it feeds the inventory officer's work queue, not this page's tab. A search that
 matches nothing on **All supplies** says **No matching supplies**, rather than
 the empty-catalog **No medical supplies yet**.
 

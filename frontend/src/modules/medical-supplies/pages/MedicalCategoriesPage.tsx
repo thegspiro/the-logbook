@@ -395,7 +395,7 @@ const MedicalCategoriesPage: React.FC = () => {
                       strict check printed "Low stock at or below" with no number. */}
                   {category.low_stock_threshold != null && (
                     <p className="text-theme-text-muted mt-1 text-xs">
-                      Low stock at {category.low_stock_threshold} or below
+                      Low stock at {category.low_stock_threshold} or below, all supplies together
                     </p>
                   )}
                 </div>
@@ -511,6 +511,7 @@ const MedicalCategoriesPage: React.FC = () => {
           <FormField
             id={CATEGORY_FIELDS.low_stock_threshold.id}
             label="Low stock threshold"
+            hint="Compared with everything in the category added together, for the inventory officer's work queue. The Low stock tab here uses each supply's own reorder point."
             error={categoryErrors.errors.low_stock_threshold}
           >
             {(field) => (
@@ -567,8 +568,8 @@ const MedicalCategoriesPage: React.FC = () => {
             <>
               <p className="text-theme-text-muted text-sm">
                 {deleteItemCount} {deleteItemCount === 1 ? 'supply uses' : 'supplies use'} this category, retired ones
-                included. They need a category to move to, or they would drop out of Medical Supplies. Their low stock
-                threshold will follow the new category.
+                included. They need a category to move to, or they would drop out of Medical Supplies. They will count
+                toward the new category's low stock threshold.
               </p>
               {moveTargets.length === 0 ? (
                 <p role="alert" className="alert-warning text-sm">
