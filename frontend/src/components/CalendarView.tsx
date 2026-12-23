@@ -11,7 +11,7 @@ import { Link } from 'react-router';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 import type { EventListItem } from '../types/event';
 import { getEventKindLabel, getEventTypeBadgeColor } from '../utils/eventHelpers';
-import { formatCalendarDate, formatTime } from '../utils/dateFormatting';
+import { formatCalendarDate, formatShortDateTime, formatTime } from '../utils/dateFormatting';
 
 interface CalendarViewProps {
   events: EventListItem[];
@@ -97,6 +97,21 @@ const isoToDateKey = (iso: string, timezone?: string): string => {
   return new Intl.DateTimeFormat('en-CA', opts).format(date);
 };
 
+/** The first and last day an event is on; one ending at midnight is not on the next day. */
+const eventSpan = (event: EventListItem, timezone?: string): { first: string; last: string } => {
+  const first = isoToDateKey(event.start_datetime, timezone);
+  const end = new Date(event.end_datetime).getTime() - 1;
+  const last = isNaN(end) ? first : isoToDateKey(new Date(end).toISOString(), timezone);
+  return { first, last: last > first ? last : first };
+};
+
+/** The start time, with both dates when the event runs over more than one day. */
+const eventTimes = (event: EventListItem, timezone?: string): string => {
+  const { first, last } = eventSpan(event, timezone);
+  if (first === last) return formatTime(event.start_datetime, timezone);
+  return `${formatShortDateTime(event.start_datetime, timezone)} – ${formatShortDateTime(event.end_datetime, timezone)}`;
+};
+
 export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone, categoryLabels = NO_CATEGORIES }) => {
   // The department's date, as the events are keyed: a viewer elsewhere, or in
   // the evening here, would otherwise see the ring on the wrong day.
@@ -107,23 +122,24 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone, ca
   const { year: currentYear, month: currentMonth } = shown;
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
-  // Build a map from date key -> events on that day
+  const calendarDays = useMemo(() => getCalendarDays(currentYear, currentMonth), [currentYear, currentMonth]);
+
+  // Build a map from date key -> events on that day. An event that runs over
+  // several days is on each of them.
   const eventsByDate = useMemo(() => {
+    const spans = events.map((event) => ({ event, ...eventSpan(event, timezone) }));
     const map = new Map<string, EventListItem[]>();
-    for (const event of events) {
-      const key = isoToDateKey(event.start_datetime, timezone);
-      if (!key) continue;
-      const existing = map.get(key);
-      if (existing) {
-        existing.push(event);
-      } else {
-        map.set(key, [event]);
-      }
+    for (const date of calendarDays) {
+      const key = toDateKey(date);
+      const onDay = spans.filter(({ first, last }) => first && first <= key && key <= last);
+      if (onDay.length > 0)
+        map.set(
+          key,
+          onDay.map(({ event }) => event)
+        );
     }
     return map;
-  }, [events, timezone]);
-
-  const calendarDays = useMemo(() => getCalendarDays(currentYear, currentMonth), [currentYear, currentMonth]);
+  }, [events, timezone, calendarDays]);
 
   const goToPreviousMonth = useCallback(() => {
     setShown(({ year, month }) => (month === 0 ? { year: year - 1, month: 11 } : { year, month: month - 1 }));
@@ -219,8 +235,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone, ca
                     {dayEvents.slice(0, 3).map((evt) => (
                       <div
                         key={evt.id}
-                        className={`truncate rounded px-1 py-0.5 text-[10px] leading-tight font-medium sm:text-xs ${getEventTypeBadgeColor(evt.event_type)}`}
+                        className={`truncate rounded px-1 py-0.5 text-[10px] leading-tight font-medium sm:text-xs ${getEventTypeBadgeColor(evt.event_type)} ${evt.is_cancelled ? 'line-through' : ''}`}
                       >
+                        {evt.is_cancelled && <span className="sr-only">Cancelled: </span>}
                         <span className="hidden sm:inline">{evt.title}</span>
                         <span className="sm:hidden">&bull;</span>
                       </div>
@@ -288,9 +305,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone, ca
                       >
                         {getEventKindLabel(event, categoryLabels)}
                       </span>
-                      <span className="text-theme-text-muted text-xs">
-                        {formatTime(event.start_datetime, timezone)}
-                      </span>
+                      <span className="text-theme-text-muted text-xs">{eventTimes(event, timezone)}</span>
                       {(event.location_name || event.location) && (
                         <span className="text-theme-text-muted truncate text-xs">
                           &middot; {event.location_name || event.location}

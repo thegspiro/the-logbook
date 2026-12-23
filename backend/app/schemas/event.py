@@ -2209,6 +2209,8 @@ class RSVPToSeriesResponse(BaseModel):
 
     message: str
     rsvp_count: int
+    # Occurrences that refused the answer: full, past their deadline, closed.
+    skipped_count: int = 0
 
 
 class BulkAddAttendeesError(BaseModel):

@@ -2911,6 +2911,7 @@ async def rsvp_to_series(
     return RSVPToSeriesResponse(
         message=f"RSVP applied to {rsvp_count} events in the series",
         rsvp_count=rsvp_count,
+        skipped_count=service.last_series_skipped,
     )
 
 
@@ -3239,6 +3240,7 @@ async def check_in_attendee(
         event_id=event_id,
         user_id=check_in_data.user_id,
         organization_id=current_user.organization_id,
+        manager_id=current_user.id,
     )
 
     if error or rsvp is None:

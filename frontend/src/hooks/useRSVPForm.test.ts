@@ -160,3 +160,24 @@ describe('useRSVPForm answers', () => {
     expect(toast.success).toHaveBeenCalledWith("This event is full. You're on the waitlist.");
   });
 });
+
+describe('useRSVPForm saying what a series RSVP did', () => {
+  beforeEach(() => {
+    mockRsvpToSeries.mockReset();
+    vi.mocked(toast.success).mockReset();
+    vi.mocked(toast.error).mockReset();
+  });
+
+  it('counts the dates that refused it', async () => {
+    mockRsvpToSeries.mockResolvedValueOnce({ message: 'ok', rsvp_count: 3, skipped_count: 1 });
+    await submitSeries();
+    expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/^RSVP applied to 3 events.*1 event could not/));
+  });
+
+  it('does not call it a success when every date refused', async () => {
+    mockRsvpToSeries.mockResolvedValueOnce({ message: 'ok', rsvp_count: 0, skipped_count: 2 });
+    await submitSeries();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/^Your RSVP was not saved\. 2 events/));
+  });
+});

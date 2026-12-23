@@ -389,7 +389,7 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
           };
 
           if (rsvpApplyToSeries && event && (event.is_recurring || event.recurrence_parent_id)) {
-            let result: { rsvp_count: number };
+            let result: { rsvp_count: number; skipped_count?: number };
             try {
               result = await eventService.rsvpToSeries(eventId, rsvpPayload);
             } catch (err) {
@@ -412,7 +412,14 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
               }
               result = await eventService.rsvpToSeries(eventId, rsvpPayload, true);
             }
-            toast.success(`RSVP applied to ${result.rsvp_count} events in the series`);
+            const { rsvp_count: applied, skipped_count: skipped = 0 } = result;
+            const events = (n: number) => `${n} event${n === 1 ? '' : 's'}`;
+            const refused = `${events(skipped)} could not take it (full, closed or past the RSVP deadline, for example).`;
+            if (applied === 0) {
+              toast.error(skipped > 0 ? `Your RSVP was not saved. ${refused}` : 'This series has no upcoming events.');
+            } else {
+              toast.success(`RSVP applied to ${events(applied)} in the series${skipped > 0 ? `. ${refused}` : ''}`);
+            }
           } else {
             let saved: { status?: RSVPStatus } | undefined;
             try {
