@@ -3014,7 +3014,11 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
                   multiple
                   className="hidden"
                   aria-label={`Upload photo for ${item.name}`}
-                  onChange={(e) => handlePhotoSelect(item.id, e.target.files)}
+                  onChange={(e) => {
+                    handlePhotoSelect(item.id, e.target.files);
+                    // Cleared so that a photo removed by mistake can be added again.
+                    e.target.value = '';
+                  }}
                 />
                 <button
                   type="button"
