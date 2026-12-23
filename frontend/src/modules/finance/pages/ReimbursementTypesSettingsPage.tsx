@@ -284,6 +284,7 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
             setDialog({ mode: 'closed' });
             void load();
           }}
+          onPartlySaved={() => void load()}
         />
       )}
     </div>

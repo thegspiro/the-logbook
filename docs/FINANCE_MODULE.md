@@ -1170,6 +1170,12 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   and since the payout and expiry changes `paid` and `expired` (shown
   **Lapsed**); `gate_warnings` frozen at submit) and `ReimbursementRequestDocument` (a file
   in Documents, with the label of the type's document it answers).
+- **Editing a type** (`ReimbursementTypeDialog`, 2026-12-23) follows the
+  single-save rule ("Forms — Save With an Error" in `KNOWN_LIMITATIONS.md`):
+  a field it refuses is left out of the update, so the type keeps its stored
+  value, the rest saves and the field stays flagged. The gates are one
+  `gates` object, so one wrong gate keeps all the stored gates. Adding a type
+  still waits until nothing is refused.
 - **Gates** (`app/services/reimbursement_request_gates.py`, the one
   definition read by the form, the detail page and submit):
   `allowed_statuses`, `min_membership_months` (credited service from
