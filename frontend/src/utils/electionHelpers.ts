@@ -117,6 +117,26 @@ export const getVictoryDescription = (election: Election): string => {
 // the cooldown before pressing Send rather than from the refusal (W50-64).
 export const REMINDER_COOLDOWN_MINUTES = 60;
 
+// Mirror EmailBallot in backend/app/schemas/election.py, which refuses longer.
+export const EMAIL_SUBJECT_MAX = 200;
+export const EMAIL_MESSAGE_MAX = 5000;
+
+// How a voter marks the ballot. Who wins is victory_condition, shown on its
+// own row: a plurality election used to read "Simple Majority" here, because
+// the create form stores every one-choice rule as simple_majority.
+export const VOTING_METHOD_LABELS: Record<string, string> = {
+  [VotingMethod.SIMPLE_MAJORITY]: 'One choice per voter',
+  [VotingMethod.RANKED_CHOICE]: 'Ranked choice',
+  [VotingMethod.APPROVAL]: 'Approval',
+  [VotingMethod.SUPERMAJORITY]: 'One choice per voter',
+};
+
+/** An audit entry's event type as words: `vote_integrity_check` → "Vote integrity check". */
+export const auditEventLabel = (eventType: string): string => {
+  const words = eventType.replace(/[_.]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 /**
  * Whole minutes until the server will accept another non-voter reminder —
  * the same "try again in about N minute(s)" arithmetic as the backend's

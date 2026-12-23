@@ -105,7 +105,7 @@ const closedElection = {
   positions: ['Chief'],
   ballot_items: [{ id: 'bi-1', title: 'Chief', item_type: 'candidate_selection' }],
   start_date: '2026-09-01T00:00:00Z',
-  end_date: '2026-09-02T00:00:00Z',
+  end_date: '2099-09-02T00:00:00Z',
   status: 'closed',
   anonymous_voting: true,
   total_votes: 0,
@@ -126,7 +126,9 @@ async function rollBack(user: ReturnType<typeof userEvent.setup>) {
   const dialog = await screen.findByRole('dialog', { name: 'Roll Back Election' });
   await user.type(within(dialog).getByLabelText(/Reason for Rollback/), 'Counting error found; recount needed');
   await user.click(within(dialog).getByRole('button', { name: 'Roll Back Election' }));
-  await waitFor(() => expect(rollbackElection).toHaveBeenCalledWith('e-1', 'Counting error found; recount needed'));
+  await waitFor(() =>
+    expect(rollbackElection).toHaveBeenCalledWith('e-1', 'Counting error found; recount needed', undefined)
+  );
 }
 
 describe('ElectionDetailPage rollback resend banner (W50-36)', () => {

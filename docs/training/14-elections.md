@@ -1163,7 +1163,7 @@ and the ballot page removes it from the address bar once loaded.
 
 Two things report the result:
 
-- A short message gives the counts — "Ballots sent to N voter(s)", plus "M
+- A short message gives the counts — "Ballots sent to N voters", plus "M
   failed" and "M skipped (see banner below)" when either applies. It
   disappears.
 - A **banner** stays on the page and names each skipped member with the
@@ -1466,7 +1466,7 @@ three races is three votes, so the dialog reads **Total: 11 votes** and
 **Record 11 Votes** for four sheets over three offices. The **Paper-Ballot
 Batches** card reads **4 ballots · 11 votes**, taking the ballots from
 **Physical ballots in this stack** (just **11 votes** when that was left
-blank), and the confirmation reads "Recorded 11 paper vote(s)". Before, all of
+blank), and the confirmation reads "Recorded 11 paper votes". Before, all of
 these called the votes ballots.
 
 _(2026-11-30)_ **Counts must be whole numbers.** A count such as "2.5" is no
@@ -1634,10 +1634,13 @@ it on in **Election Settings → Proxy Voting** first.
 | ----------------------------------- | ------------------------------------------------------------------------- |
 | **Delegating Member (Absent)**      | Choose the absent member by name (**Select the absent member…**)          |
 | **Proxy Member (Voting on behalf)** | Choose the member who will vote for them (**Select who votes for them…**) |
-| **Type**                            | **Single Election** or **Regular (Ongoing)**                              |
+| **Type**                            | **Single Election** or **Standing Proxy**                                 |
 | **Reason**                          | Why, for example medical leave or out of town                             |
 
 4. Select **Add Authorization**.
+
+Either type is recorded on this election only. Add a standing proxy again on
+each later election.
 
 Both lists show the department's active members by name. The member you pick
 in one list is left out of the other. Two members who share a name show their
@@ -1684,7 +1687,7 @@ an **anonymous** election it is allowed only if the absent member agrees:
   authorized — (election)"_, naming the holder. On an anonymous election the
   email carries the same warning.
 - The **certified results PDF** of an anonymous election with proxy votes says
-  the anonymity key was destroyed _"except for N proxy vote(s), which are
+  the anonymity key was destroyed _"except for N proxy votes, which are
   recorded against the member they were cast for"_.
 
 ### What if …?
@@ -1750,8 +1753,11 @@ you can make full screen and project in the room:
    what undoing it would take:
    - **Anonymous election:** closing is final once any vote is recorded; a
      recount needs a new election.
-   - **Named election:** reopening takes a **Roll Back**, which stops every
-     ballot link already sent. _(2026-11-06)_ If the result was already filed in
+   - **Named election:** reopening takes a **Roll Back** with a reason. If the
+     end time has passed, the dialog asks for a **New End Time**. If no votes
+     were cast, every ballot link already sent stops working and the ballots
+     must be sent again; otherwise the links of members who have not voted work
+     until the new end. The dialog says which applies. _(2026-11-06)_ If the result was already filed in
      minutes, the rollback does not edit them: it adds a dated **correction**
      that supersedes the filed result, and the re-run's result is filed beside
      it as the corrected result.
@@ -2143,7 +2149,7 @@ links to it:
 | What happened                       | What it means                                                                                                                                                                                                                                      |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A vote's seal does not match        | Flagged in the report. The vote is not deleted                                                                                                                                                                                                     |
-| An officer voids a vote             | A reason is required and the record is kept. The member may vote again. **Run Check** still reads PASS and lists _"N vote(s) voided by (officer): (reason)"_; the certified PDF prints the same line                                               |
+| An officer voids a vote             | A reason is required and the record is kept. The member may vote again. **Run Check** still reads PASS and lists _"N votes voided by (officer): (reason)"_; the certified PDF prints the same line                                                 |
 | An election is reopened after close | Recorded in the rollback history, and leadership is notified. **Not allowed** for an anonymous election that already has votes — its anonymity key was destroyed at close, so reopening would let people vote twice. Create a new election instead |
 
 ---

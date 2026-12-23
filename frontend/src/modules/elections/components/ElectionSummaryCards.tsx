@@ -19,6 +19,7 @@ interface ElectionSummaryCardsProps {
 
 export const ElectionSummaryCards: React.FC<ElectionSummaryCardsProps> = ({ elections }) => {
   const openElections = elections.filter((e) => e.status === ElectionStatus.OPEN);
+  const nominatingElections = elections.filter((e) => e.status === ElectionStatus.NOMINATIONS);
   const draftElections = elections.filter((e) => e.status === ElectionStatus.DRAFT);
   const closedElections = elections.filter((e) => e.status === ElectionStatus.CLOSED);
 
@@ -38,7 +39,9 @@ export const ElectionSummaryCards: React.FC<ElectionSummaryCardsProps> = ({ elec
             <Vote className="h-5 w-5 text-green-700 dark:text-green-400" />
           </div>
           <div>
-            <div className="text-theme-text-primary text-2xl font-bold">{openElections.length}</div>
+            <div className="text-theme-text-primary text-2xl font-bold">
+              {openElections.length + nominatingElections.length}
+            </div>
             <div className="text-theme-text-muted text-xs font-medium">Active Elections</div>
           </div>
         </div>

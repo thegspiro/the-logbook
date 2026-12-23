@@ -52,7 +52,7 @@ describe('BallotVotingPage receipt verification (W50-53)', () => {
     mockLookupBallot.mockResolvedValue({ election: election(), candidates: CANDIDATES });
     mockSubmitBallot.mockResolvedValue({
       success: true,
-      message: 'Ballot submitted successfully. 1 vote(s) cast, 0 abstention(s).',
+      message: 'Ballot submitted successfully. 1 vote cast, 0 abstentions.',
       votes_cast: 1,
       abstentions: 0,
       receipt_hashes: ['abc123'],

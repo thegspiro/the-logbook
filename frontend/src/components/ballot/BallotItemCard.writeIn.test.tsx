@@ -75,6 +75,6 @@ describe('Write-in on an Approve/Deny item', () => {
 
     // Two items, one write-in: the President race's, not the motion's.
     expect(screen.getAllByRole('radio', { name: 'Write-in' })).toHaveLength(1);
-    expect(screen.getByText('Approve/Deny vote')).toBeInTheDocument();
+    expect(screen.getAllByRole('radio', { name: 'Deny' })).toHaveLength(1);
   });
 });

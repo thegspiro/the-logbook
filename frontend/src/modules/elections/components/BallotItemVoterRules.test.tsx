@@ -5,7 +5,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { BallotItem, ElectionEligibilityRules } from '../../../types/election';
+import type { BallotItem, ElectionEligibilityRules, VoterRow } from '../../../types/election';
 import { BallotItemVoterRules } from './BallotItemVoterRules';
 
 const ELECTION_RULES: ElectionEligibilityRules = {
@@ -104,5 +104,26 @@ describe('BallotItemVoterRules', () => {
     const summary = screen.getByTestId('ballot-item-bylaws-iv-voter-rules-summary');
     expect(summary).toHaveTextContent('Probationary members may not vote');
     expect(summary).toHaveTextContent('Reason: Board only');
+  });
+
+  it('names a membership tier by its name, not its stored key', () => {
+    render(
+      <BallotItemVoterRules
+        item={{
+          ...ITEM,
+          eligibility_rules: {
+            ...ELECTION_RULES,
+            types: { tier_7: { may_vote: false, wait: null, attendance: [] } },
+          },
+          eligibility_override_reason: 'Board only',
+        }}
+        electionRules={ELECTION_RULES}
+        fallbackRules={ELECTION_RULES}
+        voterRows={[{ key: 'tier_7', label: 'Senior Active' } as VoterRow]}
+        disabled={false}
+        onApply={onApply}
+      />
+    );
+    expect(screen.getByTestId('ballot-item-bylaws-iv-voter-rules-summary')).toHaveTextContent('Senior Active');
   });
 });

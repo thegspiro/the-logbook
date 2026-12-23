@@ -37,7 +37,7 @@ async def test_recording_a_batch_counts_votes(required):
         body = await endpoints.record_manual_ballots(
             uuid.uuid4(), payload, db=MagicMock(), current_user=USER
         )
-    assert body["message"].startswith("Recorded 11 paper vote(s)")
+    assert body["message"].startswith("Recorded 11 paper votes")
     assert "ballot(s)" not in body["message"]
 
 
@@ -47,4 +47,4 @@ async def test_voiding_a_batch_counts_votes():
         body = await endpoints.void_manual_ballots(
             uuid.uuid4(), "b1", payload, db=MagicMock(), current_user=USER
         )
-    assert body["message"] == "Voided 11 paper vote(s) from batch"
+    assert body["message"] == "Voided 11 paper votes from batch"

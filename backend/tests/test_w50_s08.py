@@ -160,8 +160,7 @@ async def test_all_failed_reminder_does_not_start_cooldown(db_session: AsyncSess
 
 
 async def test_nobody_to_remind_still_starts_the_cooldown(db_session: AsyncSession):
-    """Every non-voter skipped (here: none is on the frozen roll) is not a
-    failure; leaving the stamp NULL made the lifecycle task retry, and warn,
+    """Nobody on the frozen roll left to remind is not a failure; leaving the stamp NULL made the lifecycle task retry, and warn,
     on every pre-close tick."""
     data = await _make_election(db_session)
     await db_session.execute(
@@ -178,7 +177,8 @@ async def test_nobody_to_remind_still_starts_the_cooldown(db_session: AsyncSessi
             base_ballot_url="https://fd.example/ballot",
         )
 
-    assert (reminded, failed, skipped) == (0, 0, 2)
+    assert (reminded, failed, skipped) == (0, 0, 0)
+    send_batch.assert_not_awaited()
     election = await _reload(db_session, data["election_id"])
     assert election.reminder_sent_at is not None
 

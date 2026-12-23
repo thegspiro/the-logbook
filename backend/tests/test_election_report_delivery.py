@@ -248,8 +248,7 @@ class TestAutomaticReport:
         assert send_report.await_count == 2
         assert ok
         assert message == (
-            "Election report sent to sec@test.com; 1 recipient(s) could not be "
-            "reached"
+            "Election report sent to sec@test.com; 1 recipient could not be " "reached"
         )
 
 

@@ -21,6 +21,7 @@ import {
 } from '../../constants/enums';
 import type { MeetingType } from '../minutes/types/minutes';
 import { MEETING_TYPE_OPTIONS } from '../minutes/utils/meetingTypes';
+import { countOf } from '../../utils/countOf';
 
 // `administrative` and `social` are the member's **class** alone — what kind
 // of member they are — answered for every standing. `regular`, `life` and
@@ -115,7 +116,6 @@ export const DEFAULT_ELIGIBILITY: EligibilityDefaults = {
 };
 
 /** "1 month", "3 months". */
-const monthsPhrase = (count: number): string => `${count} month${count === 1 ? '' : 's'}`;
 
 /** The meetings a rule counts, as a plural noun phrase: "meetings", "business meetings". */
 export const meetingTypesPhrase = (types: string[] | null | undefined): string => {
@@ -131,7 +131,7 @@ export const describeAttendanceRule = (att: AttendanceRule): string | null => {
     return `attended at least ${att.min_meetings} of their last ${att.of_last_meetings} ${meetings}`;
   }
   if (att.mode === AttendanceRuleMode.PERCENT && att.min_pct && att.period_months) {
-    return `attended at least ${att.min_pct}% of ${meetings} in the last ${monthsPhrase(att.period_months)}`;
+    return `attended at least ${att.min_pct}% of ${meetings} in the last ${countOf(att.period_months, 'month')}`;
   }
   return null;
 };
@@ -196,7 +196,7 @@ export const describeTypeRule = (label: string, rule: TypeRule): string | null =
   if (rule.wait) {
     const since =
       rule.wait.counted_from === WaitCountedFrom.JOINED ? 'joining the department' : `becoming ${label.toLowerCase()}`;
-    parts.push(`wait ${monthsPhrase(rule.wait.months)} after ${since}`);
+    parts.push(`wait ${countOf(rule.wait.months, 'month')} after ${since}`);
   }
   for (const att of rule.attendance) {
     const phrase = describeAttendanceRule(att);
@@ -232,7 +232,7 @@ export const describeEligibilityRules = (
       lines.push(`${type.label} members may not vote`);
     } else if (period?.mode === WaitingPeriodMode.MONTHS && period.months) {
       lines.push(
-        `${type.label} members may vote ${monthsPhrase(period.months)} after becoming ${type.label.toLowerCase()}`
+        `${type.label} members may vote ${countOf(period.months, 'month')} after becoming ${type.label.toLowerCase()}`
       );
     }
   }

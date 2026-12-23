@@ -288,6 +288,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
               </label>
               <select
                 id={`${fieldId}-type`}
+                aria-describedby={`${fieldId}-type-hint`}
                 value={formData.proxy_type}
                 onChange={(e) =>
                   setFormData((prev) => ({
@@ -298,8 +299,11 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
                 className="form-input mt-1 shadow-xs"
               >
                 <option value="single_election">Single Election</option>
-                <option value="regular">Regular (Ongoing)</option>
+                <option value="regular">Standing Proxy</option>
               </select>
+              <p id={`${fieldId}-type-hint`} className="text-theme-text-muted mt-1 text-xs">
+                Either way it is recorded on this election only. Add a standing proxy again on each later election.
+              </p>
             </div>
             <div>
               <label htmlFor={`${fieldId}-reason`} className="text-theme-text-primary block text-sm font-medium">
@@ -388,7 +392,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
                           : 'bg-purple-500/20 text-purple-700 dark:text-purple-300'
                       }`}
                     >
-                      {auth.proxy_type === 'single_election' ? 'Single Election' : 'Regular'}
+                      {auth.proxy_type === 'single_election' ? 'Single Election' : 'Standing Proxy'}
                     </span>
                     <span className="rounded-sm bg-green-500/20 px-2 py-0.5 text-xs text-green-800 dark:text-green-300">
                       Active
@@ -440,7 +444,7 @@ export const ProxyVotingManagement: React.FC<ProxyVotingManagementProps> = ({ el
                           : 'bg-purple-500/20 text-purple-700 dark:text-purple-300'
                       }`}
                     >
-                      {auth.proxy_type === 'single_election' ? 'Single Election' : 'Regular'}
+                      {auth.proxy_type === 'single_election' ? 'Single Election' : 'Standing Proxy'}
                     </span>
                     <span className="rounded-sm bg-red-500/20 px-2 py-0.5 text-xs text-red-800 dark:text-red-300">
                       Revoked

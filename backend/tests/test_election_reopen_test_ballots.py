@@ -59,6 +59,7 @@ def _closed_election(salt=None, anonymous=True):
         voter_anonymity_salt=salt,
         rollback_history=None,
         updated_at=None,
+        end_date=datetime.now(timezone.utc) + timedelta(hours=1),
     )
 
 

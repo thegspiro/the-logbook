@@ -17,7 +17,7 @@ const page = readFileSync(join(__dirname, 'ElectionDetailPage.tsx'), 'utf8');
 describe('ElectionDetailPage integrity voids (W50-31)', () => {
   it('lists each void the integrity check reports, by officer and reason', () => {
     expect(page).toContain('(integrityResult.voids ?? []).map((v) =>');
-    expect(page).toContain("vote(s) voided by {v.voided_by_name || 'an officer'}:");
+    expect(page).toContain("{countOf(v.count, 'vote')} voided by {v.voided_by_name || 'an officer'}:");
     expect(page).toContain("{v.reason || 'no reason recorded'}");
   });
 

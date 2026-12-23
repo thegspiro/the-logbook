@@ -30,6 +30,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import type { EligibilityRoster as EligibilityRosterType, RosterMember } from '../../../types/election';
 import { formatDateTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { countOf } from '../../../utils/countOf';
 import { StatGrid } from '@/components/ux/StatGrid';
 
 interface EligibilityRosterProps {
@@ -368,7 +369,7 @@ export const EligibilityRoster: React.FC<EligibilityRosterProps> = ({ electionId
                 {roster.total_ballots_sent > 0 && (
                   <>
                     <span className="text-theme-text-secondary font-semibold">
-                      {roster.total_ballots_sent} ballot(s) sent
+                      {countOf(roster.total_ballots_sent, 'ballot')} sent
                       {roster.email_sent_at ? ` ${formatDateTime(roster.email_sent_at, tz)}` : ''}.
                     </span>{' '}
                   </>
@@ -383,8 +384,8 @@ export const EligibilityRoster: React.FC<EligibilityRosterProps> = ({ electionId
                 <div className="mx-4 mb-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400" />
                   <p className="text-xs text-amber-700 dark:text-amber-300">
-                    <span className="font-semibold">{roster.total_ineligible} member(s)</span> will not receive a
-                    ballot. Expand a row to see why, or add a voter override on the{' '}
+                    <span className="font-semibold">{countOf(roster.total_ineligible, 'member')}</span> will not receive
+                    a ballot. Expand a row to see why, or add a voter override on the{' '}
                     <span className="font-semibold">Overrides</span> tab to let a member vote.
                   </p>
                 </div>

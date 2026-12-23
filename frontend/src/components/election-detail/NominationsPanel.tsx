@@ -3,7 +3,7 @@ import toast from 'react-hot-toast';
 import { electionService, userService } from '../../services/api';
 import type { Candidate, Election } from '../../types/election';
 import type { User } from '../../types/user';
-import { UserStatus } from '../../constants/enums';
+import { ElectionStatus, UserStatus } from '../../constants/enums';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
@@ -46,6 +46,9 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
   const tz = useTimezone();
 
   const positions = election.positions ?? [];
+  // Closing nominations freezes the slate, and the server then refuses every
+  // answer, so the buttons go with it (respond_to_nomination).
+  const canRespond = nominationsOpen || (election.status === ElectionStatus.DRAFT && !election.nominations_closed_at);
 
   const fetchData = useCallback(async () => {
     try {
@@ -274,7 +277,7 @@ const NominationsPanel: React.FC<NominationsPanelProps> = ({
                   ) : (
                     <span className="badge bg-amber-500/10 text-amber-800 dark:text-amber-300">Pending</span>
                   )}
-                  {currentUserId && c.user_id === currentUserId && (!c.accepted || nominationsOpen) && (
+                  {currentUserId && c.user_id === currentUserId && canRespond && (!c.accepted || nominationsOpen) && (
                     <>
                       {!c.accepted && (
                         <button

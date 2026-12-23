@@ -49,6 +49,7 @@ from app.services.member_service_history_service import (
     summarize,
     whole_years,
 )
+from app.utils.counted import counted
 from app.utils.membership import (
     LEGACY_MEMBERSHIP_TYPES,
     VOTER_TYPE_LABELS,
@@ -432,9 +433,8 @@ def wait_ineligibility_reason(outcome: WaitOutcome) -> Optional[str]:
         # Month first ("Apr 30, 2027"), as the profile card's
         # formatCalendarDate shows the same date; %-d is not portable.
         return (
-            f"{label} members may vote {outcome.months} "
-            f"{'month' if outcome.months == 1 else 'months'} after becoming "
-            f"{label.lower()}; eligible from {day:%b} {day.day}, {day.year}"
+            f"{label} members may vote {counted(outcome.months or 0, 'month')} "
+            f"after becoming {label.lower()}; eligible from {day:%b} {day.day}, {day.year}"
         )
     return None
 

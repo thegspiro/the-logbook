@@ -8,7 +8,7 @@ replaces it. Every copy shows both: the screen, the PDF, the library copy and
 the public copy. A draft's own result is still content, and simply goes.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import pytest
@@ -67,7 +67,11 @@ async def _close(w: _World, election_id: str) -> None:
 
 async def _roll_back(w: _World, election_id: str, reason: str = REASON) -> None:
     election, _sent, error = await ElectionService(w.db).rollback_election(
-        election_id, w.org_id, w.approver.id, reason
+        election_id,
+        w.org_id,
+        w.approver.id,
+        reason,
+        new_end_date=datetime.now(timezone.utc) + timedelta(hours=1),
     )
     assert error is None, error
     assert election is not None

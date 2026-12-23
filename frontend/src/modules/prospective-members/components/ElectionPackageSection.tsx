@@ -20,6 +20,14 @@ import { electionService } from '../../../services/electionService';
 import type { ElectionListItem } from '../../../types/election';
 import { useApplicantAccess } from './ApplicantAccessContext';
 
+const PACKAGE_STATUS_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  ready: 'Ready for ballot',
+  added_to_ballot: 'On a ballot',
+  elected: 'Elected',
+  not_elected: 'Not elected',
+};
+
 interface ElectionPackageSectionProps {
   applicant: Applicant;
   tz: string;
@@ -47,6 +55,7 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
   const [showElectionPicker, setShowElectionPicker] = useState(false);
   const [draftElections, setDraftElections] = useState<ElectionListItem[]>([]);
   const [isLoadingDraftElections, setIsLoadingDraftElections] = useState(false);
+  const [electionsError, setElectionsError] = useState<string | null>(null);
   const [selectedElectionId, setSelectedElectionId] = useState('');
   const [isAssigningToElection, setIsAssigningToElection] = useState(false);
 
@@ -94,8 +103,8 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
         supporting_statement: blankToNull(pkgStatement),
       });
       toast.success('Election package saved');
-    } catch {
-      toast.error('Failed to save election package');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to save election package'));
     }
   };
 
@@ -110,8 +119,8 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
       }
       await submitElectionPackage(applicant.id);
       toast.success('Election package marked as ready for ballot');
-    } catch {
-      toast.error('Failed to submit election package');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to submit election package'));
     } finally {
       setIsSubmittingPackage(false);
     }
@@ -123,8 +132,9 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
     try {
       const elections = await electionService.getElections('draft');
       setDraftElections(elections);
-    } catch {
-      toast.error('Failed to load draft elections');
+      setElectionsError(null);
+    } catch (error: unknown) {
+      setElectionsError(getErrorMessage(error, 'Failed to load draft elections'));
     } finally {
       setIsLoadingDraftElections(false);
     }
@@ -139,8 +149,8 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
       toast.success(`Application added to "${electionTitle}" ballot`);
       setShowElectionPicker(false);
       setSelectedElectionId('');
-    } catch {
-      toast.error('Failed to assign package to election');
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error, 'Failed to assign package to election'));
     } finally {
       setIsAssigningToElection(false);
     }
@@ -171,7 +181,7 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
                         : 'bg-red-500/20 text-red-700 dark:text-red-300'
               }`}
             >
-              {currentElectionPackage.status.replace(/_/g, ' ')}
+              {PACKAGE_STATUS_LABELS[currentElectionPackage.status] ?? currentElectionPackage.status.replace(/_/g, ' ')}
             </span>
           </div>
 
@@ -308,6 +318,17 @@ const ElectionPackageSection: React.FC<ElectionPackageSectionProps> = ({ applica
                     >
                       <Loader2 className="h-3 w-3 animate-spin" />
                       Loading draft elections...
+                    </div>
+                  ) : electionsError ? (
+                    <div className="flex flex-wrap items-center gap-2" role="alert">
+                      <p className="text-xs text-red-700 dark:text-red-300">{electionsError}</p>
+                      <button
+                        type="button"
+                        onClick={() => void handleOpenElectionPicker()}
+                        className="btn-secondary btn-sm"
+                      >
+                        Try again
+                      </button>
                     </div>
                   ) : draftElections.length === 0 ? (
                     <p className="text-theme-text-muted text-xs">

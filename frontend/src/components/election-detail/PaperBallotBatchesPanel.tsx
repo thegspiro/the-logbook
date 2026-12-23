@@ -1,11 +1,14 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle, Clock, XCircle } from 'lucide-react';
-import type { ManualBallotBatch } from '../../types/election';
+import type { BallotItem, ManualBallotBatch } from '../../types/election';
 import { formatDateTime } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
+import { ballotItemTitlesById, candidateContestLabel } from '../../utils/electionHelpers';
 
 interface PaperBallotBatchesPanelProps {
   batches: ManualBallotBatch[];
+  /** Names an Approve/Deny contest by its question instead of its id. */
+  ballotItems?: BallotItem[] | undefined;
   currentUserId: string | null;
   electionOpen: boolean;
   attestingBatchId: string | null;
@@ -20,6 +23,7 @@ interface PaperBallotBatchesPanelProps {
  */
 const PaperBallotBatchesPanel: React.FC<PaperBallotBatchesPanelProps> = ({
   batches,
+  ballotItems,
   currentUserId,
   electionOpen,
   attestingBatchId,
@@ -29,6 +33,8 @@ const PaperBallotBatchesPanel: React.FC<PaperBallotBatchesPanelProps> = ({
   const tz = useTimezone();
 
   if (batches.length === 0) return null;
+
+  const itemTitles = ballotItemTitlesById(ballotItems);
 
   const statusBadge = (batch: ManualBallotBatch) => {
     if (batch.status === 'voided') {
@@ -120,7 +126,7 @@ const PaperBallotBatchesPanel: React.FC<PaperBallotBatchesPanelProps> = ({
                 {batch.totals.map((t) => (
                   <span key={t.candidate_id} className="mr-3">
                     {t.candidate_name}
-                    {t.position ? ` (${t.position})` : ''}: {t.count}
+                    {t.position ? ` (${candidateContestLabel({ position: t.position }, itemTitles)})` : ''}: {t.count}
                   </span>
                 ))}
               </div>

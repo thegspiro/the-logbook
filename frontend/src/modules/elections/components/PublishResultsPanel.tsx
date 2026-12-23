@@ -13,6 +13,7 @@ import { Eye, EyeOff, Send, BarChart3, CheckCircle2, AlertCircle, Loader2, Mail 
 import { electionService } from '../../../services/api';
 import type { Election } from '../../../types/election';
 import { ElectionStatus } from '../../../constants/enums';
+import { countOf } from '../../../utils/countOf';
 import { getErrorMessage } from '../../../utils/errorHandling';
 interface PublishResultsPanelProps {
   electionId: string;
@@ -38,8 +39,7 @@ export const PublishResultsPanel: React.FC<PublishResultsPanelProps> = ({ electi
     }
   };
 
-  // Only show for open or closed elections
-  if (election.status === ElectionStatus.DRAFT || election.status === ElectionStatus.CANCELLED) {
+  if (election.status !== ElectionStatus.OPEN && !isClosed) {
     return null;
   }
 
@@ -69,7 +69,7 @@ export const PublishResultsPanel: React.FC<PublishResultsPanelProps> = ({ electi
               {isClosed ? 'Election is closed — results are finalized' : 'Election is still open — results may change'}
             </p>
             <p className="text-theme-text-muted mt-1 text-xs">
-              {hasVotes ? `${election.total_votes} vote(s) cast` : 'No votes cast yet'}
+              {hasVotes ? `${countOf(election.total_votes ?? 0, 'vote')} cast` : 'No votes cast yet'}
               {election.voter_turnout_percentage != null
                 ? ` · ${election.voter_turnout_percentage.toFixed(1)}% turnout`
                 : ''}

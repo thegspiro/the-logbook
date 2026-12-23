@@ -21,6 +21,7 @@ const mockGetRanks = vi.fn();
 const mockGetRoles = vi.fn();
 const mockGetMeetings = vi.fn();
 const mockGetEvents = vi.fn();
+const mockCreateElection = vi.fn();
 
 vi.mock('../services/api', () => ({
   // Read by the Governance section strip in the page header.
@@ -31,6 +32,7 @@ vi.mock('../services/api', () => ({
     // The create dialog counts who its voter rules admit.
     previewElectorate: vi.fn().mockResolvedValue({ eligible: 0, total: 0 }),
     getElections: (...args: unknown[]) => mockGetElections(...args) as unknown,
+    createElection: (...args: unknown[]) => mockCreateElection(...args) as unknown,
     getElectionSettings: vi.fn().mockRejectedValue(new Error('not needed')),
   },
   eventService: { getEvents: (...args: unknown[]) => mockGetEvents(...args) as unknown },
@@ -61,6 +63,8 @@ async function openCreateDialog() {
 describe('ElectionsPage create form: positions and linked meeting', () => {
   beforeEach(() => {
     mockGetElections.mockReset();
+    mockCreateElection.mockReset();
+    mockCreateElection.mockResolvedValue({ id: 'new' });
     mockGetElections.mockResolvedValue([]);
     mockGetRanks.mockReset();
     mockGetRanks.mockResolvedValue([
@@ -193,5 +197,40 @@ describe('ElectionsPage create form: positions and linked meeting', () => {
     await waitFor(() =>
       expect(within(picker).getByRole('option', { name: /Annual Meeting/ })).toHaveValue('meeting:m1')
     );
+  });
+
+  describe('what is sent', () => {
+    const annual = {
+      id: 'm1',
+      title: 'Annual Meeting',
+      meeting_date: '2099-12-10',
+      start_time: '19:00:00',
+      end_time: '21:30:00',
+    };
+    const fillAndCreate = async (unlink: boolean) => {
+      mockGetMeetings.mockResolvedValue({ meetings: [annual] });
+      await openCreateDialog();
+      await userEvent.type(screen.getByLabelText(/^Title/), 'Officers');
+      const link = await screen.findByLabelText(/Linked Meeting/);
+      await userEvent.selectOptions(link, 'meeting:m1');
+      if (unlink) await userEvent.selectOptions(link, '');
+      // Typed, and never pressed Add.
+      await userEvent.type(screen.getByRole('combobox', { name: 'Position name' }), 'Treasurer');
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create Election' }));
+      await waitFor(() => expect(mockCreateElection).toHaveBeenCalledTimes(1));
+      return mockCreateElection.mock.calls[0]?.[0] as Record<string, unknown>;
+    };
+
+    it('includes a position typed but not added', async () => {
+      const sent = await fillAndCreate(false);
+      expect(sent.positions).toEqual(['Treasurer']);
+      expect(sent.meeting_id).toBe('m1');
+    });
+
+    it("drops the meeting's date with its link", async () => {
+      const sent = await fillAndCreate(true);
+      expect(sent.meeting_id).toBeUndefined();
+      expect(sent.meeting_date).toBeUndefined();
+    });
   });
 });

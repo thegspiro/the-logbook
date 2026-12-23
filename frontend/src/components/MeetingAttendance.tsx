@@ -12,7 +12,7 @@ import type { Election, Attendee } from '../types/election';
 import type { User } from '../types/user';
 import { getErrorMessage } from '../utils/errorHandling';
 import { formatTime } from '../utils/dateFormatting';
-import { UserStatus, ElectionStatus } from '../constants/enums';
+import { UserStatus, ElectionStatus, userStatusLabel } from '../constants/enums';
 import { useTimezone } from '../hooks/useTimezone';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { formatMemberName } from '../utils/memberName';
@@ -29,6 +29,8 @@ export const MeetingAttendance: React.FC<MeetingAttendanceProps> = ({ electionId
   const [attendees, setAttendees] = useState<Attendee[]>(election.attendees || []);
   const [members, setMembers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
+  // An unloaded list must not read as "All members are checked in".
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [checking, setChecking] = useState<string | null>(null);
 
@@ -39,6 +41,7 @@ export const MeetingAttendance: React.FC<MeetingAttendanceProps> = ({ electionId
   const loadData = async () => {
     try {
       setLoading(true);
+      setLoadError(null);
       const [attendeeData, memberData] = await Promise.all([
         electionService.getAttendees(electionId),
         userService.getUsers(),
@@ -47,8 +50,8 @@ export const MeetingAttendance: React.FC<MeetingAttendanceProps> = ({ electionId
       setMembers(
         memberData.filter((m: User) => m.status === UserStatus.ACTIVE || m.status === UserStatus.PROBATIONARY)
       );
-    } catch (_err) {
-      toast.error('Failed to load attendance data');
+    } catch (err: unknown) {
+      setLoadError(getErrorMessage(err, 'Failed to load the attendance list'));
     } finally {
       setLoading(false);
     }
@@ -124,6 +127,17 @@ export const MeetingAttendance: React.FC<MeetingAttendanceProps> = ({ electionId
     return (
       <div className="bg-theme-surface rounded-lg p-6 backdrop-blur-xs">
         <div className="text-theme-text-muted py-4 text-center">Loading attendance...</div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center gap-2" role="alert">
+        <p className="text-theme-alert-danger-text flex-1 text-sm">{loadError}</p>
+        <button type="button" onClick={() => void loadData()} className="btn-secondary btn-sm">
+          Try again
+        </button>
       </div>
     );
   }
@@ -230,7 +244,7 @@ export const MeetingAttendance: React.FC<MeetingAttendanceProps> = ({ electionId
                           : 'bg-green-500/20 text-green-800 dark:text-green-300'
                       }`}
                     >
-                      {member.status}
+                      {userStatusLabel(member.status)}
                     </span>
                   </div>
                   <button
