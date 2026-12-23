@@ -67,9 +67,7 @@ class TheVoterRoll(unittest.TestCase):
     def test_the_open_roll_replaces_the_membership_tier_rules(self) -> None:
         # Null reads as "no rules", but leaves each tier's own attendance rule
         # in force. Only a version 2 set stands in for the tiers.
-        self.assertEqual(
-            seed.OPEN_ROLL["eligibility_rules"], {"version": 2, "types": {}}
-        )
+        assert seed.OPEN_ROLL["eligibility_rules"] == {"version": 2, "types": {}}
 
 
 class StockChanges(unittest.TestCase):
@@ -82,9 +80,9 @@ class StockChanges(unittest.TestCase):
         keys = [
             p.get("idempotency_key") for p in api.payloads("/inventory/items/item/lots")
         ]
-        self.assertGreater(len(keys), 1)
-        self.assertTrue(all(keys))
-        self.assertEqual(len(set(keys)), len(keys))
+        assert len(keys) > 1
+        assert all(keys)
+        assert len(set(keys)) == len(keys)
 
     def test_every_stock_change_in_the_seeder_sends_a_key(self) -> None:
         source = (SCREENSHOTS / "seed_demo_data.py").read_text(encoding="utf-8")
@@ -94,9 +92,9 @@ class StockChanges(unittest.TestCase):
             for part in source.split(ending)[1:]
         ]
 
-        self.assertEqual(len(calls), 5)
+        assert len(calls) == 5
         for call in calls:
-            self.assertIn('"idempotency_key": stock_change_key()', call)
+            assert '"idempotency_key": stock_change_key()' in call
 
 
 class SkillSheets(unittest.TestCase):
@@ -110,7 +108,7 @@ class SkillSheets(unittest.TestCase):
                 step.seed_skills_testing()
 
         sheets = api.payloads("/training/skills-testing/templates")
-        self.assertGreater(len(sheets), 1)
+        assert len(sheets) > 1
         for sheet in sheets:
             scored = any(
                 step["type"] == "score"
@@ -118,7 +116,7 @@ class SkillSheets(unittest.TestCase):
                 for step in section["criteria"]
             )
             with self.subTest(sheet["name"]):
-                self.assertEqual(sheet["passing_percentage"], 70 if scored else None)
+                assert sheet["passing_percentage"] == (70 if scored else None)
 
 
 class Forms(unittest.TestCase):
@@ -128,9 +126,9 @@ class Forms(unittest.TestCase):
         seeder(api).seed_forms()
 
         notifying = [f for f in api.payloads("/forms") if f.get("notify_on_submission")]
-        self.assertTrue(notifying)
+        assert notifying
         for form in notifying:
-            self.assertEqual(form.get("notification_emails"), [seed.DEMO_ADMIN_EMAIL])
+            assert form.get("notification_emails") == [seed.DEMO_ADMIN_EMAIL]
 
 
 class ShiftOfficers(unittest.TestCase):
@@ -151,24 +149,29 @@ class ShiftOfficers(unittest.TestCase):
             {"notes": "n"}, ["firefighter", "lieutenant", "captain"]
         )
 
-        self.assertEqual(officer, "lieutenant")
-        self.assertEqual(shift["shift_officer_id"], "lieutenant")
-        self.assertEqual(len(api.payloads("/scheduling/shifts")), 1)
+        assert officer == "lieutenant"
+        assert shift["shift_officer_id"] == "lieutenant"
+        assert len(api.payloads("/scheduling/shifts")) == 1
 
     def test_with_nobody_to_lead_it_the_seat_is_left_open(self) -> None:
         api = self.Api()
 
         _shift, officer = seeder(api)._post_shift_with_officer({"notes": "n"}, ["emt"])
 
-        self.assertIsNone(officer)
-        self.assertEqual(api.payloads("/scheduling/shifts"), [{"notes": "n"}])
+        assert officer is None
+        assert api.payloads("/scheduling/shifts") == [{"notes": "n"}]
 
     def test_any_other_refusal_still_fails_the_step(self) -> None:
         api = self.Api()
         api.refusal = "end_time must be after start_time"
 
-        with self.assertRaises(seed.ApiError):
+        try:
             seeder(api)._post_shift_with_officer({"notes": "n"}, ["emt"])
+        except seed.ApiError as exc:
+            detail = exc.detail
+        else:
+            detail = "nothing was raised"
+        assert detail == api.refusal
 
 
 class CrewSeats(unittest.TestCase):
@@ -190,28 +193,30 @@ class CrewSeats(unittest.TestCase):
             "s", ["driver", "firefighter"], ["emt", "engineer", "rookie"]
         )
 
-        self.assertEqual(seated, ["engineer", "emt"])
-        self.assertEqual(
-            api.payloads("/scheduling/shifts/s/assignments"),
-            [
-                {"user_id": "engineer", "position": "driver"},
-                {"user_id": "emt", "position": "firefighter"},
-            ],
-        )
+        assert seated == ["engineer", "emt"]
+        assert api.payloads("/scheduling/shifts/s/assignments") == [
+            {"user_id": "engineer", "position": "driver"},
+            {"user_id": "emt", "position": "firefighter"},
+        ]
 
     def test_a_seat_nobody_is_cleared_for_stays_open(self) -> None:
         api = self.Api()
 
         seated = seeder(api)._seat_crew("s", ["driver", "firefighter"], ["emt"])
 
-        self.assertEqual(seated, ["emt"])
+        assert seated == ["emt"]
 
     def test_any_other_refusal_still_fails_the_step(self) -> None:
         api = self.Api()
         api.refusal = "position is not a valid value"
 
-        with self.assertRaises(seed.ApiError):
+        try:
             seeder(api)._seat_crew("s", ["driver"], ["emt"])
+        except seed.ApiError as exc:
+            detail = exc.detail
+        else:
+            detail = "nothing was raised"
+        assert detail == api.refusal
 
 
 class StarterLots(unittest.TestCase):
@@ -228,17 +233,14 @@ class StarterLots(unittest.TestCase):
 
         seeder(api)._drop_starter_lot({"id": "lot", "quantity": 1})
 
-        self.assertEqual(
-            api.writes,
-            [
-                (
-                    "PATCH",
-                    "/medical-supplies/lots/lot",
-                    {"quantity": 0, "expected_quantity": 1},
-                ),
-                ("DELETE", "/medical-supplies/lots/lot", {}),
-            ],
-        )
+        assert api.writes == [
+            (
+                "PATCH",
+                "/medical-supplies/lots/lot",
+                {"quantity": 0, "expected_quantity": 1},
+            ),
+            ("DELETE", "/medical-supplies/lots/lot", {}),
+        ]
 
 
 class ShiftExchanges(unittest.TestCase):
@@ -264,17 +266,14 @@ class ShiftExchanges(unittest.TestCase):
             step._seed_member_exchanges()
 
         answers = [w for w in api.writes if w[1].endswith(("/respond", "/review"))]
-        self.assertEqual(
-            [(path.rsplit("/", 1)[1], body) for _verb, path, body in answers],
-            [
-                ("respond", {"accept": True}),
-                (
-                    "review",
-                    {"status": "approved", "reviewer_notes": "Both seats covered."},
-                ),
-            ],
-        )
-        self.assertIn("u-partner", sessions)
+        assert [(path.rsplit("/", 1)[1], body) for _verb, path, body in answers] == [
+            ("respond", {"accept": True}),
+            (
+                "review",
+                {"status": "approved", "reviewer_notes": "Both seats covered."},
+            ),
+        ]
+        assert "u-partner" in sessions
 
 
 if __name__ == "__main__":

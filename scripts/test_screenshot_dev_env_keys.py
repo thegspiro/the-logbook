@@ -52,25 +52,25 @@ class DemoKeys(unittest.TestCase):
     def test_a_first_run_supplies_a_usable_secret_key(self) -> None:
         result = self.load()
 
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertRegex(result.stdout, re.compile(r"^SECRET_KEY=[0-9a-f]{64}$", re.M))
-        self.assertEqual(stat.S_IMODE(self.key_file.stat().st_mode), 0o600)
+        assert result.returncode == 0, result.stderr
+        assert re.compile(r"^SECRET_KEY=[0-9a-f]{64}$", re.M).search(result.stdout)
+        assert stat.S_IMODE(self.key_file.stat().st_mode) == 0o600
 
     def test_a_later_run_uses_the_same_keys(self) -> None:
         first = self.load()
 
-        self.assertIn("SECRET_KEY=", self.key_file.read_text(encoding="utf-8"))
-        self.assertEqual(first.stdout, self.load().stdout)
+        assert "SECRET_KEY=" in self.key_file.read_text(encoding="utf-8")
+        assert first.stdout == self.load().stdout
 
     def test_a_key_file_from_before_gains_a_secret_key_and_keeps_its_pair(self) -> None:
         self.write_key_file(f"ENCRYPTION_KEY={OLD_KEY}\nENCRYPTION_SALT={OLD_SALT}\n")
 
         result = self.load()
 
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(f"ENCRYPTION_KEY={OLD_KEY}\n", result.stdout)
-        self.assertIn(f"ENCRYPTION_SALT={OLD_SALT}\n", result.stdout)
-        self.assertRegex(result.stdout, re.compile(r"^SECRET_KEY=[0-9a-f]{64}$", re.M))
+        assert result.returncode == 0, result.stderr
+        assert f"ENCRYPTION_KEY={OLD_KEY}\n" in result.stdout
+        assert f"ENCRYPTION_SALT={OLD_SALT}\n" in result.stdout
+        assert re.compile(r"^SECRET_KEY=[0-9a-f]{64}$", re.M).search(result.stdout)
 
     def test_a_malformed_secret_key_is_refused(self) -> None:
         self.write_key_file(
@@ -79,16 +79,14 @@ class DemoKeys(unittest.TestCase):
 
         result = self.load()
 
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("malformed key file", result.stderr)
+        assert result.returncode == 1
+        assert "malformed key file" in result.stderr
 
     def test_a_configured_secret_key_is_left_alone(self) -> None:
         result = self.load(HAS_SECRET="1", HAS_KEYS="0", SECRET_KEY="chosen")
 
-        self.assertIn("SECRET_KEY=chosen\n", result.stdout)
-        self.assertRegex(
-            result.stdout, re.compile(r"^ENCRYPTION_KEY=[0-9a-f]{64}$", re.M)
-        )
+        assert "SECRET_KEY=chosen\n" in result.stdout
+        assert re.compile(r"^ENCRYPTION_KEY=[0-9a-f]{64}$", re.M).search(result.stdout)
 
     def test_a_configured_encryption_pair_is_left_alone(self) -> None:
         result = self.load(
@@ -98,14 +96,14 @@ class DemoKeys(unittest.TestCase):
             ENCRYPTION_SALT="chosen",
         )
 
-        self.assertIn("ENCRYPTION_KEY=chosen\nENCRYPTION_SALT=chosen\n", result.stdout)
-        self.assertRegex(result.stdout, re.compile(r"^SECRET_KEY=[0-9a-f]{64}$", re.M))
+        assert "ENCRYPTION_KEY=chosen\nENCRYPTION_SALT=chosen\n" in result.stdout
+        assert re.compile(r"^SECRET_KEY=[0-9a-f]{64}$", re.M).search(result.stdout)
 
     def test_a_backend_without_a_secret_key_is_given_one(self) -> None:
         text = SCRIPT.read_text(encoding="utf-8")
 
-        self.assertIn("int(bool(s.SECRET_KEY))", text)
-        self.assertIn('[[ "$HAS_KEYS" != "1" || "$HAS_SECRET" != "1" ]]', text)
+        assert "int(bool(s.SECRET_KEY))" in text
+        assert '[[ "$HAS_KEYS" != "1" || "$HAS_SECRET" != "1" ]]' in text
 
 
 if __name__ == "__main__":
