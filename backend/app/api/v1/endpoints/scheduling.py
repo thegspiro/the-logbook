@@ -2202,6 +2202,9 @@ async def get_active_shift_for_apparatus(
             detail="No active shift found for this apparatus",
         )
     shift_dict = {c.name: getattr(shift, c.name) for c in shift.__table__.columns}
+    # The handoff is for the crew (get_shift_handoff checks the roster); this
+    # is open to any member holding the apparatus's tag.
+    shift_dict.pop("pass_down_notes", None)
     apparatus_ids = [shift.apparatus_id] if shift.apparatus_id else []
     apparatus_map = await service._get_apparatus_map(
         current_user.organization_id, apparatus_ids
@@ -2458,40 +2461,19 @@ WIDGET_KEYS = {
     "pending_staffing_changes",
     "incomplete_closeouts",
     "workload_balance",
-    "special_operations",
 }
 
 
-async def _available_widget_filters(db: AsyncSession, organization_id):
-    stations = set(
-        (
-            await db.execute(
-                select(Shift.station_id)
-                .where(
-                    Shift.organization_id == organization_id,
-                    Shift.station_id.is_not(None),
-                )
-                .distinct()
-            )
+async def _available_platoons(db: AsyncSession, organization_id) -> set[str]:
+    platoons = await db.scalars(
+        select(Shift.platoon)
+        .where(
+            Shift.organization_id == organization_id,
+            Shift.platoon.is_not(None),
         )
-        .scalars()
-        .all()
+        .distinct()
     )
-    platoons = set(
-        (
-            await db.execute(
-                select(Shift.platoon)
-                .where(
-                    Shift.organization_id == organization_id,
-                    Shift.platoon.is_not(None),
-                )
-                .distinct()
-            )
-        )
-        .scalars()
-        .all()
-    )
-    return stations, platoons
+    return {platoon for platoon in platoons if platoon is not None}
 
 
 # Department-wide staffing reporting: coverage gaps, incomplete closeouts and
@@ -2504,7 +2486,6 @@ async def _available_widget_filters(db: AsyncSession, organization_id):
 async def get_scheduling_widget_summary(
     start_date: date,
     end_date: date,
-    station_id: str | None = Query(None, max_length=100),
     platoon: str | None = Query(None, max_length=20),
     shift_type: str | None = Query(None, max_length=50),
     position: str | None = Query(None, max_length=50),
@@ -2514,18 +2495,13 @@ async def get_scheduling_widget_summary(
     """Return purpose-built staffing totals for one bounded, scoped window."""
     if end_date < start_date or (end_date - start_date).days >= MAX_WIDGET_WINDOW_DAYS:
         raise HTTPException(status_code=422, detail="Date window must be 1 to 93 days")
-    stations, platoons = await _available_widget_filters(
-        db, current_user.organization_id
-    )
-    if station_id and station_id not in stations:
-        raise HTTPException(status_code=422, detail="Station is not available")
+    platoons = await _available_platoons(db, current_user.organization_id)
     if platoon and platoon not in platoons:
         raise HTTPException(status_code=422, detail="Platoon is not available")
     return await SchedulingWidgetService(db).summarize(
         str(current_user.organization_id),
         start_date,
         end_date,
-        station_id,
         platoon,
         shift_type,
         position,
@@ -2541,9 +2517,7 @@ async def get_scheduling_widget_preferences(
     current_user: User = Depends(require_permission("scheduling.manage")),
 ):
     """Return saved defaults, dropping resources that are no longer accessible."""
-    stations, platoons = await _available_widget_filters(
-        db, current_user.organization_id
-    )
+    platoons = await _available_platoons(db, current_user.organization_id)
     raw = (current_user.notification_preferences or {}).get(
         "scheduling_dashboard_widgets", {}
     )
@@ -2552,14 +2526,11 @@ async def get_scheduling_widget_preferences(
         if key not in WIDGET_KEYS or not isinstance(value, dict):
             continue
         item = dict(value)
-        if item.get("station_id") not in stations:
-            item.pop("station_id", None)
         if item.get("platoon") not in platoons:
             item.pop("platoon", None)
         clean[key] = item
     return {
         "widgets": clean,
-        "available_station_ids": sorted(stations),
         "available_platoons": sorted(platoons),
     }
 
@@ -2574,12 +2545,8 @@ async def save_scheduling_widget_preferences(
     unknown = set(payload.widgets) - WIDGET_KEYS
     if unknown:
         raise HTTPException(status_code=422, detail="Unknown scheduling widget")
-    stations, platoons = await _available_widget_filters(
-        db, current_user.organization_id
-    )
+    platoons = await _available_platoons(db, current_user.organization_id)
     for value in payload.widgets.values():
-        if value.station_id and value.station_id not in stations:
-            raise HTTPException(status_code=422, detail="Station is not available")
         if value.platoon and value.platoon not in platoons:
             raise HTTPException(status_code=422, detail="Platoon is not available")
     preferences = copy.deepcopy(current_user.notification_preferences or {})
@@ -3315,8 +3282,9 @@ async def create_assignment(
     """Create a shift assignment.
 
     When assigning a driver position, EVOC eligibility is checked and
-    any warnings are returned in the ``evoc_warnings`` field. These are
-    soft warnings — they do not block the assignment.
+    any warnings are returned in the ``evoc_warnings`` field. They do not
+    block the assignment unless the department enforces EVOC, in which case
+    an unqualified driver is refused.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
     On a community outreach signup sheet, scheduling.assign_outreach also
@@ -3552,7 +3520,10 @@ async def delete_assignment(
     service = SchedulingService(db)
     await _authorize_assignment_management(service, current_user, assignment_id)
     success, error = await service.delete_assignment(
-        assignment_id, current_user.organization_id, actor=_roster_actor(current_user)
+        assignment_id,
+        current_user.organization_id,
+        actor=_roster_actor(current_user),
+        removed_by=current_user.id,
     )
     if not success:
         raise HTTPException(
@@ -4706,6 +4677,7 @@ async def withdraw_from_shift(
         UUID(user_assignment.id),
         current_user.organization_id,
         actor=_roster_actor(current_user),
+        removed_by=current_user.id,
     )
     if not success:
         raise HTTPException(
@@ -4822,7 +4794,9 @@ async def _withdraw_member(
     mine = next((a for a in assignments if str(a.user_id) == str(user_id)), None)
     if not mine:
         return False, "Not assigned"
-    return await service.delete_assignment(UUID(mine.id), organization_id, actor=actor)
+    return await service.delete_assignment(
+        UUID(mine.id), organization_id, actor=actor, removed_by=user_id
+    )
 
 
 @router.get("/standing-shifts/preview", response_model=StandingShiftPreviewResponse)

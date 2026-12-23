@@ -208,7 +208,7 @@ export interface StandingShiftPreviewParams {
  * including the ones that cannot be taken — a preview that dropped them would
  * understate the commitment the member is about to make.
  */
-export type StandingShiftDateStatus = 'available' | 'conflict' | 'already_yours' | 'no_shift';
+export type StandingShiftDateStatus = 'available' | 'conflict' | 'already_yours' | 'full' | 'no_shift';
 
 export interface StandingShiftPreviewDate {
   date: string;

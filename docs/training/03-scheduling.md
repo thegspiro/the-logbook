@@ -452,12 +452,13 @@ a seat is a safety question that doesn't go away when the shift ends.
 
 ### On the dashboard
 
-Officers who can manage schedules see seven staffing tiles on the dashboard's
+Officers who can manage schedules see six staffing tiles on the dashboard's
 **My Department** tab when Scheduling is turned on: Today's Staffing, Future
-Coverage Gaps, Open Slots, Pending Changes, Incomplete Closeouts, Workload
-Balance and Special Operations. Each opens a scheduling tab already filtered to
-the tile's platoon and days _(2026-12-22)_. Each tile remembers its own
-time range and filters, for each person.
+Coverage Gaps, Open Slots, Pending Changes, Incomplete Closeouts and Workload
+Balance. Each opens a scheduling tab already filtered to the tile's platoon and
+days _(2026-12-22)_. Each tile remembers its own time range and filters, for
+each person. _(2026-12-23)_ The Special Operations tile and the **Station**
+filter were removed, because no shift records either.
 
 A label above the list says what it is filtered to, such as **Filtered to
 Platoon A, next 14 days**, and **Clear** removes it. The days are counted from

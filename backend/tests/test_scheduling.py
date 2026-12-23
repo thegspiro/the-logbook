@@ -2715,7 +2715,7 @@ class TestSwapRequests:
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -2750,7 +2750,7 @@ class TestSwapRequests:
         svc = SchedulingService(db_session)
         manager_id = await _add_user(db_session, org_id, "swap_manager")
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift_a, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -2826,7 +2826,7 @@ class TestSwapRequests:
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -2863,7 +2863,7 @@ class TestSwapRequests:
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -2907,7 +2907,7 @@ class TestSwapRequests:
     ):
         org_id, user_id, _ = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -2996,7 +2996,7 @@ class TestSwapRequests:
         reaches back before today; neither does this."""
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         worked_day = today - timedelta(days=2)
         coming_day = today + timedelta(days=2)
         seats = {}
@@ -3055,7 +3055,7 @@ class TestSwapRequests:
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -3091,7 +3091,7 @@ class TestSwapRequests:
         then failed a review that had been saved (SCH2-88)."""
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -3133,7 +3133,7 @@ class TestSwapRequests:
     ):
         org_id, user_id, user2_id = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         time_off, _ = await svc.create_time_off(
             uuid.UUID(org_id),
             uuid.UUID(user2_id),
@@ -3167,7 +3167,7 @@ class TestSwapRequests:
         member the rollback had expired."""
         org_id, user_id, _ = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -3211,7 +3211,7 @@ class TestSwapRequests:
         org_id, user_id, _ = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
@@ -3255,7 +3255,7 @@ class TestSwapRequests:
         approval, leaving the seats gone for time off nobody has."""
         org_id, user_id, _ = setup_org_and_users
         svc = SchedulingService(db_session)
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         time_off, _ = await svc.create_time_off(
             uuid.UUID(org_id),
             uuid.UUID(user_id),
@@ -3279,7 +3279,7 @@ class TestSwapRequests:
         org_id, user_id, _ = setup_org_and_users
         svc = SchedulingService(db_session)
 
-        today = date.today()
+        today = date.today() + timedelta(days=1)
         shift, _ = await svc.create_shift(
             uuid.UUID(org_id),
             {
