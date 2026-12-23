@@ -15,6 +15,7 @@ import type { FollowUpAnswers } from '../types';
 import { FollowUpFormStatus } from '../types';
 import { followUpFormService } from '../services/api';
 import { formatDateTime } from '../../../utils/dateFormatting';
+import FileAnswerButton from '../../../components/forms/FileAnswerButton';
 
 interface FollowUpAnswersPanelProps {
   applicantId: string;
@@ -109,6 +110,14 @@ const FollowUpAnswersPanel: React.FC<FollowUpAnswersPanelProps> = ({ applicantId
                           <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                           Withheld: you do not have permission to view sensitive answers
                         </span>
+                      ) : answer.has_file && answer.answer ? (
+                        <FileAnswerButton
+                          text={answer.answer}
+                          fileName={answer.answer === 'Signed' ? 'signature.png' : answer.answer}
+                          load={() =>
+                            followUpFormService.getInterviewAnswerFile(applicantId, form.request_id, answer.field_id)
+                          }
+                        />
                       ) : (
                         answer.answer || <span className="text-theme-text-muted">(no answer)</span>
                       )}

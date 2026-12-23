@@ -8,8 +8,8 @@
  * date, time, datetime, select, multiselect, checkbox, radio,
  * file, signature, section_header, member_lookup.
  */
-import { useState, useRef, useEffect, useCallback } from 'react';
-import { Search, User, Upload, FileText, X, Trash2, Lock } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { Search, User, Lock } from 'lucide-react';
 import { formsService } from '../../services/api';
 import type { MemberLookupResult } from '../../services/api';
 import { FieldType } from '../../constants/enums';
@@ -17,8 +17,8 @@ import { useRanks } from '../../hooks/useRanks';
 import { displayNameOf } from '../../utils/memberName';
 import TimeQuarterHour from '../ux/TimeQuarterHour';
 import DateTimeQuarterHour from '../ux/DateTimeQuarterHour';
-
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
+import FileAnswerInput from './FileAnswerInput';
+import SignaturePad from './SignaturePad';
 
 /**
  * Field types rendered as several controls (or a control with its own label),
@@ -33,135 +33,6 @@ const GROUPED_FIELD_TYPES: readonly string[] = [
   FieldType.FILE,
   FieldType.SIGNATURE,
 ];
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-interface SignaturePadProps {
-  value: string;
-  onChange: (dataUrl: string) => void;
-  inputClass: string;
-  disabled: boolean;
-}
-
-function SignaturePad({ value, onChange, inputClass, disabled }: SignaturePadProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const isDrawingRef = useRef(false);
-
-  const getPoint = useCallback((e: React.MouseEvent | React.TouchEvent) => {
-    const canvas = canvasRef.current;
-    if (!canvas) return { x: 0, y: 0 };
-    const rect = canvas.getBoundingClientRect();
-    const scaleX = canvas.width / rect.width;
-    const scaleY = canvas.height / rect.height;
-    if ('touches' in e) {
-      const touch = e.touches[0];
-      if (!touch) return { x: 0, y: 0 };
-      return { x: (touch.clientX - rect.left) * scaleX, y: (touch.clientY - rect.top) * scaleY };
-    }
-    return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
-  }, []);
-
-  const startDrawing = useCallback(
-    (e: React.MouseEvent | React.TouchEvent) => {
-      if (disabled) return;
-      e.preventDefault();
-      const ctx = canvasRef.current?.getContext('2d');
-      if (!ctx) return;
-      isDrawingRef.current = true;
-      const pt = getPoint(e);
-      ctx.beginPath();
-      ctx.moveTo(pt.x, pt.y);
-    },
-    [disabled, getPoint]
-  );
-
-  const draw = useCallback(
-    (e: React.MouseEvent | React.TouchEvent) => {
-      if (!isDrawingRef.current || disabled) return;
-      e.preventDefault();
-      const ctx = canvasRef.current?.getContext('2d');
-      if (!ctx) return;
-      const pt = getPoint(e);
-      ctx.lineTo(pt.x, pt.y);
-      ctx.stroke();
-    },
-    [disabled, getPoint]
-  );
-
-  const stopDrawing = useCallback(() => {
-    if (!isDrawingRef.current) return;
-    isDrawingRef.current = false;
-    const canvas = canvasRef.current;
-    if (canvas) {
-      onChange(canvas.toDataURL('image/png'));
-    }
-  }, [onChange]);
-
-  // Initialize canvas styles and restore previous signature
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim() || '#1f2937';
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    if (value) {
-      const img = new Image();
-      img.onload = () => ctx.drawImage(img, 0, 0);
-      img.src = value;
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleClear = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    onChange('');
-  };
-
-  return (
-    <div>
-      <div className={`${inputClass} relative overflow-hidden p-0`}>
-        <canvas
-          ref={canvasRef}
-          width={560}
-          height={160}
-          className="h-40 w-full cursor-crosshair touch-none"
-          onMouseDown={startDrawing}
-          onMouseMove={draw}
-          onMouseUp={stopDrawing}
-          onMouseLeave={stopDrawing}
-          onTouchStart={startDrawing}
-          onTouchMove={draw}
-          onTouchEnd={stopDrawing}
-        />
-      </div>
-      <div className="mt-2 flex items-center justify-between">
-        <p className="text-theme-text-muted text-xs">Draw your signature above</p>
-        {value && (
-          <button
-            type="button"
-            onClick={handleClear}
-            disabled={disabled}
-            className="text-theme-text-muted flex items-center gap-1 text-xs hover:text-red-700 disabled:opacity-50 dark:hover:text-red-400"
-          >
-            <Trash2 className="h-3 w-3" />
-            Clear
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
 
 export interface FieldDefinition {
   id: string;
@@ -216,9 +87,6 @@ const FieldRenderer = ({
   const [memberQuery, setMemberQuery] = useState('');
   const [searchingMembers, setSearchingMembers] = useState(false);
   const latestMemberSearch = useRef(0);
-  // A refused file is said here: the parent validates answers, not the files
-  // that never became one.
-  const [fileError, setFileError] = useState<string | null>(null);
 
   const isDark = theme === 'dark';
   const errorId = `field-error-${field.id}`;
@@ -550,103 +418,25 @@ const FieldRenderer = ({
           </div>
         );
 
-      case FieldType.FILE: {
-        let fileInfo: { name: string; size: number; type: string } | null = null;
-        if (value) {
-          try {
-            fileInfo = JSON.parse(value) as { name: string; size: number; type: string };
-          } catch {
-            /* invalid stored value */
-          }
-        }
-
-        const handleFileSelect = (file: File) => {
-          if (file.size > MAX_FILE_SIZE) {
-            setFileError(
-              `${file.name} is ${formatFileSize(file.size)}. Files can be up to ${formatFileSize(MAX_FILE_SIZE)}.`
-            );
-            return;
-          }
-          setFileError(null);
-          const reader = new FileReader();
-          reader.onload = () => {
-            onChange(
-              field.id,
-              JSON.stringify({
-                name: file.name,
-                size: file.size,
-                type: file.type,
-                data: reader.result as string,
-              })
-            );
-          };
-          reader.readAsDataURL(file);
-        };
-
-        const handleDrop = (e: React.DragEvent) => {
-          e.preventDefault();
-          if (disabled) return;
-          const file = e.dataTransfer.files[0];
-          if (file) handleFileSelect(file);
-        };
-
-        if (fileInfo) {
-          return (
-            <div className={`${inputClass} flex items-center justify-between py-3`}>
-              <div className="flex min-w-0 items-center gap-2">
-                <FileText
-                  className={`h-4 w-4 shrink-0 ${isDark ? 'text-red-700 dark:text-red-400' : 'text-blue-700 dark:text-blue-400'}`}
-                />
-                <span className="truncate text-sm">{fileInfo.name}</span>
-                <span className="text-theme-text-muted shrink-0 text-xs">({formatFileSize(fileInfo.size)})</span>
-              </div>
-              {!disabled && (
-                <button
-                  type="button"
-                  onClick={() => onChange(field.id, '')}
-                  className="text-theme-text-muted ml-2 shrink-0 hover:text-red-700 dark:hover:text-red-400"
-                  aria-label={`Remove ${fileInfo.name}`}
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          );
-        }
-
-        const fileInputId = `file-input-${field.id}`;
+      case FieldType.FILE:
         return (
-          <label
-            htmlFor={fileInputId}
-            className={`${inputClass} flex cursor-pointer flex-col items-center justify-center border-dashed py-6`}
-            onDragOver={(e) => {
-              e.preventDefault();
-            }}
-            onDrop={handleDrop}
-          >
-            <Upload className="text-theme-text-muted mb-2 h-6 w-6" />
-            <p className="text-theme-text-muted text-sm">Click to upload or drag and drop</p>
-            <p className="text-theme-text-muted mt-1 text-xs">Max file size: {formatFileSize(MAX_FILE_SIZE)}</p>
-            <input
-              id={fileInputId}
-              type="file"
-              className="hidden"
-              disabled={disabled}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileSelect(file);
-              }}
-            />
-          </label>
+          <FileAnswerInput
+            id={`file-input-${field.id}`}
+            labelledBy={labelId}
+            value={value}
+            onChange={(next) => onChange(field.id, next)}
+            className={inputClass}
+            disabled={disabled}
+          />
         );
-      }
 
       case FieldType.SIGNATURE:
         return (
           <SignaturePad
+            labelledBy={labelId}
             value={value}
             onChange={(dataUrl) => onChange(field.id, dataUrl)}
-            inputClass={inputClass}
+            className={inputClass}
             disabled={disabled}
           />
         );
@@ -695,11 +485,6 @@ const FieldRenderer = ({
         </p>
       )}
       {renderInput()}
-      {fileError && field.field_type === FieldType.FILE && (
-        <p className="mt-1 text-xs text-red-700 dark:text-red-400" role="alert">
-          {fileError}
-        </p>
-      )}
       {error && (
         <p id={errorId} className="mt-1 text-xs text-red-700 dark:text-red-400" role="alert" aria-live="assertive">
           {error}

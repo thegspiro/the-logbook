@@ -5,7 +5,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { CalendarClock, CheckCircle2, Clock, Trash2, XCircle, AlertTriangle, RefreshCw } from 'lucide-react';
+import { CalendarClock, CheckCircle2, Clock, Send, Trash2, XCircle, AlertTriangle, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ConfirmDialog } from '../../../components/ux';
 import { formatShortDateTime } from '../../../utils/dateFormatting';
@@ -15,6 +15,7 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 
 const STATUS_CONFIG: Record<string, { icon: React.ElementType; color: string; label: string }> = {
   pending: { icon: Clock, color: 'text-yellow-500', label: 'Pending' },
+  sending: { icon: Send, color: 'text-blue-500', label: 'Sending' },
   sent: { icon: CheckCircle2, color: 'text-green-500', label: 'Sent' },
   failed: { icon: AlertTriangle, color: 'text-red-500', label: 'Failed' },
   cancelled: { icon: XCircle, color: 'text-theme-text-muted', label: 'Cancelled' },
@@ -121,11 +122,13 @@ const ScheduledEmailList: React.FC = () => {
                 className={`rounded-full px-2 py-0.5 text-xs font-medium ${
                   email.status === 'pending'
                     ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300'
-                    : email.status === 'sent'
-                      ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
-                      : email.status === 'failed'
-                        ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'
-                        : 'bg-theme-surface-secondary text-theme-text-muted'
+                    : email.status === 'sending'
+                      ? 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300'
+                      : email.status === 'sent'
+                        ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
+                        : email.status === 'failed'
+                          ? 'bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300'
+                          : 'bg-theme-surface-secondary text-theme-text-muted'
                 }`}
               >
                 {statusInfo.label}

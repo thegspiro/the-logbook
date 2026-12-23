@@ -271,6 +271,7 @@ export default function ComplianceRequirementsConfigPage() {
   // Report generation state
   const [isGenerating, setIsGenerating] = useState(false);
   const [reportType, setReportType] = useState('monthly');
+  const [reportQuarter, setReportQuarter] = useState(1);
   const [reportYear, setReportYear] = useState(new Date().getFullYear());
   const [reportMonth, setReportMonth] = useState(new Date().getMonth() + 1);
   const [reportSendEmail, setReportSendEmail] = useState(false);
@@ -717,7 +718,7 @@ export default function ComplianceRequirementsConfigPage() {
       const data: ComplianceReportGenerate = {
         report_type: reportType,
         year: reportYear,
-        month: reportType === 'monthly' ? reportMonth : undefined,
+        month: reportType === 'monthly' ? reportMonth : reportType === 'quarterly' ? reportQuarter * 3 : undefined,
         send_email: reportSendEmail,
         additional_recipients: additionalList.length > 0 ? additionalList : undefined,
       };
@@ -1798,7 +1799,8 @@ export default function ComplianceRequirementsConfigPage() {
                     onChange={(e: ChangeEvent<HTMLInputElement>) => setReportDayOfMonth(Number(e.target.value))}
                   />
                   <p className="text-theme-text-secondary mt-1 text-xs">
-                    Report covers the previous period (e.g., day 1 = report for last month)
+                    Each report covers the whole month, quarter or year that just ended. If that day is missed, it is
+                    made later the same month.
                   </p>
                 </div>
 
@@ -1884,6 +1886,7 @@ export default function ComplianceRequirementsConfigPage() {
                       onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportType(e.target.value)}
                     >
                       <option value="monthly">Monthly</option>
+                      <option value="quarterly">Quarterly</option>
                       <option value="yearly">Yearly</option>
                     </select>
                   </div>
@@ -1901,6 +1904,24 @@ export default function ComplianceRequirementsConfigPage() {
                       max={2100}
                     />
                   </div>
+                  {reportType === 'quarterly' && (
+                    <div>
+                      <label className={labelClass} htmlFor="compliance-quarter">
+                        Quarter
+                      </label>
+                      <select
+                        id="compliance-quarter"
+                        className={selectClass}
+                        value={reportQuarter}
+                        onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportQuarter(Number(e.target.value))}
+                      >
+                        <option value={1}>Q1 (January to March)</option>
+                        <option value={2}>Q2 (April to June)</option>
+                        <option value={3}>Q3 (July to September)</option>
+                        <option value={4}>Q4 (October to December)</option>
+                      </select>
+                    </div>
+                  )}
                   {reportType === 'monthly' && (
                     <div>
                       <label className={labelClass} htmlFor="compliance-month">

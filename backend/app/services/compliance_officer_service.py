@@ -40,12 +40,12 @@ from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
 from app.services.period_roster import members_during
 from app.services.training_compliance import (
     STANDING_NOT_APPLICABLE,
-    ComplianceGrading,
     MemberGrading,
-    _load_compliance_config,
+    classify_standing,
     compute_org_compliance_pct,
     credit_through,
     evaluate_member_requirement,
+    load_compliance_grading,
     load_credited_shift_dates,
     load_evaluation_credits,
     load_graded_records,
@@ -55,6 +55,11 @@ from app.services.training_compliance import (
     tally_standing,
 )
 from app.services.training_waiver_service import fetch_org_waivers
+from app.utils.certification_currency import (
+    certificate_clause,
+    is_certificate,
+    newest_per_card,
+)
 from app.utils.hours import (
     hours_from_minutes,
     meets_required_hours,
@@ -949,6 +954,23 @@ class AnnualComplianceReportService:
         report["month"] = month
         return report
 
+    async def generate_quarterly_report(
+        self, organization_id: str, year: int, quarter: int
+    ) -> Dict[str, Any]:
+        """The same report for one calendar quarter (owner decision 2026-12-16,
+        CS8-5), by the rules :meth:`generate_monthly_report` follows: activity
+        covers all three months, and standing is as of the quarter's last day.
+        """
+        last_month = quarter * 3
+        start_date = date(year, last_month - 2, 1)
+        end_date = date(year, last_month, calendar.monthrange(year, last_month)[1])
+        report = await self._generate_period_report(
+            organization_id, start_date, end_date, year, as_of_cap=end_date
+        )
+        report["report_type"] = "quarterly_compliance"
+        report["quarter"] = quarter
+        return report
+
     async def _generate_period_report(
         self,
         organization_id: str,
@@ -977,9 +999,7 @@ class AnnualComplianceReportService:
         # percentage and the compliance matrix use (CMP4-3): a department
         # using compliance profiles used to read one figure here and another
         # on those screens for the same members on the same day.
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, organization_id)
-        )
+        grading = await load_compliance_grading(self.db, organization_id)
 
         # The non-exempt members serving at some point in the period. A
         # member who left during it is listed and graded as of their last day
@@ -1058,7 +1078,8 @@ class AnnualComplianceReportService:
         # member's last day of service for them. Loaded at today's windows
         # alone, a former member's own window would never reach the grader.
         # Every completed certificate is loaded too: the active/expired
-        # certificate counts below read all of them.
+        # certificate counts below read all of them, and a renewal has to be
+        # present to replace the card it renews.
         ids_by_day: Dict[date, List[str]] = defaultdict(list)
         for member in members:
             ids_by_day[roster.as_of(member.id, today)].append(member.id)
@@ -1078,7 +1099,7 @@ class AnnualComplianceReportService:
                     also=(
                         and_(
                             TrainingRecord.status == TrainingStatus.COMPLETED,
-                            TrainingRecord.certification_number.isnot(None),
+                            certificate_clause(),
                         ),
                     ),
                 )
@@ -1217,12 +1238,9 @@ class AnnualComplianceReportService:
                 member_grading, met_count, req_total
             )
 
-            # Count certifications (active vs expired)
-            certs = [
-                r
-                for r in user_records
-                if r.certification_number and r.status == TrainingStatus.COMPLETED
-            ]
+            # The member's current certificates (active vs expired): one a
+            # renewal replaced is neither.
+            certs = [r for r in newest_per_card(user_records) if is_certificate(r)]
             expired = sum(
                 1
                 for r in certs
@@ -1277,6 +1295,15 @@ class AnnualComplianceReportService:
             round(fully_compliant / graded_members * 100, 1)
             if graded_members > 0
             else None
+        )
+
+        # Coloured by the department's own bar rather than one the screen keeps.
+        overall_status, _ = classify_standing(
+            fully_compliant,
+            graded_members,
+            grading.compliant_threshold,
+            grading.at_risk_threshold,
+            grading.threshold_type,
         )
 
         # Aggregate the per-member status buckets. Without these the report's
@@ -1344,6 +1371,18 @@ class AnnualComplianceReportService:
                         round(req_compliant / req_members_total * 100, 1)
                         if req_members_total > 0
                         else 0.0
+                    ),
+                    # The training dashboard's own rule: a requirement is at
+                    # risk while any member it grades is unmet
+                    # (``requirements_at_risk``), however high the share.
+                    "status": (
+                        STANDING_NOT_APPLICABLE
+                        if req_members_total == 0
+                        else (
+                            "compliant"
+                            if req_compliant == req_members_total
+                            else "at_risk"
+                        )
                     ),
                 }
             )
@@ -1418,6 +1457,7 @@ class AnnualComplianceReportService:
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "executive_summary": {
                 "overall_compliance_pct": overall_compliance_pct,
+                "overall_status": overall_status,
                 "total_members": total_members,
                 "graded_members": graded_members,
                 "not_applicable_members": not_applicable_members,

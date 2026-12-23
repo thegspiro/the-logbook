@@ -396,12 +396,20 @@ class ComplianceConfigResponse(ComplianceConfigBase):
 class ComplianceReportGenerate(BaseModel):
     """Request schema for generating a report."""
 
-    report_type: Literal["monthly", "annual", "yearly"] = Field(
+    report_type: Literal["monthly", "quarterly", "annual", "yearly"] = Field(
         ...,
-        description="monthly, annual, or yearly ('yearly' is an alias of 'annual')",
+        description=(
+            "monthly, quarterly, annual, or yearly ('yearly' is an alias of "
+            "'annual')"
+        ),
     )
     year: int = Field(..., ge=2020, le=2100)
-    month: Optional[int] = Field(None, ge=1, le=12)
+    month: Optional[int] = Field(
+        None,
+        ge=1,
+        le=12,
+        description="The month, or any month of the quarter for a quarterly report",
+    )
     send_email: bool = Field(
         False,
         description="Email the report to configured recipients",
@@ -410,8 +418,8 @@ class ComplianceReportGenerate(BaseModel):
 
     @model_validator(mode="after")
     def _monthly_needs_a_month(self) -> "ComplianceReportGenerate":
-        if self.report_type == "monthly" and self.month is None:
-            raise ValueError("month is required for a monthly report")
+        if self.report_type in ("monthly", "quarterly") and self.month is None:
+            raise ValueError(f"month is required for a {self.report_type} report")
         return self
 
 

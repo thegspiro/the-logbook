@@ -226,6 +226,13 @@ class AdminSettingsView(BaseModel):
     default_categories: Dict[str, str]
 
 
+class AdminCommitRequest(BaseModel):
+    """What the importer agreed to when committing the administrative rows."""
+
+    # The ``long_rows_key`` of the preview whose long rows were agreed to.
+    confirm_long_rows: Optional[str] = Field(None, max_length=64)
+
+
 class AdminPreview(BaseModel):
     settings: AdminSettingsView
     categories: List[AdminCategoryOption]
@@ -239,6 +246,13 @@ class AdminPreview(BaseModel):
     flag_conflicts: int
     problems: List[str]
     problem_count: int
+    # Rows over the hours the importer has to confirm (AH2-27). They do not
+    # clear ``can_commit``: the commit takes ``confirm_long_rows`` instead.
+    long_rows: List[str] = Field(default_factory=list)
+    long_row_count: int = 0
+    # Names exactly that set of rows, so agreeing to one set is not agreeing to
+    # another that a changed column or rule has since put in its place.
+    long_rows_key: Optional[str] = None
     # Members still to decide, and members the commit will create.
     members: List[AdminMember]
     member_options: List[AdminMemberOption]

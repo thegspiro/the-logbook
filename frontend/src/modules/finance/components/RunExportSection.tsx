@@ -57,7 +57,7 @@ export const RunExportSection: React.FC<RunExportSectionProps> = ({ onExported }
         message:
           'Payments an earlier export already carried go into this file too. QuickBooks imports them a second time unless they were never imported, or you delete the earlier entries first.',
         confirmLabel: 'Include them',
-        cancelLabel: 'Leave them out',
+        cancelLabel: 'Cancel',
         variant: 'warning',
       }))
     ) {
@@ -76,7 +76,7 @@ export const RunExportSection: React.FC<RunExportSectionProps> = ({ onExported }
           title: 'Already imported into QuickBooks',
           message: `${appError.message} Have those entries been deleted in QuickBooks?`,
           confirmLabel: 'They were deleted, include them',
-          cancelLabel: 'Leave them out',
+          cancelLabel: 'Cancel',
           variant: 'warning',
         });
         if (!confirmed) return;

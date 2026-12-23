@@ -895,6 +895,7 @@ export interface TrainingReport {
   records: TrainingRecord[];
   requirements_met: string[];
   requirements_pending: string[];
+  tier_exemptions_unreadable?: boolean | undefined;
 }
 
 export interface RequirementProgress {
@@ -2126,6 +2127,10 @@ export interface ShiftCrewMember {
    */
   calls_responded?: number | undefined;
   calls_source?: 'call_log' | 'closeout' | undefined;
+  /** Their recorded attendance, which the report carries unless corrected. */
+  hours_on_shift?: number | null | undefined;
+  /** Closed out without them: a report is refused until that is corrected. */
+  attendance_missing?: boolean | undefined;
 }
 
 export interface CrewMemberEvaluation {
@@ -2150,6 +2155,8 @@ export interface BatchShiftReportCreate {
   trainee_evaluations?: CrewMemberEvaluation[];
   /** user_id -> calls, only for members whose derived count was corrected. */
   member_call_counts?: Record<string, number> | undefined;
+  /** user_id -> hours, only for members whose recorded hours were corrected. */
+  member_hours?: Record<string, number> | undefined;
   save_as_draft?: boolean;
 }
 
@@ -3142,7 +3149,12 @@ export interface AnnualReportRequirement {
   members_compliant: number;
   members_total: number;
   compliance_pct: number;
+  /** At risk while any member it grades is unmet, as on the dashboard. */
+  status: ReportStanding;
 }
+
+/** A standing the server decided, against the department's own thresholds. */
+export type ReportStanding = 'compliant' | 'at_risk' | 'non_compliant' | 'not_applicable';
 
 export interface AnnualComplianceReport {
   report_type: 'annual_compliance';
@@ -3152,6 +3164,7 @@ export interface AnnualComplianceReport {
   executive_summary: {
     /** Of graded members; null when no member is graded against anything. */
     overall_compliance_pct: number | null;
+    overall_status: ReportStanding;
     total_members: number;
     /** Members at least one requirement grades — the percentage's denominator. */
     graded_members?: number;
@@ -3687,6 +3700,13 @@ export interface ShiftEvaluationRoster {
   requirements: ShiftEvaluationRequirement[];
 }
 
+/** One change made to an evaluation after it was submitted. */
+export interface ShiftEvaluationChange {
+  changed_at: string;
+  changed_by_name: string | null;
+  differences: { label: string; before: string; after: string }[];
+}
+
 export interface ShiftEvaluationDetail {
   id: string;
   member_id: string;
@@ -3721,6 +3741,8 @@ export interface ShiftEvaluationDetail {
   low_rating_count: number;
   submitted_at: string | null;
   updated_at: string | null;
+  /** Every change since it was submitted, newest first. */
+  changes?: ShiftEvaluationChange[];
 }
 
 export interface ShiftEvaluationFormResponse {

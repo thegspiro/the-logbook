@@ -364,8 +364,12 @@ class ShiftEligibilityService:
         user: User,
         organization_id: str,
         shift_id: Optional[str] = None,
+        as_of: Optional[date] = None,
     ) -> List[str]:
         """Compute the set of shift positions the user may sign up for.
+
+        ``as_of`` is the day qualifications are read on when no ``shift_id``
+        is given, for a caller asking about a shift's date but not its seats.
 
         Resolution order:
         0. Check account status — a member whose account is no longer active
@@ -460,7 +464,13 @@ class ShiftEligibilityService:
         # qualifies nobody to work it.
         eligible.update(
             await self._get_qualification_positions(
-                str(user.id), organization_id, self._shift_date(shift, org)
+                str(user.id),
+                organization_id,
+                (
+                    as_of
+                    if shift is None and as_of is not None
+                    else self._shift_date(shift, org)
+                ),
             )
         )
 

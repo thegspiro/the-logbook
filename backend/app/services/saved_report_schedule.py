@@ -52,6 +52,7 @@ from sqlalchemy.orm import selectinload
 from app.core.config import settings
 from app.models.analytics import SavedReport
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.utils.edit_window import as_utc
 
 SCHEDULE_FREQUENCIES = ("daily", "weekly", "monthly", "quarterly")
 
@@ -114,6 +115,10 @@ def may_read_report(user: User, report_type: str) -> bool:
 
 
 MAX_RECIPIENTS = 25
+# A recipient whose copy was not accepted is tried again this often, this many
+# times, then waits for the next scheduled run (owner decision RPT2-62).
+MAX_SEND_RETRIES = 3
+RETRY_INTERVAL = timedelta(hours=1)
 SAVED_REPORTS_PATH = "/reports/saved"
 _QUARTER_MONTHS = (1, 4, 7, 10)
 
@@ -158,7 +163,8 @@ def resolve_period(
 ) -> tuple[Optional[date], Optional[date]]:
     """A relative period's (start, end) on the department's ``today``."""
     if period == "last_30_days":
-        return today - timedelta(days=30), today
+        # 30 whole days, today included, as platform analytics counts them.
+        return today - timedelta(days=29), today
     if period == "previous_month":
         end = today.replace(day=1) - timedelta(days=1)
         return end.replace(day=1), end
@@ -321,7 +327,14 @@ async def _email(
     title: str,
     period: tuple[Optional[Any], Optional[Any]],
     today: date,
-) -> int:
+    *,
+    copy_others: bool,
+) -> list[str]:
+    """Email the summary; returns the recipients whose copy was not accepted.
+
+    ``copy_others`` adds the template's own CC and BCC, which only the first
+    copies to go out for a run should carry.
+    """
     from app.services.email_service import EmailService, wrap_email_body
     from app.services.email_theme import ACCENT_BLUE, action, fact, facts
 
@@ -350,7 +363,8 @@ async def _email(
         + "".join(f"{label}: {value}\n" for label, value in summary)
         + f"\nOpen saved reports: {link}\n"
     )
-    sent, _failed = await EmailService(organization=org).send_email(
+    accepted: list[bool] = []
+    await EmailService(organization=org).send_email(
         to_emails=recipients,
         subject=" ".join(f"Scheduled report: {saved.name}".split()),
         html_body=wrap_email_body(
@@ -363,8 +377,43 @@ async def _email(
         text_body=text,
         db=db,
         template_type="saved_report_delivery",
+        results_out=accepted,
+        apply_template_copies=copy_others,
     )
-    return sent
+    # Nothing is reported when the send stopped before any recipient.
+    accepted += [False] * (len(recipients) - len(accepted))
+    return [r for r, ok in zip(recipients, accepted, strict=True) if not ok]
+
+
+def clear_retry(saved: SavedReport) -> None:
+    """Forget the recipients the last send did not reach."""
+    saved.retry_recipients = None
+    saved.retry_run_date = None
+    saved.retry_count = 0
+    saved.next_retry_at = None
+
+
+def _note_unreached(
+    saved: SavedReport, unreached: list[str], run_date: date, retries_made: int
+) -> None:
+    """Queue the next retry for ``unreached``, or give up after the last."""
+    if not unreached:
+        clear_retry(saved)
+        return
+    if retries_made >= MAX_SEND_RETRIES:
+        logger.warning(
+            "Saved report {}: {} recipient(s) not reached after {} retries; "
+            "waiting for the next scheduled run",
+            saved.id,
+            len(unreached),
+            retries_made,
+        )
+        clear_retry(saved)
+        return
+    saved.retry_recipients = unreached
+    saved.retry_run_date = run_date
+    saved.retry_count = retries_made
+    saved.next_retry_at = datetime.now(timezone.utc) + RETRY_INTERVAL
 
 
 async def _owner_may_run(db: AsyncSession, saved: SavedReport) -> Optional[User]:
@@ -404,6 +453,7 @@ async def _settle_without_sending(
     db: AsyncSession, saved: SavedReport, frequency: str, today: date
 ) -> None:
     """Move past an occurrence that can never be sent, so it is not retried."""
+    clear_retry(saved)
     saved.next_run_date = next_run_on_or_after(
         frequency, saved.schedule_day, today + timedelta(days=1)
     )
@@ -416,11 +466,18 @@ async def _send_one(
     saved: SavedReport,
     titles: dict[str, str],
     today: date,
+    retry: bool = False,
 ) -> bool:
     """Send one due saved report; True when an email went out.
 
-    ``next_run_date`` moves only after the email is accepted, so a send that
-    fails -- mail down, provider error, a generator that raises -- is tried
+    With ``retry``, sends only to the recipients an earlier send of the same
+    run did not reach, and leaves ``next_run_date`` alone. The access checks
+    are made again each time: an owner or a recipient may have lost the
+    permission within the hour.
+
+    ``next_run_date`` moves once the email has been handed over; recipients
+    whose copy was not accepted are retried hourly from there. A run that never
+    gets that far -- mail switched off, a generator that raises -- is tried
     again on the next daily run rather than skipped until the next occurrence.
     A crash between the send and the commit therefore sends a second copy: for
     a summary with a link that is the lesser harm than a report that never
@@ -437,7 +494,15 @@ async def _send_one(
 
     org_id = str(org.id)
     frequency = str(saved.schedule_frequency)
-    recipients = dedupe_addresses(saved.email_recipients)
+    everyone = dedupe_addresses(saved.email_recipients)
+    recipients = everyone
+    retries_made = 0
+    run_date = today
+    if retry:
+        unreached = set(saved.retry_recipients or [])
+        recipients = [r for r in everyone if r in unreached]
+        retries_made = saved.retry_count
+        run_date = saved.retry_run_date or today
     owner = await _owner_may_run(db, saved)
     if owner is None:
         logger.warning(
@@ -466,7 +531,7 @@ async def _send_one(
         logger.warning("Saved report {}: email is not enabled; not sent", saved.id)
         return False
 
-    period = report_dates(saved.filters, today)
+    period = report_dates(saved.filters, run_date)
     report = await ReportsService(db).generate_report(
         UUID(org_id),
         saved.report_type,
@@ -487,7 +552,7 @@ async def _send_one(
         await _settle_without_sending(db, saved, frequency, today)
         return False
 
-    if not await _email(
+    unreached_now = await _email(
         db,
         org,
         saved,
@@ -495,27 +560,31 @@ async def _send_one(
         report,
         titles.get(saved.report_type, saved.report_type),
         period,
-        today,
-    ):
-        logger.warning(
-            "Saved report {}: the email was not accepted; retrying on the next run",
-            saved.id,
+        run_date,
+        # Somebody was reached before, so the template's copies went then.
+        copy_others=len(recipients) == len(everyone),
+    )
+    reached = [r for r in recipients if r not in unreached_now]
+    _note_unreached(saved, unreached_now, run_date, retries_made)
+    if not retry:
+        saved.next_run_date = next_run_on_or_after(
+            frequency, saved.schedule_day, today + timedelta(days=1)
         )
+    if not reached:
+        logger.warning("Saved report {}: no copy was accepted", saved.id)
+        await db.commit()
         return False
 
-    # Audited once the email is out: the trail records data that left the
-    # department, and a retried failure must not add a row each day.
+    # Only the recipients whose copy was accepted: the trail records data that
+    # left the department.
     await audit_external_recipients(
         db,
         organization_id=org_id,
-        recipients=recipients,
+        recipients=reached,
         context=f"saved_report:{saved.report_type}",
         user_id=str(saved.created_by) if saved.created_by else None,
     )
     saved.last_run_at = datetime.now(timezone.utc)
-    saved.next_run_date = next_run_on_or_after(
-        frequency, saved.schedule_day, today + timedelta(days=1)
-    )
     await db.commit()
     return True
 
@@ -526,8 +595,11 @@ async def _send_if_due(
     saved_id: str,
     titles: dict[str, str],
     today: date,
+    retry: bool = False,
 ) -> bool:
     """Send one saved report if it is due today; True when an email went out.
+
+    With ``retry``, due means its unreached recipients' next attempt has come.
 
     The caller commits afterwards on every path, which releases the row lock
     taken here.
@@ -561,6 +633,21 @@ async def _send_if_due(
             frequency,
         )
         return False
+    if retry:
+        due_at = as_utc(saved.next_retry_at)
+        if not due_at or due_at > datetime.now(timezone.utc):
+            return False
+        # Counted before the attempt, so one that raises is counted too and the
+        # last one is the last. Committed with it: an overlapping run then
+        # finds nothing due.
+        saved.retry_count += 1
+        saved.next_retry_at = (
+            datetime.now(timezone.utc) + RETRY_INTERVAL
+            if saved.retry_count < MAX_SEND_RETRIES
+            else None
+        )
+        await db.commit()
+        return await _send_one(db, org, saved, titles, today, retry=True)
     if saved.next_run_date is None:
         # Scheduled before this sender existed: first send at the next
         # occurrence, not today (module docstring).
@@ -581,6 +668,15 @@ async def send_due_saved_reports(db: AsyncSession, org: Organization) -> int:
     error monitor and left due for the next run, and the reports after it in
     the same department are still sent.
     """
+    return await _send_each(db, org, retry=False)
+
+
+async def retry_failed_saved_reports(db: AsyncSession, org: Organization) -> int:
+    """Send again to the recipients an earlier send did not reach."""
+    return await _send_each(db, org, retry=True)
+
+
+async def _send_each(db: AsyncSession, org: Organization, *, retry: bool) -> int:
     from app.core.error_reporting import persist_task_error_log
     from app.utils.org_timezone import org_today
 
@@ -591,6 +687,7 @@ async def send_due_saved_reports(db: AsyncSession, org: Organization) -> int:
             SavedReport.organization_id == org_id,
             SavedReport.is_active.is_(True),
             SavedReport.is_scheduled.is_(True),
+            *([SavedReport.next_retry_at.isnot(None)] if retry else []),
         )
     )
     # Ids rather than rows: a rollback after one failure expires every loaded
@@ -604,7 +701,7 @@ async def send_due_saved_reports(db: AsyncSession, org: Organization) -> int:
 
     for saved_id in saved_ids:
         try:
-            if await _send_if_due(db, org, saved_id, titles, today):
+            if await _send_if_due(db, org, saved_id, titles, today, retry):
                 sent_count += 1
             # Ends the transaction on every path, a skipped report's included,
             # so its row lock is not held while the later reports are sent.

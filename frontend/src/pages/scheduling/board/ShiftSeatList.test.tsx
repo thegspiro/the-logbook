@@ -271,6 +271,22 @@ describe('a pending offer of this seat', () => {
     expect(screen.getByText(/still yours until they accept/i)).toBeInTheDocument();
   });
 
+  it('says an exchange also needs an officer', () => {
+    const mine = shift({ roster: [seat(ME, 'driver', 'You')], attendee_count: 1 });
+    renderList({
+      shift: mine,
+      offerFromMe: offer({
+        requesting_user_id: ME,
+        target_user_id: 'u9',
+        target_user_name: 'T. Nguyen',
+        requesting_shift_id: 'shift-2',
+      }),
+      onCancelOffer,
+    });
+    expect(screen.getByText('Exchange asked of T. Nguyen')).toBeInTheDocument();
+    expect(screen.getByText(/still yours until they accept and an officer approves/i)).toBeInTheDocument();
+  });
+
   it("hides give-up while the member's own offer is still standing", async () => {
     // Releasing the seat, or offering it to somebody else, would leave the
     // first recipient holding an offer that can no longer be honoured — and

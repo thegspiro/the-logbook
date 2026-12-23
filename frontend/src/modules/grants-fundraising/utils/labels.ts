@@ -28,10 +28,11 @@ export const GRANT_CATEGORY_LABELS: Record<GrantCategory, string> = {
 
 /**
  * A stored budget-line category's label (W68: the reports page printed the raw
- * code). An unknown code reads as itself.
+ * code). An unknown code reads as itself. "unassigned" is the report's own:
+ * spending charged to no budget line.
  */
 export const budgetItemCategoryLabel = (category: string): string =>
-  (BUDGET_ITEM_CATEGORY_LABELS as Record<string, string>)[category] ?? category;
+  (({ ...BUDGET_ITEM_CATEGORY_LABELS, unassigned: 'Unassigned' }) as Record<string, string>)[category] ?? category;
 
 /** A donor as the pickers and lists name them: person, then organization. */
 export const donorDisplayName = (donor: Donor): string => {

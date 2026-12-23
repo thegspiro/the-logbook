@@ -14,6 +14,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from app.schemas.base import EVENT_TOO_LONG
 from app.services.event_service import EventService
 
 
@@ -83,6 +84,12 @@ class TestParseCsvFile:
 
 
 class TestImportValidation:
+    async def test_an_event_longer_than_thirty_days_is_refused(self):
+        """An end typed with the wrong year (EV2-96)."""
+        _, count, errors = await _import([_row(end_datetime="2027-06-01 21:00")])
+        assert count == 0
+        assert errors == [{"row": 2, "error": EVENT_TOO_LONG}]
+
     async def test_missing_title(self):
         _, count, errors = await _import([_row(title="")])
         assert count == 0

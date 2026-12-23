@@ -16,8 +16,10 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import DateTimeQuarterHour from '../../../components/ux/DateTimeQuarterHour';
 import toast from 'react-hot-toast';
 import { addHoursExact, syncEndToStartExact, resolveEndUtc, type DerivedEndTime } from '../utils/entryTimes';
+import { NOTE_MAX_LENGTH } from './categoryFields';
 import QuickDurationButtons from './QuickDurationButtons';
 import { entryMethodLabel } from '../utils/entryMethod';
+import { EntrySystemMarks } from './EntrySystemMarks';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const PendingReviewTab: React.FC = () => {
@@ -389,6 +391,7 @@ const PendingReviewTab: React.FC = () => {
                         id={`edit-description-${entry.id}`}
                         type="text"
                         value={editData.description ?? ''}
+                        maxLength={NOTE_MAX_LENGTH}
                         onChange={(e) => setEditData({ ...editData, description: e.target.value })}
                         className="form-input-sm"
                         placeholder="Optional description"
@@ -447,6 +450,7 @@ const PendingReviewTab: React.FC = () => {
                           <span className="mx-2">|</span>
                           <span>{entryMethodLabel(entry.entryMethod)}</span>
                         </div>
+                        <EntrySystemMarks entry={entry} />
                         {entry.description && <p className="text-theme-text-muted mt-1 text-sm">{entry.description}</p>}
                       </div>
                     </div>
@@ -456,6 +460,7 @@ const PendingReviewTab: React.FC = () => {
                           <input
                             type="text"
                             value={rejectionReason}
+                            maxLength={NOTE_MAX_LENGTH}
                             onChange={(e) => setRejectionReason(e.target.value)}
                             placeholder="Reason for rejecting"
                             aria-label="Reason for rejecting"
