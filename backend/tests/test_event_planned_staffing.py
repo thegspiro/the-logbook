@@ -28,7 +28,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import BackgroundTasks
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import func, select
 
 from app.api.v1.endpoints.events import (
@@ -36,6 +36,7 @@ from app.api.v1.endpoints.events import (
     create_event,
     get_event_staffing_sheet,
     list_event_template_starters,
+    open_event_staffing_sheet,
     publish_event,
     update_event,
 )
@@ -43,6 +44,7 @@ from app.models.event import Event, EventTemplate, EventType
 from app.models.training import Shift, ShiftStatus
 from app.models.user import Organization, User, UserStatus
 from app.schemas.event import EventCreate, EventUpdate
+from app.schemas.event_request import EventRequestStaffingCreate
 from app.services import event_staffing_service
 from app.services.event_service import EventService
 from app.services.event_staffing_service import (
@@ -210,6 +212,64 @@ async def _events_named(db, org, title) -> int:
             Event.organization_id == org.id, Event.title == title
         )
     )
+
+
+class TestSignupsOpenedOnADraft:
+    """EV2-38: signups may be opened for a draft, and nobody sees them until
+    the event is published: a sheet is a shift, which the schedule shows."""
+
+    async def _open(self, db, officer, event_id, **body):
+        audit, _announce = _quiet()
+        with audit:
+            return await open_event_staffing_sheet(
+                event_id,
+                EventRequestStaffingCreate(**body),
+                db=db,
+                current_user=officer,
+            )
+
+    async def test_the_roles_wait_and_no_shift_reaches_the_schedule(self, db_session):
+        org, officer = await _dept(db_session)
+        created = await _create(db_session, officer, is_draft=True, staffing_roles=None)
+
+        state = await self._open(
+            db_session, officer, created.id, roles=EDUCATORS_AND_A_GREETER
+        )
+
+        assert state["shift_id"] is None
+        assert state["planned_roles"] == SETTLED
+        shifts = select(func.count(Shift.id)).where(Shift.organization_id == org.id)
+        assert not await db_session.scalar(shifts)
+
+    async def test_publishing_opens_the_sheet(self, db_session):
+        _org, officer = await _dept(db_session)
+        created = await _create(db_session, officer, is_draft=True, staffing_roles=None)
+        await self._open(db_session, officer, created.id, roles=EDUCATORS_AND_A_GREETER)
+
+        audit, announce = _quiet()
+        with audit, announce:
+            await publish_event(
+                created.id, BackgroundTasks(), db=db_session, current_user=officer
+            )
+
+        event = await db_session.get(Event, str(created.id), populate_existing=True)
+        assert event.staffing_shift_id is not None
+
+    async def test_a_note_is_not_silently_dropped(self, db_session):
+        _org, officer = await _dept(db_session)
+        created = await _create(db_session, officer, is_draft=True, staffing_roles=None)
+
+        with pytest.raises(HTTPException) as refused:
+            await self._open(
+                db_session,
+                officer,
+                created.id,
+                roles=EDUCATORS_AND_A_GREETER,
+                notes="Park behind the station",
+            )
+
+        assert refused.value.status_code == 400
+        assert "Add the note" in refused.value.detail
 
 
 class TestCreatingWithASheet:
@@ -464,7 +524,7 @@ class TestTwoOpenersAtOnce:
         # here in one session: while this opener's shift is being made, the
         # other opener's sheet is linked to the event.
         org, officer = await _dept(db_session)
-        created = await _create(db_session, officer, is_draft=True)
+        created = await _create(db_session, officer, staffing_roles=None)
         event = await _row(db_session, created.id)
         make_shift = event_staffing_service.create_outreach_shift
         winner: dict[str, str] = {}
@@ -496,7 +556,7 @@ class TestTwoOpenersAtOnce:
 
     async def test_an_opener_alone_keeps_its_sheet(self, db_session):
         org, officer = await _dept(db_session)
-        created = await _create(db_session, officer, is_draft=True)
+        created = await _create(db_session, officer, staffing_roles=None)
         event = await _row(db_session, created.id)
 
         error = await open_event_staffing(

@@ -535,6 +535,14 @@ class Candidate(Base):
         Index("ix_candidates_election_id", "election_id"),
         Index("ix_candidates_user_id", "user_id"),
         Index("ix_candidates_position", "position"),
+        # A member stands once per position (ELEC2-48). Write-ins and ballot
+        # options carry no member, and NULLs never collide.
+        UniqueConstraint(
+            "election_id",
+            "user_id",
+            "position",
+            name="uq_candidates_election_user_position",
+        ),
     )
 
 
@@ -858,6 +866,18 @@ class ManualBallotBatch(Base):
         DateTime(timezone=True), nullable=True
     )
     void_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # Chosen by the browser for one stack of paper and repeated on every
+    # resend, so a request that timed out after it was processed is not
+    # recorded again (ELEC2-31). NULL when the client sent none.
+    client_batch_key: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "election_id",
+            "client_batch_key",
+            name="uq_manual_ballot_batches_client_key",
+        ),
+    )
 
     attestations: Mapped[list["ManualBallotAttestation"]] = relationship(
         "ManualBallotAttestation",

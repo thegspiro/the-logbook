@@ -13,6 +13,8 @@ import React, { useEffect, useRef } from 'react';
 import { CheckCircle, XCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import { useMedicalScreeningStore } from '../store/medicalScreeningStore';
 import { SCREENING_STATUS_LABELS, SCREENING_TYPE_LABELS, ScreeningStatus, type ComplianceItem } from '../types';
+import { isByFrequency } from '../utils/dueRule';
+import { MissingBirthdayForm } from './MissingBirthdayForm';
 import { SelfRecordedBadge } from './SelfRecordedBadge';
 import { formatCalendarDate } from '../../../utils/dateFormatting';
 
@@ -28,10 +30,14 @@ export interface ComplianceSubject {
 interface SubjectCompliancePanelProps {
   subject: ComplianceSubject | null;
   onClose: () => void;
+  /** Called after a missing birthday was added here. */
+  onBirthdayAdded?: (() => void) | undefined;
 }
 
 const itemState = (item: ComplianceItem): { label: string; tone: 'met' | 'soon' | 'unmet' } => {
   if (!item.is_compliant) {
+    // The visit came after the last one lapsed, or they were never cleared.
+    if (item.awaiting_result_since) return { label: 'Waiting on the doctor, not cleared yet', tone: 'unmet' };
     // The latest result decides (W71b-1), so an unmet item may be a failure
     // rather than a lapse — different work for the officer reading it.
     if (item.status === ScreeningStatus.FAILED) return { label: 'Failed — not cleared', tone: 'unmet' };
@@ -49,6 +55,8 @@ const itemState = (item: ComplianceItem): { label: string; tone: 'met' | 'soon' 
       tone: 'soon',
     };
   }
+  if (item.awaiting_result_since) return { label: 'Compliant, waiting on the doctor', tone: 'soon' };
+  if (item.missing_birthday) return { label: 'Met, birthday needed', tone: 'soon' };
   const days = item.days_until_expiration;
   if (days != null && days <= EXPIRING_SOON_DAYS) {
     return { label: days === 0 ? 'Expires today' : `Expires in ${days} day${days === 1 ? '' : 's'}`, tone: 'soon' };
@@ -56,7 +64,11 @@ const itemState = (item: ComplianceItem): { label: string; tone: 'met' | 'soon' 
   return { label: 'Met', tone: 'met' };
 };
 
-export const SubjectCompliancePanel: React.FC<SubjectCompliancePanelProps> = ({ subject, onClose }) => {
+export const SubjectCompliancePanel: React.FC<SubjectCompliancePanelProps> = ({
+  subject,
+  onClose,
+  onBirthdayAdded,
+}) => {
   const {
     compliance,
     complianceLoading,
@@ -139,6 +151,17 @@ export const SubjectCompliancePanel: React.FC<SubjectCompliancePanelProps> = ({ 
               </p>
             )}
           </div>
+          {shown.items.some((item) => item.missing_birthday) && (
+            <MissingBirthdayForm
+              key={subjectKey}
+              subject={subject}
+              onAdded={() => {
+                if (subject.type === 'user') void fetchUserCompliance(subject.id);
+                else void fetchProspectCompliance(subject.id);
+                onBirthdayAdded?.();
+              }}
+            />
+          )}
           {shown.items.length > 0 && (
             <ul className="divide-theme-surface-border divide-y">
               {shown.items.map((item) => {
@@ -166,15 +189,28 @@ export const SubjectCompliancePanel: React.FC<SubjectCompliancePanelProps> = ({ 
                         </p>
                         <p className="text-theme-text-muted text-xs">
                           {SCREENING_TYPE_LABELS[item.screening_type] ?? item.screening_type}
-                          {item.status ? ` · ${SCREENING_STATUS_LABELS[item.status] ?? item.status}` : ''}
-                          {item.last_screening_date ? ` · last ${formatCalendarDate(item.last_screening_date)}` : ''}
+                          {item.status && !item.awaiting_result_since
+                            ? ` · ${SCREENING_STATUS_LABELS[item.status] ?? item.status}`
+                            : ''}
+                          {item.last_screening_date && item.last_screening_date !== item.awaiting_result_since
+                            ? ` · last ${formatCalendarDate(item.last_screening_date)}`
+                            : ''}
                           {item.expiration_date
                             ? ` · ${item.expiration_from_frequency ? 'due' : 'expires'} ${formatCalendarDate(item.expiration_date)}`
                             : ''}
                           {/* The record carries no expiration date; this one is the
                               requirement's frequency counted from its completed date. */}
-                          {item.expiration_from_frequency ? ' (by frequency)' : ''}
+                          {isByFrequency(item) ? ' (by frequency)' : ''}
+                          {item.awaiting_result_since
+                            ? ` · visit on ${formatCalendarDate(item.awaiting_result_since)}`
+                            : ''}
                         </p>
+                        {item.due_without_chief_approval && (
+                          <p className="text-theme-text-muted text-xs">
+                            Due 13 months after the entry screening. The Chief can allow{' '}
+                            {formatCalendarDate(item.due_without_chief_approval)} instead.
+                          </p>
+                        )}
                       </div>
                     </div>
                     <span

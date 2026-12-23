@@ -8,6 +8,9 @@ import type { ServerFieldSpec } from '@/utils/serverFieldErrors';
 /** `AdminHoursCategoryCreate.name`'s max_length. */
 export const CATEGORY_NAME_MAX_LENGTH = 200;
 
+/** The limit on every admin-hours note: a description or a rejection reason. */
+export const NOTE_MAX_LENGTH = 5000;
+
 export type CategoryField =
   'name' | 'color' | 'description' | 'require_approval' | 'auto_approve_under_hours' | 'max_hours_per_session';
 
@@ -15,7 +18,7 @@ export type CategoryField =
 export const CATEGORY_SERVER_FIELDS: Record<CategoryField, ServerFieldSpec> = {
   name: { label: 'Name', maxLength: CATEGORY_NAME_MAX_LENGTH },
   color: { label: 'Color' },
-  description: { label: 'Description' },
+  description: { label: 'Description', maxLength: NOTE_MAX_LENGTH },
   require_approval: { label: 'Require approval' },
   auto_approve_under_hours: { label: 'Auto-approve under (hours)' },
   max_hours_per_session: { label: 'Max hours per session' },

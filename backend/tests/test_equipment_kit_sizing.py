@@ -213,7 +213,7 @@ class TestIssueKitSizing:
 
         assert err is None
 
-        assert issued is not None
+        assert issued == 1
         assert await _issued_item_ids(db_session, user_id) == [jackets["l"].id]
 
     @pytest.mark.asyncio
@@ -239,7 +239,7 @@ class TestIssueKitSizing:
 
         assert err is None
 
-        assert issued is not None
+        assert issued == 1
         assert await _issued_item_ids(db_session, user_id) == [jackets["xl"].id]
 
     @pytest.mark.asyncio
@@ -274,7 +274,7 @@ class TestIssueKitSizing:
             selections={kit.line_items[0].id: other.id},
         )
 
-        assert issued is None
+        assert issued == 0
         assert err is not None
         assert "not a variant" in err
         assert await _issued_item_ids(db_session, user_id) == []
@@ -296,6 +296,6 @@ class TestIssueKitSizing:
             selections={kit.line_items[0].id: jackets["xl"].id},
         )
 
-        assert issued is None
+        assert issued == 0
         assert err is not None
         assert "fixed size" in err

@@ -73,7 +73,7 @@ from app.schemas.minute import (
     validate_attachment_category,
 )
 from app.services.document_provenance import report_number_for
-from app.services.minute_service import MinuteService
+from app.services.minute_service import MinuteService, member_facing_title
 from app.services.minutes_print_data import build_print_data
 from app.services.minutes_record_service import (
     MinutesRecordService,
@@ -131,25 +131,31 @@ async def list_my_action_items(
     current_user: User = Depends(get_current_active_user),
 ):
     """
-    Action items assigned to the caller across all approved minutes
+    Action items assigned to the caller across all approved minutes, and those
+    carried forward from them into minutes not yet approved
 
     Any member may read their own list; it never includes someone else's
-    items. Items carried forward appear on the newer minutes.
+    items. Items carried forward appear on the newer minutes. Minutes the
+    caller may not read (a draft, or an executive session's) are not named.
 
     **Authentication required**
     """
     rows = await MinutesRecordService(db).list_my_action_items(
         current_user.id, current_user.organization_id, include_closed
     )
-    return [
-        MyActionItem(
-            **_build_action_item_response(item).model_dump(),
-            minutes_title=title,
-            meeting_date=meeting_date,
-            minutes_status=minutes_status,
+    restricted = _restricted(current_user)
+    mine = []
+    for item, minutes in rows:
+        title = member_facing_title(minutes) if restricted else minutes.title
+        mine.append(
+            MyActionItem(
+                **_build_action_item_response(item).model_dump(),
+                minutes_title=title,
+                meeting_date=minutes.meeting_date if title else None,
+                minutes_status=getattr(minutes.status, "value", minutes.status),
+            )
         )
-        for item, title, meeting_date, minutes_status in rows
-    ]
+    return mine
 
 
 # ============================================

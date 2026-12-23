@@ -470,7 +470,7 @@ describe('AddMember', { timeout: 20_000 }, () => {
       expect(screen.getAllByLabelText(/^membership (number|id)/i)).toHaveLength(1);
     });
 
-    it('is required when nothing will be assigned automatically', async () => {
+    it('may be left blank when nothing will be assigned automatically either', async () => {
       mockPreviewNextMembershipId.mockResolvedValue({ enabled: true, next_id: null });
       const user = userEvent.setup();
       renderWithRouter(<AddMember />);
@@ -479,8 +479,16 @@ describe('AddMember', { timeout: 20_000 }, () => {
       await fillRequired(user, { membershipNumber: null });
       await user.click(screen.getByRole('button', { name: /save member/i }));
 
-      expect(await screen.findByText('Membership number is required')).toBeInTheDocument();
-      expect(mockCreateMember).not.toHaveBeenCalled();
+      await waitFor(() => expect(mockCreateMember).toHaveBeenCalled());
+      expect(mockCreateMember.mock.calls[0]?.[0]).not.toHaveProperty('membership_number');
+    });
+
+    it('says a blank stays blank when nothing will be assigned', async () => {
+      mockPreviewNextMembershipId.mockResolvedValue({ enabled: false, next_id: null });
+      renderWithRouter(<AddMember />);
+      const number = await screen.findByLabelText(/^membership number/i);
+      expect(number).toHaveAccessibleDescription(/a blank stays blank/i);
+      expect(number).not.toBeRequired();
     });
   });
 

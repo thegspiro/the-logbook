@@ -707,6 +707,10 @@ class TestSwaps:
         )
         assert err is None, err
         swap_id = str(swap.id)
+        _, err = await svc.respond_to_swap_offer(
+            uuid.UUID(swap_id), org_id, m["rescue2"], accept=True
+        )
+        assert err is None, err
 
         await scheduling_endpoint.review_swap_request(
             uuid.UUID(swap_id),
@@ -739,6 +743,10 @@ class TestSwaps:
         )
         assert err is None, err
         swap_id = str(swap.id)
+        _, err = await svc.respond_to_swap_offer(
+            uuid.UUID(swap_id), org_id, m["rescue2"], accept=True
+        )
+        assert err is None, err
         await _drop_custom_seats(db_session, a.id)
 
         with pytest.raises(HTTPException) as caught:

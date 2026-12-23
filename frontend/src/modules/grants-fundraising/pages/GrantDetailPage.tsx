@@ -539,14 +539,26 @@ export const GrantDetailPage: React.FC = () => {
     [budgetItems]
   );
 
-  const spentTotal = useMemo(() => budgetItems.reduce((sum, item) => sum + Number(item.amountSpent), 0), [budgetItems]);
+  // The server's total of every expenditure, the figure the overspend banner
+  // is measured from. An expenditure charged to no line is in it and in none of
+  // the lines, so what the lines do not account for is shown as Uncharged.
+  const lineSpentTotal = useMemo(
+    () => budgetItems.reduce((sum, item) => sum + Number(item.amountSpent), 0),
+    [budgetItems]
+  );
+  const spentTotal = Number(application?.totalExpended ?? lineSpentTotal);
+  const unchargedCents = Math.round((spentTotal - lineSpentTotal) * 100);
+  const uncharged = unchargedCents / 100;
 
   const committedTotal = useMemo(
     () => budgetItems.reduce((sum, item) => sum + Number(item.amountCommitted ?? 0), 0),
     [budgetItems]
   );
 
-  const remainingTotal = useMemo(() => budgetItems.reduce((sum, item) => sum + lineRemaining(item), 0), [budgetItems]);
+  const remainingTotal = useMemo(
+    () => budgetItems.reduce((sum, item) => sum + lineRemaining(item), 0) - uncharged,
+    [budgetItems, uncharged]
+  );
 
   // The class saves the moment it is chosen, so it sits in the row rather than
   // in the posting dialog, whose Cancel could not take it back.
@@ -1243,6 +1255,11 @@ export const GrantDetailPage: React.FC = () => {
               <div className="card p-4 text-center">
                 <p className="text-theme-text-secondary text-sm">Total Spent</p>
                 <p className="mt-1 text-xl font-bold text-red-600">{formatCurrency(spentTotal)}</p>
+                {unchargedCents !== 0 && (
+                  <p className="text-theme-text-secondary mt-1 text-xs">
+                    {formatCurrency(uncharged)} charged to no budget line
+                  </p>
+                )}
               </div>
               <div className="card p-4 text-center">
                 <p className="text-theme-text-secondary text-sm">Remaining</p>
@@ -1451,6 +1468,33 @@ export const GrantDetailPage: React.FC = () => {
                     </tbody>
                     {/* In the card layout the empty footer cells hide, and the totals keep their labels. */}
                     <tfoot className="border-theme-surface-border border-t">
+                      {unchargedCents !== 0 && (
+                        <tr>
+                          <th
+                            scope="row"
+                            data-label="Line"
+                            className="rwd-table-lead text-theme-text-primary px-4 py-3 text-left text-sm font-medium"
+                          >
+                            Uncharged
+                            <span className="text-theme-text-secondary block text-xs font-normal">
+                              Expenditures with no budget line
+                            </span>
+                          </th>
+                          <td aria-hidden="true" className="px-4 py-3" />
+                          <td aria-hidden="true" className="px-4 py-3" />
+                          <td aria-hidden="true" className="px-4 py-3" />
+                          <td
+                            data-label="Spent"
+                            className="text-theme-text-primary px-4 py-3 text-right text-sm whitespace-nowrap"
+                          >
+                            {formatCurrency(uncharged)}
+                          </td>
+                          <td aria-hidden="true" className="px-4 py-3" />
+                          <td aria-hidden="true" className="px-4 py-3" />
+                          {canManageFinance && <td aria-hidden="true" className="px-4 py-3" />}
+                          {(canManage || canManageFinance) && <td aria-hidden="true" className="px-4 py-3" />}
+                        </tr>
+                      )}
                       <tr className="bg-theme-surface-secondary font-semibold">
                         <th
                           scope="row"

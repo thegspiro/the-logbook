@@ -208,6 +208,9 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   const offersToMe = useMemo(() => {
     const map: Record<string, SwapRequest> = {};
     for (const offer of myOffers) {
+      // An exchange is answered on the Requests tab, which shows both dates.
+      // The banner here hands over one seat and says "Take the shift".
+      if (offer.requesting_shift_id) continue;
       if (String(offer.target_user_id ?? '') === String(currentUserId ?? '')) {
         map[offer.offering_shift_id] = offer;
       }

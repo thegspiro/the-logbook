@@ -110,16 +110,3 @@ def format_shift_embed(shift: dict[str, Any]) -> dict[str, Any]:
         "fields": fields,
         "color": COLOR_ORANGE,
     }
-
-
-def format_training_embed(record: dict[str, Any]) -> dict[str, Any]:
-    """Format a training completion as a Discord embed."""
-    member = record.get("member_name", "A member")
-    course = record.get("course_name", "training")
-    hours = record.get("hours", 0)
-
-    return {
-        "title": "📋 Training Completed",
-        "description": f"**{member}** completed **{course}** ({hours} hours)",
-        "color": COLOR_GREEN,
-    }

@@ -133,7 +133,8 @@ def test_close_report_says_a_tied_motion_failed():
     assert "Motion failed" in html_table
 
 
-def test_certified_pdf_says_a_tied_motion_failed():
+@pytest.mark.parametrize("policy", ["co_winners", "runoff", "revote", "chair_decides"])
+def test_certified_pdf_says_a_tied_motion_failed(policy):
     results = _tied_motion_results().model_dump(mode="json")
     pdf = render_certified_results_pdf(
         {
@@ -141,7 +142,7 @@ def test_certified_pdf_says_a_tied_motion_failed():
                 "title": "Membership Vote",
                 "closed_display": "2026-12-16 21:00",
                 "closed_by_display": "Alice Anderson",
-                "tie_policy": "co_winners",
+                "tie_policy": policy,
             },
             "results": results,
             "stats": {"electronic_votes": 6, "manual_votes": 0},
@@ -154,6 +155,7 @@ def test_certified_pdf_says_a_tied_motion_failed():
     flat = " ".join(text.split())
     assert "declared winners" not in flat
     assert "the motion fails" in flat
+    assert "UNRESOLVED TIE" not in flat
 
 
 async def test_a_tie_on_a_bar_both_answers_clear_elects_nobody():
@@ -209,9 +211,10 @@ def test_certified_pdf_leaves_an_advisory_tie_unresolved():
     assert "quorum was not met" in flat
 
 
-def test_an_advisory_candidate_tie_still_reports_the_runoff_created():
+def test_an_advisory_candidate_tie_names_no_runoff():
+    """A failed quorum never leads to a runoff (ELEC2-20)."""
     line = ElectionService._tie_outcome_line(
-        "runoff", runoff_created=True, quorum_failed=True
+        "runoff", runoff_created=False, quorum_failed=True
     )
     assert "quorum was not met" in line
-    assert "runoff round created" in line
+    assert "runoff" not in line

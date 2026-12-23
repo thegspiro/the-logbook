@@ -332,8 +332,10 @@ class MeetingActionItem(Base):
 
     # The department-local day a due-date reminder was last emailed for this
     # item. It is what makes a second run of the reminder task on the same day
-    # send nothing (CLAUDE.md pitfall #36); the bell entry is not gated on it.
+    # send nothing (CLAUDE.md pitfall #36). The bell entry has its own stamp,
+    # because an email that failed is retried and its bell must not repeat.
     reminder_emailed_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    reminder_bell_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
 
     # Provenance. ``created_by`` is who the item is attributed to and
     # ``source`` names an automated path that created it ("mcp" for the

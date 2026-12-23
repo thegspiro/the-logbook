@@ -6,6 +6,7 @@ system's history then carried work done somewhere else.
 """
 
 import uuid
+from datetime import date
 
 import pytest
 
@@ -17,7 +18,12 @@ from app.models.facilities import (
     FacilityType,
 )
 from app.models.user import Organization
-from app.schemas.facilities import FacilityMaintenanceCreate, FacilityMaintenanceUpdate
+from app.schemas.facilities import (
+    FacilityInspectionCreate,
+    FacilityInspectionUpdate,
+    FacilityMaintenanceCreate,
+    FacilityMaintenanceUpdate,
+)
 from app.services.facilities_service import FacilitiesService
 
 pytestmark = pytest.mark.integration
@@ -104,3 +110,109 @@ class TestSystemBelongsToTheRecordsFacility:
                 org.id,
                 updated_by=None,
             )
+
+
+class TestMovingARecordToAnotherFacility:
+    """FAC2-8: a record filed under the wrong facility can be moved."""
+
+    async def _record(self, db_session, scene, *, system=None):
+        org, (station1, _), _systems, mtype = scene
+        return await FacilitiesService(db_session).create_maintenance_record(
+            FacilityMaintenanceCreate(
+                facility_id=station1.id,
+                maintenance_type_id=mtype.id,
+                system_id=system.id if system else None,
+                description="Filter change",
+            ),
+            org.id,
+            created_by=None,
+        )
+
+    async def _update(self, db_session, scene, record, **changes):
+        return await FacilitiesService(db_session).update_maintenance_record(
+            record.id,
+            FacilityMaintenanceUpdate(**changes),
+            scene[0].id,
+            updated_by=None,
+        )
+
+    async def test_a_record_moves(self, db_session, scene):
+        record = await self._record(db_session, scene)
+        station2 = scene[1][1]
+
+        await self._update(db_session, scene, record, facility_id=station2.id)
+        await db_session.refresh(record)
+
+        assert record.facility_id == station2.id
+
+    async def test_a_move_that_leaves_the_old_system_is_refused(
+        self, db_session, scene
+    ):
+        record = await self._record(db_session, scene, system=scene[2][0])
+
+        with pytest.raises(ValueError, match="belongs to a different facility"):
+            await self._update(db_session, scene, record, facility_id=scene[1][1].id)
+
+    async def test_a_move_that_clears_or_changes_the_system_is_saved(
+        self, db_session, scene
+    ):
+        _org, (station1, station2), (_, station2_hvac), _mtype = scene
+        record = await self._record(db_session, scene, system=scene[2][0])
+
+        await self._update(
+            db_session,
+            scene,
+            record,
+            facility_id=station2.id,
+            system_id=station2_hvac.id,
+        )
+        await self._update(
+            db_session, scene, record, facility_id=station1.id, system_id=None
+        )
+        await db_session.refresh(record)
+
+        assert (record.facility_id, record.system_id) == (station1.id, None)
+
+    @pytest.mark.parametrize("target", ["foreign", None])
+    async def test_a_facility_outside_the_department_is_refused(
+        self, db_session, scene, target
+    ):
+        record = await self._record(db_session, scene)
+        facility_id = None
+        if target == "foreign":
+            other = Organization(name="Other", slug=f"other-{uuid.uuid4().hex[:8]}")
+            db_session.add(other)
+            await db_session.flush()
+            theirs = Facility(
+                id=str(uuid.uuid4()),
+                organization_id=other.id,
+                name="Their station",
+                facility_type_id=scene[1][0].facility_type_id,
+                status_id=scene[1][0].status_id,
+            )
+            db_session.add(theirs)
+            await db_session.flush()
+            facility_id = theirs.id
+
+        with pytest.raises(ValueError, match="Invalid facility"):
+            await self._update(db_session, scene, record, facility_id=facility_id)
+
+    async def test_an_inspection_moves_too(self, db_session, scene):
+        org, (station1, station2), _systems, _mtype = scene
+        service = FacilitiesService(db_session)
+        inspection = await service.create_inspection(
+            FacilityInspectionCreate(
+                facility_id=station1.id,
+                title="Annual fire inspection",
+                inspection_date=date(2026, 3, 2),
+            ),
+            org.id,
+            created_by=None,
+        )
+
+        await service.update_inspection(
+            inspection.id, FacilityInspectionUpdate(facility_id=station2.id), org.id
+        )
+        await db_session.refresh(inspection)
+
+        assert inspection.facility_id == station2.id

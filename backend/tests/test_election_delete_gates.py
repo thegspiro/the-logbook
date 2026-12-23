@@ -18,9 +18,14 @@ from fastapi import HTTPException
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.v1.endpoints.elections import delete_candidate
+from app.api.v1.endpoints.elections import (
+    create_candidate,
+    delete_candidate,
+    update_candidate,
+)
 from app.models.election import Candidate, Election, ElectionStatus, Vote
 from app.models.user import User
+from app.schemas.election import CandidateCreate, CandidateUpdate
 from app.services.election_service import ElectionService
 from tests.test_election_nominations import TestNominationSetup
 
@@ -201,3 +206,58 @@ class TestAttendeeRemoval(_Base):
         )
         assert ok, err
         assert member_id not in await self._attendee_ids(db_session, election_id)
+
+
+class TestAMemberStandsOnceForAPosition(_Base):
+    """ELEC2-48: an officer adding the same member twice is told so."""
+
+    async def _add(self, db, setup, election_id, position):
+        _org, manager_id, member_id = setup
+        return await create_candidate(
+            election_id=uuid.UUID(election_id),
+            candidate=CandidateCreate(
+                election_id=uuid.UUID(election_id),
+                name="Bob Baker",
+                position=position,
+                user_id=uuid.UUID(member_id),
+            ),
+            db=db,
+            current_user=await _user(db, manager_id),
+        )
+
+    async def test_adding_the_member_twice_is_refused(
+        self, db_session: AsyncSession, setup_org_and_users
+    ):
+        election_id = await self._insert_election(
+            db_session, *setup_org_and_users[:2], positions='["Chief", "Captain"]'
+        )
+        await self._add(db_session, setup_org_and_users, election_id, "Chief")
+
+        with pytest.raises(HTTPException) as refused:
+            await self._add(db_session, setup_org_and_users, election_id, "Chief")
+
+        assert refused.value.status_code == 400
+        assert "already a candidate for Chief" in refused.value.detail
+
+    async def test_moving_onto_a_position_already_stood_for_is_refused(
+        self, db_session: AsyncSession, setup_org_and_users
+    ):
+        election_id = await self._insert_election(
+            db_session, *setup_org_and_users[:2], positions='["Chief", "Captain"]'
+        )
+        await self._add(db_session, setup_org_and_users, election_id, "Chief")
+        second = await self._add(
+            db_session, setup_org_and_users, election_id, "Captain"
+        )
+
+        with pytest.raises(HTTPException) as refused:
+            await update_candidate(
+                election_id=uuid.UUID(election_id),
+                candidate_id=uuid.UUID(str(second.id)),
+                candidate_update=CandidateUpdate(position="Chief"),
+                db=db_session,
+                current_user=await _user(db_session, setup_org_and_users[1]),
+            )
+
+        assert refused.value.status_code == 400
+        assert "already a candidate for Chief" in refused.value.detail

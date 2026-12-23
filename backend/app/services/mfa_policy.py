@@ -37,6 +37,7 @@ PRIVILEGED_PERMISSIONS: tuple[str, ...] = (
     "medical_screening.view",
     "medical_screening.view_details",
     "medical_screening.manage",
+    "medical_screening.approve_gap",
 )
 
 
