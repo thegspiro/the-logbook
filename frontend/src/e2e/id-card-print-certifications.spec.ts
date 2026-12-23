@@ -48,6 +48,7 @@ test('switching certifications on sends them with the print request', async ({ p
     sides: 'both',
     symbology: 'code128',
     certifications: true,
+    test_card: false,
   });
   // Not yet the department's: the save button offers to make it so.
   await expect(page.getByRole('button', { name: /Save as department layout/ })).toBeVisible();
