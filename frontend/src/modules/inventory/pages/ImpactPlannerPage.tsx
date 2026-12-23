@@ -29,6 +29,7 @@ import toast from 'react-hot-toast';
 import { inventoryService } from '../../../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { formatCurrency } from '../../../utils/currencyFormatting';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { Skeleton } from '../../../components/ux/Skeleton';
@@ -110,6 +111,7 @@ const StatCard: React.FC<StatCardProps> = ({ icon, value, label, iconBg }) => (
 );
 
 const ImpactPlannerPage: React.FC = () => {
+  const { confirm } = useConfirm();
   const [options, setOptions] = useState<ImpactPlannerOptions | null>(null);
   const [optionsLoading, setOptionsLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
@@ -154,7 +156,10 @@ const ImpactPlannerPage: React.FC = () => {
     try {
       const [opts, plans] = await Promise.all([
         inventoryService.getImpactPlannerOptions(),
-        inventoryService.getImpactPlans().catch(() => [] as ImpactPlan[]),
+        inventoryService.getImpactPlans().catch((err: unknown) => {
+          toast.error(getErrorMessage(err, 'Failed to load saved plans'));
+          return [] as ImpactPlan[];
+        }),
       ]);
       setOptions(opts);
       setSavedPlans(plans);
@@ -268,6 +273,14 @@ const ImpactPlannerPage: React.FC = () => {
 
   const deletePlan = useCallback(async () => {
     if (!selectedPlanId) return;
+    const name = savedPlans.find((p) => p.id === selectedPlanId)?.name ?? 'this plan';
+    const agreed = await confirm({
+      title: 'Delete saved plan',
+      message: `Delete "${name}"? Everyone who manages inventory loses it, and this cannot be undone.`,
+      confirmLabel: 'Delete',
+      cancelLabel: 'Keep it',
+    });
+    if (!agreed) return;
     try {
       await inventoryService.deleteImpactPlan(selectedPlanId);
       setSavedPlans((prev) => prev.filter((p) => p.id !== selectedPlanId));
@@ -276,7 +289,7 @@ const ImpactPlannerPage: React.FC = () => {
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to delete plan'));
     }
-  }, [selectedPlanId]);
+  }, [selectedPlanId, savedPlans, confirm]);
 
   const createReorders = useCallback(async () => {
     if (!lastRequest) return;
@@ -321,6 +334,10 @@ const ImpactPlannerPage: React.FC = () => {
     setSortField(direction ? field : null);
     setSortDir(direction);
   }, []);
+
+  // Every button on the result acts on the request behind it, not on filters
+  // changed since, so the page says when the two have parted.
+  const filtersChanged = lastRequest !== null && JSON.stringify(lastRequest) !== JSON.stringify(buildRequest());
 
   const maxNeeding = useMemo(() => Math.max(1, ...(result?.size_breakdown ?? []).map((b) => b.needing)), [result]);
 
@@ -395,10 +412,10 @@ const ImpactPlannerPage: React.FC = () => {
     const rows = result.members.map((m) => [
       m.full_name || '',
       m.membership_number || '',
-      m.rank || '',
+      enumLabel(m.rank),
       m.station || '',
-      m.status || '',
-      m.needed_size || '',
+      enumLabel(m.status),
+      m.needed_size ? sizeLabel(m.needed_size) : '',
       m.has_related_item ? 'Yes' : 'No',
       m.needs_replacement ? 'Yes' : 'No',
       (m.related_item_names || []).join('; '),
@@ -483,6 +500,7 @@ const ImpactPlannerPage: React.FC = () => {
                         }}
                         className="btn-secondary btn-sm shrink-0"
                         title="Delete plan"
+                        aria-label="Delete plan"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -656,6 +674,12 @@ const ImpactPlannerPage: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-6">
+                {filtersChanged && (
+                  <p role="status" className="alert-warning text-sm">
+                    The filters have changed since this analysis. What is below, and its buttons, still use the old
+                    ones. Run the analysis again to update it.
+                  </p>
+                )}
                 {/* Summary stats */}
                 <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                   <StatCard

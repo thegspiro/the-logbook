@@ -161,6 +161,12 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
       });
   }, []);
 
+  // A bulk action runs on what is ticked, so an order a new filter hides must
+  // not stay ticked. Turning a page keeps the ticks: they add up across pages.
+  useEffect(() => {
+    setSelected([]);
+  }, [methodFilter, openOnly, paymentFilter, search, statusFilter, submittedWithinHours, windowFilter]);
+
   const toggleSelect = (orderId: string) =>
     setSelected((prev) => (prev.includes(orderId) ? prev.filter((id) => id !== orderId) : [...prev, orderId]));
 
@@ -217,6 +223,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
 
   const runBulk = useCallback(async () => {
     if (selected.length === 0) return;
+    setBusy(true);
     try {
       const result = await storefrontService.bulkUpdateStatus({
         orderIds: selected,
@@ -229,6 +236,8 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
       onChanged();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not update those orders'));
+    } finally {
+      setBusy(false);
     }
   }, [bulkStatus, load, onChanged, selected]);
 

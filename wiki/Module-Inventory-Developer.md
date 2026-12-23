@@ -466,7 +466,7 @@ GET    /api/v1/inventory/not-seen/export                 # The same as CSV, up t
   holders only: lookups in the scanner or through a written tag, and every
   put-away with where the item came from. A member opening a written tag from
   their own phone is not recorded. The item page shows the most recent taps
-  as **Last Seen (NFC)**.
+  as **Last Seen**.
 - **Shelf audits** (`/inventory/shelf-audit`). The expected set is the active
   items recorded on exactly that storage area (not its children) whose status
   does not already place them elsewhere (assigned, checked out, lost, stolen,

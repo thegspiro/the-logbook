@@ -3042,6 +3042,9 @@ class KitIssueRequest(StockRequestKey):
     """
 
     selections: Dict[UUID, UUID] = Field(default_factory=dict)
+    # Optional lines this member does not need. Naming a required one is
+    # refused.
+    skipped_lines: List[UUID] = Field(default_factory=list)
 
 
 # ============================================

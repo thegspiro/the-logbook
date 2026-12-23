@@ -76,14 +76,14 @@ export const ItemNfcLastSeen: React.FC<ItemNfcLastSeenProps> = ({ itemId }) => {
         className="text-theme-text-primary mb-3 flex items-center gap-2 text-sm font-semibold"
       >
         <History className="h-4 w-4" aria-hidden="true" />
-        Last Seen (NFC)
+        Last Seen
       </h3>
       {loading ? (
         <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" aria-label="Loading NFC trail" />
       ) : error ? (
         <p className="text-theme-text-secondary text-sm">{error}</p>
       ) : scans.length === 0 ? (
-        <p className="text-theme-text-muted text-sm">No NFC taps recorded for this item yet.</p>
+        <p className="text-theme-text-muted text-sm">No tag taps or barcode put-aways recorded for this item yet.</p>
       ) : (
         <ol className="divide-theme-surface-border divide-y">
           {scans.map((scan) => (

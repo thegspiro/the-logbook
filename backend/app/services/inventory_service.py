@@ -13001,8 +13001,14 @@ class InventoryService:
         issued_by: UUID,
         selections: Optional[Dict[str, str]] = None,
         idempotency_key: Optional[str] = None,
+        skipped_lines: Optional[Set[str]] = None,
+        left_out: Optional[List[str]] = None,
     ) -> Tuple[int, Optional[str]]:
         """Issue all items in a kit to a member. A deleted kit is not found.
+
+        ``skipped_lines`` are optional lines the member does not need. The
+        name of an optional line that could not be issued is added to
+        ``left_out``, so the caller can say it did not go out.
 
         ``selections`` maps a line id to the row the quartermaster chose for
         it, which must be a size of that line's own product. A size-selectable
@@ -13026,7 +13032,14 @@ class InventoryService:
         if prior is not None:
             return len(prior), None
         issuances, error = await self._issue_kit_to_member(
-            kit_id, user_id, organization_id, issued_by, selections, claim
+            kit_id,
+            user_id,
+            organization_id,
+            issued_by,
+            selections,
+            claim,
+            skipped_lines or set(),
+            [] if left_out is None else left_out,
         )
         if error or issuances is None:
             await self._release_stock_request(claim)
@@ -13041,6 +13054,8 @@ class InventoryService:
         issued_by: UUID,
         selections: Optional[Dict[str, str]],
         claim: Optional[_StockClaim],
+        skipped_lines: Set[str],
+        left_out: List[str],
     ) -> Tuple[Optional[List[ItemIssuance | ItemAssignment]], Optional[str]]:
         try:
             kit = await self.get_equipment_kit_by_id(
@@ -13060,6 +13075,8 @@ class InventoryService:
             unknown = set(selections) - line_ids
             if unknown:
                 return None, "Size selection refers to a line not in this kit"
+            if skipped_lines - {line.id for line in kit.line_items if line.optional}:
+                return None, "Only an optional line of this kit can be left out"
 
             needs_prefs = any(li.size_selectable for li in kit.line_items)
             prefs = (
@@ -13110,6 +13127,8 @@ class InventoryService:
                     elif product and product["suggested_item_id"]:
                         target_id = product["suggested_item_id"]
 
+                if kit_item.id in skipped_lines:
+                    continue
                 item = await self.get_item_by_id(target_id, organization_id)
                 if not item:
                     if not kit_item.optional:
@@ -13117,6 +13136,7 @@ class InventoryService:
                             None,
                             f"Required kit item not found: {kit_item.item_id}",
                         )
+                    left_out.append(kit_item.item_name)
                     continue
 
                 # INV2-38: the kit is one unit. Each line runs in its own
@@ -13161,6 +13181,7 @@ class InventoryService:
                     if not kit_item.optional:
                         await self.db.rollback()
                         return None, f"Failed to issue kit item: {err}"
+                    left_out.append(kit_item.item_name)
                     continue
                 await line.commit()
                 issuances.extend(issued)

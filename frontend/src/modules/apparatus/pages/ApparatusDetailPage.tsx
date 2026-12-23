@@ -160,14 +160,23 @@ export const ApparatusDetailPage: React.FC = () => {
   }
 
   if (!currentApparatus || currentApparatus.id !== id) {
+    // A dropped connection is not a deleted apparatus.
+    const isMissing = !error || /not found/i.test(error);
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
           <Truck className="text-theme-text-muted mx-auto mb-4 h-16 w-16" />
-          <h2 className="text-theme-text-primary mb-2 text-xl font-bold">Apparatus Not Found</h2>
+          <h2 className="text-theme-text-primary mb-2 text-xl font-bold">
+            {isMissing ? 'Apparatus Not Found' : 'Apparatus Not Loaded'}
+          </h2>
           <p className="text-theme-text-muted mb-6">
-            This apparatus couldn&#39;t be loaded. It may have been deleted, or the link may be wrong.
+            {isMissing ? 'It may have been deleted, or the link may be wrong.' : error}
           </p>
+          {!isMissing && id && (
+            <button onClick={() => void fetchApparatus(id)} className="btn-secondary mr-3 px-6 py-3">
+              Try Again
+            </button>
+          )}
           <button onClick={() => void navigate('/apparatus')} className="btn-primary px-6 py-3">
             Back to Apparatus
           </button>

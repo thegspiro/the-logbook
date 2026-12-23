@@ -12,7 +12,7 @@
  * wonder why a tag-looking report appeared.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { AlertTriangle, Download, EyeOff, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -58,21 +58,25 @@ export const InventoryNotSeenPage: React.FC = () => {
       });
   }, []);
 
+  // Two quick filter changes can answer out of order; only the newest request
+  // may write, or the rows would belong to a filter no longer chosen.
+  const latest = useRef(0);
   const load = useCallback(async () => {
+    const request = (latest.current += 1);
     setLoading(true);
     setError(null);
+    setReport(null);
     try {
-      setReport(
-        await inventoryService.getNotSeenReport({
-          days,
-          category_id: categoryId || undefined,
-          limit: ROWS_SHOWN,
-        })
-      );
+      const loaded = await inventoryService.getNotSeenReport({
+        days,
+        category_id: categoryId || undefined,
+        limit: ROWS_SHOWN,
+      });
+      if (request === latest.current) setReport(loaded);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Could not load the report.'));
+      if (request === latest.current) setError(getErrorMessage(err, 'Could not load the report.'));
     } finally {
-      setLoading(false);
+      if (request === latest.current) setLoading(false);
     }
   }, [days, categoryId]);
 
@@ -107,8 +111,8 @@ export const InventoryNotSeenPage: React.FC = () => {
           <EyeOff className="h-5 w-5" /> Items Not Seen
         </h2>
         <p className="text-theme-text-secondary mt-1 text-sm">
-          Items nobody has tapped, assigned, returned, checked out, checked in or issued lately. Editing an item’s
-          record does not count as seeing it. Retired items are left out.
+          Items nobody has tapped, put away, assigned, returned, checked out, checked in or issued lately. Adding an
+          item counts as seeing it; editing its record does not. Retired items are left out.
         </p>
       </header>
 
@@ -179,7 +183,7 @@ export const InventoryNotSeenPage: React.FC = () => {
           <h2 id="not-seen-results" className="text-theme-text-primary mb-3 text-sm font-semibold">
             {report.total === 0
               ? `Every active item has been seen in the last ${days} days.`
-              : `${report.total} item(s) not seen since ${formatDateTime(report.cutoff, tz)}${
+              : `${report.total} ${report.total === 1 ? 'item' : 'items'} not seen since ${formatDateTime(report.cutoff, tz)}${
                   report.total > report.items.length
                     ? ` — first ${report.items.length} shown; the CSV has them all`
                     : ''
@@ -218,13 +222,15 @@ export const InventoryNotSeenPage: React.FC = () => {
                     </td>
                     <td data-label="Last seen" className="text-theme-text-primary py-2 pr-3">
                       {row.last_seen_at ? (
-                        <>
+                        <div className="min-w-0">
                           {formatDateTime(row.last_seen_at, tz)}
                           <span className="text-theme-text-secondary block text-xs">
                             {row.last_seen_source ? SOURCE_LABELS[row.last_seen_source] : ''}
-                            {row.days_since_seen !== null ? ` · ${row.days_since_seen} days ago` : ''}
+                            {row.days_since_seen !== null
+                              ? ` · ${row.days_since_seen} ${row.days_since_seen === 1 ? 'day' : 'days'} ago`
+                              : ''}
                           </span>
-                        </>
+                        </div>
                       ) : (
                         'Never'
                       )}

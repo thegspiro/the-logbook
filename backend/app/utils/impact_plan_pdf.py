@@ -22,6 +22,7 @@ from reportlab.platypus import (
     Table,
 )
 
+from app.utils.display_words import enum_label
 from app.utils.election_pdf_style import (
     FOOTER_BASELINE,
     beside_logo,
@@ -132,6 +133,22 @@ def render_impact_plan_pdf(data: Dict[str, Any], meta: Dict[str, Any]) -> BytesI
             "Cell", parent=styles["Normal"], fontSize=8, leading=10
         )
 
+        def wrapped(value: Any, column: float) -> Paragraph:
+            """A cell that wraps in its column; plain text ran over the next one.
+
+            A word breaks at its punctuation. The cell's 4pt padding each side
+            is not text room.
+            """
+            return Paragraph(
+                fit_token(
+                    str(value or ""),
+                    column - 8,
+                    cell_style.fontName,
+                    cell_style.fontSize,
+                ),
+                cell_style,
+            )
+
         show_size = bool(meta.get("show_size"))
         show_existing = bool(meta.get("show_existing"))
         show_contact = bool(meta.get("show_contact"))
@@ -201,9 +218,12 @@ def render_impact_plan_pdf(data: Dict[str, Any], meta: Dict[str, Any]) -> BytesI
                 header += ["On hand", "On order", "Buy"]
             if data.get("cost_estimated"):
                 header += ["Unit", "Est. cost"]
-            rows = [header]
+            rows: List[List[Any]] = [header]
             for b in breakdown:
-                row = [b.get("size", ""), str(b.get("needing", 0))]
+                row = [
+                    wrapped(b.get("size"), 1.0 * inch),
+                    str(b.get("needing", 0)),
+                ]
                 if data.get("stock_checked"):
                     row += [
                         str(b.get("on_hand", 0)),
@@ -244,37 +264,25 @@ def render_impact_plan_pdf(data: Dict[str, Any], meta: Dict[str, Any]) -> BytesI
         # doc.width is the frame's; its 6pt padding each side is not table room.
         scale = min(1.0, (doc.width - 12) / sum(widths))
         widths = [w * scale for w in widths]
-        # An email breaks at its punctuation, not mid-word; the cell's 4pt
-        # padding each side is not text room.
-        contact_room = widths[-1] - 8 if show_contact else 0.0
-        rows = [header]
+        member_rows: List[List[Any]] = [header]
         for m in members:
-            row = [
-                Paragraph(escape(str(m.get("full_name") or "Unknown")), cell_style),
-                m.get("membership_number") or "",
-                m.get("rank") or "",
-                m.get("station") or "",
+            values = [
+                m.get("full_name") or "Unknown",
+                m.get("membership_number"),
+                enum_label(m.get("rank")),
+                m.get("station"),
             ]
             if show_size:
-                row.append(m.get("needed_size") or "—")
+                values.append(m.get("needed_size") or "—")
             if show_existing:
-                row.append(_existing_status(m))
+                values.append(_existing_status(m))
             if show_contact:
-                contact = m.get("email") or m.get("phone") or ""
-                row.append(
-                    Paragraph(
-                        fit_token(
-                            str(contact),
-                            contact_room,
-                            cell_style.fontName,
-                            cell_style.fontSize,
-                        ),
-                        cell_style,
-                    )
-                )
-            rows.append(row)
+                values.append(m.get("email") or m.get("phone"))
+            member_rows.append(
+                [wrapped(v, w) for v, w in zip(values, widths, strict=True)]
+            )
 
-        story.append(_styled_table(rows, widths))
+        story.append(_styled_table(member_rows, widths))
 
         doc.build(story, onFirstPage=onpage, onLaterPages=onpage)
         buf.seek(0)

@@ -29,7 +29,7 @@ describe('ItemNfcLastSeen', () => {
 
   it('asks for a short recent trail', async () => {
     render(<ItemNfcLastSeen itemId="item-1" />);
-    expect(await screen.findByText(/No NFC taps recorded/)).toBeInTheDocument();
+    expect(await screen.findByText(/No tag taps or barcode put-aways recorded/)).toBeInTheDocument();
     expect(getItemNfcScans).toHaveBeenCalledWith('item-1', 10);
   });
 

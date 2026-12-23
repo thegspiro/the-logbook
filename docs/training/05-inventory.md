@@ -611,7 +611,8 @@ A kit must have at least one item.
 2. In **Issue "_kit_" — Select a Member**, choose the member.
 3. A review lists every line of the kit with the size The Logbook resolved for
    that member from their size preferences. Change a line's size from its
-   list if the quartermaster knows better.
+   list if the quartermaster knows better. Tick **Leave this item out** on an
+   optional line the member does not need.
 4. A line that names only a category, or whose item has been deleted, asks you
    to **pick an item** from that category. The kit cannot be issued until every
    required line has one; an optional line left without a pick is not handed
@@ -623,7 +624,7 @@ A kit must have at least one item.
 
 Each item in the kit is then given to the member on its own record: tracked
 items as assignments, counted items as issuances. The message says how many
-were issued.
+were issued. A second message names any optional item that could not be.
 
 ![The Issue New Recruit PPE Kit? review after picking Rafael Duarte: Structural Coat resolved to M from his size on file (Member's size: M), the single-size lines asking for a choice, and Don't issue and Issue to Rafael Duarte](./images/05-95-kit-issue-confirm.png)
 
@@ -2028,11 +2029,11 @@ shelf** and type item serials in the box.
 
 ### Last Seen
 
-The item page lists the item's recent NFC taps under **Last Seen (NFC)**: who
+The item page lists the item's recent NFC taps under **Last Seen**: who
 tapped it, and where it was put away. Only quartermaster taps are recorded. A
 member opening a tag from their own phone leaves no record.
 
-![Last Seen (NFC) on Structural Coat — M: moved from Turnout Gear Racks to Top Shelf, and found on Top Shelf during a shelf audit, each with its time and who tapped it](./images/05-111-item-last-seen.png)
+![Last Seen on Structural Coat — M: moved from Turnout Gear Racks to Top Shelf, and found on Top Shelf during a shelf audit, each with its time and who tapped it](./images/05-111-item-last-seen.png)
 
 ### Auditing a shelf
 

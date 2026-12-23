@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { InventoryItem } from '../types';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 
 const mockGetItem = vi.fn();
 const mockGenerateLabels = vi.fn();
@@ -79,7 +80,9 @@ const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem => ({
 const renderPage = (query: string) =>
   render(
     <MemoryRouter initialEntries={[`/inventory/print-labels${query}`]}>
-      <InventoryBarcodePrintPage />
+      <ConfirmProvider>
+        <InventoryBarcodePrintPage />
+      </ConfirmProvider>
     </MemoryRouter>
   );
 
@@ -316,6 +319,20 @@ describe('InventoryBarcodePrintPage', () => {
     await waitFor(() => expect(mockGetItem).toHaveBeenCalledTimes(2));
     expect((await screen.findAllByText('Thermal Camera')).length).toBeGreaterThan(0);
     expect(screen.getAllByText('Spare Radio').length).toBeGreaterThan(0);
+  });
+
+  it('leaves out an item deleted since it was selected, and says so', async () => {
+    const gone = Object.assign(new Error('Request failed'), {
+      isAxiosError: true,
+      response: { status: 404, data: { detail: 'Item not found' } },
+    });
+    mockGetItem.mockImplementation((id: string) =>
+      id === 'it-2' ? Promise.reject(gone) : Promise.resolve(makeItem())
+    );
+    renderPage('?ids=it-1,it-2');
+
+    expect((await screen.findAllByText('Thermal Camera')).length).toBeGreaterThan(0);
+    expect(screen.getByText('1 selected item no longer exists and has no label here.')).toBeInTheDocument();
   });
 
   it('falls back without truncating a partially unencodable legacy barcode', async () => {
@@ -841,9 +858,30 @@ describe('InventoryBarcodePrintPage', () => {
 
       await user.selectOptions(screen.getByLabelText('Saved setup'), 'setup-1');
       await user.click(screen.getByRole('button', { name: 'Delete setup' }));
+      // The setup is shared, so one press must not take it from everyone.
+      const dialog = await screen.findByRole('dialog');
+      expect(mockDeleteLabelSetup).not.toHaveBeenCalled();
+      await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
       expect(mockDeleteLabelSetup).toHaveBeenCalledWith('setup-1');
       await waitFor(() => expect(screen.queryByLabelText('Saved setup')).not.toBeInTheDocument());
+    });
+
+    it('says when the settings no longer match the chosen setup, and puts them back', async () => {
+      mockGetLabelSetups.mockResolvedValue([stationRollo]);
+      const user = userEvent.setup();
+      renderPage('?ids=it-1');
+      await screen.findByRole('option', { name: 'Station Rollo' });
+      await user.selectOptions(screen.getByLabelText('Saved setup'), 'setup-1');
+      expect(screen.queryByText(/no longer match this setup/)).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /Settings/ }));
+      fireEvent.change(screen.getByLabelText(/Copies per item/), { target: { value: '5' } });
+      expect(screen.getByText(/no longer match this setup/)).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Use the setup again' }));
+      expect(screen.getByLabelText(/Copies per item/)).toHaveValue(2);
+      expect(screen.queryByText(/no longer match this setup/)).not.toBeInTheDocument();
     });
 
     it('keeps the page working when setups cannot be loaded', async () => {

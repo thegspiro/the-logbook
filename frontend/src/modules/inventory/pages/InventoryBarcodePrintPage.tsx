@@ -34,9 +34,10 @@ import type { InventoryItem } from '../types';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatNumber, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { asArray } from '../../../utils/asArray';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { getErrorMessage, toAppError } from '../../../utils/errorHandling';
 import { prefersPdfOverBrowserPrint } from '../../../utils/printEnvironment';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../../../contexts/ConfirmContext';
 import { LabelScopePicker } from '../components/LabelScopePicker';
 import { LabelScanConfirm } from '../components/LabelScanConfirm';
 import { PrinterLanguage, Symbology, labelPrinterService } from '../../../services/labelService';
@@ -571,6 +572,7 @@ const BarcodeLabel: React.FC<BarcodeLabelProps> = ({
 
 const InventoryBarcodePrintPage: React.FC = () => {
   const tz = useTimezone();
+  const { confirm } = useConfirm();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   // Everything the request named; `items` below is the part being printed.
@@ -586,6 +588,8 @@ const InventoryBarcodePrintPage: React.FC = () => {
   const [copies, setCopies] = useState(1);
   const [setups, setSetups] = useState<LabelSetup[]>([]);
   const [chosenSetup, setChosenSetup] = useState('');
+  // Selected items that no longer exist and so get no label.
+  const [missingCount, setMissingCount] = useState(0);
   const [namingSetup, setNamingSetup] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showPrintChecklist, setShowPrintChecklist] = useState(false);
@@ -666,6 +670,7 @@ const InventoryBarcodePrintPage: React.FC = () => {
     setLabelConfirm('idle');
     setPrintResult(null);
     setPart(0);
+    setMissingCount(0);
     if (printRequest.kind === 'none') {
       // Nothing addressed: the picker renders instead of the labels.
       setLoading(false);
@@ -733,8 +738,15 @@ const InventoryBarcodePrintPage: React.FC = () => {
     try {
       setLoading(true);
       setError(null);
-      const fetched = await Promise.all(ids.map((id) => inventoryService.getItem(id)));
+      const settled = await Promise.allSettled(ids.map((id) => inventoryService.getItem(id)));
+      const fetched = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
+      const refused = settled.flatMap((s) => (s.status === 'rejected' ? [s.reason as unknown] : []));
+      // An item deleted since it was selected leaves the batch; any other
+      // failure stops it, or labels would go missing for no stated reason.
+      const failure = refused.find((reason) => toAppError(reason).status !== 404);
+      if (failure !== undefined || fetched.length === 0) throw failure ?? refused[0];
       setAllItems(fetched);
+      setMissingCount(refused.length);
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Failed to load inventory items'));
     } finally {
@@ -1286,7 +1298,32 @@ const InventoryBarcodePrintPage: React.FC = () => {
     toast.success(`Using "${setup.name}"`);
   };
 
+  // Settings edited after a setup was chosen are no longer that setup, though
+  // its name stays in the box.
+  const setupInUse = setups.find((s) => s.id === chosenSetup);
+  const setupChanged =
+    setupInUse !== undefined &&
+    ((isKnownPreset(setupInUse.preset) ? setupInUse.preset : DEFAULT_PRESET_ID) !== presetId ||
+      (isCustom &&
+        (Number(customWidth) !== setupInUse.custom_width || Number(customHeight) !== setupInUse.custom_height)) ||
+      setupInUse.symbology !== symbology ||
+      [...usableSetupLines(setupInUse)].sort().join() !== [...labelLines].sort().join() ||
+      setupInUse.copies !== copies ||
+      Boolean(
+        setupInUse.printer_id &&
+        printers.some((p) => p.id === setupInUse.printer_id) &&
+        setupInUse.printer_id !== selectedPrinterId
+      ));
+
   const deleteSetup = async (setupId: string) => {
+    const name = setups.find((s) => s.id === setupId)?.name ?? 'this setup';
+    const agreed = await confirm({
+      title: 'Delete print setup',
+      message: `Delete "${name}"? It is shared, so the whole department loses it.`,
+      confirmLabel: 'Delete',
+      cancelLabel: 'Keep it',
+    });
+    if (!agreed) return;
     try {
       setSetups(await inventoryService.deleteLabelSetup(setupId));
       setChosenSetup('');
@@ -1516,6 +1553,14 @@ const InventoryBarcodePrintPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
+                {setupChanged && (
+                  <p className="text-theme-text-secondary mt-1 flex flex-wrap items-center gap-2 text-xs">
+                    The settings below no longer match this setup.
+                    <button type="button" className="btn-secondary btn-sm" onClick={() => applySetup(chosenSetup)}>
+                      Use the setup again
+                    </button>
+                  </p>
+                )}
               </div>
             ) : (
               <p className="text-theme-text-muted flex-1 text-sm">
@@ -1727,6 +1772,14 @@ const InventoryBarcodePrintPage: React.FC = () => {
             </div>
           )}
 
+          {missingCount > 0 && (
+            <p role="status" className="alert-warning mb-4 text-sm">
+              {missingCount === 1
+                ? '1 selected item no longer exists and has no label here.'
+                : `${missingCount} selected items no longer exist and have no label here.`}
+            </p>
+          )}
+
           {/* Warning for items without barcodes */}
           {itemsWithoutBarcodes.length > 0 && (
             <div className="mb-4 flex items-start gap-3 rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-3">
@@ -1737,7 +1790,8 @@ const InventoryBarcodePrintPage: React.FC = () => {
                   values
                 </p>
                 <p className="mt-1 text-xs text-yellow-700 dark:text-yellow-400">
-                  These items have no barcode, asset tag, or serial number and will print without a scannable barcode:{' '}
+                  These items have no barcode, asset tag or serial number, so the preview shows none.{' '}
+                  <strong>Print</strong> downloads a PDF instead, which gives each one a barcode first:{' '}
                   {itemsWithoutBarcodes.map((i) => i.name).join(', ')}
                 </p>
               </div>

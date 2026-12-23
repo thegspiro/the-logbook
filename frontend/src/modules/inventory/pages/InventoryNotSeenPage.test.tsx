@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
@@ -46,7 +46,7 @@ describe('InventoryNotSeenPage', () => {
 
   it('loads 180 days by default and shows never-seen items and the source', async () => {
     renderWithRouter(<InventoryNotSeenPage />);
-    expect(await screen.findByText(/2 item\(s\) not seen since/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 items not seen since/)).toBeInTheDocument();
     expect(service.getNotSeenReport).toHaveBeenCalledWith({ days: 180, category_id: undefined, limit: 500 });
     expect(screen.getByText('Never')).toBeInTheDocument();
     expect(screen.getByText(/Returned · 265 days ago/)).toBeInTheDocument();
@@ -62,6 +62,28 @@ describe('InventoryNotSeenPage', () => {
     await waitFor(() =>
       expect(service.getNotSeenReport).toHaveBeenLastCalledWith({ days: 30, category_id: 'cat-1', limit: 500 })
     );
+  });
+
+  it('keeps the newest filter when an older request answers last', async () => {
+    const user = userEvent.setup();
+    let answerFirst: (report: unknown) => void = () => undefined;
+    service.getNotSeenReport.mockImplementation(({ days }: { days: number }) =>
+      days === 180
+        ? new Promise((resolve) => {
+            answerFirst = resolve;
+          })
+        : Promise.resolve({ cutoff: '2026-03-28T12:00:00Z', total: 1, items: [row({ days_since_seen: 1 })] })
+    );
+    renderWithRouter(<InventoryNotSeenPage />);
+    await user.selectOptions(screen.getByLabelText('Not seen in'), '30');
+    expect(await screen.findByText(/1 item not seen since/)).toBeInTheDocument();
+    expect(screen.getByText(/1 day ago/)).toBeInTheDocument();
+
+    await act(async () => {
+      answerFirst({ cutoff: '2026-03-28T12:00:00Z', total: 9, items: [row({ name: 'Old answer' })] });
+      await Promise.resolve();
+    });
+    expect(screen.queryByText('Old answer')).not.toBeInTheDocument();
   });
 
   it('says when every item has been seen', async () => {

@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from app.services.saved_report_schedule import PII_REPORT_PERMISSIONS
+from app.utils.display_words import enum_label
 from app.utils.hours import sum_hours_to_quarter
 
 _COLUMNS_FILE = (
@@ -148,6 +149,17 @@ def _compliance_status_rows(data: Mapping[str, Any]) -> List[Dict[str, Any]]:
         row["on_leave_text"] = "Yes" if row.get("on_leave") else "No"
         row["leave_periods_text"] = leave_periods_text(row.get("leave_periods"))
     return rows
+
+
+def _inventory_status_rows(data: Mapping[str, Any]) -> List[Dict[str, Any]]:
+    return [
+        {
+            **entry,
+            "item_type": enum_label(entry.get("item_type")),
+            "condition": enum_label(entry.get("condition")),
+        }
+        for entry in _records(data, "entries")
+    ]
 
 
 def _event_requirements_rows(data: Mapping[str, Any]) -> List[Dict[str, Any]]:
@@ -409,6 +421,7 @@ def _member_roster_rows(data: Mapping[str, Any]) -> List[Dict[str, Any]]:
 
 
 _ROW_BUILDERS: Dict[str, Callable[[Mapping[str, Any]], List[Dict[str, Any]]]] = {
+    "inventory_status": _inventory_status_rows,
     "annual_training": _annual_training_rows,
     "compliance_status": _compliance_status_rows,
     "department_overview": _department_overview_rows,

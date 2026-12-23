@@ -1,17 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  BoxSelect,
-  Plus,
-  Pencil,
-  RefreshCw,
-  Package,
-  Eye,
-  EyeOff,
-  GripVertical,
-  Trash2,
-  Ruler,
-  UserPlus,
-} from 'lucide-react';
+import { BoxSelect, Plus, Pencil, RefreshCw, Package, Eye, EyeOff, Trash2, Ruler, UserPlus } from 'lucide-react';
 import { MemberPickerModal } from '../../../components/MemberPickerModal';
 import { inventoryService } from '../../../services/api';
 import type {
@@ -64,6 +52,23 @@ const EMPTY_FORM: KitFormData = {
   name: '',
   description: '',
   line_items: [{ ...EMPTY_LINE_ITEM }],
+};
+
+/** What is wrong with the first line that cannot be saved as typed, if any. */
+const lineProblem = (lines: LineItemFormData[]): string | null => {
+  for (const [index, line] of lines.entries()) {
+    const quantity = line.quantity.trim();
+    if (!line.item_name.trim()) {
+      // A line nobody filled in is left out; one that was started is not
+      // dropped without a word.
+      if (line.category_id || line.optional || quantity !== EMPTY_LINE_ITEM.quantity)
+        return `Line ${index + 1} has no item. Choose one, or remove the line.`;
+      continue;
+    }
+    if (!Number.isInteger(Number(quantity)) || Number(quantity) < 1)
+      return `Line ${index + 1}: enter a quantity of 1 or more, as a whole number.`;
+  }
+  return null;
 };
 
 type KitField = 'name' | 'description' | 'line_items';
@@ -135,8 +140,10 @@ const EquipmentKitsPage: React.FC = () => {
   const [issueKit, setIssueKit] = useState<EquipmentKit | null>(null);
   const [showDetail, setShowDetail] = useState(false);
   const [products, setProducts] = useState<KitProductOption[]>([]);
+  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [issueReview, setIssueReview] = useState<IssueReview | null>(null);
   const [sizeSelections, setSizeSelections] = useState<Record<string, string>>({});
+  const [skippedLines, setSkippedLines] = useState<string[]>([]);
   const [isIssuing, setIsIssuing] = useState(false);
   const [categories, setCategories] = useState<InventoryCategory[]>([]);
 
@@ -166,8 +173,10 @@ const EquipmentKitsPage: React.FC = () => {
       ]);
       setProducts(productsData);
       setCategories(categoriesData);
+      setCatalogState('ready');
     } catch {
-      // Reference data is supplementary; don't block the page
+      // The kits themselves still list; the kit form says the items are missing.
+      setCatalogState('failed');
     }
   }, []);
 
@@ -273,7 +282,7 @@ const EquipmentKitsPage: React.FC = () => {
     const product = products.find((p) => p.key === key);
     const first = product?.variants[0];
     if (!product || !first) {
-      patchLineItem(index, { item_id: '', item_name: '', size_selectable: false });
+      patchLineItem(index, { item_id: '', category_id: '', item_name: '', size_selectable: false });
       return;
     }
     patchLineItem(index, {
@@ -306,6 +315,8 @@ const EquipmentKitsPage: React.FC = () => {
     const problems: FieldErrors<KitField> = {};
     if (!formData.name.trim()) problems.name = 'Enter a name for the kit.';
     if (validItems.length === 0) problems.line_items = 'Add at least one item to the kit.';
+    const badLine = lineProblem(formData.line_items);
+    if (badLine) problems.line_items = badLine;
     kitErrors.setFormError(null);
     kitErrors.setErrors(problems);
     // A new kit is not created until every field is fixed; an edit saves the
@@ -328,7 +339,7 @@ const EquipmentKitsPage: React.FC = () => {
           item_id: li.item_id || undefined,
           category_id: li.category_id || undefined,
           item_name: li.item_name.trim(),
-          quantity: parseInt(li.quantity, 10) || 1,
+          quantity: Number(li.quantity),
           size_selectable: li.size_selectable,
           optional: li.optional,
         })),
@@ -392,6 +403,7 @@ const EquipmentKitsPage: React.FC = () => {
         if (line.size_selectable && line.selected_item_id) initial[line.line_id] = line.selected_item_id;
       }
       setSizeSelections(initial);
+      setSkippedLines([]);
       setIssueReview({ kit, userId, memberName, plan });
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to prepare kit issue'));
@@ -404,10 +416,18 @@ const EquipmentKitsPage: React.FC = () => {
   };
 
   // Every sized line needs a size before anything is issued: a member with no
-  // size on file gets an explicit choice, never an arbitrary default.
+  // size on file gets an explicit choice, never an arbitrary default. An
+  // optional line can be left out instead.
   const missingSizes = issueReview
-    ? issueReview.plan.lines.filter((l) => l.issuable && l.size_selectable && !sizeSelections[l.line_id])
+    ? issueReview.plan.lines.filter(
+        (l) => l.issuable && l.size_selectable && !sizeSelections[l.line_id] && !skippedLines.includes(l.line_id)
+      )
     : [];
+  const linesToIssue = issueReview
+    ? issueReview.plan.lines.filter(
+        (l) => !skippedLines.includes(l.line_id) && (l.issuable || sizeSelections[l.line_id])
+      ).length
+    : 0;
 
   // A line that names only a category, or whose item is gone, is picked here.
   // A required one has to be before the kit can go out (INV2-61).
@@ -420,8 +440,12 @@ const EquipmentKitsPage: React.FC = () => {
     const { kit, userId } = issueReview;
     setIsIssuing(true);
     try {
-      const res = await inventoryService.issueKitToMember(kit.id, userId, sizeSelections);
+      const sizes = Object.fromEntries(Object.entries(sizeSelections).filter(([id]) => !skippedLines.includes(id)));
+      const res = await inventoryService.issueKitToMember(kit.id, userId, sizes, skippedLines);
       toast.success(`Issued ${res.items_issued} item${res.items_issued !== 1 ? 's' : ''} from "${kit.name}"`);
+      // An optional line with no stock does not stop the kit, so it is named:
+      // the review the quartermaster just confirmed listed it.
+      if (res.lines_left_out?.length) toast.error(`Not issued: ${res.lines_left_out.join(', ')}`);
       closeIssueReview();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to issue kit'));
@@ -660,12 +684,20 @@ const EquipmentKitsPage: React.FC = () => {
               </p>
             )}
 
+            {catalogState === 'failed' && (
+              <div className="flex flex-wrap items-center gap-2" role="alert">
+                <p className="text-theme-text-secondary text-sm">The list of items could not be loaded.</p>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => void loadReferenceData()}>
+                  Try again
+                </button>
+              </div>
+            )}
+
             {formData.line_items.map((li, idx) => (
               <div
                 key={idx}
                 className="bg-theme-surface-secondary/50 border-theme-surface-border flex items-start gap-2 rounded-lg border p-3"
               >
-                <GripVertical className="text-theme-text-muted mt-2.5 h-4 w-4 shrink-0" />
                 {(() => {
                   const match = findProduct(products, li.item_id);
                   const productKey = match ? match.product.key : li.item_id ? CURRENT_ITEM : '';
@@ -684,7 +716,10 @@ const EquipmentKitsPage: React.FC = () => {
                         >
                           <option value="">Select or type custom...</option>
                           {productKey === CURRENT_ITEM && (
-                            <option value={CURRENT_ITEM}>{li.item_name} (no longer in catalog)</option>
+                            <option value={CURRENT_ITEM}>
+                              {li.item_name}
+                              {catalogState === 'ready' ? ' (no longer in catalog)' : ''}
+                            </option>
                           )}
                           {products.map((product) => (
                             <option key={product.key} value={product.key}>
@@ -896,7 +931,7 @@ const EquipmentKitsPage: React.FC = () => {
         {issueReview && (
           <div className="space-y-4">
             <p className="text-theme-text-secondary text-sm">
-              {`Issue ${issueReview.plan.lines.length} item${issueReview.plan.lines.length !== 1 ? 's' : ''} from "${
+              {`Issue ${linesToIssue} item${linesToIssue !== 1 ? 's' : ''} from "${
                 issueReview.kit.name
               }" to ${issueReview.memberName}.`}
             </p>
@@ -918,6 +953,22 @@ const EquipmentKitsPage: React.FC = () => {
                         {line.optional && ' · Optional'}
                       </span>
                     </div>
+                    {line.optional && line.issuable && (
+                      <label className="text-theme-text-secondary touch:min-h-11 flex cursor-pointer items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          className="form-checkbox"
+                          aria-label={`Leave this item out: ${line.item_name}`}
+                          checked={skippedLines.includes(line.line_id)}
+                          onChange={(e) =>
+                            setSkippedLines((prev) =>
+                              e.target.checked ? [...prev, line.line_id] : prev.filter((id) => id !== line.line_id)
+                            )
+                          }
+                        />
+                        Leave this item out
+                      </label>
+                    )}
                     {!line.issuable ? (
                       <KitLinePicker
                         line={line}

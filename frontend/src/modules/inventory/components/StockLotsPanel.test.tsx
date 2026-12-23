@@ -64,13 +64,19 @@ describe('StockLotsPanel', () => {
     vi.useRealTimers();
   });
 
+  it('has nothing to take from an empty lot', async () => {
+    mockGetItemLots.mockResolvedValue([lot({ id: 'e', lot_number: 'TQ-E', quantity: 0 })]);
+    renderWithRouter(<StockLotsPanel itemId="item-1" canManage />);
+    expect(await screen.findByRole('button', { name: 'Decrease lot TQ-E' })).toBeDisabled();
+  });
+
   // An expired lot is not stock anyone can use: the server skips it when it
   // issues or swaps, and Medical Supplies reports 3 on hand for these lots.
   // The panel called all five "ready".
   it('does not count an expired lot as ready stock', async () => {
     renderWithRouter(<StockLotsPanel itemId="item-1" canManage={false} />);
     const summary = await screen.findByText(/ready unit/);
-    expect(summary).toHaveTextContent('3 ready units across 2 lots · 2 expired');
+    expect(summary).toHaveTextContent('3 ready units across 1 lot · 2 expired');
   });
 
   // Every lot's controls read "Decrease quantity", "Increase quantity" and
