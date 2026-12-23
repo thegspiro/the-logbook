@@ -1427,8 +1427,34 @@ class EmailService:
         url, headers, from_field = self._cloudflare_endpoint()
         concurrency = asyncio.Semaphore(self._CLOUDFLARE_CONCURRENCY)
 
+        # Copies ride on the first message Cloudflare accepts and no other, or
+        # a copied person would get one email per recipient. A refused request
+        # delivers nothing, so the next one carries them instead.
+        with_copies: List[bool] = []
+
         async with httpx.AsyncClient(timeout=30) as client:
-            results = await asyncio.gather(
+            if cc_emails or bcc_emails:
+                for addr in to_emails:
+                    payload = self._cloudflare_payload(
+                        from_field,
+                        addr,
+                        subject,
+                        html_body,
+                        text_body,
+                        cc_emails,
+                        bcc_emails,
+                        reply_to,
+                        attachments,
+                        list_unsubscribe=list_unsubscribe,
+                    )
+                    with_copies.append(
+                        await self._cloudflare_post(
+                            client, url, headers, addr, payload, concurrency
+                        )
+                    )
+                    if with_copies[-1]:
+                        break
+            without_copies = await asyncio.gather(
                 *[
                     self._cloudflare_post(
                         client,
@@ -1441,8 +1467,8 @@ class EmailService:
                             subject,
                             html_body,
                             text_body,
-                            cc_emails,
-                            bcc_emails,
+                            None,
+                            None,
                             reply_to,
                             attachments,
                             list_unsubscribe=list_unsubscribe,
@@ -1450,15 +1476,16 @@ class EmailService:
                         concurrency,
                         log_replies=log_replies,
                     )
-                    for addr in to_emails
+                    for addr in to_emails[len(with_copies) :]
                 ]
             )
 
+        results = [*with_copies, *without_copies]
         succeeded = sum(1 for r in results if r)
         logger.info(
             "Cloudflare batch send complete: {}/{} succeeded", succeeded, len(results)
         )
-        return list(results)
+        return results
 
     async def _cloudflare_send_batch(
         self, messages: Sequence["BuiltMessage"]
@@ -1860,13 +1887,19 @@ class EmailService:
                         msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 
                     all_recipients = [to_email]
-                    if cc_emails:
+                    # Copies go with one message only. On all of them, a
+                    # copied person got the same email once per recipient.
+                    carries_copies = not batch
+                    # The header names them on every SMTP message, so each
+                    # recipient sees who was copied. The Gmail API delivers to
+                    # whoever the headers name, so there it is on the one.
+                    if cc_emails and (carries_copies or self._gmail_api_config is None):
                         msg["Cc"] = ", ".join(
                             _sanitize_header(addr) for addr in cc_emails
                         )
-                        all_recipients.extend(cc_emails)
-                    if bcc_emails:
-                        all_recipients.extend(bcc_emails)
+                    if carries_copies:
+                        all_recipients.extend(cc_emails or [])
+                        all_recipients.extend(bcc_emails or [])
 
                     batch.append((all_recipients, msg.as_string()))
                     built_for.append(position)
@@ -2102,10 +2135,14 @@ class EmailService:
             elif delivered:
                 failure = (
                     f"Failed to deliver to {len(refused)} of "
-                    f"{len(to_emails)} recipient(s)"
+                    f"{len(to_emails)} recipients"
                 )
             else:
-                failure = f"Failed to deliver to all {len(refused)} recipient(s)"
+                failure = (
+                    "Failed to deliver to the recipient"
+                    if len(refused) == 1
+                    else f"Failed to deliver to all {len(refused)} recipients"
+                )
             rows.append(
                 self._history_row(
                     refused,
@@ -2655,7 +2692,7 @@ class EmailService:
             html_body=html_body,
             text_body=text_body,
             db=db,
-            template_type="training_approval_request",
+            template_type=EmailTemplateType.TRAINING_APPROVAL.value,
         )
 
     async def send_welcome_email(
@@ -2850,7 +2887,7 @@ class EmailService:
             html_body=html_body,
             text_body=text_body,
             db=db,
-            template_type="it_password_reset_notification",
+            template_type=EmailTemplateType.IT_PASSWORD_NOTIFICATION.value,
         )
 
     async def send_event_reminder(

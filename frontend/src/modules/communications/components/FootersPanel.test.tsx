@@ -263,6 +263,47 @@ describe('FootersPanel', () => {
     expect(payload.default_key).toBe('members');
   });
 
+  it('says which templates lose their footer when a used key is changed', async () => {
+    // Templates find their footer by key, so a renamed one is a missing one.
+    const user = userEvent.setup();
+    mockGetFooters.mockResolvedValue(
+      library([makeFooter(), makeFooter({ key: 'public', name: 'Public' })], 'internal', { internal: 30, public: 2 })
+    );
+    mockUpdateFooters.mockResolvedValue(library([makeFooter(), makeFooter({ key: 'community', name: 'Public' })]));
+
+    renderWithRouter(<FootersPanel />);
+    await screen.findByDisplayValue('Public');
+    const keyInput = screen.getByDisplayValue('public');
+    await user.clear(keyInput);
+    await user.type(keyInput, 'community');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(
+      await screen.findByText(/2 templates close with "public".*they will fall back to the default footer/)
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Go back' }));
+    expect(mockUpdateFooters).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /save/i }));
+    await user.click(await screen.findByRole('button', { name: 'Save anyway' }));
+    await waitFor(() => expect(mockUpdateFooters).toHaveBeenCalledTimes(1));
+  });
+
+  it('does not ask again about a footer whose deletion was confirmed', async () => {
+    const user = userEvent.setup();
+    mockGetFooters.mockResolvedValue(
+      library([makeFooter(), makeFooter({ key: 'public', name: 'Public' })], 'internal', { internal: 30, public: 2 })
+    );
+    mockUpdateFooters.mockResolvedValue(library([makeFooter()]));
+
+    renderWithRouter(<FootersPanel />);
+    await user.click(await screen.findByRole('button', { name: 'Delete footer Public' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(mockUpdateFooters).toHaveBeenCalledTimes(1));
+  });
+
   it('will not let the default footer be deleted', async () => {
     mockGetFooters.mockResolvedValue(library([makeFooter(), makeFooter({ key: 'public', name: 'Public' })]));
 

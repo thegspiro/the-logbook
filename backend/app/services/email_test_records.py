@@ -13,9 +13,8 @@ complete test.
 Each builder mirrors the sender that sends that notice for real, field for
 field and format for format, and names it; when a sender changes how it
 formats a value, change the builder beside it, or the test email stops
-telling the truth about the real one. Only notices with a template-based
-sender are covered: ``post_event_validation`` and ``post_shift_validation``
-have no sender that renders their template.
+telling the truth about the real one. Notices with no builder here, such as
+``post_event_validation`` and ``post_shift_validation``, keep their samples.
 
 The values here override the samples but not what an admin typed into the
 preview's own fields. The test-send endpoint calls this only when the test

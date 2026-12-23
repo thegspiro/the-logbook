@@ -106,6 +106,36 @@ describe('TemplatePreview', () => {
     expect(refreshBtn).toBeDisabled();
   });
 
+  describe('previewing as a member', () => {
+    const members = [{ id: 'u1', first_name: 'Sam', last_name: 'Ortiz' }];
+
+    it('goes back to sample data when that is chosen', async () => {
+      const user = userEvent.setup();
+      const onRefresh = vi.fn();
+      render(<TemplatePreview preview={null} isPreviewing={false} onRefresh={onRefresh} members={members} />);
+      const picker = screen.getByLabelText('Preview as member');
+
+      await user.selectOptions(picker, 'u1');
+      expect(onRefresh).toHaveBeenLastCalledWith('u1');
+      // Not undefined, which the page reads as "keep the member you have".
+      await user.selectOptions(picker, '');
+      expect(onRefresh).toHaveBeenLastCalledWith('');
+    });
+
+    it('opens on the member the page is still previewing as', () => {
+      render(
+        <TemplatePreview
+          preview={null}
+          isPreviewing={false}
+          onRefresh={vi.fn()}
+          members={members}
+          initialMemberId="u1"
+        />
+      );
+      expect(screen.getByLabelText('Preview as member')).toHaveValue('u1');
+    });
+  });
+
   describe('appearance switch', () => {
     const darkDoc =
       '<html><head><style data-inline="false">@media (prefers-color-scheme: dark) { body { color: #fff !important; } }</style></head><body>x</body></html>';
