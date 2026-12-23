@@ -129,10 +129,12 @@ services:
       # Host-header allowlist (rejects spoofed Host with 400); empty derives it
       # from ALLOWED_ORIGINS' hostnames + localhost.
       TRUSTED_HOSTS: ${TRUSTED_HOSTS:-}
-      # Backend port is published directly (no bundled proxy), so leave
-      # TRUSTED_PROXY_IPS EMPTY. Only set it (proxy IP/CIDR) if you front the app
-      # with a reverse proxy, else X-Forwarded-For becomes spoofable.
-      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-}
+      # Members reach the API through the frontend container's nginx, which
+      # forwards their address, so trust Docker's own range; empty means the
+      # default. Add the address of a reverse proxy on another machine.
+      # Whoever connects from a trusted address can claim any client address:
+      # never list the LAN's own range, and set BIND_ADDRESS once HTTPS works.
+      TRUSTED_PROXY_IPS: ${TRUSTED_PROXY_IPS:-172.16.0.0/12}
       # Production refuses to start unless HTTPS is enforced — front the app with
       # an HTTPS reverse proxy and set this true (see the Unraid security guide).
       SECURITY_ENFORCE_HTTPS: ${SECURITY_ENFORCE_HTTPS:-false}
