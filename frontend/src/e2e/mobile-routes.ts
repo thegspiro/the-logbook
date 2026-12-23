@@ -334,7 +334,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     path: '/admin/errors',
     maxSmallTargets: 0,
     maxTinyText: 0,
-    permissions: ['settings.manage'],
+    permissions: ['audit.view'],
     expectText: 'Error Code Reference (2 codes)',
   },
   {

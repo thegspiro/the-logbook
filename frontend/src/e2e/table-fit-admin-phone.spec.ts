@@ -2,7 +2,7 @@ import { test } from '@playwright/test';
 import { json, signIn, TEST_USER } from './helpers';
 import { TABLE_FIT_VIEWPORTS, expectTableFitsItsCard } from './tableFit';
 
-const PERMISSIONS = [...TEST_USER.permissions, 'settings.manage'];
+const PERMISSIONS = [...TEST_USER.permissions, 'audit.view'];
 
 const ERROR_CODES = [
   {
