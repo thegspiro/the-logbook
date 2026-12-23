@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { checkPasswordStrength, isValidEmail, isValidImageFile, isValidPort, isValidPhoneNumber } from './validation';
+import { isValidEmail, isValidImageFile, isValidPort, isValidPhoneNumber } from './validation';
 import { MAX_AVATAR_SIZE } from '../../../constants/config';
 
 /** Build a File of a given size without allocating the bytes twice. */
@@ -10,44 +10,6 @@ function fileOf(name: string, type: string, size: number): File {
 }
 
 describe('onboarding validation utils', () => {
-  describe('checkPasswordStrength', () => {
-    it('counts every rule as passed for a strong password', () => {
-      const { checks, passedChecks } = checkPasswordStrength('Str0ng!Passw0rd');
-      expect(checks).toEqual({
-        length: true,
-        uppercase: true,
-        lowercase: true,
-        number: true,
-        special: true,
-      });
-      expect(passedChecks).toBe(5);
-    });
-
-    it('reports every rule as failed for an empty password', () => {
-      const { checks, passedChecks } = checkPasswordStrength('');
-      expect(Object.values(checks).every((v) => v === false)).toBe(true);
-      expect(passedChecks).toBe(0);
-    });
-
-    // The length rule is `>= 12`; a boundary that drifts by one is invisible to
-    // any test that does not sit exactly on it.
-    it('requires 12 characters, not 11', () => {
-      expect(checkPasswordStrength('Aa1!' + 'x'.repeat(7)).checks.length).toBe(false);
-      expect(checkPasswordStrength('Aa1!' + 'x'.repeat(8)).checks.length).toBe(true);
-    });
-
-    it.each([
-      ['uppercase', 'aa1!aaaaaaaaaa', 'uppercase'],
-      ['lowercase', 'AA1!AAAAAAAAAA', 'lowercase'],
-      ['number', 'Aa!!aaaaaaaaaa', 'number'],
-      ['special', 'Aa11aaaaaaaaaa', 'special'],
-    ] as const)('detects a password missing a %s character', (_label, password, rule) => {
-      const { checks } = checkPasswordStrength(password);
-      expect(checks[rule]).toBe(false);
-      expect(checkPasswordStrength(password).passedChecks).toBe(4);
-    });
-  });
-
   describe('isValidEmail', () => {
     it('accepts a normal address', () => {
       expect(isValidEmail('chief@fallschurchfire.org')).toBe(true);

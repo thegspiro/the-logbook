@@ -3,25 +3,8 @@
  * Enhanced with security improvements
  */
 
-import { PasswordStrength } from '../types';
 import { MAX_AVATAR_SIZE } from '../../../constants/config';
 import { isValidEmailSecure, isValidPhone } from './security';
-
-/**
- * Check password strength
- */
-export const checkPasswordStrength = (password: string): PasswordStrength => {
-  const checks = {
-    length: password.length >= 12,
-    uppercase: /[A-Z]/.test(password),
-    lowercase: /[a-z]/.test(password),
-    number: /[0-9]/.test(password),
-    special: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password),
-  };
-
-  const passedChecks = Object.values(checks).filter(Boolean).length;
-  return { checks, passedChecks };
-};
 
 /**
  * Validate email format (secure version)

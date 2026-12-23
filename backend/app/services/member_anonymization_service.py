@@ -34,6 +34,10 @@ docs/COMPLIANCE.md):
   counted. The records stay.
 - event_rsvps: dietary restrictions, accessibility needs, notes.
 - external_user_mappings: duplicated name/email/username copies.
+- directory_account_provisions: the member's department address, usually their
+  name, and the last error. The provider's own id stays, so a suspension still
+  waiting is carried out. An account with no recorded id whose suspension is
+  still waiting keeps its address, the only way to reach it, and is counted.
 - candidates.photo_url (second copy of the member photo). Candidate names
   are official election records and are retained.
 - The member's original prospective-member record (linked via
@@ -81,7 +85,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import case, delete, select, update
+from sqlalchemy import and_, case, delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import flag_modified
@@ -90,6 +94,7 @@ from app.models.attendance_waiver import (
     AttendanceWaiverRequest,
     AttendanceWaiverRequestAction,
 )
+from app.models.directory_account import DirectoryAccountProvision
 from app.models.event import EventRSVP
 from app.models.forms import FormSubmission
 from app.models.inventory import MemberSizePreferences
@@ -417,6 +422,25 @@ class MemberAnonymizationService:
             .values(external_username=None, external_email=None, external_name=None)
         )
         counts["external_mappings_scrubbed"] = rows_affected(result) or 0
+
+        unreachable_without_address = and_(
+            DirectoryAccountProvision.external_user_id.is_(None),
+            DirectoryAccountProvision.suspension_settled.is_(False),
+        )
+        directory_row = DirectoryAccountProvision.user_id == user.id
+        result = await self.db.execute(
+            update(DirectoryAccountProvision)
+            .where(directory_row, ~unreachable_without_address)
+            .values(primary_email=user.email, last_error=None)
+        )
+        counts["directory_addresses_scrubbed"] = rows_affected(result) or 0
+        counts["directory_addresses_kept"] = (
+            await self.db.scalar(
+                select(func.count())
+                .select_from(DirectoryAccountProvision)
+                .where(directory_row, unreachable_without_address)
+            )
+        ) or 0
 
         # Candidate photos duplicate the member photo; names on ballots are
         # official election records and are kept. Imported lazily — the
