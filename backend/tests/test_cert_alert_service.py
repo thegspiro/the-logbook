@@ -338,7 +338,7 @@ class TestOfficerNoticesAreNotDoubled:
         member = _member(email_enabled=False)
         both = SimpleNamespace(
             id="officer-1",
-            roles=[
+            positions=[
                 SimpleNamespace(slug="training_officer"),
                 SimpleNamespace(slug="compliance_officer"),
             ],

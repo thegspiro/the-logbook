@@ -38,6 +38,7 @@ from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     effective_separation_at,
 )
+from app.utils.held_positions import holds_any_position
 from app.utils.org_timezone import scheduling_timezone
 
 # Reminder thresholds in days
@@ -514,11 +515,7 @@ class PropertyReturnReminderService:
             .options(selectinload(User.roles))
         )
         admins = admin_result.scalars().all()
-        notified = [
-            u
-            for u in admins
-            if any(r.slug in ADMIN_NOTIFY_ROLE_SLUGS for r in (u.roles or []))
-        ]
+        notified = [u for u in admins if holds_any_position(u, ADMIN_NOTIFY_ROLE_SLUGS)]
         admin_emails = [
             u.email
             for u in notified

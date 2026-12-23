@@ -219,7 +219,7 @@ class TestTheArchiveNoticeIsTheTemplate:
         admin = SimpleNamespace(
             id="qm-1",
             email="qm@example.test",
-            roles=[SimpleNamespace(slug="quartermaster")],
+            positions=[SimpleNamespace(slug="quartermaster")],
             notification_preferences=None,
         )
         member = _member(UserStatus.DROPPED_VOLUNTARY, display_name="Jane <Q>")

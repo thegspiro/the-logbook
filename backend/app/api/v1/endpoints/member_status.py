@@ -56,6 +56,7 @@ from app.services.member_shift_release_service import (
 from app.services.membership_tier_service import MembershipTierService
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
 from app.services.suspension_policy import load_suspension_policy
+from app.utils.held_positions import holds_any_position
 from app.utils.membership import (
     LEGACY_MEMBERSHIP_TYPES,
     canonical_member_status,
@@ -730,8 +731,7 @@ async def change_member_status(
                 )
                 cc_users = cc_users_result.scalars().all()
                 for u in cc_users:
-                    role_slugs = [r.slug for r in (u.roles or [])]
-                    if any(r in role_slugs for r in cc_role_names):
+                    if holds_any_position(u, cc_role_names):
                         if (
                             u.email
                             and u.email not in cc_emails

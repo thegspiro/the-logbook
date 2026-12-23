@@ -30,7 +30,6 @@ from app.models.user import (
     Organization,
     Position,
     User,
-    user_positions,
 )
 from app.services.compliance_officer_service import AnnualComplianceReportService
 from app.services.email_service import EmailService, wrap_email_body
@@ -38,6 +37,7 @@ from app.services.email_theme import ACCENT_AMBER, fact, facts
 from app.services.monthly_training_settings import normalize_monthly_emails
 from app.utils.event_count_requirements import normalize_event_count_requirements
 from app.utils.external_recipients import audit_external_recipients, dedupe_addresses
+from app.utils.held_positions import member_holds_position
 from app.utils.model_updates import apply_updates
 
 _OVERRIDE_KEYS = {"compliant_threshold_override", "at_risk_threshold_override"}
@@ -557,9 +557,9 @@ class ComplianceConfigService:
         # Email is encrypted at rest, so "has one" is decided here, after
         # decryption, the way the send's own holder lookup decides it.
         held = await self.db.execute(
-            select(user_positions.c.position_id, User.id, User.email)
-            .join(User, User.id == user_positions.c.user_id)
-            .join(Position, Position.id == user_positions.c.position_id)
+            select(Position.id, User.id, User.email)
+            .select_from(Position)
+            .join(User, member_holds_position())
             .where(
                 Position.organization_id == organization_id,
                 User.organization_id == organization_id,

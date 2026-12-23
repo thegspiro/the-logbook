@@ -50,7 +50,6 @@ from app.models.user import (
     Organization,
     Position,
     User,
-    user_positions,
 )
 from app.schemas.leave_of_absence import (
     LeaveApproverCoverBoard,
@@ -77,6 +76,7 @@ from app.services.member_leave_service import (
     days_within,
     newly_covered_days,
 )
+from app.utils.held_positions import member_holds_position
 from app.utils.org_scoping import assert_all_in_org
 from app.utils.org_timezone import resolve_org_today
 
@@ -268,10 +268,9 @@ class LeaveRequestService:
             await self.db.execute(
                 select(Position.id, Position.name, func.count(User.id))
                 .select_from(Position)
-                .outerjoin(user_positions, user_positions.c.position_id == Position.id)
                 .outerjoin(
                     User,
-                    (User.id == user_positions.c.user_id)
+                    member_holds_position()
                     & (User.organization_id == org_id)
                     & User.is_active,
                 )
@@ -340,9 +339,8 @@ class LeaveRequestService:
 
     async def _holder_ids(self, org_id: str, position_filter) -> Set[str]:
         rows = await self.db.execute(
-            select(user_positions.c.user_id)
-            .join(Position, Position.id == user_positions.c.position_id)
-            .join(User, User.id == user_positions.c.user_id)
+            select(User.id)
+            .join(Position, member_holds_position())
             .where(
                 Position.organization_id == org_id,
                 position_filter,

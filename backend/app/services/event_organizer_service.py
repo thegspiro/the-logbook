@@ -29,7 +29,7 @@ from app.core.config import settings
 from app.core.utils import generate_uuid
 from app.models.event import Event
 from app.models.notification import NotificationChannel, NotificationLog
-from app.models.user import Organization, Position, User, UserStatus, user_positions
+from app.models.user import Organization, Position, User, UserStatus
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -37,6 +37,7 @@ from app.services.email_policy import (
 )
 from app.services.event_audience_service import EventAudienceService
 from app.services.suspension_policy import is_suspended
+from app.utils.held_positions import member_holds_position
 
 # The permission that lets anyone decide or reassign any event. The organizer
 # and alternate hold the same rights over their own event without it.
@@ -195,8 +196,7 @@ class EventOrganizerService:
     ) -> List[User]:
         result = await self.db.execute(
             select(User)
-            .join(user_positions, user_positions.c.user_id == User.id)
-            .join(Position, Position.id == user_positions.c.position_id)
+            .join(Position, member_holds_position())
             .where(
                 Position.id == str(position_id),
                 Position.organization_id == str(organization_id),

@@ -90,6 +90,7 @@ from app.services.pending_file_deletions import (
 )
 from app.services.prospect_assignment_service import ProspectAssignmentService
 from app.services.prospect_reference_service import reference_check_progress
+from app.utils.held_positions import held_position_slugs
 from app.utils.membership import (
     ADMINISTRATIVE_RANK_MESSAGE,
     DEACTIVATED_EMAIL_MESSAGE,
@@ -620,8 +621,8 @@ def _required_steps_refusal(names: List[str]) -> str:
     )
 
 
-def _approval_roles_held(positions: Iterable[Any]) -> set[str]:
-    """Every approval-role name the holder of these positions answers to.
+def _approval_roles_held(member: Any) -> set[str]:
+    """Every approval-role name this member answers to.
 
     Casefolded. A position is known by its slug and its name; stage presets
     store office keys ("chief") while the matching default position is
@@ -630,14 +631,15 @@ def _approval_roles_held(positions: Iterable[Any]) -> set[str]:
     the sign-off itself and the list of sign-offs waiting on a member, so the
     two cannot disagree about who may sign.
     """
-    positions = list(positions)
+    positions = list(member.positions or [])
     roles = {
         value.casefold()
         for position in positions
         for value in (position.slug, position.name)
         if value
     }
-    slugs = {position.slug.casefold() for position in positions if position.slug}
+    slugs = {slug.casefold() for slug in held_position_slugs(member)}
+    roles |= slugs
     for office in OFFICE_CATALOG:
         position_slugs = office.get("position_slugs")
         office_slugs = (
@@ -3160,7 +3162,7 @@ class MembershipPipelineService:
         if signer is None:
             raise ValueError("The approval signer is not an active organization member")
 
-        signer_roles = _approval_roles_held(signer.positions)
+        signer_roles = _approval_roles_held(signer)
 
         authorized: List[Dict[str, str]] = []
         for approval in approvals:
@@ -3316,7 +3318,7 @@ class MembershipPipelineService:
         member = result.scalar_one_or_none()
         if member is None:
             return []
-        held = _approval_roles_held(member.positions)
+        held = _approval_roles_held(member)
         if not held:
             return []
 
@@ -10616,8 +10618,7 @@ class MembershipPipelineService:
                 .options(selectinload(User.positions))
             )
             current = {
-                str(u.id): _approval_roles_held(u.positions)
-                for u in result.scalars().all()
+                str(u.id): _approval_roles_held(u) for u in result.scalars().all()
             }
         held: Dict[str, set[str]] = {}
         for interview in interviews:
@@ -10864,7 +10865,7 @@ class MembershipPipelineService:
         # What the interviewer held today, so a stage naming required
         # positions grades this interview by the office it was given in.
         interviewer_positions = (
-            sorted(_approval_roles_held(interviewer.positions)) if interviewer else []
+            sorted(_approval_roles_held(interviewer)) if interviewer else []
         )
 
         interview = ProspectInterview(
