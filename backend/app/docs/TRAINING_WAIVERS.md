@@ -307,13 +307,14 @@ in the `attendance_waiver_decline_reminder` category and an email under
 the event page. Only departments whose policy for that workflow is enabled;
 cancelled and draft events and members outside `ACTIVE_ACCOUNT_STATUSES` are
 skipped, as are members who declined without asking (above). Once per
-member, session and workflow, enforced by the unique key on
+member, session, workflow and deadline, enforced by the unique key on
 `attendance_waiver_decline_reminders`; claimed before sending, so a crash loses
-a reminder rather than repeating one, and a session whose deadline later moves
-is not reminded about again. Members who never answered are not reminded. The
+a reminder rather than repeating one. A session whose deadline later moves is
+reminded about again, including a member who declined without asking: the
+question is about the session at its new time (owner decision MM7-10). Members who never answered are not reminded. The
 text never carries the RSVP note. `app/services/attendance_waiver_decline_reminders.py`,
 scheduled task `attendance_waiver_decline_reminders` (`*/15 * * * *`; table
-added by migration `5d2e8a17c4b9`).
+added by migration `5d2e8a17c4b9`, `deadline_at` by `c4e8b1f7a620`).
 
 **Who decides.** The current holders of the chosen positions are asked. If
 that leaves nobody (no positions chosen, the positions are vacant, or the only

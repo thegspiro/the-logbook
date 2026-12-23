@@ -317,7 +317,13 @@ class AttendanceDashboardService:
         meeting_id: str,
         organization_id: str,
     ) -> List[Dict]:
-        """List all waivers for a meeting."""
+        """List all waivers for a meeting.
+
+        ``superseded_by`` says why a waiver counts for nothing: the member was
+        there (``attended``) or on leave (``on_leave``). Asked of
+        ``tally_attendance``, so the list cannot say "waived" of a member the
+        dashboard counts as present (MM7-9, pitfall #29).
+        """
         result = await self.db.execute(
             select(MeetingAttendee).where(
                 MeetingAttendee.meeting_id == meeting_id,
@@ -326,6 +332,11 @@ class AttendanceDashboardService:
             )
         )
         waivers = list(result.scalars().all())
+        if not waivers:
+            return []
+        superseded = await self._superseded_waivers(
+            meeting_id, organization_id, waivers
+        )
 
         # Get user names (org-scoped: w.user_id/w.waiver_granted_by come off
         # an already org-filtered MeetingAttendee row, but a name lookup is
@@ -357,6 +368,7 @@ class AttendanceDashboardService:
                     "user_id": str(w.user_id),
                     "member_name": user.display_name if user else "Unknown",
                     "waiver_reason": w.waiver_reason,
+                    "superseded_by": superseded.get(str(w.user_id)),
                     "granted_by": (
                         str(w.waiver_granted_by) if w.waiver_granted_by else None
                     ),
@@ -368,3 +380,46 @@ class AttendanceDashboardService:
             )
 
         return waiver_list
+
+    async def _superseded_waivers(
+        self,
+        meeting_id: str,
+        organization_id: str,
+        waivers: List[MeetingAttendee],
+    ) -> Dict[str, str]:
+        """What the tally counts instead of each waiver it does not count."""
+        # The endpoint resolved the meeting for this caller already.
+        held_on = await self.db.scalar(
+            select(Meeting.meeting_date).where(
+                Meeting.id == meeting_id, Meeting.organization_id == organization_id
+            )
+        )
+        if held_on is None:
+            return {}
+        leaves: Dict[str, List[MemberLeaveOfAbsence]] = {}
+        for leave in (
+            await self.db.execute(
+                select(MemberLeaveOfAbsence).where(
+                    MemberLeaveOfAbsence.organization_id == organization_id,
+                    MemberLeaveOfAbsence.active.is_(True),
+                    MemberLeaveOfAbsence.user_id.in_([str(w.user_id) for w in waivers]),
+                )
+            )
+        ).scalars():
+            leaves.setdefault(str(leave.user_id), []).append(leave)
+
+        outcome: Dict[str, str] = {}
+        for waiver in waivers:
+            member_id = str(waiver.user_id)
+            tally = tally_attendance(
+                [(meeting_id, held_on)],
+                (held_on, held_on),
+                waived_ids={meeting_id},
+                present_ids={meeting_id} if waiver.present else set(),
+                leaves=leaves.get(member_id, []),
+            )
+            if tally.on_leave:
+                outcome[member_id] = "on_leave"
+            elif tally.attended:
+                outcome[member_id] = "attended"
+        return outcome

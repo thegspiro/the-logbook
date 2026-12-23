@@ -5,8 +5,10 @@ import {
   clearAllEquipmentCheckDrafts,
   deleteEquipmentCheckDraft,
   EQUIPMENT_CHECK_DRAFT_RETENTION_MS,
+  listStartedDrafts,
   loadEquipmentCheckDraft,
   saveEquipmentCheckDraft,
+  startedDraftRevision,
   type EquipmentCheckDraftIdentity,
 } from './equipmentCheckDrafts';
 
@@ -26,6 +28,40 @@ describe('equipment-check drafts', () => {
       request.onsuccess = () => resolve();
       request.onerror = () => resolve();
     });
+  });
+
+  it("lists this member's answered checks, newest first and once each", async () => {
+    const owner = { organizationId: 'org-a', userId: 'user-a' };
+    const passed = { results: { i1: { status: 'pass' } } };
+    await saveEquipmentCheckDraft(base, passed, 1_000);
+    await saveEquipmentCheckDraft({ ...base, templateRevision: 'revision-b' }, passed, 2_000);
+    await saveEquipmentCheckDraft({ ...base, shiftId: 'standalone' }, { seals: { c1: { confirmed: true } } }, 3_000);
+    await saveEquipmentCheckDraft(
+      { ...base, shiftId: 'standalone:app-7' },
+      { ...passed, apparatusId: 'app-7', apparatusName: 'Engine 7' },
+      2_500
+    );
+    // Opened, with only the carried counts in it.
+    await saveEquipmentCheckDraft(
+      { ...base, shiftId: 'opened' },
+      { results: { i1: { status: 'not_checked' } } },
+      4_000
+    );
+    await saveEquipmentCheckDraft({ ...base, userId: 'user-b', shiftId: 'theirs' }, passed, 5_000);
+
+    await saveEquipmentCheckDraft(
+      { ...base, shiftId: 'noted' },
+      { results: { i1: { status: 'not_checked', notes: 'Bracket cracked' } } },
+      4_500
+    );
+
+    expect(await listStartedDrafts(owner, 6_000)).toEqual([
+      { shiftId: 'noted', templateId: 'template-a', updatedAt: 4_500 },
+      { shiftId: null, templateId: 'template-a', updatedAt: 3_000 },
+      { shiftId: null, templateId: 'template-a', apparatusId: 'app-7', apparatusName: 'Engine 7', updatedAt: 2_500 },
+      { shiftId: 'shift-a', templateId: 'template-a', updatedAt: 2_000 },
+    ]);
+    expect(await listStartedDrafts(owner, 4_501 + EQUIPMENT_CHECK_DRAFT_RETENTION_MS)).toEqual([]);
   });
 
   it('reports a deletion that did not commit', async () => {
@@ -164,5 +200,24 @@ describe('equipment-check drafts', () => {
 
     expect(await clearAllEquipmentCheckDrafts()).toBe(2);
     expect(await loadEquipmentCheckDraft(base)).toBeNull();
+  });
+
+  // EC2-24: a check begun on the device reopens on the version it began on.
+  describe('startedDraftRevision', () => {
+    it('is the revision of the unfinished answers', async () => {
+      await saveEquipmentCheckDraft({ ...base, templateRevision: '4' }, { answer: 'pass' });
+
+      expect(await startedDraftRevision(base)).toBe(4);
+    });
+
+    it('is nothing when no check was begun', async () => {
+      expect(await startedDraftRevision(base)).toBeUndefined();
+    });
+
+    it('is nothing when the draft names no revision', async () => {
+      await saveEquipmentCheckDraft({ ...base, templateRevision: '' }, { answer: 'pass' });
+
+      expect(await startedDraftRevision(base)).toBeUndefined();
+    });
   });
 });

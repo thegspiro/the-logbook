@@ -41,12 +41,15 @@ from app.schemas.forms import (  # Form schemas; Field schemas; Submission schem
     MemberLookupResponse,
     SubmissionsListResponse,
 )
+from app.services import form_files
 from app.services.forms_service import FormsService
+from app.services.module_documents import serve_document
 from app.services.recruitment_pause_service import (
     RecruitmentPauseService,
     pause_message,
 )
 from app.utils.contact_visibility import load_contact_policy
+from app.utils.download_names import original_stem
 
 router = APIRouter()
 
@@ -854,6 +857,71 @@ async def get_submission(
     return response
 
 
+@router.get("/{form_id}/submissions/{submission_id}/files/{field_id}")
+async def download_submission_file(
+    form_id: UUID,
+    submission_id: UUID,
+    field_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("forms.manage")),
+):
+    """
+    Download a file or signature given as an answer. A file given for a
+    sensitive question also needs ``sensitive_answers.view``, and the
+    download is audit-logged.
+
+    **Authentication required**
+    **Requires permission: forms.manage**
+    """
+    service = FormsService(db)
+    submission = await service.get_submission_by_id(
+        submission_id=submission_id,
+        organization_id=current_user.organization_id,
+        form_id=form_id,
+    )
+    answer = None
+    is_sensitive = False
+    if submission is not None:
+        answer, is_sensitive = form_files.linked_answer(
+            submission,
+            str(field_id),
+            await service.sensitive_field_ids(form_id),
+        )
+    if answer is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="File not found"
+        )
+    if is_sensitive:
+        if not user_has_permission(current_user, SENSITIVE_ANSWERS_VIEW.name):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to view sensitive answers",
+            )
+        await log_audit_event(
+            db=db,
+            event_type="form_sensitive_answers_viewed",
+            event_category="forms",
+            severity="info",
+            event_data={
+                "form_id": str(form_id),
+                "submission_ids": [str(submission_id)],
+                "field_id": str(field_id),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+    # The submission was just authorized, so the link is the authority; the
+    # folder's rights are the same two permissions.
+    return await serve_document(
+        db,
+        answer["document_id"],
+        current_user,
+        name_parts=[original_stem(answer.get("file_name"))],
+        fallback="form-answer",
+        folder_rights=False,
+    )
+
+
 @router.post(
     "/{form_id}/submissions/{submission_id}/reprocess",
     response_model=FormSubmissionResponse,
@@ -861,6 +929,13 @@ async def get_submission(
 async def reprocess_submission_integrations(
     form_id: UUID,
     submission_id: UUID,
+    override_phase_gate: bool = Query(
+        False,
+        description=(
+            "Register the member for an event their training phase does not "
+            "reach yet, which a registration form refuses otherwise"
+        ),
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("forms.manage")),
 ):
@@ -875,6 +950,7 @@ async def reprocess_submission_integrations(
         submission_id=submission_id,
         organization_id=current_user.organization_id,
         form_id=form_id,
+        override_phase_gate=override_phase_gate,
     )
 
     if error or submission is None:
@@ -891,6 +967,7 @@ async def reprocess_submission_integrations(
         event_data={
             "form_id": str(form_id),
             "submission_id": str(submission_id),
+            "override_phase_gate": override_phase_gate,
         },
         user_id=str(current_user.id),
         username=current_user.username,

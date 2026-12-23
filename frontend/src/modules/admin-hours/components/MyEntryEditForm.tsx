@@ -17,16 +17,17 @@ import { adminHoursEntryService } from '../services/api';
 import type { AdminHoursCategory, AdminHoursEntry, AdminHoursEntryEdit } from '../types';
 import { formatDuration } from '../utils/formatDuration';
 import { addHoursExact, syncEndToStartExact, resolveEndUtc, type DerivedEndTime } from '../utils/entryTimes';
+import { NOTE_MAX_LENGTH } from './categoryFields';
 import QuickDurationButtons from './QuickDurationButtons';
 
 type EntryField = 'category_id' | 'clock_in_at' | 'clock_out_at' | 'description';
 
-/** The fields as a 422 names them; admin-hours request schemas are snake_case and set no max_length. */
+/** The fields as a 422 names them; admin-hours request schemas are snake_case. */
 const SERVER_FIELDS: Record<EntryField, ServerFieldSpec> = {
   category_id: { label: 'Category' },
   clock_in_at: { label: 'Start Time' },
   clock_out_at: { label: 'End Time' },
-  description: { label: 'Description' },
+  description: { label: 'Description', maxLength: NOTE_MAX_LENGTH },
 };
 
 interface MyEntryEditFormProps {
@@ -231,6 +232,7 @@ const MyEntryEditForm: React.FC<MyEntryEditFormProps> = ({ entry, categories, ti
             type="text"
             autoComplete="off"
             value={description}
+            maxLength={NOTE_MAX_LENGTH}
             onChange={(e) => {
               setDescription(e.target.value);
               clearError('description');

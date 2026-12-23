@@ -64,6 +64,7 @@ async def _insert_event(
     *,
     title: str,
     max_attendees: int | None,
+    allow_guests: bool = True,
 ) -> str:
     event_id = _uid()
     start = datetime.now(timezone.utc) + timedelta(days=3)
@@ -73,9 +74,10 @@ async def _insert_event(
             # so a raw INSERT has to supply it.
             "INSERT INTO events (id, organization_id, title, event_type, "
             "start_datetime, end_datetime, requires_rsvp, is_mandatory, "
-            "is_cancelled, is_draft, max_attendees, reminder_schedule) "
+            "is_cancelled, is_draft, max_attendees, allow_guests, "
+            "reminder_schedule) "
             "VALUES (:id, :org, :title, 'training', :start, :end, 1, 0, "
-            "0, 0, :cap, '[24]')"
+            "0, 0, :cap, :guests, '[24]')"
         ),
         {
             "id": event_id,
@@ -84,6 +86,7 @@ async def _insert_event(
             "start": start,
             "end": start + timedelta(hours=2),
             "cap": max_attendees,
+            "guests": allow_guests,
         },
     )
     await db_session.flush()
@@ -145,6 +148,24 @@ async def _waitlist_count(
 
 
 class TestWaitlistCountProjection:
+    async def test_a_party_with_guests_waits_while_guests_are_off(
+        self, db_session, org_and_user
+    ):
+        """Promotion passes over it (EV2-80), so the card does not count it."""
+        org_id, user_id = org_and_user
+        event_id = await _insert_event(
+            db_session,
+            org_id,
+            title="Members Only Now",
+            max_attendees=1,
+            allow_guests=False,
+        )
+        await _insert_waitlisted(db_session, org_id, event_id, guest_count=0)
+        await _insert_waitlisted(db_session, org_id, event_id, guest_count=1)
+
+        service = EventService(db_session)
+        assert await _waitlist_count(service, org_id, user_id, event_id) == 1
+
     async def test_counts_parties_that_can_still_fit(self, db_session, org_and_user):
         org_id, user_id = org_and_user
         event_id = await _insert_event(

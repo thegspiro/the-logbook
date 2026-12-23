@@ -28,10 +28,10 @@ import toast from 'react-hot-toast';
 import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
 import type { EquipmentCheckTemplate } from '../types/equipmentCheck';
 import { TEMPLATE_TYPE_LABELS, normalizeCheckType, type TemplateType } from '../types/equipmentCheck';
-import { apparatusTypeLabel } from '../pages/equipmentCheckPresets';
 import { positionLabel } from '../../scheduling/utils/positionLabels';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { CloneChecklistDialog } from './CloneChecklistDialog';
+import { apparatusTypeLabel } from '../pages/equipmentCheckPresets';
 
 import { useConfirm } from '../../../contexts/ConfirmContext';
 // ─── Helpers ────────────────────────────────────────────────────────────────

@@ -7,9 +7,10 @@ screening requirement that applies to them:
   one. The record is theirs, so the confirmation email and its calendar
   invite, and the day-before reminder, go out exactly as for an appointment
   an officer booked;
-* **mark it done** — the record becomes *completed* and counts toward
-  compliance at once, marked ``self_recorded`` (MS-7) so the compliance views
-  show who entered it. When the department has named an admin-hours category
+* **mark it done** — the visit waits on the doctor (owner decision,
+  2026-12-22): an on-time one keeps the member compliant, and nothing is
+  cleared until the result is saved. It is marked ``self_recorded`` (MS-7) so
+  the compliance views show who entered it. When the department has named an admin-hours category
   for physicals on its physicals page, the member may claim the time spent:
   a pending admin-hours entry, approved like any typed-in hours.
 
@@ -69,6 +70,7 @@ _DONE = (
     ScreeningStatus.PASSED.value,
     ScreeningStatus.COMPLETED.value,
     ScreeningStatus.WAIVED.value,
+    ScreeningStatus.PENDING_REVIEW.value,
 )
 
 
@@ -175,6 +177,7 @@ class ScreeningSelfService:
                     due_date=item.expiration_date,
                     in_grace_period=item.in_grace_period,
                     last_done=item.last_screening_date if item.is_compliant else None,
+                    awaiting_result_since=item.awaiting_result_since,
                     self_recorded=item.self_recorded,
                     appointment=(
                         MyScreeningAppointment(
@@ -294,10 +297,10 @@ class ScreeningSelfService:
         """Mark the requirement done, completing the booked appointment if any.
 
         Only a booking dated on or before ``completed_date`` is completed; a
-        later one stays booked beside the new completed record.
+        later one stays booked beside the new record.
 
-        Counts toward compliance at once, marked self-recorded (owner,
-        2026-12-07). With hours, a pending admin-hours entry is created in the
+        The visit then waits on the doctor's result, marked self-recorded
+        (owner, 2026-12-22). With hours, a pending admin-hours entry is created in the
         department's category, in the same transaction, so a refused entry
         (an overlap, a time in the future) leaves the record unchanged.
 
@@ -350,7 +353,7 @@ class ScreeningSelfService:
             user_id=user_id,
             screening_type=requirement.screening_type,
         )
-        record.status = ScreeningStatus.COMPLETED
+        record.status = ScreeningStatus.PENDING_REVIEW
         record.completed_date = completed_date
         record.self_recorded = True
         if created:

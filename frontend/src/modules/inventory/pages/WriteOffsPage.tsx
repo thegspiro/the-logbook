@@ -11,6 +11,7 @@ import { inventoryService } from '../../../services/api';
 import type { WriteOffRequestItem } from '../types';
 import { getStatusLabel, getWriteOffReasonLabel, REQUEST_STATUS_BADGES } from '../types';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { useAuthStore } from '../../../stores/authStore';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useDeepLinkedRecord } from '../../../hooks/useDeepLinkedRecord';
 import { formatDate } from '../../../utils/dateFormatting';
@@ -37,6 +38,7 @@ const REVIEW_FIELDS: Record<ReviewField, ServerFieldSpec & { id: string }> = {
 
 const WriteOffsPage: React.FC = () => {
   const tz = useTimezone();
+  const currentUserId = useAuthStore((s) => s.user?.id);
   const [writeOffs, setWriteOffs] = useState<WriteOffRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('pending');
@@ -96,6 +98,10 @@ const WriteOffsPage: React.FC = () => {
     (writeOff) => writeOff.id,
     (writeOff) => setReviewModal({ open: true, item: writeOff })
   );
+
+  // The server refuses it: approval needs a second person. Denying your own
+  // request is how it is withdrawn, so that stays.
+  const isOwnRequest = Boolean(currentUserId && reviewModal.item?.requested_by === currentUserId);
 
   const showReviewErrors = (next: Partial<Record<ReviewField, string>>) => {
     setReviewErrors(next);
@@ -319,8 +325,13 @@ const WriteOffsPage: React.FC = () => {
                   </strong>
                   . It will close {reviewModal.item.active_assignment_count || 0} active assignment(s),{' '}
                   {reviewModal.item.active_checkout_count || 0} checkout(s), and{' '}
-                  {reviewModal.item.active_issuance_count || 0} issuance(s).
+                  {reviewModal.item.active_issuance_count || 0} issuance(s), and the item leaves the active inventory.
                 </p>
+                {isOwnRequest && (
+                  <p className="mt-2 font-semibold">
+                    You filed this request, so another officer has to approve it. You can deny it to withdraw it.
+                  </p>
+                )}
               </div>
 
               <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
@@ -429,7 +440,7 @@ const WriteOffsPage: React.FC = () => {
                   onClick={() => {
                     void handleReview('approved');
                   }}
-                  disabled={submitting}
+                  disabled={submitting || isOwnRequest}
                   className="btn-danger btn-md flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
                   <Check className="h-4 w-4" />

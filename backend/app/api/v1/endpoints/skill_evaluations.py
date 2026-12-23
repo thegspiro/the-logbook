@@ -39,8 +39,13 @@ from app.schemas.training_program import (
     SkillEvaluationUpdate,
     SkillEvaluatorCheckResponse,
     SkillEvaluatorMember,
+    SkillSignoffDecision,
+    SkillSignoffPending,
 )
-from app.services.suspension_policy import authority_positions
+from app.services.skill_signoff_service import (
+    SkillSignoffService,
+    named_evaluator_decision,
+)
 from app.utils.model_updates import apply_updates
 
 router = APIRouter()
@@ -278,6 +283,72 @@ async def create_skill_evaluation(
     return (await _responses(db, org_id, [skill]))[0]
 
 
+@router.get("/pending-signoffs", response_model=list[SkillSignoffPending])
+async def list_pending_signoffs(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Shift-report sign-offs waiting for one of the skill's named evaluators.
+
+    A training officer (training.manage) sees every one; any other member sees
+    only those they are named to decide.
+
+    **Authentication required**
+    """
+    return await SkillSignoffService(db).list_pending(
+        str(current_user.organization_id),
+        current_user,
+        user_has_permission(current_user, "training.manage"),
+    )
+
+
+@router.post("/pending-signoffs/{checkoff_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def decide_pending_signoff(
+    checkoff_id: UUID,
+    decision: SkillSignoffDecision,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Confirm a pending sign-off, or record that the skill was not met.
+
+    Only one of the skill's named evaluators may, and never for themselves.
+    Confirming counts the skill toward the member's competency and any program
+    requirement it feeds.
+
+    **Authentication required**
+    """
+    try:
+        checkoff = await SkillSignoffService(db).decide(
+            str(current_user.organization_id),
+            str(checkoff_id),
+            current_user,
+            user_has_permission(current_user, "training.manage"),
+            decision.passed,
+        )
+    except LookupError as e:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
+    except PermissionError as e:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    await log_audit_event(
+        db=db,
+        event_type="skill_signoff_decided",
+        event_category="training",
+        severity="info",
+        event_data={
+            "checkoff_id": str(checkoff_id),
+            "skill_id": str(checkoff.skill_evaluation_id),
+            "member_id": str(checkoff.user_id),
+            "passed": decision.passed,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+
 @router.get("/{skill_id}", response_model=SkillEvaluationResponse)
 async def get_skill_evaluation(
     skill_id: UUID,
@@ -410,30 +481,15 @@ def evaluator_decision(skill: SkillEvaluation, user: User) -> tuple[bool, str]:
     same matcher as ``require_permission``, so a wildcard or a rank grant
     counts. It used to read position permissions by hand, which missed both.
     """
-    allowed = skill.allowed_evaluators
-    if not allowed:
-        ok = user_has_permission(user, "training.manage")
-        return ok, (
-            "Authorized via training.manage permission"
-            if ok
-            else "Default: requires training.manage permission"
-        )
-    if allowed.get("type") == "roles":
-        required = set(allowed.get("roles") or [])
-        held = {p.slug for p in authority_positions(user)}
-        matching = sorted(held & required)
-        if matching:
-            return True, f"Authorized via position(s): {', '.join(matching)}"
-        return False, f"Required position(s): {', '.join(sorted(required))}"
-    if allowed.get("type") == "specific_users":
-        ok = str(user.id) in {str(u) for u in allowed.get("user_ids") or []}
-        return ok, (
-            "Authorized as designated evaluator"
-            if ok
-            else "Not in designated evaluators list"
-        )
-    # An unrecognised shape fails closed.
-    return False, "Evaluator rule not recognised"
+    decision = named_evaluator_decision(skill, user)
+    if decision is not None:
+        return decision
+    ok = user_has_permission(user, "training.manage")
+    return ok, (
+        "Authorized via training.manage permission"
+        if ok
+        else "Default: requires training.manage permission"
+    )
 
 
 @router.post("/{skill_id}/check-evaluator", response_model=SkillEvaluatorCheckResponse)

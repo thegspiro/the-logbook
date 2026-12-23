@@ -116,6 +116,34 @@ describe('DepartmentContactCard', () => {
     expect(screen.getByRole('button', { name: /save contact details/i })).toBeDisabled();
   });
 
+  it('saves the valid edits and keeps a refused one flagged', async () => {
+    const user = userEvent.setup();
+    mockUpdateContactDetails.mockResolvedValue(
+      profile({
+        mailing_address: { line1: '100 Main Street', line2: '', city: 'Falls Church', state: 'VA', zip: '22043' },
+      })
+    );
+    renderWithRouter(<DepartmentContactCard onSaved={vi.fn()} />);
+
+    const phone = await screen.findByLabelText('Phone');
+    await user.clear(phone);
+    await user.type(phone, '555');
+    const zip = screen.getByLabelText('ZIP');
+    await user.clear(zip);
+    await user.type(zip, '22043');
+    await user.click(screen.getByRole('button', { name: /save contact details/i }));
+
+    await waitFor(() => expect(mockUpdateContactDetails).toHaveBeenCalledTimes(1));
+    const sent = mockUpdateContactDetails.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(sent).not.toHaveProperty('phone');
+    expect(sent['mailing_address']).toMatchObject({ zip: '22043' });
+    // The number is still there to correct, and nothing else is left to save.
+    await waitFor(() => expect(screen.getByRole('button', { name: /save contact details/i })).toBeDisabled());
+    expect(screen.getByLabelText('Phone')).toHaveValue('555');
+    expect(screen.getByLabelText('Phone')).toBeInvalid();
+    expect(screen.getByLabelText('ZIP')).toHaveValue('22043');
+  });
+
   it('puts the saved values back on Discard', async () => {
     const user = userEvent.setup();
     renderWithRouter(<DepartmentContactCard onSaved={vi.fn()} />);
@@ -152,11 +180,11 @@ describe('DepartmentContactCard', () => {
 
     const phone = await screen.findByLabelText('Phone');
     await user.clear(phone);
-    await user.type(phone, '555');
+    await user.type(phone, '555-0199');
     await user.click(screen.getByRole('button', { name: /save contact details/i }));
 
     await waitFor(() => expect(mockUpdateContactDetails).toHaveBeenCalledTimes(1));
-    expect(screen.getByLabelText('Phone')).toHaveValue('555');
+    expect(screen.getByLabelText('Phone')).toHaveValue('555-0199');
     expect(onSaved).not.toHaveBeenCalled();
   });
 });

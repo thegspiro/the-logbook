@@ -55,6 +55,8 @@ const {
   mockGetUnreadCount,
   mockGetMyNotifications,
   mockAcknowledge,
+  mockUpdateMessage,
+  mockClearMessage,
   mockGetMyTraining,
   mockGetEvents,
   mockCreateOrUpdateRSVP,
@@ -82,6 +84,8 @@ const {
   mockGetMyNotifications: vi.fn(),
   mockGetMyUnreadCountsByCategory: vi.fn(),
   mockAcknowledge: vi.fn(),
+  mockUpdateMessage: vi.fn(),
+  mockClearMessage: vi.fn(),
   mockGetMyTraining: vi.fn(),
   mockGetEvents: vi.fn(),
   mockCreateOrUpdateRSVP: vi.fn(),
@@ -127,7 +131,8 @@ vi.mock('../services/api', () => ({
     getUnreadCount: mockGetUnreadCount,
     markAsRead: vi.fn().mockResolvedValue(undefined),
     acknowledge: mockAcknowledge,
-    updateMessage: vi.fn().mockResolvedValue({}),
+    updateMessage: mockUpdateMessage,
+    clearMessage: mockClearMessage,
   },
   trainingProgramService: {
     getMyEnrollments: mockGetTrainingEnrollments,
@@ -255,6 +260,8 @@ const ALL_SERVICE_MOCKS = [
   mockGetUnreadCount,
   mockGetMyNotifications,
   mockAcknowledge,
+  mockUpdateMessage,
+  mockClearMessage,
   mockGetMyTraining,
   mockGetEvents,
   mockCreateOrUpdateRSVP,
@@ -298,6 +305,8 @@ describe('Dashboard', () => {
     mockGetMyUnreadCountsByCategory.mockResolvedValue({ categories: {} });
     mockMarkNotificationRead.mockResolvedValue(undefined);
     mockAcknowledge.mockResolvedValue(undefined);
+    mockUpdateMessage.mockResolvedValue({});
+    mockClearMessage.mockResolvedValue(undefined);
     mockGetMyTraining.mockResolvedValue({ hours_summary: { total_hours: 0, hours_this_month: 0 }, certifications: [] });
     mockGetEvents.mockResolvedValue([]);
     mockGetEligiblePositions.mockResolvedValue({ positions: ['firefighter'], is_excluded: false });
@@ -2727,33 +2736,44 @@ describe('Dashboard', () => {
       });
     });
 
-    // MSG2-9: the X on a persistent message deactivates it for every member
-    // (PATCH is_active=false), and it was offered on settings.manage alone,
-    // which the endpoint refuses — and fired on one tap.
-    it('offers clearing a persistent message only to a notifications manager', async () => {
-      mockCheckPermission.mockImplementation((permission: string) => permission === 'settings.manage');
-      mockGetInbox.mockResolvedValue([makeMessage({ id: 'msg-2', title: 'Spotter required', is_persistent: true })]);
-
-      renderWithRouter(<Dashboard />);
-
-      const feed = await screen.findByRole('region', { name: 'My Updates' });
-      await within(feed).findByText('Spotter required');
-      expect(within(feed).queryByRole('button', { name: /Clear persistent message/ })).not.toBeInTheDocument();
-    });
-
-    it('asks before clearing a persistent message for everyone', async () => {
-      mockCheckPermission.mockImplementation((permission: string) => permission === 'notifications.manage');
-      mockGetInbox.mockResolvedValue([makeMessage({ id: 'msg-2', title: 'Spotter required', is_persistent: true })]);
+    // MSG2-14: clearing used to take the message down for every member, and was
+    // offered only to somebody who may do that. It is now each member's own.
+    it('lets a member without permissions clear a persistent message from their own dashboard', async () => {
+      mockCheckPermission.mockReturnValue(false);
+      mockGetInbox.mockResolvedValueOnce([
+        makeMessage({ id: 'msg-2', title: 'Spotter required', is_persistent: true }),
+      ]);
+      mockGetInbox.mockResolvedValue([]);
       const user = userEvent.setup();
 
       renderWithRouter(<Dashboard />);
 
       const feed = await screen.findByRole('region', { name: 'My Updates' });
-      await user.click(await within(feed).findByRole('button', { name: /Clear persistent message/ }));
-      const dialog = await screen.findByRole('dialog', { name: 'Clear this message for everyone?' });
-      expect(dialog).toHaveTextContent(/every member/);
-      await user.click(within(dialog).getByRole('button', { name: 'Keep it' }));
-      expect(within(feed).getByText('Spotter required')).toBeInTheDocument();
+      await user.click(await within(feed).findByRole('button', { name: 'Clear from my dashboard: Spotter required' }));
+
+      expect(mockClearMessage).toHaveBeenCalledWith('msg-2');
+      expect(mockUpdateMessage).not.toHaveBeenCalled();
+      await waitFor(() => expect(within(feed).queryByText('Spotter required')).not.toBeInTheDocument());
+    });
+
+    it('does not offer clearing while an acknowledgment is owed', async () => {
+      mockGetInbox.mockResolvedValue([
+        makeMessage({ id: 'msg-2', title: 'New SOP', is_persistent: true, requires_acknowledgment: true }),
+        makeMessage({
+          id: 'msg-3',
+          title: 'Old SOP',
+          is_persistent: true,
+          requires_acknowledgment: true,
+          is_read: true,
+          is_acknowledged: true,
+        }),
+      ]);
+
+      renderWithRouter(<Dashboard />);
+
+      const feed = await screen.findByRole('region', { name: 'My Updates' });
+      await within(feed).findByRole('button', { name: 'Clear from my dashboard: Old SOP' });
+      expect(within(feed).queryByRole('button', { name: 'Clear from my dashboard: New SOP' })).not.toBeInTheDocument();
     });
 
     it('renders pending messages, with the badge on persistent ones', async () => {
@@ -2910,7 +2930,7 @@ describe('Dashboard', () => {
       expect(mockNavigate).not.toHaveBeenCalledWith('/messages/msg-link-kbd');
 
       // The row itself still responds to keyboard activation.
-      const row = within(feed).getByRole('button', { name: /Fill the duty survey/ });
+      const row = within(feed).getByRole('button', { name: /^Fill the duty survey/ });
       row.focus();
       await user.keyboard('{Enter}');
       expect(mockNavigate).toHaveBeenCalledWith('/messages/msg-link-kbd');

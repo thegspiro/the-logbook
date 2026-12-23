@@ -147,13 +147,14 @@ export function sealBlockers(stop: LapStop, today: Date = new Date()): CheckItem
  *
  * Counts and pass/fails are cleared by the seal. A `level` is not — a cylinder
  * loses pressure whether or not anybody opened the bag — and neither is
- * anything with an expiry, whatever its type.
+ * anything with an expiry, whatever its type. Nor is a required count with no
+ * earlier number: there is nothing for the tag to say is unchanged.
  */
 export function sealCannotClear(items: CheckItemSpec[]): CheckItemSpec[] {
   return items.filter((i) => {
     const t = normalizeCheckType(i.checkType);
     if (t === CheckType.LEVEL || t === CheckType.EXPIRY) return true;
-    return Boolean(i.expirationDate);
+    return Boolean(i.expirationDate) || i.notClearedBySeal === true;
   });
 }
 

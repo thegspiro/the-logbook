@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { ORGANIZATION_PROFILE_MAX_LENGTH, organizationEmailError } from './organizationProfile';
+import {
+  ORGANIZATION_PROFILE_MAX_LENGTH,
+  organizationEmailError,
+  organizationWebsiteError,
+} from './organizationProfile';
 
 describe('organizationEmailError', () => {
   it('accepts an ordinary address', () => {
@@ -21,6 +25,17 @@ describe('organizationEmailError', () => {
       expect(organizationEmailError(value)).toMatch(/enter an email address/i);
     }
   );
+});
+
+describe('organizationWebsiteError', () => {
+  // The server takes the same address: backend/tests/test_member_contact_and_hours_limits.py.
+  it.each(['www.department.org', 'https://dept.example.co.uk:8443', 'www.café.org'])('accepts %s', (value) => {
+    expect(organizationWebsiteError(value)).toBeNull();
+  });
+
+  it.each(['department', 'not a url', 'café'])('refuses %s', (value) => {
+    expect(organizationWebsiteError(value)).toMatch(/enter a website address/i);
+  });
 });
 
 describe('ORGANIZATION_PROFILE_MAX_LENGTH', () => {
