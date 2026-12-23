@@ -422,7 +422,7 @@ describe('replacing expiring stock from inside the sweep', () => {
         onBack={vi.fn()}
       />
     );
-    expect(await screen.findByTestId('expiry-epi')).toHaveTextContent('2020-01-01');
+    expect(await screen.findByTestId('expiry-epi')).toHaveTextContent('1/1/2020');
 
     await user.click(within(screen.getByTestId('expiry-epi')).getByRole('button', { name: 'Replace' }));
     // Scoped: the row's Replace and the lot's Replace are both on screen now.
@@ -431,7 +431,7 @@ describe('replacing expiring stock from inside the sweep', () => {
     await user.click(modal.getByRole('button', { name: 'Replace' }));
 
     await waitFor(() => expect(mockSwapItemLot).toHaveBeenCalled());
-    await waitFor(() => expect(screen.getByTestId('expiry-epi')).toHaveTextContent('2099-12-31'));
-    expect(screen.getByTestId('expiry-epi')).not.toHaveTextContent('2020-01-01');
+    await waitFor(() => expect(screen.getByTestId('expiry-epi')).toHaveTextContent('12/31/2099'));
+    expect(screen.getByTestId('expiry-epi')).not.toHaveTextContent('1/1/2020');
   });
 });

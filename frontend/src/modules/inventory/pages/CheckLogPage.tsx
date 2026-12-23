@@ -19,7 +19,7 @@
  * `apparatusId` pinned.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   AlertTriangle,
@@ -32,7 +32,6 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import toast from 'react-hot-toast';
 import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
 import type {
   CheckLogCell,
@@ -45,6 +44,7 @@ import { CHECK_OUTCOME_LABELS } from '../../../modules/inventory/types/equipment
 import {
   OUTCOME_LEGEND,
   OUTCOME_PILL,
+  OUTCOME_STRIPE,
   OUTCOME_SWATCH,
   TIMING_LABELS,
   TIMING_SHORT,
@@ -75,6 +75,7 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
   const tz = useTimezone();
   const [data, setData] = useState<CheckLogResponse | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [windowDates, setWindowDates] = useState<number>(14);
   const [view, setView] = useState<ViewMode>('grid');
   const [search, setSearch] = useState('');
@@ -160,21 +161,28 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
     setView('log');
   }, [searchParams, setSearchParams]);
 
+  const loadSeq = useRef(0);
   const load = useCallback(async () => {
+    const seq = ++loadSeq.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const result = await equipmentCheckService.getCheckLog({
         dates: windowDates,
         ...(apparatusId ? { apparatus_id: apparatusId } : {}),
       });
+      // A slower answer for the window just left must not replace this one.
+      if (seq !== loadSeq.current) return;
       setData(result);
       // A member scoped to their own checks gets no grid, so the toggle would
       // land on an empty view. Move them to the one that has content.
       if (result.scope === 'own') setView('log');
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load check log'));
+      if (seq !== loadSeq.current) return;
+      setData(null);
+      setLoadError(getErrorMessage(err, 'Failed to load check log'));
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, [windowDates, apparatusId]);
 
@@ -384,7 +392,7 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
                 <SummaryChip
                   count={summary.missed}
                   label="missed"
-                  tone={CHIP_TONES.crit}
+                  tone={CHIP_TONES.warn}
                   active={missedChipActive}
                   onClick={() => toggleQuickFilter('missed', missedChipActive)}
                 />
@@ -393,7 +401,7 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
                 <SummaryChip
                   count={summary.withFindings}
                   label="found a problem"
-                  tone={CHIP_TONES.warn}
+                  tone={CHIP_TONES.crit}
                   active={findingsChipActive}
                   onClick={() => toggleQuickFilter('findings', findingsChipActive)}
                 />
@@ -408,11 +416,24 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
           <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" aria-hidden="true" />
           <span className="text-theme-text-muted ml-2 text-sm">Loading check log...</span>
         </div>
+      ) : loadError ? (
+        <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+          <p className="text-sm">{loadError}</p>
+          <button type="button" onClick={() => void load()} className="btn-secondary btn-sm">
+            Try again
+          </button>
+        </div>
       ) : !data || (data.entries.length === 0 && data.rows.length === 0) ? (
         <EmptyState
           icon={ClipboardList}
           title="Nothing in this window"
-          description="No checks were expected on any apparatus over these duty days. Check templates are set up per apparatus or apparatus type."
+          description={
+            data?.scope === 'own'
+              ? 'You performed no checks over these duty days.'
+              : apparatusId
+                ? 'No checks were expected on this apparatus over these duty days. Check templates are set up per apparatus or apparatus type.'
+                : 'No checks were expected on any apparatus over these duty days. Check templates are set up per apparatus or apparatus type.'
+          }
         />
       ) : effectiveView === 'grid' && canShowGrid ? (
         <CheckGrid data={data} onOpenDay={(row, cell) => setOpenDay({ row, cell })} />
@@ -686,11 +707,7 @@ const CheckEntries: React.FC<{ entries: CheckLogEntry[]; tz: string; scoped: boo
             <div
               key={`${entry.shiftId}-${entry.templateId}`}
               className={`bg-theme-surface border-theme-surface-border flex flex-col gap-2 rounded-lg border border-l-[3px] px-3 py-2.5 sm:flex-row sm:items-center ${
-                entry.status === 'passed'
-                  ? 'border-l-green-500'
-                  : entry.status === 'missed' || entry.status === 'out_of_service'
-                    ? 'border-l-red-500'
-                    : 'border-l-amber-500'
+                OUTCOME_STRIPE[entry.status]
               }`}
             >
               <div className="min-w-0 flex-1">

@@ -17,6 +17,7 @@
 import { AlertTriangle, Check, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import React from 'react';
 
+import { formatCalendarDate } from '@/utils/dateFormatting';
 import { CheckType, daysUntil, normalizeCheckType, submitterMaySwap } from '@/modules/inventory/types/equipmentCheck';
 
 import { countAnswer, expiryAnswer, levelAnswer } from './checkAnswers';
@@ -341,7 +342,7 @@ const GaugeCard: React.FC<{
       {short && (
         <p className="text-theme-alert-danger-title mt-2 flex items-start gap-1.5 text-[13px] font-bold">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Under the swap threshold — this opens a swap task and shows as a fault on the finished check.
+          Under the minimum, so this shows as a fault on the finished check.
         </p>
       )}
     </div>
@@ -479,8 +480,11 @@ const ExpiryRow: React.FC<{
                   : 'text-theme-text-muted'
             }`}
           >
-            {item.expirationDate ? `Expires ${item.expirationDate}` : 'No date on record'}
-            {days !== null && ` · ${expired ? `${Math.abs(days)} days ago` : `${days} days`}`}
+            {item.expirationDate
+              ? `${expired ? 'Expired' : 'Expires'} ${formatCalendarDate(item.expirationDate, { year: 'numeric', month: 'numeric', day: 'numeric' })}`
+              : 'No date on record'}
+            {days !== null &&
+              ` · ${expired ? `${Math.abs(days)} day${days === -1 ? '' : 's'} ago` : `${days} day${days === 1 ? '' : 's'}`}`}
             {inWindow && ` · pull at ${pullAt}`}
           </p>
         </div>

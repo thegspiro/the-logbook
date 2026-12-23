@@ -99,7 +99,7 @@ describe('the gauge card', () => {
     expect(onAnswer).toHaveBeenLastCalledWith('o2', { levelReading: 900, status: 'fail' });
 
     setup([cylinder], { o2: { levelReading: 900, status: 'fail' } });
-    expect(screen.getByText(/opens a swap task/)).toBeVisible();
+    expect(screen.getByText(/shows as a fault on the finished check/)).toBeVisible();
   });
 
   it('treats an emptied box as unread, not as an empty cylinder', async () => {
