@@ -450,7 +450,6 @@ describe('Quick Add offers only what its routes will open', () => {
   it('has cases of each kind to check', () => {
     expect(permissionGated.length).toBeGreaterThan(0);
     expect(moduleGated.length).toBeGreaterThan(0);
-    expect(adminConsoles.length).toBeGreaterThan(0);
   });
 
   // An action on an ungated route is exempt: offering it ungated is right, and
@@ -478,10 +477,8 @@ describe('Quick Add offers only what its routes will open', () => {
 
   // Same reasoning as the bottom bar's Store tab: the bar is member-facing,
   // and a manage-only console reached from it is a refusal for most people.
-  it.each(adminConsoles.map((entry) => [entry.action.id, entry] as const))(
-    '%s does not offer an admin console ungated',
-    (_id, { action, offered }) => {
-      expect(offered.length, `${action.id} offers an admin console ungated`).toBeGreaterThan(0);
-    }
-  );
+  // One test over the whole list, because the list may rightly be empty.
+  it('offers no admin console ungated', () => {
+    expect(adminConsoles.filter((entry) => entry.offered.length === 0).map((entry) => entry.action.id)).toEqual([]);
+  });
 });

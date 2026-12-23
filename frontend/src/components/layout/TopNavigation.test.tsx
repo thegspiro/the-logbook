@@ -239,3 +239,31 @@ describe('TopNavigation — the directory entry on administration pages', () => 
     for (const link of membersLinks()) expect(link).toHaveAttribute('aria-current', 'page');
   });
 });
+
+describe('TopNavigation — opening a link in a new tab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }])(
+    'leaves a click with %o to the browser',
+    (keys) => {
+      window.history.pushState({}, '', '/dashboard');
+      renderNav();
+
+      // fireEvent returns false when the click was cancelled, which is what stopped the new tab.
+      const link = screen.getAllByRole('link', { name: 'Documents' })[0] as HTMLElement;
+      expect(fireEvent.click(link, keys)).toBe(true);
+      expect(window.location.pathname).toBe('/dashboard');
+    }
+  );
+
+  it('opens the dashboard from the logo without reloading the app', () => {
+    window.history.pushState({}, '', '/members');
+    renderNav();
+
+    fireEvent.click(screen.getByRole('link', { name: /Dashboard/ }));
+
+    expect(window.location.pathname).toBe('/dashboard');
+  });
+});

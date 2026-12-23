@@ -59,11 +59,18 @@ import { offersSkillsTesting, usePracticalSkillsMethod } from '../../stores/prac
 import { useConnectedIntegrations } from '../../hooks/useConnectedIntegrations';
 import { NFC_ID_CARDS_INTEGRATION } from '../../modules/membership/constants/idCards';
 import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
-import { EVENTS_OWNED_ELSEWHERE, MEMBERS_OWNED_ELSEWHERE, canOpenAdministrationSection } from './adminNavigation';
+import {
+  EVENTS_OWNED_ELSEWHERE,
+  INVENTORY_ADMIN_OWNED_ELSEWHERE,
+  SCHEDULING_OWNED_ELSEWHERE,
+  canOpenAdministrationSection,
+  membersOwnedElsewhere,
+} from './adminNavigation';
 import { INTEGRATIONS_ENTRY_PERMISSIONS } from '../../modules/integrations/routes';
 import { prefetchRoute } from '../../utils/routePrefetch';
 import { useNotificationCountStore } from '../../hooks/useNotificationCount';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { OFFLINE_EXPLANATION, OFFLINE_LABEL } from './offlineStatusText';
 import { usePendingSyncStore } from '../../stores/pendingSyncStore';
 import { triggerAllOfflineDrains } from '../../hooks/useOfflineSyncEngine';
 import { GRANTS_NAV_ITEMS } from './grantsNavigation';
@@ -282,7 +289,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
     { label: 'Learning Center', path: '/learning', icon: BookOpen },
     // The administration and personal pages listed below live under these
     // two URLs, and each has its own entry; only that entry is current there.
-    { label: 'Members', path: '/members', icon: Users, excludePrefixes: MEMBERS_OWNED_ELSEWHERE },
+    { label: 'Members', path: '/members', icon: Users, excludePrefixes: membersOwnedElsewhere(currentUser?.id) },
     { label: 'Events', path: '/events', icon: Calendar, excludePrefixes: EVENTS_OWNED_ELSEWHERE },
     { label: 'Documents', path: '/documents', icon: FileText },
     // Offered only to a member assigned to an applicant: the assignment, not a
@@ -340,6 +347,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
             label: 'Shift Scheduling',
             path: '/scheduling',
             icon: Clock,
+            excludePrefixes: SCHEDULING_OWNED_ELSEWHERE,
           } as NavItem,
         ]
       : []),
@@ -622,6 +630,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                   path: '/inventory/admin',
                   icon: Package,
                   anyPermission: ['inventory.manage', 'inventory.check_manage'],
+                  excludePrefixes: INVENTORY_ADMIN_OWNED_ELSEWHERE,
                 } as NavItem,
               ]
             : []),
@@ -1195,15 +1204,13 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 title={
                   pendingSyncCount > 0
                     ? `Offline · ${pendingSyncCount} pending. Will sync when reconnected.`
-                    : 'You are offline. Submissions will queue and sync when reconnected.'
+                    : OFFLINE_EXPLANATION
                 }
               >
                 <WifiOff className={`h-4 w-4 shrink-0 ${collapsed ? '' : 'mr-2'}`} aria-hidden="true" />
                 {!collapsed && (
                   <span className="text-xs font-medium">
-                    {pendingSyncCount > 0
-                      ? `Offline · ${pendingSyncCount} pending`
-                      : 'Offline — will sync when reconnected'}
+                    {pendingSyncCount > 0 ? `Offline · ${pendingSyncCount} pending` : OFFLINE_LABEL}
                   </span>
                 )}
               </div>

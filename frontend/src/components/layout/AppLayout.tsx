@@ -101,6 +101,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         if (logo && isValidLogoUrl(logo)) {
           setLogoPreview(logo);
           localStorage.setItem('logoData', logo);
+        } else if (name && logo === null) {
+          // The department removed its logo. An answer with no name either is a
+          // server with no department yet, not a removal.
+          setLogoPreview(null);
+          localStorage.removeItem('logoData');
         }
         if (layout === 'top' || layout === 'left') {
           setNavigationLayout(layout);

@@ -1,5 +1,6 @@
 import type { SectionNavItem } from './sectionNavigation';
 import { visibleSectionNavItems } from './sectionNavigation';
+import { INVENTORY_OWNED_ELSEWHERE } from './adminNavigation';
 import { Boxes, Building2, ClipboardCheck, Package, ShieldCheck, Stethoscope, Truck } from 'lucide-react';
 import { APPARATUS_ENTRY_PERMISSIONS } from '../../modules/apparatus/routes';
 import { FACILITY_ENTRY_PERMISSIONS } from '../../modules/facilities/routes';
@@ -38,7 +39,13 @@ export function operationsNavItems(
     ...(inventory
       ? [
           { label: 'My Issued Gear', path: '/inventory/my-equipment', icon: Package },
-          { label: 'Inventory', path: '/inventory', icon: Package, permission: 'inventory.manage' },
+          {
+            label: 'Inventory',
+            path: '/inventory',
+            icon: Package,
+            permission: 'inventory.manage',
+            excludePrefixes: INVENTORY_OWNED_ELSEWHERE,
+          },
         ]
       : []),
     // Its own entry rather than a child of Inventory: the two are run by
