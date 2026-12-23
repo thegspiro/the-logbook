@@ -1212,3 +1212,109 @@ class TestRememberedDecisions:
             ).scalars()
         )
         assert minutes == [90, 24 * 60]
+
+
+class TestAnswersFollowTheRowTheyWereGivenFor:
+    """An answer about a scheduled shift names no shift: it is keyed by the
+    row. Correcting that row can pair it with a different shift, so the
+    question is asked again."""
+
+    @staticmethod
+    async def _accepted(db_session, world, *extra: str):
+        def scheduled(day: int) -> Shift:
+            return Shift(
+                id=_uid(),
+                organization_id=world.org_id,
+                shift_date=date(2025, 3, day),
+                start_time=datetime(2025, 3, day, 12, 30, tzinfo=timezone.utc),
+                end_time=datetime(2025, 3, day + 1, 12, 30, tzinfo=timezone.utc),
+                apparatus_id=world.a106e,
+                is_finalized=True,
+            )
+
+        first, second = scheduled(1), scheduled(5)
+        db_session.add_all([first, second])
+        await db_session.flush()
+        service, draft = await _draft(
+            db_session,
+            world,
+            _csv("Alice Ng,101,A106E,2025-03-01,0700,0700,2,,", *extra),
+        )
+        analysis, rows = await service.analyze(draft)
+        assert analysis.shifts[0].existing_shift_id == first.id
+        await service.update_mappings(
+            draft, existing_shifts={analysis.shifts[0].key: "accept"}
+        )
+        return service, draft, rows, second
+
+    async def test_a_corrected_date_asks_again(self, db_session, world):
+        service, draft, rows, second = await self._accepted(db_session, world)
+        await service.update_row(draft, rows[0].id, edits={"date": "2025-03-05"})
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_shift_id == second.id
+        assert analysis.shifts[0].existing_status == "pending"
+
+    async def test_a_correction_that_moves_nothing_keeps_the_answer(
+        self, db_session, world
+    ):
+        service, draft, rows, _ = await self._accepted(db_session, world)
+        await service.update_row(draft, rows[0].id, edits={"call_count": "3"})
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_status == "accepted"
+
+    async def test_mapping_the_unit_elsewhere_asks_again(self, db_session, world):
+        service, draft, rows, _ = await self._accepted(db_session, world)
+        other = BasicApparatus(
+            id=_uid(), organization_id=world.org_id, unit_number="E9", name="Engine"
+        )
+        db_session.add(other)
+        db_session.add(
+            Shift(
+                id=_uid(),
+                organization_id=world.org_id,
+                shift_date=date(2025, 3, 1),
+                start_time=datetime(2025, 3, 1, 12, 30, tzinfo=timezone.utc),
+                end_time=datetime(2025, 3, 2, 12, 30, tzinfo=timezone.utc),
+                apparatus_id=other.id,
+                is_finalized=True,
+            )
+        )
+        await db_session.flush()
+        await service.update_mappings(
+            draft, units={"|a106e": {"action": "own", "id": other.id}}
+        )
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].apparatus_id == other.id
+        assert analysis.shifts[0].existing_status == "pending"
+
+    async def test_reading_times_from_another_column_asks_again(
+        self, db_session, world
+    ):
+        service, draft, _, _ = await self._accepted(db_session, world)
+        mapping = dict(draft.column_mapping)
+        mapping["start_time"], mapping["end_time"] = (
+            mapping["end_time"],
+            mapping["start_time"],
+        )
+        await service.update_settings(draft, column_mapping=mapping)
+        analysis, _ = await service.analyze(draft)
+        assert analysis.shifts[0].existing_status == "pending"
+
+
+class TestCommitTotals:
+    async def test_an_excluded_row_is_not_also_counted_as_skipped(
+        self, db_session, world
+    ):
+        service, draft = await _draft(
+            db_session,
+            world,
+            _csv(
+                "Alice Ng,101,A106E,2025-03-01,0700,0700,2,,",
+                "Bob Diaz,102,A106E,2025-03-01,0700,0700,2,,Cancelled",
+            ),
+        )
+        rows = await service.rows(draft)
+        await service.update_row(draft, rows[1].id, excluded=True)
+        committed = await service.commit(world.org_id, draft.id, world.admin)
+        assert committed.summary["rows_excluded"] == 1
+        assert committed.summary["rows_skipped"] == 0

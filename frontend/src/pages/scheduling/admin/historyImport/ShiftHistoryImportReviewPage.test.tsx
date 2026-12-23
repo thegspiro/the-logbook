@@ -759,6 +759,81 @@ describe('ShiftHistoryImportReviewPage', () => {
     });
   });
 
+  it('asks for a name when the file gives a new member neither a name nor a number', async () => {
+    const base = nth(draft().analysis?.members ?? [], 0);
+    mockGet.mockResolvedValue(
+      draft({
+        members: [
+          {
+            ...base,
+            key: 'email:x@fd.test',
+            display_name: '',
+            first_name: '',
+            last_name: '',
+            email: 'x@fd.test',
+            status: 'create',
+          },
+        ],
+      })
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Members/ }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Show settled' }));
+
+    expect(
+      screen.getByText('The file gives neither a name nor a number, so type one to create this record.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Left blank/)).not.toBeInTheDocument();
+  });
+
+  it("names an existing member's account status in words", async () => {
+    mockGet.mockResolvedValue(
+      draft({
+        options: {
+          units: [],
+          seats: [],
+          members: [
+            { id: 'u-1', name: 'Pat Gone', membership_number: '7', status: 'dropped_voluntary' },
+            { id: 'u-2', name: 'Lee Away', membership_number: '8', status: 'leave' },
+          ],
+        },
+      })
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Members/ }));
+
+    expect(screen.getByRole('option', { name: 'Pat Gone (#7) — Dropped (voluntary)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Lee Away (#8) — On Leave' })).toBeInTheDocument();
+  });
+
+  it('says where a blank position gets its seat', async () => {
+    mockGet.mockResolvedValue(draft());
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Positions/ }));
+    expect(screen.getByText(/A blank position takes the seat set for its unit on the Units tab/)).toBeInTheDocument();
+  });
+
+  it('counts one call in the singular', async () => {
+    const shift = nth(draft().analysis?.shifts ?? [], 0);
+    mockGet.mockResolvedValue(draft({ shifts: [{ ...shift, attendances: [attendance({ call_count: 1 })] }] }));
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Shifts/ }));
+    expect(screen.getByText(/· 1 call ·/)).toBeInTheDocument();
+  });
+
+  it('asks before a half-made row correction is thrown away', async () => {
+    mockGet.mockResolvedValue(rowsDraft([fileRow('r2', 2)], []));
+    renderPage();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Rows/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^All/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Edit line 2' }));
+    await userEvent.type(screen.getByLabelText('Unit'), 'X');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('Discard your changes?')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Unit')).toHaveValue('A106EX');
+  });
+
   it('names a former member the file knows only by number', async () => {
     mockGet.mockResolvedValue(
       draft({

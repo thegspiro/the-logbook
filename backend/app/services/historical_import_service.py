@@ -93,6 +93,7 @@ from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
     member_mapping_entries,
 )
+from app.utils.csv_reading import readable_csv
 from app.utils.org_timezone import (
     resolve_scheduling_timezone,
     scheduling_timezone,
@@ -119,8 +120,18 @@ class HistoricalImportNotReady(ValueError):
     """A commit refused: decisions remain, or there is nothing to write."""
 
 
-def read_csv(text: str) -> Tuple[List[str], List[Dict[str, str]]]:
-    """Header row and data rows, refusing what cannot be read faithfully."""
+def read_csv(text: str) -> Tuple[List[str], List[Tuple[int, Dict[str, str]]]]:
+    """Header row, and data rows with the line each is on in the file.
+
+    Refuses what cannot be read faithfully.
+    """
+    with readable_csv():
+        return _read_csv_rows(text)
+
+
+def _read_csv_rows(
+    text: str,
+) -> Tuple[List[str], List[Tuple[int, Dict[str, str]]]]:
     reader = csv.reader(io.StringIO(text))
     try:
         header_row = next(reader)
@@ -135,16 +146,19 @@ def read_csv(text: str) -> Tuple[List[str], List[Dict[str, str]]]:
             "The header row repeats a column name. Rename the duplicate so each "
             "column can be told apart."
         )
-    rows: List[Dict[str, str]] = []
+    rows: List[Tuple[int, Dict[str, str]]] = []
     for cells in reader:
         if not any(c.strip() for c in cells):
             continue
         rows.append(
-            {
-                header: (cells[i] if i < len(cells) else "")
-                for i, header in enumerate(headers)
-                if header
-            }
+            (
+                reader.line_num,
+                {
+                    header: (cells[i] if i < len(cells) else "")
+                    for i, header in enumerate(headers)
+                    if header
+                },
+            )
         )
         if len(rows) > engine.MAX_IMPORT_ROWS:
             raise ValueError(
@@ -287,8 +301,8 @@ class HistoricalImportService:
         record.summary = engine.summarize(
             engine.route_rows(
                 [
-                    engine.RowInput(id=str(i), line_number=i + 2, raw=row)
-                    for i, row in enumerate(rows)
+                    engine.RowInput(id=str(line), line_number=line, raw=row)
+                    for line, row in rows
                 ],
                 self.settings(record),
             )
@@ -300,11 +314,10 @@ class HistoricalImportService:
                 HistoricalImportRow(
                     id=generate_uuid(),
                     import_id=record.id,
-                    # Line 1 is the header; blank lines were dropped.
-                    line_number=start + index + 2,
+                    line_number=line_number,
                     raw=row,
                 )
-                for index, row in enumerate(rows[start : start + _INSERT_CHUNK])
+                for line_number, row in rows[start : start + _INSERT_CHUNK]
             )
             await self.db.flush()
         await self.db.commit()

@@ -30,6 +30,7 @@ import type {
 } from '../../../../modules/scheduling/types/historyImport';
 import { ExistingShiftStatus, HistoryImportStatus } from '../../../../modules/scheduling/types/historyImport';
 import { formatDateTime } from '../../../../utils/dateFormatting';
+import { countOf } from '../../../../utils/countOf';
 import { getErrorMessage } from '../../../../utils/errorHandling';
 import { isSettled } from './historyImportLabels';
 import { zoneLabel } from './historyImportTimezones';
@@ -184,8 +185,9 @@ const ShiftHistoryImportReviewPage: React.FC = () => {
       message: (
         <div className="space-y-2">
           <p>
-            This writes {analysis.counts.new_shifts} new shifts, adds members to {analysis.counts.existing_shifts}{' '}
-            existing ones, and records {writing} attendance and outside-agency entries
+            This writes {countOf(analysis.counts.new_shifts, 'new shift')}, adds members to{' '}
+            {countOf(analysis.counts.existing_shifts, 'existing shift')}, and records{' '}
+            {countOf(writing, 'attendance or outside-agency entry', 'attendance and outside-agency entries')}
             {created > 0 ? `, creating ${created} archived former-member ${created === 1 ? 'record' : 'records'}` : ''}.
           </p>
           <p>
@@ -325,7 +327,7 @@ const ShiftHistoryImportReviewPage: React.FC = () => {
       <section className="card space-y-4 p-4" aria-label="Import summary">
         <div className="split-row gap-3 sm:items-center">
           <p className="split-row-main text-theme-text-secondary text-sm">
-            {analysis.counts.rows} rows · times read in {zoneLabel(summary.timezone)} ·{' '}
+            {countOf(analysis.counts.rows, 'row')} · times read in {zoneLabel(summary.timezone)} ·{' '}
             {analysis.blocking_issue_count === 0
               ? 'ready to commit'
               : `${analysis.blocking_issue_count} issue${analysis.blocking_issue_count === 1 ? '' : 's'} to resolve`}

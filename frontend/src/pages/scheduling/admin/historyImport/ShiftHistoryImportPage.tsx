@@ -21,6 +21,7 @@ import { historyImportService } from '../../../../modules/scheduling/services/hi
 import type { HistoryImportSummary } from '../../../../modules/scheduling/types/historyImport';
 import { HistoryImportStatus } from '../../../../modules/scheduling/types/historyImport';
 import { formatDateTime } from '../../../../utils/dateFormatting';
+import { countOf } from '../../../../utils/countOf';
 import { getErrorMessage } from '../../../../utils/errorHandling';
 import { zoneLabel } from './historyImportTimezones';
 
@@ -33,14 +34,16 @@ const ShiftHistoryImportPage: React.FC = () => {
 
   const [imports, setImports] = useState<HistoryImportSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setImports(await historyImportService.listImports());
+      setLoadError(null);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not load imports'));
+      setLoadError(getErrorMessage(err, 'Could not load imports'));
     } finally {
       setLoading(false);
     }
@@ -55,7 +58,7 @@ const ShiftHistoryImportPage: React.FC = () => {
     setUploading(true);
     try {
       const created = await historyImportService.upload(file, tz);
-      toast.success(`Read ${created.row_count} rows from ${created.source_filename}`);
+      toast.success(`Read ${countOf(created.row_count, 'row')} from ${created.source_filename}`);
       void navigate(`/scheduling/admin/history-import/${created.id}`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not read that file'));
@@ -158,6 +161,13 @@ const ShiftHistoryImportPage: React.FC = () => {
             </h2>
             {loading ? (
               <SkeletonPage rows={3} showStats={false} />
+            ) : loadError ? (
+              <div className="alert-danger" role="alert">
+                <p>{loadError}</p>
+                <button type="button" className="mt-2 text-sm font-medium underline" onClick={() => void load()}>
+                  Try again
+                </button>
+              </div>
             ) : imports.length === 0 ? (
               <EmptyState
                 icon={FileSpreadsheet}
@@ -177,16 +187,23 @@ const ShiftHistoryImportPage: React.FC = () => {
                         </span>
                       </div>
                       <p className="text-theme-text-secondary mt-1 text-sm">
-                        {item.row_count} rows · times in {zoneLabel(item.timezone)} · uploaded{' '}
+                        {countOf(item.row_count, 'row')} · times in {zoneLabel(item.timezone)} · uploaded{' '}
                         {formatDateTime(item.created_at, tz)}
                         {item.committed_at ? ` · committed ${formatDateTime(item.committed_at, tz)}` : ''}
                       </p>
                       {item.summary && (
                         <p className="text-theme-text-secondary mt-1 text-sm">
-                          {item.summary.shifts_created ?? 0} shifts created, {item.summary.shifts_updated ?? 0} added
-                          to, {item.summary.attendance_created ?? 0} attendance records,{' '}
-                          {item.summary.external_hours_created ?? 0} outside-agency entries,{' '}
-                          {item.summary.members_created ?? 0} former members added
+                          {[
+                            `${countOf(item.summary.shifts_created ?? 0, 'shift')} created`,
+                            `${countOf(item.summary.shifts_updated ?? 0, 'existing shift')} added to`,
+                            countOf(item.summary.attendance_created ?? 0, 'attendance record'),
+                            countOf(
+                              item.summary.external_hours_created ?? 0,
+                              'outside-agency entry',
+                              'outside-agency entries'
+                            ),
+                            `${countOf(item.summary.members_created ?? 0, 'former member')} added`,
+                          ].join(', ')}
                         </p>
                       )}
                     </div>
