@@ -1,17 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  BoxSelect,
-  Plus,
-  Pencil,
-  RefreshCw,
-  Package,
-  Eye,
-  EyeOff,
-  GripVertical,
-  Trash2,
-  Ruler,
-  UserPlus,
-} from 'lucide-react';
+import { BoxSelect, Plus, Pencil, RefreshCw, Package, Eye, EyeOff, Trash2, Ruler, UserPlus } from 'lucide-react';
 import { MemberPickerModal } from '../../../components/MemberPickerModal';
 import { inventoryService } from '../../../services/api';
 import type {
@@ -63,6 +51,23 @@ const EMPTY_FORM: KitFormData = {
   name: '',
   description: '',
   line_items: [{ ...EMPTY_LINE_ITEM }],
+};
+
+/** What is wrong with the first line that cannot be saved as typed, if any. */
+const lineProblem = (lines: LineItemFormData[]): string | null => {
+  for (const [index, line] of lines.entries()) {
+    const quantity = line.quantity.trim();
+    if (!line.item_name.trim()) {
+      // A line nobody filled in is left out; one that was started is not
+      // dropped without a word.
+      if (line.category_id || line.optional || quantity !== EMPTY_LINE_ITEM.quantity)
+        return `Line ${index + 1} has no item. Choose one, or remove the line.`;
+      continue;
+    }
+    if (!Number.isInteger(Number(quantity)) || Number(quantity) < 1)
+      return `Line ${index + 1}: enter a quantity of 1 or more, as a whole number.`;
+  }
+  return null;
 };
 
 type KitField = 'name' | 'description' | 'line_items';
@@ -128,6 +133,7 @@ const EquipmentKitsPage: React.FC = () => {
   const [issueKit, setIssueKit] = useState<EquipmentKit | null>(null);
   const [showDetail, setShowDetail] = useState(false);
   const [products, setProducts] = useState<KitProductOption[]>([]);
+  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [issueReview, setIssueReview] = useState<IssueReview | null>(null);
   const [sizeSelections, setSizeSelections] = useState<Record<string, string>>({});
   const [isIssuing, setIsIssuing] = useState(false);
@@ -159,8 +165,10 @@ const EquipmentKitsPage: React.FC = () => {
       ]);
       setProducts(productsData);
       setCategories(categoriesData);
+      setCatalogState('ready');
     } catch {
-      // Reference data is supplementary; don't block the page
+      // The kits themselves still list; the kit form says the items are missing.
+      setCatalogState('failed');
     }
   }, []);
 
@@ -266,7 +274,7 @@ const EquipmentKitsPage: React.FC = () => {
     const product = products.find((p) => p.key === key);
     const first = product?.variants[0];
     if (!product || !first) {
-      patchLineItem(index, { item_id: '', item_name: '', size_selectable: false });
+      patchLineItem(index, { item_id: '', category_id: '', item_name: '', size_selectable: false });
       return;
     }
     patchLineItem(index, {
@@ -299,6 +307,8 @@ const EquipmentKitsPage: React.FC = () => {
     const problems: FieldErrors<KitField> = {};
     if (!formData.name.trim()) problems.name = 'Enter a name for the kit.';
     if (validItems.length === 0) problems.line_items = 'Add at least one item to the kit.';
+    const badLine = lineProblem(formData.line_items);
+    if (badLine) problems.line_items = badLine;
     kitErrors.setFormError(null);
     kitErrors.setErrors(problems);
     // A new kit is not created until every field is fixed; an edit saves the
@@ -321,7 +331,7 @@ const EquipmentKitsPage: React.FC = () => {
           item_id: li.item_id || undefined,
           category_id: li.category_id || undefined,
           item_name: li.item_name.trim(),
-          quantity: parseInt(li.quantity, 10) || 1,
+          quantity: Number(li.quantity),
           size_selectable: li.size_selectable,
           optional: li.optional,
         })),
@@ -401,6 +411,9 @@ const EquipmentKitsPage: React.FC = () => {
   const missingSizes = issueReview
     ? issueReview.plan.lines.filter((l) => l.issuable && l.size_selectable && !sizeSelections[l.line_id])
     : [];
+  const linesToIssue = issueReview
+    ? issueReview.plan.lines.filter((l) => l.issuable || sizeSelections[l.line_id]).length
+    : 0;
 
   const confirmIssueKit = async () => {
     if (!issueReview || missingSizes.length > 0) return;
@@ -647,12 +660,20 @@ const EquipmentKitsPage: React.FC = () => {
               </p>
             )}
 
+            {catalogState === 'failed' && (
+              <div className="flex flex-wrap items-center gap-2" role="alert">
+                <p className="text-theme-text-secondary text-sm">The list of items could not be loaded.</p>
+                <button type="button" className="btn-secondary btn-sm" onClick={() => void loadReferenceData()}>
+                  Try again
+                </button>
+              </div>
+            )}
+
             {formData.line_items.map((li, idx) => (
               <div
                 key={idx}
                 className="bg-theme-surface-secondary/50 border-theme-surface-border flex items-start gap-2 rounded-lg border p-3"
               >
-                <GripVertical className="text-theme-text-muted mt-2.5 h-4 w-4 shrink-0" />
                 {(() => {
                   const match = findProduct(products, li.item_id);
                   const productKey = match ? match.product.key : li.item_id ? CURRENT_ITEM : '';
@@ -671,7 +692,10 @@ const EquipmentKitsPage: React.FC = () => {
                         >
                           <option value="">Select or type custom...</option>
                           {productKey === CURRENT_ITEM && (
-                            <option value={CURRENT_ITEM}>{li.item_name} (no longer in catalog)</option>
+                            <option value={CURRENT_ITEM}>
+                              {li.item_name}
+                              {catalogState === 'ready' ? ' (no longer in catalog)' : ''}
+                            </option>
                           )}
                           {products.map((product) => (
                             <option key={product.key} value={product.key}>
@@ -883,7 +907,7 @@ const EquipmentKitsPage: React.FC = () => {
         {issueReview && (
           <div className="space-y-4">
             <p className="text-theme-text-secondary text-sm">
-              {`Issue ${issueReview.plan.lines.length} item${issueReview.plan.lines.length !== 1 ? 's' : ''} from "${
+              {`Issue ${linesToIssue} item${linesToIssue !== 1 ? 's' : ''} from "${
                 issueReview.kit.name
               }" to ${issueReview.memberName}.`}
             </p>

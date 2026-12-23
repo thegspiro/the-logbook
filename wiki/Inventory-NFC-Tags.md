@@ -459,7 +459,7 @@ off.
 
 ### Last Seen
 
-The item page shows **Last Seen (NFC)** below the NFC Tags card: the ten most
+The item page shows **Last Seen** below the NFC Tags card: the ten most
 recent taps, with who tapped and where the item was put. The same list also
 shows when the item was added and its barcode put-aways.
 

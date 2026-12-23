@@ -223,6 +223,29 @@ describe('ImportInventory — checking the rows before import', () => {
     expect(screen.getByRole('button', { name: /Import 3 Items/ })).toBeInTheDocument();
   });
 
+  it('has nothing to import when every row is refused', async () => {
+    mockImportItemsCsv.mockResolvedValue({ ...report, imported: 0, failed: 3 });
+    const user = userEvent.setup();
+    renderWithRouter(<ImportInventory />);
+    await user.upload(
+      screen.getByTestId<HTMLInputElement>('csv-file-input'),
+      new File([await file().text()], 'ITEMS.CSV', { type: 'text/csv' })
+    );
+    expect(await screen.findByRole('button', { name: 'Import 0 Items' })).toBeDisabled();
+    expect(screen.getByRole('columnheader', { name: 'Condition' })).toBeInTheDocument();
+  });
+
+  it('does not call an import that added nothing complete', async () => {
+    mockImportItemsCsv.mockRejectedValueOnce(new Error('offline'));
+    mockImportItemsCsv.mockResolvedValue({ ...report, imported: 0, failed: 3 });
+    const user = userEvent.setup();
+    renderWithRouter(<ImportInventory />);
+    await user.upload(screen.getByTestId<HTMLInputElement>('csv-file-input'), file());
+    await user.click(await screen.findByRole('button', { name: /Import 3 Items/ }));
+    expect(await screen.findByText('Nothing Was Imported')).toBeInTheDocument();
+    expect(screen.queryByText('Import Complete')).not.toBeInTheDocument();
+  });
+
   it('still lets the officer import when the check could not run', async () => {
     mockImportItemsCsv.mockRejectedValueOnce(new Error('offline'));
     const user = userEvent.setup();

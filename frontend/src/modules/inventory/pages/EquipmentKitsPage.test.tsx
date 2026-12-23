@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { EquipmentKit, KitIssuePlan, KitProductOption } from '../types';
@@ -250,7 +250,8 @@ describe('EquipmentKitsPage', () => {
         quantity: 1,
         optional: false,
         size_selectable: false,
-        issuable: true,
+        // The hood names no catalog item, so it is not one of the items issued.
+        issuable: name !== 'Hood',
         selected_item_id: `it-${i}`,
         variants: [],
       })),
@@ -263,7 +264,7 @@ describe('EquipmentKitsPage', () => {
     await user.click(await screen.findByRole('button', { name: 'pick-member' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Issue Recruit Kit?' });
-    expect(dialog).toHaveTextContent(/Issue 3 items from "Recruit Kit" to Picked\./);
+    expect(dialog).toHaveTextContent(/Issue 2 items from "Recruit Kit" to Picked\./);
     await user.click(screen.getByRole('button', { name: "Don't issue" }));
 
     expect(mockIssueKitToMember).not.toHaveBeenCalled();
@@ -417,6 +418,39 @@ describe('EquipmentKitsPage add dialog validation', () => {
     );
     expect(mockCreateEquipmentKit).not.toHaveBeenCalled();
     expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  it.each(['0', '2.5', ''])('refuses a quantity of "%s" instead of saving another number', async (typed) => {
+    const user = await openAdd();
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Officer Kit');
+    await user.type(screen.getByRole('textbox', { name: 'Custom item name, line 1' }), 'Bugle');
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Qty' }), { target: { value: typed } });
+    await user.click(screen.getByRole('button', { name: 'Create Kit' }));
+
+    expect(screen.getByRole('group', { name: 'Line Items' })).toHaveAccessibleDescription(
+      'Line 1: enter a quantity of 1 or more, as a whole number.'
+    );
+    expect(mockCreateEquipmentKit).not.toHaveBeenCalled();
+  });
+
+  it('does not drop a line that was started but names no item', async () => {
+    const user = await openAdd();
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Officer Kit');
+    await user.type(screen.getByRole('textbox', { name: 'Custom item name, line 1' }), 'Bugle');
+    await user.click(screen.getByRole('button', { name: /Add Item/ }));
+    fireEvent.change(screen.getAllByRole('spinbutton', { name: 'Qty' })[1] ?? document.body, {
+      target: { value: '3' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Create Kit' }));
+
+    expect(screen.getByRole('group', { name: 'Line Items' })).toHaveAccessibleDescription(/Line 2 has no item/);
+    expect(mockCreateEquipmentKit).not.toHaveBeenCalled();
+  });
+
+  it('says the item list did not load', async () => {
+    mockGetKitProductOptions.mockRejectedValue(new Error('boom'));
+    await openAdd();
+    expect(await screen.findByText('The list of items could not be loaded.')).toBeInTheDocument();
   });
 
   it('names a kit with no items under the line items and focuses them', async () => {

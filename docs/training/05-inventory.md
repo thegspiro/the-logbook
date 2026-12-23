@@ -1945,11 +1945,11 @@ shelf** and type item serials in the box.
 
 ### Last Seen
 
-The item page lists the item's recent NFC taps under **Last Seen (NFC)**: who
+The item page lists the item's recent NFC taps under **Last Seen**: who
 tapped it, and where it was put away. Only quartermaster taps are recorded. A
 member opening a tag from their own phone leaves no record.
 
-![Last Seen (NFC) on Structural Coat — M: moved from Turnout Gear Racks to Top Shelf, and found on Top Shelf during a shelf audit, each with its time and who tapped it](./images/05-111-item-last-seen.png)
+![Last Seen on Structural Coat — M: moved from Turnout Gear Racks to Top Shelf, and found on Top Shelf during a shelf audit, each with its time and who tapped it](./images/05-111-item-last-seen.png)
 
 ### Auditing a shelf
 

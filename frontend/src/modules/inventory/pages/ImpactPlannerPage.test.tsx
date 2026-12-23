@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -499,7 +499,7 @@ describe('ImpactPlannerPage', () => {
 
   it('exports the member list to CSV', async () => {
     const user = userEvent.setup();
-    const createUrl = vi.fn(() => 'blob:csv');
+    const createUrl = vi.fn((_file: Blob) => 'blob:csv');
     vi.stubGlobal('URL', { createObjectURL: createUrl, revokeObjectURL: vi.fn() });
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     renderWithRouter(<ImpactPlannerPage />);
@@ -510,8 +510,25 @@ describe('ImpactPlannerPage', () => {
     await user.click(screen.getByRole('button', { name: 'CSV' }));
     expect(createUrl).toHaveBeenCalledTimes(1);
     expect(clickSpy).toHaveBeenCalledTimes(1);
+    // The words the table shows, not the stored codes.
+    const csv = (await createUrl.mock.calls[0]?.[0].text()) ?? '';
+    expect(csv).toContain('Amy Adams,001,Firefighter,Station 1,Active,M,');
     clickSpy.mockRestore();
     vi.unstubAllGlobals();
+  });
+
+  it('says when the filters no longer match the analysis on screen', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImpactPlannerPage />);
+    await user.click(await screen.findByRole('button', { name: /Analyze Impact/i }));
+    await screen.findByText('Amy Adams');
+    expect(screen.queryByText(/filters have changed since/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: 'Retired' }));
+    expect(screen.getByText(/filters have changed since/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
+    await waitFor(() => expect(screen.queryByText(/filters have changed since/)).not.toBeInTheDocument());
   });
 
   it('deletes a saved plan', async () => {
@@ -525,6 +542,9 @@ describe('ImpactPlannerPage', () => {
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Saved plans' }), 'plan-1');
     await user.click(screen.getByRole('button', { name: /Delete plan/i }));
+    const dialog = await screen.findByRole('dialog');
+    expect(mockDeleteImpactPlan).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
       expect(mockDeleteImpactPlan).toHaveBeenCalledWith('plan-1');

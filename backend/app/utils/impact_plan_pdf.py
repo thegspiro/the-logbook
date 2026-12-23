@@ -22,6 +22,7 @@ from reportlab.platypus import (
     Table,
 )
 
+from app.utils.display_words import enum_label
 from app.utils.election_pdf_style import (
     FOOTER_BASELINE,
     beside_logo,
@@ -248,7 +249,7 @@ def render_impact_plan_pdf(data: Dict[str, Any], meta: Dict[str, Any]) -> BytesI
             row = [
                 Paragraph(escape(str(m.get("full_name") or "Unknown")), cell_style),
                 m.get("membership_number") or "",
-                m.get("rank") or "",
+                enum_label(m.get("rank")),
                 m.get("station") or "",
             ]
             if show_size:
