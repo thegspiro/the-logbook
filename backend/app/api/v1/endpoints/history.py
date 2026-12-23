@@ -245,6 +245,7 @@ async def list_people(
     memorial: Optional[bool] = None,
     line_of_duty: Optional[bool] = None,
     level: Optional[PublicationLevel] = None,
+    published: bool = False,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
     db: AsyncSession = Depends(get_db),
@@ -254,7 +255,8 @@ async def list_people(
     The roster of past members.
 
     Members see records published to members or the public; holders of
-    history.view or history.manage also see drafts and may filter by level.
+    history.view or history.manage also see drafts and may filter by level,
+    or leave drafts out with ``published``.
 
     **Authentication required**
     """
@@ -270,6 +272,7 @@ async def list_people(
         memorial=memorial,
         line_of_duty=line_of_duty,
         level=level,
+        published=published,
         limit=limit,
         offset=offset,
     )

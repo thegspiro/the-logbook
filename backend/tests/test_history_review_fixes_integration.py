@@ -20,6 +20,7 @@ from app.models.history import (
     RevisionKind,
 )
 from app.services.history_apparatus_service import HistoryApparatusService
+from app.services.history_article_service import HistoryArticleService
 from app.services.history_clearance_service import HistoryClearanceService
 from app.services.history_collection_service import HistoryAlbumService
 from app.services.history_import_service import HistoryImportService, ImportNotReady
@@ -356,3 +357,41 @@ class TestPublicTimeline:
         entries = await public.timeline_entries(await public.records(dept.org_id))
         assert [e["date"].year for e in entries] == [1950, 1960]
         assert len({e["key"] for e in entries}) == 2
+
+
+class TestPublishedOnly:
+    """The History home lists what is published. It used to ask for the first
+    few records and drop the drafts, so a page of drafts hid everything."""
+
+    async def test_the_roster_can_leave_drafts_out(self, db_session, dept):
+        service = HistoryService(db_session)
+        await _person(db_session, dept, last_name="Adams")
+        shown = await _person(db_session, dept, last_name="Young")
+        await service.publish(shown, PublicationLevel.MEMBERS, str(dept.historian.id))
+        found, total = await service.list_people(
+            Viewer.of(dept.historian), published=True, limit=1
+        )
+        assert [p.id for p in found] == [shown.id]
+        assert total == 1
+
+    async def test_the_articles_can_leave_drafts_out(self, db_session, dept):
+        service = HistoryArticleService(db_session)
+        actor = str(dept.historian.id)
+        for title in ("A draft", "The mill fire"):
+            await service.create(
+                dept.org_id,
+                {"title": title},
+                [{"kind": "text", "html": "<p>It began at night.</p>"}],
+                {},
+                actor,
+                "Hannah Historian",
+            )
+        everything, _ = await service.list_articles(Viewer.of(dept.historian))
+        [mill] = [a for a in everything if a.title == "The mill fire"]
+        mill.publication_level = PublicationLevel.MEMBERS
+        await db_session.flush()
+        found, total = await service.list_articles(
+            Viewer.of(dept.historian), published=True
+        )
+        assert [a.title for a in found] == ["The mill fire"]
+        assert total == 1

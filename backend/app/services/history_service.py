@@ -598,6 +598,7 @@ class HistoryService:
         memorial: Optional[bool] = None,
         line_of_duty: Optional[bool] = None,
         level: Optional[PublicationLevel] = None,
+        published: bool = False,
         limit: int = 50,
         offset: int = 0,
     ) -> tuple[list[HistoricalMember], int]:
@@ -608,6 +609,10 @@ class HistoryService:
             )
         elif level is not None:
             conditions.append(HistoricalMember.publication_level == level)
+        elif published:
+            conditions.append(
+                HistoricalMember.publication_level != PublicationLevel.DRAFT
+            )
         if search and search.strip():
             pattern = like_pattern(search.strip())
             conditions.append(

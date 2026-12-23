@@ -139,6 +139,7 @@ async def list_articles(
     document_id: Optional[str] = Query(None, max_length=36),
     media_id: Optional[str] = Query(None, max_length=36),
     level: Optional[PublicationLevel] = None,
+    published: bool = False,
     sort: str = Query("updated", pattern="^(updated|title)$"),
     limit: int = Query(60, ge=1, le=200),
     offset: int = Query(0, ge=0),
@@ -150,7 +151,7 @@ async def list_articles(
     covers the title, subtitle, summary and text. Filtered by a linked person,
     event, apparatus, station or document, or a photo the article shows. Members see
     what is published; the archive's keepers also see drafts and may filter by
-    level.
+    level, or leave drafts out with ``published``.
 
     **Authentication required**
     """
@@ -166,6 +167,7 @@ async def list_articles(
         document_id=document_id,
         media_id=media_id,
         level=level,
+        published=published,
         sort=sort,
         limit=limit,
         offset=offset,
