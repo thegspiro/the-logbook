@@ -36,6 +36,7 @@ import { MemberAdminEditPage } from './MemberAdminEditPage';
 const member = {
   id: 'u1',
   username: 'dreyes',
+  status: 'active',
   email: 'dreyes@dept.test',
   first_name: 'Dana',
   middle_name: 'Lee',

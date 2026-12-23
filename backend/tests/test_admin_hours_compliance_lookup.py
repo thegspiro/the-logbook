@@ -204,6 +204,26 @@ class TestComplianceForAnotherMember:
         assert results[0]["required_hours"] == 12
 
 
+class TestAnExemptMember:
+    async def test_an_exempt_member_has_no_hours_to_meet(self, db_session):
+        """The member editor promises an exempt member is left out of
+        compliance; every other compliance reader already does that."""
+        org = await _org(db_session)
+        user, _ = await _member_with_position(db_session, org)
+        user.compliance_exempt = True
+        category = await _category(db_session, org)
+        await _profile_requiring(db_session, org, category, required_hours=20)
+        user_id = user.id
+        await db_session.flush()
+        db_session.expunge_all()
+
+        results = await AdminHoursService(db_session).get_user_hours_compliance(
+            organization_id=org.id, user_id=user_id, year=datetime.now().year
+        )
+
+        assert results == []
+
+
 class TestRequirementProgressArithmetic:
     """`func.sum` returns Decimal on MySQL; the profile's JSON returns float.
 

@@ -88,6 +88,7 @@ const MembershipIdSection: React.FC<Props> = ({ save, saveDebounced }) => {
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [nextId, setNextId] = useState<string | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
 
   const ref = useRef<MembershipIdSettings>(DEFAULTS);
   // Previews can resolve out of order after a burst of saves; only the latest
@@ -98,9 +99,13 @@ const MembershipIdSection: React.FC<Props> = ({ save, saveDebounced }) => {
     const seq = ++previewSeq.current;
     try {
       const data = await organizationService.previewNextMembershipId();
-      if (seq === previewSeq.current) setNextId(data.next_id ?? null);
+      if (seq !== previewSeq.current) return;
+      setNextId(data.next_id ?? null);
+      setPreviewFailed(false);
     } catch {
-      if (seq === previewSeq.current) setNextId(null);
+      if (seq !== previewSeq.current) return;
+      setNextId(null);
+      setPreviewFailed(true);
     }
   }, []);
 
@@ -252,7 +257,9 @@ const MembershipIdSection: React.FC<Props> = ({ save, saveDebounced }) => {
                     ? 'Numbers are typed in by hand when a member is added.'
                     : nextId
                       ? `The next member will be numbered ${nextId}.`
-                      : 'Checking the next number…'}
+                      : previewFailed
+                        ? 'The next number could not be checked. Reload the page to try again.'
+                        : 'Checking the next number…'}
                 </p>
               </div>
 

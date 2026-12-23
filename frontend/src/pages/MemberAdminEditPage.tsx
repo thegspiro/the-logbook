@@ -28,7 +28,7 @@ import { getErrorMessage } from '../utils/errorHandling';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 import { MemberClassificationFields } from '../components/members/MemberClassificationFields';
 import { useMembershipTierOptions } from '../hooks/useMembershipTierOptions';
-import { MemberClass, MemberStatus } from '../constants/enums';
+import { MemberClass, MemberStatus, userStatusLabel } from '../constants/enums';
 import { FormField } from '../components/ux/FormField';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../utils/serverFieldErrors';
@@ -170,8 +170,17 @@ function createEmptyContact(): EmergencyContact {
   };
 }
 
+/**
+ * Keyed by member, so going from one member's edit page to another's starts a
+ * new page: Save writes the form to the member in the address bar, and a load or
+ * save still running for the previous member must not fill this one's form.
+ */
 export const MemberAdminEditPage: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
+  return <MemberAdminEdit key={userId} userId={userId} />;
+};
+
+const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) => {
   const navigate = useNavigate();
   const { rankOptions, formatRank } = useRanks();
 
@@ -189,21 +198,13 @@ export const MemberAdminEditPage: React.FC = () => {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
   const clearFieldError = (key: string) => setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
 
-  // Going from one member's edit page to another's keeps this page mounted.
-  // Only the latest load may fill the form: Save writes the form to the
-  // member in the address bar, so the previous member's late answer would be
-  // saved over this one.
-  const loadSeq = useRef(0);
-
   const fetchUser = useCallback(async () => {
     if (!userId) return;
-    const seq = ++loadSeq.current;
 
     try {
       setLoading(true);
       setError(null);
       const userData = await userService.getUserWithRoles(userId);
-      if (seq !== loadSeq.current) return;
       // The API may return personal_email and membership_type even though UserWithRoles doesn't declare them
       const extendedUser = userData as UserWithRoles & {
         personal_email?: string;
@@ -215,10 +216,9 @@ export const MemberAdminEditPage: React.FC = () => {
       setForm(formData);
       setInitialForm(formData);
     } catch (err: unknown) {
-      if (seq !== loadSeq.current) return;
       setError(getErrorMessage(err, 'Unable to load member data. Try again.'));
     } finally {
-      if (seq === loadSeq.current) setLoading(false);
+      setLoading(false);
     }
   }, [userId]);
 
@@ -237,21 +237,11 @@ export const MemberAdminEditPage: React.FC = () => {
       });
   }, []);
 
-  // An administrative member holds no operational rank — the server refuses the
-  // pair, and a rank carries its own default permissions besides.
-  //
-  // The control is disabled and nothing more. Clearing `form.rank` here as well
-  // looked tidier and loses data: this page saves in two requests, and the
-  // cleared rank would go out in the profile PATCH *before* the membership-type
-  // PATCH that justifies it. That second request can legitimately fail — it
-  // rejects a tier the organization has not configured, and the default tier
-  // list has no `administrative` entry — leaving the member operational and
-  // permanently stripped of the rank nobody agreed to remove.
-  //
-  // Untouched, `form.rank` still equals `initialForm.rank`, so `handleSave`
-  // omits it entirely and the rank survives a failed class change. On success
-  // the membership-type endpoint clears it in the same transaction, and the
-  // re-fetch below brings the cleared value back.
+  // An administrative member holds no operational rank: the server refuses the
+  // pair, so the rank is cleared in the same request as the class. The rank they
+  // held is kept here, so choosing Administrative by mistake and choosing the old
+  // class again does not strip it.
+  const rankBeforeAdministrative = useRef('');
   const isAdministrative = form?.member_class === MemberClass.ADMINISTRATIVE;
   const { tiers } = useMembershipTierOptions();
 
@@ -268,8 +258,11 @@ export const MemberAdminEditPage: React.FC = () => {
     clearFieldError(contactKey(index, field as ContactField));
     setForm((prev) => {
       if (!prev) return prev;
-      const updatedContacts = [...prev.emergency_contacts];
-      updatedContacts[index] = { ...updatedContacts[index], [field]: value } as EmergencyContact;
+      const updatedContacts = prev.emergency_contacts.map((contact, i) => {
+        if (i === index) return { ...contact, [field]: value };
+        // One primary contact: a crew reading this in an emergency calls one person first.
+        return field === 'is_primary' && value ? { ...contact, is_primary: false } : contact;
+      });
       return { ...prev, emergency_contacts: updatedContacts };
     });
   };
@@ -357,7 +350,7 @@ export const MemberAdminEditPage: React.FC = () => {
         hasProfileChanges = true;
       }
       if (form.rank !== initialForm.rank) {
-        profileUpdate.rank = form.rank;
+        profileUpdate.rank = blankToNull(form.rank);
         hasProfileChanges = true;
       }
       if (form.station !== initialForm.station) {
@@ -474,8 +467,16 @@ export const MemberAdminEditPage: React.FC = () => {
       }
 
       // Save compliance exemption separately if changed
+      let exemptionError: string | null = null;
       if (complianceExemptChanged) {
-        await userService.setComplianceExemption(userId, form.compliance_exempt);
+        try {
+          await userService.setComplianceExemption(userId, form.compliance_exempt);
+        } catch (err: unknown) {
+          // With nothing else saved this is an ordinary failure. Otherwise the
+          // profile is already stored, and "not saved" would be untrue of it.
+          if (!hasProfileChanges) throw err;
+          exemptionError = getErrorMessage(err, 'Unable to change the compliance exemption. Try again.');
+        }
       }
 
       // Re-fetch user to get updated data
@@ -494,11 +495,17 @@ export const MemberAdminEditPage: React.FC = () => {
       if (Object.keys(refused).some((key) => key.startsWith('contact-'))) {
         shown.emergency_contacts = form.emergency_contacts;
       }
+      if (exemptionError) shown.compliance_exempt = form.compliance_exempt;
       setForm(shown);
       setInitialForm(newFormData);
 
       if (Object.keys(refused).length > 0) {
         showRefused(refused, form.emergency_contacts.length, true, contactMessage);
+        return;
+      }
+      if (exemptionError) {
+        setError(`The compliance exemption was not changed: ${exemptionError}`);
+        setSuccessMessage('The rest of the member information was saved.');
         return;
       }
 
@@ -664,7 +671,7 @@ export const MemberAdminEditPage: React.FC = () => {
           breadcrumbs={EDIT_MEMBER_TRAIL}
           description={
             <>
-              @{user.username} &middot; Status: {user.status}
+              @{user.username} &middot; Status: {userStatusLabel(user.status)}
             </>
           }
           className="mb-6"
@@ -767,9 +774,12 @@ export const MemberAdminEditPage: React.FC = () => {
                     disabled={saving}
                   >
                     <option value="">Select Station</option>
-                    {availableStations.map((s) => (
-                      <option key={s.id} value={s.name}>
-                        {s.name}
+                    {withStoredOption(
+                      availableStations.map((s) => ({ value: s.name, label: s.name })),
+                      initialForm?.station
+                    ).map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
                       </option>
                     ))}
                   </select>
@@ -791,11 +801,13 @@ export const MemberAdminEditPage: React.FC = () => {
                 memberClass={form.member_class}
                 memberStatus={form.member_status}
                 onClassChange={(value) => {
+                  if (value === MemberClass.ADMINISTRATIVE && !isAdministrative) {
+                    rankBeforeAdministrative.current = form.rank;
+                    handleFieldChange('rank', '');
+                  } else if (value !== MemberClass.ADMINISTRATIVE && isAdministrative) {
+                    handleFieldChange('rank', rankBeforeAdministrative.current);
+                  }
                   handleFieldChange('member_class', value);
-                  // The server clears a stranded rank on a move to
-                  // administrative; mirror it so the form shows what will
-                  // be saved rather than a disabled control holding a value.
-                  if (value === MemberClass.ADMINISTRATIVE) handleFieldChange('rank', '');
                 }}
                 onStatusChange={(value) => handleFieldChange('member_status', value)}
                 tiers={tiers}

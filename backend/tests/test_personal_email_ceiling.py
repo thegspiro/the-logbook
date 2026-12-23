@@ -100,12 +100,73 @@ class TestPersonalEmailCeiling:
         ceiling = AsyncMock()
 
         await self._update(
-            db_session, member, member, {"personal_email": "new@home.test"}, ceiling
+            db_session,
+            member,
+            member,
+            {"personal_email": "new@home.example.com"},
+            ceiling,
         )
 
         ceiling.assert_not_awaited()
         stored = await self._stored(db_session, member.id)
-        assert stored.personal_email == "new@home.test"
+        assert stored.personal_email == "new@home.example.com"
+
+    async def test_an_address_that_is_not_one_is_refused(self, db_session):
+        org = await _org(db_session)
+        member = await _member(db_session, org, personal_email="old@home.test")
+
+        with pytest.raises(HTTPException) as exc:
+            await self._update(
+                db_session,
+                member,
+                member,
+                {"personal_email": "pat at home"},
+                AsyncMock(),
+            )
+
+        assert exc.value.status_code == 400
+        assert "valid personal email" in exc.value.detail
+        stored = await self._stored(db_session, member.id)
+        assert stored.personal_email == "old@home.test"
+
+    async def test_an_unchanged_address_that_predates_the_rule_still_saves(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        member = await _member(db_session, org, personal_email="pat at home")
+
+        await self._update(
+            db_session,
+            member,
+            member,
+            {"personal_email": "pat at home", "address_city": "Springfield"},
+            AsyncMock(),
+        )
+
+        stored = await self._stored(db_session, member.id)
+        assert stored.address_city == "Springfield"
+
+    async def test_a_membership_number_taken_meanwhile_is_a_conflict(self, db_session):
+        """Taken between the availability check and the save."""
+        org = await _org(db_session)
+        holder = await _member(db_session, org)
+        holder.membership_number = "77"
+        member = await _member(db_session, org)
+        await db_session.flush()
+
+        with (
+            patch(
+                f"{_USERS}.OrganizationService.ensure_membership_number_available",
+                new=AsyncMock(),
+            ),
+            pytest.raises(HTTPException) as exc,
+        ):
+            await self._update(
+                db_session, holder, member, {"membership_number": "77"}, AsyncMock()
+            )
+
+        assert exc.value.status_code == 409
+        assert "membership number" in exc.value.detail
 
     async def test_an_unchanged_personal_email_skips_the_ceiling(self, db_session):
         org = await _org(db_session)

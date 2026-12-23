@@ -11,7 +11,7 @@ export interface SelectOption {
 export const withStoredOption = (
   options: SelectOption[],
   stored: string | null | undefined,
-  label: string
+  label = ''
 ): SelectOption[] =>
   !stored || options.some((option) => option.value === stored)
     ? options

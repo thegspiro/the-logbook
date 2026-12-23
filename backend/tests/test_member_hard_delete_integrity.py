@@ -45,6 +45,11 @@ from app.models.inventory import (
     ItemStatus,
     TrackingType,
 )
+from app.models.knowledge_test import (
+    KnowledgeTest,
+    KnowledgeTestAttempt,
+    KnowledgeTestEvidence,
+)
 from app.models.membership_pipeline import (
     MembershipPipeline,
     MembershipPipelineStep,
@@ -585,6 +590,46 @@ class TestStoredFilesGoWithTheMember:
         assert not note.exists()
         assert self._audit_counts() == {
             "files_deleted": 3,
+            "files_not_deleted": 0,
+            "files_shared_kept": 0,
+        }
+
+    async def test_removes_the_evidence_uploaded_to_a_knowledge_test(
+        self, db_session, department, root
+    ):
+        video = self._file(root, department.org, "training-records")
+        test = KnowledgeTest(organization_id=department.org, name="Knots")
+        db_session.add(test)
+        await db_session.flush()
+        attempt = KnowledgeTestAttempt(
+            organization_id=department.org,
+            test_id=test.id,
+            user_id=department.trainee,
+            started_at=datetime(2026, 3, 1, tzinfo=timezone.utc),
+            questions_snapshot=[],
+            passing_score=70,
+        )
+        db_session.add(attempt)
+        await db_session.flush()
+        db_session.add(
+            KnowledgeTestEvidence(
+                organization_id=department.org,
+                attempt_id=attempt.id,
+                question_id=_uid(),
+                user_id=department.trainee,
+                file_path=str(video),
+                file_name="knot.pdf",
+                content_type="application/pdf",
+                file_size=8,
+            )
+        )
+        await db_session.flush()
+
+        await _hard_delete(db_session, department, department.trainee)
+
+        assert not video.exists()
+        assert self._audit_counts() == {
+            "files_deleted": 1,
             "files_not_deleted": 0,
             "files_shared_kept": 0,
         }

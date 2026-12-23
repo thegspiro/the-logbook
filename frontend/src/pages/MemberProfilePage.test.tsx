@@ -9,6 +9,7 @@
 
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../test/utils';
 import type { UserWithRoles } from '../types/role';
@@ -250,6 +251,61 @@ describe('MemberProfilePage assigned inventory', () => {
     // sees zero calls. An item cannot appear until the response has landed.
     expect(await screen.findByText('Turnout Coat')).toBeInTheDocument();
     expect(getUserInventory).toHaveBeenCalledWith(VIEWER_ID);
+  });
+
+  it('lists everything the member holds, with its real category and a readable condition', async () => {
+    grantedPermissions = ['inventory.manage'];
+    getUserInventory.mockResolvedValue({
+      permanent_assignments: [
+        {
+          assignment_id: 'a-1',
+          item_id: 'i-1',
+          item_name: 'Turnout Coat',
+          serial_number: 'SN-1',
+          condition: 'out_of_service',
+          assigned_date: '2026-01-05T00:00:00Z',
+          category_name: 'Turnout Gear',
+        },
+      ],
+      active_checkouts: [
+        {
+          checkout_id: 'c-1',
+          item_id: 'i-2',
+          item_name: 'Thermal Camera',
+          checked_out_at: '2026-01-06T00:00:00Z',
+          is_overdue: true,
+        },
+      ],
+      issued_items: [
+        {
+          issuance_id: 's-1',
+          item_id: 'i-3',
+          item_name: 'Duty Shirt',
+          quantity_issued: 3,
+          issued_at: '2026-01-07T00:00:00Z',
+          category_name: 'Uniforms',
+        },
+      ],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Turnout Gear')).toBeInTheDocument();
+    expect(screen.getByText('Out of Service')).toBeInTheDocument();
+    expect(screen.getByText('Thermal Camera')).toBeInTheDocument();
+    expect(screen.getByText('Checked out, overdue')).toBeInTheDocument();
+    expect(screen.getByText('Duty Shirt × 3')).toBeInTheDocument();
+    // One coat, three shirts and one camera, in Quick Stats.
+    expect(screen.getByText('5')).toBeInTheDocument();
+  });
+
+  it('says the gear could not be loaded rather than that there is none', async () => {
+    grantedPermissions = ['inventory.manage'];
+    getUserInventory.mockRejectedValue(new Error('offline'));
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText("Couldn't load this member's equipment.")).toBeInTheDocument();
+    expect(screen.queryByText('No equipment is assigned to this member.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Assigned Equipment')).not.toBeInTheDocument();
   });
 });
 
@@ -937,6 +993,28 @@ describe('MemberProfilePage membership and privacy', () => {
     expect(screen.queryByLabelText('Effective date')).not.toBeInTheDocument();
   });
 
+  it('says when a drop was saved but its property letter was not', async () => {
+    const user = userEvent.setup();
+    const shown = vi.spyOn(toast, 'error');
+    grantedPermissions = ['members.manage'];
+    changeStatus.mockResolvedValue({
+      user_id: TARGET_ID,
+      previous_status: 'active',
+      new_status: 'dropped_voluntary',
+      property_return_error: 'The status was changed, but the property return letter could not be created.',
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    await user.click(await screen.findByTitle('Change member status'));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'New Status' }), UserStatus.DROPPED_VOLUNTARY);
+    await user.click(screen.getByRole('button', { name: 'Update Status' }));
+
+    await waitFor(() =>
+      expect(shown).toHaveBeenCalledWith('The status was changed, but the property return letter could not be created.')
+    );
+    shown.mockRestore();
+  });
+
   it('names both fields of the status dialog and sends the reason typed', async () => {
     const user = userEvent.setup();
     grantedPermissions = ['members.manage'];
@@ -1056,7 +1134,7 @@ describe('MemberProfilePage editing', () => {
 
     await user.click(editButton('emergency'));
     await user.type(screen.getByPlaceholderText('Name *'), ' Pat Doe ');
-    await user.type(screen.getByPlaceholderText('Relationship'), 'Spouse');
+    await user.type(screen.getByPlaceholderText('Relationship *'), 'Spouse');
     await user.type(screen.getByPlaceholderText('Phone *'), '555-0142');
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -1066,6 +1144,38 @@ describe('MemberProfilePage editing', () => {
         { name: 'Pat Doe', relationship: 'Spouse', phone: '555-0142', email: undefined, is_primary: true },
       ],
     });
+  });
+
+  it('removes the only emergency contact', async () => {
+    const user = userEvent.setup();
+    getUserWithRoles.mockResolvedValue({
+      ...ownUser,
+      emergency_contacts: [{ name: 'Pat Doe', relationship: 'Spouse', phone: '555-0142', is_primary: true }],
+    });
+    renderWithRouter(<MemberProfilePage />);
+    await screen.findByRole('heading', { name: 'Emergency Contacts' });
+
+    await user.click(editButton('emergency'));
+    await user.click(screen.getByRole('button', { name: 'Remove contact 1' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(updateUserProfile).toHaveBeenCalledWith(VIEWER_ID, { emergency_contacts: [] }));
+  });
+
+  it('shows a refused emergency contact only in its own card', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MemberProfilePage />);
+    await screen.findByRole('heading', { name: 'Emergency Contacts' });
+
+    await user.click(editButton('contact'));
+    await user.click(editButton('emergency'));
+    await user.type(screen.getByPlaceholderText('Name *'), 'Pat Doe');
+    const saves = screen.getAllByRole('button', { name: 'Save' });
+    await user.click(saves[saves.length - 1] as HTMLElement);
+
+    expect(
+      await screen.findAllByText('Emergency contact 1 needs a name, a relationship and a phone number.')
+    ).toHaveLength(1);
   });
 
   it('asks for a relationship instead of sending a contact the server would refuse', async () => {
@@ -1257,6 +1367,16 @@ describe('MemberProfilePage with Training switched off', () => {
 
     expect(getRecords).not.toHaveBeenCalled();
     expect(screen.queryByRole('heading', { name: /Training/ })).not.toBeInTheDocument();
+  });
+
+  it('says the training records could not be loaded rather than that there are none', async () => {
+    getEnabledModules.mockResolvedValue({ configured: true, enabled_modules: ['training'] });
+    getRecords.mockRejectedValueOnce(new Error('offline'));
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText("Couldn't load the training records.")).toBeInTheDocument();
+    expect(screen.queryByText('No training records found.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Active Training')).not.toBeInTheDocument();
   });
 
   it('still shows it when the department has it on', async () => {
@@ -1570,6 +1690,34 @@ describe('MemberProfilePage app review B21 pass 8: moving from one member to ano
     await waitFor(() => expect(getMemberLeaves).toHaveBeenCalledWith(OTHER_ID));
 
     expect(screen.queryByText('Jane’s surgery')).not.toBeInTheDocument();
+  });
+
+  it('says a leave could not be loaded rather than leaving it out', async () => {
+    getMemberLeaves.mockRejectedValue(new Error('boom'));
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText("Couldn't load this member's leaves.")).toBeInTheDocument();
+  });
+
+  it('does not carry an open editor, holding one member’s details, to the next member', async () => {
+    const user = userEvent.setup();
+    getUserWithRoles.mockImplementation((id: string) =>
+      Promise.resolve(
+        id === OTHER_ID
+          ? { ...otherUser, profile_visibility: shareNothing }
+          : { ...targetUser, phone: '555-0100', profile_visibility: shareNothing }
+      )
+    );
+    const { rerender } = renderWithRouter(<MemberProfilePage />);
+    await user.click(await screen.findByRole('button', { name: 'Edit contact information' }));
+    expect(screen.getByDisplayValue('555-0100')).toBeInTheDocument();
+
+    routeUserId = OTHER_ID;
+    rerender(<MemberProfilePage />);
+    await screen.findByRole('heading', { name: 'Rita Roe' });
+
+    expect(screen.queryByDisplayValue('555-0100')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit contact information' })).toBeInTheDocument();
   });
 });
 

@@ -12,6 +12,7 @@ import React, { useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { undoDropService, type UndoDropAvailability, type UndoDropRestoreStatus } from '../../services/undoDropService';
+import { userStatusLabel } from '../../constants/enums';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { formatDateTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
@@ -68,11 +69,17 @@ export const UndoDropControl: React.FC<UndoDropControlProps> = ({ userId, member
     if (!ok) return;
     setWorking(true);
     try {
-      await undoDropService.undoDrop(userId, {
+      const result = await undoDropService.undoDrop(userId, {
         restore_status: restoreStatus,
         reason: reason.trim() || undefined,
       });
-      toast.success('Drop undone');
+      // The server puts a member still on probation back as Probationary, so
+      // say what it did rather than what was picked.
+      toast.success(
+        result.new_status === restoreStatus
+          ? 'Drop undone'
+          : `Drop undone. ${memberName} is ${userStatusLabel(result.new_status)} again.`
+      );
       await onUndone();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not undo the drop'));

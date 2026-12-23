@@ -1,14 +1,9 @@
 /**
  * An administrative member's rank field, on the screen that can change either.
  *
- * The server refuses the pair outright, so the disabled control exists so that
- * an operator never reaches that 400. What it must NOT do is clear the rank
- * itself: this page saves in two requests — the profile PATCH, then the
- * membership-type PATCH — so a cleared rank would be persisted by the first
- * request before the second one justified it, and that second request can
- * legitimately fail on a tier the organization has not configured. The rank is
- * therefore left untouched in the form (so `handleSave` omits it entirely) and
- * cleared server-side, in the same transaction as the class change.
+ * The server refuses the pair outright, so choosing Administrative clears the
+ * rank in the same request, and choosing another class again before saving puts
+ * back the rank the member held.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -67,6 +62,7 @@ import { MemberAdminEditPage } from './MemberAdminEditPage';
 const member = (overrides: Record<string, unknown> = {}) => ({
   id: 'u1',
   username: 'dreyes',
+  status: 'active',
   email: 'dreyes@dept.test',
   first_name: 'Dana',
   last_name: 'Reyes',
@@ -195,8 +191,54 @@ describe('MemberAdminEditPage rank field', () => {
     const payload = mockUpdateUserProfile.mock.calls[0]?.[1] as Record<string, unknown>;
     expect(payload.member_class).toBe('administrative');
     expect(payload.member_status).toBe('regular');
-    expect(payload.rank).toBe('');
+    expect(payload.rank).toBeNull();
     expect(mockChangeMembershipType).not.toHaveBeenCalled();
+  });
+
+  it('puts the rank back when Administrative was chosen by mistake', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.selectOptions(classSelect(), 'administrative');
+    expect(rankSelect()).toHaveValue('');
+    await user.selectOptions(classSelect(), 'operational');
+
+    expect(rankSelect()).toHaveValue('captain');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+    expect(await screen.findByText('No changes to save.')).toBeInTheDocument();
+  });
+
+  it('shows a stored rank and station that the lists no longer offer', async () => {
+    mockGetUserWithRoles.mockResolvedValue(member({ rank: 'fire_marshal', station: 'Old Station 3' }));
+    await renderPage();
+
+    expect(rankSelect()).toHaveValue('fire_marshal');
+    expect(screen.getByRole('combobox', { name: /station/i })).toHaveValue('Old Station 3');
+  });
+
+  it('names the account status in words', async () => {
+    mockGetUserWithRoles.mockResolvedValue(member({ status: 'dropped_voluntary' }));
+    await renderPage();
+
+    expect(screen.queryByText(/dropped_voluntary/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Status: Dropped/)).toBeInTheDocument();
+  });
+
+  it('says what was saved when only the compliance exemption fails', async () => {
+    const user = userEvent.setup();
+    mockSetComplianceExemption.mockReset();
+    mockSetComplianceExemption.mockRejectedValue({
+      response: { status: 500, data: { detail: 'The database is busy' } },
+    });
+    await renderPage();
+
+    await user.type(screen.getByRole('textbox', { name: /middle name/i }), 'Jo');
+    await user.click(screen.getByRole('checkbox', { name: /exempt from compliance/i }));
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(await screen.findByText(/The compliance exemption was not changed/)).toBeInTheDocument();
+    expect(screen.getByText('The rest of the member information was saved.')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /exempt from compliance/i })).toBeChecked();
   });
 
   it('keeps the rank when the classification change is rejected', async () => {
@@ -423,6 +465,18 @@ describe('MemberAdminEditPage — emergency contacts', () => {
       { name: 'Pat Reyes', relationship: 'Spouse', phone: '555-0100', email: 'pat@example.org', is_primary: true },
       { name: 'Sam Reyes', relationship: 'Brother', phone: '555-0101', is_primary: false },
     ]);
+  });
+
+  it('keeps one primary contact', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByRole('button', { name: /add contact/i }));
+    const primary = () => screen.getAllByRole('checkbox', { name: /primary/i });
+    await user.click(primary()[1] ?? document.body);
+
+    expect(primary()[0]).not.toBeChecked();
+    expect(primary()[1]).toBeChecked();
   });
 
   it('names the incomplete contact and sends nothing', async () => {

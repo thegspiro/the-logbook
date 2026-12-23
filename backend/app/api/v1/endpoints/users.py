@@ -24,6 +24,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse
 from loguru import logger
+from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -1478,6 +1479,26 @@ def _refuse_administrative_rank(
         )
 
 
+_EMAIL_ADAPTER = TypeAdapter(EmailStr)
+
+
+def _personal_email_or_400(value: Optional[str]) -> Optional[str]:
+    """A personal email as it may be stored: a usable address, or none.
+
+    First passwords and separation letters are mailed here, so a mistyped
+    address has to be refused while somebody is looking at it.
+    """
+    if value is None or not value.strip():
+        return None
+    try:
+        return str(_EMAIL_ADAPTER.validate_python(value.strip()))
+    except ValidationError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter a valid personal email address, such as name@example.com.",
+        ) from e
+
+
 async def _enforce_account_reset_ceiling(
     current_user: User,
     target_user: User,
@@ -2575,6 +2596,13 @@ async def update_user_profile(
 
     # New writes only (W04-7): a number sent back unchanged passes even if it
     # predates the rule, so a member can still save the rest of their profile.
+    if (
+        "personal_email" in update_data
+        and update_data["personal_email"] != user.personal_email
+    ):
+        update_data["personal_email"] = _personal_email_or_400(
+            update_data["personal_email"]
+        )
     # Refused by field, the way a schema error is, so the officer's editor can
     # flag the number and still save the rest.
     phones, refused_phones = _checked_phone_changes(user, update_data)
@@ -2657,7 +2685,17 @@ async def update_user_profile(
         if field in ALLOWED_PROFILE_FIELDS and hasattr(user, field):
             setattr(user, field, value)
 
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as e:
+        # The availability check above runs before the write; this is the
+        # backstop for a number taken in between, as in create_member.
+        await db.rollback()
+        logger.warning(f"Profile update hit a unique index: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Another member record already uses this membership number",
+        ) from e
     # A class/status write may have moved the account status at flush (the
     # membership-drives-status rule); the audit entry below names the move.
     resulting_status = (
@@ -3038,6 +3076,7 @@ async def delete_user(
 async def admin_reset_password(
     user_id: UUID,
     reset_data: AdminPasswordReset,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("users.create", "members.manage")),
     _stepup: User = Depends(require_stepup),
@@ -3135,6 +3174,18 @@ async def admin_reset_password(
         user_id=str(current_user.id),
         username=current_user.username,
         **_request_origin(request),
+    )
+
+    await notify_security_event(
+        db,
+        user,
+        subject="Your password was reset",
+        message=(
+            "An administrator set a new password on your account, and you have "
+            "been signed out. If you did not ask for this, contact your "
+            "administrator."
+        ),
+        background_tasks=background_tasks,
     )
 
     await db.commit()
@@ -3573,6 +3624,12 @@ async def get_deletion_impact(
     )
 
 
+# users.photo_url is a TEXT column (65,535 bytes) holding the whole picture as
+# a data URI, and base64 writes four characters for every three bytes.
+_PHOTO_DATA_URI_PREFIX = "data:image/webp;base64,"
+_MAX_STORED_PHOTO_BYTES = (65_535 - len(_PHOTO_DATA_URI_PREFIX)) // 4 * 3
+
+
 @router.post("/{user_id}/photo", status_code=status.HTTP_200_OK)
 async def upload_photo(
     user_id: UUID,
@@ -3590,7 +3647,8 @@ async def upload_photo(
     - File size limit (5MB)
     - Image re-encoding to prevent polyglot attacks
     - EXIF metadata stripping
-    - Resize to max 512x512
+    - Resize to max 400x400, and smaller when a detailed photo needs it to
+      fit the column that holds it
 
     Self-upload allowed; admins with `members.manage` can upload for others.
 
@@ -3660,13 +3718,12 @@ async def upload_photo(
 
     # Optimize image: resize, strip EXIF, convert to WebP (smaller files)
     try:
-        from app.utils.image_processing import IMAGE_SIZE_LIMITS, optimize_image
+        from app.utils.image_processing import IMAGE_SIZE_LIMITS, optimize_image_within
 
-        clean_contents = optimize_image(
+        clean_contents = optimize_image_within(
             contents,
             max_size=IMAGE_SIZE_LIMITS["avatar"],  # 400x400 for profile photos
-            quality=85,
-            output_format="WEBP",
+            max_bytes=_MAX_STORED_PHOTO_BYTES,
         )
     except Exception as e:
         raise HTTPException(
@@ -3676,7 +3733,7 @@ async def upload_photo(
 
     # Store as base64 data URI
     photo_data_uri = (
-        f"data:image/webp;base64,{base64.b64encode(clean_contents).decode()}"
+        f"{_PHOTO_DATA_URI_PREFIX}{base64.b64encode(clean_contents).decode()}"
     )
 
     result = await db.execute(
@@ -3806,6 +3863,15 @@ _AUDIT_EVENT_DESCRIPTIONS = {
     "leave_of_absence_deleted": "Leave of absence deactivated",
     "admin_mfa_reset": "Two-factor authentication reset by administrator",
     "compliance_exemption_changed": "Compliance exemption changed",
+    "member_drop_undone": "Drop undone",
+    "member_auto_archived": (
+        "Member archived automatically after returning all property"
+    ),
+    "member_status_reason_updated": "Status reason updated",
+    "admin_passkey_removed": "Passkey removed by administrator",
+    "member_supervisor_set": "Supervisor assigned",
+    "member_supervisor_ended": "Supervisor assignment ended",
+    "member_service_history_updated": "Service history updated",
 }
 
 # The audit page's Event Type dropdown speaks a coarser vocabulary than the
@@ -3822,7 +3888,10 @@ _AUDIT_EVENT_FILTERS: dict[str, list[str]] = {
     ],
     "status_change": [
         "member_status_changed",
+        "member_status_reason_updated",
+        "member_drop_undone",
         "member_archived",
+        "member_auto_archived",
         "member_reactivated",
         "leave_of_absence_created",
         "leave_of_absence_updated",
@@ -3958,6 +4027,17 @@ async def get_member_audit_history(
                         if parts
                         else "Positions saved with no change"
                     )
+        elif log.event_type == "user_role_removed":
+            if data.get("role_name"):
+                description = f"Role removed: {data['role_name']}"
+        elif log.event_type == "member_drop_undone":
+            undone = data.get("undone_status")
+            restored = data.get("restored_status")
+            if undone and restored:
+                description += (
+                    f": {_stored_name_in_words(undone).capitalize()} → "
+                    f"{_stored_name_in_words(restored).capitalize()}"
+                )
         elif log.event_type == "member_status_changed":
             prev = data.get("previous_status", "")
             new = data.get("new_status", "")

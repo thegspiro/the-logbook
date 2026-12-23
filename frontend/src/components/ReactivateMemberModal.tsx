@@ -56,14 +56,20 @@ export const ReactivateMemberModal: React.FC<ReactivateMemberModalProps> = ({
         reason: reason.trim() || undefined,
         ...rejoin.options,
       });
-      toast.success(`${member.name} has been reactivated`);
-      await onReactivated();
-      onClose();
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to reactivate the member. Try again.'));
-    } finally {
       setSubmitting(false);
+      return;
     }
+    toast.success(`${member.name} has been reactivated`);
+    try {
+      await onReactivated();
+    } catch {
+      // The member is reactivated; only the page behind is out of date.
+      toast.error('The page could not refresh. Reload it to see the change.');
+    }
+    setSubmitting(false);
+    onClose();
   };
 
   return (
@@ -92,8 +98,9 @@ export const ReactivateMemberModal: React.FC<ReactivateMemberModalProps> = ({
       <div className="space-y-3">
         <p className="text-theme-text-secondary text-sm">
           <span className="text-theme-text-primary font-medium">{member?.name}</span> will be restored to{' '}
-          <span className="font-medium">Active</span> status. Their profile, training and history are kept as they were.
-          Their previous membership number is restored unless another member now holds it.
+          <span className="font-medium">Active</span> status, or to <span className="font-medium">Probationary</span> if
+          they left while on probation. Their profile, training and history are kept as they were. Their previous
+          membership number is restored unless another member now holds it.
         </p>
         <RejoinServiceFields state={rejoin} disabled={submitting} />
         <div>
