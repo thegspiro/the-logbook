@@ -250,6 +250,14 @@ and action-item emails and the scheduled action-item reminders and digest.
 `events.manage` holders see the event but are not its audience, so they are
 not mailed unless they are in it.
 
+**Their own line on an evaluation.** The evaluation data source **Private
+meetings attended** lists the private meetings a member was invited to and how
+many they attended, one line per audience named after its positions, for
+example "Board of Trustees meetings attended: 9 of 10". A date the member was
+removed from is left out, and a meeting they attended stays on their record
+after they leave the audience. It names positions only, never a meeting's
+title.
+
 **Counted but masked as "Private meeting".** A restricted event still holds
 its room and apparatus; conflict messages name it "Private meeting" to anyone
 without `events.manage`, its own organizer included. Admin-hours entries
