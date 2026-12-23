@@ -24,7 +24,7 @@ from app.services.history_article_service import HistoryArticleService
 from app.services.history_clearance_service import HistoryClearanceService
 from app.services.history_collection_service import HistoryAlbumService
 from app.services.history_import_service import HistoryImportService, ImportNotReady
-from app.services.history_public_service import HistoryPublicService
+from app.services.history_public_service import TIMELINE_KINDS, HistoryPublicService
 from app.services.history_service import HistoryService, Viewer
 from tests.test_history_import import HEADER, _decide, _people, _rows
 from tests.test_history_module import _Dept, _org, _person, _position, _user
@@ -354,7 +354,9 @@ class TestPublicTimeline:
         )
         await _go_public(db_session, HistoryService, person)
         public = HistoryPublicService(db_session)
-        entries = await public.timeline_entries(await public.records(dept.org_id))
+        entries = await public.timeline_entries(
+            await public.records(dept.org_id, TIMELINE_KINDS)
+        )
         assert [e["date"].year for e in entries] == [1950, 1960]
         assert len({e["key"] for e in entries}) == 2
 
