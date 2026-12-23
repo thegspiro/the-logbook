@@ -8,7 +8,7 @@ and compliance tracking for active members and prospective members.
 from typing import List, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -68,6 +68,7 @@ from app.services.screening_info_page_service import ScreeningInfoPageService
 from app.services.screening_long_gaps import list_long_gaps, set_long_gap
 from app.services.screening_member_view import get_member_view, set_member_view
 from app.services.screening_schedule_notice_service import (
+    NoticeOutcome,
     ScheduleState,
     ScreeningScheduleNotices,
 )
@@ -359,6 +360,7 @@ async def delete_requirement(
     response_model=List[ScreeningRecordResponse],
 )
 async def list_records(
+    response: Response,
     user_id: Optional[str] = Query(None),
     prospect_id: Optional[str] = Query(None),
     screening_type: Optional[str] = Query(None),
@@ -367,7 +369,10 @@ async def list_records(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("medical_screening.view")),
 ):
-    """List screening records with optional filters.
+    """List screening records with optional filters, a page at a time.
+
+    ``X-Total-Count`` carries the number of records matching the filters, so
+    a caller can tell a full page from the last one (MS2-19).
 
     The clinical narrative (``NARRATIVE_FIELDS``) is null unless the caller
     holds ``medical_screening.view_details`` or ``.manage`` (MS-14).
@@ -382,6 +387,14 @@ async def list_records(
         skip=pagination.skip,
         limit=pagination.limit,
     )
+    total = await service.count_records(
+        organization_id=current_user.organization_id,
+        user_id=user_id,
+        prospect_id=prospect_id,
+        screening_type=screening_type,
+        status=record_status,
+    )
+    response.headers["X-Total-Count"] = str(total)
     # Resolves the name fields the response schema promises (else the UI
     # shows "Unknown" for every row).
     await service.attach_record_names(current_user.organization_id, records)
@@ -435,19 +448,28 @@ async def list_positions(
     response_model=ScreeningSubjects,
 )
 async def list_subjects(
+    include_recorded: bool = Query(
+        False,
+        description=(
+            "Also name everyone who already has a record, closed applicants "
+            "and former members included"
+        ),
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("medical_screening.manage")),
 ):
     """Members and prospects a new screening record can be filed against.
 
-    Backs the member/prospect picker on the Add Record dialog. Names and ids
-    only, nothing about anyone's screenings, so it is not audit-logged the way
+    Backs the member/prospect picker on the Add Record dialog and, with
+    ``include_recorded``, the Records tab's Person filter. Names and ids only, nothing about anyone's screenings, so it is not audit-logged the way
     the PHI reads are.
 
     **Requires permission: medical_screening.manage**
     """
     service = MedicalScreeningService(db)
-    return await service.list_subjects(current_user.organization_id)
+    return await service.list_subjects(
+        current_user.organization_id, include_recorded=include_recorded
+    )
 
 
 @router.get(
@@ -590,6 +612,72 @@ async def update_record(
     # Gated on .manage, which reads the narrative, so this never redacts; it
     # goes through the helper so no record response bypasses the rule.
     return _record_response(record, can_view_narrative(current_user))
+
+
+#: Why a confirmation the officer asked for did not go.
+_RESEND_REFUSALS = {
+    NoticeOutcome.NOT_DUE: (
+        status.HTTP_409_CONFLICT,
+        "Only a screening scheduled for today or later has an appointment "
+        "email to send again.",
+    ),
+    NoticeOutcome.SWITCHED_OFF: (
+        status.HTTP_409_CONFLICT,
+        "The Medical Screening Scheduled email is switched off in Email Templates.",
+    ),
+    NoticeOutcome.NO_MEMBER: (
+        status.HTTP_409_CONFLICT,
+        "This person is no longer a current member or an open applicant, so "
+        "they were not emailed.",
+    ),
+    NoticeOutcome.OPTED_OUT: (
+        status.HTTP_409_CONFLICT,
+        "This person has no email address, or has turned these emails off, so "
+        "they were not emailed.",
+    ),
+    NoticeOutcome.FAILED: (
+        status.HTTP_502_BAD_GATEWAY,
+        "The email could not be sent. Check the department's email settings "
+        "and try again.",
+    ),
+}
+
+
+@router.post(
+    "/records/{record_id}/resend-notice",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def resend_schedule_notice(
+    record_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("medical_screening.manage")),
+):
+    """Email the appointment and its link again, without changing the record.
+
+    Requires ``medical_screening.manage``.
+    """
+    record = await MedicalScreeningService(db).get_record(
+        record_id, current_user.organization_id
+    )
+    if not record:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Screening record not found",
+        )
+    outcome = await ScreeningScheduleNotices(db).resend(record)
+    if outcome in _RESEND_REFUSALS:
+        code, detail = _RESEND_REFUSALS[outcome]
+        raise HTTPException(status_code=code, detail=detail)
+    await log_audit_event(
+        db=db,
+        event_type="medical_screening.schedule_notice_resent",
+        event_category="medical_screening",
+        severity="info",
+        event_data={"record_id": record_id},
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
 
 
 @router.delete(

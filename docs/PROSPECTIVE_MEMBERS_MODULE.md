@@ -1522,12 +1522,13 @@ window, and they are gated differently on purpose.
   unfavorable reference refuses an automated completion (auto-advance, bulk
   advance), never a coordinator's own click. `contact_info` and `notes` are
   encrypted, and erasing the member clears them and the name.
-- **`medical_screening`'s drawer panel reads keys nothing writes (MP2-21,
-  open).** The gate grades `ScreeningRecord` rows; the panel always shows "No
-  screening data recorded yet."
-- **Arrival effects run only from `_advance_current_step` (MP2-22, open).**
-  The stage email, status-page link and meeting auto-link do not run on
-  `create_prospect`, `assign_stage` or `regress_prospect`.
+- **`medical_screening`'s drawer panel shows the gate's grading** _(2026-12-22)_.
+  `medical_requirement_progress` grades `ScreeningRecord` rows once; stage
+  completion and `GET /prospects/{id}/medical-requirement` both read it
+  (MP2-21).
+- **Arrival effects run through `_run_stage_entry`** _(2026-12-22)_ on every forward
+  move, on `create_prospect` and on `assign_stage`. `regress_prospect` does not
+  send the stage's email again (MP2-22).
 - **`transfer_to_membership` calls `_assert_movable` (MP2-13).** It refused
   only an already-transferred applicant; an on-hold, rejected, withdrawn or
   inactive one now gets "This applicant is … and cannot be converted to a

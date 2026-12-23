@@ -13,6 +13,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { ScreeningRecord } from '../types';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import { useAuthStore } from '../../../stores/authStore';
 
 const listRequirements = vi.fn();
@@ -24,6 +25,7 @@ vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listRequirements: (...a: unknown[]) => listRequirements(...a) as unknown,
     listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
+    listSubjects: () => Promise.resolve({ members: [], prospects: [] }),
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
     deleteRecord: (...a: unknown[]) => deleteRecordCall(...a) as unknown,
   },
@@ -75,16 +77,19 @@ describe('MedicalScreeningPage — deleting a record', () => {
     listRecords.mockReset();
     getExpiringScreenings.mockReset();
     listRequirements.mockResolvedValue([]);
-    listRecords.mockResolvedValue([
-      record({}),
-      record({
-        id: 'rec-2',
-        user_id: undefined,
-        user_name: undefined,
-        prospect_id: 'p-1',
-        prospect_name: 'Rowan Vale',
-      }),
-    ]);
+    listRecords.mockResolvedValue({
+      records: [
+        record({}),
+        record({
+          id: 'rec-2',
+          user_id: undefined,
+          user_name: undefined,
+          prospect_id: 'p-1',
+          prospect_name: 'Rowan Vale',
+        }),
+      ],
+      total: 2,
+    });
     getExpiringScreenings.mockResolvedValue([]);
     deleteRecordCall.mockReset();
   });
@@ -96,7 +101,9 @@ describe('MedicalScreeningPage — deleting a record', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/medical-screening?tab=records']}>
-        <MedicalScreeningPage />
+        <ConfirmProvider>
+          <MedicalScreeningPage />
+        </ConfirmProvider>
       </MemoryRouter>
     );
 
@@ -120,7 +127,9 @@ describe('MedicalScreeningPage — deleting a record', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/medical-screening?tab=records']}>
-        <MedicalScreeningPage />
+        <ConfirmProvider>
+          <MedicalScreeningPage />
+        </ConfirmProvider>
       </MemoryRouter>
     );
 

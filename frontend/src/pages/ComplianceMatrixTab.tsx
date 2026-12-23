@@ -137,7 +137,7 @@ const TONE_LABELS: Record<CellTone, string> = {
   [CellTone.SHORT]: 'Short',
   [CellTone.SOON]: 'Due soon',
   [CellTone.LAPSED]: 'Lapsed',
-  [CellTone.MISSING]: 'Nothing on file',
+  [CellTone.MISSING]: 'Not recorded',
   [CellTone.CATCH_UP]: 'Catching up',
   [CellTone.NOT_YET_HELD]: 'No sessions yet',
   [CellTone.EXCUSED]: 'Excused',

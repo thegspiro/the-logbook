@@ -3145,6 +3145,47 @@ class TrainingProgramService:
         if missing:
             return None, prerequisite_refusal(next(iter(missing.values())))
 
+        enrollment = await self.add_enrollment_rows(
+            program,
+            enrollment_data.user_id,
+            organization_id,
+            target_completion_date=enrollment_data.target_completion_date,
+            notes=enrollment_data.notes,
+            enrolled_by=enrolled_by,
+        )
+        if enrollment is None:
+            return None, "User is already enrolled in this program"
+
+        await self.db.commit()
+        await self.db.refresh(enrollment)
+        await self._ensure_program_loaded(enrollment)
+
+        # Send enrollment notification
+        try:
+            await self._notify_enrollment(enrollment, program, user, organization_id)
+        except Exception as e:
+            logger.error(f"Failed to send enrollment notification: {e}")
+
+        return enrollment, None
+
+    async def add_enrollment_rows(
+        self,
+        program: TrainingProgram,
+        user_id: UUID | str,
+        organization_id: UUID | str,
+        *,
+        target_completion_date: Optional[date] = None,
+        notes: Optional[str] = None,
+        enrolled_by: UUID | str | None = None,
+    ) -> Optional[ProgramEnrollment]:
+        """Write an active enrollment and everything it needs, uncommitted.
+
+        The one builder of these rows, for ``enroll_member`` and for the
+        automatic enrollment inside a conversion, which cannot commit or send
+        a notice midway. Returns None when the member already has an active
+        enrollment in the program. The caller has checked the program, the
+        member and the prerequisites.
+        """
         # Check for existing active enrollment. A read-then-insert: two
         # concurrent enrollments of one member both passed a plain SELECT and
         # left two ACTIVE rows. The department's enrollment lock serializes
@@ -3155,17 +3196,16 @@ class TrainingProgramService:
         existing = await self.db.execute(
             select(ProgramEnrollment)
             .where(
-                ProgramEnrollment.user_id == str(enrollment_data.user_id),
-                ProgramEnrollment.program_id == str(enrollment_data.program_id),
+                ProgramEnrollment.user_id == str(user_id),
+                ProgramEnrollment.program_id == str(program.id),
                 ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
             )
             .with_for_update()
         )
         if existing.scalar_one_or_none():
-            return None, "User is already enrolled in this program"
+            return None
 
         # Calculate target completion date if not provided
-        target_completion_date = enrollment_data.target_completion_date
         # The department's date: a deadline counted from the UTC day lands a
         # day late for anyone enrolled in the evening.
         today = await resolve_org_today(self.db, organization_id)
@@ -3174,10 +3214,15 @@ class TrainingProgramService:
 
         # Determine initial phase for phase-based programs
         current_phase_id = None
-        if program.structure_type == ProgramStructureType.PHASES and program.phases:
-            # Start with phase 1
-            first_phase = min(program.phases, key=lambda p: p.phase_number)
-            current_phase_id = first_phase.id
+        if program.structure_type == ProgramStructureType.PHASES:
+            # Read rather than taken from ``program.phases``: a caller may hold
+            # a program loaded without them, and a lazy load fails here.
+            current_phase_id = await self.db.scalar(
+                select(ProgramPhase.id)
+                .where(ProgramPhase.program_id == str(program.id))
+                .order_by(ProgramPhase.phase_number)
+                .limit(1)
+            )
 
         # Schedule the first recert deadline for recert-enabled programs so the
         # member's cycle is tracked from day one.
@@ -3189,15 +3234,16 @@ class TrainingProgramService:
             # organization_id is NOT NULL; omitting it made the INSERT fail
             # outright once the row got as far as the database.
             organization_id=str(organization_id),
-            user_id=enrollment_data.user_id,
-            program_id=enrollment_data.program_id,
+            user_id=str(user_id),
+            program_id=str(program.id),
             enrolled_at=enrolled_now,
             cycle_started_at=enrolled_now,
             target_completion_date=target_completion_date,
             current_phase_id=current_phase_id,
             progress_percentage=0.0,
             status=EnrollmentStatus.ACTIVE,
-            notes=enrollment_data.notes,
+            notes=notes,
+            enrolled_by=str(enrolled_by) if enrolled_by else None,
             next_recert_reset_at=next_recert_reset_at,
         )
 
@@ -3227,17 +3273,8 @@ class TrainingProgramService:
             )
             self.db.add(req_progress)
 
-        await self.db.commit()
-        await self.db.refresh(enrollment)
-        await self._ensure_program_loaded(enrollment)
-
-        # Send enrollment notification
-        try:
-            await self._notify_enrollment(enrollment, program, user, organization_id)
-        except Exception as e:
-            logger.error(f"Failed to send enrollment notification: {e}")
-
-        return enrollment, None
+        await self.db.flush()
+        return enrollment
 
     async def missing_prerequisites(
         self,

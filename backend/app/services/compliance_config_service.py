@@ -910,8 +910,12 @@ class ComplianceReportService:
         organization_id: str,
         additional_recipients: Optional[List[str]] = None,
         sent_by: Optional[str] = None,
+        only_to: Optional[List[str]] = None,
     ) -> str:
         """Email a completed report to configured recipients.
+
+        ``only_to`` replaces them: an officer re-sending a report chose who
+        gets it (CS7-10, owner decision 2026-12-16).
 
         Returns the outcome (also kept on ``last_email_outcome``): "sent" when
         at least one recipient was reached, "no_recipients" when none are
@@ -924,19 +928,20 @@ class ComplianceReportService:
         )
         org = org_result.scalars().first()
 
-        # Get configured recipients from compliance config
-        config_result = await self.db.execute(
-            select(ComplianceConfig).where(
-                ComplianceConfig.organization_id == organization_id
-            )
-        )
-        config = config_result.scalars().first()
-
         recipients: List[str] = []
-        if config and config.report_email_recipients:
-            recipients.extend(config.report_email_recipients)
-        if additional_recipients:
-            recipients.extend(additional_recipients)
+        if only_to is not None:
+            recipients.extend(only_to)
+        else:
+            config_result = await self.db.execute(
+                select(ComplianceConfig).where(
+                    ComplianceConfig.organization_id == organization_id
+                )
+            )
+            config = config_result.scalars().first()
+            if config and config.report_email_recipients:
+                recipients.extend(config.report_email_recipients)
+            if additional_recipients:
+                recipients.extend(additional_recipients)
 
         recipients = dedupe_addresses(recipients)
 
@@ -1128,7 +1133,7 @@ class ComplianceReportService:
         recipients: List[str],
         sent_by: Optional[str] = None,
     ) -> None:
-        """Re-send an existing report to specified recipients."""
+        """Send an existing report to ``recipients`` and nobody else."""
         report = await self.get_report(report_id, organization_id)
         if not report:
             raise ValueError("Report not found")
@@ -1136,7 +1141,7 @@ class ComplianceReportService:
             raise ValueError("Cannot email a report that is not completed")
 
         outcome = await self._email_report(
-            report, organization_id, recipients, sent_by=sent_by
+            report, organization_id, only_to=recipients, sent_by=sent_by
         )
         # The caller asked for this send, so telling them it went out when it
         # did not is worse than the error.

@@ -353,8 +353,6 @@ COLUMN_BACKED = [
     # app.schemas.medical_screening
     "app.schemas.medical_screening:ScreeningRequirementBase.frequency_months=ScreeningRequirement.frequency_months",
     "app.schemas.medical_screening:ScreeningRequirementBase.grace_period_days=ScreeningRequirement.grace_period_days",
-    "app.schemas.medical_screening:ScreeningRequirementUpdate.frequency_months=ScreeningRequirement.frequency_months",
-    "app.schemas.medical_screening:ScreeningRequirementUpdate.grace_period_days=ScreeningRequirement.grace_period_days",
     # app.schemas.membership_pipeline
     "app.schemas.membership_pipeline:PipelineStepBase.inactivity_timeout_days=MembershipPipelineStep.inactivity_timeout_days",
     "app.schemas.membership_pipeline:PipelineStepBase.sort_order=MembershipPipelineStep.sort_order",
@@ -565,6 +563,11 @@ NOT_COLUMN_BACKED = {
 # schemas (a donation or pledge above $0 and at most $1,000,000; everything else
 # at most $100,000,000). See app/schemas/grant.py, MAX_GIFT_AMOUNT / MAX_AMOUNT.
 POLICY_BOUNDED = [
+    # Owner decision MS2-20: beyond these a typo reads as never due.
+    "app.schemas.medical_screening:ScreeningRequirementCreate.frequency_months=ScreeningRequirement.frequency_months",
+    "app.schemas.medical_screening:ScreeningRequirementCreate.grace_period_days=ScreeningRequirement.grace_period_days",
+    "app.schemas.medical_screening:ScreeningRequirementUpdate.frequency_months=ScreeningRequirement.frequency_months",
+    "app.schemas.medical_screening:ScreeningRequirementUpdate.grace_period_days=ScreeningRequirement.grace_period_days",
     # A week ordinal is 1 to 5 or -1 (app/schemas/recurrence_fields.py): no month
     # has any other, so the column's range was never the right bound for it.
     "app.schemas.event:RecurringEventCreate.recurrence_week_ordinal=Event.recurrence_week_ordinal",

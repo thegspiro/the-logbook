@@ -1952,13 +1952,12 @@ To turn it on or off:
 
 When an applicant reaches an automated email stage, The Logbook sends the
 stage's email straight away. This happens however they move forward onto it:
-**Advance**, a drag, a bulk advance, **Skip** or auto-advance.
+**Advance**, a drag, a bulk advance, **Skip** or auto-advance. It also happens
+for an applicant who starts on the stage or is placed on it _(2026-12-22)_, so an
+automated email can be the first stage of a pipeline.
 
-**It does not happen for an applicant who starts on the stage, is placed on
-it, or is moved back to it.** No email goes out and the stage waits for you to
-advance it. So do not make an automated email the first stage of a pipeline: a
-new applicant would get nothing. Put it second, after the form or approval
-that brings them in.
+**It does not happen for an applicant who is moved back to it.** They have had
+that email already. The stage waits for you to advance it.
 
 Set up the email in the stage's settings:
 
@@ -4628,12 +4627,9 @@ Converting Alex enrolled them in the **Probationary Firefighter Program**
 automatically (see Part 4). Capt. Davis opens the enrollment in **Training**.
 The program has four phases:
 
-> **Check it yourself: an enrollment made at conversion is incomplete**
-> (MP2-30, open). It is created without its requirements, its starting phase
-> or its target dates, so it shows no requirements and never completes a
-> phase. Open a newly converted member's enrollment and check it lists the
-> program's requirements before relying on it. See
-> [Prospective Members → What Happens on Conversion](./15-prospective-members.md#what-happens-on-conversion).
+The enrollment lists every requirement, starts the first phase and sets the
+target dates _(2026-12-22)_, as one made by hand does. See
+[Prospective Members → What Happens on Conversion](./15-prospective-members.md#what-happens-on-conversion).
 
 **Phase 1: Orientation (4 requirements)**
 

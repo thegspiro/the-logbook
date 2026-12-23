@@ -502,12 +502,10 @@ the scheduled date and the expiration date. A record linked to no requirement
 carries an amber **Not linked to a requirement** badge _(2026-11-04)_: it
 counts toward nothing until you link it.
 
-The tab lists the **newest 100 records** only, with no further pages and no
-count. In a department with a year or two of screenings, older records do not
-appear and cannot be edited or deleted from this tab (MS2-19 in
-`docs/KNOWN_LIMITATIONS.md`). The project owner decided on 2026-12-15 to add
-pages with a count and filters by person and screening type; that is not
-built yet.
+**Finding a record** _(2026-12-22)_. The newest records come first, a page at a time,
+with the total above the list. Narrow it with **Screening type**, or with
+**Person** if you manage screenings. Before, the tab showed only the newest 100
+records and older ones could not be reached.
 
 ![Medical screening records tab listing completed screenings](./images/13-03-records-tab.png)
 
@@ -710,10 +708,14 @@ When the record has an **Appointment time**, the date reads, for example,
   confirmation** cleared, by the member moving it themselves with their email
   box unticked, or by the member marking it done. Before 2026-12-09, moving it
   back to the 10th after such a save sent nothing.
-- **A failed email is not retried by itself.** If the mail server refused it,
-  saving the record again with the same date sends nothing. To send it again,
-  change the date, or save the status as something else and then back to
-  **Scheduled**.
+- **A failed email is not retried by itself**, but saving the record again
+  tries again _(2026-12-22)_, with the same date and without changing anything.
+- **Resend** _(2026-12-22)_. If a member says the email never arrived, select **Resend**
+  beside their scheduled record on the **Records** tab and confirm. It sends
+  the confirmation again even when it was sent before. If it cannot be sent,
+  for example because the member has no email address or has turned this kind
+  of email off, the message says why. You need permission to manage
+  screenings.
 - **Who gets it:** current members with an email address. A member who turns
   off **Training and certification reminders** in **My Account →
   Notifications**, or the master **Email Notifications** switch, gets no
@@ -1311,7 +1313,7 @@ Which requirements apply to a member is set by
 | A record with no expiration date                         | Due by the requirement's frequency; met for good if it has none                                                                                                                                 |
 | A Waived record with no expiration date                  | The same: due by frequency, or met for good                                                                                                                                                     |
 | A Waived record with an expiration date                  | Met until that date                                                                                                                                                                             |
-| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Nothing limits how far ahead a date, frequency or grace period may be, so check for a typing mistake. Limits were decided on 2026-12-15 (MS2-20) but are not built yet |
+| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Since 2026-12-22 a date must be before the year 2200, a frequency at most 1,200 months and a grace period at most 3,650 days, so this is only a record saved earlier |
 | The screening expires today                              | Still met, and counted as expiring soon                                                                                                                                                         |
 | Past the due date, inside the grace period               | Still met, shown as past due, and counted as expiring soon                                                                                                                                      |
 | A record linked to no requirement                        | Counts toward nothing                                                                                                                                                                           |

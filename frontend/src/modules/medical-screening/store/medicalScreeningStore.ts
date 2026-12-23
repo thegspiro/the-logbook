@@ -23,7 +23,12 @@ import type {
 
 interface MedicalScreeningState {
   requirements: ScreeningRequirement[];
+  /** The page of records last asked for, not every record. */
   records: ScreeningRecord[];
+  /** How many records match the last request's filters. */
+  recordsTotal: number;
+  /** Moves on each create, edit and delete, so an open list asks for its page again. */
+  recordsVersion: number;
   compliance: ComplianceSummary | null;
   expiringScreenings: ExpiringScreening[];
   // One flag and one error per list. A shared pair let any later fetch clear a
@@ -50,6 +55,8 @@ interface MedicalScreeningState {
     prospect_id?: string;
     screening_type?: string;
     status?: string;
+    skip?: number;
+    limit?: number;
   }) => Promise<void>;
   createRecord: (data: ScreeningRecordCreate) => Promise<ScreeningRecord>;
   updateRecord: (id: string, data: ScreeningRecordUpdate) => Promise<ScreeningRecord>;
@@ -115,6 +122,8 @@ const fetchComplianceFor =
 export const useMedicalScreeningStore = create<MedicalScreeningState>((set) => ({
   requirements: [],
   records: [],
+  recordsTotal: 0,
+  recordsVersion: 0,
   compliance: null,
   expiringScreenings: [],
   requirementsLoading: false,
@@ -157,31 +166,45 @@ export const useMedicalScreeningStore = create<MedicalScreeningState>((set) => (
   // Records — fetch / CRUD
   fetchRecords: latestOnlyFetch(
     set,
-    (params?: { user_id?: string; prospect_id?: string; screening_type?: string; status?: string }) =>
-      medicalScreeningService.listRecords(params),
-    (records) => ({ records }),
+    (params?: {
+      user_id?: string;
+      prospect_id?: string;
+      screening_type?: string;
+      status?: string;
+      skip?: number;
+      limit?: number;
+    }) => medicalScreeningService.listRecords(params),
+    ({ records, total }) => ({ records, recordsTotal: total }),
     'recordsLoading',
     'recordsError',
     'Failed to load records'
   ),
 
-  createRecord: createCreateAction<MedicalScreeningState, ScreeningRecordCreate, ScreeningRecord>(
-    set,
-    (data) => medicalScreeningService.createRecord(data),
-    'records'
-  ),
+  // `records` is one filtered page, so a write says the page is out of date
+  // rather than editing it: a new record belongs on page one, and only the
+  // server knows whether an edited one still matches the filters.
+  createRecord: async (data) => {
+    const record = await medicalScreeningService.createRecord(data);
+    set((state) => ({ recordsVersion: state.recordsVersion + 1 }));
+    return record;
+  },
 
-  updateRecord: createUpdateAction<MedicalScreeningState, ScreeningRecordUpdate, ScreeningRecord>(
-    set,
-    (id, data) => medicalScreeningService.updateRecord(id, data),
-    'records'
-  ),
+  updateRecord: async (id, data) => {
+    const record = await medicalScreeningService.updateRecord(id, data);
+    set((state) => ({
+      records: state.records.map((existing) => (existing.id === id ? record : existing)),
+      recordsVersion: state.recordsVersion + 1,
+    }));
+    return record;
+  },
 
-  deleteRecord: createDeleteAction<MedicalScreeningState, ScreeningRecord>(
-    set,
-    (id) => medicalScreeningService.deleteRecord(id),
-    'records'
-  ),
+  deleteRecord: async (id) => {
+    await medicalScreeningService.deleteRecord(id);
+    set((state) => ({
+      records: state.records.filter((existing) => existing.id !== id),
+      recordsVersion: state.recordsVersion + 1,
+    }));
+  },
 
   // Compliance
   fetchUserCompliance: fetchComplianceFor(set, (userId) => medicalScreeningService.getUserCompliance(userId)),

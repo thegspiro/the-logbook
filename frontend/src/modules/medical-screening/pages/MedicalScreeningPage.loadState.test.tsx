@@ -14,6 +14,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import type { ScreeningRecord, ScreeningRequirement } from '../types';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import { useAuthStore } from '../../../stores/authStore';
 import { useMedicalScreeningStore } from '../store/medicalScreeningStore';
 
@@ -26,6 +27,7 @@ vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listRequirements: (...a: unknown[]) => listRequirements(...a) as unknown,
     listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
+    listSubjects: () => Promise.resolve({ members: [], prospects: [] }),
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
     getInfoPage: (...a: unknown[]) => getInfoPage(...a) as unknown,
   },
@@ -89,7 +91,9 @@ const signInWith = (permissions: string[]): void =>
 const renderTab = (tab: 'requirements' | 'records' | 'info') =>
   render(
     <MemoryRouter initialEntries={[`/medical-screening?tab=${tab}`]}>
-      <MedicalScreeningPage />
+      <ConfirmProvider>
+        <MedicalScreeningPage />
+      </ConfirmProvider>
     </MemoryRouter>
   );
 
@@ -106,7 +110,7 @@ describe('MedicalScreeningPage — per-tab load state', () => {
 
   it('shows a failed Requirements load in place of the empty list', async () => {
     listRequirements.mockRejectedValue(new Error('Requirements could not be loaded'));
-    listRecords.mockResolvedValue([record]);
+    listRecords.mockResolvedValue({ records: [record], total: 1 });
     renderTab('requirements');
 
     expect(await screen.findByText('Requirements could not be loaded')).toBeInTheDocument();
@@ -115,7 +119,7 @@ describe('MedicalScreeningPage — per-tab load state', () => {
 
   it('does not carry the Requirements error onto the Records tab', async () => {
     listRequirements.mockRejectedValue(new Error('Requirements could not be loaded'));
-    listRecords.mockResolvedValue([record]);
+    listRecords.mockResolvedValue({ records: [record], total: 1 });
     renderTab('records');
 
     expect(await screen.findByText(/Devon Ellis/)).toBeInTheDocument();
@@ -135,7 +139,7 @@ describe('MedicalScreeningPage — per-tab load state', () => {
   it('says when the expiring check failed, rather than showing no banner', async () => {
     // Pass 9: an absent banner reads as "nothing expires in 30 days".
     listRequirements.mockResolvedValue([requirement]);
-    listRecords.mockResolvedValue([record]);
+    listRecords.mockResolvedValue({ records: [record], total: 1 });
     getExpiringScreenings.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
     const user = userEvent.setup();
     renderTab('records');

@@ -76,6 +76,7 @@ from app.schemas.membership_pipeline import (
     InterviewUpdate,
     KanbanBoardResponse,
     KanbanColumnResponse,
+    MedicalRequirementProgress,
     PaginatedProspectListResponse,
     PendingSignOffResponse,
     PipelineCreate,
@@ -3380,6 +3381,53 @@ async def get_interview_requirement_progress(
     if not access.sees_all_interviews:
         progress["recommendation_met"] = None
         progress["recommended_count"] = None
+    return progress
+
+
+@router.get(
+    "/prospects/{prospect_id}/medical-requirement",
+    response_model=MedicalRequirementProgress | None,
+)
+async def get_medical_requirement_progress(
+    prospect_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    access: ProspectAccess = Depends(require_prospect_access(Level.FULL)),
+):
+    """
+    Which screenings of the applicant's current Medical Screening stage are
+    passed, graded as the stage's own completion grades them. Null when the
+    applicant is not on such a stage. Closed to an assigned interviewer. Each
+    read is audit-logged.
+
+    **Requires permission: prospective_members.view_all, or an assignment to this applicant as case manager**
+    """
+    service = MembershipPipelineService(db)
+    prospect = await service.get_prospect(
+        str(prospect_id), current_user.organization_id
+    )
+    if prospect is None:
+        raise HTTPException(status_code=404, detail="Prospect not found")
+    step = prospect.current_step
+    if step is None or effective_step_type(step) != PipelineStepType.MEDICAL_SCREENING:
+        return None
+    progress = await service.medical_requirement_progress(prospect, step)
+    # Passed or not is screening PHI, so the read is logged as the records list
+    # logs its own (MS-12): the applicant and the stage, never which screenings,
+    # which could not be scrubbed from the hash-chained log (MS-18).
+    await log_audit_event(
+        db=db,
+        event_type="medical_screening.applicant_progress_viewed",
+        event_category="medical_screening",
+        severity="info",
+        event_data={
+            "subject_prospect_ids": [str(prospect_id)],
+            "step_id": progress["step_id"],
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    await db.commit()
     return progress
 
 

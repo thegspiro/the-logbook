@@ -15,6 +15,11 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints import medical_screening as ep
+from app.models.medical_screening import (
+    ScreeningRecord,
+    ScreeningStatus,
+    ScreeningType,
+)
 from app.schemas.medical_screening import ScreeningRecordCreate
 from app.services.medical_screening_service import MedicalScreeningService
 
@@ -127,6 +132,37 @@ class TestSubjectPicker:
         assert {p.id for p in subjects.prospects} == {open_prospect, held}
         names = {m.id: m.name for m in subjects.members}
         assert names[on_leave] == "Lee Leave"
+
+    async def test_the_records_filter_also_names_whoever_has_a_record(
+        self, db_session: AsyncSession, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        retired = await _add_user(db_session, org_id, "Rita", "Retired", "retired")
+        await _add_user(db_session, org_id, "Ned", "Norecord", "retired")
+        withdrawn = await _add_prospect(
+            db_session, org_id, "Rowan", "Withdrawn", "withdrawn"
+        )
+        await _add_prospect(db_session, org_id, "Nia", "Norecord", "rejected")
+        for subject in ({"user_id": retired}, {"prospect_id": withdrawn}):
+            db_session.add(
+                ScreeningRecord(
+                    id=_uid(),
+                    organization_id=org_id,
+                    screening_type=ScreeningType.PHYSICAL_EXAM,
+                    status=ScreeningStatus.PASSED,
+                    **subject,
+                )
+            )
+        await db_session.flush()
+        service = MedicalScreeningService(db_session)
+
+        filtered = await service.list_subjects(org_id, include_recorded=True)
+        assert {m.id for m in filtered.members} == {admin_id, retired}
+        assert {p.id for p in filtered.prospects} == {withdrawn}
+
+        picker = await service.list_subjects(org_id)
+        assert {m.id for m in picker.members} == {admin_id}
+        assert picker.prospects == []
 
     async def test_create_for_a_prospect_through_the_endpoint(
         self, db_session: AsyncSession, setup_org_and_admin

@@ -59,9 +59,11 @@ for (const viewport of [
     test('reads each certificate by state and expiry date', async ({ page }) => {
       await openMatrix(page);
 
-      // Nothing on file: no window date beside it.
+      // Nothing recorded: no window date beside it.
       await page.getByRole('button', { name: /Avery, Jordan/ }).click();
-      await expect(detail(page).getByText('Not recorded')).toBeVisible();
+      // The certificate's figure and its status pill say the same words.
+      await expect(detail(page).getByText('Not recorded')).toHaveCount(2);
+      await expect(detail(page).getByText('Not recorded').first()).toBeVisible();
       await expect(detail(page).getByText(/Window/)).toHaveCount(0);
 
       await page.getByRole('button', { name: /Brooks, Alex/ }).click();

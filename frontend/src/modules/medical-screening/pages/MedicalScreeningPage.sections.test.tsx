@@ -8,10 +8,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import { useAuthStore } from '../../../stores/authStore';
 
 const listRequirements = vi.fn();
 const listRecords = vi.fn();
+const listSubjects = vi.fn();
 const getExpiringScreenings = vi.fn();
 const getInfoPage = vi.fn();
 const getSettings = vi.fn();
@@ -20,6 +22,7 @@ vi.mock('../services/api', () => ({
   medicalScreeningService: {
     listRequirements: (...a: unknown[]) => listRequirements(...a) as unknown,
     listRecords: (...a: unknown[]) => listRecords(...a) as unknown,
+    listSubjects: (...a: unknown[]) => listSubjects(...a) as unknown,
     getExpiringScreenings: (...a: unknown[]) => getExpiringScreenings(...a) as unknown,
     getInfoPage: (...a: unknown[]) => getInfoPage(...a) as unknown,
     getSettings: (...a: unknown[]) => getSettings(...a) as unknown,
@@ -53,7 +56,8 @@ const signInWith = (permissions: string[]): void =>
 beforeEach(() => {
   vi.clearAllMocks();
   listRequirements.mockReset().mockResolvedValue([]);
-  listRecords.mockReset().mockResolvedValue([]);
+  listRecords.mockReset().mockResolvedValue({ records: [], total: 0 });
+  listSubjects.mockReset().mockResolvedValue({ members: [], prospects: [] });
   getExpiringScreenings.mockReset().mockResolvedValue([]);
   signInWith(['medical_screening.view', 'medical_screening.manage']);
 });
@@ -61,7 +65,9 @@ beforeEach(() => {
 const renderPage = (path = '/medical-screening') =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <MedicalScreeningPage />
+      <ConfirmProvider>
+        <MedicalScreeningPage />
+      </ConfirmProvider>
     </MemoryRouter>
   );
 
@@ -86,7 +92,7 @@ describe('MedicalScreeningPage sections', () => {
 
     expect(screen.getByRole('tab', { name: 'Records' })).toHaveAttribute('aria-selected', 'true');
     expect(
-      within(screen.getByRole('tabpanel', { name: 'Records' })).getByText('No screening records yet.')
+      await within(screen.getByRole('tabpanel', { name: 'Records' })).findByText('No screening records yet.')
     ).toBeInTheDocument();
   });
 });

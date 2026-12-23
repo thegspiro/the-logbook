@@ -1849,14 +1849,13 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
   Send in the stored-report Email dialog. Release is hidden on a result still
   awaiting acceptance.
 - **Skills-test routes lock the row** for save, release and cancel. Return
-  clears `released_at` / `released_by` (CS7-4, for owner confirmation). The
+  clears `released_at` / `released_by` (CS7-4). The
   emailed scorecard matches results as the scorecard does; a duplicate's name
   is trimmed to fit "(Copy)"; a racing offline create answers as a replay.
 - **Admin hours in the compliance officer's reports** use the department's
   day with a half-open end, as `admin_hours_service` does, not UTC.
-- **Check it yourself:** CS7-10, "Email this report to…" also sends to
-  `report_email_recipients` (owner decision 2026-12-16: only the addresses
-  typed; not yet built).
+- "Email this report to…" sends only to the addresses typed _(2026-12-22,
+  CS7-10)_; it used to add `report_email_recipients`.
 
 ---
 

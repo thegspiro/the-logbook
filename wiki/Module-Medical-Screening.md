@@ -583,14 +583,15 @@ this page**, and its forms downloadable by the same token.
 - **A record with neither an expiration date nor a frequency to derive one
   never lapses.** Nor does one dated past the end of the calendar (an
   expiration date of 9999-12-31, or a frequency or grace period in the
-  millions): it reads as never falling due. Nothing bounds those fields yet,
-  so a typo is stored and means "never due" (MS2-20 in
-  `docs/KNOWN_LIMITATIONS.md`). Owner decision 2026-12-15, not yet built:
-  bound a frequency at 1,200 months, a grace period at 3,650 days and dates
-  before 2200.
-- **The Records tab shows the newest 100 records**, with no pager (MS2-19).
-  Owner decision 2026-12-15, not yet built: paging with a count, and a person
-  and screening-type filter.
+  millions): it reads as never falling due. Since
+  2026-12-22 new values are bounded (MS2-20): a frequency at 1,200 months, a
+  grace period at 3,650 days, and dates before 2200.
+- **The Records tab is paged, with a count** _(2026-12-22)_, newest first, and
+  filtered by screening type and, for managers, by person (MS2-19).
+- **Resend** _(2026-12-22)_ on a scheduled record sends its confirmation again
+  (`POST /medical-screening/records/{id}/resend-notice`,
+  `medical_screening.manage`, audited). Saving the record again also retries a
+  confirmation that failed.
 - **The expiring list leaves out a position-scoped requirement the member no
   longer holds**, as the roster does, but still names people who have left or
   prospects who were rejected or withdrew (MS2-18). Owner decision
