@@ -1468,9 +1468,11 @@ async def _apply_eligibility_defaults(
     department's defaults for that kind.
 
     Only what the request left out is filled: an explicit ``meeting_kind``,
-    ``eligibility_rules`` (null included, meaning "no rules") or
-    ``position_eligibility`` always wins. Defaults are copied, never
-    referenced, so a later settings change leaves this election alone.
+    ``eligibility_rules`` or ``position_eligibility`` always wins. A null
+    ``eligibility_rules`` counts as sent: the election then follows the
+    membership tiers' own voting rules, where version 2 rules naming no type
+    set none at all. Defaults are copied, never referenced, so a later
+    settings change leaves this election alone.
     """
     if not election_data.get("meeting_kind"):
         election_data["meeting_kind"] = await _meeting_kind_of_link(

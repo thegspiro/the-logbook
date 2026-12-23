@@ -14,7 +14,7 @@ The two are one office. The position carries the rank's own permission list
 no access the member did not already have.
 """
 
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Optional
 
 from sqlalchemy import ColumnElement, Select, and_, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,8 +24,13 @@ from app.models.user import Position, User, user_positions
 from app.services.suspension_policy import is_suspended
 
 
-def held_position_slugs(user: Any) -> set[str]:
+def held_position_slugs(
+    user: Any, *, organization_id: Optional[str] = None
+) -> set[str]:
     """The slugs of every position ``user`` holds, their rank's included.
+
+    ``organization_id`` leaves out a position that belongs elsewhere; the
+    caller has already checked that ``user`` is that department's member.
 
     ``user.positions`` must be loaded: it is lazy, and touching it unloaded on
     an AsyncSession raises MissingGreenlet.
@@ -34,6 +39,7 @@ def held_position_slugs(user: Any) -> set[str]:
         str(p.slug)
         for p in (getattr(user, "positions", None) or [])
         if getattr(p, "slug", None)
+        and (organization_id is None or str(p.organization_id) == organization_id)
     }
     rank = getattr(user, "rank", None)
     if rank in RANK_MIRRORING_POSITION_SLUGS:
@@ -41,13 +47,17 @@ def held_position_slugs(user: Any) -> set[str]:
     return slugs
 
 
-def authority_position_slugs(user: Any) -> set[str]:
+def authority_position_slugs(
+    user: Any, *, organization_id: Optional[str] = None
+) -> set[str]:
     """:func:`held_position_slugs` for a decision the position carries.
 
     None while suspended: a suspension pauses what a position or rank lets a
     member do (``suspension_policy.authority_positions``).
     """
-    return set() if is_suspended(user) else held_position_slugs(user)
+    if is_suspended(user):
+        return set()
+    return held_position_slugs(user, organization_id=organization_id)
 
 
 async def rank_position_ids(db: AsyncSession, organization_id: Any) -> dict[str, str]:
@@ -109,10 +119,14 @@ def member_holds_position() -> ColumnElement[bool]:
     position.
     """
     return or_(
-        exists().where(
+        # Correlated by name: used inside another EXISTS, this one would
+        # otherwise select from ``users`` itself and match every member.
+        exists()
+        .where(
             user_positions.c.user_id == User.id,
             user_positions.c.position_id == Position.id,
-        ),
+        )
+        .correlate(User, Position),
         and_(
             # Only the seeded row: a department's own position that happens to
             # be called "firefighter" is its own office.

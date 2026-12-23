@@ -192,6 +192,7 @@ from app.services.training_service import TrainingService
 from app.services.training_waiver_service import fetch_org_waivers, fetch_user_waivers
 from app.services.upload_scanning import reject_if_malicious
 from app.utils.certification_currency import held_by_current_member, not_renewed
+from app.utils.csv_reading import surplus_values_problem
 from app.utils.membership import effective_member_class
 from app.utils.org_scoping import assert_all_in_org
 from app.utils.org_timezone import resolve_org_today
@@ -3352,6 +3353,11 @@ def _read_csv_rows(text: str) -> tuple[list[str], Iterator[dict[str, str]]]:
             # rows it yields, so a blank line is not a data row here either.
             if row:
                 data_rows += 1
+                problem = surplus_values_problem(
+                    f"Data row {data_rows}", row, len(fieldnames)
+                )
+                if problem:
+                    raise HTTPException(status_code=400, detail=problem)
                 if data_rows > MAX_TRAINING_CSV_ROWS:
                     raise HTTPException(
                         status_code=status.HTTP_413_CONTENT_TOO_LARGE,

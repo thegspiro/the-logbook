@@ -29,7 +29,7 @@ export function countTargetFor(type: string, values: TargetValues): { value: num
   const target = COUNT_TARGETS[type];
   if (!target) return null;
   const value = Number(values[target.field] ?? 0);
-  return value > 0 ? { value, unit: target.unit } : null;
+  return value > 0 ? { value, unit: value === 1 ? target.unit.replace(/s$/, '') : target.unit } : null;
 }
 
 /** The stored field this type counts toward, or null for a type that does not count. */

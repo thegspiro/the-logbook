@@ -1313,6 +1313,7 @@ async def export_orders(
     submitted_within_hours: Optional[int] = Query(None, ge=1, le=168),
     open_only: bool = Query(False),
     exclude_cancelled: bool = Query(False),
+    cancelled_with_money: bool = Query(False),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("storefront.manage")),
 ) -> Any:
@@ -1333,6 +1334,7 @@ async def export_orders(
         submitted_within_hours=submitted_within_hours,
         open_only=open_only,
         exclude_cancelled=exclude_cancelled,
+        cancelled_with_money=cancelled_with_money,
     )
     await log_audit_event(
         db=db,

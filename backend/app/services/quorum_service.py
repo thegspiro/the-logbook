@@ -253,7 +253,8 @@ class QuorumService:
             raw_required = q_threshold * total_active / 100.0
             required = max(1, math.ceil(raw_required - 1e-9))
             description = (
-                f"{q_threshold}% of {total_active} active members = {required} required"
+                f"{q_threshold:g}% of {total_active} active members = "
+                f"{required} required"
             )
 
         if counting.note():

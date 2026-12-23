@@ -29,6 +29,7 @@ function clearToPaper(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D) 
 const SignaturePad = ({ labelledBy, value, onChange, className, disabled = false }: SignaturePadProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawingRef = useRef(false);
+  const hasInkRef = useRef(false);
 
   const getPoint = useCallback((e: React.MouseEvent | React.TouchEvent) => {
     const canvas = canvasRef.current;
@@ -50,6 +51,7 @@ const SignaturePad = ({ labelledBy, value, onChange, className, disabled = false
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
     isDrawingRef.current = true;
+    hasInkRef.current = false;
     const pt = getPoint(e);
     ctx.beginPath();
     ctx.moveTo(pt.x, pt.y);
@@ -63,11 +65,14 @@ const SignaturePad = ({ labelledBy, value, onChange, className, disabled = false
     const pt = getPoint(e);
     ctx.lineTo(pt.x, pt.y);
     ctx.stroke();
+    hasInkRef.current = true;
   };
 
   const stopDrawing = () => {
     if (!isDrawingRef.current) return;
     isDrawingRef.current = false;
+    // A tap draws nothing, and a blank picture is not a signature.
+    if (!hasInkRef.current) return;
     const canvas = canvasRef.current;
     if (canvas) onChange(canvas.toDataURL('image/png'));
   };
@@ -101,6 +106,7 @@ const SignaturePad = ({ labelledBy, value, onChange, className, disabled = false
       <div className={`${className} relative overflow-hidden p-0`}>
         <canvas
           ref={canvasRef}
+          data-testid="signature-canvas"
           width={560}
           height={160}
           className="h-40 w-full cursor-crosshair touch-none"

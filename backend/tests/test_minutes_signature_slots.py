@@ -84,6 +84,8 @@ def _user(first="Pat", last="Chief", preferred=None, positions=()):
         full_name=f"{first} {last}",
         display_name=f"{preferred or first} {last}",
         roles=roles,
+        positions=roles,
+        rank=None,
     )
 
 

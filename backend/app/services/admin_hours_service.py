@@ -2779,9 +2779,12 @@ class AdminHoursService:
         # The profile that grades the member's training, or the next matching
         # one with admin hours when it sets none (owner decision 2026-11-23).
         # One resolver with grading: the same tie-break and "junior" chip.
-        best_profile = admin_hours_profile(
-            user, config.profiles, await rank_position_ids(self.db, organization_id)
+        rank_positions = (
+            await rank_position_ids(self.db, organization_id)
+            if any(profile.role_ids for profile in config.profiles)
+            else {}
         )
+        best_profile = admin_hours_profile(user, config.profiles, rank_positions)
         if best_profile is None:
             return []
         requirements = best_profile.admin_hours_requirements or []

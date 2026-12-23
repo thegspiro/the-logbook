@@ -93,7 +93,7 @@ from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
     member_mapping_entries,
 )
-from app.utils.csv_reading import readable_csv
+from app.utils.csv_reading import readable_csv, surplus_values_problem
 from app.utils.org_timezone import (
     resolve_scheduling_timezone,
     scheduling_timezone,
@@ -150,6 +150,9 @@ def _read_csv_rows(
     for cells in reader:
         if not any(c.strip() for c in cells):
             continue
+        problem = surplus_values_problem(f"Line {reader.line_num}", cells, len(headers))
+        if problem:
+            raise ValueError(problem)
         rows.append(
             (
                 reader.line_num,

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { StaffingCommitPreview, StaffingUnfilledView } from '../../../modules/integrations/types/historicalImport';
@@ -27,6 +27,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import StaffingCommitPanel from './StaffingCommitPanel';
+import { announceStepChanged } from './stepChanged';
 
 const options = [{ id: 'u-1', name: 'Alice Ng', membership_number: '101', status: 'active' }];
 
@@ -166,6 +167,16 @@ describe('StaffingCommitPanel', () => {
     expect(screen.queryByText(/Working out/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/3,413 crew seats on 2,294 shifts/)).toBeInTheDocument();
+  });
+
+  it('reads the roster again after another step is undone', async () => {
+    renderWithRouter(<StaffingCommitPanel importId="hist-1" />);
+    await screen.findByText(/3,413 crew seats on 2,294 shifts/);
+
+    mockPreview.mockResolvedValue(preview({ counts: { shifts: 1, shift_seats: 2 } }));
+    act(() => announceStepChanged('shifts'));
+
+    expect(await screen.findByText(/2 crew seats on 1 shift\./)).toBeInTheDocument();
   });
 
   it('assigns a member to an unfilled seat', async () => {

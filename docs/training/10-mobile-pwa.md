@@ -50,9 +50,9 @@ New versions download in the background. See
 
 ## Installing on iPhone / iPad (Safari)
 
-On an iPhone or iPad, use **Safari**. Since iOS 16.4 some other browsers, such
-as Chrome, can also add a site to the home screen from their own Share menu, but
-the steps below, and the app's own install hint, are for Safari.
+These steps are for **Safari**. On iOS 16.4 and later, Chrome, Firefox and Edge
+can also add the site to the home screen from their own Share menu, and the
+app's install hint appears in them too.
 
 1. Open **Safari** and go to your department's Logbook address.
 2. Sign in, to check the site loads correctly.

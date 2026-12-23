@@ -3270,9 +3270,15 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         // columns or adds one is not writing a broken file, and the old
         // fixed-index reader silently mapped whatever landed in slot 3 to the
         // quantity.
-        const { rows: records } = parseCsvRecords(text);
+        const { rows: records, surplusRow } = parseCsvRecords(text);
         if (records.length === 0) {
           toast.error('CSV file must have a header row and at least one data row');
+          return;
+        }
+        if (surplusRow !== null) {
+          toast.error(
+            `Data row ${surplusRow} has more values than the header has columns. Put double quotes around any value that contains a comma.`
+          );
           return;
         }
 

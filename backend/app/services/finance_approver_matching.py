@@ -215,7 +215,8 @@ async def user_matches_step(
         return False
     if approver_type == ApproverType.POSITION:
         wanted = value.lower()
-        return wanted in {_clean(s).lower() for s in authority_position_slugs(user)}
+        held = authority_position_slugs(user, organization_id=str(org_id))
+        return wanted in {_clean(slug).lower() for slug in held}
     if approver_type == ApproverType.PERMISSION:
         return user_has_permission(user, value)
     if approver_type == ApproverType.SPECIFIC_USER:

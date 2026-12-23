@@ -385,7 +385,11 @@ class TestDocumentFolders:
 
         position = SimpleNamespace(id="pos-chief", permissions=["*"])
         member = SimpleNamespace(
-            status="suspended", deleted_at=None, roles=[position], rank="chief"
+            status="suspended",
+            deleted_at=None,
+            roles=[position],
+            positions=[position],
+            rank="chief",
         )
         assert _get_user_position_ids(member, {}) == set()
         assert _get_user_permissions(member) == SUSPENDED_MEMBER_PERMISSIONS - {

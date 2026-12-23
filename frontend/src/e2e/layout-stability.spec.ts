@@ -225,3 +225,41 @@ test.describe('A page does not jump when its own data arrives after it is shown 
     });
   }
 });
+
+// A line's worth of movement scores well under the 0.1 above, so it is measured
+// as a position. The event's name used to arrive in the breadcrumb, which
+// wrapped it to a second line on a phone, and the "Organized by" line had no
+// placeholder: the figures dropped 79px, or 24px on a tablet.
+test.describe('Check-in monitoring keeps its place when the figures arrive', () => {
+  for (const { name, width, height } of [
+    { name: 'phone', width: 390, height: 844 },
+    { name: 'tablet', width: 820, height: 1180 },
+  ]) {
+    test(name, async ({ page }) => {
+      const route = ROUTES.find((r) => r.path === '/events/1/monitoring');
+      if (!route) throw new Error('/events/1/monitoring is not in the mobile route list');
+      await page.setViewportSize({ width, height });
+      await signInForRoute(page, route, null);
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route('**/api/v1/events/*/check-in-monitoring**', async (handler) => {
+        await held;
+        await handler.fallback();
+      });
+      await page.goto(route.path);
+
+      const card = page.getByText('Checked In', { exact: true }).first();
+      const top = async () => Math.round((await card.boundingBox())?.y ?? -1);
+      await expect(page.getByText('Loading monitoring dashboard...')).toBeAttached();
+      await expect(card).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const before = await top();
+      release();
+      await expect(page.getByText('of 24 members')).toBeVisible();
+      await expect(page.getByText('Organized by Alex Tester')).toBeVisible();
+      expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
+    });
+  }
+});

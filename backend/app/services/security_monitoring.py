@@ -132,7 +132,7 @@ class SecurityAlert:
 
 @dataclass
 class AnomalyThresholds:
-    """Configurable thresholds for anomaly detection"""
+    """The limits the detectors below compare against."""
 
     # Login anomalies, each within one hour. A single account locks for 15
     # minutes at MAX_LOGIN_ATTEMPTS, so a member who mistypes stops well short
@@ -147,19 +147,12 @@ class AnomalyThresholds:
     # Below this many failures, tries from several addresses are one member
     # moving between networks.
     failed_logins_from_several_addresses: int = 6
-    logins_from_new_locations: int = 3
 
     # Data transfer anomalies
     large_data_export_mb: int = 50
-    bulk_record_access: int = 100
     api_calls_per_minute: int = 60
 
-    # Session anomalies
-    concurrent_sessions: int = 3
-
     # Access anomalies
-    permission_denied_per_hour: int = 20
-    admin_actions_per_hour: int = 50
     # Refused privilege changes by one member within a day: this many different
     # ones, or this many in all.
     distinct_refused_escalations: int = 3

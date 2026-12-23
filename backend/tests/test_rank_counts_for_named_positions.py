@@ -19,7 +19,7 @@ from app.models.document import DocumentFolder, FolderVisibility
 from app.models.finance import ApprovalStepType, ApproverType
 from app.models.inventory import InventoryCategory, IssuanceAllowance, ItemType
 from app.models.suggestion import SuggestionBox, SuggestionBoxReviewer
-from app.models.user import UserStatus
+from app.models.user import UserStatus, user_positions
 from app.services.documents_service import DocumentsService
 from app.services.evaluation_service import EvaluationService
 from app.services.finance_approver_matching import user_matches_step
@@ -136,6 +136,22 @@ class TestTheChiefByRankIsReached:
         assert await service.active_member_ids(dept.org_id, [], [dept.post.id]) == [
             dept.chief.id
         ]
+
+    async def test_and_one_holder_does_not_let_everybody_in(self, db_session, dept):
+        """The rule inside another EXISTS has to stay about the member asked
+        about: it once matched everybody as soon as one member held it."""
+        await db_session.execute(
+            user_positions.insert().values(
+                user_id=dept.chief.id, position_id=dept.post.id
+            )
+        )
+        assert await SuggestionService(db_session).active_member_ids(
+            dept.org_id, [], [dept.post.id]
+        ) == [dept.chief.id]
+        plan = await InventoryService(db_session).analyze_impact(
+            dept.org_id, {"position_ids": [dept.post.id]}
+        )
+        assert [m["user_id"] for m in plan["members"]] == [dept.chief.id]
 
     async def test_by_a_screening_requirement(self, db_session, dept):
         service = MedicalScreeningService(db_session)

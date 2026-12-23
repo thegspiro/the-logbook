@@ -7,12 +7,15 @@ pattern matching (SQLi / XSS / path traversal), per-IP API rate limiting,
 and brute-force login detection. The audit-log call is stubbed. DB mocked.
 """
 
+from dataclasses import fields
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from unittest import mock
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from app.services import security_monitoring
 from app.services.security_monitoring import (
     AlertType,
     SecurityAlert,
@@ -665,6 +668,17 @@ class TestReportPrivilegeEscalation:
         await security_monitoring.report_privilege_escalation_attempt(
             db, "user-1", "role:abc", None
         )
+
+
+def test_every_detection_limit_is_read_by_a_detector():
+    """A limit nothing compares against reads as protection that is not there."""
+    source = Path(security_monitoring.__file__).read_text(encoding="utf-8")
+    unread = [
+        field.name
+        for field in fields(security_monitoring.AnomalyThresholds)
+        if f".{field.name}" not in source
+    ]
+    assert unread == []
 
 
 if __name__ == "__main__":  # pragma: no cover

@@ -3808,7 +3808,7 @@ requirement is never less than one member. Before, it rounded down. Adopted minu
 recounted the next time its quorum is checked.
 
 _(2026-12-15)_ Each quorum check now also records the bar it was measured
-against: the number required and how it was worked out (for example "50.0% of
+against: the number required and how it was worked out (for example "50% of
 40 active members = 20 required"). Adopted minutes keep that bar with their
 result, and it is sealed into the approved version. Before, the result was
 kept but the number required was worked out again from today's member list,

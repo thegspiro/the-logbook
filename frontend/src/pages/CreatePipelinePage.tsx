@@ -24,6 +24,7 @@ import { trainingProgramService } from '../services/api';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { useTimezone } from '../hooks/useTimezone';
 import { useAuthStore } from '../stores/authStore';
+import { countOf } from '../utils/countOf';
 import { formatDateTime } from '../utils/dateFormatting';
 import { clearProgramWizardDraft, loadProgramWizardDraft, saveProgramWizardDraft } from '../utils/programWizardDraft';
 import { CourseLibraryPicker } from '../components/training/CourseLibraryPicker';
@@ -1497,12 +1498,12 @@ const StepReview: React.FC<{
                       )}
                       {req.recency_days != null && (
                         <p className="text-theme-text-muted pl-5 text-xs">
-                          Must be completed within the last {req.recency_days} days
+                          Must be completed within the last {countOf(req.recency_days, 'day')}
                         </p>
                       )}
                       {req.custom_deadline_days.trim() && (
                         <p className="text-theme-text-muted pl-5 text-xs">
-                          Due {req.custom_deadline_days.trim()} days after enrollment
+                          Due {countOf(Number(req.custom_deadline_days), 'day')} after enrollment
                         </p>
                       )}
                     </div>

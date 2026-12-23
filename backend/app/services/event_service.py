@@ -136,6 +136,7 @@ from app.services.suspension_policy import (
     load_suspension_policy,
     may_attend_events,
 )
+from app.utils.csv_reading import surplus_values_problem
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.event_queries import published_event_clause
 from app.utils.hours import split_minutes_by_percentage, sum_minutes_to_quarter
@@ -9913,10 +9914,14 @@ class EventService:
         reader = csv.DictReader(io.StringIO(text))
         rows: List[Dict[str, str]] = []
         for raw_row in reader:
+            # DictReader files the values past the last column under None.
+            problem = surplus_values_problem(
+                f"Line {reader.line_num}", raw_row.pop(None, None) or [], 0
+            )
+            if problem:
+                raise ValueError(problem)
             normalized: Dict[str, str] = {}
             for key, value in raw_row.items():
-                if key is None:
-                    continue
                 norm_key = key.strip().lower().replace(" ", "_")
                 normalized[norm_key] = (value or "").strip()
             rows.append(normalized)
