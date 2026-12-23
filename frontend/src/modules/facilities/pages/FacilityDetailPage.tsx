@@ -294,7 +294,7 @@ export default function FacilityDetailPage() {
             <OccupantsSection facilityId={facility.id} canDelete={canDelete} canCreate={canCreate} canEdit={canEdit} />
           )}
           {section === 'compliance' && (
-            <ComplianceSection facilityId={facility.id} canCreate={canCreate} canDelete={canDelete} />
+            <ComplianceSection facilityId={facility.id} canCreate={canCreate} canEdit={canEdit} canDelete={canDelete} />
           )}
           {section === 'files' && (
             <FilesSection

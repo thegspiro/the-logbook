@@ -1081,6 +1081,8 @@ class ExpiringLotResponse(InventoryLotResponse):
     # Set by the medical route only; gear lots leave it empty.
     item_size: Optional[str] = None
     days_until_expiration: Optional[int] = None
+    # Under an active recall: listed whatever its date, and counted apart.
+    recalled: bool = False
 
 
 class StockMovementResponse(UTCResponseBase):
@@ -2998,8 +3000,11 @@ class KitIssuePlanLine(BaseModel):
     quantity: int
     optional: bool = False
     size_selectable: bool = False
-    # False when the line names no catalog item, or its item is gone.
+    # False when the line names no catalog item, or its item is gone. The
+    # quartermaster picks one, and a required line must have one.
     issuable: bool = True
+    # What a pick is limited to, when the line names a category.
+    category_id: Optional[str] = None
     # The member's recorded size for this kind of garment, if any.
     member_size: Optional[str] = None
     # The row that would be issued; None means a size must be chosen.
@@ -3197,6 +3202,8 @@ class ImpactPlannerSizeBreakdown(BaseModel):
     total: int
     needing: int
     on_hand: Optional[int] = None
+    # Still to arrive on open reorders; the shortfall is net of it.
+    on_order: Optional[int] = None
     shortfall: Optional[int] = None
     unit_cost: Optional[float] = None
     estimated_cost: Optional[float] = None

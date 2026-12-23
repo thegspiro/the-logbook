@@ -14,12 +14,14 @@ import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
 const mockGetFolders = vi.fn();
+const mockGetUploadFolders = vi.fn();
 const mockGetDocuments = vi.fn();
 const mockGetSummary = vi.fn();
 
 vi.mock('../services/api', () => ({
   documentsService: {
     getFolders: (...args: unknown[]) => mockGetFolders(...args) as unknown,
+    getUploadFolders: (...args: unknown[]) => mockGetUploadFolders(...args) as unknown,
     getDocuments: (...args: unknown[]) => mockGetDocuments(...args) as unknown,
     getSummary: (...args: unknown[]) => mockGetSummary(...args) as unknown,
     downloadDocument: vi.fn(),
@@ -53,6 +55,11 @@ const folder = (id: string, name: string, visibility: string) => ({
 
 describe('DocumentsPage access cues and keyboard upload (W53)', () => {
   beforeEach(() => {
+    mockGetUploadFolders.mockReset();
+    mockGetUploadFolders.mockResolvedValue([
+      { id: 'f1', path: 'SOPs & Procedures', visibility: 'organization', is_default: false },
+      { id: 'f2', path: 'Officer Board', visibility: 'leadership', is_default: false },
+    ]);
     mockGetFolders.mockReset();
     mockGetFolders.mockResolvedValue({
       folders: [
@@ -110,6 +117,7 @@ describe('DocumentsPage access cues and keyboard upload (W53)', () => {
     renderWithRouter(<DocumentsPage />);
 
     await user.click(await screen.findByRole('button', { name: 'Upload Document' }));
+    await screen.findByRole('option', { name: 'SOPs & Procedures' });
     const options = within(screen.getByLabelText('Folder'))
       .getAllByRole('option')
       .map((o) => o.textContent);

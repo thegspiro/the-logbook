@@ -460,6 +460,7 @@ class DocumentsService:
             label="owner",
         )
         await self._settle_access_fields(None, folder_data, organization_id)
+        await self._refuse_second_member_folder(None, folder_data, organization_id)
         folder = DocumentFolder(
             organization_id=organization_id, created_by=created_by, **folder_data
         )
@@ -788,6 +789,56 @@ class DocumentsService:
         }
         return await reachable_folder_ids(self.db, str(organization_id), blocked)
 
+    async def upload_folders(
+        self, organization_id: UUID | str, user: User
+    ) -> List[Dict[str, Any]]:
+        """Every folder *user* may file an upload in, by path.
+
+        The same two rules the upload applies to the folder it is given:
+        ``can_access_folder(require_write=True)`` and ``is_in_history_tree``,
+        answered here for every folder from one query.
+        """
+        folders = (
+            (
+                await self.db.execute(
+                    select(DocumentFolder).where(
+                        DocumentFolder.organization_id == str(organization_id)
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        by_id = {str(folder.id): folder for folder in folders}
+        options: List[Dict[str, Any]] = []
+        for folder in folders:
+            if not await self.can_access_folder(
+                folder, organization_id, user, by_id, require_write=True
+            ):
+                continue
+            # can_access_folder has just walked this chain to a root, so every
+            # parent resolves and there is no cycle.
+            chain = [folder]
+            while chain[-1].parent_id:
+                chain.append(by_id[str(chain[-1].parent_id)])
+            root = chain[-1]
+            if root.is_system and root.slug == self.HISTORY_ROOT_SLUG:
+                continue
+            options.append(
+                {
+                    "id": str(folder.id),
+                    "path": " / ".join(f.name for f in reversed(chain)),
+                    "visibility": FolderVisibility(
+                        folder.visibility or FolderVisibility.ORGANIZATION
+                    ).value,
+                    "is_default": folder is root
+                    and bool(folder.is_system)
+                    and folder.slug == "general",
+                }
+            )
+        options.sort(key=lambda o: (not o["is_default"], o["path"].lower(), o["id"]))
+        return options
+
     @staticmethod
     def reads_unfiled_documents(user: User) -> bool:
         """Whether *user* may see a document that is in no folder."""
@@ -927,7 +978,10 @@ class DocumentsService:
             if _field in update_data and update_data[_field] is None:
                 raise ValueError(f"'{_field}' cannot be cleared; provide a value")
 
-        await self._settle_access_fields(folder, update_data, organization_id)
+        await self._settle_access_fields(
+            folder, update_data, organization_id, acting_user
+        )
+        await self._refuse_second_member_folder(folder, update_data, organization_id)
         access_changed = any(field in update_data for field in _ACCESS_FIELDS)
 
         apply_updates(folder, update_data)
@@ -1149,11 +1203,46 @@ class DocumentsService:
         await self.db.refresh(folder)
         return folder
 
+    async def _refuse_second_member_folder(
+        self,
+        folder: Optional[DocumentFolder],
+        data: Dict[str, Any],
+        organization_id: UUID | str,
+    ) -> None:
+        """Keep one folder per member under Member Files.
+
+        ``ensure_member_folder`` finds a member's own folder by owner, so a
+        second one there would take the place of the first or never be opened.
+        Checked on where the save leaves the folder, since one save can both
+        move it there and give it its owner. ``folder`` is None on create.
+        """
+        fields = ("parent_id", "owner_user_id", "visibility")
+        before = {name: getattr(folder, name, None) for name in fields}
+        after = {name: data.get(name, before[name]) for name in fields}
+        if after == before or after["visibility"] != FolderVisibility.OWNER:
+            return
+        if not after["parent_id"] or not after["owner_user_id"]:
+            return
+        root = await self._peek_members_root(organization_id)
+        if root is None or str(after["parent_id"]) != root.id:
+            return
+        other = await self._peek_member_personal_folder(
+            root.id,
+            str(after["owner_user_id"]),
+            except_folder_id=folder.id if folder is not None else None,
+        )
+        if other is not None:
+            raise ValueError(
+                "That member already has a folder in Member Files. Move the "
+                "documents into it instead"
+            )
+
     async def _settle_access_fields(
         self,
         folder: Optional[DocumentFolder],
         data: Dict[str, Any],
         organization_id: UUID | str,
+        acting_user: Optional[User] = None,
     ) -> None:
         """Validate and normalize a create/update payload's access fields.
 
@@ -1170,6 +1259,8 @@ class DocumentsService:
             # Decision 20: a personal folder admits its member and full
             # administrators only. Re-sending what is already stored is not
             # a change, so a form that posts every field it owns still saves.
+            # DOC2-16: a full administrator may give the folder a new owner,
+            # or one whose owner has left could be opened by nobody else.
             current = {
                 "visibility": folder.visibility.value,
                 "allowed_roles": folder.allowed_roles or None,
@@ -1184,11 +1275,19 @@ class DocumentsService:
                     value = str(value)
                 if field in ("allowed_roles", "required_permissions"):
                     value = _distinct(value) or None
-                if value != current[field]:
-                    raise ValueError(
-                        "A member's personal folder opens to that member and "
-                        "full administrators only; its access cannot be changed"
-                    )
+                if value == current[field]:
+                    continue
+                if (
+                    field == "owner_user_id"
+                    and value is not None
+                    and acting_user is not None
+                    and _is_full_admin(_get_user_permissions(acting_user))
+                ):
+                    continue
+                raise ValueError(
+                    "A member's personal folder opens to that member and "
+                    "full administrators only; its access cannot be changed"
+                )
 
         if "required_permissions" in data:
             permissions = _distinct(data["required_permissions"])
@@ -2328,11 +2427,16 @@ class DocumentsService:
         return document_folder
 
     async def _peek_member_personal_folder(
-        self, members_root_id: str, user_id: str
+        self,
+        members_root_id: str,
+        user_id: str,
+        *,
+        except_folder_id: Optional[str] = None,
     ) -> Optional[DocumentFolder]:
         """Non-locking existence check for one member's own personal folder.
 
-        Used only by ``ensure_member_folder``'s fast path, paired with
+        ``except_folder_id`` leaves out the folder being saved. Otherwise used
+        only by ``ensure_member_folder``'s fast path, paired with
         ``_lock_folder_by_id``. Unlike the members root, a personal folder
         genuinely can be deleted, so a stale "not found" here isn't
         automatically harmless on its own — but it doesn't need to be: it
@@ -2347,7 +2451,7 @@ class DocumentsService:
         onboarding) is the same concurrent-first-access shape as many
         different facilities' folders being created at once.
         """
-        result = await self.db.execute(
+        query = (
             select(DocumentFolder)
             .where(DocumentFolder.parent_id == members_root_id)
             .where(DocumentFolder.owner_user_id == user_id)
@@ -2358,6 +2462,9 @@ class DocumentsService:
             .order_by(DocumentFolder.id)
             .limit(1)
         )
+        if except_folder_id is not None:
+            query = query.where(DocumentFolder.id != except_folder_id)
+        result = await self.db.execute(query)
         document_folder: Optional[DocumentFolder] = result.scalar_one_or_none()
         return document_folder
 

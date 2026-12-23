@@ -10,6 +10,7 @@ import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
 const mockGetFolders = vi.fn();
+const mockGetUploadFolders = vi.fn();
 const mockGetDocuments = vi.fn();
 const mockGetSummary = vi.fn();
 const mockDeleteDocument = vi.fn();
@@ -18,6 +19,7 @@ const mockGetAdminOnlyFolders = vi.fn();
 vi.mock('../services/api', () => ({
   documentsService: {
     getFolders: (...args: unknown[]) => mockGetFolders(...args) as unknown,
+    getUploadFolders: (...args: unknown[]) => mockGetUploadFolders(...args) as unknown,
     getDocuments: (...args: unknown[]) => mockGetDocuments(...args) as unknown,
     getSummary: (...args: unknown[]) => mockGetSummary(...args) as unknown,
     deleteDocument: (...args: unknown[]) => mockDeleteDocument(...args) as unknown,
@@ -46,6 +48,8 @@ const REFUSAL = 'This document is the receipt on purchase request PR-0007 and ca
 describe('DocumentsPage delete', () => {
   beforeEach(() => {
     mockAuthState.checkPermission = () => true;
+    mockGetUploadFolders.mockReset();
+    mockGetUploadFolders.mockResolvedValue([]);
     mockGetFolders.mockReset();
     mockGetFolders.mockResolvedValue({ folders: [], total: 0, skip: 0, limit: 12 });
     mockGetDocuments.mockReset();

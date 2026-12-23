@@ -316,6 +316,12 @@ export function getLoadFailureMessage(error: unknown, what: string): string {
 }
 
 /**
+ * Server faults whose own message says what happened and that a retry will not
+ * help, so it is shown instead of "try again in a moment".
+ */
+const EXPLAINED_SERVER_FAULTS = new Set(['LB-DOC-002']);
+
+/**
  * A message for an action that failed (a save, delete, upload or download),
  * that says why. The action counterpart of `getLoadFailureMessage`: `action`
  * is what the member was doing, e.g. "delete the document".
@@ -333,6 +339,9 @@ export function getActionFailureMessage(error: unknown, action: string): string 
   if (appError.status === 403) {
     const reason = getErrorDetail(error);
     return `You do not have permission to ${action}.${reason ? ` ${reason}` : ''} Ask an administrator if you need to${code}.`;
+  }
+  if (appError.code && EXPLAINED_SERVER_FAULTS.has(appError.code)) {
+    return getErrorMessage(error);
   }
   if (appError.status !== undefined && appError.status >= 500) {
     return `Could not ${action}: the server hit a problem on its end. Try again in a moment. If it keeps happening, tell IT${code}.`;

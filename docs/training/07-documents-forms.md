@@ -202,7 +202,10 @@ settings:
 
 - **Name** and **Description**.
 - **Who can open it**, as above. A personal folder under Member Files is not
-  offered these choices: only its member and full administrators can open it.
+  offered these choices: only its owner and full administrators can open it. A
+  full administrator can choose a new **Owner**, for example when a member has
+  left _(2026-12-22)_. A member who already has a folder in Member Files cannot
+  be given a second one there.
 - **Move** — browse to the folder it should sit in (or **Top level**), select
   **Move here**, then **Save**. **Undo** cancels the move. A folder cannot be
   moved inside itself. If a level of folders cannot be loaded, the list says
@@ -252,6 +255,11 @@ access** kind; a department can make it required under notification settings.
    used because the box is blank, is shortened to 200, keeping its extension.
 4. Choose the **Folder**. **General Documents (default)** files it into
    General Documents. The folder you have open is offered as **(current)**.
+   If it does not take uploads, as a History folder does not, the window says
+   so and you choose another one before you can upload.
+   Every folder you may upload to is listed with its full path, such as
+   "SOPs / Engine", and a long list has a **Search folders** box
+   _(2026-12-22; before, only the folders on screen were offered)_.
 5. Select **Upload**. While the file is uploading, **Cancel**, the **X** and
    Escape do nothing, so the window stays open until the upload finishes or
    fails _(2026-12-05; before, closing it did not stop the upload, and the
@@ -1937,6 +1945,7 @@ on screen.
 
 | Problem                                                      | What to do                                                                                                                                                                                                                                              |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A download says the file "can't be opened" (**LB-DOC-002**)  | The stored file could not be decrypted. Trying again will not help. Give the code to your administrator; see [Error Codes](../ERROR_CODES.md)                                                                                                           |
 | You cannot upload a document                                 | Files must be PDF, Word, Excel, PowerPoint, text, CSV, an image or ZIP, up to 50 MB. A **Document Name** can be up to 255 characters. You need a role that can manage documents                                                                         |
 | A folder you expect is missing                               | Built-in folders open only to members of that part of The Logbook. A restricted folder opens only to the people chosen for it                                                                                                                           |
 | A form is not accepting submissions                          | Make sure it is published (**Publish Form** on its card). Drafts take no submissions                                                                                                                                                                    |

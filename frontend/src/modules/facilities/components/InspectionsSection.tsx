@@ -16,6 +16,7 @@ import {
   Pencil,
 } from 'lucide-react';
 import ListPager from './ListPager';
+import NextInspectionLabel from './NextInspectionLabel';
 import { enumLabel } from '../types';
 import { inputCls } from '../constants';
 import { useInspectionForm } from '../hooks/useInspectionForm';
@@ -157,7 +158,7 @@ export default function InspectionsSection({ facilityId, canCreate, canEdit, can
                       </span>
                     )}
                     {!insp.inspectorName && insp.inspectorOrganization && <span>{insp.inspectorOrganization}</span>}
-                    {insp.nextInspectionDate && <span>Next: {formatDate(insp.nextInspectionDate, tz)}</span>}
+                    <NextInspectionLabel inspection={insp} />
                     {insp.correctiveActions && !insp.correctiveActionCompleted && (
                       <span className="flex items-center gap-1 text-amber-700 dark:text-amber-400">
                         <AlertTriangle className="h-3 w-3" /> Corrective action needed

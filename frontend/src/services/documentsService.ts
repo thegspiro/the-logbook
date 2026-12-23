@@ -29,6 +29,14 @@ export interface PublishedMinutesAttachment {
   uploaded_at: string;
 }
 
+export interface UploadFolderOption {
+  id: string;
+  /** Folder names from the root down, joined with " / ". */
+  path: string;
+  visibility: 'organization' | 'leadership' | 'owner';
+  is_default: boolean;
+}
+
 export const documentsService = {
   async getFolders(params?: {
     parent_id?: string;
@@ -39,6 +47,12 @@ export const documentsService = {
       '/documents/folders',
       { params }
     );
+    return response.data;
+  },
+
+  /** Every folder the caller may upload into, General Documents first. */
+  async getUploadFolders(): Promise<UploadFolderOption[]> {
+    const response = await api.get<UploadFolderOption[]>('/documents/folders/upload-targets');
     return response.data;
   },
 
@@ -71,6 +85,8 @@ export const documentsService = {
       color: string;
       parent_id: string | null;
       visibility: 'organization' | 'leadership';
+      /** A new owner for an owner-only folder; full administrators only. */
+      owner_user_id: string;
       allowed_roles: string[] | null;
       required_permissions: string[] | null;
       confirm_admin_only: boolean;

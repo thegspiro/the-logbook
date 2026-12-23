@@ -160,6 +160,8 @@ async def test_a_disabled_asset_module_contributes_no_widgets(module: str, prefi
             return_value={"total_items": 0}
         )
         inventory.return_value.get_low_stock_items = AsyncMock(return_value=[])
+        inventory.return_value.get_expiring_lots = AsyncMock(return_value=[])
+        inventory.return_value.get_recalled_shelf_lots = AsyncMock(return_value=[])
         apparatus.return_value.get_fleet_summary = AsyncMock(
             return_value={
                 "out_of_service_count": 0,

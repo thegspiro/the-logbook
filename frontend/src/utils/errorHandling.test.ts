@@ -605,6 +605,15 @@ describe('errorHandling', () => {
       ).toBe('Could not delete the document. Check your connection and try again.');
     });
 
+    it('shows the explanation of a server fault that a retry cannot fix', () => {
+      const message = getActionFailureMessage(
+        http(500, { detail: "This file can't be opened: it could not be decrypted.", code: 'LB-DOC-002' }),
+        'download the document'
+      );
+      expect(message).toContain("This file can't be opened: it could not be decrypted.");
+      expect(message).not.toContain('Try again');
+    });
+
     it('says the server failed, with the support code, on a 5xx', () => {
       expect(
         getActionFailureMessage(

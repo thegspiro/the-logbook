@@ -74,7 +74,9 @@ export interface FacilityDashboardCounts {
   totalFacilities: number;
   operationalFacilities: number;
   overdueMaintenance: number;
+  /** Overdue and due within 30 days together. */
   upcomingInspections: number;
+  overdueInspections: number;
 }
 
 export interface FacilityDashboardMaintenancePreview {
@@ -93,6 +95,7 @@ export interface FacilityDashboardInspectionPreview {
   facilityName: string;
   title: string;
   nextInspectionDate: string;
+  isOverdue: boolean;
 }
 
 export interface FacilityDashboardSummary extends FacilityDashboardCounts {
@@ -483,6 +486,8 @@ export interface ComplianceItem {
 export interface FacilityPhoto {
   id: string;
   facilityId: string;
+  /** The stored file, downloaded through the Documents module; null for a record with none. */
+  documentId?: string | null;
   fileName?: string;
   mimeType?: string;
   caption?: string;
@@ -502,6 +507,8 @@ export interface FacilityPhotoCreate {
 export interface FacilityDocument {
   id: string;
   facilityId: string;
+  /** The stored file, downloaded through the Documents module; null for a record with none. */
+  documentId?: string | null;
   fileName?: string;
   mimeType?: string;
   documentType?: string;
@@ -1022,6 +1029,12 @@ export const facilitiesService = {
   },
   async createComplianceChecklist(data: ComplianceChecklistCreate): Promise<ComplianceChecklist> {
     const response = await api.post<ComplianceChecklist>('/facilities/compliance-checklists', data);
+    return response.data;
+  },
+  async setComplianceChecklistCompleted(checklistId: string, isCompleted: boolean): Promise<ComplianceChecklist> {
+    const response = await api.patch<ComplianceChecklist>(`/facilities/compliance-checklists/${checklistId}`, {
+      is_completed: isCompleted,
+    });
     return response.data;
   },
   async deleteComplianceChecklist(checklistId: string): Promise<void> {
