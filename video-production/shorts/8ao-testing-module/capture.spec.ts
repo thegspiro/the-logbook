@@ -142,7 +142,7 @@ test('capture 8ao-testing-module', async ({ page }) => {
       await page.waitForTimeout(900);
     });
     await shot('back', async () => {
-      const tally = seen(page.getByText('7 of 372 pages checked by you'));
+      const tally = seen(page.getByText(/^7 of \d+ pages checked by you$/));
       await offCamera(async () => {
         await page.goto('/testing');
         await tally.waitFor();

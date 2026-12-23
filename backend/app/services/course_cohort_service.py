@@ -2241,8 +2241,8 @@ class CourseCohortService:
                 )
                 .group_by(EventRSVP.event_id)
             )
-            for event_id, total, checked_in in rsvp_result.all():
-                rsvp_counts[event_id] = (int(total or 0), int(checked_in or 0))
+            for event_id, rsvp_total, attended in rsvp_result.all():
+                rsvp_counts[event_id] = (int(rsvp_total or 0), int(attended or 0))
 
         classes = []
         for cohort_class, class_course_name in class_rows:

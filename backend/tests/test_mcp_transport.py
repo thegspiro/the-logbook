@@ -8,6 +8,7 @@ the endpoint is the one the tool sees, on every dispatch path the SDK has.
 """
 
 import contextlib
+import json
 
 import httpx
 import pytest
@@ -292,7 +293,8 @@ class TestPrincipalReachesTheTool:
         assert r.status_code == 200, r.text
         body = r.json()
         assert body["result"]["isError"] is False
-        assert '"organization_id": "org-a"' in body["result"]["content"][0]["text"]
+        text = body["result"]["content"][0]["text"]
+        assert json.loads(text) == {"organization_id": "org-a"}
 
     @pytest.mark.usefixtures("_no_rate_limit")
     async def test_principal_does_not_leak_between_requests(self):
