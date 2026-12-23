@@ -234,7 +234,10 @@ class TestNfpaRetirement:
         db = MagicMock()
         db.get = AsyncMock(return_value=None)
         db.execute = AsyncMock(
-            side_effect=[_one(_org()), _scalars([record]), _one(item)]
+            side_effect=[
+                _one(_org()),
+                MagicMock(all=MagicMock(return_value=[(record, item)])),
+            ]
         )
 
         due = await InventoryService(db).get_nfpa_retirement_due_items("org-1")

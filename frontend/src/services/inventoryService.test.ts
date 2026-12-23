@@ -773,7 +773,11 @@ describe('inventoryService', () => {
 
       const result = await inventoryService.issueKitToMember('k1', 'u1');
 
-      expect(mockPost).toHaveBeenCalledWith('/inventory/kits/k1/issue/u1', { idempotency_key: A_KEY });
+      expect(mockPost).toHaveBeenCalledWith('/inventory/kits/k1/issue/u1', {
+        selections: {},
+        skipped_lines: [],
+        idempotency_key: A_KEY,
+      });
       expect(result).toEqual(response);
     });
 
@@ -784,6 +788,7 @@ describe('inventoryService', () => {
 
       expect(mockPost).toHaveBeenCalledWith('/inventory/kits/k1/issue/u1', {
         selections: { 'line-1': 'item-xl' },
+        skipped_lines: [],
         idempotency_key: A_KEY,
       });
     });

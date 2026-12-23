@@ -221,7 +221,10 @@ async def test_a_completed_record_keeps_a_completion_date(db_session, audit):
             BackgroundTasks(),
             None,
             db_session,
-            user,
+            # Another officer: nobody changes their own record.
+            SimpleNamespace(
+                id=str(uuid.uuid4()), organization_id=org.id, username="officer"
+            ),
         )
 
     assert refused.value.status_code == 400
