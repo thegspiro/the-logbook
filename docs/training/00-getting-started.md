@@ -231,6 +231,9 @@ and drop-down lists also close when you click away.
 
 ### Messages in the corner of the screen _(2026-12-19)_
 
+<!-- video: 8gs-corner-messages-vertical.mp4 -->
+<!-- /video -->
+
 After you save, send or delete something, a short message appears at the top
 right of the screen (on a phone, across the top, under the header). There are
 two kinds:

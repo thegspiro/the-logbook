@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GT",
+  "title": "Rules Every Voter Must Meet",
+  "callout": "Election → Eligibility",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "An older election has one set of rules every voter must meet, on top of each membership tier's own voting rules.",
+      "caption": "Election → Eligibility"
+    },
+    {
+      "id": "attendance",
+      "say": "Under Meeting attendance, choose Attended a number of recent meetings. It starts at six of the last twelve business meetings.",
+      "caption": "6 of the last 12 business meetings"
+    },
+    {
+      "id": "wait",
+      "say": "Each member type also has a waiting period. Set probationary members to Wait a number of months. It starts at twelve.",
+      "caption": "Probationary: wait 12 months"
+    },
+    {
+      "id": "save",
+      "say": "The rules now differ from the defaults, so write down why. Then tap Save voter rules.",
+      "caption": "Say why, then Save voter rules"
+    },
+    {
+      "id": "member",
+      "say": "Once voting opens, a member who falls short is not sent a ballot, and the election page tells them why.",
+      "caption": "No ballot, and the reason"
+    },
+    {
+      "id": "reason",
+      "say": "This member attended four of the last twelve meetings, and six are required to vote.",
+      "caption": "4 of 12 attended, 6 required"
+    }
+  ]
+}

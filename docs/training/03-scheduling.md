@@ -217,6 +217,9 @@ although it had been saved.
 
 ### Past shifts lock
 
+<!-- video: 8gv-past-shifts-lock-vertical.mp4 -->
+<!-- /video -->
+
 After a shift is over, its roster locks. You can't confirm, decline or
 withdraw, and officers don't see **Remove** beside each name.
 
@@ -225,7 +228,7 @@ withdraw, and officers don't see **Remove** beside each name.
 | When does it lock?             | At the shift's **end time**, plus the grace period your department set for officers to add late members. An overnight crew keeps every control through the night                                         |
 | What if the shift has no end time? | It is treated as running for 12 hours after it starts, then the grace period. If your department lets check-in stay open longer than 12 hours, that longer time is used, up to 72 hours            |
 | What does it say?              | _"This shift ended too long ago to change its roster. A scheduling administrator can still correct it."_                                                                                                  |
-| Who can still change it?       | Officers who can manage schedules. Fixing an old roster is record-keeping, and that is their job. Once the shift is closed out (finalized), not even they can: reopen it first _(2026-12-07)_                |
+| Who can still change it?       | Officers who can manage schedules. Fixing an old roster is record-keeping, and that is their job. **Remove** also needs the permission to assign members, which most such officers hold as well _(2026-12-21)_. Once the shift is closed out (finalized), not even they can: reopen it first _(2026-12-07)_ |
 
 The lock is enforced by The Logbook itself, not just hidden on screen.
 
@@ -6169,6 +6172,9 @@ shift's total hours.
 Off stops new sessions; running ones can still be ended and reviewed.
 
 ### Importing years of past shifts
+
+<!-- video: 8gl-shift-history-import-vertical.mp4 -->
+<!-- /video -->
 
 A department moving off another scheduling system can bring its history in
 rather than starting from zero. It needs `scheduling.manage`.

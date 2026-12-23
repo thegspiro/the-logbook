@@ -339,6 +339,10 @@ const CampaignsPage: React.FC = () => {
     if (!formData.start_date) problems.start_date = 'Choose a start date.';
     if (formData.end_date && formData.start_date && formData.end_date < formData.start_date) {
       problems.end_date = 'The end date cannot be before the start date.';
+      // An edit keeps both stored dates: the server checks the new start
+      // against the stored end, so sending it alone would refuse the whole
+      // save, the fields that were fine included.
+      if (editingId) problems.start_date = 'The start date cannot be after the end date.';
     }
     if (!editingId && formData.is_restricted && !formData.restriction_purpose.trim()) {
       problems.restriction_purpose = 'Say what the donors to a restricted fund are giving for.';

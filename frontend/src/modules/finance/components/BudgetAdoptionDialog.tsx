@@ -138,8 +138,8 @@ export const BudgetAdoptionDialog: React.FC<BudgetAdoptionDialogProps> = ({ fisc
       <div className="space-y-4">
         <p id="adoption-form-description" className="text-theme-text-secondary text-sm">
           Record the board&apos;s vote. The adoption is kept with {fiscalYear.name} and cannot be edited afterwards, and
-          the budget can no longer change. Start the year on or after its start date to make it spendable; line owners
-          are emailed their adopted amounts then.
+          from now on a line&apos;s amount changes only by a confirmed amendment. Start the year on or after its start
+          date to make it spendable; line owners are emailed their adopted amounts then.
         </p>
 
         <FormField id={FIELD_IDS.adoptedOn} label="Date the board adopted it" error={errors.adoptedOn}>

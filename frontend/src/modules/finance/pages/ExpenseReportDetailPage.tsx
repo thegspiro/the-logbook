@@ -494,9 +494,11 @@ const ExpenseReportDetailPage: React.FC = () => {
                 </Link>
               </p>
               <p className="text-theme-text-secondary text-xs">
-                {er.advanceApplied != null
-                  ? `${formatCurrency(er.advanceApplied)} of this report is covered by the advance; the rest is reimbursed`
-                  : 'How much the advance covers is fixed when the report is submitted'}
+                {er.advanceApplied == null
+                  ? 'How much the advance covers is fixed when the report is submitted'
+                  : Number(er.advanceApplied) >= Number(er.totalAmount)
+                    ? 'The advance covers all of this report, so nothing is reimbursed'
+                    : `${formatCurrency(er.advanceApplied)} of this report is covered by the advance; the rest is reimbursed`}
               </p>
             </div>
           )}
@@ -737,7 +739,7 @@ const ExpenseReportDetailPage: React.FC = () => {
         firstApprovedBy={er.firstApprovedBy}
         lateLineCount={er.lateLineCount}
         awaitingLateAcknowledgement={er.awaitingLateAcknowledgement}
-        requesterId={er.submittedBy}
+        approveRefusal={er.approveRefusal}
         onDecided={() => void fetchExpenseReport(er.id)}
       />
 

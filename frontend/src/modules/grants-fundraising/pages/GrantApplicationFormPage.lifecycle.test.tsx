@@ -207,3 +207,22 @@ describe('GrantApplicationFormPage — amount awarded', () => {
     expect(mockCreateApplication).toHaveBeenCalledWith(expect.objectContaining({ amountAwarded: 1000 }));
   });
 });
+
+// The form offered "Other", which the server's ReportingFrequencyLiteral does
+// not accept: choosing it saved everything except the frequency, with a 422.
+describe('GrantApplicationFormPage — reporting frequency', () => {
+  it('offers only the frequencies the server accepts', async () => {
+    render(
+      <MemoryRouter initialEntries={['/grants/applications/new']}>
+        <GrantApplicationFormPage />
+      </MemoryRouter>
+    );
+
+    const select = await screen.findByLabelText(/reporting frequency/i);
+    const values = within(select)
+      .getAllByRole('option')
+      .map((o) => (o as HTMLOptionElement).value)
+      .filter((v) => v !== '');
+    expect(values.sort()).toEqual(['annual', 'monthly', 'quarterly', 'semi_annual']);
+  });
+});

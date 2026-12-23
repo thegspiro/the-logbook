@@ -446,6 +446,26 @@ class TestLateFees:
         assert dues.late_fee_applied == Decimal("15.00")
         assert dues.amount_due == Decimal("115.00")
 
+    async def test_nothing_is_charged_on_the_last_day_members_are_shown(
+        self, db_session, dept
+    ):
+        org = await db_session.get(Organization, dept.org_id)
+        org.timezone = "America/New_York"
+        schedule = await self._fee_schedule(db_session, dept, grace_period_days=10)
+        # Due at New York's midnight on 1 November, so the last safe day is
+        # 11 November; its midnight is 05:00 UTC (standard time).
+        await _owed(
+            db_session,
+            dept,
+            schedule,
+            dept.regular,
+            due_date=datetime(2026, 11, 1, 4, 0, tzinfo=timezone.utc),
+        )
+        evening_of_the_last_day = datetime(2026, 11, 12, 4, 30, tzinfo=timezone.utc)
+        assert await apply_late_fees(db_session, evening_of_the_last_day) == 0
+        next_midnight = datetime(2026, 11, 12, 5, 0, tzinfo=timezone.utc)
+        assert await apply_late_fees(db_session, next_midnight) == 1
+
     async def test_partly_paid_dues_are_charged_too(self, db_session, dept):
         schedule = await self._fee_schedule(db_session, dept)
         dues = await _owed(

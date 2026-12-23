@@ -5384,6 +5384,9 @@ off when the report is approved.
 
 ## Shift Evaluations _(2026-10-31 / 11-01)_
 
+<!-- video: 8gm-shift-evaluation-vertical.mp4 -->
+<!-- /video -->
+
 A shift evaluation is the department's own form, filled out for a member after
 a shift. It is not the same as a skills evaluation or a member's yearly
 performance evaluation (see [Member Performance Evaluations](#member-performance-evaluations)).
@@ -8293,6 +8296,9 @@ member rated Meets on every item read as failing.
 ![A finalized evaluation's section grade, read-only: the calculated grade, Meets expectations, with Confirmed by the evaluator. beneath it](./images/02-256-evaluation-grade-confirmed.png)
 
 ### The page header _(2026-11-04)_
+
+<!-- video: 8gq-evaluations-header-vertical.mp4 -->
+<!-- /video -->
 
 The section strip shows counts: evaluations waiting on you and, for a conductor
 or manager, overdue ones. **New review period** and **New template** sit in the

@@ -1,0 +1,57 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HJ",
+  "title": "A Late Fuel Receipt Never Rolls the Odometer Back",
+  "callout": "Apparatus → Fuel Logs → Add Fuel Log",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Utility 4 reads 51,820 miles. Fuel receipts go on its Fuel Logs tab.",
+      "speak": "Utility 4 reads fifty-one thousand, eight hundred twenty miles. Fuel receipts go on its Fuel Logs tab.",
+      "caption": "Apparatus → Fuel Logs"
+    },
+    {
+      "id": "add",
+      "say": "Tap Add Fuel Log. Check the date and the fuel type, then enter the gallons.",
+      "caption": "Date, Fuel Type, Gallons"
+    },
+    {
+      "id": "price",
+      "say": "Enter the price per gallon, and the total cost is filled in for you.",
+      "caption": "Total Cost, worked out"
+    },
+    {
+      "id": "save",
+      "say": "Add the mileage at fill from the pump, 52,000, and tap Add Fuel Log.",
+      "speak": "Add the mileage at fill from the pump, fifty-two thousand, and tap Add Fuel Log.",
+      "caption": "Mileage at Fill: 52,000"
+    },
+    {
+      "id": "late",
+      "say": "Now last month's receipt turns up. Enter it with its own date and its own reading, 48,000.",
+      "speak": "Now last month's receipt turns up. Enter it with its own date and its own reading, forty-eight thousand.",
+      "caption": "A late receipt: 48,000"
+    },
+    {
+      "id": "kept",
+      "say": "On the log, the late receipt keeps 48,000.",
+      "speak": "On the log, the late receipt keeps forty-eight thousand.",
+      "caption": "The log keeps 48,000"
+    },
+    {
+      "id": "edit",
+      "say": "But open Edit: Current Mileage reads 52,000. The new receipt moved it up, and the late one never moves it down.",
+      "speak": "But open Edit: Current Mileage reads fifty-two thousand. The new receipt moved it up, and the late one never moves it down.",
+      "caption": "Current Mileage: still 52,000"
+    },
+    {
+      "id": "correct",
+      "say": "If a reading really is wrong, correct it here and save.",
+      "caption": "Fix a wrong reading here"
+    }
+  ]
+}

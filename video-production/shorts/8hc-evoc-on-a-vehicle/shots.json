@@ -1,0 +1,51 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HC",
+  "title": "Required EVOC Level on a Vehicle",
+  "callout": "Apparatus → Edit → Required EVOC Level",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Engine two is a pumper. Open the vehicle and tap the Edit button.",
+      "caption": "Apparatus → Engine 2 → Edit"
+    },
+    {
+      "id": "level",
+      "say": "Under Staffing and Specifications, set Required EVOC Level to level three, engine or pumper.",
+      "speak": "Under Staffing and Specifications, set Required E-VOC Level to level three, engine or pumper.",
+      "caption": "Required EVOC Level: Level 3"
+    },
+    {
+      "id": "save",
+      "say": "No EVOC requirement takes it off again. Tap the Save Changes button.",
+      "speak": "No E-VOC requirement takes it off again. Tap the Save Changes button.",
+      "caption": "No EVOC requirement removes it"
+    },
+    {
+      "id": "assign",
+      "say": "Tonight, an officer puts Casey Morgan in Engine two's driver seat.",
+      "caption": "Assign someone as Driver/Operator"
+    },
+    {
+      "id": "blocked",
+      "say": "It is refused. Casey's highest current EVOC level is two, and this truck needs three.",
+      "speak": "It is refused. Casey's highest current E-VOC level is two, and this truck needs three.",
+      "caption": "Level 3 required, Level 2 held"
+    },
+    {
+      "id": "exception",
+      "say": "The window names who can approve an exception. A request grants nothing until a chief approves it.",
+      "caption": "Request an exception → a chief approves"
+    },
+    {
+      "id": "setting",
+      "say": "Turn off Enforce EVOC for drivers in the scheduling settings, and it is only a warning.",
+      "speak": "Turn off Enforce E-VOC for drivers in the scheduling settings, and it is only a warning.",
+      "caption": "Enforce EVOC off → a warning instead"
+    }
+  ]
+}

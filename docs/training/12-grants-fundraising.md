@@ -159,45 +159,56 @@ Retiring one keeps it under **Show retired**; it is not added back.
 
 ### Adding an Opportunity
 
+<!-- video: 8ij-grant-opportunity-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
-1. Select **Add Opportunity**.
+1. Select **Add Opportunity**. The form is titled **Add Grant Opportunity**.
 2. Enter the **Program name** — the only required field. As you know them, add
-   the agency or funder, category, federal program code, description, eligible
-   uses and who is eligible.
-3. Enter the typical award range (smallest and largest). Tick **The department
-   must contribute a local match** to give the match percentage and a note about
-   it. The largest award cannot be below the smallest.
+   the agency or funder, category (it starts on **Other**), federal program
+   code, description, eligible uses and who is eligible.
+3. Enter the typical award range (smallest and largest). The largest cannot be
+   below the smallest: the form marks it and adds nothing until it is fixed.
+   Tick **The department must contribute a local match** to give the match
+   percentage and a note about it.
 4. Choose the **Deadline**: **Fixed date** (the date is then required),
    **Recurring (each cycle)** (enter the next deadline if known), **Rolling —
    no deadline** (no date), or leave it on **Not known**.
 5. Add the application and program-information links (they must start with http
    or https) and any notes.
-6. Select **Add opportunity**. You return to the library, where the new program
-   is listed.
+6. Select **Add opportunity**. "Opportunity added" shows and you return to the
+   library, where the new program is listed. The library is sorted by
+   deadline, earliest date first; programs with no date come last.
 
 The form has no place for a required-documents list, tags or a recurring
 schedule.
 
 ### Editing or Retiring an Opportunity
 
+<!-- video: 8iq-retire-opportunity-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 To correct a program, such as a mistyped deadline, select the pencil (**Edit**)
 on its card. The same form opens as **Edit Grant Opportunity**. Change what you
-need and select **Save changes**. A field you clear is saved empty.
+need and select **Save changes**. "Opportunity saved" shows and you return to
+the library. A field you clear is saved empty.
 
 ![Edit Grant Opportunity for the Assistance to Firefighters Grant: its program name, agency, category and description, the award range and local match, the deadline and links, with Save changes](./images/12-16-edit-opportunity.png)
 
-When a program closes, select **Retire** on its card and confirm. A retired
-program:
+When a program closes, select the archive box (**Retire**) on its card. On a
+phone it sits on its own row below **Start Application**. **Retire this
+opportunity?** asks you to confirm; select **Retire** (or **Keep it**), and
+"Opportunity retired" shows. A retired program:
 
 - leaves the library, so nobody can start a new application from it;
 - keeps its record, so applications already started from it still name it.
 
 To see retired programs, tick **Show retired**. They are marked **Retired** and
-have no **Start Application** button. Select **Reinstate** on one to bring it
-back.
+have no **Start Application** button. Their archive button is now
+**Reinstate**: select it to bring the program back, without a confirmation.
 
 An opportunity cannot be deleted. Retire it instead. _(2026-12-12)_ The
 unused delete behind the scenes was removed too, so nothing can delete a
@@ -211,21 +222,28 @@ program and leave the applications started from it without one (#5178).
 
 ### Creating an Application
 
+<!-- video: 8in-grant-application-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 1. Select **Grants & Fundraising → Applications**, then **New Application**
    (shown only to officers who can manage fundraising _(2026-11-27)_). As
    the form says: _"Only the program name and agency are required. You can add
-   the rest later."_
+   the rest later."_ Or select **Start Application** on a program's card under
+   **Opportunities**: the form, titled **New Grant Application**, opens with
+   that program chosen under **Grant Opportunity**. Only the link carries
+   over; the program name, agency and deadline are still typed.
 2. Fill in:
-   - **Grant Program Name** — or choose a program under **Grant Opportunity**
-   - **Grant Agency** — the funding organization
+   - **Grant Program Name** — required, even when a program is chosen under
+     **Grant Opportunity**
+   - **Grant Agency** — the funding organization; required
    - **Amount Requested** — what you are asking for
    - **Amount Awarded** — what the funder granted, once you know it
    - **Match Amount** / **Match Source** — the local match
    - **Application Deadline** — when it must be submitted
    - **Project Description** — what the grant will pay for
-   - **Priority** — Low, Medium, High or Critical
+   - **Priority** — Low, Medium (the default), High or Critical
    - **Assigned To** — the member managing the application, chosen from the
      member list (the list needs permission to view members; without it the
      field keeps whoever is already assigned). Only current members (active
@@ -237,7 +255,8 @@ program and leave the applications started from it without one (#5178).
      under **Reporting** the **Next Report Due** and **Final Report Due**
    - **Grant Start Date** and **Grant End Date** — the end cannot be before the
      start
-3. Select **Create Application**. The application starts in **Researching**.
+3. Select **Create Application**. The application starts in **Researching**
+   unless you chose another **Application Status** on the form.
    When you edit it later, save with **Save Changes**. _(2026-12-23)_ Leaving
    this form, the donation form or the opportunity form with something entered
    asks before discarding it.
@@ -264,6 +283,9 @@ Applications move through 10 stages:
 | **Closed**          | The grant period is over                     | Final closeout               |
 
 ### Moving an Application Between Stages
+
+<!-- video: 8hs-application-stages-vertical.mp4 -->
+<!-- /video -->
 
 An application can only move to the stages that make sense next. The
 **Application Status** list on the edit form offers only those, plus the stage
@@ -333,6 +355,9 @@ against it. Open the application to see its tabs: **Overview**, **Budget**,
 
 ### Budget Items
 
+<!-- video: 8io-grant-budget-items-vertical.mp4 -->
+<!-- /video -->
+
 On the **Budget** tab, select **Add Budget Item** and enter:
 
 | Field           | What it is                                                                                         |
@@ -340,6 +365,14 @@ On the **Budget** tab, select **Add Budget Item** and enter:
 | **Category**    | Personnel, Equipment, Supplies, Travel, Training, Contractual, Construction, Indirect Costs, Other |
 | **Description** | What the money is for                                                                              |
 | **Amount**      | Planned spending on this line                                                                      |
+
+**Add Budget Item** shows only to people with **Manage fundraising**. All three
+fields are required: saved blank, the dialog says _"Choose a category."_,
+_"Describe what this line pays for."_ and _"Enter the amount budgeted."_ under
+the empty ones and sends nothing. The amount may be zero (a line kept for the
+record) up to $100,000,000. A new line starts with nothing spent, so all of it
+is remaining, and the totals above the table and its **Total** row include it
+at once. The form has no federal share or local match boxes.
 
 The tab shows **Total Budgeted**, **Reserved** ("Approved in Finance, not yet
 paid"), **Total Spent** and **Remaining**, and the table gives each line's
@@ -363,6 +396,9 @@ to cannot be deleted: _"Finance documents, including closed ones, are charged
 to this grant line, so it cannot be deleted."_
 
 ### Expenditures
+
+<!-- video: 8ib-grant-expenditure-vertical.mp4 -->
+<!-- /video -->
 
 Spending paid through Finance is recorded here on its own (see below). Record
 by hand only money spent outside Finance, such as a purchase the county made or
@@ -505,6 +541,9 @@ click no longer records it twice.
 
 ### Tasks created when a grant is awarded
 
+<!-- video: 8hn-award-creates-tasks-vertical.mp4 -->
+<!-- /video -->
+
 When an application is **Awarded**, whether it moves to that status or is
 created in it, The Logbook creates its compliance tasks for you:
 
@@ -537,6 +576,9 @@ their dates. Before, tasks were created only on the move to Awarded, and the
 closeout report was due 90 days after the end date.
 
 ### Managing Tasks
+
+<!-- video: 8hw-compliance-tasks-vertical.mp4 -->
+<!-- /video -->
 
 1. Open the **Compliance & Follow-Up** tab on the application.
 2. To add a task, select **Add Task** and enter the **Task Type**, **Title**,
@@ -628,21 +670,31 @@ each goal, rounded down so it reads 100% only once the goal is met. Filter by st
 
 ### Creating a Campaign
 
+<!-- video: 8ie-create-campaign-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 1. Select **Grants & Fundraising → Campaigns**, then **New Campaign**.
 2. Fill in:
    - **Name** (required) — for example, "2026 Annual Fund Drive"
-   - **Description** — the campaign's purpose and story
-   - **Campaign Type** — General, Equipment, Training, Community, Memorial,
-     Event or Other
+   - **Campaign Type** — General (the default), Equipment, Training,
+     Community, Memorial, Event or Other
    - **Goal Amount** (required, more than zero)
    - **Start Date** (required)
-   - **Status** — Draft, Active, Paused, Completed or Cancelled
+   - **End Date** — optional, and not before the start date. A campaign
+     without one reads "Ongoing"
+   - **Status** — Draft (the default), Active, Paused, Completed or Cancelled
+   - **Description** — the campaign's purpose and story
    - **Restricted fund — donors are giving for a stated purpose** — tick it when
      donors are giving for something specific, then say what under **What the
      donors are giving for** (required when ticked)
 3. Select **Create Campaign**.
+
+The new campaign's card shows its type and status, **$0 of** the goal **(0%)**
+and its dates. Only a **Completed** donation filed under the campaign moves
+the bar; a pledge counts as its gifts are recorded, and a fundraising event's
+money raised stays on the event.
 
 **Restricted funds.** A restricted campaign appears in the Finance module's
 **Restricted funds** report, and payments can be charged to it. See
@@ -652,7 +704,7 @@ Making a campaign unrestricted asks first: "Payments will no longer be charged
 to it, and it will leave the Restricted funds report. Only do this if its donors
 did not give for a stated purpose."
 
-![Fundraising campaign detail with the goal progress bar and donations](./images/12-09-campaign-detail.png)
+![Fundraising campaigns, each card with its goal progress bar](./images/12-09-campaign-detail.png)
 
 ### Removing a campaign entered by mistake _(2026-12-12)_
 
@@ -893,12 +945,16 @@ business and organization that supports the department.
 
 ### Creating a Donor Record
 
+<!-- video: 8hy-business-donor-vertical.mp4 -->
+<!-- /video -->
+
 1. Select **Grants & Fundraising → Donors**, then **Add Donor**.
 2. Fill in the name, email, phone and address, and the **Donor Type**:
    Individual, Business, Foundation, Government or Other.
 3. Names depend on the type. An **Individual** needs a first and last name.
-   Any other type (Business, Foundation, Government, Other) needs only the
-   **Organization Name**; a contact is optional. The list sorts an
+   Any other type (Business, Foundation, Government, Other) needs the
+   **Organization Name** or a contact's first and last name, so the
+   organization's name alone will do; the contact is optional. The list sorts an
    organization by its name among the surnames and leads with that name when
    there is no contact.
 4. Select **Save Donor**. A missing or refused field is flagged on the field
@@ -962,29 +1018,34 @@ Officers who can manage fundraising still see everything.
 
 ### Creating a Donation Record
 
+<!-- video: 8im-record-donation-vertical.mp4 -->
+<!-- /video -->
+
 1. Select **Grants & Fundraising → Donations**, then **Record Donation** (shown
    only to officers who can manage fundraising).
 2. Fill in:
    - **Amount** and **Date received** (both required; the date defaults to
      today)
-   - **Payment Method** — Cash, Check, Credit Card, Bank Transfer, PayPal, Venmo
-     or Other
+   - **Payment method** — Cash, Check, Credit Card, Bank Transfer, PayPal, Venmo
+     or Other; it starts at Check
    - **Payment status** — defaults to Completed. Only a completed gift counts
      toward the campaign's raised total and the donor's giving history
    - **Campaign** — optional
    - **Donor** — choose from the donor directory, or leave it as "Not in the
      donor directory" and enter a name and email for a one-time gift
    - **Pays toward a pledge** — shown once you choose a donor who has an open
-     pledge (Pending, Partial or Overdue). Pick the pledge this gift pays; a
-     completed gift is added to the pledge's amount received, and the pledge
-     becomes Fulfilled once it is paid in full
-   - **Anonymous** — hides who gave from members with view access only. The
-     Donations list and the dashboard's recent donations show **Anonymous**.
-     Officers who can manage fundraising still see the donor, so receipts and
-     thank-you letters can go out. _(2026-12-18)_ A gift from a donor marked
-     anonymous is shown the same way to view-only members, even with this box
-     unticked: the donor and any pledge it pays are withheld, while the
-     amount, date and campaign still show
+     pledge (Pending, Partly received or Overdue). Pick the pledge this gift
+     pays; a completed gift is added to the pledge's amount received, and the
+     pledge becomes Fulfilled once it is paid in full
+   - **Anonymous** — the box reads "Anonymous — keep the donor's name out of
+     public views". It hides who gave from members with view access only. The
+     Donations list and the dashboard's recent donations show **Anonymous** to
+     everyone, officers included. Officers who can manage fundraising still
+     see the donor on the gift's edit page, so receipts and thank-you letters
+     can go out. _(2026-12-18)_ A gift from a donor marked anonymous is shown
+     the same way to view-only members, even with this box unticked: the
+     donor and any pledge it pays are withheld, while the amount, date and
+     campaign still show
    - _(2026-12-09)_ **Name to show publicly (optional)** — how the donor asked
      to be named on the public website, such as "The Smith Family", when that
      differs from the donor's own name. The hint reads: "Leave it blank to
@@ -1046,6 +1107,9 @@ status.
 
 ### Recording a Pledge
 
+<!-- video: 8hv-record-a-pledge-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 1. Select **Record Pledge**.
@@ -1066,12 +1130,15 @@ and shows no rows from an earlier filter.
 
 ### Recording What Came In
 
+<!-- video: 8hl-pledge-payments-vertical.mp4 -->
+<!-- /video -->
+
 Record each payment as a donation and choose the pledge under **Pays toward a
-pledge**: the pledge's **Amount received** and **Status** then follow on their
-own — Partial while money is still owed, Fulfilled once paid in full. If that
-donation is later refunded or its amount corrected, the pledge moves back by
-the difference. A Cancelled pledge stays Cancelled, and an Overdue one stays
-Overdue until it is paid in full.
+pledge**: the pledge's **Received**, **Remaining** and **Status** then follow
+on their own — Partly received while money is still owed, Fulfilled once paid
+in full. If that donation is later refunded or its amount corrected, the
+pledge moves back by the difference. A Cancelled pledge stays Cancelled, and
+an Overdue one stays Overdue until it is paid in full.
 
 For money that arrived some other way, select the pencil on a pledge and enter
 the **Amount received so far** and the **Status** yourself; donations
@@ -1134,6 +1201,9 @@ expenses) and attendance, newest first. Filter the list by status.
 
 ### Adding a Fundraising Event
 
+<!-- video: 8id-fundraising-event-vertical.mp4 -->
+<!-- /video -->
+
 **Required Permission:** Manage fundraising
 
 1. Select **Add Event**.
@@ -1144,16 +1214,31 @@ expenses) and attendance, newest first. Filter the list by status.
 
 ### Event Types
 
-Dinner, Gala, Auction, Raffle, Golf Outing, Walkathon, Other
+Dinner, Gala, Auction, Raffle, Golf outing, Walkathon, Other
+
+**Type** starts at Dinner. An event that fits none of the others, a pancake
+breakfast say, is Other.
 
 ### Tracking Results
 
-Select **Edit** on the event. The **Results** section sets:
+<!-- video: 8ip-event-results-vertical.mp4 -->
+<!-- /video -->
+
+**Required Permission:** Manage fundraising
+
+Select **Edit** on the event. The **Results** section, which only editing
+shows, sets:
 
 - **Status** — Planning, Open, Sold out, Completed or Cancelled
 - **Attendance**
 - **Money raised**
 - **Expenses**
+
+Select **Save event**. The event's card then shows **Raised**, **Expenses**,
+**Net** (money raised less expenses) and **Attendance** (as "214 of 250" when
+the event has a capacity). Money raised stays on the event: it is not added to
+the campaign's raised total, the dashboard or the Fundraising report, which
+count completed donations.
 
 The form has no place for sponsors or a link to a calendar event.
 
@@ -1525,7 +1610,7 @@ Lt. Walsh files the final closeout report:
 | No compliance tasks were created at the award         | They need a **Reporting Frequency** and grant dates. Enter them on the application and the missing tasks are added when you save.                                                                                                                                                          |
 | A campaign's progress does not change                 | Link the donation to the campaign, and make sure its **Payment status** is Completed. Unlinked or pending donations do not count.                                                                                                                                                          |
 | A donor appears twice                                 | The Logbook does not catch duplicates and cannot merge them. Search before adding a donor.                                                                                                                                                                                                 |
-| A pledge's status is wrong                            | Pledge statuses are set by hand. Edit the pledge, enter the amount received, and set the status.                                                                                                                                                                                           |
+| A pledge's status is wrong                            | A donation moves its pledge only when it names the pledge under **Pays toward a pledge** and is Completed. For money that arrived another way, edit the pledge, enter the **Amount received so far**, and set the status.                                                                  |
 | A report shows $0 for a period                        | Check the start and end dates include the donations or applications you expect.                                                                                                                                                                                                            |
 | **Total Awarded** or **Total Grant Funding** reads $0 | Edit each awarded grant and fill in **Amount Awarded**. Only grants in Awarded, Active, Reporting or Closed count. See [Expenditures](#expenditures).                                                                                                                                      |
 | A Zeffy payment is not on its campaign                | Open **Grants & Fundraising → Zeffy** and find the payment's status. Usually its campaign is not linked, or it was made before the link's start date.                                                                                                                                      |

@@ -159,7 +159,7 @@ def test_catalog_lists_every_file_and_its_placements(repo: Path) -> None:
         "  - Placed in [Member-ID-Cards.md](../wiki/Member-ID-Cards.md) › Tap log"
         in catalog
     )
-    assert "  - YouTube: [ZyXwVuTsRqP](https://youtu.be/ZyXwVuTsRqP)" in catalog
+    assert "  - YouTube: [`ZyXwVuTsRqP`](https://youtu.be/ZyXwVuTsRqP)" in catalog
     assert "2 videos, 1 with a link." in catalog
 
 
@@ -171,8 +171,21 @@ def test_catalog_shows_which_generated_files_are_uploaded(repo: Path) -> None:
     assert "- [ ] `03-admin-15-id-cards.mp4`: Managing ID Cards\n" in status
     assert (
         "- [x] `8bo-new-badge-code-vertical.mp4`: Your Badge [New]"
-        " ([ZyXwVuTsRqP](https://youtu.be/ZyXwVuTsRqP))\n"
+        " ([`ZyXwVuTsRqP`](https://youtu.be/ZyXwVuTsRqP))\n"
     ) in status
+
+
+@pytest.mark.parametrize("video_id", ["_mSMqeXZKQU", "PAQM-Ibk_Gk", "ZyXwVuTsRqP"])
+def test_catalog_writes_an_id_as_code_so_prettier_leaves_it(
+    repo: Path, video_id: str
+) -> None:
+    # As plain text an id's "_" was escaped or unescaped by Prettier
+    # depending on its neighbours, and --check then called the catalog stale.
+    _links(repo, f"8bo-new-badge-code,{video_id}\n")
+    pv.run(repo, check=False)
+    catalog = (repo / "docs" / "VIDEOS.md").read_text()
+    assert f"([`{video_id}`](https://youtu.be/{video_id}))\n" in catalog
+    assert f"  - YouTube: [`{video_id}`](https://youtu.be/{video_id})\n" in catalog
 
 
 def test_site_page_embeds_only_linked_videos_and_keeps_its_intro(repo: Path) -> None:

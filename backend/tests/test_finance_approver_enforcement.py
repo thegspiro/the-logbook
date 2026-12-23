@@ -608,6 +608,43 @@ class TestTheEndpoints:
         assert admins["canAct"] is False
         assert admins["requiresOverride"] is True
 
+    async def test_the_requester_is_offered_deny_but_told_why_not_approve(
+        self, db_session
+    ):
+        # An unassigned step matches every finance.approve holder, the
+        # requester included; approve_step refuses them, deny_step does not.
+        org_id = await _make_org(db_session)
+        requester = await _make_member(
+            db_session, org_id, "finance.manage", "finance.approve"
+        )
+        officer = await _make_member(
+            db_session, org_id, "finance.manage", "finance.approve"
+        )
+        pr, _chain, _records = await _pending_pr(
+            FinanceService(db_session), org_id, requester.id, [_approval()]
+        )
+
+        async def step_for(user):
+            async with _client(db_session, user) as client:
+                response = await client.get(f"/finance/purchase-requests/{pr.id}")
+            assert response.status_code == 200, response.text
+            (step,) = response.json()["approvalSteps"]
+            return step, response.json()["approveRefusal"]
+
+        mine, my_refusal = await step_for(requester)
+        assert mine["canAct"] is True
+        assert mine["approveRefusal"] == (
+            "You cannot approve your own purchase request. Separation of duties "
+            "requires a second person, so this must go to another authorized "
+            "approver."
+        )
+        assert my_refusal == mine["approveRefusal"]
+
+        theirs, their_refusal = await step_for(officer)
+        assert theirs["canAct"] is True
+        assert theirs["approveRefusal"] is None
+        assert their_refusal is None
+
 
 @pytest.mark.integration
 class TestThePendingList:

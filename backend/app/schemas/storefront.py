@@ -1243,8 +1243,9 @@ class StorePaymentEventApply(BaseModel):
     model_config = _REQUEST_CONFIG
 
     # Supplied when an administrator attaches a payment the matcher could not
-    # place; omitted to accept the order the matcher already found.
-    order_id: Optional[str] = None
+    # place; omitted to accept the order the matcher already found. Either the
+    # order's number (what the review queue's box takes) or its id.
+    order_id: Optional[str] = Field(None, max_length=36)
 
 
 class StorePaymentEventIgnore(BaseModel):

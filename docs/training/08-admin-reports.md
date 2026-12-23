@@ -4579,7 +4579,10 @@ overrides, and its membership-type and requirement choices.
 
 ### Event Attendance Requirements _(2026-12-19)_
 
-**Who can do this:** officers who can change the department's settings.
+<!-- video: 8gr-event-attendance-requirements-vertical.mp4 -->
+<!-- /video -->
+
+**Who can do this:** officers with **settings.manage** or **compliance.manage**.
 
 A compliance profile can require its members to attend a number of events of
 chosen types each period: "3 community outreach events a year", or "1 fundraiser

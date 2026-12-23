@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KS",
+  "title": "What a Fiscal Year's Status Lets You Do",
+  "callout": "Draft & Closing take requests · Closed is locked",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Every request is filed in a fiscal year, and its status decides what you can do. The form lists the years open to requests.",
+      "caption": "Fiscal Year: the years open to requests"
+    },
+    {
+      "id": "draft",
+      "say": "Next year is a Draft, still being set up. You can already file for it, such as a course next year.",
+      "caption": "Draft: file for next year"
+    },
+    {
+      "id": "draftSubmit",
+      "say": "Save the draft, and submit it for approval. It goes to its approvers like any other request.",
+      "caption": "Submit for Approval"
+    },
+    {
+      "id": "closing",
+      "say": "Last year is Closing, in its year-end close. The form marks it Closing, and it still takes late requests.",
+      "caption": "Closing: late requests still taken"
+    },
+    {
+      "id": "closingSubmit",
+      "say": "Save and submit this one as well. It must be decided, and paid or cancelled, before the year is locked.",
+      "caption": "Decided and paid before the lock"
+    },
+    {
+      "id": "closed",
+      "say": "The year before that is Closed, locked for good, so the form no longer offers it. This old draft was left in it.",
+      "caption": "Closed: no longer offered"
+    },
+    {
+      "id": "refused",
+      "say": "Try to submit it for approval, and it is refused. A locked year's records can no longer change.",
+      "caption": "Locked: nothing can change"
+    }
+  ]
+}

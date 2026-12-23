@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IC",
+  "title": "Waiving a Member's Dues",
+  "callout": "Finance → Dues → Waive",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The board agreed to waive a member's dues this year. Here's how the Treasurer records it.",
+      "caption": "Waiving a member's dues"
+    },
+    {
+      "id": "find",
+      "say": "Open Finance, then Dues, and find the member. The Waive button shows only on dues still owing, and only with the Finance manager permission. You can't waive your own.",
+      "caption": "Waive: dues still owing"
+    },
+    {
+      "id": "reason",
+      "say": "Tap the Waive button. A reason is required, and the member will read it, so write it for them.",
+      "caption": "A reason is required"
+    },
+    {
+      "id": "save",
+      "say": "Confirm the waiver. The member's status is now Waived, and Outstanding falls by the amount forgiven.",
+      "caption": "Status: Waived"
+    },
+    {
+      "id": "partial",
+      "say": "A partly paid charge keeps what was paid, and only the rest is waived. No payment can be recorded until the waiver is reversed.",
+      "caption": "What was paid stays paid"
+    },
+    {
+      "id": "member",
+      "say": "On My Dues, the member sees Waived, nothing still owed, and the reason you gave.",
+      "caption": "My Dues: Waived"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KO",
+  "title": "Claiming Mileage with a Trip Log",
+  "callout": "Expense Reports → Add Item → Mileage",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Drove your own car on department business? On a new expense report, tap Add Item and choose Mileage as the type.",
+      "caption": "Add Item → Type: Mileage"
+    },
+    {
+      "id": "trip",
+      "say": "A Trips list appears. Tap Add a trip, and enter its date, the miles, where you started and ended, and why.",
+      "caption": "Add a trip: date, miles, from, to, purpose"
+    },
+    {
+      "id": "second",
+      "say": "Add a trip for each drive. The second day of the class goes on the same line.",
+      "caption": "One trip per drive"
+    },
+    {
+      "id": "priced",
+      "say": "The line has no amount or date of its own. Under the list are the total miles, priced at the department's rate.",
+      "caption": "Total miles at the department's rate"
+    },
+    {
+      "id": "save",
+      "say": "Then tap the Save draft button. The server works out the amount, and dates the line by its earliest trip.",
+      "caption": "Priced and dated by the server"
+    },
+    {
+      "id": "submit",
+      "say": "The trip log stands in for a receipt, so you can tap Submit for Approval without an upload.",
+      "caption": "No receipt needed → Submit for Approval"
+    }
+  ]
+}

@@ -235,6 +235,9 @@ every screen. Some screens still use older wording: the expanded row on
 
 ### Catalog, variants and the items list
 
+<!-- video: 8ha-group-the-list-vertical.mp4 -->
+<!-- /video -->
+
 - **CSV Import** — bulk import via CSV upload with a downloadable template,
   header validation and duplicate-serial detection. The parser is RFC 4180
   (`"Gauze Pads, 4x4 Sterile"` is one field), so the preview and the import
@@ -338,6 +341,9 @@ every screen. Some screens still use older wording: the expanded row on
 ---
 
 ## The Items List
+
+<!-- video: 8gx-pin-your-items-vertical.mp4 -->
+<!-- /video -->
 
 `/inventory` (also `/inventory/admin/items`):
 

@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HM",
+  "title": "Next Due Doesn't Schedule the Next Service",
+  "callout": "Apparatus → Maintenance → Add Record",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Engine 3 just had its oil changed. On its Maintenance tab, tap Add Record.",
+      "caption": "Maintenance → Add Record"
+    },
+    {
+      "id": "done",
+      "say": "Choose Oil Change, tick Mark as completed, and set today's date.",
+      "caption": "Mark as completed: today"
+    },
+    {
+      "id": "next",
+      "say": "Add the vendor, set the Next Due Date four weeks out, and tap the Add Record button.",
+      "caption": "Next Due Date: four weeks out"
+    },
+    {
+      "id": "fleet",
+      "say": "On the fleet page, the Maintenance Due tile shows zero. Open it: the next oil change isn't there.",
+      "caption": "Maintenance Due: 0"
+    },
+    {
+      "id": "again",
+      "say": "It needs a record of its own. Back on Engine 3, add another Oil Change, unticked, with a Due Date.",
+      "caption": "Unticked, with a Due Date"
+    },
+    {
+      "id": "listed",
+      "say": "Now the Maintenance Due tile shows one: Engine 3's oil change.",
+      "caption": "Maintenance Due: 1"
+    },
+    {
+      "id": "window",
+      "say": "A record counts once its due date is within thirty days, or overdue.",
+      "caption": "Within 30 days, or overdue"
+    }
+  ]
+}

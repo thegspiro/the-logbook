@@ -53,6 +53,7 @@ interface ApparatusState {
   // Actions
   fetchApparatusList: (page?: number) => Promise<void>;
   fetchApparatus: (id: string) => Promise<void>;
+  reloadApparatus: (id: string) => Promise<void>;
   fetchTypes: () => Promise<void>;
   fetchStatuses: () => Promise<void>;
   fetchFleetSummary: () => Promise<void>;
@@ -155,6 +156,19 @@ export const useApparatusStore = create<ApparatusState>((set, get) => ({
         error: handleStoreError(error, 'Failed to fetch apparatus'),
         isLoading: false,
       });
+    }
+  },
+
+  // Re-reads the open apparatus after a change elsewhere on the server, such
+  // as a fuel log raising its mileage. No loading state: the detail page
+  // swaps itself for a skeleton while isLoading is set, which would close the
+  // tab the member is working in. A failure rejects, for the caller to say so,
+  // and leaves the record on screen as it was rather than putting the page
+  // into its error state.
+  reloadApparatus: async (id: string) => {
+    const apparatus = await apparatusService.getApparatus(id);
+    if (get().currentApparatus?.id === id) {
+      set({ currentApparatus: apparatus });
     }
   },
 

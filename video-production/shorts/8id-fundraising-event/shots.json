@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8ID",
+  "title": "Adding a Fundraising Event",
+  "callout": "Fundraising Events → Add Event",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Planning a pancake breakfast for a campaign? On Fundraising Events, tap Add Event.",
+      "caption": "Fundraising Events → Add Event"
+    },
+    {
+      "id": "name",
+      "say": "Give it a name. There's no breakfast type, so choose Other.",
+      "caption": "Name · Type: Other"
+    },
+    {
+      "id": "when",
+      "say": "Set the date and time, the location, and the campaign it raises money for.",
+      "caption": "Date and time · Location · Campaign"
+    },
+    {
+      "id": "goal",
+      "say": "Add a revenue goal of $3,000 and tap the Add event button. It starts in Planning.",
+      "speak": "Add a revenue goal of three thousand dollars and tap the Add event button. It starts in Planning.",
+      "caption": "Revenue goal → Add event · Planning"
+    },
+    {
+      "id": "results",
+      "say": "Afterwards, tap Edit. Under Results, set the status to Completed, then enter attendance, money raised and expenses.",
+      "caption": "Edit → Results"
+    },
+    {
+      "id": "saved",
+      "say": "Tap Save event. The card now shows what it raised, and the net after expenses.",
+      "caption": "Raised · Expenses · Net"
+    },
+    {
+      "id": "where",
+      "say": "That money stays on the event. It isn't added to the campaign's total, which counts donations.",
+      "caption": "Not added to the campaign's total"
+    }
+  ]
+}

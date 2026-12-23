@@ -34,6 +34,7 @@ import base64
 import functools
 import hashlib
 import io
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -652,7 +653,12 @@ def _stand_in_reimbursement(monkeypatch, lock=None):
     monkeypatch.setattr(
         reimbursement_requests,
         "ReimbursementRequestService",
-        lambda db: SimpleNamespace(get_request=AsyncMock(return_value=draft)),
+        # A draft has no completion deadline, so the date the endpoint reads
+        # for the deadline check does not matter here.
+        lambda db: SimpleNamespace(
+            get_request=AsyncMock(return_value=draft),
+            today_for=AsyncMock(return_value=date(2026, 1, 15)),
+        ),
     )
 
 

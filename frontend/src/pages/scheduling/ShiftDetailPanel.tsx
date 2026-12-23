@@ -1571,7 +1571,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
               onSave={(id, newPos, curPos) => {
                 void handlePositionChange(id, newPos, curPos);
               }}
-              editable={canAssign && !isPast && !isRosterLocked && !assignment.outreach_role_label}
+              editable={canAssign && (settingsLoaded || !isPast) && !isRosterLocked && !assignment.outreach_role_label}
               updatingPosition={pending.updatingPosition}
             />
             <SeatClearanceBadge state={clearanceOf(assignment.id)} />
@@ -3413,8 +3413,11 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                     </div>
                     {/* `isPast` alone is day-granular, so on a shift that ended at
                     seven this stayed offered until midnight — beside the very
-                    line reporting the hours it would have deleted. */}
-                    {!isPast && !isRosterLocked && !shift.is_finalized && (
+                    line reporting the hours it would have deleted — and on an
+                    overnight shift it vanished at midnight while the crew was
+                    still out. Once the grace period is known the roster lock
+                    answers to the minute; `isPast` is only the fallback. */}
+                    {(settingsLoaded || !isPast) && !isRosterLocked && !shift.is_finalized && (
                       <button
                         onClick={() => {
                           void handleWithdraw();

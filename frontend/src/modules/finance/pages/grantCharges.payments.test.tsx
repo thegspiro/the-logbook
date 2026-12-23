@@ -92,6 +92,8 @@ describe('issuing a check charged to a grant', () => {
         amount: '420.00',
         status: 'approved',
         requestedBy: 'u-member',
+        // The backend's answer for a treasurer who neither requested nor raised it.
+        canIssue: true,
         receiptDocumentId: 'doc-1',
         receiptRequired: true,
         grantBudgetItemId: 'l-scba',

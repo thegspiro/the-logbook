@@ -15,6 +15,9 @@ stay in QuickBooks, and this module feeds them.
 
 ## Enabling it
 
+<!-- video: 8iu-check-request-vertical.mp4 -->
+<!-- /video -->
+
 **Organization Settings → Modules → Additional Modules → Finance** (needs
 `settings.manage`). Turning it off hides the pages and closes the API; no data
 is deleted.
@@ -28,6 +31,12 @@ each page and show only what the viewer's permissions allow. They replaced the
 **Quick Links** on the Finance dashboard (`/finance`).
 
 ## Permissions
+
+<!-- video: 8hz-my-budgets-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jx-budget-owners-vertical.mp4 -->
+<!-- /video -->
 
 | Permission                    | Grants                                                                                                                                                                         | Seeded to         |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
@@ -46,13 +55,24 @@ the positions screen. See [Role System](Role-System).
 
 **Ownership is not a permission.** A budget line or category can name an
 **owner position**; whoever holds it sees that line on **My Budgets**, including
-its transactions, without `finance.view`. Ownership opens reads only.
+its transactions, without `finance.view`. Ownership never sets a line's
+amount, owner or station; an owner may set who can charge a category they own,
+file next year's budget requests for their lines and decide cover approvals.
 
 **Nobody approves their own request.** Whoever holds `finance.approve`, the
 requester can never approve or issue their own purchase, check or report — they
 may still deny (withdraw) it.
 
 ## Pages
+
+<!-- video: 8ir-create-fiscal-year-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ki-budget-detail-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kr-budget-totals-vertical.mp4 -->
+<!-- /video -->
 
 | Page                     | Route                                   | Who                                                   |
 | ------------------------ | --------------------------------------- | ----------------------------------------------------- |
@@ -81,19 +101,48 @@ request).
 
 ## Setting up the year
 
-1. **Finance Settings → New Fiscal Year.** A year is a **draft**, **active** or
-   **closed**; only one may be active at a time. The Create Fiscal Year dialog
+<!-- video: 8ho-retire-a-category-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ig-create-budget-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ih-budget-category-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jk-restrict-category-lines-vertical.mp4 -->
+<!-- /video -->
+
+1. **Finance Settings → New Fiscal Year.** A year is a **draft**, **active**,
+   **closing** (in its year-end close, still taking late requests) or **closed**
+   (locked); only one may be active at a time. The Create Fiscal Year dialog
    refuses an end date before the start date on the field _(2026-11-16)_, and
    the API refuses it on create and update _(2026-11-27)_. A year that shares a
    day with another is refused too _(2026-12-22, FIN2-8)_.
 2. **Finance Settings → New Category.** Categories are the department's own
    (none are seeded) and may be nested. Each can name an owner position, a
    QuickBooks account, a functional class (below) and who may charge it.
+   Deleting one that budget lines, budget requests or approval chains use
+   deactivates it instead (`X-Delete-Outcome: deactivated`): it is listed
+   **Inactive**, its lines take no new charges, and the request forms offer
+   them only to a request already on one, marked "(inactive category)".
 3. **Budgets → Add budget line** — a category, an amount, and optionally a
    **station** and an **owner position**. A line with no owner inherits its
    category's ("Training Officer (from category)").
 
 ### Changing a line's amount: amendments
+
+<!-- video: 8hp-budget-amendment-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8hu-reverse-amendment-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jc-confirm-amendment-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jg-edit-budget-line-vertical.mp4 -->
+<!-- /video -->
 
 Once a budget is in force, extra money is recorded as an **amendment** on the
 line's page (**Add amendment**: amount, reason, who approved it, approval date),
@@ -112,16 +161,41 @@ budget**, **Current budget** and the amendments.
   `finance.manage`, other than the officer who entered it — is **emailed**
   when one is entered (the optional _Finance duties_ email), and **Finance ›
   Budget amendments** lists every amendment waiting, across all lines, with
-  **Confirm** and **Reject** on each.
+  **Confirm** and **Reject** on each — except your own entry, which offers only
+  **Withdraw**, and a locked year's, which offers neither.
 - Once a year goes before the board — and throughout an active or closing year —
   a line's amount changes **only** through an amendment. Owner, station and
   notes stay editable.
 
 ## Raising and approving a request
 
+<!-- video: 8ia-who-will-approve-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ii-issue-check-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ik-void-check-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8je-purchase-fulfilment-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ji-fix-draft-report-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jq-cancel-check-request-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8js-edit-cancel-purchase-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ko-mileage-trips-vertical.mp4 -->
+<!-- /video -->
+
 A member opens **Purchase Requests**, **Expense Reports** or **Check
-Requests → New …**, picks a budget line (the picker shows how much is left), and
-submits. The form's **Who will approve this** panel shows the route the request
+Requests → New …**, picks a budget line (the picker shows how much is left only
+to a finance viewer or manager, or the line's owner), and submits. The form's **Who will approve this** panel shows the route the request
 will actually take before it is sent.
 
 - **Purchase request** — approved → ordered → received → paid. Approval
@@ -160,10 +234,25 @@ only finance rights open.
 <!-- video: 8bt-waiting-on-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8hx-stuck-approval-step-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ju-no-chain-approval-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kj-chain-steps-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kp-which-chain-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kq-step-statuses-vertical.mp4 -->
+<!-- /video -->
+
 **Approval Chains** (`finance.configure_approvals`) defines who approves what, in
-order. A chain applies to one type — purchase requests, expense reports or check
-requests — and routes only that type: a purchase chain never routes an expense
-report or a check request. It can be limited to an amount range or a budget
+order. A chain applies to one type — purchase requests, expense reports, check
+requests or reimbursement requests — and routes only that type: a purchase chain
+never routes an expense report or a check request. It can be limited to an amount range or a budget
 category; the most specific match wins, then the department's default chain for
 that type. Each step is either:
 
@@ -198,8 +287,9 @@ chain.
 A request **no chain matches** — including an expense report or check request
 when the department has chains only for purchase requests — waits for approval
 with no steps; any
-`finance.approve` holder other than the requester decides it from the request's
-own page. Approvals lists these below the step rows.
+`finance.approve` holder decides it from the request's own page, except the
+requester, the officer who raised a cash advance for a member, and (for a
+second approval) whoever gave the first. Approvals lists these below the step rows.
 
 If the chains fail to load, the page says so with **Try again** and hides
 **New Chain** _(2026-12-01; before, it read "No approval chains configured")_.
@@ -210,9 +300,20 @@ FIN2-36)_.
 
 ### Rules set by a settings administrator
 
-Three cards at the top of **Approval Chains** are written through the
-organization settings, so only `settings.manage` can change them — the finance
-officers they bind cannot lift them:
+<!-- video: 8ht-two-approvers-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jp-expense-deadline-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kn-mileage-rate-vertical.mp4 -->
+<!-- /video -->
+
+Five cards on **Approval Chains** are written through the organization
+settings, so only `settings.manage` can change them — the finance officers they
+bind cannot lift them. Three are below; **Mileage rate** and **Cash advance
+deadline** are described with the expense reports and cash advances they
+govern:
 
 | Card                               | What it does                                                                                                                                                    | Default |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
@@ -222,8 +323,9 @@ officers they bind cannot lift them:
 
 The second-approver card also sets, since 2026-11-06:
 
-- **By request type** — purchase requests, check requests and expense reports
-  can each have their own threshold, or be turned off. A type left on _Same as
+- **By request type** — purchase requests, check requests, expense reports
+  and reimbursement requests can each have their own threshold, or be turned
+  off. A type left on _Same as
   above_ uses the card's main threshold, which is how every department starts.
 - **Who gives the second approval** — name a position (the Treasurer, say).
   A large request then completes only once one of its two approvers holds that
@@ -236,6 +338,24 @@ by an emailed link counts as the member with that email address, so they
 cannot give the second approval as well.
 
 ## Cash advances and reimbursing a purchase
+
+<!-- video: 8it-expense-report-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8iv-cash-advance-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8iw-account-advance-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jf-pay-report-by-check-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jm-claim-purchase-back-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jr-advance-for-member-vertical.mp4 -->
+<!-- /video -->
 
 - **Cash advance** — on a new check request, tick **This is a cash advance to
   me**. It charges no budget line. The member accounts for it with an expense
@@ -263,6 +383,12 @@ cannot give the second approval as well.
   and the purchase **Reimbursed**; the money is counted once.
 
 ## Paying from a grant
+
+<!-- video: 8jz-charge-to-grant-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kh-grant-accounts-vertical.mp4 -->
+<!-- /video -->
 
 <!-- video: 04-chief-23-grant-finance.mp4 -->
 <!-- /video -->
@@ -294,6 +420,9 @@ lists show grant and line names only, no amounts.
   records grant spending made outside Finance.
 
 ## Covering a grant overrun
+
+<!-- video: 8ka-cover-grant-overrun-vertical.mp4 -->
+<!-- /video -->
 
 When a purchase request or check request charged to a grant is more than the
 grant line has left, the form says _"This request is more than this grant line
@@ -341,6 +470,24 @@ audit-logged.
 <!-- /video -->
 
 <!-- video: 8by-reimbursement-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ix-course-completion-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8iy-reimbursement-type-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ja-decide-reimbursement-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jd-verify-completion-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kb-reimbursement-payouts-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kk-completion-deadline-vertical.mp4 -->
 <!-- /video -->
 
 Approval asked for **before** a member spends, to be paid back later — EMT
@@ -395,10 +542,12 @@ school tuition, say. Numbered `RR-2026-0001`.
   request). Each is approved and paid as usual, from the request's own budget
   hold; once every stage is paid and completion is verified the request is
   **Paid**, and a request with a
-  stage paid or being paid can no longer be cancelled. Each stage reads **Ready
+  stage paid, or being paid by a submitted report or check, can no longer be
+  cancelled (a draft does not stop it). Each stage reads **Ready
   to pay**, **Waits for the verified completion claim**, **Waits for its fiscal
   year to start** (planned against a draft year), **Being paid**, **Paid** or
-  **Not payable** (the request lapsed or was cancelled). The request's
+  **Not payable** (the request lapsed); a cancelled request shows no
+  payouts. The request's
   **Budget line** says what is still held on it (the total less the stages
   paid), or that it is planned for a year not yet started.
 - **Completion deadline:** a type can set days after the course end date to
@@ -417,6 +566,9 @@ school tuition, say. Numbered `RR-2026-0001`.
 
 ## Restricted funds
 
+<!-- video: 8jv-restricted-fund-vertical.mp4 -->
+<!-- /video -->
+
 A fundraising campaign marked **restricted** in
 [Grants & Fundraising](Module-Grants-Fundraising) becomes a fund a purchase,
 check or expense line can be charged to. Its balance is computed from the
@@ -426,6 +578,15 @@ records (received − spent − committed), shown on the request forms and in
 ## Next year's budget
 
 <!-- video: 04-chief-19-second-person.mp4 -->
+<!-- /video -->
+
+<!-- video: 8iz-next-year-request-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jb-adopt-fiscal-year-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kd-plan-next-year-vertical.mp4 -->
 <!-- /video -->
 
 Next year is built in a **draft** fiscal year, which moves through stages on
@@ -468,17 +629,26 @@ or closes anything.
 
 ## Closing the year
 
+<!-- video: 8hr-close-fiscal-year-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ks-year-statuses-vertical.mp4 -->
+<!-- /video -->
+
 1. **Begin year-end close** on the active year. It reads **Closing**: members
    can still file late requests against it, which draw on the budget only once
    approved, and the last bills can still be paid and checks issued. The
    request forms list it as _"FY 2026 (Closing)"_. **Reopen** returns it to
    active.
-2. **Lock** opens a dialog listing every **open item** — requests submitted,
-   pending, approved, ordered or received, reimbursement requests awaiting a
-   decision or approved and not fully paid _(2026-12-22)_, and pending
-   amendments — each linked. The lock stays disabled until there are none,
-   and needs reconciliation notes.
-3. A locked year reads **Closed** and nothing in it changes.
+2. **Lock** opens a dialog listing every **open item** — purchase requests
+   submitted, pending, approved, ordered or received; expense reports and
+   check requests submitted, pending or approved; reimbursement requests
+   awaiting a decision or approved and not fully paid _(2026-12-22)_; and
+   pending amendments — each linked. The lock stays disabled until there are
+   none, and needs reconciliation notes.
+3. A locked year reads **Closed** and its amounts are final: no amendment or
+   amount change is taken. A line's notes, station and owner can still be
+   edited.
 
 ## Dues
 
@@ -486,6 +656,30 @@ or closes anything.
 <!-- /video -->
 
 <!-- video: 8n-duplicate-payment-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ic-waive-dues-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8if-generate-dues-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8il-dues-schedule-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jh-retire-dues-schedule-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jo-my-dues-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jy-dues-payment-history-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kg-dues-summary-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kl-dues-statuses-vertical.mp4 -->
 <!-- /video -->
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
@@ -525,6 +719,18 @@ a transaction reference cannot be recorded twice.
 
 ## Reports
 
+<!-- video: 8jj-reconcile-register-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jl-budget-vs-actual-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jn-screening-costs-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8jw-functional-expenses-vertical.mp4 -->
+<!-- /video -->
+
 **Reports** (`finance.view`) has eleven tabs, each with a CSV download and a
 **Print** view (use the browser's _Save as PDF_ for a PDF):
 
@@ -539,15 +745,15 @@ a transaction reference cannot be recorded twice.
 | Outside the accountable plan | Expense lines claimed after the deadline, for payroll                                                                               |
 | Expenses by member           | What each member was reimbursed in a period (the payments register, by member)                                                      |
 | Dues delinquency             | Dues due in a period: collection totals, and each member overdue today                                                              |
-| Purchases by vendor          | A year's approved and paid purchase requests, by vendor                                                                             |
+| Purchases by vendor          | A year's purchase requests by vendor: approved, ordered and received as Open, paid as Paid                                          |
 | Screening costs              | Expected medical screening costs from today to the year's end, by billing month and requirement, against the chosen budget category |
 
 The functional class is set on a budget category and inherited by its
 subcategories; the office can override it on a single payment. A grant-charged
 payment takes its grant line's class, and is unclassified if the line has none.
 
-**Screening costs** prices booked screenings and every current member's due
-screenings and renewals from the screening requirements' prices (see
+**Screening costs** prices booked screenings (including any already held but
+not yet billed) and every current member's due screenings and renewals from the screening requirements' prices (see
 [Medical Screening](Module-Medical-Screening)), placing each in the month the
 clinic bills it (per visit, monthly, or the month after the quarter).
 _(2026-12-21, #5511)_ The by-requirement table has one row per requirement
@@ -558,11 +764,27 @@ screening costs**. No member's name or result reaches Finance.
 
 ## QuickBooks export
 
+<!-- video: 8jt-quickbooks-export-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kc-chart-of-accounts-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8ke-export-history-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8kf-advance-accounts-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8km-dues-accounts-vertical.mp4 -->
+<!-- /video -->
+
 **QuickBooks Export** (`finance.manage`) produces a QuickBooks Online
 **Journal Entries** import file. Paid purchase requests, issued checks, paid
 expense reports, and — once their accounts are set — dues payments, cash
 advances and returned advance cash are exported as balanced entries numbered by
-request number.
+request number (dues payments by `DUES-` and returned advance cash by `ADVR-`,
+each followed by the start of the payment's or return's id).
 
 1. Give every budget category a QuickBooks account and a **paid-from** account,
    on the category or with **Add mapping**. Subcategories inherit what they lack.
@@ -627,6 +849,9 @@ until then the card says it is not configured and the export works as above.
   the file.
 
 ## Edge cases
+
+<!-- video: 8is-approval-chain-vertical.mp4 -->
+<!-- /video -->
 
 | Scenario                                                         | Behavior                                                                                                                                                                              |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

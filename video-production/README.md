@@ -45,12 +45,16 @@ chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
   `8em-applicant-physicals-page`, `8er-undecided-requests-close`,
   `8fa-leave-reminders`, `8fb-declined-and-not-asked`,
   `8fe-screening-reminder-emails`, `8fg-website-events-page`, `8fi-months-on-leave`,
-  `8fj-website-news-posts`, `8fl-website-join-page`, `8fm-reading-a-requirement-card`, `8fn-waived-meeting-voting-rule`, `8fo-grading-by-section`, `8fp-website-address`, `8ft-attend-a-share-of-drills`, `8fu-the-last-review`, `8fw-figures-on-the-form`, `8fy-mandatory-from-the-ticks`, `8ga-leave-beside-training-hours`, `8gb-when-a-session-moves`, `8gf-declined-meeting-reminder`, `8gg-meeting-waiver-closes`, `8gi-my-applicants`, `8gj-pre-shift-work` and `8gk-follow-up-answers`. Their captures grade forms or render emails
+  `8fj-website-news-posts`, `8fl-website-join-page`, `8fm-reading-a-requirement-card`, `8fn-waived-meeting-voting-rule`, `8fo-grading-by-section`, `8fp-website-address`, `8ft-attend-a-share-of-drills`, `8fu-the-last-review`, `8fw-figures-on-the-form`, `8fy-mandatory-from-the-ticks`, `8ga-leave-beside-training-hours`, `8gb-when-a-session-moves`, `8gf-declined-meeting-reminder`, `8gg-meeting-waiver-closes`, `8gi-my-applicants`, `8gj-pre-shift-work`, `8gk-follow-up-answers`, `8gl-shift-history-import`, `8gm-shift-evaluation`, `8gv-past-shifts-lock` and `8gw-photo-location`. Their captures grade forms, check roster locks, strip uploaded photos or render emails
   and public pages with the backend's own code instead of a copy of it. Set `VIDEO_BACKEND_PYTHON` to that interpreter (it defaults
   to `python3`; a relative path is read from the directory you run
   `make-short.sh` in). `make-short.sh` checks it before anything is rendered
-  and stops with an error that says so. `8bz-dark-mode-email` also runs
-  backend code, but only a standard-library file, so any Python 3 does.
+  and stops with an error that says so. `8bz-dark-mode-email`,
+  `8gs-corner-messages` and `8kc-chart-of-accounts` also run backend code, but
+  only a standard-library file each, so any Python 3 does. `8gw-photo-location` also runs the backend's upload checks, which need
+  the native libmagic library beside the `python-magic` package (Debian and
+  Ubuntu: `apt-get install libmagic1`; macOS: `brew install libmagic`);
+  `make-short.sh` checks for it too.
 
 Python packages are installed into `build/.venv` on first run, from
 [`requirements.txt`](./requirements.txt). They are not backend dependencies.

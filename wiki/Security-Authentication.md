@@ -459,6 +459,9 @@ bring back a plain login screen.
 <!-- video: 8bq-held-offline-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8hk-sign-out-clears-vertical.mp4 -->
+<!-- /video -->
+
 Equipment checks, shift reports and generic submissions queued while offline
 record the owning member (`ownerId`) when they are written, and nothing is
 written with nobody signed in. Every drain sends only the signed-in member's own

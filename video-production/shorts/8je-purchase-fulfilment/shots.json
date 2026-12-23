@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JE",
+  "title": "After a Purchase Request Is Approved",
+  "callout": "Mark Ordered → Mark Received → Mark Paid",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "This budget line has $500 committed for an approved purchase request. None of it is spent yet.",
+      "speak": "This budget line has five hundred dollars committed for an approved purchase request. None of it is spent yet.",
+      "caption": "Committed: $500"
+    },
+    {
+      "id": "open",
+      "say": "Open the request. Two scene lights from Example Lighting Supply, approved for $500.",
+      "speak": "Open the request. Two scene lights from Example Lighting Supply, approved for five hundred dollars.",
+      "caption": "Approved · $500.00"
+    },
+    {
+      "id": "ordered",
+      "say": "When the order goes in, tap Mark Ordered. The request reads Ordered, with the time recorded.",
+      "caption": "Mark Ordered"
+    },
+    {
+      "id": "received",
+      "say": "When the lights arrive, tap Mark Received. Mark Paid is offered once it is received, with the receipt on file.",
+      "caption": "Mark Received"
+    },
+    {
+      "id": "pay",
+      "say": "Tap Mark Paid. Enter what the invoice came to, $470, and tap the Mark paid button.",
+      "speak": "Tap Mark Paid. Enter what the invoice came to, four hundred seventy dollars, and tap the Mark paid button.",
+      "caption": "Amount paid: $470"
+    },
+    {
+      "id": "paid",
+      "say": "The request reads Paid. It shows the amount paid, and that it came in $30 under what was approved.",
+      "speak": "The request reads Paid. It shows the amount paid, and that it came in thirty dollars under what was approved.",
+      "caption": "$30.00 under"
+    },
+    {
+      "id": "budget",
+      "say": "On the budget line, the $500 commitment is released and only $470 is spent, so $30 goes back to Remaining.",
+      "speak": "On the budget line, the five hundred dollar commitment is released and only four hundred seventy is spent, so thirty dollars goes back to Remaining.",
+      "caption": "Committed $0 · Spent $1,720"
+    }
+  ]
+}

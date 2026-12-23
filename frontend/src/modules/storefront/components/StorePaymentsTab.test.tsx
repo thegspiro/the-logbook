@@ -106,7 +106,9 @@ describe('StorePaymentsTab', () => {
     const user = userEvent.setup();
     render(<StorePaymentsTab onChanged={vi.fn()} />);
 
-    await user.type(await screen.findByPlaceholderText('Order number to credit'), 'ORD-2026-0042');
+    // An order's number is the only name it has on screen, so that is what an
+    // administrator types; the server resolves it.
+    await user.type(await screen.findByPlaceholderText('Order number, e.g. ORD-2026-0042'), 'ORD-2026-0042');
     await user.click(screen.getByRole('button', { name: /Apply to order/ }));
 
     await waitFor(() => {

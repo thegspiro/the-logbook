@@ -1,0 +1,49 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HT",
+  "title": "Large Requests Need Two Approvers",
+  "callout": "Finance → Approvals",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A large purchase can need two approvers. In the finance settings, under Approval Chains, this department set the line at $1,000.",
+      "speak": "A large purchase can need two approvers. In the finance settings, under Approval Chains, this department set the line at one thousand dollars.",
+      "caption": "Requests of $1,000.00 or more"
+    },
+    {
+      "id": "open",
+      "say": "On the Approvals screen, the Treasurer opens a $2400 request for a thermal imaging camera.",
+      "speak": "On the Approvals screen, the Treasurer opens a twenty-four hundred dollar request for a thermal imaging camera.",
+      "caption": "Finance → Approvals"
+    },
+    {
+      "id": "approve",
+      "say": "Tap Approve, and then Approve again in the dialog.",
+      "caption": "Approve"
+    },
+    {
+      "id": "held",
+      "say": "It is still Pending Approval. It needs a second approval from someone else, so the Treasurer is offered only Deny.",
+      "caption": "Still Pending Approval"
+    },
+    {
+      "id": "queue",
+      "say": "Now the Chief signs in. On the Approvals screen, the request needs a second approver.",
+      "caption": "Needs: A second approver"
+    },
+    {
+      "id": "second",
+      "say": "The Chief opens it, taps Approve, and confirms.",
+      "caption": "A different officer approves"
+    },
+    {
+      "id": "approved",
+      "say": "Two different people have approved it, so now it is Approved.",
+      "caption": "Approved"
+    }
+  ]
+}

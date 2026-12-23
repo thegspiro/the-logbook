@@ -22,6 +22,17 @@ export interface TripEntry {
   miles: string;
 }
 
+/**
+ * The date a logged line is graded by: its earliest trip, as the server dates
+ * it (`_incurred` in `app/services/expense_mileage.py`). Null until a trip has
+ * a date. ISO dates compare as text.
+ */
+export const earliestTripDate = (trips: TripEntry[]): string | null =>
+  trips.reduce<string | null>(
+    (earliest, trip) => (trip.tripDate && (earliest === null || trip.tripDate < earliest) ? trip.tripDate : earliest),
+    null
+  );
+
 export const MAX_TRIPS_PER_LINE = 100;
 export const MAX_TRIP_MILES = 1000;
 

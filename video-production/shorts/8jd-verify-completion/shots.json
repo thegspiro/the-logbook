@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JD",
+  "title": "Verifying a Completion Claim",
+  "callout": "Reimbursement request → Completion → Verify claim",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A member has sent a completion claim for an approved course. As a finance manager, open their reimbursement request.",
+      "caption": "Open the reimbursement request"
+    },
+    {
+      "id": "answers",
+      "say": "Under Completion, check the answers they sent. They passed, with an exam score and the date on the certificate.",
+      "caption": "Completion → check the answers"
+    },
+    {
+      "id": "proof",
+      "say": "Under Files, the certificate is marked Completion proof. Download it and check that it matches.",
+      "caption": "Files → Completion proof"
+    },
+    {
+      "id": "sendback",
+      "say": "If something is wrong, Send back asks what needs fixing, and the member is emailed. This one is fine, so keep it.",
+      "caption": "Send back → What needs fixing"
+    },
+    {
+      "id": "verify",
+      "say": "Tap the Verify claim button. It's offered only to a finance manager who isn't the member and didn't send the claim.",
+      "caption": "Verify claim"
+    },
+    {
+      "id": "paid",
+      "say": "Completion now reads Verified. Under Payouts, the balance is ready to pay the school by check. The request stays Approved until every stage is paid.",
+      "caption": "Payouts → Ready to pay"
+    }
+  ]
+}

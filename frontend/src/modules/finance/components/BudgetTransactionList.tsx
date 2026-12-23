@@ -128,7 +128,7 @@ export const BudgetTransactionList: React.FC<BudgetTransactionListProps> = ({
         headingLevel={4}
         icon={FileText}
         title="No transactions yet"
-        description="Purchase requests, check requests, expense reports and reimbursement requests charged to this line appear here once they are approved."
+        description="Purchase requests, expense reports and reimbursement requests once approved, and issued checks, charged to this line appear here."
       />
     );
   } else {

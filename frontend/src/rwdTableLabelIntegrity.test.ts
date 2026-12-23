@@ -22,10 +22,6 @@ const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)));
 
 /** `file:line` of a body cell deliberately hidden in the stacked view, and why. */
 const ALLOWED: Record<string, string> = {
-  // The pin and open-item controls; a phone gets the row's own mobile-only
-  // Edit/Retire cell below it, and the item name itself opens the item.
-  'modules/inventory/pages/InventoryItemsPage.tsx:td-actions':
-    'desktop-only row actions, replaced by the mobile-only actions cell',
   // A decorative bar repeating the Hours cell beside it; aria-hidden already.
   'pages/scheduling/MyHoursSummary.tsx:td-bar': 'decorative bar; the hours are in their own labelled cell',
 };
@@ -78,9 +74,6 @@ const unlabeledBodyCells = () => bodyCells().filter((cell) => !isLabelled(cell))
 
 /** An allow-list key names the cell by role, so it survives edits that move lines. */
 const allowedKey = (cell: { file: string; tag: string }): string | null => {
-  if (cell.file === 'modules/inventory/pages/InventoryItemsPage.tsx' && /className="px-3 py-3"/.test(cell.tag)) {
-    return `${cell.file}:td-actions`;
-  }
   if (cell.file === 'pages/scheduling/MyHoursSummary.tsx' && /table-col-tertiary/.test(cell.tag)) {
     return `${cell.file}:td-bar`;
   }

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IZ",
+  "title": "Requesting Next Year's Budget",
+  "callout": "Finance → Next year's budget",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The Treasurer has started next year's budget, and your position owns a line in it. Open the menu.",
+      "caption": "Your position owns a line"
+    },
+    {
+      "id": "menu",
+      "say": "Under Finance, tap Next year's budget. It appears once you own a line in the draft year.",
+      "caption": "Finance → Next year's budget"
+    },
+    {
+      "id": "page",
+      "say": "The banner says when requests close. Your line shows this year's budget, and what has been spent, to compare.",
+      "caption": "This year's Budgeted and Spent"
+    },
+    {
+      "id": "request",
+      "say": "Tap Request an amount. Enter the amount you are asking for, and a justification that says what it is for.",
+      "caption": "Amount requested · Justification"
+    },
+    {
+      "id": "save",
+      "say": "Tap Save draft. The card shows your draft and the amount requested. Nothing goes to the Treasurer yet.",
+      "caption": "Saved as a Draft"
+    },
+    {
+      "id": "submit",
+      "say": "When it is ready, tap Submit. The Treasurer is emailed, and until the deadline you can still edit or withdraw it.",
+      "caption": "Submitted to the Treasurer"
+    }
+  ]
+}

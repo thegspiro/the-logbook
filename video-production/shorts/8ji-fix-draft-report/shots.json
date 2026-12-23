@@ -1,0 +1,54 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JI",
+  "title": "Fixing a Draft Expense Report",
+  "callout": "Expense Reports → open a draft → pencil, bin, Withdraw Report",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Spotted a mistake on your expense report? While it is still a draft, you can fix it yourself.",
+      "caption": "Draft · fix it before you submit"
+    },
+    {
+      "id": "edit",
+      "say": "The parking was $12, not $21, and at a different garage. Tap the pencil beside that line.",
+      "speak": "The parking was twelve dollars, not twenty-one, and at a different garage. Tap the pencil beside that line.",
+      "caption": "Pencil → Edit line"
+    },
+    {
+      "id": "save",
+      "say": "Correct the amount and the merchant, then tap Save line.",
+      "caption": "Amount, Merchant → Save line"
+    },
+    {
+      "id": "remove",
+      "say": "The department already paid for lunch. Tap the bin, then Remove line. Its receipt stays on file.",
+      "caption": "Bin → Remove line"
+    },
+    {
+      "id": "total",
+      "say": "The total is worked out again from the lines that are left: $97.",
+      "speak": "The total is worked out again from the lines that are left: ninety-seven dollars.",
+      "caption": "Total: $97.00"
+    },
+    {
+      "id": "withdraw",
+      "say": "Did you start a second report by mistake? Open that report, and tap the Withdraw Report button.",
+      "caption": "Withdraw Report"
+    },
+    {
+      "id": "confirm",
+      "say": "Confirm with Withdraw report. It is closed for good, and nobody is asked to approve it.",
+      "caption": "Closed · nobody is asked to approve it"
+    },
+    {
+      "id": "after",
+      "say": "Once you submit a report, you can no longer change or withdraw it yourself.",
+      "caption": "After submitting: ask the finance office"
+    }
+  ]
+}

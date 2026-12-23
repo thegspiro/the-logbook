@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. A guide's file is
 `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-378 videos, 11 with a link.
+490 videos, 11 with a link.
 
 ## Generated so far
 
@@ -31,7 +31,7 @@ Every file below has been rendered; a video is listed here once its
 YouTube link; an empty one is still to upload.
 
 - [ ] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
-- [x] `01-install-02-manual-docker.mp4`: Manual Docker Setup ([ysX1e0CS2uo](https://youtu.be/ysX1e0CS2uo))
+- [x] `01-install-02-manual-docker.mp4`: Manual Docker Setup ([`ysX1e0CS2uo`](https://youtu.be/ysX1e0CS2uo))
 - [ ] `01-install-03-platforms.mp4`: Platform-Specific Notes
 - [ ] `01-install-04-verify.mp4`: Verifying Your Installation
 - [ ] `01-install-05-tls-upgrades.mp4`: TLS and Safe Upgrades
@@ -90,7 +90,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `05-officer-01-dashboard.mp4`: The Training Officer Dashboard
 - [ ] `05-officer-02-recording.mp4`: Recording Training
 - [ ] `05-officer-03-submissions.mp4`: Member Submissions and Fixing Mistakes
-- [x] `05-officer-04-programs.mp4`: Training Programs and Requirements ([PAQM-Ibk_Gk](https://youtu.be/PAQM-Ibk_Gk))
+- [x] `05-officer-04-programs.mp4`: Training Programs and Requirements ([`PAQM-Ibk_Gk`](https://youtu.be/PAQM-Ibk_Gk))
 - [ ] `05-officer-05-bookends.mp4`: Introduction and What's Next
 - [ ] `05-officer-06-sign-off.mp4`: Finalizing a Session with Sign-off
 - [ ] `6-member-02-dashboard.mp4`: Signing In & Your Dashboard
@@ -98,7 +98,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `6-member-04-training.mp4`: Training & Certifications
 - [ ] `6-member-05-scheduling.mp4`: Scheduling, Shifts & Your Gear
 - [ ] `6-member-06-documents.mp4`: Documents, Directory & Elections
-- [x] `6-member-07-profile.mp4`: Your Profile & Personal Settings ([TQhQRMcWh4g](https://youtu.be/TQhQRMcWh4g))
+- [x] `6-member-07-profile.mp4`: Your Profile & Personal Settings ([`TQhQRMcWh4g`](https://youtu.be/TQhQRMcWh4g))
 - [ ] `6-member-08-your-scope.mp4`: Your Dashboard and Your Data
 - [ ] `6-member-09-hours-board.mp4`: The Hours Board
 - [ ] `6-member-10-knowledge-tests.mp4`: Online Knowledge Tests
@@ -109,10 +109,10 @@ YouTube link; an empty one is still to upload.
 - [ ] `07-secretary-03-suggestions.mp4`: Suggestion Boxes
 - [ ] `07-secretary-04-events.mp4`: Events and Attendance
 - [ ] `07-secretary-05-roster.mp4`: Member Roster Administration
-- [x] `07-secretary-06-documents.mp4`: Document Management ([J98XsWrbYhY](https://youtu.be/J98XsWrbYhY))
-- [x] `07-secretary-07-elections.mp4`: Elections, Messages and the Public Portal ([1P4TIulu64Q](https://youtu.be/1P4TIulu64Q))
-- [x] `07-secretary-08-email-templates.mp4`: Email Templates ([i8m9ubMJ-qA](https://youtu.be/i8m9ubMJ-qA))
-- [x] `07-secretary-09-weekly.mp4`: The Secretary's Weekly Workflow ([X3-RAT0PYCM](https://youtu.be/X3-RAT0PYCM))
+- [x] `07-secretary-06-documents.mp4`: Document Management ([`J98XsWrbYhY`](https://youtu.be/J98XsWrbYhY))
+- [x] `07-secretary-07-elections.mp4`: Elections, Messages and the Public Portal ([`1P4TIulu64Q`](https://youtu.be/1P4TIulu64Q))
+- [x] `07-secretary-08-email-templates.mp4`: Email Templates ([`i8m9ubMJ-qA`](https://youtu.be/i8m9ubMJ-qA))
+- [x] `07-secretary-09-weekly.mp4`: The Secretary's Weekly Workflow ([`X3-RAT0PYCM`](https://youtu.be/X3-RAT0PYCM))
 - [ ] `07-secretary-10-prompts-clear.mp4`: When a Prompt Clears Itself
 - [ ] `8a-rsvp-vertical.mp4`: RSVP in 30 Seconds
 - [ ] `8aa-email-footer-vertical.mp4`: Change Your Email Footer Once, Not Thirty-Five Times
@@ -285,10 +285,122 @@ YouTube link; an empty one is still to upload.
 - [ ] `8gi-my-applicants-vertical.mp4`: An Applicant of Your Own
 - [ ] `8gj-pre-shift-work-vertical.mp4`: Prep Work Before Check-In Opens
 - [ ] `8gk-follow-up-answers-vertical.mp4`: Reading an Applicant's Follow-up Answers
+- [ ] `8gl-shift-history-import-vertical.mp4`: Importing Years of Past Shifts
+- [ ] `8gm-shift-evaluation-vertical.mp4`: Filling In a Shift Evaluation
+- [ ] `8gn-notification-rule-changes-vertical.mp4`: Changing or Deleting a Notification Rule
+- [ ] `8go-applicant-reminders-vertical.mp4`: Follow-up Form Reminders and the Coordinator Notice
+- [ ] `8gp-department-history-vertical.mp4`: Your Department's History Archive
+- [ ] `8gq-evaluations-header-vertical.mp4`: The Performance Evaluations Header
+- [ ] `8gr-event-attendance-requirements-vertical.mp4`: Require Events, Then See Who Came
+- [ ] `8gs-corner-messages-vertical.mp4`: Messages in the Corner of the Screen
+- [ ] `8gt-voter-rules-vertical.mp4`: Rules Every Voter Must Meet
+- [ ] `8gu-i-was-there-vertical.mp4`: I Was There — Asking to Be Marked Present
+- [ ] `8gv-past-shifts-lock-vertical.mp4`: Why a Past Shift Is Locked
+- [ ] `8gw-photo-location-vertical.mp4`: Location in the Photos You Upload
+- [ ] `8gx-pin-your-items-vertical.mp4`: Putting Your Own Items First
+- [ ] `8gy-photo-use-consent-vertical.mp4`: Photo Use Consent
+- [ ] `8gz-ballot-templates-vertical.mp4`: Saved Ballot Templates
 - [ ] `8h-schedule-board-vertical.mp4`: Read the Schedule Board
+- [ ] `8ha-group-the-list-vertical.mp4`: Grouping the List
+- [ ] `8hb-rig-deficiency-vertical.mp4`: Why a Rig Shows Deficiency
+- [ ] `8hc-evoc-on-a-vehicle-vertical.mp4`: Required EVOC Level on a Vehicle
+- [ ] `8hd-rooms-inside-rooms-vertical.mp4`: Nesting Rooms Inside Rooms
+- [ ] `8he-crew-seats-vertical.mp4`: Crew Seats
+- [ ] `8hf-force-refresh-vertical.mp4`: Checking and Forcing an Update Yourself
+- [ ] `8hg-quick-add-vertical.mp4`: Quick Add
+- [ ] `8hh-retake-unlock-vertical.mp4`: Unlocking a Retake
+- [ ] `8hi-paypal-review-queue-vertical.mp4`: Working the Review Queue
+- [ ] `8hj-fuel-log-vertical.mp4`: A Late Fuel Receipt Never Rolls the Odometer Back
+- [ ] `8hk-sign-out-clears-vertical.mp4`: Signing Out on a Shared Station Clears Queued Work
+- [ ] `8hl-pledge-payments-vertical.mp4`: A Gift Toward a Pledge Updates the Pledge
+- [ ] `8hm-maintenance-due-vertical.mp4`: Next Due Doesn't Schedule the Next Service
+- [ ] `8hn-award-creates-tasks-vertical.mp4`: Set the Dates Before You Mark a Grant Awarded
+- [ ] `8ho-retire-a-category-vertical.mp4`: Deleting a Budget Category That's in Use Retires It
+- [ ] `8hp-budget-amendment-vertical.mp4`: A Budget Amendment Needs a Second Officer
+- [ ] `8hq-propose-not-publish-vertical.mp4`: Proposing New Privacy Wording Doesn't Publish It
+- [ ] `8hr-close-fiscal-year-vertical.mp4`: Closing and Locking a Fiscal Year
+- [ ] `8hs-application-stages-vertical.mp4`: Moving a Grant Application Along
+- [ ] `8ht-two-approvers-vertical.mp4`: Large Requests Need Two Approvers
+- [ ] `8hu-reverse-amendment-vertical.mp4`: Correcting a Mistaken Amendment
+- [ ] `8hv-record-a-pledge-vertical.mp4`: Recording a Pledge
+- [ ] `8hw-compliance-tasks-vertical.mp4`: Adding a Compliance Task to a Grant
+- [ ] `8hx-stuck-approval-step-vertical.mp4`: Spotting an Approval Step Nobody Can Act On
+- [ ] `8hy-business-donor-vertical.mp4`: A Business Donor Needs No Contact Name
+- [ ] `8hz-my-budgets-vertical.mp4`: My Budgets for Line Owners
 - [ ] `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
+- [ ] `8ia-who-will-approve-vertical.mp4`: Who Will Approve This
+- [ ] `8ib-grant-expenditure-vertical.mp4`: Recording Outside Spending on a Grant
+- [ ] `8ic-waive-dues-vertical.mp4`: Waiving a Member's Dues
+- [ ] `8id-fundraising-event-vertical.mp4`: Adding a Fundraising Event
+- [ ] `8ie-create-campaign-vertical.mp4`: Creating a Fundraising Campaign
+- [ ] `8if-generate-dues-vertical.mp4`: Generating Member Dues
+- [ ] `8ig-create-budget-vertical.mp4`: Creating a Budget Line
+- [ ] `8ih-budget-category-vertical.mp4`: Creating a Budget Category
+- [ ] `8ii-issue-check-vertical.mp4`: Issuing a Check
+- [ ] `8ij-grant-opportunity-vertical.mp4`: Adding a Grant Opportunity
+- [ ] `8ik-void-check-vertical.mp4`: Voiding an Issued Check
+- [ ] `8il-dues-schedule-vertical.mp4`: Creating a Dues Schedule
+- [ ] `8im-record-donation-vertical.mp4`: Recording a Donation
+- [ ] `8in-grant-application-vertical.mp4`: Creating a Grant Application
+- [ ] `8io-grant-budget-items-vertical.mp4`: Grant Budget Items
+- [ ] `8ip-event-results-vertical.mp4`: Tracking Fundraising Event Results
+- [ ] `8iq-retire-opportunity-vertical.mp4`: Editing or Retiring a Grant Opportunity
+- [ ] `8ir-create-fiscal-year-vertical.mp4`: Creating a Fiscal Year
+- [ ] `8is-approval-chain-vertical.mp4`: Creating an Approval Chain
+- [ ] `8it-expense-report-vertical.mp4`: Creating an Expense Report
+- [ ] `8iu-check-request-vertical.mp4`: Creating a Check Request
+- [ ] `8iv-cash-advance-vertical.mp4`: Asking for a Cash Advance
+- [ ] `8iw-account-advance-vertical.mp4`: Accounting for a Cash Advance
+- [ ] `8ix-course-completion-vertical.mp4`: Claiming a Course Is Done
+- [ ] `8iy-reimbursement-type-vertical.mp4`: Setting Up a Reimbursement Type
+- [ ] `8iz-next-year-request-vertical.mp4`: Requesting Next Year's Budget
 - [ ] `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
+- [ ] `8ja-decide-reimbursement-vertical.mp4`: Approving a Reimbursement Request
+- [ ] `8jb-adopt-fiscal-year-vertical.mp4`: Adopting and Starting a Fiscal Year
+- [ ] `8jc-confirm-amendment-vertical.mp4`: Confirming a Budget Amendment
+- [ ] `8jd-verify-completion-vertical.mp4`: Verifying a Completion Claim
+- [ ] `8je-purchase-fulfilment-vertical.mp4`: After a Purchase Request Is Approved
+- [ ] `8jf-pay-report-by-check-vertical.mp4`: Paying an Expense Report by Check
+- [ ] `8jg-edit-budget-line-vertical.mp4`: Editing a Budget Line
+- [ ] `8jh-retire-dues-schedule-vertical.mp4`: Editing and Retiring a Dues Schedule
+- [ ] `8ji-fix-draft-report-vertical.mp4`: Fixing a Draft Expense Report
+- [ ] `8jj-reconcile-register-vertical.mp4`: Reconciling the Check Register with the Bank
+- [ ] `8jk-restrict-category-lines-vertical.mp4`: Who Can Charge a Category's Lines
+- [ ] `8jl-budget-vs-actual-vertical.mp4`: Budget vs Actual for a Board Meeting
+- [ ] `8jm-claim-purchase-back-vertical.mp4`: Paying Yourself Back for a Purchase
+- [ ] `8jn-screening-costs-vertical.mp4`: Forecasting Screening Costs
+- [ ] `8jo-my-dues-vertical.mp4`: Checking Your Own Dues
+- [ ] `8jp-expense-deadline-vertical.mp4`: The Deadline for Claiming Expenses
+- [ ] `8jq-cancel-check-request-vertical.mp4`: Withdrawing or Cancelling a Check Request
+- [ ] `8jr-advance-for-member-vertical.mp4`: Raising a Cash Advance for a Member
+- [ ] `8js-edit-cancel-purchase-vertical.mp4`: Fixing or Withdrawing a Purchase Request
+- [ ] `8jt-quickbooks-export-vertical.mp4`: Exporting to QuickBooks
+- [ ] `8ju-no-chain-approval-vertical.mp4`: When No Approval Chain Applies
+- [ ] `8jv-restricted-fund-vertical.mp4`: Spending a Restricted Fund
+- [ ] `8jw-functional-expenses-vertical.mp4`: Classifying Expenses for the Annual Return
+- [ ] `8jx-budget-owners-vertical.mp4`: Who Owns a Budget Line
+- [ ] `8jy-dues-payment-history-vertical.mp4`: A Member's Dues Payment History
+- [ ] `8jz-charge-to-grant-vertical.mp4`: Charging a Request to a Grant
 - [ ] `8k-data-export-vertical.mp4`: Download Your Whole Record
+- [ ] `8ka-cover-grant-overrun-vertical.mp4`: Covering a Grant Overrun
+- [ ] `8kb-reimbursement-payouts-vertical.mp4`: Getting Paid on a Reimbursement Request
+- [ ] `8kc-chart-of-accounts-vertical.mp4`: Checking Account Names Against QuickBooks
+- [ ] `8kd-plan-next-year-vertical.mp4`: Starting Next Year's Budget
+- [ ] `8ke-export-history-vertical.mp4`: Marking a QuickBooks File as Imported
+- [ ] `8kf-advance-accounts-vertical.mp4`: Posting Cash Advances to QuickBooks
+- [ ] `8kg-dues-summary-vertical.mp4`: Reading the Dues Summary
+- [ ] `8kh-grant-accounts-vertical.mp4`: Setting a Grant Line's QuickBooks Accounts
+- [ ] `8ki-budget-detail-vertical.mp4`: Reading a Budget Line's Transactions
+- [ ] `8kj-chain-steps-vertical.mp4`: Adding Steps to an Approval Chain
+- [ ] `8kk-completion-deadline-vertical.mp4`: Meeting a Reimbursement Request's Completion Deadline
+- [ ] `8kl-dues-statuses-vertical.mp4`: What a Dues Status Means
+- [ ] `8km-dues-accounts-vertical.mp4`: Sending Dues Payments to QuickBooks
+- [ ] `8kn-mileage-rate-vertical.mp4`: Setting the Mileage Rate
+- [ ] `8ko-mileage-trips-vertical.mp4`: Claiming Mileage with a Trip Log
+- [ ] `8kp-which-chain-vertical.mp4`: Which Approval Chain a Request Uses
+- [ ] `8kq-step-statuses-vertical.mp4`: Reading a Request's Approval Steps
+- [ ] `8kr-budget-totals-vertical.mp4`: Reading the Budgets Page
+- [ ] `8ks-year-statuses-vertical.mp4`: What a Fiscal Year's Status Lets You Do
 - [ ] `8l-texts-vertical.mp4`: Not Getting Department Texts?
 - [ ] `8m-unwaive-vertical.mp4`: You Waived Dues by Mistake? Undo It
 - [ ] `8n-duplicate-payment-vertical.mp4`: Recording a Dues Payment Twice Won't Charge Twice
@@ -315,10 +427,10 @@ YouTube link; an empty one is still to upload.
 - [ ] `11-build-04-rules.mp4`: Recertification, Prerequisites, and Reminders
 - [ ] `12-elections-01-setup.mp4`: Election Settings and a New Election
 - [ ] `12-elections-02-ballot.mp4`: Building the Ballot and Adding Candidates
-- [x] `12-elections-03-voters.mp4`: Who Can Vote, Test Ballots and Opening the Election ([ggghOhk67AM](https://youtu.be/ggghOhk67AM))
-- [x] `12-elections-04-voting.mp4`: The Voting Experience ([rRIihPM2NQA](https://youtu.be/rRIihPM2NQA))
-- [x] `12-elections-05-proxy-monitor.mp4`: Proxy Voting and Watching the Vote ([RT4-r2dU2-A](https://youtu.be/RT4-r2dU2-A))
-- [x] `12-elections-06-results.mp4`: Closing, Results and Quorum ([_mSMqeXZKQU](https://youtu.be/_mSMqeXZKQU))
+- [x] `12-elections-03-voters.mp4`: Who Can Vote, Test Ballots and Opening the Election ([`ggghOhk67AM`](https://youtu.be/ggghOhk67AM))
+- [x] `12-elections-04-voting.mp4`: The Voting Experience ([`rRIihPM2NQA`](https://youtu.be/rRIihPM2NQA))
+- [x] `12-elections-05-proxy-monitor.mp4`: Proxy Voting and Watching the Vote ([`RT4-r2dU2-A`](https://youtu.be/RT4-r2dU2-A))
+- [x] `12-elections-06-results.mp4`: Closing, Results and Quorum ([`_mSMqeXZKQU`](https://youtu.be/_mSMqeXZKQU))
 - [ ] `12-elections-07-runoffs.mp4`: Runoffs
 - [ ] `12-elections-08-auditing.mp4`: Auditing: Integrity, Forensics and Disputes
 - [ ] `12-elections-09-nominations.mp4`: Nominations: Let the Membership Build the Ballot
@@ -417,7 +529,7 @@ YouTube link; an empty one is still to upload.
 - `01-install-02-manual-docker.mp4`: Manual Docker Setup
   - Placed in [Installation.md](../wiki/Installation.md) › Docker Compose
   - Placed in [Deployment-Docker.md](../wiki/Deployment-Docker.md) › Install Manually
-  - YouTube: [ysX1e0CS2uo](https://youtu.be/ysX1e0CS2uo)
+  - YouTube: [`ysX1e0CS2uo`](https://youtu.be/ysX1e0CS2uo)
 - `01-install-03-platforms.mp4`: Platform-Specific Notes
   - Placed in [Installation.md](../wiki/Installation.md) › Choose a Method
   - Placed in [Deployment-Docker.md](../wiki/Deployment-Docker.md) › ARM and Raspberry Pi
@@ -603,7 +715,7 @@ YouTube link; an empty one is still to upload.
 - `05-officer-04-programs.mp4`: Training Programs and Requirements
   - Placed in [02-training.md](../docs/training/02-training.md) › Training Requirements
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Training Requirements
-  - YouTube: [PAQM-Ibk_Gk](https://youtu.be/PAQM-Ibk_Gk)
+  - YouTube: [`PAQM-Ibk_Gk`](https://youtu.be/PAQM-Ibk_Gk)
 - `05-officer-05-bookends.mp4`: Introduction and What's Next
   - Placed in [02-training.md](../docs/training/02-training.md) › The top of the Training Administration page
 - `05-officer-06-sign-off.mp4`: Finalizing a Session with Sign-off
@@ -630,7 +742,7 @@ YouTube link; an empty one is still to upload.
 - `6-member-07-profile.mp4`: Your Profile & Personal Settings
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Account Settings
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices
-  - YouTube: [TQhQRMcWh4g](https://youtu.be/TQhQRMcWh4g)
+  - YouTube: [`TQhQRMcWh4g`](https://youtu.be/TQhQRMcWh4g)
 - `6-member-08-your-scope.mp4`: Your Dashboard and Your Data
   - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › What's on the dashboard
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data
@@ -664,18 +776,18 @@ YouTube link; an empty one is still to upload.
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Documents, Forms & Communications
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Sensitive fields _(2026-10-26)_
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Embedding a form on your website _(2026-10-25)_
-  - YouTube: [J98XsWrbYhY](https://youtu.be/J98XsWrbYhY)
+  - YouTube: [`J98XsWrbYhY`](https://youtu.be/J98XsWrbYhY)
 - `07-secretary-07-elections.mp4`: Elections, Messages and the Public Portal
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Public Portal Configuration
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Department Messages
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Elections Overview
-  - YouTube: [1P4TIulu64Q](https://youtu.be/1P4TIulu64Q)
+  - YouTube: [`1P4TIulu64Q`](https://youtu.be/1P4TIulu64Q)
 - `07-secretary-08-email-templates.mp4`: Email Templates
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Email Templates
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Email Templates (2026-08-07)
-  - YouTube: [i8m9ubMJ-qA](https://youtu.be/i8m9ubMJ-qA)
+  - YouTube: [`i8m9ubMJ-qA`](https://youtu.be/i8m9ubMJ-qA)
 - `07-secretary-09-weekly.mp4`: The Secretary's Weekly Workflow
-  - YouTube: [X3-RAT0PYCM](https://youtu.be/X3-RAT0PYCM)
+  - YouTube: [`X3-RAT0PYCM`](https://youtu.be/X3-RAT0PYCM)
 - `07-secretary-10-prompts-clear.mp4`: When a Prompt Clears Itself
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The notifications inbox
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Member emails and notification stacks _(2026-09-28)_
@@ -1184,18 +1296,352 @@ YouTube link; an empty one is still to upload.
 - `8gk-follow-up-answers-vertical.mp4`: Reading an Applicant's Follow-up Answers
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Reading the answers _(2026-10-29)_
   - Placed in [Module-Prospective-Members.md](../wiki/Module-Prospective-Members.md) › Day to day
+- `8gl-shift-history-import-vertical.mp4`: Importing Years of Past Shifts
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Shift History Import
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Importing years of past shifts
+- `8gm-shift-evaluation-vertical.mp4`: Filling In a Shift Evaluation
+  - Placed in [02-training.md](../docs/training/02-training.md) › Shift Evaluations _(2026-10-31 / 11-01)_
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Shift Evaluations: credit and the frozen requirement list
+- `8gn-notification-rule-changes-vertical.mp4`: Changing or Deleting a Notification Rule
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Changing or deleting a rule _(2026-10-25)_
+- `8go-applicant-reminders-vertical.mp4`: Follow-up Form Reminders and the Coordinator Notice
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › Reminders _(2026-10-29)_
+  - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › The coordinator notice _(2026-10-29)_
+- `8gp-department-history-vertical.mp4`: Your Department's History Archive
+  - Placed in [01-membership.md](../docs/training/01-membership.md) › History _(2026-11-03)_
+  - Placed in [Module-History.md](../wiki/Module-History.md) › Enabling it
+- `8gq-evaluations-header-vertical.mp4`: The Performance Evaluations Header
+  - Placed in [02-training.md](../docs/training/02-training.md) › The page header _(2026-11-04)_
+  - Placed in [Module-Evaluations.md](../wiki/Module-Evaluations.md) › Where it lives
+- `8gr-event-attendance-requirements-vertical.mp4`: Require Events, Then See Who Came
+  - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Event Attendance Requirements _(2026-12-19)_
+  - Placed in [Compliance-Configuration.md](../wiki/Compliance-Configuration.md) › How a member's profile is chosen
+- `8gs-corner-messages-vertical.mp4`: Messages in the Corner of the Screen
+  - Placed in [00-getting-started.md](../docs/training/00-getting-started.md) › Messages in the corner of the screen _(2026-12-19)_
+  - Placed in [Development-Frontend.md](../wiki/Development-Frontend.md) › Accessibility
+- `8gt-voter-rules-vertical.mp4`: Rules Every Voter Must Meet
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Election-Wide Voter Rules
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › Rules Every Voter Must Meet _(2026-10-29)_
+- `8gu-i-was-there-vertical.mp4`: I Was There — Asking to Be Marked Present
+  - Placed in [Module-Events.md](../wiki/Module-Events.md) › Attendance Requests ("I was there")
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › "I was there" — asking to be marked present
+- `8gv-past-shifts-lock-vertical.mp4`: Why a Past Shift Is Locked
+  - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › The shift detail panel
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Past shifts lock
+- `8gw-photo-location-vertical.mp4`: Location in the Photos You Upload
+  - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Photo Location Metadata _(2026-11-26, every upload path 2026-12-02, WebP, GIF and HEIC 2026-12-09)_
+  - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Location in the Photos You Upload
+- `8gx-pin-your-items-vertical.mp4`: Putting Your Own Items First
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Putting your own items first
+  - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › The Items List
+- `8gy-photo-use-consent-vertical.mp4`: Photo Use Consent
+  - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
+  - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Photo Use Consent
+- `8gz-ballot-templates-vertical.mp4`: Saved Ballot Templates
+  - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Saved Ballot Templates
+  - Placed in [14-elections.md](../docs/training/14-elections.md) › Saved Ballot Templates
 - `8h-schedule-board-vertical.mp4`: Read the Schedule Board
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › What the board shows
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Reading the month
+- `8ha-group-the-list-vertical.mp4`: Grouping the List
+  - Placed in [05-inventory.md](../docs/training/05-inventory.md) › Grouping the list
+  - Placed in [Module-Inventory.md](../wiki/Module-Inventory.md) › Catalog, variants and the items list
+- `8hb-rig-deficiency-vertical.mp4`: Why a Rig Shows Deficiency
+  - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Why a Rig Shows Deficiency
+  - Placed in [Module-Apparatus.md](../wiki/Module-Apparatus.md) › Equipment checks
+- `8hc-evoc-on-a-vehicle-vertical.mp4`: Required EVOC Level on a Vehicle
+  - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Required EVOC Level on a Vehicle
+  - Placed in [Module-Apparatus.md](../wiki/Module-Apparatus.md) › EVOC driver levels
+- `8hd-rooms-inside-rooms-vertical.mp4`: Nesting Rooms Inside Rooms
+  - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Nesting Rooms Inside Rooms
+- `8he-crew-seats-vertical.mp4`: Crew Seats
+  - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Crew Seats
+  - Placed in [Module-Apparatus.md](../wiki/Module-Apparatus.md) › Editing and archiving a unit
+- `8hf-force-refresh-vertical.mp4`: Checking and Forcing an Update Yourself
+  - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Checking and Forcing an Update Yourself
+- `8hg-quick-add-vertical.mp4`: Quick Add
+  - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Quick Add
+- `8hh-retake-unlock-vertical.mp4`: Unlocking a Retake
+  - Placed in [Module-Training.md](../wiki/Module-Training.md) › Knowledge Tests
+  - Placed in [02-knowledge-tests.md](../docs/training/02-knowledge-tests.md) › Retakes
+- `8hi-paypal-review-queue-vertical.mp4`: Working the Review Queue
+  - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Working the Review Queue
+  - Placed in [Integration-PayPal.md](../wiki/Integration-PayPal.md) › Payment Outcomes
+- `8hj-fuel-log-vertical.mp4`: A Late Fuel Receipt Never Rolls the Odometer Back
+  - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Fuel and Mileage Logs
+  - Placed in [Module-Apparatus.md](../wiki/Module-Apparatus.md) › Editing and archiving a unit
+- `8hk-sign-out-clears-vertical.mp4`: Signing Out on a Shared Station Clears Queued Work
+  - Placed in [10-mobile-pwa.md](../docs/training/10-mobile-pwa.md) › Signing Out Clears Queued Work
+  - Placed in [Security-Authentication.md](../wiki/Security-Authentication.md) › Offline Queues Belong to the Member Who Queued Them
+- `8hl-pledge-payments-vertical.mp4`: A Gift Toward a Pledge Updates the Pledge
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Recording What Came In
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+- `8hm-maintenance-due-vertical.mp4`: Next Due Doesn't Schedule the Next Service
+  - Placed in [06-apparatus-facilities.md](../docs/training/06-apparatus-facilities.md) › Logging Maintenance
+  - Placed in [Module-Apparatus.md](../wiki/Module-Apparatus.md) › Full Apparatus Module
+- `8hn-award-creates-tasks-vertical.mp4`: Set the Dates Before You Mark a Grant Awarded
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Tasks created when a grant is awarded
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Auto-generated compliance tasks
+- `8ho-retire-a-category-vertical.mp4`: Deleting a Budget Category That's in Use Retires It
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Retiring a Category
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Setting up the year
+- `8hp-budget-amendment-vertical.mp4`: A Budget Amendment Needs a Second Officer
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Budget Amendments
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Changing a line's amount: amendments
+- `8hq-propose-not-publish-vertical.mp4`: Proposing New Privacy Wording Doesn't Publish It
+  - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Changing the wording (Officers)
+  - Placed in [Module-Governance-Legal.md](../wiki/Module-Governance-Legal.md) › How a change reaches the public page
+- `8hr-close-fiscal-year-vertical.mp4`: Closing and Locking a Fiscal Year
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Closing and Locking a Fiscal Year
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Closing the year
+- `8hs-application-stages-vertical.mp4`: Moving a Grant Application Along
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Moving an Application Between Stages
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Application lifecycle
+- `8ht-two-approvers-vertical.mp4`: Large Requests Need Two Approvers
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Large Requests Need Two Approvers
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Rules set by a settings administrator
+- `8hu-reverse-amendment-vertical.mp4`: Correcting a Mistaken Amendment
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Correcting a Mistaken Amendment
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Changing a line's amount: amendments
+- `8hv-record-a-pledge-vertical.mp4`: Recording a Pledge
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Recording a Pledge
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Reminders
+- `8hw-compliance-tasks-vertical.mp4`: Adding a Compliance Task to a Grant
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Managing Tasks
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Reminders
+- `8hx-stuck-approval-step-vertical.mp4`: Spotting an Approval Step Nobody Can Act On
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Steps nobody can act on
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
+- `8hy-business-donor-vertical.mp4`: A Business Donor Needs No Contact Name
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Creating a Donor Record
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+- `8hz-my-budgets-vertical.mp4`: My Budgets for Line Owners
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › My Budgets (for budget-line owners)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Permissions
 - `8i-calendar-feed-vertical.mp4`: Shifts in Your Phone Calendar
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Member Conveniences and Automation
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Subscribe to your shifts in your calendar
+- `8ia-who-will-approve-vertical.mp4`: Who Will Approve This
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Previewing Chain Resolution
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8ib-grant-expenditure-vertical.mp4`: Recording Outside Spending on a Grant
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Expenditures
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Permissions
+- `8ic-waive-dues-vertical.mp4`: Waiving a Member's Dues
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Waiving Dues
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8id-fundraising-event-vertical.mp4`: Adding a Fundraising Event
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Adding a Fundraising Event
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Pages
+- `8ie-create-campaign-vertical.mp4`: Creating a Fundraising Campaign
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Creating a Campaign
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Enums
+- `8if-generate-dues-vertical.mp4`: Generating Member Dues
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Generating Member Dues
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8ig-create-budget-vertical.mp4`: Creating a Budget Line
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Creating a Budget
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Setting up the year
+- `8ih-budget-category-vertical.mp4`: Creating a Budget Category
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Creating a Category
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Setting up the year
+- `8ii-issue-check-vertical.mp4`: Issuing a Check
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Issuing a Check
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8ij-grant-opportunity-vertical.mp4`: Adding a Grant Opportunity
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Adding an Opportunity
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+- `8ik-void-check-vertical.mp4`: Voiding an Issued Check
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Voiding an Issued Check
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8il-dues-schedule-vertical.mp4`: Creating a Dues Schedule
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Creating a Dues Schedule
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8im-record-donation-vertical.mp4`: Recording a Donation
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Creating a Donation Record
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Key Features
+- `8in-grant-application-vertical.mp4`: Creating a Grant Application
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Creating an Application
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Application lifecycle
+- `8io-grant-budget-items-vertical.mp4`: Grant Budget Items
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Budget Items
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Data Model
+- `8ip-event-results-vertical.mp4`: Tracking Fundraising Event Results
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Tracking Results
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › Dashboard figures _(2026-11-27)_
+- `8iq-retire-opportunity-vertical.mp4`: Editing or Retiring a Grant Opportunity
+  - Placed in [12-grants-fundraising.md](../docs/training/12-grants-fundraising.md) › Editing or Retiring an Opportunity
+  - Placed in [Module-Grants-Fundraising.md](../wiki/Module-Grants-Fundraising.md) › API Endpoints
+- `8ir-create-fiscal-year-vertical.mp4`: Creating a Fiscal Year
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Creating a Fiscal Year
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Pages
+- `8is-approval-chain-vertical.mp4`: Creating an Approval Chain
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Creating an Approval Chain
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Edge cases
+- `8it-expense-report-vertical.mp4`: Creating an Expense Report
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Creating an Expense Report
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Cash advances and reimbursing a purchase
+- `8iu-check-request-vertical.mp4`: Creating a Check Request
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Creating a Check Request
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Enabling it
+- `8iv-cash-advance-vertical.mp4`: Asking for a Cash Advance
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Asking for an Advance (members)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Cash advances and reimbursing a purchase
+- `8iw-account-advance-vertical.mp4`: Accounting for a Cash Advance
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Accounting for an Advance (members)
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Recording Returned Cash (Treasurer)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Cash advances and reimbursing a purchase
+- `8ix-course-completion-vertical.mp4`: Claiming a Course Is Done
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Claiming the Course Is Done (members)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8iy-reimbursement-type-vertical.mp4`: Setting Up a Reimbursement Type
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Setting Up Reimbursement Types (Treasurer)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8iz-next-year-request-vertical.mp4`: Requesting Next Year's Budget
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Requesting Next Year's Budget (Line Owners)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Next year's budget
 - `8j-end-of-shift-checks-vertical.mp4`: Require End-of-Shift Checks
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Close-out rules
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Close-Out Rules and Other Shift Settings
+- `8ja-decide-reimbursement-vertical.mp4`: Approving a Reimbursement Request
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Deciding a Reimbursement Request (approvers)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8jb-adopt-fiscal-year-vertical.mp4`: Adopting and Starting a Fiscal Year
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Adopting and Starting a Fiscal Year
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Next year's budget
+- `8jc-confirm-amendment-vertical.mp4`: Confirming a Budget Amendment
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Confirming an Amendment
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Changing a line's amount: amendments
+- `8jd-verify-completion-vertical.mp4`: Verifying a Completion Claim
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Verifying a Completion Claim (finance managers)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8je-purchase-fulfilment-vertical.mp4`: After a Purchase Request Is Approved
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Progressing a Purchase Request After Approval
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8jf-pay-report-by-check-vertical.mp4`: Paying an Expense Report by Check
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Paying a Report by Check
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Cash advances and reimbursing a purchase
+- `8jg-edit-budget-line-vertical.mp4`: Editing a Budget Line
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Editing a Budget
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Changing a line's amount: amendments
+- `8jh-retire-dues-schedule-vertical.mp4`: Editing and Retiring a Dues Schedule
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Dues Schedules
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8ji-fix-draft-report-vertical.mp4`: Fixing a Draft Expense Report
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Correcting or Withdrawing a Draft Report
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8jj-reconcile-register-vertical.mp4`: Reconciling the Check Register with the Bank
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Reconciling the register with the bank
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
+- `8jk-restrict-category-lines-vertical.mp4`: Who Can Charge a Category's Lines
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Who Can Charge a Category's Lines
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Setting up the year
+- `8jl-budget-vs-actual-vertical.mp4`: Budget vs Actual for a Board Meeting
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Running budget vs actual for a meeting
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
+- `8jm-claim-purchase-back-vertical.mp4`: Paying Yourself Back for a Purchase
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Paying Yourself Back for a Purchase
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Cash advances and reimbursing a purchase
+- `8jn-screening-costs-vertical.mp4`: Forecasting Screening Costs
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Screening Costs
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
+  - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1. Set up requirements
+- `8jo-my-dues-vertical.mp4`: Checking Your Own Dues
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › My Dues — for every member
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8jp-expense-deadline-vertical.mp4`: The Deadline for Claiming Expenses
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › The Deadline for Claiming Expenses
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Rules set by a settings administrator
+- `8jq-cancel-check-request-vertical.mp4`: Withdrawing or Cancelling a Check Request
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Withdrawing or Cancelling a Check Request
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8jr-advance-for-member-vertical.mp4`: Raising a Cash Advance for a Member
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Raising an Advance for a Member (Treasurer)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Cash advances and reimbursing a purchase
+- `8js-edit-cancel-purchase-vertical.mp4`: Fixing or Withdrawing a Purchase Request
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Editing and Cancelling
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8jt-quickbooks-export-vertical.mp4`: Exporting to QuickBooks
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Running an Export
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › QuickBooks export
+- `8ju-no-chain-approval-vertical.mp4`: When No Approval Chain Applies
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › When No Approval Chain Applies
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
+- `8jv-restricted-fund-vertical.mp4`: Spending a Restricted Fund
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Restricted Funds
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Restricted funds
+- `8jw-functional-expenses-vertical.mp4`: Classifying Expenses for the Annual Return
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Classifying Expenses
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
+- `8jx-budget-owners-vertical.mp4`: Who Owns a Budget Line
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Budget Owners
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Permissions
+- `8jy-dues-payment-history-vertical.mp4`: A Member's Dues Payment History
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Payment History
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8jz-charge-to-grant-vertical.mp4`: Charging a Request to a Grant
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Charging a request to a grant
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Paying from a grant
 - `8k-data-export-vertical.mp4`: Download Your Whole Record
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Personal Data Export
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Downloading Your Data
+- `8ka-cover-grant-overrun-vertical.mp4`: Covering a Grant Overrun
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Covering a Grant Overrun
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Covering a grant overrun
+- `8kb-reimbursement-payouts-vertical.mp4`: Getting Paid on a Reimbursement Request
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Getting Paid (members and finance managers)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8kc-chart-of-accounts-vertical.mp4`: Checking Account Names Against QuickBooks
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Checking Account Names Against QuickBooks
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › QuickBooks export
+- `8kd-plan-next-year-vertical.mp4`: Starting Next Year's Budget
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Planning Next Year (Treasurer)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Next year's budget
+- `8ke-export-history-vertical.mp4`: Marking a QuickBooks File as Imported
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Export History
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › QuickBooks export
+- `8kf-advance-accounts-vertical.mp4`: Posting Cash Advances to QuickBooks
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Cash Advances
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › QuickBooks export
+- `8kg-dues-summary-vertical.mp4`: Reading the Dues Summary
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Dues Summary
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8kh-grant-accounts-vertical.mp4`: Setting a Grant Line's QuickBooks Accounts
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Grant Accounts
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Paying from a grant
+- `8ki-budget-detail-vertical.mp4`: Reading a Budget Line's Transactions
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Viewing Budget Details
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Pages
+- `8kj-chain-steps-vertical.mp4`: Adding Steps to an Approval Chain
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Adding Steps to a Chain
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
+- `8kk-completion-deadline-vertical.mp4`: Meeting a Reimbursement Request's Completion Deadline
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › The Completion Deadline
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reimbursement requests
+- `8kl-dues-statuses-vertical.mp4`: What a Dues Status Means
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Member Dues Statuses
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
+- `8km-dues-accounts-vertical.mp4`: Sending Dues Payments to QuickBooks
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Dues Payments
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › QuickBooks export
+- `8kn-mileage-rate-vertical.mp4`: Setting the Mileage Rate
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Claiming mileage with a trip log
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Rules set by a settings administrator
+- `8ko-mileage-trips-vertical.mp4`: Claiming Mileage with a Trip Log
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Claiming mileage with a trip log
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Raising and approving a request
+- `8kp-which-chain-vertical.mp4`: Which Approval Chain a Request Uses
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Chain Resolution (Specificity)
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
+- `8kq-step-statuses-vertical.mp4`: Reading a Request's Approval Steps
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Approval Step Statuses
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Approval chains
+- `8kr-budget-totals-vertical.mp4`: Reading the Budgets Page
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Budget Summary
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Pages
+- `8ks-year-statuses-vertical.mp4`: What a Fiscal Year's Status Lets You Do
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › Fiscal Year Statuses
+  - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Closing the year
 - `8l-texts-vertical.mp4`: Not Getting Department Texts?
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Consent
   - Placed in [17-privacy-data-rights.md](../docs/training/17-privacy-data-rights.md) › Your Privacy Choices
@@ -1283,19 +1729,19 @@ YouTube link; an empty one is still to upload.
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Voter Eligibility
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Voter Eligibility & Overrides
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Opening an Election
-  - YouTube: [ggghOhk67AM](https://youtu.be/ggghOhk67AM)
+  - YouTube: [`ggghOhk67AM`](https://youtu.be/ggghOhk67AM)
 - `12-elections-04-voting.mp4`: The Voting Experience
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Casting Votes
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Casting Votes
-  - YouTube: [rRIihPM2NQA](https://youtu.be/rRIihPM2NQA)
+  - YouTube: [`rRIihPM2NQA`](https://youtu.be/rRIihPM2NQA)
 - `12-elections-05-proxy-monitor.mp4`: Proxy Voting and Watching the Vote
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Proxy Voting
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Proxy Voting
-  - YouTube: [RT4-r2dU2-A](https://youtu.be/RT4-r2dU2-A)
+  - YouTube: [`RT4-r2dU2-A`](https://youtu.be/RT4-r2dU2-A)
 - `12-elections-06-results.mp4`: Closing, Results and Quorum
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Closing, Results and Reporting
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Monitoring & Results
-  - YouTube: [_mSMqeXZKQU](https://youtu.be/_mSMqeXZKQU)
+  - YouTube: [`_mSMqeXZKQU`](https://youtu.be/_mSMqeXZKQU)
 - `12-elections-07-runoffs.mp4`: Runoffs
   - Placed in [Module-Elections.md](../wiki/Module-Elections.md) › Runoffs
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Runoff Elections

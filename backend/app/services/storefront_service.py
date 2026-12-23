@@ -3563,6 +3563,21 @@ class StorefrontService:
     # External payment reconciliation
     # ==================================================================
 
+    async def _get_order_by_number(
+        self, order_number: str, organization_id: str
+    ) -> Optional[StoreOrder]:
+        """Fetch one order by its number, org-scoped, ignoring case."""
+        result = await self.db.execute(
+            select(StoreOrder).where(
+                StoreOrder.organization_id == str(organization_id),
+                StoreOrder.order_number == order_number.upper(),
+            )
+        )
+        found = result.scalar_one_or_none()
+        if found is None:
+            return None
+        return await self.get_order(found.id, organization_id)
+
     async def find_order_by_reference(
         self, organization_id: str, *references: Optional[str]
     ) -> Optional[StoreOrder]:
@@ -3804,21 +3819,16 @@ class StorefrontService:
         if event.status == StorePaymentEventStatus.APPLIED:
             return event
 
-        target_id = order_id or event.matched_order_id
+        typed = (order_id or "").strip()
+        target_id = typed or event.matched_order_id
         if not target_id:
             raise ValueError("Choose an order to apply this payment to")
 
         order = await self.get_order(target_id, organization_id)
-        if order is None:
-            # Staff type the order number: no screen shows them an order's id.
-            named = await self.db.execute(
-                select(StoreOrder.id).where(
-                    StoreOrder.organization_id == str(organization_id),
-                    StoreOrder.order_number == target_id.strip().upper(),
-                )
-            )
-            found = named.scalar_one_or_none()
-            order = await self.get_order(found, organization_id) if found else None
+        if order is None and typed:
+            # An administrator types the order number, the only name an order
+            # has on any screen; the internal id is accepted for API callers.
+            order = await self._get_order_by_number(typed, organization_id)
         if order is None:
             raise ValueError("Order not found")
 

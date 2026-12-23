@@ -631,12 +631,18 @@ The matcher reads whatever reference the payer or the department added:
 
 ### Working the Review Queue
 
+<!-- video: 8hi-paypal-review-queue-vertical.mp4 -->
+<!-- /video -->
+
 Open the store console's **Payments** tab. It lists everything unresolved. For
 each entry:
 
-- **Apply to order** — settles the order. For an unmatched payment, enter the
-  order first. The order's history, the member's receipt email and the window
-  totals all update as if it had been marked paid by hand.
+- **Apply to order** — settles the order. For an unmatched payment, type the
+  order number first, such as `ORD-2026-0042` _(2026-12-21)_. The order's
+  history, the member's receipt email and the window totals all update as if
+  it had been marked paid by hand. A payment in a currency other than the
+  store's is refused _(2026-12-21)_: record the converted amount on the order
+  yourself, then dismiss the payment.
 - **Dismiss** — for money that is not a store order, such as a donation, dues
   or a refund. An applied payment cannot be dismissed.
 

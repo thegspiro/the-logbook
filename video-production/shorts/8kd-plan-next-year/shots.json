@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KD",
+  "title": "Starting Next Year's Budget",
+  "callout": "Finance Settings → Start from last year",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Next year's budget starts as a draft fiscal year. In Finance Settings, find the draft that is taking requests.",
+      "caption": "Finance Settings → the Draft year"
+    },
+    {
+      "id": "source",
+      "say": "Under Start from last year, pick the year to copy. It starts on the active year. Each copy keeps the line's category, station, owner and notes.",
+      "caption": "Start from last year"
+    },
+    {
+      "id": "copy",
+      "say": "Tap Copy lines, then Copy lines again to confirm. Each copy starts at the line's current budget, with nothing spent.",
+      "caption": "Copy lines → confirm"
+    },
+    {
+      "id": "result",
+      "say": "The message counts the lines copied, the ones the draft already had, and any in retired categories, which are left out.",
+      "caption": "Copied · already there · retired"
+    },
+    {
+      "id": "deadline",
+      "say": "The amounts are only a starting point. Now choose a request deadline, the last day line owners can ask, and tap Save deadline.",
+      "caption": "Request deadline → Save deadline"
+    },
+    {
+      "id": "row",
+      "say": "The year now says when requests close, and reads Requests open. Line owners are emailed, and can ask through the end of that day.",
+      "caption": "Requests close · Requests open"
+    }
+  ]
+}

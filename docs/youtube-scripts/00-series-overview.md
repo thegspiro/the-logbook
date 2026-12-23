@@ -371,6 +371,118 @@ services.
 | 8gi | An Applicant of Your Own                                                               | Standalone    |
 | 8gj | Prep Work Before Check-In Opens                                                        | Standalone    |
 | 8gk | Reading an Applicant's Follow-up Answers                                               | Standalone    |
+| 8gl | Importing Years of Past Shifts                                                         | Standalone    |
+| 8gm | Filling In a Shift Evaluation                                                          | Standalone    |
+| 8gn | Changing or Deleting a Notification Rule                                               | Standalone    |
+| 8go | Follow-up Form Reminders and the Coordinator Notice                                    | Standalone    |
+| 8gp | Your Department's History Archive                                                      | Standalone    |
+| 8gq | The Performance Evaluations Header                                                     | Standalone    |
+| 8gr | Require Events, Then See Who Came                                                      | Standalone    |
+| 8gs | Messages in the Corner of the Screen                                                   | Standalone    |
+| 8gt | Rules Every Voter Must Meet                                                            | Standalone    |
+| 8gu | I Was There — Asking to Be Marked Present                                              | Standalone    |
+| 8gv | Why a Past Shift Is Locked                                                             | Standalone    |
+| 8gw | Location in the Photos You Upload                                                      | Standalone    |
+| 8gx | Putting Your Own Items First                                                           | Standalone    |
+| 8gy | Photo Use Consent                                                                      | Standalone    |
+| 8gz | Saved Ballot Templates                                                                 | Script 12     |
+| 8ha | Grouping the List                                                                      | Standalone    |
+| 8hb | Why a Rig Shows Deficiency                                                             | Standalone    |
+| 8hc | Required EVOC Level on a Vehicle                                                       | Standalone    |
+| 8hd | Nesting Rooms Inside Rooms                                                             | Standalone    |
+| 8he | Crew Seats                                                                             | Standalone    |
+| 8hf | Checking and Forcing an Update Yourself                                                | Standalone    |
+| 8hg | Quick Add                                                                              | Standalone    |
+| 8hh | Unlocking a Retake                                                                     | Standalone    |
+| 8hi | Working the Review Queue                                                               | Standalone    |
+| 8hj | A Late Fuel Receipt Never Rolls the Odometer Back                                      | Standalone    |
+| 8hk | Signing Out on a Shared Station Clears Queued Work                                     | Standalone    |
+| 8hl | A Gift Toward a Pledge Updates the Pledge                                              | Standalone    |
+| 8hm | Next Due Doesn't Schedule the Next Service                                             | Standalone    |
+| 8hn | Set the Dates Before You Mark a Grant Awarded                                          | Standalone    |
+| 8ho | Deleting a Budget Category That's in Use Retires It                                    | Standalone    |
+| 8hp | A Budget Amendment Needs a Second Officer                                              | Standalone    |
+| 8hq | Proposing New Privacy Wording Doesn't Publish It                                       | Standalone    |
+| 8hs | Moving a Grant Application Along                                                       | Standalone    |
+| 8hr | Closing and Locking a Fiscal Year                                                      | Standalone    |
+| 8ht | Large Requests Need Two Approvers                                                      | Standalone    |
+| 8hu | Correcting a Mistaken Amendment                                                        | Standalone    |
+| 8hv | Recording a Pledge                                                                     | Standalone    |
+| 8hw | Adding a Compliance Task to a Grant                                                    | Standalone    |
+| 8hx | Spotting an Approval Step Nobody Can Act On                                            | Standalone    |
+| 8hy | A Business Donor Needs No Contact Name                                                 | Standalone    |
+| 8hz | My Budgets for Line Owners                                                             | Standalone    |
+| 8ia | Who Will Approve This                                                                  | Standalone    |
+| 8ib | Recording Outside Spending on a Grant                                                  | Standalone    |
+| 8ic | Waiving a Member's Dues                                                                | Standalone    |
+| 8id | Adding a Fundraising Event                                                             | Standalone    |
+| 8ie | Creating a Fundraising Campaign                                                        | Standalone    |
+| 8if | Generating Member Dues                                                                 | Standalone    |
+| 8ig | Creating a Budget Line                                                                 | Standalone    |
+| 8ih | Creating a Budget Category                                                             | Standalone    |
+| 8ii | Issuing a Check                                                                        | Standalone    |
+| 8ij | Adding a Grant Opportunity                                                             | Standalone    |
+| 8ik | Voiding an Issued Check                                                                | Standalone    |
+| 8il | Creating a Dues Schedule                                                               | Standalone    |
+| 8im | Recording a Donation                                                                   | Standalone    |
+| 8in | Creating a Grant Application                                                           | Standalone    |
+| 8io | Grant Budget Items                                                                     | Standalone    |
+| 8ip | Tracking Fundraising Event Results                                                     | Standalone    |
+| 8iq | Editing or Retiring a Grant Opportunity                                                | Standalone    |
+| 8ir | Creating a Fiscal Year                                                                 | Standalone    |
+| 8is | Creating an Approval Chain                                                             | Standalone    |
+| 8it | Creating an Expense Report                                                             | Standalone    |
+| 8iu | Creating a Check Request                                                               | Standalone    |
+| 8iv | Asking for a Cash Advance                                                              | Standalone    |
+| 8iw | Accounting for a Cash Advance                                                          | Standalone    |
+| 8ix | Claiming a Course Is Done                                                              | Standalone    |
+| 8iy | Setting Up a Reimbursement Type                                                        | Standalone    |
+| 8iz | Requesting Next Year's Budget                                                          | Standalone    |
+| 8ja | Approving a Reimbursement Request                                                      | Standalone    |
+| 8jb | Adopting and Starting a Fiscal Year                                                    | Standalone    |
+| 8jc | Confirming a Budget Amendment                                                          | Standalone    |
+| 8jd | Verifying a Completion Claim                                                           | Standalone    |
+| 8je | After a Purchase Request Is Approved                                                   | Standalone    |
+| 8jf | Paying an Expense Report by Check                                                      | Standalone    |
+| 8jg | Editing a Budget Line                                                                  | Standalone    |
+| 8jh | Editing and Retiring a Dues Schedule                                                   | Standalone    |
+| 8ji | Fixing a Draft Expense Report                                                          | Standalone    |
+| 8jj | Reconciling the Check Register with the Bank                                           | Standalone    |
+| 8jk | Who Can Charge a Category's Lines                                                      | Standalone    |
+| 8jl | Budget vs Actual for a Board Meeting                                                   | Standalone    |
+| 8jm | Paying Yourself Back for a Purchase                                                    | Standalone    |
+| 8jn | Forecasting Screening Costs                                                            | Standalone    |
+| 8jo | Checking Your Own Dues                                                                 | Standalone    |
+| 8jp | The Deadline for Claiming Expenses                                                     | Standalone    |
+| 8jq | Withdrawing or Cancelling a Check Request                                              | Standalone    |
+| 8jr | Raising a Cash Advance for a Member                                                    | Standalone    |
+| 8js | Fixing or Withdrawing a Purchase Request                                               | Standalone    |
+| 8jt | Exporting to QuickBooks                                                                | Standalone    |
+| 8ju | When No Approval Chain Applies                                                         | Standalone    |
+| 8jv | Spending a Restricted Fund                                                             | Standalone    |
+| 8jw | Classifying Expenses for the Annual Return                                             | Standalone    |
+| 8jx | Who Owns a Budget Line                                                                 | Standalone    |
+| 8jy | A Member's Dues Payment History                                                        | Standalone    |
+| 8jz | Charging a Request to a Grant                                                          | Standalone    |
+| 8ka | Covering a Grant Overrun                                                               | Standalone    |
+| 8kb | Getting Paid on a Reimbursement Request                                                | Standalone    |
+| 8kc | Checking Account Names Against QuickBooks                                              | Standalone    |
+| 8kd | Starting Next Year's Budget                                                            | Standalone    |
+| 8ke | Marking a QuickBooks File as Imported                                                  | Standalone    |
+| 8kf | Posting Cash Advances to QuickBooks                                                    | Standalone    |
+| 8kg | Reading the Dues Summary                                                               | Standalone    |
+| 8kh | Setting a Grant Line's QuickBooks Accounts                                             | Standalone    |
+| 8ki | Reading a Budget Line's Transactions                                                   | Standalone    |
+| 8kj | Adding Steps to an Approval Chain                                                      | Standalone    |
+| 8kk | Meeting a Reimbursement Request's Completion Deadline                                  | Standalone    |
+| 8kl | What a Dues Status Means                                                               | Standalone    |
+| 8km | Sending Dues Payments to QuickBooks                                                    | Standalone    |
+| 8kn | Setting the Mileage Rate                                                               | Standalone    |
+| 8ko | Claiming Mileage with a Trip Log                                                       | Standalone    |
+| 8kp | Which Approval Chain a Request Uses                                                    | Standalone    |
+| 8kq | Reading a Request's Approval Steps                                                     | Standalone    |
+| 8kr | Reading the Budgets Page                                                               | Standalone    |
+| 8ks | What a Fiscal Year's Status Lets You Do                                                | Standalone    |
 | 15a | Your Skills Test Results Are on My Training Now                                        | Script 15     |
 | 15b | Void, Cancel, Delete — Which One?                                                      | Script 15     |
 | 15c | Deliver a Failure in Person                                                            | Script 15     |

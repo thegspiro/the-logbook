@@ -3548,6 +3548,1118 @@
       "heading": "### Day to day"
     }
   ],
+  "8gl-shift-history-import": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Importing years of past shifts"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "## Shift History Import"
+    }
+  ],
+  "8gm-shift-evaluation": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Shift Evaluations _(2026-10-31 / 11-01)_"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Shift Evaluations: credit and the frozen requirement list"
+    }
+  ],
+  "8gn-notification-rule-changes": [
+    {
+      "file": "docs/training/07-documents-forms.md",
+      "heading": "### Changing or deleting a rule _(2026-10-25)_"
+    }
+  ],
+  "8go-applicant-reminders": [
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "### Reminders _(2026-10-29)_"
+    },
+    {
+      "file": "docs/training/15-prospective-members.md",
+      "heading": "### The coordinator notice _(2026-10-29)_"
+    }
+  ],
+  "8gp-department-history": [
+    {
+      "file": "docs/training/01-membership.md",
+      "heading": "## History _(2026-11-03)_"
+    },
+    {
+      "file": "wiki/Module-History.md",
+      "heading": "## Enabling it"
+    }
+  ],
+  "8gq-evaluations-header": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "### The page header _(2026-11-04)_"
+    },
+    {
+      "file": "wiki/Module-Evaluations.md",
+      "heading": "## Where it lives"
+    }
+  ],
+  "8gt-voter-rules": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "### Rules Every Voter Must Meet _(2026-10-29)_"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Election-Wide Voter Rules"
+    }
+  ],
+  "8gr-event-attendance-requirements": [
+    {
+      "file": "docs/training/08-admin-reports.md",
+      "heading": "### Event Attendance Requirements _(2026-12-19)_"
+    },
+    {
+      "file": "wiki/Compliance-Configuration.md",
+      "heading": "### How a member's profile is chosen"
+    }
+  ],
+  "8gs-corner-messages": [
+    {
+      "file": "docs/training/00-getting-started.md",
+      "heading": "### Messages in the corner of the screen _(2026-12-19)_"
+    },
+    {
+      "file": "wiki/Development-Frontend.md",
+      "heading": "## Accessibility"
+    }
+  ],
+  "8gu-i-was-there": [
+    {
+      "file": "docs/training/04-events-meetings.md",
+      "heading": "### \"I was there\" — asking to be marked present"
+    },
+    {
+      "file": "wiki/Module-Events.md",
+      "heading": "## Attendance Requests (\"I was there\")"
+    }
+  ],
+  "8gw-photo-location": [
+    {
+      "file": "docs/training/17-privacy-data-rights.md",
+      "heading": "### Location in the Photos You Upload"
+    },
+    {
+      "file": "wiki/Security-Privacy.md",
+      "heading": "## Photo Location Metadata _(2026-11-26, every upload path 2026-12-02, WebP, GIF and HEIC 2026-12-09)_"
+    }
+  ],
+  "8gv-past-shifts-lock": [
+    {
+      "file": "docs/training/03-scheduling.md",
+      "heading": "### Past shifts lock"
+    },
+    {
+      "file": "wiki/Module-Scheduling.md",
+      "heading": "### The shift detail panel"
+    }
+  ],
+  "8gx-pin-your-items": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Putting your own items first"
+    },
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "## The Items List"
+    }
+  ],
+  "8gy-photo-use-consent": [
+    {
+      "file": "docs/training/17-privacy-data-rights.md",
+      "heading": "### Photo Use Consent"
+    },
+    {
+      "file": "wiki/Security-Privacy.md",
+      "heading": "## Consent"
+    }
+  ],
+  "8gz-ballot-templates": [
+    {
+      "file": "docs/training/14-elections.md",
+      "heading": "## Saved Ballot Templates"
+    },
+    {
+      "file": "wiki/Module-Elections.md",
+      "heading": "### Saved Ballot Templates"
+    }
+  ],
+  "8ha-group-the-list": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Grouping the list"
+    },
+    {
+      "file": "wiki/Module-Inventory.md",
+      "heading": "### Catalog, variants and the items list"
+    }
+  ],
+  "8hb-rig-deficiency": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Why a Rig Shows Deficiency"
+    },
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "## Equipment checks"
+    }
+  ],
+  "8hc-evoc-on-a-vehicle": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Required EVOC Level on a Vehicle"
+    },
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "## EVOC driver levels"
+    }
+  ],
+  "8hd-rooms-inside-rooms": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Nesting Rooms Inside Rooms"
+    }
+  ],
+  "8he-crew-seats": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Crew Seats"
+    },
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "## Editing and archiving a unit"
+    }
+  ],
+  "8hf-force-refresh": [
+    {
+      "file": "docs/training/10-mobile-pwa.md",
+      "heading": "### Checking and Forcing an Update Yourself"
+    }
+  ],
+  "8hg-quick-add": [
+    {
+      "file": "docs/training/10-mobile-pwa.md",
+      "heading": "### Quick Add"
+    }
+  ],
+  "8hh-retake-unlock": [
+    {
+      "file": "docs/training/02-knowledge-tests.md",
+      "heading": "## Retakes"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Knowledge Tests"
+    }
+  ],
+  "8hi-paypal-review-queue": [
+    {
+      "file": "docs/training/16-integrations.md",
+      "heading": "### Working the Review Queue"
+    },
+    {
+      "file": "wiki/Integration-PayPal.md",
+      "heading": "## Payment Outcomes"
+    }
+  ],
+  "8hj-fuel-log": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "## Fuel and Mileage Logs"
+    },
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "## Editing and archiving a unit"
+    }
+  ],
+  "8hk-sign-out-clears": [
+    {
+      "file": "docs/training/10-mobile-pwa.md",
+      "heading": "### Signing Out Clears Queued Work"
+    },
+    {
+      "file": "wiki/Security-Authentication.md",
+      "heading": "### Offline Queues Belong to the Member Who Queued Them"
+    }
+  ],
+  "8hl-pledge-payments": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Recording What Came In"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8hm-maintenance-due": [
+    {
+      "file": "docs/training/06-apparatus-facilities.md",
+      "heading": "### Logging Maintenance"
+    },
+    {
+      "file": "wiki/Module-Apparatus.md",
+      "heading": "### Full Apparatus Module"
+    }
+  ],
+  "8hn-award-creates-tasks": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Tasks created when a grant is awarded"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Auto-generated compliance tasks"
+    }
+  ],
+  "8ho-retire-a-category": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Retiring a Category"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Setting up the year"
+    }
+  ],
+  "8hp-budget-amendment": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Budget Amendments"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Changing a line's amount: amendments"
+    }
+  ],
+  "8hq-propose-not-publish": [
+    {
+      "file": "docs/training/17-privacy-data-rights.md",
+      "heading": "### Changing the wording (Officers)"
+    },
+    {
+      "file": "wiki/Module-Governance-Legal.md",
+      "heading": "## How a change reaches the public page"
+    }
+  ],
+  "8hs-application-stages": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Moving an Application Between Stages"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Application lifecycle"
+    }
+  ],
+  "8hr-close-fiscal-year": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Closing and Locking a Fiscal Year"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Closing the year"
+    }
+  ],
+  "8ht-two-approvers": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Large Requests Need Two Approvers"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Rules set by a settings administrator"
+    }
+  ],
+  "8hu-reverse-amendment": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Correcting a Mistaken Amendment"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Changing a line's amount: amendments"
+    }
+  ],
+  "8hv-record-a-pledge": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Recording a Pledge"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Reminders"
+    }
+  ],
+  "8hw-compliance-tasks": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Managing Tasks"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Reminders"
+    }
+  ],
+  "8hx-stuck-approval-step": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Steps nobody can act on"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
+  "8hy-business-donor": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Creating a Donor Record"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8hz-my-budgets": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### My Budgets (for budget-line owners)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Permissions"
+    }
+  ],
+  "8ia-who-will-approve": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Previewing Chain Resolution"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "8ib-grant-expenditure": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Expenditures"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Permissions"
+    }
+  ],
+  "8ic-waive-dues": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Waiving Dues"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
+  "8id-fundraising-event": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Adding a Fundraising Event"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Pages"
+    }
+  ],
+  "8ie-create-campaign": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Creating a Campaign"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Enums"
+    }
+  ],
+  "8if-generate-dues": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Generating Member Dues"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
+  "8ig-create-budget": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating a Budget"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Setting up the year"
+    }
+  ],
+  "8ih-budget-category": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating a Category"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Setting up the year"
+    }
+  ],
+  "8ii-issue-check": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Issuing a Check"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "8ij-grant-opportunity": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Adding an Opportunity"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8ik-void-check": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Voiding an Issued Check"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "8il-dues-schedule": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating a Dues Schedule"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
+  "8im-record-donation": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Creating a Donation Record"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Key Features"
+    }
+  ],
+  "8in-grant-application": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Creating an Application"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Application lifecycle"
+    }
+  ],
+  "8io-grant-budget-items": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Budget Items"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## Data Model"
+    }
+  ],
+  "8ip-event-results": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Tracking Results"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "### Dashboard figures _(2026-11-27)_"
+    }
+  ],
+  "8iq-retire-opportunity": [
+    {
+      "file": "docs/training/12-grants-fundraising.md",
+      "heading": "### Editing or Retiring an Opportunity"
+    },
+    {
+      "file": "wiki/Module-Grants-Fundraising.md",
+      "heading": "## API Endpoints"
+    }
+  ],
+  "8ir-create-fiscal-year": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating a Fiscal Year"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Pages"
+    }
+  ],
+  "8is-approval-chain": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating an Approval Chain"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Edge cases"
+    }
+  ],
+  "8it-expense-report": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating an Expense Report"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
+  "8iu-check-request": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Creating a Check Request"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Enabling it"
+    }
+  ],
+  "8iv-cash-advance": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Asking for an Advance (members)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
+  "8iw-account-advance": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Accounting for an Advance (members)"
+    },
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Recording Returned Cash (Treasurer)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
+  "8ix-course-completion": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Claiming the Course Is Done (members)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
+  "8iy-reimbursement-type": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Setting Up Reimbursement Types (Treasurer)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
+  "8iz-next-year-request": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Requesting Next Year's Budget (Line Owners)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Next year's budget"
+    }
+  ],
+  "8ja-decide-reimbursement": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Deciding a Reimbursement Request (approvers)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
+  "8jb-adopt-fiscal-year": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Adopting and Starting a Fiscal Year"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Next year's budget"
+    }
+  ],
+  "8jc-confirm-amendment": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Confirming an Amendment"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Changing a line's amount: amendments"
+    }
+  ],
+  "8jd-verify-completion": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Verifying a Completion Claim (finance managers)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
+  "8je-purchase-fulfilment": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Progressing a Purchase Request After Approval"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "8jf-pay-report-by-check": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Paying a Report by Check"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
+  "8jg-edit-budget-line": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Editing a Budget"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Changing a line's amount: amendments"
+    }
+  ],
+  "8jh-retire-dues-schedule": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Dues Schedules"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
+  "8ji-fix-draft-report": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Correcting or Withdrawing a Draft Report"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "8jj-reconcile-register": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Reconciling the register with the bank"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reports"
+    }
+  ],
+  "8jk-restrict-category-lines": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Who Can Charge a Category's Lines"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Setting up the year"
+    }
+  ],
+  "8jl-budget-vs-actual": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Running budget vs actual for a meeting"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reports"
+    }
+  ],
+  "8jm-claim-purchase-back": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Paying Yourself Back for a Purchase"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
+  "8jn-screening-costs": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Screening Costs"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reports"
+    },
+    {
+      "file": "wiki/Module-Medical-Screening.md",
+      "heading": "### 1. Set up requirements"
+    }
+  ],
+  "8jo-my-dues": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### My Dues — for every member"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
+  "8jp-expense-deadline": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### The Deadline for Claiming Expenses"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Rules set by a settings administrator"
+    }
+  ],
+  "8jq-cancel-check-request": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Withdrawing or Cancelling a Check Request"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "8jr-advance-for-member": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Raising an Advance for a Member (Treasurer)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Cash advances and reimbursing a purchase"
+    }
+  ],
+  "8js-edit-cancel-purchase": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Editing and Cancelling"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "8jt-quickbooks-export": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Running an Export"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
+  "8ju-no-chain-approval": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### When No Approval Chain Applies"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
+  "8jv-restricted-fund": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Restricted Funds"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Restricted funds"
+    }
+  ],
+  "8jw-functional-expenses": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Classifying Expenses"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reports"
+    }
+  ],
+  "8jx-budget-owners": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Budget Owners"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Permissions"
+    }
+  ],
+  "8jy-dues-payment-history": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Payment History"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
+  "8jz-charge-to-grant": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Charging a request to a grant"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Paying from a grant"
+    }
+  ],
+  "8ka-cover-grant-overrun": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Covering a Grant Overrun"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Covering a grant overrun"
+    }
+  ],
+  "8kb-reimbursement-payouts": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Getting Paid (members and finance managers)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
+  "8kc-chart-of-accounts": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Checking Account Names Against QuickBooks"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
+  "8kd-plan-next-year": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Planning Next Year (Treasurer)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Next year's budget"
+    }
+  ],
+  "8ke-export-history": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Export History"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
+  "8kf-advance-accounts": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Cash Advances"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
+  "8kg-dues-summary": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Dues Summary"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
+  "8kh-grant-accounts": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Grant Accounts"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Paying from a grant"
+    }
+  ],
+  "8ki-budget-detail": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Viewing Budget Details"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Pages"
+    }
+  ],
+  "8kj-chain-steps": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Adding Steps to a Chain"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
+  "8kk-completion-deadline": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### The Completion Deadline"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Reimbursement requests"
+    }
+  ],
+  "8kl-dues-statuses": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Member Dues Statuses"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Dues"
+    }
+  ],
+  "8km-dues-accounts": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Dues Payments"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## QuickBooks export"
+    }
+  ],
+  "8kn-mileage-rate": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "#### Claiming mileage with a trip log"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Rules set by a settings administrator"
+    }
+  ],
+  "8ko-mileage-trips": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "#### Claiming mileage with a trip log"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Raising and approving a request"
+    }
+  ],
+  "8kp-which-chain": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Chain Resolution (Specificity)"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
+  "8kq-step-statuses": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Approval Step Statuses"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "### Approval chains"
+    }
+  ],
+  "8kr-budget-totals": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Budget Summary"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Pages"
+    }
+  ],
+  "8ks-year-statuses": [
+    {
+      "file": "docs/training/11-finance.md",
+      "heading": "### Fiscal Year Statuses"
+    },
+    {
+      "file": "wiki/Module-Finance.md",
+      "heading": "## Closing the year"
+    }
+  ],
   "16-training-07-knowledge-tests": [
     {
       "file": "docs/training/02-knowledge-tests.md",

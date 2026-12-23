@@ -131,6 +131,9 @@ provider on PayPal's capture ID.
 
 ## Payment Outcomes
 
+<!-- video: 8hi-paypal-review-queue-vertical.mp4 -->
+<!-- /video -->
+
 | Outcome               | Meaning                                                              |
 | --------------------- | -------------------------------------------------------------------- |
 | Applied               | Matched and settled                                                  |

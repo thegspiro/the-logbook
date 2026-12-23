@@ -1094,6 +1094,9 @@ Each rule has its own on/off switch. A switched-off rule keeps its settings.
 
 ### Changing or deleting a rule _(2026-10-25)_
 
+<!-- video: 8gn-notification-rule-changes-vertical.mp4 -->
+<!-- /video -->
+
 Members who manage notifications see an edit (pencil) and a delete (bin) icon on
 each rule's row. Either can switch a notification back **on** or **off** for
 the whole department: a trigger with no rules sends as normal, and one with

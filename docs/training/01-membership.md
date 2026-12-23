@@ -3815,6 +3815,9 @@ straight away.
 
 ## History _(2026-11-03)_
 
+<!-- video: 8gp-department-history-vertical.mp4 -->
+<!-- /video -->
+
 History is your department's archive. It keeps a record of the people who
 served before, honors those who died in the line of duty, and lets the
 department check a record before anyone outside sees it.
@@ -3856,7 +3859,9 @@ The **Department History** page shows:
 - **Drafts**, if you can edit records;
 - **Latest articles** _(2026-11-23)_, up to five published articles, when
   there are any; and
-- **From the archive**, the latest published records.
+- **From the archive**, up to eight records you can read, in order of last
+  name. Drafts are left out, so a historian with drafts near the top of the
+  alphabet sees fewer than eight.
 
 Three permissions control the rest. The seeded **Historian**, **Chief** and
 **President** positions hold all three.

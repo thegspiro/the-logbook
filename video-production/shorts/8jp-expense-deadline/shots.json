@@ -1,0 +1,43 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JP",
+  "title": "The Deadline for Claiming Expenses",
+  "callout": "Finance → Settings → Approval Chains → Deadline for claiming expenses",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "How long can members wait to claim an expense? A settings administrator decides, in Finance, Settings, Approval Chains.",
+      "caption": "Deadline for claiming expenses"
+    },
+    {
+      "id": "warn",
+      "say": "Pick the Warn option. 60 days is the most allowed, the time the IRS treats as reasonable.",
+      "speak": "Pick the Warn option. Sixty days is the most allowed, the time the I R S treats as reasonable.",
+      "caption": "Warn · 60 days at most"
+    },
+    {
+      "id": "save",
+      "say": "Then save it. Choosing Block instead would stop a report with a late line from being submitted.",
+      "caption": "Block: cannot be submitted"
+    },
+    {
+      "id": "submit",
+      "say": "A member submits a report with a line from three months ago. It goes through, marked Submitted late.",
+      "caption": "Submitted late"
+    },
+    {
+      "id": "queue",
+      "say": "The Treasurer sees one late line on Approvals. Approving it asks a second question.",
+      "caption": "1 late line"
+    },
+    {
+      "id": "confirm",
+      "say": "Tap I've reviewed it, approve, and that confirmation is recorded with the approval.",
+      "caption": "I've reviewed it, approve"
+    }
+  ]
+}

@@ -565,6 +565,9 @@ _(2026-11-21, #4531)_.
 <!-- video: 8cp-trainers-for-other-seats-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8gv-past-shifts-lock-vertical.mp4 -->
+<!-- /video -->
+
 <!-- video: 09-pipelines-officer-05-training-seats.mp4 -->
 <!-- /video -->
 
@@ -1374,6 +1377,9 @@ endpoints need `scheduling.report`, and **Availability** needs
 ---
 
 ## Shift History Import
+
+<!-- video: 8gl-shift-history-import-vertical.mp4 -->
+<!-- /video -->
 
 `scheduling.manage` users bring past shifts in from a CSV (one row per member
 per shift) at `/scheduling/admin/history-import`; the full walkthrough is the

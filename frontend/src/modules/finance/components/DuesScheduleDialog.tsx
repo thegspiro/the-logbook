@@ -346,7 +346,7 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
       <div className="space-y-4">
         <p id="dues-schedule-form-description" className="text-theme-text-secondary text-sm">
           {isEdit
-            ? 'Changes apply to dues generated from now on. Dues already generated keep the amount and due date they were created with.'
+            ? 'A new amount or due date applies to dues generated from now on. A new grace period or late fee also applies to unpaid dues not yet charged one.'
             : 'What each member owes and when. Saving bills nobody yet: use Generate dues to create a dues record for every member it applies to.'}
         </p>
         {termsNotYetApplied && (
@@ -661,7 +661,8 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
               }}
             />
             <span className="text-theme-text-primary">
-              Active — an inactive schedule is listed last and bills nobody; its dues records stay.
+              Active — an inactive schedule is listed last and cannot generate dues; dues already generated from it
+              still count.
             </span>
           </label>
         )}

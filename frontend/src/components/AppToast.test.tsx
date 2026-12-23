@@ -141,8 +141,25 @@ describe('AppToast', () => {
     });
 
     const message = await screen.findByText('Could not save the event');
-    expect(message).toHaveAttribute('role', 'status');
+    expect(message).toHaveAttribute('role', 'alert');
     expect(message).not.toHaveTextContent('Close');
+  });
+
+  it('announces an error as an alert and a success as a status', async () => {
+    renderToaster();
+    act(() => {
+      toast.error('Could not save the event');
+      toast.success('Saved');
+    });
+
+    const error = await screen.findByText('Could not save the event');
+    expect(error).toHaveAttribute('role', 'alert');
+    // The alert role is assertive already; repeating it as aria-live can make
+    // VoiceOver on iOS read the message twice.
+    expect(error).not.toHaveAttribute('aria-live');
+    const success = await screen.findByText('Saved');
+    expect(success).toHaveAttribute('role', 'status');
+    expect(success).toHaveAttribute('aria-live', 'polite');
   });
 
   it('gives a success notice no close button', async () => {

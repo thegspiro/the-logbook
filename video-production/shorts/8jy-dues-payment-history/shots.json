@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JY",
+  "title": "A Member's Dues Payment History",
+  "callout": "Dues → the history icon",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Dana's dues read Paid. But her row shows only the total, and the date of the last payment.",
+      "caption": "The row: a total and a date"
+    },
+    {
+      "id": "open",
+      "say": "To see how she paid, tap the history icon on her row. Payment history opens.",
+      "caption": "The history icon"
+    },
+    {
+      "id": "list",
+      "say": "Each payment is its own entry: the amount, the method, the check or receipt number, any notes, and when it was received.",
+      "caption": "Every payment, one by one"
+    },
+    {
+      "id": "who",
+      "say": "Each one also names the officer who recorded it. Here, three installments, entered by two treasurers.",
+      "caption": "Who recorded it"
+    },
+    {
+      "id": "bank",
+      "say": "So when the bank returns a check, its number tells you which payment it was. Nothing here can be edited or removed.",
+      "caption": "Match the check number"
+    },
+    {
+      "id": "viewer",
+      "say": "Without the Finance manager permission, you see only your own dues, and your own payment history.",
+      "caption": "Viewers: your own dues"
+    }
+  ]
+}

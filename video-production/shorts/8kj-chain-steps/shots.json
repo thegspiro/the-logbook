@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KJ",
+  "title": "Adding Steps to an Approval Chain",
+  "callout": "Finance → Settings → Approval Chains",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "To add a step to an approval chain, open Approval Chains in the finance settings and tap the chain. Its steps are listed in order.",
+      "caption": "Finance → Settings → Approval Chains"
+    },
+    {
+      "id": "add",
+      "say": "Tap Add step and name it. An approval step asks who approves it, and can approve small amounts on its own.",
+      "caption": "Add step → Approval"
+    },
+    {
+      "id": "notify",
+      "say": "Change the step type to Notification. It marks the request's timeline and does not hold it up. It does not send an email.",
+      "caption": "Notification: no email is sent"
+    },
+    {
+      "id": "added",
+      "say": "Tap Add step. The new step goes to the end of the chain.",
+      "caption": "Step added"
+    },
+    {
+      "id": "move",
+      "say": "Use the arrows to move it up. Now the Board is told first, and then the Chief decides.",
+      "caption": "Move up"
+    },
+    {
+      "id": "edit",
+      "say": "The pencil opens Edit chain, with the name, the description, and Active. Turning a chain off does not change requests already going through it.",
+      "caption": "Edit chain → Active"
+    },
+    {
+      "id": "saved",
+      "say": "Then save it with the Save chain button. What it applies to, its category, its amounts and the default flag are set when it is created.",
+      "caption": "Chain saved"
+    }
+  ]
+}

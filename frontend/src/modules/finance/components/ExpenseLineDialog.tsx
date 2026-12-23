@@ -45,6 +45,7 @@ import { useGrantLineOptions } from '../hooks/useGrantLineOptions';
 import { MileageTripLog } from './MileageTripLog';
 import { useMileageRate } from '../hooks/useMileageRate';
 import {
+  earliestTripDate,
   formatMileageRate,
   fromStoredTrips,
   priceTrips,
@@ -170,15 +171,19 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
   const requestClose = useDiscardGuard({ isDirty, onClose: close });
 
   const isMileage = expenseType === ExpenseType.MILEAGE;
-  // A log only counts while the line is mileage and the department has a rate.
-  const priceable = isMileage && Boolean(mileageRate) && trips.length > 0;
-  // With no rate to price it at (cleared since, or not read), a stored log
-  // cannot be edited, but it is still the line's: it is left alone, with the
-  // amount and rate it was priced at, unless the member removes it.
-  const keptLog = isMileage && !mileageRate && trips.length > 0 && Boolean(line);
+  // A log the line already carries, untouched: an edit leaves it out of the
+  // payload, so the server keeps the rate it was priced at
+  // (FinanceService._settle_edited_trip_log) even if the department's rate
+  // has changed or been cleared since.
+  const keptLog = isMileage && Boolean(line?.mileageTrips?.length) && trips === initial.current.trips;
+  const pricingRate = keptLog && line?.mileageRate != null ? String(line.mileageRate) : mileageRate;
+  // A log only counts while the line is mileage and there is a rate to price it.
+  const priceable = isMileage && Boolean(pricingRate) && trips.length > 0;
   const logged = priceable || keptLog;
-  const previewAmount = priceable ? priceTrips(trips, mileageRate) : null;
+  const previewAmount = priceable ? priceTrips(trips, pricingRate) : null;
   const late = logged ? null : lateWarning(dateIncurred);
+  const firstTrip = earliestTripDate(trips);
+  const lateTrip = logged && firstTrip ? lateWarning(firstTrip) : null;
 
   const flag = (next: Partial<Record<LineField, string>>) => {
     setErrors(next);
@@ -428,7 +433,9 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
                 {errors.mileageTrips}
               </p>
             )}
-            {keptLog ? (
+            {keptLog && !mileageRate ? (
+              // With no department rate a changed trip could not be priced, so
+              // the log is shown as it stands and can only be kept or removed.
               <div className="alert-info space-y-2 text-sm">
                 <p>
                   {`This line has a trip log of ${totalMiles(trips)} miles, priced at ${formatMileageRate(line?.mileageRate)} a mile. `}
@@ -448,8 +455,9 @@ export const ExpenseLineDialog: React.FC<ExpenseLineDialogProps> = ({
                     setTrips(next);
                     clearError('mileageTrips');
                   }}
-                  rate={mileageRate}
+                  rate={pricingRate}
                   today={getTodayLocalDate(tz)}
+                  lateWarning={lateTrip}
                 />
               )
             )}

@@ -218,6 +218,9 @@ A finalized attempt can be regraded with **Save regrade** only while it has not 
 
 ## Retakes
 
+<!-- video: 8hh-retake-unlock-vertical.mp4 -->
+<!-- /video -->
+
 - **Draw a fresh paper on each retake** draws from the current test and banks, including fresh calculated values. With it off, a retake reuses the previous paper and its values, but not the member’s answers.
 - A **Cooldown in hours** delays the next start after submission. **Require an officer unlock for retakes** makes an unlock necessary after the first attempt. In the **Grading Queue**, select a test to see its history, then use **Unlock retake** on a graded attempt. The one-use unlock bypasses the cooldown and the unlock requirement when needed; it does not bypass pending review or a requirement’s attempt limit. Unlocks not used yet are listed under **Unlocked retakes not used yet** on the test’s **Questions & results** page, where **Withdraw** takes one back.
 

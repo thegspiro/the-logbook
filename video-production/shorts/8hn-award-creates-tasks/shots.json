@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HN",
+  "title": "Set the Dates Before You Mark a Grant Awarded",
+  "callout": "Edit → Application Status → Awarded",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The funder said yes. Before you mark this grant Awarded, check its dates.",
+      "caption": "Submitted, grant period set"
+    },
+    {
+      "id": "edit",
+      "say": "Tap Edit. It links an equipment opportunity, a start and an end date, and quarterly reporting.",
+      "caption": "Opportunity · dates · Quarterly"
+    },
+    {
+      "id": "award",
+      "say": "Set Application Status to Awarded, and tap the Save Changes button.",
+      "caption": "Application Status → Awarded"
+    },
+    {
+      "id": "tasks",
+      "say": "Open Compliance and Follow-Up. A Performance Report falls due every three months from the start date.",
+      "caption": "A report every quarter"
+    },
+    {
+      "id": "closeout",
+      "say": "The Grant Closeout Report is due ninety days after the end date, and the equipment inventory on the end date.",
+      "caption": "Closeout: end date + 90 days"
+    },
+    {
+      "id": "log",
+      "say": "The Activity Log notes that five compliance tasks were created.",
+      "caption": "5 compliance tasks created"
+    },
+    {
+      "id": "close",
+      "say": "Set the dates and the frequency first, or in the same save. Added later, they create nothing.",
+      "caption": "Set the dates first"
+    }
+  ]
+}

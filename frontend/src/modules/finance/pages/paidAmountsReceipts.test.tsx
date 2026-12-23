@@ -109,6 +109,8 @@ const check = (overrides: Record<string, unknown> = {}) => ({
   amount: '60.00',
   status: 'approved',
   requestedBy: 'u-member',
+  // The backend's answer for a treasurer who neither requested nor raised it.
+  canIssue: true,
   receiptRequired: true,
   approvalSteps: [],
   createdAt: '2026-10-14T16:52:00Z',

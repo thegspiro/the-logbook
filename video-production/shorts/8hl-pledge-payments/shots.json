@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HL",
+  "title": "A Gift Toward a Pledge Updates the Pledge",
+  "callout": "Record Donation → Pays toward a pledge",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A donor pledged $600 to the thermal camera fund. It reads Pending, with nothing received yet.",
+      "speak": "A donor pledged six hundred dollars to the thermal camera fund. It reads Pending, with nothing received yet.",
+      "caption": "Pledged $600 · Pending"
+    },
+    {
+      "id": "record",
+      "say": "When the first check comes in, open Donations and tap Record Donation. Enter $250, and choose the campaign it was given to.",
+      "speak": "When the first check comes in, open Donations and tap Record Donation. Enter two hundred fifty dollars, and choose the campaign it was given to.",
+      "caption": "Donations → Record Donation"
+    },
+    {
+      "id": "pledge",
+      "say": "Choose the donor. Under Pays toward a pledge, pick the $600 pledge, and record the donation.",
+      "speak": "Choose the donor. Under Pays toward a pledge, pick the six hundred dollar pledge, and record the donation.",
+      "caption": "Pays toward a pledge"
+    },
+    {
+      "id": "partly",
+      "say": "Back on Pledges, $250 is received, $350 remains, and the status reads Partly received.",
+      "speak": "Back on Pledges, two hundred fifty dollars is received, three hundred fifty remains, and the status reads Partly received.",
+      "caption": "Partly received · $350 remaining"
+    },
+    {
+      "id": "second",
+      "say": "When the rest comes in, record $350 more, and pick the same pledge again.",
+      "speak": "When the rest comes in, record three hundred fifty dollars more, and pick the same pledge again.",
+      "caption": "Second gift: $350"
+    },
+    {
+      "id": "fulfilled",
+      "say": "Open Pledges again. It reads Fulfilled, with nothing remaining, and its due date reminders stop.",
+      "caption": "Fulfilled · nothing remaining"
+    }
+  ]
+}

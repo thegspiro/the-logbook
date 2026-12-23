@@ -743,7 +743,7 @@ const ItemTable: React.FC<ItemTableProps> = ({
                         <th
                           scope="rowgroup"
                           colSpan={20}
-                          className="border-theme-surface-border border-y px-3 py-2 text-left"
+                          className="rwd-table-lead border-theme-surface-border border-y px-3 py-2 text-left"
                         >
                           <button
                             type="button"
@@ -944,7 +944,9 @@ const ItemTable: React.FC<ItemTableProps> = ({
                         <td data-label="Cost" className="hidden">
                           {cost || '--'}
                         </td>
-                        <td className="px-3 py-3">
+                        {/* Labelled, though blank, so card mode keeps it: the pin has
+                            no other way in on a phone, tablet or narrow laptop. */}
+                        <td data-label="" className="px-3 py-3">
                           <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
@@ -961,7 +963,7 @@ const ItemTable: React.FC<ItemTableProps> = ({
                             </button>
                             <Link
                               to={`/inventory/items/${item.id}`}
-                              className="text-theme-text-muted hover:text-theme-text-primary"
+                              className="btn-icon-sm text-theme-text-muted hover:text-theme-text-primary"
                               aria-label={`View ${item.name}`}
                             >
                               <ChevronRight className="h-4 w-4" />

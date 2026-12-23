@@ -21,6 +21,9 @@ department's own website can then show. **Off by default.**
 
 ## Enabling it
 
+<!-- video: 8gp-department-history-vertical.mp4 -->
+<!-- /video -->
+
 **Administration → Organization Settings → Organization → Modules**
 (`/settings`, needs `settings.manage`). History is listed under **Additional
 Modules**.

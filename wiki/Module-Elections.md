@@ -333,6 +333,9 @@ Election-Wide Voter Rules.
 <!-- video: 8fn-waived-meeting-voting-rule-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 8gt-voter-rules-vertical.mp4 -->
+<!-- /video -->
+
 This is version 1, which elections created before 2026-11-13 still carry.
 `elections.eligibility_rules` (`ElectionEligibilityRules`) is copied from
 the department's defaults (`org.settings.election_eligibility.rules`, set on
@@ -748,6 +751,9 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   cleared statement is sent as `null`.
 
 ### Saved Ballot Templates
+
+<!-- video: 8gz-ballot-templates-vertical.mp4 -->
+<!-- /video -->
 
 A secretary who runs the same officer slate every year saves the ballot as a
 **named, reusable template** and applies it to next year's election instead of

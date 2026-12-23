@@ -243,10 +243,13 @@ publishes them. Your department cannot choose to show them on the roster.
 
 ### Photo Use Consent
 
+<!-- video: 8gy-photo-use-consent-vertical.mp4 -->
+<!-- /video -->
+
 You set whether your photograph may be used under **My Account → Privacy →
 Privacy Choices**. The people who publish — choosing images for a newsletter, a
 social post or a press release — see the whole department's answers on one
-roster: **Communications → Photo Use Consent**.
+roster: **Administration → Forms & Comms → Photo Use Consent**.
 
 - It shows who has agreed, who has declined and who has not answered.
 - It shows only what identifies a member on a photo call sheet: name, rank,
@@ -263,6 +266,9 @@ positions hold it.
 ![Photo Use Consent, captured as the administrator (who holds users.view_consents): one member agreed, one declined and twenty not answered, with the roster showing each member's standing](./images/19-43-photo-use-consent.png)
 
 ### Location in the Photos You Upload
+
+<!-- video: 8gw-photo-location-vertical.mp4 -->
+<!-- /video -->
 
 _(2026-12-02)_ A phone records where a photo was taken, and the time and the
 phone's make, inside the photo file. The Logbook removes that hidden
@@ -352,6 +358,9 @@ your information is never sold and never used for advertising.
 > department runs.
 
 ### Changing the wording (Officers)
+
+<!-- video: 8hq-propose-not-publish-vertical.mp4 -->
+<!-- /video -->
 
 > **Required Permission:** "View legal documents and propose revisions" to read
 > and propose; "Publish legal document revisions to the public pages" to
