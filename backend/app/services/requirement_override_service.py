@@ -7,8 +7,8 @@ attendance. The rules that keep it rare live here:
 
 - only a requirement of type SESSION_ATTENDANCE with ``allows_chief_override``
   accepts one;
-- only a member holding a Chief position (CHIEF_POSITION_SLUGS) may record or
-  revoke one. It is a position, not a permission, on purpose: no role and no
+- only a member holding the Chief's rank or position (CHIEF_POSITION_SLUGS) may
+  record or revoke one. It is an office, not a permission, on purpose: no role and no
   wildcard grant reaches it, the IT Manager's included;
 - a reason is required, and an override is revoked rather than deleted, so
   who granted it stays on record.
@@ -31,19 +31,21 @@ from app.models.training import (
 )
 from app.models.user import User
 from app.services.suspension_policy import is_suspended
-from app.services.training_compliance import member_position_slugs
+from app.utils.held_positions import holds_any_position
 from app.utils.org_scoping import is_in_org
 from app.utils.separation_of_duties import is_own_grant
 
 
 def holds_chief_position(user: User) -> bool:
-    """Whether ``user`` holds a Chief position. ``user.positions`` must be loaded.
+    """Whether ``user`` is a Chief, by rank or position.
+
+    ``user.positions`` must be loaded.
 
     Never while suspended: the position grants nothing until the suspension ends.
     """
     if is_suspended(user):
         return False
-    return any(slug in CHIEF_POSITION_SLUGS for slug in member_position_slugs(user))
+    return holds_any_position(user, CHIEF_POSITION_SLUGS)
 
 
 def accepts_override(requirement: TrainingRequirement) -> bool:

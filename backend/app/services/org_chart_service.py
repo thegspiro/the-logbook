@@ -35,8 +35,8 @@ from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
     Position,
     User,
-    user_positions,
 )
+from app.utils.held_positions import member_holds_position
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import assert_in_org
@@ -143,10 +143,12 @@ class OrgChartService:
         if not position_ids:
             return {}
         result = await self.db.execute(
-            select(user_positions.c.position_id, User)
-            .join(User, User.id == user_positions.c.user_id)
+            select(Position.id, User)
+            .select_from(Position)
+            .join(User, member_holds_position())
             .where(
-                user_positions.c.position_id.in_(list(position_ids)),
+                Position.id.in_(list(position_ids)),
+                Position.organization_id == organization_id,
                 User.organization_id == organization_id,
                 User.status.in_(ACTIVE_ACCOUNT_STATUSES),
                 User.deleted_at.is_(None),

@@ -36,6 +36,7 @@ from app.services.email_policy import (
 )
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
+from app.utils.held_positions import holds_any_position
 from app.utils.org_timezone import resolve_org_today
 
 
@@ -206,11 +207,7 @@ async def check_and_auto_archive(
             .options(selectinload(User.roles))
         )
         admins = admin_result.scalars().all()
-        notified = [
-            u
-            for u in admins
-            if any(r.slug in ADMIN_NOTIFY_ROLE_SLUGS for r in (u.roles or []))
-        ]
+        notified = [u for u in admins if holds_any_position(u, ADMIN_NOTIFY_ROLE_SLUGS)]
         admin_emails = [
             u.email
             for u in notified

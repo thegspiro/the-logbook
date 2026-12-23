@@ -59,7 +59,6 @@ from app.models.user import (
     Organization,
     Position,
     User,
-    user_positions,
 )
 from app.schemas.evaluation import TemplateWorkflow, WorkflowStep
 from app.services.email_policy import (
@@ -67,6 +66,7 @@ from app.services.email_policy import (
     department_required_kinds,
     member_receives_email,
 )
+from app.utils.held_positions import member_holds_position
 from app.utils.org_timezone import scheduling_timezone, today_in
 
 EVALUATION_PATH = "/reports/evaluations/{id}"
@@ -271,11 +271,10 @@ class EvaluationNoticeService:
         return await self._current(
             organization_id,
             select(User)
-            .join(user_positions, user_positions.c.user_id == User.id)
             .join(
                 Position,
                 and_(
-                    Position.id == user_positions.c.position_id,
+                    member_holds_position(),
                     Position.organization_id == organization_id,
                 ),
             )

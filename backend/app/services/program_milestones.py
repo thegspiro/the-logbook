@@ -89,8 +89,8 @@ from app.models.user import (
     Organization,
     Position,
     User,
-    user_positions,
 )
+from app.utils.held_positions import member_holds_position
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 
 # Enrollments a milestone is baselined against when it is created or edited.
@@ -952,8 +952,8 @@ async def officer_recipients(
     position_ids = [str(p) for p in (milestone.notify_position_ids or [])]
     if position_ids:
         rows = await db.execute(
-            select(user_positions.c.user_id)
-            .join(Position, Position.id == user_positions.c.position_id)
+            select(User.id)
+            .join(Position, member_holds_position())
             .where(
                 Position.organization_id == str(organization_id),
                 Position.id.in_(position_ids),

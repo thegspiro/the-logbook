@@ -86,6 +86,7 @@ from app.services.email_theme import (
 )
 from app.utils.constant_time import text_equals
 from app.utils.election_pdf_style import department_identity
+from app.utils.held_positions import holds_any_position
 from app.utils.membership import (
     configured_tiers,
     member_standing,
@@ -1232,12 +1233,7 @@ class ElectionService:
                 return True
 
         # Fallback: check for direct role slug matches
-        user_role_slugs = [role.slug for role in user.roles]
-        for role_slug in user_role_slugs:
-            if role_slug in role_types:
-                return True
-
-        return False
+        return holds_any_position(user, role_types)
 
     def _is_user_attending(self, user_id: str, election: Election) -> bool:
         """Check if a user is checked in as present at the meeting."""
@@ -8827,9 +8823,7 @@ class ElectionService:
         all_users = users_result.scalars().all()
 
         leadership = [
-            user
-            for user in all_users
-            if any(role.slug in leadership_roles for role in user.roles)
+            user for user in all_users if holds_any_position(user, leadership_roles)
         ]
 
         if not leadership:
@@ -10567,7 +10561,7 @@ class ElectionService:
             if member.email
             and (
                 (election.created_by and str(member.id) == str(election.created_by))
-                or any(role.slug in LEADERSHIP_ROLE_SLUGS for role in member.roles)
+                or holds_any_position(member, LEADERSHIP_ROLE_SLUGS)
             )
         ]
         # The creator first, so the report is addressed to the secretary who
@@ -10616,7 +10610,7 @@ class ElectionService:
             for user in users_result.scalars().all():
                 if not user.email:
                     continue
-                if any(role.slug in LEADERSHIP_ROLE_SLUGS for role in user.roles):
+                if holds_any_position(user, LEADERSHIP_ROLE_SLUGS):
                     recipients.append(
                         {
                             "user_id": str(user.id),

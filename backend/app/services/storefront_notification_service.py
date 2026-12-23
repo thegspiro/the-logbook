@@ -95,6 +95,7 @@ from app.services.email_theme import (
     TFOOT_STYLE,
     TH_STYLE,
 )
+from app.utils.held_positions import holds_any_position
 from app.utils.org_timezone import format_in_org_timezone
 from app.utils.storefront_payments import PayPalAccount, build_payment_options
 
@@ -227,8 +228,7 @@ class StorefrontNotificationService:
         for user in result.scalars().all():
             if not user.email:
                 continue
-            slugs = [role.slug for role in (user.roles or [])]
-            if any(slug in slugs for slug in ADMIN_NOTIFY_ROLE_SLUGS):
+            if holds_any_position(user, ADMIN_NOTIFY_ROLE_SLUGS):
                 recipients.add(user.email)
         for extra in (settings.notify_emails if settings else None) or []:
             if isinstance(extra, str) and extra.strip():
@@ -738,7 +738,7 @@ class StorefrontNotificationService:
         return sorted(
             str(user.id)
             for user in result.scalars().all()
-            if any(role.slug in ADMIN_NOTIFY_ROLE_SLUGS for role in (user.roles or []))
+            if holds_any_position(user, ADMIN_NOTIFY_ROLE_SLUGS)
         )
 
     async def send_admin_new_order(
