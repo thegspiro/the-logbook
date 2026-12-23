@@ -549,7 +549,9 @@ class TestMembershipInterestPipelineId:
 
         captured_data = {}
 
-        async def mock_create_prospect(self, organization_id, data, created_by=None):
+        async def mock_create_prospect(
+            self, organization_id, data, created_by=None, *, hold_when_closed=False
+        ):
             captured_data.update(data)
             return prospect
 
@@ -609,7 +611,9 @@ class TestMembershipInterestPipelineId:
 
         captured_data = {}
 
-        async def mock_create_prospect(self, organization_id, data, created_by=None):
+        async def mock_create_prospect(
+            self, organization_id, data, created_by=None, *, hold_when_closed=False
+        ):
             captured_data.update(data)
             return prospect
 
@@ -985,7 +989,9 @@ class TestMetadataPIIExclusion:
 
         captured_data = {}
 
-        async def mock_create_prospect(self, organization_id, data, created_by=None):
+        async def mock_create_prospect(
+            self, organization_id, data, created_by=None, *, hold_when_closed=False
+        ):
             captured_data.update(data)
             return prospect
 
@@ -1059,11 +1065,13 @@ class TestCompleteFormStepIdempotency:
 
         mapped_data = {"first_name": "John"}
 
-        # _complete_form_submission_step runs two queries:
+        # _complete_form_submission_step runs three queries:
         #   1. Find form_submission steps for this pipeline → .scalars().all()
-        #   2. Find progress record → .scalars().first()
+        #   2. Lock the applicant
+        #   3. Find progress record → .scalars().first()
         mock_db.execute.side_effect = [
             _make_result_chain(step),  # step query → .all() returns [step]
+            _make_result_chain(prospect),  # the applicant lock
             _make_result_chain(progress),  # progress query → .first() returns progress
         ]
 

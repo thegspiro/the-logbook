@@ -36,6 +36,11 @@ export interface SealState {
    * number is evidence the bag was opened, not evidence it was not.
    */
   cleared: boolean;
+  /**
+   * The positions it stood in for when it was confirmed. Kept because the
+   * carried counts that decide this move while a draft waits.
+   */
+  clearedItemIds?: string[] | undefined;
 }
 
 interface SealPanelProps {

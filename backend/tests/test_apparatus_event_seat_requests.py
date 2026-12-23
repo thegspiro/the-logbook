@@ -511,7 +511,7 @@ class TestLapsing:
         seat = await _seat(w, event_id, "Santa")
         await self._start_now(db_session, event_id)
 
-        with pytest.raises(ValueError, match="can no longer be requested"):
+        with pytest.raises(ValueError, match="can no longer be taken"):
             await w.service.claim_seat(event_id, seat.id, w.org.id, w.santa)
         assert await _requests(db_session, event_id) == []
         assert w.service.new_request_ids == []

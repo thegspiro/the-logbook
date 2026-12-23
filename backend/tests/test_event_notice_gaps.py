@@ -252,10 +252,10 @@ class TestNobodyIsConfirmedForAFinishedEvent:
         there = await _member(db_session, org, "there")
         waiting = await _member(db_session, org, "waiting")
         event = await _event(db_session, org, NOW - timedelta(days=1), max_attendees=1)
-        await _rsvp(db_session, event, there, "not_going")
+        moved = await _rsvp(db_session, event, there, "not_going")
         queued = await _rsvp(db_session, event, waiting, "waitlisted")
 
-        await EventService(db_session).fill_freed_seats(event.id, org.id)
+        await EventService(db_session)._fill_freed_seats(event.id, org.id, moved=moved)
 
         await db_session.refresh(queued)
         assert queued.status == "waitlisted"

@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 
 from app.api.v1.endpoints import events
 from app.schemas.event import EventUpdate
@@ -52,6 +52,7 @@ async def test_patching_an_unknown_event_is_a_404(change):
     with patch.object(events, "EventService", return_value=service):
         with pytest.raises(HTTPException) as exc:
             await events.update_event(
+                background_tasks=BackgroundTasks(),
                 event_id=uuid4(),
                 event_data=EventUpdate(**change),
                 db=MagicMock(),

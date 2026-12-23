@@ -28,7 +28,13 @@ from app.models.event import (
     RecurrencePattern,
     RSVPStatus,
 )
-from app.schemas.base import UTCDateTime, UTCResponseBase, as_utc
+from app.schemas.base import (
+    MAX_EVENT_DURATION_MINUTES,
+    UTCDateTime,
+    UTCResponseBase,
+    as_utc,
+    check_event_length,
+)
 from app.schemas.column_bounds import INT32_MAX
 from app.schemas.event_request import StaffingRoleNeed
 from app.schemas.recurrence_fields import SkippedDate, WeekOrdinal
@@ -175,14 +181,6 @@ class RequestPipelineUpdate(BaseModel):
     tasks: Optional[List[RequestPipelineTask]] = None
     email_triggers: Optional[Dict[str, EmailTriggerConfig]] = None
 
-
-# An event's default length, bounded at 30 days. The upper bound is not
-# cosmetic: `event_duration_minutes` feeds this straight into
-# `timedelta(minutes=...)` in `resolve_confirmed_end`, and a large enough value
-# raises OverflowError there — a 500 on every attempt to schedule or postpone a
-# request without an explicit end time. 30 days clears any real event (a
-# multi-day fair included) by a wide margin, so nothing legitimate is refused.
-MAX_EVENT_DURATION_MINUTES = 30 * 24 * 60
 
 # The most occurrences one recurring series may have; create_recurring_events
 # refuses more. The waiver series submission takes this many, as the form
@@ -563,6 +561,7 @@ class EventCreate(_AudienceRequest, EventBase):
     def validate_dates(self) -> "EventCreate":
         if self.end_datetime <= self.start_datetime:
             raise ValueError("end_datetime must be after start_datetime")
+        check_event_length(self.start_datetime, self.end_datetime)
         if self.requires_rsvp and self.rsvp_deadline is None:
             raise ValueError("rsvp_deadline is required when requires_rsvp is True")
         return self
@@ -658,6 +657,7 @@ class EventUpdate(_AudienceRequest):
         if self.start_datetime and self.end_datetime:
             if self.end_datetime <= self.start_datetime:
                 raise ValueError("end_datetime must be after start_datetime")
+            check_event_length(self.start_datetime, self.end_datetime)
         return self
 
 
@@ -703,6 +703,7 @@ class EventPostpone(BaseModel):
     def _ends_after_start(self) -> "EventPostpone":
         if self.new_end_datetime <= self.new_start_datetime:
             raise ValueError("The new end must be after the new start")
+        check_event_length(self.new_start_datetime, self.new_end_datetime)
         return self
 
 
@@ -927,6 +928,9 @@ class EventResponse(EventBase, UTCResponseBase):
     not_going_count: Optional[int] = None
     maybe_count: Optional[int] = None
     user_rsvp_status: Optional[str] = None  # Current user's RSVP status
+    # The caller's seat on this apparatus night, as "Officer on E-1". Holding
+    # one answers the RSVP (AP2-24), so the page shows it in place of asking.
+    user_crew_seat: Optional[str] = None
     # The caller is on leave for this training session or business meeting
     # (event_leave): shown "On leave", not asked to RSVP. Derived, never
     # stored (owner decision 2026-12-01).
@@ -943,6 +947,9 @@ class EventResponse(EventBase, UTCResponseBase):
     # holds, so promotion will never reach them. They get no position, and the
     # UI must say why rather than promising a spot that cannot open.
     user_waitlist_exceeds_capacity: bool = False
+    # Waiting with guests on an event that no longer takes them: the member is
+    # passed over until they change their response (EV2-80).
+    user_waitlist_held_for_guests: bool = False
     # Seats taken (sum of 1 + guest_count over going RSVPs). See EventListItem.
     occupied_seats: Optional[int] = None
 
@@ -1090,6 +1097,9 @@ class RSVPResponse(RSVPBase, UTCResponseBase):
     checked_in: bool = False
     checked_in_at: Optional[datetime] = None
     checked_out_at: Optional[datetime] = None
+    # Checked in after the event filled up: present and credited, and not
+    # counted against max_attendees.
+    present_without_seat: bool = False
 
     dietary_restrictions: Optional[str] = None
     accessibility_needs: Optional[str] = None
@@ -1221,6 +1231,26 @@ class RSVPOverride(BaseModel):
         description="Override total attendance duration in minutes",
         le=INT32_MAX,
     )
+    confirm_outside_event: bool = Field(
+        False,
+        description=(
+            "The officer has confirmed times that are off the event's day or "
+            "longer than the event"
+        ),
+    )
+    add_member: bool = Field(
+        False,
+        description=(
+            "Record a member who may not have answered: they are added and "
+            "their times saved together, or neither is"
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _an_added_member_was_there(self) -> "RSVPOverride":
+        if self.add_member and self.override_check_in_at is None:
+            raise ValueError("Enter when the member arrived")
+        return self
 
     @field_validator("override_check_in_at", "override_check_out_at")
     @classmethod
@@ -1298,6 +1328,8 @@ class QRCheckInData(BaseModel):
     # way to tell the two apart and hid the Check In button for exactly the
     # case the backend was built to admit.
     can_check_in: bool
+    # Past the recorded or scheduled end: a check-out is refused (EV2-9).
+    has_ended: bool = False
     location: Optional[str] = None
     location_id: Optional[str] = None
     location_name: Optional[str] = None
@@ -2100,6 +2132,7 @@ class RecurringEventCreate(_AudienceRequest):
         # duration, so an end before the start was stored on the whole series.
         if self.end_datetime <= self.start_datetime:
             raise ValueError("end_datetime must be after start_datetime")
+        check_event_length(self.start_datetime, self.end_datetime)
         if not self.rolling_recurrence and not self.recurrence_end_date:
             raise ValueError(
                 "recurrence_end_date is required unless rolling_recurrence is true"
@@ -2199,6 +2232,8 @@ class BulkAddAttendeesResponse(BaseModel):
     """Response for bulk-adding attendees."""
 
     created_count: int
+    # Members left alone because they had already answered.
+    skipped_count: int = 0
     errors: List[BulkAddAttendeesError]
 
 
@@ -2360,6 +2395,13 @@ class AttendancePetitionApprove(BaseModel):
     check_in_at: UTCDateTime
     check_out_at: UTCDateTime
     review_note: Optional[str] = Field(None, max_length=1000)
+    confirm_outside_event: bool = Field(
+        False,
+        description=(
+            "The officer has confirmed times that are off the event's day or "
+            "longer than the event"
+        ),
+    )
 
     @model_validator(mode="after")
     def _times_in_order(self) -> "AttendancePetitionApprove":

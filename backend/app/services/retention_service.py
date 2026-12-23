@@ -40,6 +40,7 @@ from app.models.ip_security import BlockedAccessAttempt
 from app.models.notification import NotificationLog
 from app.models.skills_testing import SkillTest
 from app.models.user import Organization
+from app.services import form_files
 
 _DELETE_BATCH_SIZE = 1000
 
@@ -243,6 +244,9 @@ class RetentionService:
             ids = (await self.db.execute(query)).scalars().all()
             if not ids:
                 break
+            if model is FormSubmission:
+                # A response's files go with it; the hourly sweep removes them.
+                await form_files.delete_for_submissions(self.db, ids, org_id)
             await self.db.execute(delete(model).where(model.id.in_(ids)))
             await self.db.flush()
             deleted += len(ids)

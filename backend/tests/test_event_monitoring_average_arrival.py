@@ -45,6 +45,7 @@ def _checked_in(at):
         guest_count=0,
         early_check_in_minutes=None,
         override_check_in_at=None,
+        overridden_by=None,
     )
     user = SimpleNamespace(id="user-1", display_name="Sam Ortiz", email="s@example.org")
     return rsvp, user
@@ -71,7 +72,8 @@ async def _stats(start, check_ins):
 async def test_an_average_of_exactly_the_start_is_reported_as_zero():
     start = datetime.now(timezone.utc) - timedelta(minutes=30)
 
-    stats = await _stats(start, [start, start])
+    tap = timedelta(minutes=10)
+    stats = await _stats(start, [start - tap, start + tap])
 
     assert stats["avg_check_in_time_minutes"] == 0
 
@@ -79,9 +81,21 @@ async def test_an_average_of_exactly_the_start_is_reported_as_zero():
 async def test_an_average_before_the_start_is_unchanged():
     start = datetime.now(timezone.utc) - timedelta(minutes=30)
 
-    stats = await _stats(start, [start - timedelta(minutes=10), start])
+    stats = await _stats(
+        start, [start - timedelta(minutes=8), start - timedelta(minutes=2)]
+    )
 
     assert stats["avg_check_in_time_minutes"] == 5.0
+
+
+async def test_a_member_an_officer_checked_in_is_not_averaged():
+    """Checked in after the start, they are stored as arriving at it exactly,
+    which pulled everybody's average towards zero (EV2-86)."""
+    start = datetime.now(timezone.utc) - timedelta(minutes=30)
+
+    stats = await _stats(start, [start - timedelta(minutes=10), start, start])
+
+    assert stats["avg_check_in_time_minutes"] == 10.0
 
 
 async def test_no_check_ins_have_no_average():

@@ -307,6 +307,14 @@ MEDICAL_SCREENING_VIEW_DETAILS = Permission(
     "View the clinical detail of medical screenings (provider, results, notes)",
     PermissionCategory.COMPLIANCE,
 )
+# Owner decision 2026-12-22: the Chief may let a new member's first annual fall
+# more than 13 months after their entry screening. It opens that list only,
+# names and dates, and no screening record or result.
+MEDICAL_SCREENING_APPROVE_GAP = Permission(
+    "medical_screening.approve_gap",
+    "Allow more than 13 months between an entry screening and the first annual",
+    PermissionCategory.COMPLIANCE,
+)
 
 # Scheduling
 SCHEDULING_VIEW = Permission(
@@ -968,6 +976,7 @@ ALL_PERMISSIONS: list[Permission] = [
     MEDICAL_SCREENING_VIEW,
     MEDICAL_SCREENING_VIEW_DETAILS,
     MEDICAL_SCREENING_MANAGE,
+    MEDICAL_SCREENING_APPROVE_GAP,
     SCHEDULING_VIEW,
     SCHEDULING_MANAGE,
     SCHEDULING_ASSIGN,
@@ -1714,6 +1723,10 @@ OPERATIONAL_RANKS: dict[str, dict] = {
             TRAINING_CONFIGURE.name,
             TRAINING_VIEW_ANALYTICS.name,
             COMPLIANCE_MANAGE.name,
+            # The Chief alone, and nothing else in Medical Screening: which
+            # members' screening records the Chief may read stays the
+            # department's choice.
+            MEDICAL_SCREENING_APPROVE_GAP.name,
             SCHEDULING_MANAGE.name,
             SCHEDULING_ASSIGN.name,
             SCHEDULING_SWAP.name,
@@ -3213,6 +3226,26 @@ DEFAULT_POSITIONS["youth_firesetter_interventionist"] = {
     "kind": POSITION_KIND_OFFICE,
     "permissions": list(DEFAULT_POSITIONS["member"]["permissions"])
     + [YOUTH_FIRESETTER_MANAGE.name],
+}
+
+# Whoever runs the department's physicals (owner request, 2026-12-21): the
+# baseline, as its own copy (pitfall #23), plus medical screening. These are
+# health records, so no other seeded position holds them; a department widens
+# that itself. tests/test_physicals_coordinator_position.py holds the set, and
+# migration 5d1a7c93e0b4 gives existing departments the position.
+DEFAULT_POSITIONS["physicals_coordinator"] = {
+    "name": "Physicals Coordinator",
+    "slug": "physicals_coordinator",
+    "description": "Books physicals, records results and tracks medical clearance",
+    "is_system": True,
+    "priority": 55,
+    "kind": POSITION_KIND_OFFICE,
+    "permissions": list(DEFAULT_POSITIONS["member"]["permissions"])
+    + [
+        MEDICAL_SCREENING_VIEW.name,
+        MEDICAL_SCREENING_VIEW_DETAILS.name,
+        MEDICAL_SCREENING_MANAGE.name,
+    ],
 }
 
 

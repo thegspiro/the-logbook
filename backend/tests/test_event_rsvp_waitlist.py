@@ -563,7 +563,7 @@ class TestResubmittingAWaitlistedRsvpCannotJumpTheQueue:
         import inspect
 
         source = inspect.getsource(EventService.create_or_update_rsvp)
-        assert "1 + EventRSVP.guest_count <= event.max_attendees" in source
+        assert "promotable_party_sql(event)" in source
         assert "EventRSVP.responded_at < existing_rsvp.responded_at" in source
 
 
@@ -803,7 +803,7 @@ class TestPromoteFromWaitlist:
         import inspect
 
         source = inspect.getsource(EventService.promote_from_waitlist)
-        assert "1 + EventRSVP.guest_count <= event.max_attendees" in source
+        assert "promotable_party_sql(event)" in source
 
     async def test_promotion_is_recorded_as_automatic_in_rsvp_history(self):
         """W19-3: the promotion writes an rsvp_history row marked automatic,

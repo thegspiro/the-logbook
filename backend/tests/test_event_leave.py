@@ -2,10 +2,10 @@
 
 Owner decisions 2026-11-30 and 2026-12-01: for a training session or business
 meeting, a member on an active leave of absence that day, or (for a training
-session) under an active training waiver that is blanket or names a
-requirement the session counts toward, is shown "On leave" rather than asked
-to RSVP, and RSVP reminders skip them. Derived, never stored. The rule is the
-"missed mandatory events" one (EventService._excused_by_training_waiver).
+session) under an active training waiver that is blanket or names every
+requirement the session counts toward (owner decision 2026-12-16), is shown
+"On leave" rather than asked to RSVP, and RSVP reminders skip them. Derived,
+never stored. The rule is the waiver card's (attendance_waiver_service).
 """
 
 import uuid
@@ -165,6 +165,54 @@ class TestTheRule:
         await db_session.flush()
 
         assert (await _away(db_session, dept))["drill"] == set()
+
+    async def test_a_waiver_must_name_every_requirement_the_session_counts_toward(
+        self, db_session, dept
+    ):
+        """Owner decision 2026-12-16: the waiver card's rule. One of two is
+        not leave, because the card still offers to excuse the member."""
+        both = await make_session(
+            db_session,
+            dept.org,
+            DRILL,
+            link=[dept.drills, dept.other_req],
+            title="Drill and EMS",
+        )
+        event = as_leave_event(await db_session.get(Event, both))
+        db_session.add(_waiver(dept, [str(dept.drills.id)]))
+        await db_session.flush()
+
+        assert (
+            await on_leave_by_event(db_session, dept.org, [dept.member], [event]) == {}
+        )
+
+        db_session.add(_waiver(dept, [str(dept.drills.id), str(dept.other_req.id)]))
+        await db_session.flush()
+
+        assert await on_leave_by_event(
+            db_session, dept.org, [dept.member], [event]
+        ) == {both: {dept.member}}
+
+    async def test_a_requirement_that_does_not_grade_the_member_is_not_needed(
+        self, db_session, dept
+    ):
+        officers_only = await make_requirement(
+            db_session, dept.org, name="Officers", applies_to_all=False
+        )
+        both = await make_session(
+            db_session,
+            dept.org,
+            DRILL,
+            link=[dept.drills, officers_only],
+            title="Drill for all",
+        )
+        event = as_leave_event(await db_session.get(Event, both))
+        db_session.add(_waiver(dept, [str(dept.drills.id)]))
+        await db_session.flush()
+
+        assert await on_leave_by_event(
+            db_session, dept.org, [dept.member], [event]
+        ) == {both: {dept.member}}
 
 
 class TestTheScreens:

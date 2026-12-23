@@ -17,6 +17,11 @@ from typing import Optional, Union
 
 from fastapi import HTTPException, status
 
+from app.services.attendance_correction import (
+    CORRECTION_CONFIRM_PREFIX,
+    CORRECTION_WARNING_TYPE,
+    CorrectionNeedsConfirmation,
+)
 from app.services.event_service import attendance_lock_reason
 
 
@@ -40,3 +45,24 @@ def attendance_lock_http_error(
     if reason is None:
         return None
     return HTTPException(status_code=status.HTTP_409_CONFLICT, detail=reason)
+
+
+def correction_confirm_http_error(
+    error: Union[str, BaseException],
+) -> Optional[HTTPException]:
+    """A 409 asking the officer to confirm unusual attendance times, or None.
+
+    The detail is structured, as the training phase gate's is, so the screen
+    can ask its question and send the same times again with
+    ``confirm_outside_event`` rather than show a dead end.
+    """
+    if isinstance(error, CorrectionNeedsConfirmation):
+        message = str(error)
+    elif isinstance(error, str) and error.startswith(CORRECTION_CONFIRM_PREFIX):
+        message = error[len(CORRECTION_CONFIRM_PREFIX) :]
+    else:
+        return None
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"warning_type": CORRECTION_WARNING_TYPE, "message": message},
+    )

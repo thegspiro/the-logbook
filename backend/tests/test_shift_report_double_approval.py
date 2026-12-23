@@ -29,6 +29,7 @@ from app.core.database import database_manager
 from app.models.training import Shift, ShiftCompletionReport
 from app.models.user import Organization, User
 from app.services.shift_completion_service import ShiftCompletionService
+from app.services.training_module_config_service import TrainingModuleConfigService
 
 pytestmark = pytest.mark.integration
 
@@ -161,5 +162,30 @@ class TestDoubleApproval:
             async with database_manager.session_factory() as check:
                 report = await check.get(ShiftCompletionReport, report_id)
                 assert report.review_status == "approved"
+        finally:
+            await _cleanup(org_id)
+
+    async def test_losing_the_race_to_create_the_settings_holds_no_lock(self):
+        """The two submits above also race to create the department's training
+        settings. The loser's refused insert left it a shared lock on the
+        organization, and two of those asking for the exclusive one deadlock.
+        """
+        org_id, _report_id, _officer_id = await _make_report("draft")
+        factory = database_manager.session_factory
+        pin = text("SELECT id FROM organizations WHERE id = :o")
+        try:
+            async with factory() as loser, factory() as winner, factory() as other:
+                await loser.execute(pin, {"o": org_id})
+                created = await TrainingModuleConfigService(winner).get_config(org_id)
+
+                found = await TrainingModuleConfigService(loser).get_config(org_id)
+
+                assert found.id == created.id
+                await other.execute(
+                    text(
+                        "SELECT id FROM organizations WHERE id = :o FOR UPDATE NOWAIT"
+                    ),
+                    {"o": org_id},
+                )
         finally:
             await _cleanup(org_id)

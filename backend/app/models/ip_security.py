@@ -366,9 +366,10 @@ class IPExceptionAuditLog(Base):
         String(50), nullable=False
     )  # requested, approved, rejected, revoked, expired, used
 
-    # Who performed the action
-    performed_by: Mapped[str] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=False
+    # Who performed the action. NULL is the daily expiry sweep, which acts for
+    # nobody.
+    performed_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="RESTRICT"), nullable=True
     )
 
     # When

@@ -41,10 +41,11 @@ import {
  * unpaid order changes only its fulfilment status, so `balanceDue` keeps the
  * full total. Requiring a zero balance therefore left every cancelled unpaid
  * order sitting in the active list — the exact orders a member most wants out
- * of the way.
+ * of the way. One that still holds money is not finished: the department owes
+ * it back, so it stays in view until the refund is recorded.
  */
 const isSettled = (order: StoreOrder): boolean =>
-  order.status === StoreOrderStatus.CANCELLED ||
+  (order.status === StoreOrderStatus.CANCELLED && Number(order.amountPaid) <= 0) ||
   (Number(order.balanceDue) <= 0 && order.status === StoreOrderStatus.FULFILLED);
 
 const itemCountLabel = (count: number): string => `${count} ${count === 1 ? 'item' : 'items'}`;
@@ -156,7 +157,12 @@ const MyOrdersPage: React.FC = () => {
     // member already cancelled is worse than showing no figure at all.
     const balance = order.status === StoreOrderStatus.CANCELLED ? 0 : Number(order.balanceDue);
     const instructions = order.paymentInstructions;
-    const canCancel = order.status === 'submitted' || order.status === 'awaiting_payment';
+    const isUnfulfilled = order.status === 'submitted' || order.status === 'awaiting_payment';
+    // The server refuses the same cancel: money recorded or reported on a
+    // cancelled order would be in no total, so staff cancel it and refund it.
+    const moneyIsIn = Number(order.amountPaid) > 0 || order.paymentStatus === 'pending_verification';
+    const canCancel = isUnfulfilled && !moneyIsIn;
+    const refundOwed = order.status === StoreOrderStatus.CANCELLED ? Number(order.amountPaid) : 0;
 
     return (
       <article key={order.id} className="card overflow-hidden">
@@ -221,6 +227,13 @@ const MyOrdersPage: React.FC = () => {
             <OrderDeliveryDetails order={order} audience="member" />
           </div>
 
+          {refundOwed > 0 && (
+            <div className="alert-warning text-sm">
+              This order was cancelled with {formatCurrency(refundOwed)} recorded as paid. The department owes it back
+              to you; contact the quartermaster if you have not heard about a refund.
+            </div>
+          )}
+
           {balance > 0 && (
             <div className="alert-warning">
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -284,6 +297,13 @@ const MyOrdersPage: React.FC = () => {
                 ))}
               </ol>
             </details>
+          )}
+
+          {isUnfulfilled && moneyIsIn && (
+            <p className="text-theme-text-secondary text-[13px]">
+              A payment has been recorded or reported on this order. To cancel it, contact the quartermaster, who can
+              arrange a refund.
+            </p>
           )}
 
           {canCancel && (

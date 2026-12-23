@@ -65,6 +65,7 @@ from app.models.user import Organization, User
 from app.services import branding_service
 from app.services import history_public_links as history_links
 from app.services import public_site_history as history_pages
+from app.services.campaign_public_names import names_version
 from app.services.history_public_service import (
     TYPE_ARTICLES,
     TYPE_DOCUMENTS,
@@ -1119,11 +1120,13 @@ async def support_campaign(
     """One campaign's own page, under the rule that lists it on the Support
     page: both switches on, and the campaign marked for the website and
     Active. Otherwise it is the website's Not Found."""
+    # Before anything reads the database; see names_version.
+    version = await names_version()
     site = await _site(db)
     if site is None:
         return _bare_not_found()
     goal = (
-        await website_goal(db, str(site.org.id), site.modules, slug)
+        await website_goal(db, str(site.org.id), site.modules, slug, version)
         if site.row.show_support and site.row.show_fundraising
         else None
     )
