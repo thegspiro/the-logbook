@@ -270,7 +270,7 @@ curl -X POST http://localhost:3001/api/v1/training/certifications/process-alerts
 ### Check Rank Validation
 
 ```bash
-curl http://localhost:3001/api/v1/users/rank-validation
+curl http://localhost:3001/api/v1/operational-ranks/validate
 # Lists active members with ranks not matching configured operational ranks
 ```
 
@@ -393,15 +393,21 @@ cat .env | grep -v PASSWORD | grep -v KEY | grep -v SECRET
 
 ### Reset Admin Password
 
-```bash
-# Via API (when logged in as admin)
-curl -X POST http://localhost:3001/api/v1/users/reset-password \
-  -H "Content-Type: application/json" \
-  -d '{"user_id": 1, "new_password": "NewSecurePassword123!"}'
+In the app, an administrator opens **Members Admin**, finds the member and
+chooses **Reset Password**. The member picks a new password at the next sign-in.
 
-# Via database
-docker exec -it intranet-mysql mysql -u root -p
-# Then run: UPDATE users SET password_hash='new_hash' WHERE id=1;
+If nobody can sign in, use the recovery script inside the backend container. It
+first shows why the sign-in fails, then can unlock the account or set a password:
+
+```bash
+# Show the cause, change nothing
+docker exec -it intranet-backend python scripts/reset_login_lockout.py <username>
+
+# Clear a lockout
+docker exec -it intranet-backend python scripts/reset_login_lockout.py <username> --unlock
+
+# List every option, including setting a password
+docker exec -it intranet-backend python scripts/reset_login_lockout.py --help
 ```
 
 ---

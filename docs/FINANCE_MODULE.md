@@ -2544,7 +2544,7 @@ The inventory module already tracks financial data we should connect to:
 
 - **`InventoryItem`** has `purchase_price`, `current_value`, `replacement_cost` fields (Numeric(10,2))
 - **`ItemIssuance`** has `unit_cost_at_issuance`, `charge_status` (NONE/PENDING/CHARGED), `charge_amount` — tracks cost recovery when members lose/damage equipment
-- **`ItemMaintenance`** has `cost`, `parts_cost`, `labor_hours` fields
+- **`MaintenanceRecord`** has `cost`, `parts_cost`, `labor_hours` fields
 - **`DepartureClearance`** has `total_value`, `value_outstanding` — tracks unreturned equipment liability
 - **`ReorderRequest`** has `estimated_unit_cost`, `actual_unit_cost` — procurement costs
 - **`ItemType`** enum includes UNIFORM and PPE categories; models track `size`, `boot_size`, `boot_width`

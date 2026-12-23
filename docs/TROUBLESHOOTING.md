@@ -1710,9 +1710,9 @@ Login passwords must be at least **8 characters** (schema validation). New passw
 
 **Solutions**:
 
-- This error indicates data integrity issue — the `file_path` in the event's attachments JSON does not point to a file within `/app/uploads/event-attachments/`
+- This error indicates data integrity issue — the `file_path` in the event's attachments JSON does not point to a file in the department's `event-attachments` folder under the uploads folder
 - Re-upload the attachment through the normal upload flow
-- If this occurs on previously uploaded files, check that the `ATTACHMENT_UPLOAD_DIR` path has not changed between deployments
+- If this occurs on previously uploaded files, check that the uploads volume is still mounted at the same path (`/app/uploads` in the container)
 
 #### External Training Provider: Credentials Not Working After Update
 
@@ -1724,7 +1724,7 @@ Login passwords must be at least **8 characters** (schema validation). New passw
 
 1. Re-save the provider credentials through the UI or API — this will encrypt them with the current key
 2. Verify `ENCRYPTION_KEY` and `ENCRYPTION_SALT` environment variables have not changed since the credentials were last saved
-3. Test the connection: `POST /api/v1/external-training/providers/{id}/test`
+3. Test the connection: `POST /api/v1/training/external/providers/{provider_id}/test`
 
 #### Document Upload: "File type not allowed"
 
@@ -2224,8 +2224,8 @@ docker exec the-logbook-backend-1 alembic upgrade head
 
 **Solutions**:
 
-- First create a utility account: `POST /api/v1/facilities/{id}/utility-accounts`
-- Then add readings: `POST /api/v1/facilities/{id}/utility-accounts/{account_id}/readings`
+- First create a utility account: `POST /api/v1/facilities/utility-accounts`, with the `facility_id` in the body
+- Then add readings: `POST /api/v1/facilities/utility-accounts/{account_id}/readings`
 - Ensure user has `facilities.maintenance` permission
 
 ---
@@ -2257,8 +2257,8 @@ docker exec the-logbook-backend-1 alembic upgrade head
 
 **Solutions**:
 
-- Create checklist: `POST /api/v1/facilities/{id}/compliance-checklists`
-- Then add items: `POST /api/v1/facilities/{id}/compliance-checklists/{checklist_id}/items`
+- Create checklist: `POST /api/v1/facilities/compliance-checklists`, with the `facility_id` in the body
+- Then add items: `POST /api/v1/facilities/compliance-checklists/{checklist_id}/items`
 
 ---
 
@@ -2749,11 +2749,11 @@ Set `organization.settings.quorum_config`:
 - `threshold`: the value (e.g., 50.0 for 50% or 10 for 10 members)
 
 **Per-Meeting Override**:
-Use `PATCH /api/v1/minutes/{minutes_id}/quorum-config` to set `quorum_type` and `quorum_threshold` on a specific meeting, overriding the org default.
+Use `PATCH /api/v1/minutes-records/{minutes_id}/quorum-config` to set `quorum_type` and `quorum_threshold` on a specific meeting, overriding the org default.
 
 **Checking Quorum**:
 
-- `GET /api/v1/minutes/{minutes_id}/quorum` returns `quorum_met`, `present_count`, `required_count`, and a description
+- `GET /api/v1/minutes-records/{minutes_id}/quorum` returns `quorum_met`, `present_count`, `required_count`, and a description
 - Quorum recalculates automatically when attendees are marked present or removed
 
 **Common Issue**: Quorum says 0 present — ensure attendees have `present: true` in the meeting's attendee list.
@@ -2844,13 +2844,13 @@ compliance matrix.
 
 **Creating a Training Session with Location**:
 
-- Include `location_id` in the `POST /api/v1/training-sessions` request
+- Include `location_id` in the `POST /api/v1/training/sessions` request
 - The system checks for overlapping events at that location before creating the training event
 - If a conflict exists, the request returns `400` with the conflicting event name(s)
 
 **Calendar View**:
 
-- `GET /api/v1/training-sessions/calendar` — returns all training sessions with their linked Event data (dates, times, locations)
+- `GET /api/v1/training/sessions/calendar` — returns all training sessions with their linked Event data (dates, times, locations)
 - Supports `start_after`, `start_before`, and `training_type` filters
 
 **Generating a Cohort — Conflicts Are Per-Class, Not All-or-Nothing** _(2026-08-05)_:
@@ -3311,11 +3311,17 @@ docker exec the-logbook-db-1 mysql -uroot -p"$MYSQL_ROOT_PASSWORD" logbook \
 
 **Valid Configuration Values**:
 
-| Field          | Valid Values                                                                                                                               |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `trigger_type` | `event_created`, `training_due`, `shift_assigned`, `document_uploaded`, `meeting_scheduled`, `election_opened`, `form_submitted`, `custom` |
-| `category`     | `events`, `training`, `scheduling`, `documents`, `meetings`, `elections`, `forms`, `system`                                                |
-| `channel`      | `in_app`, `email`, `sms`, `push`                                                                                                           |
+| Field          | Valid Values                                                                                                                                    |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `trigger_type` | `event_reminder`, `training_expiry`, `suggestion_submitted`, `equipment_request_update`, `medical_screening_expiry`, `medical_clearance_digest` |
+| `category`     | `events`, `training`, `scheduling`, `members`, `maintenance`, `general`                                                                         |
+| `channel`      | `in_app`, `email`                                                                                                                               |
+
+The API also accepts `schedule_change`, `new_member`, `member_dropped`,
+`maintenance_due`, `election_started`, `form_submitted`, `action_item_assigned`,
+`meeting_scheduled` and `document_uploaded`. No notification reads a rule with
+one of those triggers yet, so the rule is stored but changes nothing. The rule's
+`enforced` field is `false` when that is the case.
 
 ---
 
@@ -4405,11 +4411,11 @@ the explicit lockout message only appears with `ACCOUNT_LOCKOUT_REVEAL=true`.
 
 ### Problem: App shows old version after deployment
 
-**Status (Improved)**: A proactive cache-refresh detection system has been added. The `useAppUpdate` hook periodically checks if a newer version has been deployed by comparing build timestamps. When a new version is detected, an `UpdateNotification` bar appears prompting the user to refresh.
+**Status (Improved)**: A proactive cache-refresh detection system has been added. The `useAppUpdate` hook periodically checks if a newer version has been deployed by comparing build ids. When a new version is detected, an `UpdateNotification` bar appears prompting the user to refresh.
 
 **If the notification doesn't appear**: Hard refresh with `Ctrl+Shift+R` or clear the browser cache. For PWA installs, close and reopen the app.
 
-**For administrators**: The frontend nginx config now includes an `X-App-Version` header. Vite injects a `BUILD_TIMESTAMP` meta tag into `index.html` at build time.
+**For administrators**: Each build writes a `/version.json` file with its build id, which the running app compares with its own.
 
 ---
 
@@ -4474,12 +4480,16 @@ not shown anywhere (see `docs/KNOWN_LIMITATIONS.md`).
 
 **Cause**: After audit archival (which moves old entries to cold storage), the hash chain may need to be rebuilt.
 
-**Fix**: Use the `rehash_chain` endpoint to rebuild the hash chain:
+**Fix**: Archival itself does not break the chain. If the check still fails, find
+out why before changing anything: a mismatch can mean that a row was altered.
+[Audit log troubleshooting](../wiki/Security-Audit-Logging.md) covers the checks.
 
-```bash
-curl -X POST http://YOUR-IP:3001/api/v1/security/audit-log/rehash-chain \
-  -H "Authorization: Bearer YOUR_TOKEN"
-```
+A rebuild repairs only old rows written before the chain was keyed. It never
+rewrites a keyed row. It stays switched off until a server operator sets
+`AUDIT_ALLOW_CHAIN_REHASH=true`, and then
+`POST /api/v1/security/audit-log/rehash` needs the `audit.export` permission and
+a fresh sign-in confirmation. `backend/scripts/rehash_audit_chain.py` does the
+same from the command line. Set the variable back to `false` afterwards.
 
 ---
 
@@ -4677,7 +4687,7 @@ This shows all available registries (NFPA, NREMT, Pro Board, etc.) without gener
 - Health check queries (`SELECT 1`) before reusing connections
 - Configurable pool pre-ping to detect dead connections
 
-**Action required:** If you use a custom `DATABASE_URL`, ensure `pool_pre_ping=True` is included in your connection string options.
+**Action required:** None. The backend builds its database URL from the `DB_*` variables and always checks a connection before using it.
 
 ### Problem: "mysql_native_password" deprecation warning
 
@@ -4743,7 +4753,7 @@ curl -H "Origin: http://localhost:3000" \
   -H "Access-Control-Request-Method: POST" \
   -H "Access-Control-Request-Headers: Content-Type" \
   -X OPTIONS \
-  http://localhost:3001/api/v1/onboarding/session/start
+  http://localhost:3001/api/v1/onboarding/start
 ```
 
 ---
@@ -4754,7 +4764,7 @@ curl -H "Origin: http://localhost:3000" \
 
 1. Check logs first (see Diagnostic Information above)
 2. Review this troubleshooting guide
-3. Check GitHub Issues: https://github.com/anthropics/claude-code/issues
+3. Check GitHub Issues: https://github.com/thegspiro/the-logbook/issues
 4. File new issue with diagnostic information
 
 **For Users**:
@@ -4775,7 +4785,7 @@ curl -H "Origin: http://localhost:3000" \
 
 ```bash
 # Check session status
-curl http://localhost:3001/api/v1/onboarding/session/status
+curl http://localhost:3001/api/v1/onboarding/status
 
 # Check backend logs for errors
 docker logs the-logbook-backend-1 --tail 50 | grep ERROR
@@ -7128,7 +7138,7 @@ npm test
 
 **Fix:** Ensure the backend is running the latest version. The new endpoints are:
 
-- `GET /api/v1/forms/{id}/integrations/health` — Integration processing status
+- `GET /api/v1/forms/{id}/submissions` — Each submission carries its integration result
 - `POST /api/v1/forms/{id}/submissions/{sid}/reprocess` — Reprocess failed integrations
 
 ### Problem: Form builder drag-and-drop not working
@@ -7170,7 +7180,7 @@ Check that `@dnd-kit/core` and `@dnd-kit/sortable` are in `package.json`.
 
 ### Problem: New stage types (automated_email, form_dropdown, meeting) not appearing
 
-**Cause:** The new stage types require the latest frontend code. The `PipelineStageType` enum was expanded with `automated_email`, `form_dropdown`, and `meeting` types.
+**Cause:** The new stage types require the latest frontend code. The stage types were expanded with `automated_email`, `form_dropdown` (no longer offered; use `form_submission`), and `meeting`.
 
 **Fix:** Pull latest changes, rebuild frontend, and clear browser cache. The new types appear in the stage type selector in the Pipeline Builder.
 
@@ -7774,7 +7784,7 @@ docker exec logbook-backend alembic upgrade head
 3. Member return requests must be approved before charges are finalized
 4. Quarantine items (pending inspection) cannot have charges until inspection is complete
 
-**Edge Case — Pool items with cost recovery:** Pool items track replacement cost per unit. If a member returns fewer units than issued, the cost recovery charge is automatically calculated. If the cost recovery amount seems wrong, check the item's `replacement_cost_per_unit` field.
+**Edge Case — Pool items with cost recovery:** Pool items track replacement cost per unit. If a member returns fewer units than issued, the cost recovery charge is automatically calculated. If the cost recovery amount seems wrong, check the item's **Replacement Cost** (`replacement_cost`).
 
 ### Problem: The Inventory admin hub says "Some inventory services did not respond (returns)"
 
@@ -7811,9 +7821,9 @@ docker exec logbook-backend alembic upgrade head
 1. Verify the certification has an expiration date set
 2. Recertification lead time must be configured (e.g., 90 days before expiry)
 3. Email notifications must be enabled (`EMAIL_ENABLED=true`)
-4. The scheduled task `process_recertification_reminders` must be running (Celery beat)
+4. The backend must be running: it sends certification reminders itself, in the daily `cert_expiration_alerts` task. No Celery worker is needed
 
-**Edge Case — Multi-agency training records:** Joint training sessions with other agencies create records in both departments. If xAPI (Tin Can) integration is enabled, ensure the LRS (Learning Record Store) endpoint is reachable from your backend and the API key is valid. xAPI statements are sent asynchronously; check Celery worker logs for failures.
+**Edge Case — Multi-agency training records:** Joint training sessions with other agencies create records in both departments. If xAPI (Tin Can) integration is enabled, ensure the LRS (Learning Record Store) endpoint is reachable from your backend and the API key is valid. Statements that fail are kept, and `POST /api/v1/training/xapi/process` tries them again.
 
 ### Problem: Competency heat map does not change after adding training records
 
@@ -7993,7 +8003,7 @@ docker volume rm logbook_mysql_data logbook_redis_data 2>/dev/null
 
 **Symptoms:**
 
-- 500 Internal Server Error on `POST /api/v1/facilities/{id}/maintenance`
+- 500 Internal Server Error on `POST /api/v1/facilities/maintenance`
 - Backend logs show `MissingGreenlet: greenlet_spawn has not been called`
 - Creating inspections works fine but maintenance records fail
 
@@ -8315,10 +8325,6 @@ Facilities now include NFPA compliance tracking:
 **Status (Fixed 2026-03-12):** The `Secure` flag on auth cookies was hardcoded to `True`. Browsers only send `Secure` cookies over HTTPS, so LAN deployments using plain HTTP (e.g., `http://192.168.1.100:3000`) silently dropped all auth cookies.
 
 **Fix:** Auth cookies now auto-detect the `Secure` flag from the `ALLOWED_ORIGINS` environment variable. If `ALLOWED_ORIGINS` contains only `http://` URLs, `Secure` is set to `False`. If it contains `https://` URLs, `Secure` is set to `True`.
-
-**New env vars:**
-
-- `NGINX_WORKER_PROCESSES` (default: `auto`) — prevents Nginx from spawning excessive workers (36+) on high-core-count servers
 
 **Edge Cases:**
 
@@ -9237,7 +9243,7 @@ It prints both `.env` lines already filled in, in the exact encoding each consum
 
 **Status (Fixed):** `api.get<T[]>` asserts the wire format without checking it, and ~190 service methods handed that straight to callers that spread or `.map` it — so one unexpected body took the whole page down. 166 methods across 20 files now verify the array they promise, with envelope reads guarded at the four consumers the service-level guard cannot reach.
 
-**Edge Case:** The usual cause of an unexpected body is a captive portal or carrier interception page answering 200 with HTML — which is why this shows up on station Wi-Fi and on phones more than on desktops. `src/e2e/mobile-resilience.spec.ts` walks all 29 authenticated routes at 390px and fails if any reaches the error boundary.
+**Edge Case:** The usual cause of an unexpected body is a captive portal or carrier interception page answering 200 with HTML — which is why this shows up on station Wi-Fi and on phones more than on desktops. `src/e2e/mobile-presentation.spec.ts` opens the authenticated routes at 390px.
 
 ---
 
@@ -10115,12 +10121,12 @@ If memory still grows, check for other unbounded in-memory caches in custom code
 
 **Fix (Commit `d809426`):**
 
-- **Gmail**: Uses STARTTLS on port 587 (not SSL). Set `EMAIL_USE_SSL=false`
-- **Office 365**: Uses STARTTLS on port 587. Set `EMAIL_USE_SSL=false`
-- **Self-hosted (SSL)**: Uses SSL on port 465. Set `EMAIL_USE_SSL=true`
-- **Self-hosted (plain)**: Uses plain SMTP on port 25. Set `EMAIL_USE_SSL=false`
+- **Gmail**: Uses STARTTLS on port 587. Set `SMTP_ENCRYPTION=tls`
+- **Office 365**: Uses STARTTLS on port 587. Set `SMTP_ENCRYPTION=tls`
+- **Self-hosted (SSL)**: Uses SSL on port 465. Set `SMTP_ENCRYPTION=ssl`
+- **Self-hosted (plain)**: Uses plain SMTP on port 25. Set `SMTP_ENCRYPTION=none`
 
-New `EMAIL_USE_SSL` environment variable added to `.env.example` and `.env.example.full`.
+`SMTP_ENCRYPTION` is documented in `.env.example` and `.env.example.full`.
 
 ---
 

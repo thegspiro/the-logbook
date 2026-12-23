@@ -12,7 +12,7 @@ Configure security settings for The Logbook, including authentication, encryptio
 - [ ] `SECRET_KEY` is set (min 32 characters, not default)
 - [ ] `ENCRYPTION_KEY` is set (64 hex characters, not default)
 - [ ] `ENCRYPTION_SALT` is set (32 hex characters, unique per installation)
-- [ ] `DB_PASSWORD` is not `change_me_in_production`
+- [ ] `DB_PASSWORD` is set to a strong password (a value containing `change_me` is refused)
 - [ ] `REDIS_PASSWORD` is set
 - [ ] HTTPS enabled for production
 - [ ] CORS configured for your domain only

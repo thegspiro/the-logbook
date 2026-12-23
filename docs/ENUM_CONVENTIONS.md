@@ -586,7 +586,7 @@ fi
 
 ### GitHub Actions
 
-Add to `.github/workflows/tests.yml`:
+Add to `.github/workflows/ci.yml`:
 
 ```yaml
 - name: Test Enum Consistency

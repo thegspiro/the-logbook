@@ -229,17 +229,17 @@ response and configure nothing.
 
 ## Security Verification Requirements
 
-The onboarding security check detects insecure defaults using substring matching. Any value containing `"INSECURE_DEFAULT"` is flagged as critical. This matches the validation logic in `config.py`.
+The onboarding security check detects insecure defaults using substring matching. A value that is empty, or that contains `INSECURE_DEFAULT`, `CHANGE_ME` or `change_me`, is flagged as critical. This matches the validation logic in `config.py`.
 
 ### Critical Issues (Must Fix)
 
 1. **SECRET_KEY**
-   - Cannot contain `INSECURE_DEFAULT` (the factory default is `INSECURE_DEFAULT_KEY_CHANGE_IN_PRODUCTION`)
+   - Has no default, and cannot contain any of the values above
    - Must be at least 32 characters
    - Generate with: `python -c "import secrets; print(secrets.token_urlsafe(64))"`
 
 2. **ENCRYPTION_KEY**
-   - Cannot contain `INSECURE_DEFAULT` (the factory default is `INSECURE_DEFAULT_KEY_CHANGE_ME`)
+   - Has no default, and cannot contain any of the values above
    - Should be a 64-character hex string (32 bytes)
    - Generate with: `python -c "import secrets; print(secrets.token_hex(32))"`
 
@@ -249,7 +249,7 @@ The onboarding security check detects insecure defaults using substring matching
    - Generate with: `python -c "import secrets; print(secrets.token_hex(16))"`
 
 4. **DB_PASSWORD**
-   - Cannot be `change_me_in_production`
+   - Has no default, and cannot contain any of the values above
    - Should be strong, unique password
 
 ### Warnings (Should Fix)
@@ -428,7 +428,7 @@ Stores post-onboarding tasks:
 
 ### Security Check Not Passing
 
-**Cause**: Using insecure default values in .env file. The security check flags any `SECRET_KEY` or `ENCRYPTION_KEY` containing the substring `INSECURE_DEFAULT`, and any `DB_PASSWORD` equal to `change_me_in_production`.
+**Cause**: Using insecure default values in .env file. The security check flags a `SECRET_KEY`, `ENCRYPTION_KEY` or `DB_PASSWORD` that is empty or contains `INSECURE_DEFAULT`, `CHANGE_ME` or `change_me`.
 
 **Solution**:
 

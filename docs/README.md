@@ -992,7 +992,7 @@ docker-compose ps
 - **Meeting Attendance Waivers**: Secretary/president/chief can excuse members from meetings — attendance % not penalized, but member can't vote in that meeting
 - **Auto-Enrollment on Conversion**: Prospective members automatically enrolled in probationary training program when converted; training officer can enroll anyone via `POST /api/v1/training/programs/enrollments`
 - **Incident-Based Tracking**: Shift completion reports now match call types against `required_call_types` on requirements; tracks per-type running totals in `progress_notes`
-- **Scheduled Tasks/Cron**: `GET/POST /api/v1/scheduled/tasks` for listing and triggering cron tasks (daily cert alerts, weekly struggling member checks, monthly tier advance)
+- **Scheduled Tasks/Cron**: `GET /api/v1/scheduled/tasks` and `POST /api/v1/scheduled/run-task` for listing and triggering cron tasks (daily cert alerts, weekly struggling member checks, monthly tier advance)
 - **Struggling Member Detection**: Flags members behind pace, approaching deadlines, or with stalled requirements; sends training officer notifications
 - **Membership Tier Config Editor**: `GET/PUT /api/v1/users/membership-tiers/config` for editing tier benefits (attendance %, voting, training exemptions)
 - **Migration**: `20260214_1300` adds waiver fields to meeting_attendees
@@ -1008,7 +1008,7 @@ docker-compose ps
 
 **What Changed**:
 
-- **Training Calendar Integration**: Training sessions now appear on the organization calendar via linked Events; new `GET /api/v1/training-sessions/calendar` endpoint returns sessions with dates, times, locations
+- **Training Calendar Integration**: Training sessions now appear on the organization calendar via linked Events; new `GET /api/v1/training/sessions/calendar` endpoint returns sessions with dates, times, locations
 - **Double-Booking Prevention**: Training sessions with a `location_id` are checked against all other events — prevents scheduling conflicts across training and non-training events
 - **Hall Coordinator Filtering**: `GET /api/v1/events?exclude_event_types=training` lets hall coordinators hide training events from their view while booking prevention remains organization-wide
 - **Competency Matrix Dashboard** _(retired 2026-11-21; use `GET /api/v1/training/compliance-matrix`)_: `GET /api/v1/training/competency-matrix` generated a member vs. requirement heat map (current/expiring_soon/expired/not_started) with readiness percentage

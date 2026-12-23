@@ -109,7 +109,7 @@ normalization), ISO 8601 as the de facto wire format (~373 `isoformat()`/
 `toISOString()` call sites), centralized display formatting
 (`frontend/src/utils/dateFormatting.ts`) with ESLint bans on non-conformant
 APIs. Remaining: a backend lint rule against naive `datetime.now()`, and a
-one-paragraph conformance statement in `docs/ARCHITECTURE.md`.
+one-paragraph conformance statement in `ARCHITECTURE.md`.
 
 ---
 

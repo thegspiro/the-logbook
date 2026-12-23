@@ -46,8 +46,7 @@ The Meeting Minutes module enables organizations to create, manage, and publish 
 | --------------- | ----------------------------------------------------------------------------------------------------------- |
 | `MeetingType`   | `business`, `special`, `committee`, `board`, `trustee`, `executive`, `annual`, `other`                      |
 | `MinutesStatus` | `draft`, `submitted`, `approved`, `rejected` (UI: Draft, Awaiting approval, Approved, Returned for changes) |
-| `DocumentType`  | `policy`, `procedure`, `form`, `report`, `minutes`, `training`, `certificate`, `general`                    |
-| `SourceType`    | `upload`, `generated`, `linked`                                                                             |
+| `DocumentType`  | `uploaded`, `generated`                                                                                     |
 
 ### Key Files
 
