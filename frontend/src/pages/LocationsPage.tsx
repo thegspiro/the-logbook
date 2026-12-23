@@ -44,6 +44,7 @@ import { copyToClipboard } from '../utils/clipboard';
 import { getErrorMessage } from '../utils/errorHandling';
 import { formCoercions } from '../utils/formValues';
 import { FIELD_ERROR_CLASS, FormField } from '../components/ux/FormField';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
 
@@ -188,6 +189,7 @@ interface WizardStation {
   zip: string;
   saved?: boolean; // true once the station is persisted
   savedId?: string; // id from the backend
+  prefilled?: boolean; // the address came from the department's, not from typing
 }
 
 interface WizardRoom {
@@ -205,14 +207,20 @@ function LocationSetupWizard({
   onDismiss,
   existingMode,
   existingStations,
+  existingRooms,
+  canSetMode,
 }: {
   onComplete: () => void;
   onDismiss?: () => void;
   existingMode: StationMode;
   existingStations: Location[];
+  /** Rooms already on file, by the station they name. */
+  existingRooms: Map<string, Location[]>;
+  /** The mode is a department setting; without the right to change it, that step is left out. */
+  canSetMode: boolean;
 }) {
   const [step, setStep] = useState<WizardStep>(
-    existingMode ? (existingStations.length > 0 ? 'rooms' : 'stations') : 'mode'
+    existingMode || !canSetMode ? (existingStations.length > 0 ? 'rooms' : 'stations') : 'mode'
   );
   const [mode, setMode] = useState<'single_station' | 'multi_station' | null>(existingMode);
   const [stations, setStations] = useState<WizardStation[]>(
@@ -237,15 +245,35 @@ function LocationSetupWizard({
   const labelCls = 'form-label';
 
   /* ── Step navigation ── */
-  const totalSteps = 4;
-  const stepIndex = step === 'mode' ? 1 : step === 'stations' ? 2 : step === 'rooms' ? 3 : 4;
+  const steps: WizardStep[] = canSetMode ? ['mode', 'stations', 'rooms', 'done'] : ['stations', 'rooms', 'done'];
+  const totalSteps = steps.length;
+  const stepIndex = steps.indexOf(step) + 1;
+
+  const hasUnsavedRooms =
+    Object.values(roomForm).some((value) => typeof value === 'string' && value.trim() !== '') ||
+    [...roomsByStation.values()].some((list) => list.some((r) => !r.saved));
+  const hasUnsavedStations =
+    step === 'stations' && stations.some((s) => !s.saved && (s.name.trim() || (s.address.trim() && !s.prefilled)));
+  // Escape, the X and Skip for now all ask before what was typed is lost.
+  const requestDismiss = useDiscardGuard({
+    isDirty: step !== 'done' && (hasUnsavedRooms || hasUnsavedStations),
+    onClose: () => onDismiss?.(),
+  });
+  const requestSkip = useDiscardGuard({
+    isDirty: hasUnsavedRooms,
+    onClose: onComplete,
+    message: 'The rooms you added here have not been saved. Skipping now will lose them.',
+  });
 
   /* ── Step 1: mode selection ── */
   const handleModeSelect = async (selected: 'single_station' | 'multi_station') => {
     try {
       await organizationService.updateSettings({ station_mode: selected });
       setMode(selected);
-      if (selected === 'single_station') {
+      // Only while nothing has been entered: coming back to this step used to
+      // replace stations already saved with a blank one, which was then added
+      // a second time.
+      if (selected === 'single_station' && stations.every((s) => !s.saved && !s.name.trim() && !s.address.trim())) {
         // Pre-fill from the organization's onboarding address
         try {
           const orgAddr = await organizationService.getAddress();
@@ -256,6 +284,7 @@ function LocationSetupWizard({
               city: orgAddr.city || '',
               state: orgAddr.state || '',
               zip: orgAddr.zip || '',
+              prefilled: true,
             },
           ]);
         } catch {
@@ -263,14 +292,14 @@ function LocationSetupWizard({
         }
       }
       setStep('stations');
-    } catch {
-      toast.error('Failed to save setting');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to save setting'));
     }
   };
 
   /* ── Step 2: station form helpers ── */
   const updateStation = (idx: number, field: keyof WizardStation, value: string) => {
-    setStations((prev) => prev.map((s, i) => (i === idx ? { ...s, [field]: value } : s)));
+    setStations((prev) => prev.map((s, i) => (i === idx ? { ...s, [field]: value, prefilled: false } : s)));
   };
 
   const addAnotherStation = () => {
@@ -324,10 +353,20 @@ function LocationSetupWizard({
 
   /* ── Step 3: room helpers ── */
   const currentRooms = roomsByStation.get(activeStationIdx) || [];
+  const roomsOnFile = existingRooms.get(stations[activeStationIdx]?.name ?? '') || [];
+  // The server refuses a second room of one name at a station.
+  const isRoomTaken = (name: string) => {
+    const wanted = name.trim().toLowerCase();
+    return [...currentRooms, ...roomsOnFile].some((r) => r.name.trim().toLowerCase() === wanted);
+  };
 
   const addRoom = () => {
     if (!roomForm.name.trim()) {
       toast.error('Room name is required');
+      return;
+    }
+    if (isRoomTaken(roomForm.name)) {
+      toast.error(`This station already has a room named "${roomForm.name.trim()}"`);
       return;
     }
     const roomCapacityError = capacityError(roomForm.capacity);
@@ -423,10 +462,7 @@ function LocationSetupWizard({
       aria-modal="true"
       aria-label="Location setup"
     >
-      <DialogPanel
-        onClose={() => onDismiss?.()}
-        className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden"
-      >
+      <DialogPanel onClose={requestDismiss} className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden">
         {/* Progress bar */}
         <div className="px-6 pt-5 pb-2">
           <div className="mb-2 flex items-center justify-between">
@@ -443,7 +479,7 @@ function LocationSetupWizard({
               {onDismiss && (
                 <button
                   data-dialog-close
-                  onClick={onDismiss}
+                  onClick={requestDismiss}
                   className="text-theme-text-muted hover:text-theme-text-primary touch:mobile-touch-target transition-colors"
                   aria-label="Close wizard"
                 >
@@ -471,7 +507,7 @@ function LocationSetupWizard({
                 </div>
                 <h2 className="text-theme-text-primary text-xl font-bold">How is your department organized?</h2>
                 <p className="text-theme-text-secondary mt-2 text-sm">
-                  This helps us tailor the experience. You can always change this later.
+                  This sets how the Locations page is laid out. You can always change it later.
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-3">
@@ -487,7 +523,7 @@ function LocationSetupWizard({
                   <div>
                     <span className="text-theme-text-primary block text-sm font-semibold">Single Station</span>
                     <span className="text-theme-text-muted text-xs">
-                      We operate from one location — no need to choose a station when scheduling events.
+                      We operate from one location. The Locations page shows that one station and its rooms.
                     </span>
                   </div>
                 </button>
@@ -503,7 +539,7 @@ function LocationSetupWizard({
                   <div>
                     <span className="text-theme-text-primary block text-sm font-semibold">Multiple Stations</span>
                     <span className="text-theme-text-muted text-xs">
-                      We have more than one station. Members and events are assigned to specific stations.
+                      We have more than one station. The Locations page lists each one with its own rooms.
                     </span>
                   </div>
                 </button>
@@ -662,7 +698,7 @@ function LocationSetupWizard({
                 <label className="text-theme-text-muted mb-2 block text-xs font-medium">Quick add common rooms</label>
                 <div className="flex flex-wrap gap-2">
                   {quickRoomTypes.map((type) => {
-                    const alreadyAdded = currentRooms.some((r) => r.name === type);
+                    const alreadyAdded = isRoomTaken(type);
                     return (
                       <button
                         key={type}
@@ -682,13 +718,19 @@ function LocationSetupWizard({
                             : 'border-theme-surface-border bg-theme-surface-hover text-theme-text-secondary hover:border-red-500/50 hover:text-red-500'
                         }`}
                       >
-                        {alreadyAdded ? '+ ' : '+ '}
+                        {alreadyAdded ? '✓ ' : '+ '}
                         {type}
                       </button>
                     );
                   })}
                 </div>
               </div>
+
+              {roomsOnFile.length > 0 && (
+                <p className="text-theme-text-secondary text-sm">
+                  Already here: {roomsOnFile.map((r) => r.name).join(', ')}
+                </p>
+              )}
 
               {/* Added rooms list */}
               {currentRooms.length > 0 && (
@@ -893,12 +935,16 @@ function LocationSetupWizard({
 
           {step === 'stations' && (
             <>
-              <button
-                onClick={() => setStep('mode')}
-                className="text-theme-text-secondary hover:text-theme-text-primary text-sm transition-colors"
-              >
-                ← Back
-              </button>
+              {canSetMode ? (
+                <button
+                  onClick={() => setStep('mode')}
+                  className="text-theme-text-secondary hover:text-theme-text-primary text-sm transition-colors"
+                >
+                  ← Back
+                </button>
+              ) : (
+                <span />
+              )}
               <button
                 onClick={() => {
                   void handleSaveStations();
@@ -922,10 +968,7 @@ function LocationSetupWizard({
               </button>
               <div className="flex items-center gap-3">
                 <button
-                  onClick={() => {
-                    setStep('done');
-                    onComplete();
-                  }}
+                  onClick={requestSkip}
                   className="text-theme-text-secondary hover:text-theme-text-primary text-sm transition-colors"
                 >
                   Skip for now
@@ -1103,6 +1146,8 @@ export default function LocationsPage() {
   const canSetStationMode = checkPermission('settings.manage') || checkPermission('organization.update_settings');
   const [locations, setLocations] = useState<Location[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Kept apart from an empty list, which opens the setup wizard.
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedStations, setExpandedStations] = useState<Set<string>>(new Set());
 
@@ -1132,28 +1177,29 @@ export default function LocationsPage() {
   const wizardDismissedRef = React.useRef(false);
 
   // Load station mode from org settings
-  useEffect(() => {
-    const loadStationMode = async () => {
-      try {
-        const settings = await organizationService.getSettings();
-        const mode = (settings as Record<string, unknown>).station_mode as StationMode;
-        setStationMode(mode || null);
-      } catch {
-        // If we can't load settings, proceed without mode set
-      } finally {
-        setStationModeLoading(false);
-      }
-    };
-    void loadStationMode();
+  const loadStationMode = useCallback(async () => {
+    try {
+      const settings = await organizationService.getSettings();
+      const mode = (settings as Record<string, unknown>).station_mode as StationMode;
+      setStationMode(mode || null);
+    } catch {
+      // If we can't load settings, proceed without mode set
+    } finally {
+      setStationModeLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadStationMode();
+  }, [loadStationMode]);
 
   const handleSetStationMode = async (mode: 'single_station' | 'multi_station') => {
     try {
       await organizationService.updateSettings({ station_mode: mode });
       setStationMode(mode);
       toast.success(mode === 'single_station' ? 'Single-station mode set' : 'Multi-station mode set');
-    } catch {
-      toast.error('Failed to save setting');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to save setting'));
     }
   };
 
@@ -1162,8 +1208,9 @@ export default function LocationsPage() {
     try {
       const data = await locationsService.getLocations({ is_active: true });
       setLocations(data);
+      setLoadFailed(false);
     } catch {
-      toast.error('Failed to load locations');
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -1175,7 +1222,7 @@ export default function LocationsPage() {
 
   // Auto-show wizard only when the user has zero locations and hasn't dismissed it
   useEffect(() => {
-    if (stationModeLoading || isLoading) return;
+    if (stationModeLoading || isLoading || loadFailed) return;
     if (wizardDismissedRef.current || !canCreate) return;
     // Only auto-show when there are truly no locations at all.
     // If the user already has locations (even if stationMode isn't set), let them
@@ -1183,19 +1230,28 @@ export default function LocationsPage() {
     if (locations.length === 0) {
       setShowWizard(true);
     }
-  }, [stationModeLoading, isLoading, locations, canCreate]);
+  }, [stationModeLoading, isLoading, loadFailed, locations, canCreate]);
 
-  const { stations, rooms } = groupLocations(
-    locations.filter(
-      (l) =>
-        l.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        l.address?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        l.building?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        l.room_number?.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-  );
+  // Grouped before searching: renaming or deleting a station acts on its rooms,
+  // and must reach the ones a search has hidden.
+  const { stations, rooms } = groupLocations(locations);
+  const query = searchQuery.trim().toLowerCase();
+  const matches = (l: Location) =>
+    [l.name, l.address, l.building, l.room_number].some((value) => value?.toLowerCase().includes(query));
+  // A station that matches shows all its rooms; one that does not shows only
+  // the rooms that do.
+  const visibleStations = stations
+    .map((station) => {
+      const stationRooms = rooms.get(station.name) || [];
+      const found = matches(station) ? stationRooms : stationRooms.filter(matches);
+      return { station, stationRooms, found, narrowed: !matches(station) };
+    })
+    .filter(({ found, narrowed }) => !narrowed || found.length > 0);
   const stationNames = new Set(stations.map((station) => station.name));
-  const standaloneRoomGroups = [...rooms].filter(([building]) => !stationNames.has(building));
+  const standaloneRoomGroups = [...rooms]
+    .filter(([building]) => !stationNames.has(building))
+    .map(([building, list]): [string, Location[]] => [building, list.filter(matches)])
+    .filter(([, list]) => list.length > 0);
 
   const toggleStation = (stationName: string) => {
     setExpandedStations((prev) => {
@@ -1449,6 +1505,15 @@ export default function LocationsPage() {
     }
   };
 
+  // Closed part-way too: its steps save as they go, so the page behind it is
+  // out of date whichever way it closes.
+  const closeWizard = () => {
+    wizardDismissedRef.current = true;
+    setShowWizard(false);
+    void loadLocations();
+    void loadStationMode();
+  };
+
   const inputCls = 'form-input py-2.5';
 
   const isSingleStation = stationMode === 'single_station';
@@ -1460,26 +1525,11 @@ export default function LocationsPage() {
       {showWizard && (
         <LocationSetupWizard
           existingMode={stationMode}
-          existingStations={groupLocations(locations).stations}
-          onDismiss={() => {
-            wizardDismissedRef.current = true;
-            setShowWizard(false);
-          }}
-          onComplete={() => {
-            wizardDismissedRef.current = true;
-            setShowWizard(false);
-            void loadLocations();
-            // Reload station mode from settings in case it changed
-            organizationService
-              .getSettings()
-              .then((settings) => {
-                const mode = (settings as Record<string, unknown>).station_mode as StationMode;
-                setStationMode(mode || null);
-              })
-              .catch(() => {
-                /* non-critical settings reload */
-              });
-          }}
+          existingStations={stations}
+          existingRooms={rooms}
+          canSetMode={canSetStationMode}
+          onDismiss={closeWizard}
+          onComplete={closeWizard}
         />
       )}
 
@@ -1596,8 +1646,7 @@ export default function LocationsPage() {
           {isSingleStation ? (
             <p>
               Set up your station address and rooms. These are used for event scheduling, meeting rooms, training
-              sessions, and QR code check-in. Since you operate from a single location, members will be automatically
-              associated with this station.
+              sessions, and QR code check-in.
             </p>
           ) : (
             <p>
@@ -1626,7 +1675,13 @@ export default function LocationsPage() {
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
-      ) : stations.length === 0 && standaloneRoomGroups.length === 0 ? (
+      ) : loadFailed ? (
+        <LoadFailedNotice message="The locations could not be loaded." onRetry={() => void loadLocations()} />
+      ) : locations.length > 0 && visibleStations.length === 0 && standaloneRoomGroups.length === 0 ? (
+        <p className="text-theme-text-muted py-20 text-center" role="status">
+          No stations or rooms match your search.
+        </p>
+      ) : locations.length === 0 ? (
         <div className="py-20 text-center">
           <Building2 className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
           <h2 className="text-theme-text-primary mb-1 text-lg font-medium">No locations yet</h2>
@@ -1643,9 +1698,9 @@ export default function LocationsPage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {stations.map((station) => {
-            const stationRooms = rooms.get(station.name) || [];
-            const isExpanded = expandedStations.has(station.name);
+          {visibleStations.map(({ station, stationRooms, found, narrowed }) => {
+            // Rooms found by a search are shown without a second tap.
+            const isExpanded = narrowed || expandedStations.has(station.name);
             const address = [station.address, station.city, station.state, station.zip].filter(Boolean).join(', ');
 
             return (
@@ -1690,12 +1745,14 @@ export default function LocationsPage() {
                     <button
                       type="button"
                       onClick={() => toggleStation(station.name)}
+                      disabled={narrowed}
                       aria-expanded={isExpanded}
                       aria-controls={isExpanded ? `station-rooms-${station.id}` : undefined}
                       className="text-theme-text-secondary border-theme-surface-border hover:bg-theme-surface-hover touch:min-h-11 flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors"
                     >
                       <DoorOpen className="h-4 w-4" aria-hidden="true" />
                       <span>
+                        {narrowed && `${found.length} of `}
                         {stationRooms.length} room{stationRooms.length !== 1 ? 's' : ''}
                       </span>
                       {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
@@ -1726,7 +1783,7 @@ export default function LocationsPage() {
                       </p>
                     ) : (
                       <div className="card-grid items-start gap-2 [--card-grid-min:18rem]">
-                        {stationRooms.map((room) => (
+                        {found.map((room) => (
                           <RoomCard
                             key={room.id}
                             room={room}

@@ -1532,7 +1532,9 @@ class FacilitiesService:
             select(FacilityMaintenance)
             .where(and_(*conditions))
             .options(selectinload(FacilityMaintenance.maintenance_type))
-            .order_by(desc(FacilityMaintenance.created_at))
+            .order_by(
+                desc(FacilityMaintenance.created_at), desc(FacilityMaintenance.id)
+            )
             .offset(skip)
             .limit(limit)
         )
@@ -1838,6 +1840,15 @@ class FacilitiesService:
         if historic and not occurred:
             raise ValueError("occurred_date is required for historic entries")
 
+        # Reopening clears the date itself; a record still complete keeps one.
+        if (
+            update_data.get("is_completed", maintenance.is_completed)
+            and maintenance.is_completed
+            and "completed_date" in update_data
+            and not update_data["completed_date"]
+        ):
+            raise ValueError("A completed record needs the date it was completed")
+
         # Completion is stamped on each transition, not kept from an earlier
         # one: a reopened record that kept its old date and completer read as
         # done, and completing it again recorded the first day, not this one.
@@ -2031,7 +2042,9 @@ class FacilitiesService:
         query = (
             select(FacilityInspection)
             .where(and_(*conditions))
-            .order_by(desc(FacilityInspection.inspection_date))
+            .order_by(
+                desc(FacilityInspection.inspection_date), desc(FacilityInspection.id)
+            )
             .offset(skip)
             .limit(limit)
         )
@@ -2239,7 +2252,9 @@ class FacilitiesService:
         query = (
             select(FacilityUtilityAccount)
             .where(and_(*conditions))
-            .order_by(desc(FacilityUtilityAccount.created_at))
+            .order_by(
+                desc(FacilityUtilityAccount.created_at), desc(FacilityUtilityAccount.id)
+            )
             .offset(skip)
             .limit(limit)
         )
@@ -2344,7 +2359,10 @@ class FacilitiesService:
         query = (
             select(FacilityUtilityReading)
             .where(and_(*conditions))
-            .order_by(desc(FacilityUtilityReading.reading_date))
+            .order_by(
+                desc(FacilityUtilityReading.reading_date),
+                desc(FacilityUtilityReading.id),
+            )
             .offset(skip)
             .limit(limit)
         )
@@ -2453,7 +2471,7 @@ class FacilitiesService:
         query = (
             select(FacilityAccessKey)
             .where(and_(*conditions))
-            .order_by(desc(FacilityAccessKey.created_at))
+            .order_by(desc(FacilityAccessKey.created_at), desc(FacilityAccessKey.id))
             .offset(skip)
             .limit(limit)
         )
@@ -3124,7 +3142,10 @@ class FacilitiesService:
         query = (
             select(FacilityEmergencyContact)
             .where(and_(*conditions))
-            .order_by(desc(FacilityEmergencyContact.created_at))
+            .order_by(
+                desc(FacilityEmergencyContact.created_at),
+                desc(FacilityEmergencyContact.id),
+            )
             .offset(skip)
             .limit(limit)
         )
@@ -3271,7 +3292,10 @@ class FacilitiesService:
         query = (
             select(FacilityShutoffLocation)
             .where(and_(*conditions))
-            .order_by(desc(FacilityShutoffLocation.created_at))
+            .order_by(
+                desc(FacilityShutoffLocation.created_at),
+                desc(FacilityShutoffLocation.id),
+            )
             .offset(skip)
             .limit(limit)
         )
@@ -3374,7 +3398,9 @@ class FacilitiesService:
         query = (
             select(FacilityCapitalProject)
             .where(and_(*conditions))
-            .order_by(desc(FacilityCapitalProject.created_at))
+            .order_by(
+                desc(FacilityCapitalProject.created_at), desc(FacilityCapitalProject.id)
+            )
             .offset(skip)
             .limit(limit)
         )
@@ -3485,7 +3511,10 @@ class FacilitiesService:
         query = (
             select(FacilityInsurancePolicy)
             .where(and_(*conditions))
-            .order_by(desc(FacilityInsurancePolicy.created_at))
+            .order_by(
+                desc(FacilityInsurancePolicy.created_at),
+                desc(FacilityInsurancePolicy.id),
+            )
             .offset(skip)
             .limit(limit)
         )
@@ -3593,7 +3622,7 @@ class FacilitiesService:
         query = (
             select(FacilityOccupant)
             .where(and_(*conditions))
-            .order_by(desc(FacilityOccupant.created_at))
+            .order_by(desc(FacilityOccupant.created_at), desc(FacilityOccupant.id))
             .offset(skip)
             .limit(limit)
         )
@@ -3713,7 +3742,10 @@ class FacilitiesService:
         query = (
             select(FacilityComplianceChecklist)
             .where(and_(*conditions))
-            .order_by(desc(FacilityComplianceChecklist.created_at))
+            .order_by(
+                desc(FacilityComplianceChecklist.created_at),
+                desc(FacilityComplianceChecklist.id),
+            )
             .offset(skip)
             .limit(limit)
         )

@@ -21,6 +21,7 @@ import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefuse
 import { inputCls, labelCls } from '../constants';
 import { enumLabel } from '../types';
 import { formatCalendarDate, formatNumber } from '../../../utils/dateFormatting';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { formatCurrency } from '../../../utils/currencyFormatting';
 import { blankToNull, numberOrNull } from '../../../utils/formValues';
 
@@ -245,8 +246,8 @@ function ResourceSection<T extends { id: string }, U extends object>({
     try {
       await remove(item.id);
       await reload();
-    } catch {
-      toast.error(`Failed to delete ${itemName.toLowerCase()}`);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, `Failed to delete ${itemName.toLowerCase()}`));
     }
   };
 
@@ -693,6 +694,7 @@ export function UtilitiesSection({ facilityId, canDelete, canCreate, canEdit }: 
           <p className="text-theme-text-primary text-sm font-medium">{enumLabel(item.utilityType)}</p>
           <p className="text-theme-text-muted text-xs">
             {text(item.providerName)} · Account {text(item.accountNumber)}
+            {item.meterNumber ? ` · Meter ${item.meterNumber}` : ''}
           </p>
           <UtilityReadings accountId={item.id} canEdit={canCreate || canEdit} />
         </>
@@ -748,6 +750,7 @@ export function AccessKeysSection({ facilityId, canDelete, canCreate, canEdit }:
           </p>
           <p className="text-theme-text-muted text-xs">
             {item.assignedToName ? `Assigned to ${item.assignedToName}` : 'Unassigned'}
+            {item.description ? ` · ${item.description}` : ''}
           </p>
         </>
       )}
@@ -859,6 +862,7 @@ export function CapitalProjectsSection({ facilityId, canDelete, canCreate, canEd
           <p className="text-theme-text-muted text-xs">
             {enumLabel(item.projectType)} · {enumLabel(item.projectStatus)}
             {item.estimatedCost != null ? ` · ${formatCurrency(item.estimatedCost)}` : ''}
+            {item.startDate ? ` · Starts ${formatCalendarDate(item.startDate)}` : ''}
           </p>
         </>
       )}
@@ -919,6 +923,7 @@ export function InsuranceSection({ facilityId, canDelete, canCreate, canEdit }: 
           </p>
           <p className="text-theme-text-muted text-xs">
             {text(item.carrierName)}
+            {item.coverageAmount != null ? ` · Coverage ${formatCurrency(item.coverageAmount)}` : ''}
             {item.expirationDate ? ` · Expires ${formatCalendarDate(item.expirationDate)}` : ''}
           </p>
         </>

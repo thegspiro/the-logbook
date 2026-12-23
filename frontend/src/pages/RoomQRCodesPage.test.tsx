@@ -135,7 +135,7 @@ describe('RoomQRCodesPage', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'Station 1' })).toBeInTheDocument();
     });
 
-    expect(mockGetLocations).toHaveBeenCalledWith({ is_active: true, skip: 0, limit: 100 });
+    expect(mockGetLocations).toHaveBeenCalledWith({ is_active: true });
     expect(screen.getByText('Training Room #101')).toBeInTheDocument();
     expect(screen.getByText('Meeting Room')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Other Locations' })).toBeInTheDocument();
@@ -150,26 +150,27 @@ describe('RoomQRCodesPage', () => {
     });
   });
 
-  it('pages through locations beyond the first 100', async () => {
-    const fullPage = Array.from({ length: 100 }, (_, i) => ({
-      ...baseLocation,
-      id: `loc-${i}`,
-      name: `Room ${i}`,
-      building: 'Station 1',
-      display_code: `CODE${i}`,
-    }));
-    mockGetLocations
-      .mockResolvedValueOnce(fullPage)
-      .mockResolvedValueOnce([
-        { ...baseLocation, id: 'loc-last', name: 'Last Room', building: 'Station 1', display_code: 'LASTCODE' },
-      ]);
+  it('says when the rooms did not load, and loads them on a retry', async () => {
+    mockGetLocations.mockReset();
+    mockGetLocations.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(mockLocations);
+    useAuthStore.setState({ user: { permissions: [] } as never });
     renderPage();
 
-    await waitFor(() => {
-      expect(screen.getByText('Last Room')).toBeInTheDocument();
-    });
-    expect(mockGetLocations).toHaveBeenCalledTimes(2);
-    expect(mockGetLocations).toHaveBeenLastCalledWith({ is_active: true, skip: 100, limit: 100 });
+    expect(await screen.findByText(/The room codes could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText(/No QR codes/)).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /Try again|Retry/ }));
+    expect(await screen.findByText('Meeting Room')).toBeInTheDocument();
+    expect(screen.queryByText(/could not be loaded/)).not.toBeInTheDocument();
+  });
+
+  it('says when the apparatus codes did not load, beside the rooms that did', async () => {
+    mockGetApparatusList.mockReset();
+    mockGetApparatusList.mockRejectedValue(new Error('offline'));
+    renderPage();
+
+    expect(await screen.findByText(/The apparatus codes could not be loaded/)).toBeInTheDocument();
+    expect(await screen.findByText('Meeting Room')).toBeInTheDocument();
   });
 
   it('renders apparatus shift check-in codes when scheduling is enabled', async () => {

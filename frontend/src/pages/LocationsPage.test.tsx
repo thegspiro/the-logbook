@@ -5,6 +5,7 @@ import { renderWithRouter } from '../test/utils';
 
 const getLocations = vi.fn();
 const getSettings = vi.fn();
+const updateSettings = vi.fn();
 const updateLocation = vi.fn();
 const createLocation = vi.fn();
 const deleteLocation = vi.fn();
@@ -20,6 +21,7 @@ vi.mock('../services/api', () => ({
   },
   organizationService: {
     getSettings: (...args: unknown[]) => getSettings(...args) as unknown,
+    updateSettings: (...args: unknown[]) => updateSettings(...args) as unknown,
   },
 }));
 
@@ -525,5 +527,193 @@ describe('LocationsPage deleting a station', () => {
     expect(deleteLocation).toHaveBeenCalledWith('st-1');
     await waitFor(() => expect(getLocations).toHaveBeenCalledTimes(2));
     expect(mockToastError).not.toHaveBeenCalledWith(expect.stringContaining('may have events'));
+  });
+});
+
+describe('LocationsPage searching', () => {
+  const kitchen = { ...room, id: 'rm-2', name: 'Kitchen', room_number: null };
+
+  beforeEach(() => {
+    permissions = ['locations.manage'];
+    getLocations.mockReset();
+    getSettings.mockReset();
+    updateLocation.mockReset();
+    deleteLocation.mockReset();
+    getLocations.mockResolvedValue([station, room, kitchen]);
+    getSettings.mockResolvedValue({ station_mode: 'multi_station' });
+    updateLocation.mockResolvedValue({});
+    deleteLocation.mockResolvedValue(undefined);
+  });
+
+  const search = async (user: ReturnType<typeof userEvent.setup>, text: string) => {
+    await screen.findByRole('heading', { name: 'Station 1' });
+    await user.type(screen.getByRole('textbox', { name: /Search stations or rooms/ }), text);
+  };
+
+  it('shows the station a found room belongs to, opened on that room', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<LocationsPage />);
+    await search(user, 'kitchen');
+
+    expect(screen.getByRole('heading', { name: 'Station 1' })).toBeInTheDocument();
+    expect(screen.getByText('Kitchen')).toBeInTheDocument();
+    expect(screen.queryByText('Training Room A #101')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /1 of 2 rooms/ })).toBeInTheDocument();
+  });
+
+  it('renames every room of a station found by name, not only those the search shows', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<LocationsPage />);
+    await search(user, 'Main Street');
+    await user.click(screen.getByRole('button', { name: 'Edit station' }));
+    const name = screen.getByLabelText(/^Station Name/);
+    await user.clear(name);
+    await user.type(name, 'Station 9');
+    await user.click(screen.getByRole('button', { name: 'Update' }));
+
+    await waitFor(() => expect(updateLocation).toHaveBeenCalledTimes(3));
+    expect(updateLocation).toHaveBeenCalledWith('rm-1', { building: 'Station 9' });
+    expect(updateLocation).toHaveBeenCalledWith('rm-2', { building: 'Station 9' });
+  });
+
+  it('counts and removes the hidden rooms too when a station is deleted', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<LocationsPage />);
+    await search(user, 'kitchen');
+    await user.click(screen.getByRole('button', { name: 'Delete station' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Delete station' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete station' }));
+
+    await waitFor(() => expect(deleteLocation).toHaveBeenCalledWith('st-1'));
+    expect(deleteLocation).toHaveBeenCalledWith('rm-1');
+    expect(deleteLocation).toHaveBeenCalledWith('rm-2');
+  });
+
+  it('says nothing matched rather than that there are no locations', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<LocationsPage />);
+    await search(user, 'zzz');
+
+    expect(screen.getByText('No stations or rooms match your search.')).toBeInTheDocument();
+    expect(screen.queryByText(/No locations yet/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('LocationsPage when the list does not load', () => {
+  beforeEach(() => {
+    permissions = ['locations.manage'];
+    getLocations.mockReset();
+    getSettings.mockReset();
+    getSettings.mockResolvedValue({ station_mode: 'multi_station' });
+  });
+
+  it('says so and offers a retry instead of opening first-time setup', async () => {
+    getLocations.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([station, room]);
+    const user = userEvent.setup();
+    renderWithRouter(<LocationsPage />);
+
+    expect(await screen.findByText('The locations could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Try again|Retry/ }));
+    expect(await screen.findByRole('heading', { name: 'Station 1' })).toBeInTheDocument();
+  });
+});
+
+describe('LocationsPage setup wizard, leaving and coming back', () => {
+  beforeEach(() => {
+    permissions = ['locations.manage', 'settings.manage'];
+    getLocations.mockReset();
+    getSettings.mockReset();
+    updateSettings.mockReset();
+    createLocation.mockReset();
+    mockToastError.mockReset();
+    getLocations.mockResolvedValue([]);
+    getSettings.mockResolvedValue({ station_mode: null });
+    updateSettings.mockResolvedValue({});
+    createLocation.mockResolvedValue({ id: 'new-1' });
+  });
+
+  const addStation = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(await screen.findByLabelText('Station Name / Number *'), 'Station 1');
+    await user.type(screen.getByLabelText('Street Address *'), '100 Main Street');
+    await user.click(screen.getByRole('button', { name: /Continue to Rooms/ }));
+    await screen.findByLabelText('Room Name *');
+  };
+
+  it('starts at the stations for someone who may not change the setting', async () => {
+    permissions = ['locations.manage'];
+    renderWithRouter(<LocationsPage />);
+
+    expect(await screen.findByLabelText('Station Name / Number *')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Back/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the stations it saved when it is closed part-way', async () => {
+    permissions = ['locations.manage'];
+    const user = userEvent.setup();
+    renderWithRouter(<LocationsPage />);
+    await addStation(user);
+    getLocations.mockResolvedValue([station]);
+
+    await user.keyboard('{Escape}');
+
+    expect(await screen.findByRole('heading', { name: 'Station 1' })).toBeInTheDocument();
+  });
+
+  it('does not add a saved station again after going back to choose single station', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<LocationsPage />);
+    await user.click(await screen.findByRole('button', { name: /We operate from one location/ }));
+    await addStation(user);
+
+    await user.click(screen.getByRole('button', { name: /Back/ }));
+    await user.click(await screen.findByRole('button', { name: /Back/ }));
+    await user.click(await screen.findByRole('button', { name: /We operate from one location/ }));
+    await user.click(await screen.findByRole('button', { name: /Continue to Rooms/ }));
+
+    await screen.findByLabelText('Room Name *');
+    expect(createLocation).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, (user: ReturnType<typeof userEvent.setup>) => Promise<void>]>([
+    ['Escape', (user) => user.keyboard('{Escape}')],
+    ['Skip for now', (user) => user.click(screen.getByRole('button', { name: /Skip for now/ }))],
+  ])('asks before %s loses rooms that are not saved', async (_way, leave) => {
+    permissions = ['locations.manage'];
+    const user = userEvent.setup();
+    renderWithRouter(<LocationsPage />);
+    await addStation(user);
+    await user.type(screen.getByLabelText('Room Name *'), 'Kitchen');
+    await user.click(screen.getByRole('button', { name: /^Add Room$/ }));
+
+    await leave(user);
+
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByText('Rooms added (1)')).toBeInTheDocument();
+  });
+
+  it('refuses a second room of one name, whether just added or already on file', async () => {
+    permissions = ['locations.manage', 'settings.manage'];
+    getLocations.mockResolvedValue([station, room]);
+    getSettings.mockResolvedValue({ station_mode: 'multi_station' });
+    const user = userEvent.setup();
+    renderWithRouter(<LocationsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Run Setup Wizard' }));
+    expect(await screen.findByText('Already here: Training Room A')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Room Name *'), 'training room a');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /^Add Room$/ }));
+
+    expect(mockToastError).toHaveBeenCalledWith('This station already has a room named "training room a"');
+    expect(screen.queryByText('Rooms added (1)')).not.toBeInTheDocument();
+  });
+
+  it('does not promise that the mode places members or events', async () => {
+    renderWithRouter(<LocationsPage />);
+    await screen.findByRole('button', { name: /We operate from one location/ });
+
+    expect(screen.queryByText(/Members and events are assigned/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no need to choose a station/)).not.toBeInTheDocument();
   });
 });

@@ -300,12 +300,18 @@ class FacilityTypeBase(BaseModel):
 
 
 class FacilityTypeCreate(FacilityTypeBase):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     # Offered by the settings dialog on create; without it the choice is
     # silently dropped and the lookup comes back active.
     is_active: bool = True
 
 
 class FacilityTypeUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(None, min_length=1, max_length=100)
     description: Optional[str] = None
     category: Optional[FacilityCategoryEnum] = None
@@ -348,10 +354,16 @@ class FacilityStatusBase(BaseModel):
 
 
 class FacilityStatusCreate(FacilityStatusBase):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     is_active: bool = True
 
 
 class FacilityStatusUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(None, min_length=1, max_length=100)
     description: Optional[str] = None
     color: Optional[str] = Field(None, max_length=7, pattern=r"^#[0-9a-fA-F]{6}$")
@@ -447,6 +459,9 @@ class FacilityBase(BaseModel):
 
 
 class FacilityCreate(FacilityBase):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     # On the write schemas only: FacilityResponse inherits FacilityBase, and a
     # number already stored must be returned as stored, matching the list.
     @field_validator("facility_number")
@@ -456,6 +471,9 @@ class FacilityCreate(FacilityBase):
 
 
 class FacilityUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     facility_number: Optional[str] = Field(None, max_length=50)
     facility_type_id: Optional[str] = None
@@ -640,10 +658,16 @@ class FacilityMaintenanceTypeBase(BaseModel):
 
 
 class FacilityMaintenanceTypeCreate(FacilityMaintenanceTypeBase):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     is_active: bool = True
 
 
 class FacilityMaintenanceTypeUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     description: Optional[str] = None
     category: Optional[MaintenanceCategoryEnum] = None
@@ -791,10 +815,14 @@ class FacilitySystemBase(BaseModel):
 
 
 class FacilitySystemCreate(FacilitySystemBase):
-    pass
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
 
 
 class FacilitySystemUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     system_type: Optional[FacilitySystemTypeEnum] = None
     description: Optional[str] = None
@@ -866,7 +894,8 @@ class FacilityInspectionBase(BaseModel):
 
 
 class FacilityInspectionCreate(FacilityInspectionBase):
-    pass
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
 
 
 class FacilityInspectionUpdate(BaseModel):
@@ -883,6 +912,9 @@ class FacilityInspectionUpdate(BaseModel):
     certificate_number: Optional[str] = Field(None, max_length=100)
     inspector_license_number: Optional[str] = Field(None, max_length=100)
     inspector_agency: Optional[str] = Field(None, max_length=200)
+
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
 
     findings: Optional[str] = None
     corrective_actions: Optional[str] = None
@@ -1049,7 +1081,7 @@ class FacilityRoomBase(BaseModel):
     # Room this one sits inside, e.g. a storage space within the volunteer
     # office. None means the room hangs directly off the facility.
     parent_room_id: Optional[str] = Field(None, min_length=1)
-    name: str = Field(..., max_length=200)
+    name: str = Field(..., min_length=1, max_length=200)
     room_number: Optional[str] = Field(None, max_length=50)
     floor: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
     room_type: RoomTypeEnum = RoomTypeEnum.OTHER
@@ -1063,15 +1095,19 @@ class FacilityRoomBase(BaseModel):
 
 
 class FacilityRoomCreate(FacilityRoomBase):
-    pass
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
 
 
 class FacilityRoomUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     facility_id: Optional[str] = None
     # An explicit null moves the room back up to the facility's top level;
     # omitting the key leaves the current parent alone.
     parent_room_id: Optional[str] = Field(None, min_length=1)
-    name: Optional[str] = Field(None, max_length=200)
+    name: Optional[str] = Field(None, min_length=1, max_length=200)
     room_number: Optional[str] = Field(None, max_length=50)
     floor: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
     room_type: Optional[RoomTypeEnum] = None

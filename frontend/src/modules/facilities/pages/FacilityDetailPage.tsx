@@ -29,6 +29,8 @@ import {
 } from '../components/ExtendedFacilitySections';
 import { getVisibleFacilitySections, type FacilitySectionId } from '../facilityDetailSections';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
+import { useConfirm } from '../../../contexts/ConfirmContext';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 export default function FacilityDetailPage() {
@@ -60,6 +62,7 @@ export default function FacilityDetailPage() {
   // the Archive button in the header, would act on that one.
   const facility = selectedFacility && selectedFacility.id === id ? selectedFacility : null;
 
+  const { confirm } = useConfirm();
   const [activeSection, setActiveSection] = useState<FacilitySectionId>('overview');
   const visibleSections = getVisibleFacilitySections(canViewSensitive);
   // Fall back to the overview if the active section is not permitted — the
@@ -77,12 +80,21 @@ export default function FacilityDetailPage() {
 
   const handleArchive = async () => {
     if (!facility) return;
+    if (
+      !(await confirm({
+        title: 'Archive facility',
+        message: `Archive "${facility.name}"? It leaves the facilities list. Its records are kept, and someone who manages facilities can restore it.`,
+        confirmLabel: 'Archive',
+        cancelLabel: 'Keep it',
+      }))
+    )
+      return;
     try {
       await archiveFacility(facility.id);
       toast.success(`${facility.name} archived`);
       void navigate('/facilities');
-    } catch {
-      toast.error('Failed to archive facility');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to archive facility'));
     }
   };
 
@@ -92,8 +104,8 @@ export default function FacilityDetailPage() {
       await restoreFacility(facility.id);
       toast.success(`${facility.name} restored`);
       if (id) void loadFacilityDetail(id);
-    } catch {
-      toast.error('Failed to restore facility');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to restore facility'));
     }
   };
 

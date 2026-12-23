@@ -30,6 +30,10 @@ interface FilesSectionProps {
 }
 
 /** Photos are baseline operational records; facility documents are sensitive. */
+/** The caption of a photo, or the description of a document. */
+const noteOn = (item: FacilityPhoto | FacilityDocument) =>
+  ('caption' in item && item.caption) || ('description' in item && item.description) || null;
+
 export default function FilesSection({
   facilityId,
   canCreate,
@@ -159,7 +163,12 @@ export default function FilesSection({
         <div className="space-y-2">
           {items.map((item) => (
             <div key={item.id} className="card-secondary flex items-center justify-between p-3">
-              <span className="text-theme-text-primary truncate">{item.fileName}</span>
+              <span className="min-w-0">
+                <span className="text-theme-text-primary block truncate">{item.fileName}</span>
+                {noteOn(item) && (
+                  <span className="text-theme-text-muted block text-sm break-words">{noteOn(item)}</span>
+                )}
+              </span>
               <div className="flex gap-1">
                 {canEdit && (
                   <button
@@ -199,6 +208,11 @@ export default function FilesSection({
             label={uploading ? 'Uploading…' : 'Upload a photo or document'}
             maxSizeMB={MAX_DOCUMENT_MB}
           />
+          {!canViewSensitive && (
+            <p className="text-theme-text-muted mt-2 text-sm">
+              You can upload a document, but only people with access to sensitive facility records see it listed.
+            </p>
+          )}
         </div>
       )}
       {loadError ? (

@@ -26,6 +26,7 @@ import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
+import { useAuthStore } from '../../../stores/authStore';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
@@ -118,6 +119,12 @@ function numberProblem(text: string, min: number | null): string | null {
 
 export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete }: Props) {
   const { confirm } = useConfirm();
+  // The rights the page itself asks for (its route in ../routes.tsx), of those
+  // that show a room's code or let its tag be written.
+  const checkPermission = useAuthStore((s) => s.checkPermission);
+  const canPrintCodes = ['locations.manage', 'facilities.manage', 'locations.manage_nfc_tags'].some((p) =>
+    checkPermission(p)
+  );
   const [rooms, setRooms] = useState<Room[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -186,12 +193,22 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
     setEditingRoom(null);
     setShowForm(false);
   };
-  const requestCancel = useDiscardGuard({
-    isDirty: showForm && JSON.stringify(formData) !== JSON.stringify(baseline),
-    onClose: resetForm,
-  });
+  const isDirty = showForm && JSON.stringify(formData) !== JSON.stringify(baseline);
+  const requestCancel = useDiscardGuard({ isDirty, onClose: resetForm });
 
-  const openCreate = (parentRoomId = '') => {
+  // The form is shared, so opening another room replaces what is typed in it.
+  const mayReplaceForm = async () =>
+    !isDirty ||
+    (await confirm({
+      title: 'Discard your changes?',
+      message: 'What you entered in this form has not been saved. Opening another room will lose it.',
+      confirmLabel: 'Discard changes',
+      cancelLabel: 'Keep editing',
+      variant: 'warning',
+    }));
+
+  const openCreate = async (parentRoomId = '') => {
+    if (!(await mayReplaceForm())) return;
     setEditingRoom(null);
     const seeded = { ...emptyForm, parent_room_id: parentRoomId };
     setFormData(seeded);
@@ -200,7 +217,8 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
     setShowForm(true);
   };
 
-  const openEdit = (room: Room) => {
+  const openEdit = async (room: Room) => {
+    if (!(await mayReplaceForm())) return;
     setEditingRoom(room);
     const seeded: RoomForm = {
       name: room.name || '',
@@ -412,7 +430,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
                 <div className="flex items-center gap-1 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
                   {canCreate && canNestDeeper && (
                     <button
-                      onClick={() => openCreate(room.id)}
+                      onClick={() => void openCreate(room.id)}
                       className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch-target-phone rounded-lg p-1.5 transition-colors"
                       aria-label={`Add a room inside ${room.name}`}
                       title="Add a room inside this one"
@@ -422,7 +440,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
                   )}
                   {canEdit && (
                     <button
-                      onClick={() => openEdit(room)}
+                      onClick={() => void openEdit(room)}
                       className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch-target-phone rounded-lg p-1.5 transition-colors"
                       aria-label={`Edit room ${room.name}`}
                     >
@@ -490,7 +508,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
         <div className="flex items-center gap-1">
           {/* Rooms sync to Locations with kiosk display codes — the QR
               directory is where those codes can be viewed and printed */}
-          {canDelete && (
+          {canPrintCodes && (
             <Link
               to="/locations/qr-codes"
               className="text-theme-text-secondary hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-11 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors"
@@ -500,7 +518,7 @@ export default function RoomsSection({ facilityId, canCreate, canEdit, canDelete
           )}
           {canCreate && (
             <button
-              onClick={() => openCreate()}
+              onClick={() => void openCreate()}
               className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm text-red-600 transition-colors hover:bg-red-500/10 dark:text-red-400"
             >
               <Plus className="h-3.5 w-3.5" /> Add Room

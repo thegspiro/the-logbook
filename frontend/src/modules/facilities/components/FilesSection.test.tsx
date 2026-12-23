@@ -50,6 +50,19 @@ describe('FilesSection permissions', () => {
     expect(screen.queryByRole('button', { name: /Delete station/ })).not.toBeInTheDocument();
   });
 
+  it('shows the caption that Edit saves', async () => {
+    vi.mocked(facilitiesService.getPhotos).mockResolvedValue([{ ...photo, caption: 'Front bay doors' }]);
+    render(<FilesSection facilityId="f1" canCreate canEdit canDelete canViewSensitive />);
+
+    expect(await screen.findByText('Front bay doors')).toBeInTheDocument();
+  });
+
+  it('tells an uploader without the sensitive grant that documents are not listed', async () => {
+    render(<FilesSection facilityId="f1" canCreate canEdit={false} canDelete={false} canViewSensitive={false} />);
+
+    expect(await screen.findByText(/only people with access to sensitive facility records/)).toBeInTheDocument();
+  });
+
   it('applies create, edit, delete and sensitive-read grants independently', async () => {
     render(<FilesSection facilityId="f1" canCreate canEdit canDelete canViewSensitive />);
     expect(await screen.findByRole('button', { name: /^Upload a photo or document/ })).toBeInTheDocument();

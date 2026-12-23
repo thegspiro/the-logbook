@@ -18,6 +18,7 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, handle_service_errors, safe_error_detail
+from app.models.location import Location
 from app.models.user import User
 from app.schemas.location import (
     LocationBadgeCheckInUpdate,
@@ -89,6 +90,28 @@ def _location_to_response(location, *, include_display_code: bool) -> LocationRe
     )
 
 
+async def _audit_change(
+    db: AsyncSession,
+    current_user: User,
+    event_type: str,
+    location: Location,
+    fields: list[str] | None = None,
+) -> None:
+    await log_audit_event(
+        db=db,
+        event_type=event_type,
+        event_category="administration",
+        severity="info",
+        event_data={
+            "location_id": str(location.id),
+            "location_name": location.name,
+            **({"fields": fields} if fields is not None else {}),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+
 # ============================================
 # Location Endpoints
 # ============================================
@@ -149,6 +172,7 @@ async def create_location(
             created_by=current_user.id,
         )
 
+    await _audit_change(db, current_user, "location_created", location)
     return _location_to_response(
         location, include_display_code=can_view_kiosk_display_codes(current_user)
     )
@@ -203,8 +227,15 @@ async def update_location(
             organization_id=current_user.organization_id,
         )
 
-    ensure_found(location, "Location")
+    location = ensure_found(location, "Location")
 
+    await _audit_change(
+        db,
+        current_user,
+        "location_updated",
+        location,
+        fields=sorted(location_data.model_fields_set),
+    )
     return _location_to_response(
         location, include_display_code=can_view_kiosk_display_codes(current_user)
     )
@@ -237,6 +268,8 @@ async def delete_location(
     service = LocationService(db)
 
     async with handle_service_errors("Failed to delete location"):
+        location = await service.get_location(location_id, current_user.organization_id)
+        location_name = location.name if location else None
         try:
             deleted = await service.delete_location(
                 location_id=location_id,
@@ -251,6 +284,21 @@ async def delete_location(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Location not found"
         )
+
+    # One still in use was switched off rather than removed.
+    kept = await service.get_location(location_id, current_user.organization_id)
+    await log_audit_event(
+        db=db,
+        event_type="location_deactivated" if kept else "location_deleted",
+        event_category="administration",
+        severity="warning",
+        event_data={
+            "location_id": str(location_id),
+            "location_name": location_name,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
 
 
 @router.post("/{location_id}/regenerate-display-code", response_model=LocationResponse)

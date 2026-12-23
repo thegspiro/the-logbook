@@ -3,6 +3,7 @@ import { useParams } from 'react-router';
 import { QRCodeSVG } from 'qrcode.react';
 import { MapPin, Wifi, WifiOff } from 'lucide-react';
 import { useTimezone } from '../hooks/useTimezone';
+import { getEventTypeLabel } from '../utils/eventHelpers';
 import { formatDateCustom } from '../utils/dateFormatting';
 import { KioskBadgeReader } from '../components/nfc/KioskBadgeReader';
 
@@ -243,9 +244,7 @@ const LocationKioskPage: React.FC = () => {
               </div>
               <h2 className="text-theme-text-primary mb-3 text-4xl font-bold">{currentEvent.event_name}</h2>
               {currentEvent.event_type && (
-                <p className="text-theme-text-secondary mb-2 text-lg capitalize">
-                  {currentEvent.event_type.replace('_', ' ')}
-                </p>
+                <p className="text-theme-text-secondary mb-2 text-lg">{getEventTypeLabel(currentEvent.event_type)}</p>
               )}
               <p className="text-theme-text-primary text-xl">
                 {formatDate(currentEvent.start_datetime)} &middot; {formatTime(currentEvent.start_datetime)} &ndash;{' '}

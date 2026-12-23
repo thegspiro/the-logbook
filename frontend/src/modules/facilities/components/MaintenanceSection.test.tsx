@@ -29,6 +29,23 @@ const pending = {
   updatedAt: '2026-10-20T12:00:00Z',
 };
 
+describe('MaintenanceSection dates', () => {
+  it('says that the date on a row is when the work is scheduled', async () => {
+    getMaintenancePage.mockReset();
+    getMaintenancePage.mockResolvedValue({
+      items: [{ ...pending, scheduledDate: '2026-11-02' }],
+      total: 1,
+      skip: 0,
+      limit: 50,
+    });
+    getMaintenanceTypes.mockReset();
+    getMaintenanceTypes.mockResolvedValue([]);
+    renderWithRouter(<MaintenanceSection facilityId="facility-1" canEdit canDelete={false} />);
+
+    expect(await screen.findByText(/^Scheduled .*2026/)).toBeInTheDocument();
+  });
+});
+
 describe('MaintenanceSection marking a record completed', () => {
   beforeEach(() => {
     getMaintenancePage.mockReset();

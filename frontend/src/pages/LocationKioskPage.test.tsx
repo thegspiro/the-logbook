@@ -152,3 +152,12 @@ describe('LocationKioskPage QR codes', () => {
     expect(screen.getByRole('img', { name: 'Guest sign-in QR code for Monthly Drill' })).toBeInTheDocument();
   });
 });
+
+describe('LocationKioskPage event type', () => {
+  it('names the type as the rest of the app does', async () => {
+    mockFetch.mockResolvedValue(feed({ current_events: [{ ...event, event_type: 'business_meeting' }] }));
+    renderKiosk();
+
+    expect(await screen.findByText('Business Meeting')).toBeInTheDocument();
+  });
+});
