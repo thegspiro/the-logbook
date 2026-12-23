@@ -63,6 +63,15 @@ const PublicRequestsOverview: React.FC<PublicRequestsOverviewProps> = ({
   const publishedForms = eventRequestForms.filter((f) => f.status === FormStatus.PUBLISHED).length;
   const draftForms = eventRequestForms.filter((f) => f.status === FormStatus.DRAFT).length;
   const coordinator = members.find((m) => m.id === pipeline.default_assignee_id);
+  // Saved but on no list we hold: someone who has left, as the Handling page
+  // says. With no list at all the name is simply not known.
+  const coordinatorStatus = coordinator
+    ? displayNameOf(coordinator)
+    : !pipeline.default_assignee_id
+      ? 'No default coordinator'
+      : members.length > 0
+        ? 'Coordinator is a former member'
+        : 'Coordinator set';
   const triggersOn = Object.values(pipeline.email_triggers).filter((t) => t.enabled).length;
 
   const formStatus = loadingForms
@@ -92,7 +101,7 @@ const PublicRequestsOverview: React.FC<PublicRequestsOverviewProps> = ({
       page: 'handling',
       title: 'Handling',
       body: 'Who each new request is assigned to, and the checklist your team works through.',
-      status: `${coordinator ? displayNameOf(coordinator) : 'No default coordinator'} · ${pipeline.tasks.length} checklist ${pipeline.tasks.length === 1 ? 'step' : 'steps'}`,
+      status: `${coordinatorStatus} · ${pipeline.tasks.length} checklist ${pipeline.tasks.length === 1 ? 'step' : 'steps'}`,
       ready: Boolean(coordinator) && pipeline.tasks.length > 0,
     },
     {

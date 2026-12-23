@@ -12,7 +12,6 @@ const updateRequestStatus = vi.fn();
 const createRequest = vi.fn();
 const scheduleRequest = vi.fn();
 const updateTaskCompletion = vi.fn();
-const getOutreachTypeLabels = vi.fn(() => Promise.resolve({}));
 const toastError = vi.fn();
 const sendVolunteerCall = vi.fn();
 const emailStatusLink = vi.fn();
@@ -20,6 +19,12 @@ const getAudienceOptions = vi.fn();
 const previewAudience = vi.fn();
 // The department's outreach roles; none unless a block sets them.
 let outreachRoles: { value: string; label: string }[] = [];
+// The department's outreach types and email settings, likewise.
+let outreachTypes: { value: string; label: string }[] = [];
+let emailTriggers: Record<string, { enabled: boolean; notify_requester?: boolean }> = {};
+let emailTemplates: { id: string; name: string; is_active: boolean }[] = [];
+const getLocations = vi.fn(() => Promise.resolve([] as { id: string; name: string }[]));
+const sendTemplateEmail = vi.fn();
 
 vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), {
@@ -38,8 +43,8 @@ vi.mock('../services/api', () => ({
     createRequest: (...args: unknown[]) => createRequest(...args) as unknown,
     scheduleRequest: (...args: unknown[]) => scheduleRequest(...args) as unknown,
     updateTaskCompletion: (...args: unknown[]) => updateTaskCompletion(...args) as unknown,
-    getOutreachTypeLabels: () => getOutreachTypeLabels(),
-    listEmailTemplates: () => Promise.resolve([]),
+    listEmailTemplates: () => Promise.resolve(emailTemplates),
+    sendTemplateEmail: (...args: unknown[]) => sendTemplateEmail(...args) as unknown,
     getOutreachRoles: () => Promise.resolve(outreachRoles),
     getStaffing: () => Promise.resolve(null),
     sendVolunteerCall: (...args: unknown[]) => sendVolunteerCall(...args) as unknown,
@@ -52,7 +57,9 @@ vi.mock('../services/api', () => ({
   eventService: {
     getModuleSettings: () =>
       Promise.resolve({
+        outreach_event_types: outreachTypes,
         request_pipeline: {
+          email_triggers: emailTriggers,
           tasks: [
             { id: 'review', label: 'Review Request', description: '' },
             { id: 'confirm', label: 'Confirm Date', description: '' },
@@ -67,7 +74,7 @@ vi.mock('../services/api', () => ({
         { id: 'u3', first_name: 'Lee', last_name: 'Park', status: 'archived' },
       ]),
   },
-  locationsService: { getLocations: () => Promise.resolve([]) },
+  locationsService: { getLocations: () => getLocations() },
 }));
 
 const listFeedback = vi.fn();
@@ -585,17 +592,18 @@ describe('EventRequestsTab entering a request taken by phone', () => {
     listRequests.mockReset();
     getRequest.mockReset();
     createRequest.mockReset();
-    getOutreachTypeLabels.mockReset();
     listRequests.mockResolvedValue([]);
     getRequest.mockResolvedValue(CREATED);
     createRequest.mockResolvedValue(CREATED);
-    getOutreachTypeLabels.mockResolvedValue({ station_tour: 'Station Tour', fire_safety_demo: 'Fire Safety Demo' });
+    outreachTypes = [
+      { value: 'station_tour', label: 'Station Tour' },
+      { value: 'fire_safety_demo', label: 'Fire Safety Demo' },
+    ];
   });
 
   afterEach(() => {
     // Back to the module default, so a block after this one does not inherit the types.
-    getOutreachTypeLabels.mockReset();
-    getOutreachTypeLabels.mockImplementation(() => Promise.resolve({}));
+    outreachTypes = [];
   });
 
   const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -720,6 +728,17 @@ describe('EventRequestsTab entering a request taken by phone', () => {
     });
   });
 
+  it('leaves out an address typed before the visit moved to the station', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog(user);
+    await fillRequired(user, dialog);
+    await user.type(within(dialog).getByLabelText(/^Address/), '12 Maple Street');
+    await user.selectOptions(within(dialog).getByLabelText('Where'), 'our_station');
+    await user.click(within(dialog).getByRole('button', { name: 'Add request' }));
+    await waitFor(() => expect(createRequest).toHaveBeenCalled());
+    expect(createRequest).toHaveBeenCalledWith(expect.objectContaining({ venue_address: undefined }));
+  });
+
   it('refuses a latest date before the earliest', async () => {
     const user = userEvent.setup();
     const dialog = await openDialog(user);
@@ -784,7 +803,7 @@ describe('EventRequestsTab showing a request with no email', () => {
     expect(within(drawer).getByText('Came in by: Phone call')).toBeInTheDocument();
     expect(within(drawer).getByText('Entered by Casey Morgan from a phone call')).toBeInTheDocument();
     expect(within(drawer).getByText('No email given')).toBeInTheDocument();
-    expect(within(drawer).getByRole('link', { name: /703-555-0142/ })).toHaveAttribute('href', 'tel:703-555-0142');
+    expect(within(drawer).getByRole('link', { name: /703-555-0142/ })).toHaveAttribute('href', 'tel:7035550142');
     expect(within(drawer).queryByRole('link', { name: /email app/ })).not.toBeInTheDocument();
     expect(mailtoLinks(drawer)).toHaveLength(0);
 
@@ -1277,7 +1296,7 @@ describe('EventRequestsTab editing a signup role', () => {
   it('keeps the same select, and its focus, when the role changes', async () => {
     const user = userEvent.setup();
     renderBoard('/events/admin/requests/sched-1');
-    const select = await screen.findByRole('combobox', { name: 'Role needed' });
+    const select = await screen.findByRole('combobox', { name: 'Role 1' });
     await waitFor(() => expect(select).toHaveValue('greeter'));
 
     await user.selectOptions(select, 'educator');
@@ -1291,9 +1310,156 @@ describe('EventRequestsTab editing a signup role', () => {
   // 32px on a phone; `btn-icon` carries the 44px touch target.
   it('names the remove button for its row and gives it a touch-size target', async () => {
     renderBoard('/events/admin/requests/sched-1');
-    await screen.findByRole('combobox', { name: 'Role needed' });
+    await screen.findByRole('combobox', { name: 'Role 1' });
 
     const remove = screen.getByRole('button', { name: 'Remove role 1' });
     expect(remove).toHaveClass('btn-icon');
+  });
+});
+
+// The 2026-12-23 line-by-line review: what the request page says against what
+// the server did.
+describe('EventRequestsTab says what happened', () => {
+  const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+  const at = '2026-12-01T15:00:00Z';
+
+  beforeEach(() => {
+    for (const mock of [
+      listRequests,
+      getRequest,
+      updateRequestStatus,
+      scheduleRequest,
+      sendTemplateEmail,
+      toastError,
+    ]) {
+      mock.mockReset();
+    }
+    getLocations.mockReset();
+    getLocations.mockResolvedValue([{ id: 'room-1', name: 'Bay 2' }]);
+    listRequests.mockResolvedValue([]);
+    scheduleRequest.mockResolvedValue({});
+  });
+
+  afterEach(() => {
+    outreachTypes = [];
+    emailTriggers = {};
+    emailTemplates = [];
+    getLocations.mockReset();
+    getLocations.mockResolvedValue([]);
+  });
+
+  const openPage = async (overrides: object) => {
+    getRequest.mockResolvedValue({ ...request, activity_log: [], ...overrides });
+    renderBoard('/events/admin/requests/req-1');
+    return screen.findByRole('article', { name: 'Pat Requester' });
+  };
+
+  it("uses the department's own name for a type", async () => {
+    outreachTypes = [{ value: 'station_tour', label: 'Firehouse Visit' }];
+    const page = await openPage({});
+    expect(await within(page).findByText(/Firehouse Visit/)).toBeInTheDocument();
+  });
+
+  it('tells a task that was unticked from one that was done, by its own name', async () => {
+    const page = await openPage({
+      activity_log: [
+        { id: 'a1', action: 'task_completed:review', details: { task_id: 'review' }, created_at: at },
+        { id: 'a2', action: 'task_uncompleted:review', details: { task_id: 'review' }, created_at: at },
+      ],
+    });
+    await within(page).findByRole('button', { name: /Review Request/ });
+    expect(within(page).getByText(/^Completed task/)).toHaveTextContent('Completed task Review Request');
+    expect(within(page).getByText(/^Unticked task/)).toHaveTextContent('Unticked task Review Request');
+  });
+
+  it('shows the reason beside a status change', async () => {
+    const page = await openPage({
+      status: 'postponed',
+      activity_log: [
+        { id: 'a1', action: 'submitted', new_status: 'submitted', notes: 'Submitted via web form', created_at: at },
+        { id: 'a2', action: 'postponed', new_status: 'postponed', notes: 'School closed for snow', created_at: at },
+      ],
+    });
+    expect(within(page).getByText('School closed for snow')).toBeInTheDocument();
+    expect(within(page).queryByText('Submitted via web form')).not.toBeInTheDocument();
+  });
+
+  it('shows the latest date when it is the only one asked for', async () => {
+    const page = await openPage({ date_flexibility: 'specific_dates', preferred_date_end: '2027-03-05' });
+    expect(within(page).getAllByText('By Mar 5, 2027').length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    ['is emailed', {}, {}, /Pat Requester is emailed that it was declined/],
+    ['gave no email', { contact_email: null }, {}, /is not emailed, so tell them yourself/],
+    ['has that email off', {}, { on_declined: { enabled: false } }, /is not emailed, so tell them yourself/],
+  ])('says who tells a declined requester who %s', async (_who, overrides, triggers, sentence) => {
+    emailTriggers = triggers;
+    const user = userEvent.setup();
+    const page = await openPage(overrides);
+    await within(page).findByRole('button', { name: /Review Request/ });
+    await user.click(within(page).getByRole('button', { name: 'More' }));
+    await user.click(within(page).getByRole('button', { name: 'Decline…' }));
+    expect(await screen.findByText(sentence)).toBeInTheDocument();
+  });
+
+  it("shows the server's reason when a status change is refused", async () => {
+    const detail = 'This request is cancelled and cannot be changed to in progress';
+    updateRequestStatus.mockRejectedValue({ response: { status: 400, data: { detail } } });
+    const user = userEvent.setup();
+    const page = await openPage({ status: 'submitted', assigned_to: 'u2' });
+    await user.click(within(page).getByRole('button', { name: 'Start working' }));
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith(detail));
+  });
+
+  it('offers only the templates in use', async () => {
+    emailTemplates = [
+      { id: 't1', name: 'Directions', is_active: true },
+      { id: 't2', name: 'Old directions', is_active: false },
+    ];
+    const user = userEvent.setup();
+    const page = await openPage({});
+    await user.click(within(page).getByRole('button', { name: 'Email requester' }));
+    expect(await within(page).findByRole('option', { name: 'Directions' })).toBeInTheDocument();
+    expect(within(page).queryByRole('option', { name: 'Old directions' })).not.toBeInTheDocument();
+  });
+
+  it('reschedules from the date and room the request already has', async () => {
+    const user = userEvent.setup();
+    const page = await openPage({
+      status: 'postponed',
+      event_date: '2099-11-25T14:00:00Z',
+      event_end_date: '2099-11-25T16:00:00Z',
+      event_location_id: 'room-1',
+    });
+    await user.click(within(page).getByRole('button', { name: 'Schedule event' }));
+    await within(page).findByRole('option', { name: 'Bay 2' });
+    expect(within(page).getByLabelText('Start Date & Time *')).toHaveValue('2099-11-25');
+    expect(within(page).getByLabelText('Location / Room')).toHaveValue('room-1');
+
+    await user.selectOptions(within(page).getByLabelText('Location / Room'), '');
+    await user.click(within(page).getByRole('button', { name: 'Confirm & Create Calendar Event' }));
+    await waitFor(() =>
+      expect(scheduleRequest).toHaveBeenCalledWith(
+        'req-1',
+        expect.objectContaining({ event_date: '2099-11-25T14:00:00.000Z', location_id: null })
+      )
+    );
+  });
+
+  it('asks nobody to staff an event that has happened', async () => {
+    const page = await openPage({ status: 'scheduled', event_date: inDays(-1) });
+    expect(within(page).getByText('Mark it completed')).toBeInTheDocument();
+    expect(within(page).queryByRole('button', { name: 'Email the Membership' })).not.toBeInTheDocument();
+  });
+
+  it('names a list that did not load and keeps the others', async () => {
+    getLocations.mockRejectedValue(new Error('down'));
+    outreachTypes = [{ value: 'station_tour', label: 'Firehouse Visit' }];
+    const page = await openPage({});
+    expect(await within(page).findByText(/Firehouse Visit/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('Could not load the rooms. Reload the page to try again.')
+    );
   });
 });

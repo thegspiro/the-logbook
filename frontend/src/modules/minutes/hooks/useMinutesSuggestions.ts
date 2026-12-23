@@ -15,15 +15,16 @@ import type { MinutesStatus, MinutesSuggestion } from '../types/minutes';
 export const useMinutesSuggestions = (minutesId: string, status: MinutesStatus) => {
   const [suggestions, setSuggestions] = useState<MinutesSuggestion[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const reload = useCallback(async () => {
     if (!minutesId) return;
     try {
       setSuggestions(await minutesService.getSuggestions(minutesId));
-    } catch {
-      setSuggestions([]);
-    } finally {
       setLoaded(true);
+      setFailed(false);
+    } catch {
+      setFailed(true);
     }
   }, [minutesId]);
 
@@ -31,5 +32,5 @@ export const useMinutesSuggestions = (minutesId: string, status: MinutesStatus) 
     void reload();
   }, [reload, status]);
 
-  return { suggestions, loaded, reload };
+  return { suggestions, loaded, failed, reload };
 };

@@ -19,7 +19,7 @@ const EventCancelModal: React.FC<EventCancelModalProps> = ({ submitting, submitE
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit({ cancellationReason: cancelReason, sendNotifications: sendCancelNotifications });
+    onSubmit({ cancellationReason: cancelReason.trim(), sendNotifications: sendCancelNotifications });
   };
 
   return (
@@ -34,7 +34,7 @@ const EventCancelModal: React.FC<EventCancelModalProps> = ({ submitting, submitE
         <>
           <button
             type="submit"
-            disabled={submitting || cancelReason.length < 10}
+            disabled={submitting || cancelReason.trim().length < 10}
             className="btn-primary inline-flex w-full justify-center rounded-md text-base font-medium sm:ml-3 sm:w-auto sm:text-sm"
           >
             {submitting ? 'Cancelling...' : 'Cancel Event'}
@@ -80,7 +80,7 @@ const EventCancelModal: React.FC<EventCancelModalProps> = ({ submitting, submitE
           className="form-input mt-1 shadow-xs sm:text-sm"
           placeholder="Why is this event being cancelled?"
         />
-        <p className="text-theme-text-muted mt-1 text-xs">{cancelReason.length}/500 characters (minimum 10)</p>
+        <p className="text-theme-text-muted mt-1 text-xs">{cancelReason.trim().length}/500 characters (minimum 10)</p>
       </div>
 
       <div className="mt-4">

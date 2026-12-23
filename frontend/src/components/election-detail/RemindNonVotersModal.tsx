@@ -2,7 +2,12 @@ import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDateTime } from '../../utils/dateFormatting';
-import { REMINDER_COOLDOWN_MINUTES, reminderCooldownRemainingMinutes } from '../../utils/electionHelpers';
+import { countOf } from '../../utils/countOf';
+import {
+  EMAIL_MESSAGE_MAX,
+  REMINDER_COOLDOWN_MINUTES,
+  reminderCooldownRemainingMinutes,
+} from '../../utils/electionHelpers';
 
 interface RemindNonVotersModalProps {
   nonVoterCount: number;
@@ -82,6 +87,7 @@ const RemindNonVotersModal: React.FC<RemindNonVotersModalProps> = ({
               id="remind-message"
               value={remindMessage}
               onChange={(e) => setRemindMessage(e.target.value)}
+              maxLength={EMAIL_MESSAGE_MAX}
               rows={3}
               placeholder="This is a reminder to cast your vote. The voting window will be closing soon."
               aria-label="Reminder message"
@@ -110,7 +116,7 @@ const RemindNonVotersModal: React.FC<RemindNonVotersModalProps> = ({
               disabled={sending || inCooldown}
               title={
                 inCooldown
-                  ? `A reminder was sent recently — try again in about ${cooldownMinutesLeft} minute(s)`
+                  ? `A reminder was sent recently — try again in about ${countOf(cooldownMinutesLeft, 'minute')}`
                   : undefined
               }
               className="rounded-md bg-amber-700 px-4 py-2 text-white hover:bg-amber-800 disabled:opacity-50"

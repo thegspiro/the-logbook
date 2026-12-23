@@ -15,6 +15,7 @@ from pydantic import (
     ConfigDict,
     EmailStr,
     Field,
+    StringConstraints,
     field_validator,
     model_validator,
 )
@@ -181,6 +182,11 @@ class RequestPipelineUpdate(BaseModel):
     email_triggers: Optional[Dict[str, EmailTriggerConfig]] = None
 
 
+# A check-in window opens or stays open a day at most. One limit for an event,
+# a series, a template and the department's defaults: a template saved with more
+# made events that were refused.
+MAX_CHECK_IN_MARGIN_MINUTES = 1440
+
 # The most occurrences one recurring series may have; create_recurring_events
 # refuses more. The waiver series submission takes this many, as the form
 # asks about every future session of a series at once.
@@ -202,8 +208,12 @@ class EventDefaultsUpdate(BaseModel):
 
     event_type: Optional[str] = Field(None, max_length=100)
     check_in_window_type: Optional[str] = Field(None, max_length=50)
-    check_in_minutes_before: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    check_in_minutes_after: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    check_in_minutes_before: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
+    check_in_minutes_after: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
     require_checkout: Optional[bool] = None
     requires_rsvp: Optional[bool] = None
     allowed_rsvp_statuses: Optional[List[str]] = None
@@ -409,13 +419,13 @@ class EventBase(BaseModel):
     check_in_minutes_before: Optional[int] = Field(
         default=60,
         ge=0,
-        le=1440,
+        le=MAX_CHECK_IN_MARGIN_MINUTES,
         description="Minutes before event start to allow check-in",
     )
     check_in_minutes_after: Optional[int] = Field(
         default=15,
         ge=0,
-        le=1440,
+        le=MAX_CHECK_IN_MARGIN_MINUTES,
         description="For 'window' type: minutes after event start",
     )
     require_checkout: bool = Field(
@@ -614,8 +624,12 @@ class EventUpdate(_AudienceRequest):
     reminder_target: Optional[str] = Field(None, pattern="^(going|all|none)$")
     reminder_schedule: Optional[List[ReminderLeadHours]] = None
     check_in_window_type: Optional[str] = None
-    check_in_minutes_before: Optional[int] = Field(None, ge=0, le=1440)
-    check_in_minutes_after: Optional[int] = Field(None, ge=0, le=1440)
+    check_in_minutes_before: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
+    check_in_minutes_after: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
     # Omitted leaves it alone; null or 0 clears it. Changing it moves the
     # event's volunteer signup sheet, as changing the start does.
     volunteer_setup_minutes: Optional[int] = Field(
@@ -660,10 +674,17 @@ class EventUpdate(_AudienceRequest):
         return self
 
 
+# Stripped before it is measured: ten spaces are not a reason, and members are
+# sent it word for word.
+ChangeReason = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=10, max_length=500)
+]
+
+
 class EventCancel(BaseModel):
     """Schema for cancelling an event"""
 
-    cancellation_reason: str = Field(..., min_length=10, max_length=500)
+    cancellation_reason: ChangeReason
     send_notifications: bool = Field(
         default=False, description="Send cancellation notifications to RSVPs"
     )
@@ -679,7 +700,7 @@ class EventPostpone(BaseModel):
 
     new_start_datetime: datetime
     new_end_datetime: datetime
-    reason: str = Field(..., min_length=10, max_length=500)
+    reason: ChangeReason
     send_notifications: bool = Field(
         default=True,
         description="Tell members who RSVP'd Going or Maybe, in-app and by email",
@@ -931,6 +952,9 @@ class EventResponse(EventBase, UTCResponseBase):
     # stored (owner decision 2026-12-01).
     user_on_leave: bool = False
     location_name: Optional[str] = None  # Name of the location if location_id is set
+    # The picked location's street address, for directions: its name ("Station 1")
+    # finds any station anywhere. None when no address is recorded.
+    location_address: Optional[str] = None
 
     # Waitlist standing for the calling member. Both are per-request rather
     # than per-event, so they are supplied by the endpoint, not read off the
@@ -1175,6 +1199,15 @@ class SelfCheckInRequest(BaseModel):
     """Schema for self check-in/check-out via QR code"""
 
     is_checkout: bool = Field(default=False, description="Set to true for check-out")
+    check_in_pass: Optional[str] = Field(
+        default=None,
+        max_length=64,
+        description=(
+            "Required to check in: the `check_in_pass` that "
+            "`GET /events/{id}/qr-check-in-data` returned for a scanned code. "
+            "Not needed to check out."
+        ),
+    )
 
 
 class ManagerAddAttendee(BaseModel):
@@ -1351,6 +1384,20 @@ class QRCheckInData(BaseModel):
             "Whether that credit waits for a training officer's approval after "
             "attendance is finalized"
         ),
+    )
+
+    # EV2-10. The first two are shown only to people running the event (and the
+    # code on a room's public kiosk); the pass only for a code that was good.
+    check_in_code: Optional[str] = Field(
+        default=None,
+        description="The code to put in the displayed QR code; changes every minute",
+    )
+    nfc_tag_key: Optional[str] = Field(
+        default=None, description="The lasting code to write on this event's NFC tag"
+    )
+    check_in_pass: Optional[str] = Field(
+        default=None,
+        description="Lets this member check in for 15 minutes after a good scan",
     )
 
     # The scanning member's own record, so the page can offer check-out to
@@ -1746,7 +1793,9 @@ class EventTemplateCreate(BaseModel):
     default_location_id: Optional[UUID] = None
     default_location: Optional[str] = Field(None, max_length=300)
     default_location_details: Optional[str] = None
-    default_duration_minutes: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_duration_minutes: Optional[int] = Field(
+        None, ge=1, le=MAX_EVENT_DURATION_MINUTES
+    )
     # The volunteer setup time an event made from the template starts with.
     default_volunteer_setup_minutes: Optional[int] = Field(
         None, ge=0, le=MAX_VOLUNTEER_SETUP_MINUTES
@@ -1758,8 +1807,12 @@ class EventTemplateCreate(BaseModel):
     ask_dietary_restrictions: bool = False
     attendee_visibility: Optional[str] = Field(None, max_length=20)
     check_in_window_type: Optional[str] = None
-    check_in_minutes_before: Optional[int] = Field(default=60, ge=0, le=INT32_MAX)
-    check_in_minutes_after: Optional[int] = Field(default=15, ge=0, le=INT32_MAX)
+    check_in_minutes_before: Optional[int] = Field(
+        default=60, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
+    check_in_minutes_after: Optional[int] = Field(
+        default=15, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
     require_checkout: bool = False
     send_reminders: bool = True
     reminder_target: str = Field(default="going", pattern="^(going|all|none)$")
@@ -1805,7 +1858,9 @@ class EventTemplateUpdate(BaseModel):
     default_location_id: Optional[UUID] = None
     default_location: Optional[str] = Field(None, max_length=300)
     default_location_details: Optional[str] = None
-    default_duration_minutes: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_duration_minutes: Optional[int] = Field(
+        None, ge=1, le=MAX_EVENT_DURATION_MINUTES
+    )
     default_volunteer_setup_minutes: Optional[int] = Field(
         None, ge=0, le=MAX_VOLUNTEER_SETUP_MINUTES
     )
@@ -1816,8 +1871,12 @@ class EventTemplateUpdate(BaseModel):
     ask_dietary_restrictions: Optional[bool] = None
     attendee_visibility: Optional[str] = Field(None, max_length=20)
     check_in_window_type: Optional[str] = None
-    check_in_minutes_before: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    check_in_minutes_after: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    check_in_minutes_before: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
+    check_in_minutes_after: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
     require_checkout: Optional[bool] = None
     send_reminders: Optional[bool] = None
     reminder_target: Optional[str] = Field(None, pattern="^(going|all|none)$")
@@ -2080,8 +2139,12 @@ class RecurringEventCreate(_AudienceRequest):
     reminder_target: str = Field(default="going", pattern="^(going|all|none)$")
     reminder_schedule: List[ReminderLeadHours] = Field(default=[24])
     check_in_window_type: Optional[str] = Field(default="flexible")
-    check_in_minutes_before: Optional[int] = Field(default=60, ge=0, le=INT32_MAX)
-    check_in_minutes_after: Optional[int] = Field(default=15, ge=0, le=INT32_MAX)
+    check_in_minutes_before: Optional[int] = Field(
+        default=60, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
+    check_in_minutes_after: Optional[int] = Field(
+        default=15, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
     require_checkout: bool = False
     allow_guest_check_in: bool = False
     guest_check_in_creates_prospect: bool = False
@@ -2214,6 +2277,8 @@ class RSVPToSeriesResponse(BaseModel):
 
     message: str
     rsvp_count: int
+    # Occurrences that refused the answer: full, past their deadline, closed.
+    skipped_count: int = 0
 
 
 class BulkAddAttendeesError(BaseModel):
@@ -2465,6 +2530,15 @@ class MyAttendancePetitionResponse(BaseModel):
     # Whether the pending request may still be taken back: false once it has
     # been withdrawn the maximum number of times, and for any decided request.
     can_withdraw: bool = False
+
+
+class EventBusyBlock(UTCResponseBase):
+    """A room a restricted meeting holds, as a member outside its audience
+    sees it: the time and the room, nothing that names the meeting."""
+
+    start_datetime: datetime
+    end_datetime: datetime
+    location_name: str
 
 
 class OutreachCalendarItem(UTCResponseBase):

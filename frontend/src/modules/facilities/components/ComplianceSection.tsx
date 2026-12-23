@@ -11,6 +11,7 @@ import { enumLabel } from '../types';
 import { inputCls, labelCls, COMPLIANCE_TYPE_OPTIONS } from '../constants';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { calendarDaysFromToday, formatDate } from '../../../utils/dateFormatting';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
@@ -34,10 +35,12 @@ const CHECKLIST_NAME_LIMIT = 300;
 interface Props {
   facilityId: string;
   canCreate: boolean;
+  /** PATCH /compliance-checklists needs facilities.edit or .manage. */
+  canEdit: boolean;
   canDelete: boolean;
 }
 
-export default function ComplianceSection({ facilityId, canCreate, canDelete }: Props) {
+export default function ComplianceSection({ facilityId, canCreate, canEdit, canDelete }: Props) {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const [checklists, setChecklists] = useState<ComplianceChecklist[]>([]);
@@ -45,6 +48,7 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
   const [loadError, setLoadError] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [completingId, setCompletingId] = useState<string | null>(null);
   const [formData, setFormData] = useState<ChecklistForm>(EMPTY_FORM);
   const checklistErrors = useFieldErrors(CHECKLIST_FIELDS);
   const set = (patch: Partial<ChecklistForm>) => {
@@ -116,6 +120,29 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
     }
   };
 
+  const handleSetCompleted = async (checklist: ComplianceChecklist, completed: boolean) => {
+    if (
+      !completed &&
+      !(await confirm({
+        title: 'Reopen checklist',
+        message: `Reopen "${checklist.checklistName}"? The date it was completed, and who completed it, are cleared.`,
+        confirmLabel: 'Reopen',
+        cancelLabel: 'Leave completed',
+      }))
+    )
+      return;
+    setCompletingId(checklist.id);
+    try {
+      await facilitiesService.setComplianceChecklistCompleted(checklist.id, completed);
+      toast.success(completed ? 'Checklist completed' : 'Checklist reopened');
+      await loadChecklists();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, completed ? 'Failed to complete checklist' : 'Failed to reopen checklist'));
+    } finally {
+      setCompletingId(null);
+    }
+  };
+
   const handleDelete = async (checklist: ComplianceChecklist) => {
     if (
       !(await confirm({
@@ -130,10 +157,13 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
       await facilitiesService.deleteComplianceChecklist(checklist.id);
       toast.success('Checklist deleted');
       void loadChecklists();
-    } catch {
-      toast.error('Failed to delete checklist');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete checklist'));
     }
   };
+
+  const isOverdue = (checklist: ComplianceChecklist) =>
+    !checklist.isCompleted && !!checklist.dueDate && (calendarDaysFromToday(checklist.dueDate, tz) ?? 0) < 0;
 
   return (
     <div className="card">
@@ -276,7 +306,7 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
             {checklists.map((checklist) => (
               <div
                 key={checklist.id}
-                className="bg-theme-surface-hover/30 group flex items-center justify-between rounded-lg p-3"
+                className="bg-theme-surface-hover/30 group flex flex-wrap items-center justify-between gap-2 rounded-lg p-3"
               >
                 <div className="flex items-center gap-3">
                   {checklist.isCompleted ? (
@@ -290,10 +320,11 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
                       <span>{enumLabel(checklist.complianceType)}</span>
                       {checklist.dueDate && (
                         <span
-                          className={`flex items-center gap-1 ${(calendarDaysFromToday(checklist.dueDate, tz) ?? 0) < 0 && !checklist.isCompleted ? 'font-medium text-red-500' : ''}`}
+                          className={`flex items-center gap-1 ${isOverdue(checklist) ? 'font-medium text-red-800 dark:text-red-300' : ''}`}
                         >
                           <Calendar className="h-3 w-3" />
-                          Due: {formatDate(checklist.dueDate, tz)}
+                          {isOverdue(checklist) ? 'Overdue · due ' : 'Due: '}
+                          {formatDate(checklist.dueDate, tz)}
                         </span>
                       )}
                       {checklist.isCompleted && checklist.completedDate && (
@@ -304,17 +335,30 @@ export default function ComplianceSection({ facilityId, canCreate, canDelete }: 
                     </div>
                   </div>
                 </div>
-                {canDelete && (
-                  <button
-                    onClick={() => {
-                      void handleDelete(checklist);
-                    }}
-                    className="text-theme-text-muted touch-target-phone rounded-lg p-1.5 transition-all hover:bg-red-500/10 hover:text-red-500 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
-                    aria-label={`Delete ${checklist.checklistName}`}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
+                <div className="flex items-center gap-1">
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => void handleSetCompleted(checklist, !checklist.isCompleted)}
+                      disabled={completingId === checklist.id}
+                      aria-label={`${checklist.isCompleted ? 'Reopen' : 'Mark complete'}: ${checklist.checklistName}`}
+                      className="btn-secondary btn-sm"
+                    >
+                      {checklist.isCompleted ? 'Reopen' : 'Mark complete'}
+                    </button>
+                  )}
+                  {canDelete && (
+                    <button
+                      onClick={() => {
+                        void handleDelete(checklist);
+                      }}
+                      className="text-theme-text-muted touch-target-phone rounded-lg p-1.5 transition-all hover:bg-red-500/10 hover:text-red-500 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
+                      aria-label={`Delete ${checklist.checklistName}`}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

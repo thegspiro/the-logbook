@@ -805,6 +805,22 @@ async function drillMemberCheckIn(admin, method) {
 }
 
 /**
+ * The query string a scan of the event's code would add to its check-in link.
+ * Members check in only with the code on display at the event, so a shot of a
+ * real check-in reads the current one as the administrator.
+ */
+async function scannedCodeQuery(admin, eventId) {
+  const code = await admin.evaluate(async (id) => {
+    const response = await fetch(`/api/v1/events/${id}/qr-check-in-data`, {
+      credentials: "include",
+    });
+    return response.ok ? (await response.json()).check_in_code : null;
+  }, eventId);
+  if (!code) throw new Error(`no check-in code for event ${eventId}`);
+  return `?code=${encodeURIComponent(code)}`;
+}
+
+/**
  * True for an event still open for RSVPs.
  *
  * "Upcoming" is not enough. The RSVP button needs `requires_rsvp` *and* a
@@ -18741,8 +18757,9 @@ export const SHOTS = [
       if (!/^[0-9a-f-]{36}$/.test(removed)) {
         throw new Error(`04-54: could not reset the check-in (${removed})`);
       }
+      const query = await scannedCodeQuery(drillCheckInAdmin, removed);
       await page.goto(
-        new URL(`/events/${removed}/check-in`, page.url()).toString(),
+        new URL(`/events/${removed}/check-in${query}`, page.url()).toString(),
         {
           waitUntil: "domcontentloaded",
         },
@@ -30746,9 +30763,8 @@ export const SHOTS = [
   {
     // The event's own QR page, now that GET /events/{id}/qr-check-in-data
     // returns `allow_guest_check_in` (#3997). The open evening is slid into
-    // its check-in window on every seed, so both codes show: the member code
-    // with Print QR Code, and the guest card with Print Guest QR Code, each of
-    // which prints its own code alone. Neither print button is pressed.
+    // its check-in window on every seed, so both codes show: the member code,
+    // and the guest card with Print Guest QR Code, which is not pressed.
     id: "04-97-event-qr-page-guest-code",
     doc: "04-events-meetings.md",
     line: 713,
@@ -30860,13 +30876,17 @@ export const SHOTS = [
     alt: "A member checking in about 30 minutes before a Flexible event's official window opens: a success screen with an informational notice naming the localized time the window actually starts",
     route: "/events",
     auth: "member",
-    prepare: async (page) => {
+    prepare: async (page, { lookupPage }) => {
       await openFirstFromApi(
         "/events?limit=100",
         (id) => `/events/${id}/check-in`,
         "events",
         (event) => event.title === "Thursday Skills Review",
       )(page);
+      const url = new URL(page.url());
+      const eventId = url.pathname.split("/")[2] ?? "";
+      url.search = await scannedCodeQuery(await lookupPage(), eventId);
+      await page.goto(url.toString(), { waitUntil: "domcontentloaded" });
       await page
         .getByRole("button", { name: /^Check In to This Event$/ })
         .click({ timeout: 15_000 });

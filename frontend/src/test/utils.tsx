@@ -71,6 +71,9 @@ export const mockQRCheckInData: QRCheckInData = {
   check_in_end: '2026-01-25T20:00:00Z',
   is_valid: true,
   can_check_in: true,
+  check_in_code: 'qShownNow',
+  nfc_tag_key: 'eTagKey',
+  check_in_pass: '1799999999.pass',
   actual_end_time: undefined,
   timezone: 'America/New_York',
 };

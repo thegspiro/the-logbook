@@ -19,6 +19,7 @@ import type { Applicant, ElectionPackage } from '../types';
 const mocks = vi.hoisted(() => ({
   createElectionPackage: vi.fn(),
   getElectionPackage: vi.fn(),
+  getElections: vi.fn(),
   toastError: vi.fn(),
   toastSuccess: vi.fn(),
 }));
@@ -34,7 +35,7 @@ vi.mock('../services/api', () => ({
 }));
 
 vi.mock('../../../services/electionService', () => ({
-  electionService: { getElections: vi.fn() },
+  electionService: { getElections: (...a: unknown[]) => mocks.getElections(...a) as unknown },
 }));
 
 vi.mock('react-hot-toast', () => ({
@@ -162,5 +163,32 @@ describe('ElectionPackageSection with packaged follow-up answers', () => {
     expect(screen.getByText('Background Questionnaire:')).toBeInTheDocument();
     expect(screen.getByText('Why now?')).toBeInTheDocument();
     expect(screen.getByText('(no answer)')).toBeInTheDocument();
+  });
+});
+
+describe('ElectionPackageSection wording and failures', () => {
+  beforeEach(() => {
+    for (const m of Object.values(mocks)) m.mockReset();
+    useProspectiveMembersStore.setState({
+      currentElectionPackage: null,
+      isLoadingElectionPackage: false,
+      error: null,
+    });
+  });
+
+  it('words the status instead of printing the stored value', async () => {
+    mocks.getElectionPackage.mockResolvedValue({ ...draft, status: 'added_to_ballot' });
+    renderSection();
+    expect(await screen.findByText('On a ballot')).toBeInTheDocument();
+    expect(screen.queryByText('added to ballot')).not.toBeInTheDocument();
+  });
+
+  it('says the draft elections could not be loaded instead of that there are none', async () => {
+    const user = userEvent.setup();
+    mocks.getElectionPackage.mockResolvedValue({ ...draft, status: 'ready' });
+    mocks.getElections.mockRejectedValue(new Error('Server unavailable'));
+    renderSection();
+    await user.click(await screen.findByRole('button', { name: /election|ballot/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable');
   });
 });

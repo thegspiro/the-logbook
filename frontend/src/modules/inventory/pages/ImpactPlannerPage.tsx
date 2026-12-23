@@ -173,6 +173,10 @@ const ImpactPlannerPage: React.FC = () => {
     setter((prev) => (prev.includes(value) ? prev.filter((v) => v !== value) : [...prev, value]));
   };
 
+  // The category being issued is checked for existing items too, so a plan run
+  // twice does not issue twice.
+  const checksExisting = Boolean(relatedCategoryId || (sizeField && stockCategoryId));
+
   // Assemble the current filter selections into a request payload.
   const buildRequest = useCallback(
     (): ImpactPlannerRequest => ({
@@ -182,7 +186,7 @@ const ImpactPlannerPage: React.FC = () => {
       stations: stations.length ? stations : undefined,
       position_ids: positionIds.length ? positionIds : undefined,
       related_category_id: relatedCategoryId || undefined,
-      replacement_aware: relatedCategoryId ? replacementAware : undefined,
+      replacement_aware: checksExisting ? replacementAware : undefined,
       size_field: sizeField || undefined,
       stock_category_id: sizeField ? stockCategoryId || undefined : undefined,
       allowance_aware: sizeField && stockCategoryId ? allowanceAware : undefined,
@@ -194,6 +198,7 @@ const ImpactPlannerPage: React.FC = () => {
       stations,
       positionIds,
       relatedCategoryId,
+      checksExisting,
       replacementAware,
       sizeField,
       stockCategoryId,
@@ -563,7 +568,7 @@ const ImpactPlannerPage: React.FC = () => {
                       </option>
                     ))}
                   </select>
-                  {relatedCategoryId && (
+                  {checksExisting && (
                     <label className="text-theme-text-secondary mt-2 flex cursor-pointer items-start gap-2 text-xs">
                       <input
                         type="checkbox"
@@ -751,6 +756,7 @@ const ImpactPlannerPage: React.FC = () => {
                           {result.stock_checked ? (
                             <span className="text-theme-text-muted shrink-0 text-xs">
                               need {b.needing} &middot; {b.on_hand ?? 0} on hand &middot;{' '}
+                              {(b.on_order ?? 0) > 0 && <>{b.on_order} on order &middot; </>}
                               <span className="font-semibold text-purple-600 dark:text-purple-400">
                                 buy {b.shortfall ?? b.needing}
                               </span>
@@ -772,7 +778,8 @@ const ImpactPlannerPage: React.FC = () => {
                       ))}
                     </div>
                     <p className="text-theme-text-muted mt-3 text-xs">
-                      &ldquo;need&rdquo; excludes members who already hold an item in the selected category.
+                      &ldquo;need&rdquo; excludes members who already hold an item in the category chosen above, or in
+                      the category being issued.
                       {result.stock_checked &&
                         ' On-hand stock is matched to needed sizes by label; members with no size on file can’t be matched.'}
                     </p>
@@ -972,7 +979,7 @@ const ImpactPlannerPage: React.FC = () => {
                                 />
                               </th>
                             )}
-                            {relatedCategoryId && (
+                            {checksExisting && (
                               <th className="text-theme-text-secondary px-3 py-2 text-xs font-semibold tracking-wider uppercase">
                                 Existing
                               </th>
@@ -1020,7 +1027,7 @@ const ImpactPlannerPage: React.FC = () => {
                                   )}
                                 </td>
                               )}
-                              {relatedCategoryId && (
+                              {checksExisting && (
                                 <td data-label="Existing" className="px-3 py-2.5">
                                   {m.has_related_item ? (
                                     <span

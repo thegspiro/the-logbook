@@ -60,6 +60,7 @@ from app.services.history_service import (
     normalize_partial_date,
 )
 from app.utils.model_updates import apply_updates
+from app.utils.partial_dates import ends_before_it_starts
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 RECORD_EVENT = "event"
@@ -510,7 +511,9 @@ class HistoryEventService(PublishedRecordService[HistoryEvent]):
         item.end_date = normalize_partial_date(
             item.end_date, item.end_precision or DatePrecision.YEAR
         )
-        if item.end_date is not None and item.end_date < start:
+        if ends_before_it_starts(
+            start, item.start_precision, item.end_date, item.end_precision
+        ):
             raise ValueError("An event cannot end before it begins")
 
     # ------------------------------------------------------------------

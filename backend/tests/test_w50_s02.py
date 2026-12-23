@@ -153,7 +153,7 @@ async def _vote_count(db_session, election_id) -> int:
 def _assert_refused(vote, error):
     assert vote is None, "an ineligible member's vote was recorded"
     assert error is not None
-    assert "voter types" in error or "checked in" in error, error
+    assert "is open only to" in error or "checked in" in error, error
 
 
 class TestLegacyItemEligibilityOnAuthenticatedRoute:

@@ -14,7 +14,9 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { FileText, Camera, Trash2, ExternalLink, Image, Download, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apparatusPhotoService, apparatusDocumentService } from '../services/api';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
+import { enumLabel } from '../../../utils/displayValue';
+import { getErrorMessage, getLoadFailureMessage } from '../../../utils/errorHandling';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { FileDropzone } from '../../../components/ux/FileDropzone';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
@@ -39,6 +41,9 @@ const DOCUMENT_FIELDS: FieldSpecs<DocumentField> = {
 const TITLE_MAX = 200;
 const DEFAULT_DOCUMENT_TYPE = 'registration';
 
+const documentTypeLabel = (value: string): string =>
+  APPARATUS_DOCUMENT_TYPES.find((type) => type.value === value)?.label ?? enumLabel(value);
+
 function stem(name: string): string {
   const dot = name.lastIndexOf('.');
   return dot > 0 ? name.slice(0, dot) : name;
@@ -52,6 +57,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ id }) => {
   const [photos, setPhotos] = useState<ApparatusPhoto[]>([]);
   const [documents, setDocuments] = useState<ApparatusDocument[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'photo' | 'document'; id: string; name: string } | null>(
     null
   );
@@ -70,6 +76,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ id }) => {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const [photoData, docData] = await Promise.all([
         apparatusPhotoService.getPhotos(id),
@@ -77,8 +84,8 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ id }) => {
       ]);
       setPhotos(photoData);
       setDocuments(docData);
-    } catch {
-      toast.error('Failed to load documents');
+    } catch (err: unknown) {
+      setLoadError(getLoadFailureMessage(err, 'the photos and documents'));
     } finally {
       setLoading(false);
     }
@@ -194,6 +201,8 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ id }) => {
       </div>
     );
   }
+
+  if (loadError) return <LoadFailedNotice message={loadError} onRetry={() => void loadData()} />;
 
   return (
     <div className="space-y-6">
@@ -386,7 +395,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({ id }) => {
                   <div className="min-w-0">
                     <p className="text-theme-text-primary truncate font-medium">{doc.title}</p>
                     <div className="text-theme-text-muted flex items-center gap-2 text-xs">
-                      <span className="capitalize">{doc.documentType}</span>
+                      <span>{documentTypeLabel(doc.documentType)}</span>
                       <span>&middot;</span>
                       <span>{formatDate(doc.uploadedAt, tz)}</span>
                       {doc.expirationDate && (

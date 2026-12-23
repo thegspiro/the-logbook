@@ -8,6 +8,12 @@ const mockDeleteFolder = vi.fn();
 const mockGetFolders = vi.fn();
 const mockGetRoleOptions = vi.fn();
 const mockGetPermissions = vi.fn();
+const mockGetUsers = vi.fn();
+const auth = vi.hoisted(() => ({ permissions: ['documents.manage'] }));
+
+vi.mock('../../stores/authStore', () => ({
+  useAuthStore: (selector: (s: unknown) => unknown) => selector({ user: auth }),
+}));
 
 vi.mock('../../services/api', () => ({
   documentsService: {
@@ -15,6 +21,9 @@ vi.mock('../../services/api', () => ({
     deleteFolder: (...a: unknown[]) => mockDeleteFolder(...a) as unknown,
     getFolders: (...a: unknown[]) => mockGetFolders(...a) as unknown,
     getFolderRoleOptions: (...a: unknown[]) => mockGetRoleOptions(...a) as unknown,
+  },
+  userService: {
+    getUsers: (...a: unknown[]) => mockGetUsers(...a) as unknown,
   },
   roleService: {
     getPermissionsByCategory: (...a: unknown[]) => mockGetPermissions(...a) as unknown,
@@ -50,6 +59,52 @@ const renderDialog = (target: DocumentFolder) =>
       <FolderManageDialog folder={target} onClose={vi.fn()} onChanged={onChanged} />
     </ConfirmProvider>
   );
+
+describe('FolderManageDialog — an owner-only folder', () => {
+  const personal = folder({ name: 'Doe, Pat', visibility: 'owner', owner_user_id: 'gone' });
+
+  beforeEach(() => {
+    mockUpdateFolder.mockReset();
+    mockUpdateFolder.mockResolvedValue({});
+    mockGetFolders.mockReset();
+    mockGetFolders.mockResolvedValue({ folders: [], total: 0, skip: 0, limit: 100 });
+    mockGetUsers.mockReset();
+    mockGetUsers.mockResolvedValue([{ id: 'u-2', username: 'sreyes', first_name: 'Sam', last_name: 'Reyes' }]);
+    auth.permissions = ['*'];
+  });
+
+  it('lets a full administrator give it a new owner', async () => {
+    const user = userEvent.setup();
+    renderDialog(personal);
+
+    await screen.findByRole('option', { name: /Reyes/ });
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Owner' }), 'u-2');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(mockUpdateFolder).toHaveBeenCalledWith('f-1', expect.objectContaining({ owner_user_id: 'u-2' }))
+    );
+  });
+
+  it('sends no owner when it was not changed', async () => {
+    const user = userEvent.setup();
+    renderDialog(personal);
+
+    await screen.findByRole('option', { name: 'No current member' });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(mockUpdateFolder).toHaveBeenCalled());
+    expect(mockUpdateFolder.mock.calls[0]?.[1]).not.toHaveProperty('owner_user_id');
+  });
+
+  it('offers a document manager no owner to change', () => {
+    auth.permissions = ['documents.manage'];
+    renderDialog(personal);
+
+    expect(screen.queryByRole('combobox', { name: 'Owner' })).not.toBeInTheDocument();
+    expect(mockGetUsers).not.toHaveBeenCalled();
+  });
+});
 
 describe('FolderManageDialog', () => {
   beforeEach(() => {
@@ -248,7 +303,7 @@ describe('FolderManageDialog', () => {
     const user = userEvent.setup();
     renderDialog(folder({ name: 'Smith, John', visibility: 'owner' }));
 
-    expect(screen.getByText(/only its member and full administrators open it/)).toBeInTheDocument();
+    expect(screen.getByText(/only its owner and full administrators open it/)).toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save' }));
 
@@ -329,5 +384,47 @@ describe('FolderManageDialog', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('shut you out');
     expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it('lists the folders past the first hundred in Move', async () => {
+    const many = Array.from({ length: 101 }, (_, i) => folder({ id: `m-${i}`, name: `Folder ${i}` }));
+    mockGetFolders.mockImplementation((params: { skip?: number }) =>
+      Promise.resolve({
+        folders: params.skip ? many.slice(100) : many.slice(0, 100),
+        total: 101,
+        skip: params.skip ?? 0,
+        limit: 100,
+      })
+    );
+    const user = userEvent.setup();
+    renderDialog(folder());
+
+    await screen.findByRole('button', { name: 'Folder 99' });
+    expect(screen.queryByRole('button', { name: 'Folder 100' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show more folders' }));
+
+    expect(await screen.findByRole('button', { name: 'Folder 100' })).toBeInTheDocument();
+    expect(mockGetFolders).toHaveBeenLastCalledWith({ skip: 100, limit: 100 });
+    expect(screen.queryByRole('button', { name: 'Show more folders' })).not.toBeInTheDocument();
+  });
+
+  it('asks before Cancel drops a change, and not when nothing changed', async () => {
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <FolderManageDialog folder={folder()} onClose={onClose} onChanged={onChanged} />
+      </ConfirmProvider>
+    );
+
+    await user.type(screen.getByLabelText('Description'), ' for engine crews');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+
+    await user.clear(screen.getByLabelText('Description'));
+    await user.type(screen.getByLabelText('Description'), 'Standard operating procedures');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

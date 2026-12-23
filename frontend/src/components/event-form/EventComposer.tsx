@@ -49,7 +49,7 @@ interface EventComposerProps {
   /** Save a series. Throw on failure: the form shows why. Create only. */
   onSubmitRecurring?: ((data: RecurringEventCreate) => Promise<void>) | undefined;
   onCancel: () => void;
-  /** Events the user is going to, for the schedule conflict warning. */
+  /** Every upcoming event the user can see, for the schedule overlap warning. */
   userEvents?: ConflictEvent[] | undefined;
   /** Fix the type to Training, as Training Admin's Create Session does. */
   lockedType?: typeof EventTypeEnum.TRAINING | undefined;

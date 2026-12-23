@@ -4294,3 +4294,130 @@ class TestAudienceEditsMoveSeats:
         assert locked[0].startswith("select events.")
         deleting = next(i for i, s in enumerate(sent) if s.startswith("delete"))
         assert sent.index(locked[0]) < deleting
+
+
+class TestOutsidersSeeABusyBlock:
+    """Outsiders see only that the room is taken (owner decision, 2026-12-19):
+    start, end and room, never the title, organizer or id. A virtual meeting
+    books no room and shows them nothing."""
+
+    async def _in_room(self, db_session, department, **columns):
+        location_id = _uid()
+        await db_session.execute(
+            text(
+                "INSERT INTO locations (id, organization_id, name) "
+                "VALUES (:id, :org, 'Board room')"
+            ),
+            {"id": location_id, "org": department.org_id},
+        )
+        sets = ", ".join(f"{k} = :{k}" for k in ("location_id", *columns))
+        await db_session.execute(
+            text(f"UPDATE events SET {sets} WHERE id = :id"),
+            {"location_id": location_id, **columns, "id": department.restricted_id},
+        )
+        db_session.expire_all()
+
+    async def _blocks(self, db_session, department, who, permissions=("events.view",)):
+        caller = _caller(department.org_id, department.people[who], permissions)
+        with as_viewer(caller):
+            return await ep.list_busy_blocks(
+                start=department.start - timedelta(days=1),
+                end=department.start + timedelta(days=2),
+                db=db_session,
+                current_user=caller,
+            )
+
+    async def test_an_outsider_sees_time_and_room_only(self, db_session, department):
+        await self._in_room(db_session, department)
+
+        blocks = await self._blocks(db_session, department, "outsider")
+
+        assert [b.model_dump() for b in blocks] == [
+            {
+                "start_datetime": department.start,
+                "end_datetime": department.start + timedelta(hours=2),
+                "location_name": "Board room",
+            }
+        ]
+
+    async def test_a_member_removed_from_the_date_sees_the_block(
+        self, db_session, department
+    ):
+        await self._in_room(db_session, department)
+
+        assert len(await self._blocks(db_session, department, "recused")) == 1
+
+    @pytest.mark.parametrize("who", ["trustee", "guest", "organizer"])
+    async def test_the_audience_sees_the_meeting_not_a_block(
+        self, db_session, department, who
+    ):
+        await self._in_room(db_session, department)
+
+        assert await self._blocks(db_session, department, who) == []
+
+    async def test_an_events_manager_sees_the_meeting_not_a_block(
+        self, db_session, department
+    ):
+        await self._in_room(db_session, department)
+
+        assert (
+            await self._blocks(db_session, department, "manager", ["events.manage"])
+            == []
+        )
+
+    async def test_a_virtual_meeting_shows_nothing(self, db_session, department):
+        await self._in_room(db_session, department)
+        await db_session.execute(
+            text(
+                "UPDATE events SET attendance_mode = 'virtual', location_id = NULL "
+                "WHERE id = :id"
+            ),
+            {"id": department.restricted_id},
+        )
+
+        assert await self._blocks(db_session, department, "outsider") == []
+
+    async def test_a_meeting_with_no_room_booked_shows_nothing(
+        self, db_session, department
+    ):
+        await db_session.execute(
+            text("UPDATE events SET location = 'Chief''s office' WHERE id = :id"),
+            {"id": department.restricted_id},
+        )
+
+        assert await self._blocks(db_session, department, "outsider") == []
+
+    @pytest.mark.parametrize("column", ["is_cancelled", "is_draft"])
+    async def test_a_cancelled_or_draft_meeting_holds_no_room(
+        self, db_session, department, column
+    ):
+        await self._in_room(db_session, department, **{column: True})
+
+        assert await self._blocks(db_session, department, "outsider") == []
+
+    async def test_another_departments_meeting_is_not_shown(
+        self, db_session, department
+    ):
+        await self._in_room(db_session, department)
+        stranger = _caller(_uid(), department.people["outsider"])
+        with as_viewer(stranger):
+            blocks = await ep.list_busy_blocks(
+                start=department.start - timedelta(days=1),
+                end=department.start + timedelta(days=2),
+                db=db_session,
+                current_user=stranger,
+            )
+
+        assert blocks == []
+
+    async def test_a_range_over_93_days_is_refused(self, db_session, department):
+        caller = _caller(department.org_id, department.people["outsider"])
+        with as_viewer(caller), pytest.raises(HTTPException) as refused:
+            await ep.list_busy_blocks(
+                start=department.start,
+                end=department.start + timedelta(days=94),
+                db=db_session,
+                current_user=caller,
+            )
+
+        assert refused.value.status_code == 400

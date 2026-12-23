@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 
 const mockGetCurrentCheckIns = vi.fn();
 vi.mock('../services/api', () => ({
@@ -34,12 +34,19 @@ const room = (events: ReturnType<typeof event>[]) => ({
   has_overlap: events.length > 1,
 });
 
-const renderPage = () =>
+const EventPage = () => (
+  <>
+    <p>Event check-in page</p>
+    <p data-testid="address">{useLocation().pathname + useLocation().search}</p>
+  </>
+);
+
+const renderPage = (query = '') =>
   render(
-    <MemoryRouter initialEntries={['/locations/room-7/check-in']}>
+    <MemoryRouter initialEntries={[`/locations/room-7/check-in${query}`]}>
       <Routes>
         <Route path="/locations/:locationId/check-in" element={<RoomCheckInPage />} />
-        <Route path="/events/:id/check-in" element={<p>Event check-in page</p>} />
+        <Route path="/events/:id/check-in" element={<EventPage />} />
       </Routes>
     </MemoryRouter>
   );
@@ -60,6 +67,24 @@ describe('RoomCheckInPage', () => {
     mockGetCurrentCheckIns.mockResolvedValue(room([event('evt-1', 'Monthly Drill')]));
     renderPage();
     expect(await screen.findByText('Event check-in page')).toBeInTheDocument();
+  });
+
+  // The event page is where the tag's code is checked (EV2-10).
+  it("passes the tag's code on to the event", async () => {
+    mockGetCurrentCheckIns.mockResolvedValue(room([event('evt-1', 'Monthly Drill')]));
+    renderPage('?code=rKey');
+    expect(await screen.findByTestId('address')).toHaveTextContent('/events/evt-1/check-in?code=rKey');
+  });
+
+  it("passes the tag's code on to whichever event is picked", async () => {
+    mockGetCurrentCheckIns.mockResolvedValue(
+      room([event('evt-1', 'Monthly Drill'), event('evt-2', 'Officers Meeting')])
+    );
+    renderPage('?code=rKey');
+    expect(await screen.findByRole('link', { name: /Officers Meeting/ })).toHaveAttribute(
+      'href',
+      '/events/evt-2/check-in?code=rKey'
+    );
   });
 
   // Two events in one room: guessing would file attendance on the wrong one.

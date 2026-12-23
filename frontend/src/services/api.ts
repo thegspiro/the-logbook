@@ -150,6 +150,7 @@ export type {
   MeetingAttendee,
   MeetingActionItem,
   MeetingsSummary,
+  UploadFolderOption,
 } from './documentsService';
 
 // Meetings & Minutes

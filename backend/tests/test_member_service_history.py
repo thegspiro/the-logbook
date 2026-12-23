@@ -507,6 +507,26 @@ class TestLifecycleHooks:
         summary = summarize(member, [prior, current], TODAY, tz=timezone.utc)
         assert summary.credited_years == 7
 
+    async def test_rejoin_reads_the_stints_as_they_stand_now(
+        self, db_session, monkeypatch
+    ):
+        # The "no open stint" check decides whether to write one, so it must
+        # not answer from a snapshot taken before another return committed.
+        member = await _user(db_session, await _org(db_session))
+        svc = MemberServiceHistoryService(db_session)
+        locked = []
+        read = svc.list_periods
+
+        async def spy(organization_id, user_id, *, for_update=False):
+            locked.append(for_update)
+            return await read(organization_id, user_id, for_update=for_update)
+
+        monkeypatch.setattr(svc, "list_periods", spy)
+        await svc.record_rejoin(
+            member, date(2024, 1, 1), RejoinServiceCredit.CONTINUE, None, today=TODAY
+        )
+        assert locked == [True]
+
     async def test_rejoin_restarting_keeps_earlier_service_as_prior(self, db_session):
         org = await _org(db_session)
         member = await _user(

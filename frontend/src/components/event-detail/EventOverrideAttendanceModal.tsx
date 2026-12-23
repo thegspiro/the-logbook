@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal } from '../Modal';
 import type { RSVP } from '../../types/event';
+import { minutesBetween } from './attendanceSpan';
 import DateTimeQuarterHour from '../ux/DateTimeQuarterHour';
 
 interface EventOverrideAttendanceModalProps {
@@ -36,6 +37,7 @@ const EventOverrideAttendanceModal: React.FC<EventOverrideAttendanceModalProps> 
   onSubmit,
   onClose,
 }) => {
+  const minutes = overrideCheckIn && overrideCheckOut ? minutesBetween(overrideCheckIn, overrideCheckOut) : null;
   return (
     <Modal
       isOpen
@@ -128,11 +130,16 @@ const EventOverrideAttendanceModal: React.FC<EventOverrideAttendanceModalProps> 
           )}
         </div>
 
-        {overrideCheckIn && overrideCheckOut && (
+        {overrideCheckIn && overrideCheckOut && minutes === null && (
+          <p className="alert-warning rounded-lg p-3 text-sm" role="status">
+            The check-out time is not after the check-in time.
+          </p>
+        )}
+
+        {minutes !== null && (
           <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-500/20 dark:bg-blue-500/10">
             <p className="text-sm text-blue-800 dark:text-blue-300">
-              <strong>Duration:</strong>{' '}
-              {Math.round((new Date(overrideCheckOut).getTime() - new Date(overrideCheckIn).getTime()) / 60000)} minutes
+              <strong>Duration:</strong> {minutes} {minutes === 1 ? 'minute' : 'minutes'}
             </p>
           </div>
         )}

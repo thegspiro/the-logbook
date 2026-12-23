@@ -62,7 +62,7 @@ describe('RequestFeedbackSection', () => {
     getRequestFeedback.mockResolvedValue(FEEDBACK);
     renderSection();
 
-    expect(await screen.findByText('Rated 2')).toBeInTheDocument();
+    expect(await screen.findByText('Rated 2 of 5')).toBeInTheDocument();
     expect(screen.getByText('Arrive earlier')).toBeInTheDocument();
     expect(screen.getByText(/1 answer is to a question marked Sensitive/)).toBeInTheDocument();
     expect(getRequestFeedback).toHaveBeenCalledWith('r1');
@@ -193,7 +193,7 @@ describe('RequestFeedbackSection follow-up', () => {
     getRequestFeedback.mockResolvedValue({ ...FEEDBACK, rating: 5, low_rating: false });
     renderSection();
 
-    expect(await screen.findByText('Rated 5')).toBeInTheDocument();
+    expect(await screen.findByText('Rated 5 of 5')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mark followed up' })).not.toBeInTheDocument();
   });
 });

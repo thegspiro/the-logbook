@@ -20,7 +20,9 @@ interface MotionVoteSummaryProps {
 
 export const MotionVoteSummary: React.FC<MotionVoteSummaryProps> = ({ motion, onUseSuggested }) => {
   const [showRoll, setShowRoll] = useState(false);
-  const hasCounts = motion.votes_for !== null && motion.votes_for !== undefined;
+  // Either side entered is a count: a motion nobody favoured is often recorded
+  // with only the votes against.
+  const hasCounts = motion.votes_for != null || motion.votes_against != null;
   const roll = motion.roll_call ?? [];
   const suggested = motion.suggested_status;
   const disagrees =
@@ -32,7 +34,7 @@ export const MotionVoteSummary: React.FC<MotionVoteSummaryProps> = ({ motion, on
     <div className="mt-2 text-xs">
       {hasCounts && (
         <p className="text-theme-text-muted">
-          Vote: {motion.votes_for}-{motion.votes_against || 0}
+          Vote: {motion.votes_for || 0}-{motion.votes_against || 0}
           {motion.votes_abstain ? `, ${motion.votes_abstain} abstained` : ''}
           {motion.votes_recused ? `, ${motion.votes_recused} recused` : ''}
           {motion.threshold ? ` · needed ${THRESHOLD_LABELS[motion.threshold].toLowerCase()}` : ''}
@@ -70,7 +72,7 @@ export const MotionVoteSummary: React.FC<MotionVoteSummaryProps> = ({ motion, on
           {showRoll && (
             <ul className="text-theme-text-secondary mt-1 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
               {roll.map((entry) => (
-                <li key={entry.name}>
+                <li key={entry.user_id ?? entry.name}>
                   {entry.name}: {VOTE_LABELS[entry.vote]}
                 </li>
               ))}

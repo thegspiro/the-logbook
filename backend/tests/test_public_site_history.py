@@ -621,6 +621,40 @@ class TestRecordsWithPagesOfTheirOwn:
         )
         assert f"Engine 1 · <a {link}>Central Station</a>" in truck_page
 
+    async def test_a_photo_document_and_article_name_their_stations(
+        self, db_session, dept
+    ):
+        from tests.test_history_stations import _go_public as _station_public
+        from tests.test_history_stations import _station
+
+        await _switch(db_session, dept)
+        await _website(db_session, dept)
+        station = await _station(db_session, dept.dept, "Hose House No. 2")
+        await _station_public(db_session, station)
+        actor = dept.dept.actor
+        photo = await _upload_photo(db_session, dept.dept)
+        photos = HistoryMediaService(db_session)
+        await photos.replace_station_tags(photo, [station.id], actor)
+        await _go_public(db_session, HistoryMediaService, photo)
+        paper = await _upload_document(db_session, dept.dept)
+        papers = HistoryDocumentService(db_session)
+        await papers.replace_station_tags(paper, [station.id], actor)
+        await _go_public(db_session, HistoryDocumentService, paper)
+        article = await _article(
+            db_session, dept.dept, links={"station_ids": [station.id]}
+        )
+        await _go_public(db_session, HistoryArticleService, article)
+
+        for kind, record_id in (
+            ("photos", photo.id),
+            ("documents", paper.document_id),
+            ("articles", article.id),
+        ):
+            page = _text(
+                await site.history_record(_request(), kind, record_id, db_session)
+            )
+            assert "Hose House No. 2" in page, kind
+
     async def test_an_odd_address_gets_the_websites_own_not_found(
         self, db_session, dept
     ):

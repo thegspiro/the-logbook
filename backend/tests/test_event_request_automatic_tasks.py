@@ -192,6 +192,7 @@ class TestThePublicStatusPage:
             status=EventRequestStatus.SCHEDULED,
             assigned_to="u2",
             contact_name="Stanley Test",
+            contact_email=None,
             outreach_type="station_tour",
             date_flexibility="flexible",
             preferred_date_start=None,

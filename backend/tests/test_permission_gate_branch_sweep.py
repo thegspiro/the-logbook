@@ -71,6 +71,10 @@ ALLOWED = {
     # templates, exactly as GET /equipment-checks/templates/{id} does. Tapping
     # a tag during a check is part of performing one, which view alone cannot.
     ("inventory_nfc.py", "POST", "/nfc/resolve-check", "inventory.check_view"),
+    # `inventory.view_medical` decides whether an inventory manager's totals
+    # count medical items, matching the listing below them. It is not a way in:
+    # opening the inventory page is `inventory.view`.
+    ("inventory.py", "GET", "/summary", "inventory.view_medical"),
     # `admin.access` is required *in addition to* the settings gate to set up
     # Gmail sending through a domain-wide delegated service account, whose key
     # can send as anyone in the domain (owner decision, 2026-10-25). It

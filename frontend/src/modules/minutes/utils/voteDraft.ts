@@ -1,4 +1,5 @@
 import type { MotionCreate, MotionThreshold, RollCallEntry, RollCallVote } from '../types/minutes';
+import type { RollVoter } from './motionMakers';
 
 /**
  * What the secretary has entered about a vote, before it is sent.
@@ -13,7 +14,7 @@ export interface VoteDraft {
   votesAgainst: string;
   votesAbstain: string;
   votesRecused: string;
-  /** Member name -> vote, for a roll call; a member with no entry did not vote. */
+  /** Voter id (see rollVoters) -> vote, for a roll call; a member with no entry did not vote. */
   roll: Record<string, RollCallVote | ''>;
 }
 
@@ -50,10 +51,10 @@ const count = (value: string): number | undefined => {
 };
 
 /** The roll call as sent: members who voted, in the order the roll lists them. */
-export const rollCallEntries = (draft: VoteDraft, voters: string[]): RollCallEntry[] =>
-  voters.flatMap((name) => {
-    const vote = draft.roll[name];
-    return vote ? [{ name, vote }] : [];
+export const rollCallEntries = (draft: VoteDraft, voters: RollVoter[]): RollCallEntry[] =>
+  voters.flatMap(({ id, name, user_id }) => {
+    const vote = draft.roll[id];
+    return vote ? [{ name, vote, ...(user_id ? { user_id } : {}) }] : [];
   });
 
 /** The totals a roll call adds up to, for showing while it is being filled in. */
@@ -72,7 +73,7 @@ export const rollTotals = (entries: RollCallEntry[]) => ({
  */
 export const voteDraftPayload = (
   draft: VoteDraft,
-  voters: string[]
+  voters: RollVoter[]
 ): Pick<
   MotionCreate,
   'threshold' | 'votes_for' | 'votes_against' | 'votes_abstain' | 'votes_recused' | 'roll_call'

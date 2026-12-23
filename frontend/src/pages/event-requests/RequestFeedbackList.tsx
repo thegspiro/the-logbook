@@ -8,6 +8,7 @@
  * (pitfall #29). A row opens the request, where the answers are read.
  */
 
+import { ratingLabel } from './ratingLabel';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { MessageSquare } from 'lucide-react';
@@ -23,11 +24,6 @@ interface RequestFeedbackListProps {
   period: CommunityPeriod;
   onPeriodChange: (period: CommunityPeriod) => void;
 }
-
-const ratingLabel = (rating: number | null, scale: number | null): string => {
-  if (rating == null) return 'No rating';
-  return scale ? `Rated ${rating} of ${scale}` : `Rated ${rating}`;
-};
 
 const RequestFeedbackList: React.FC<RequestFeedbackListProps> = ({ period, onPeriodChange }) => {
   const tz = useTimezone();

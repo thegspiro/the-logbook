@@ -106,4 +106,12 @@ describe('CandidateManagement option rows and write-ins (W50-24)', () => {
     expect(screen.getByRole('button', { name: 'Remove Blaire Carter' })).toBeInTheDocument();
     expect(screen.queryByText('Cast by a voter — read-only')).not.toBeInTheDocument();
   });
+
+  it('keeps the slate on screen when only the member directory fails', async () => {
+    getUsers.mockRejectedValue(new Error('Not allowed'));
+    renderWithRouter(<CandidateManagement electionId="elec-1" election={makeElection({ status: 'draft' })} />);
+
+    expect(await screen.findByText('Jane Doe')).toBeInTheDocument();
+    expect(screen.queryByText('Not allowed')).not.toBeInTheDocument();
+  });
 });

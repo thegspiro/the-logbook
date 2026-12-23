@@ -2,8 +2,8 @@
  * FacilityRoomPicker — reusable room selector for cross-module use.
  *
  * Loads facilities and their rooms from the facilities API and lets the user
- * pick a room. Used by events, training, scheduling, and other modules that
- * need to assign a room to a record.
+ * pick a room. No screen uses it yet: events, training and scheduling pick from
+ * /locations instead, which also covers departments without this module.
  *
  * Usage:
  *   <FacilityRoomPicker

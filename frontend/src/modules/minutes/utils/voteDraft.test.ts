@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
+import { rollVoters } from './motionMakers';
 import { emptyVoteDraft, rollCallEntries, rollTotals, voteDraftPayload } from './voteDraft';
 
-const voters = ['Pat Chief', 'Lee Treasurer', 'Max Early'];
+const voters = rollVoters([
+  { user_id: 'u-pat', name: 'Pat Chief', status: 'present', present: true },
+  { name: 'Lee Treasurer', status: 'present', present: true },
+  { user_id: 'u-max', name: 'Max Early', status: 'left_early', present: true },
+]);
 
 describe('voteDraftPayload', () => {
   it('sends nothing for a motion carried without a count', () => {
@@ -48,13 +53,13 @@ describe('voteDraftPayload', () => {
         ...emptyVoteDraft(),
         mode: 'roll',
         votesFor: '99',
-        roll: { 'Pat Chief': 'yes', 'Max Early': 'recuse' },
+        roll: { 'u-pat': 'yes', 'u-max': 'recuse' },
       },
       voters
     );
     expect(payload.roll_call).toEqual([
-      { name: 'Pat Chief', vote: 'yes' },
-      { name: 'Max Early', vote: 'recuse' },
+      { name: 'Pat Chief', vote: 'yes', user_id: 'u-pat' },
+      { name: 'Max Early', vote: 'recuse', user_id: 'u-max' },
     ]);
     expect(payload.votes_for).toBeUndefined();
   });
@@ -68,7 +73,7 @@ describe('rollCallEntries and rollTotals', () => {
   it('lists those who voted in the order of the roll', () => {
     const draft = {
       ...emptyVoteDraft(),
-      roll: { 'Max Early': 'no' as const, 'Pat Chief': 'yes' as const, 'Lee Treasurer': '' as const },
+      roll: { 'u-max': 'no' as const, 'u-pat': 'yes' as const, 'name:Lee Treasurer': '' as const },
     };
     expect(rollCallEntries(draft, voters).map((e) => e.name)).toEqual(['Pat Chief', 'Max Early']);
   });

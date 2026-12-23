@@ -145,7 +145,6 @@ const RequestInboxRow: React.FC<RequestInboxRowProps> = ({
         <button
           type="button"
           onClick={onOpen}
-          aria-haspopup="dialog"
           className="min-w-0 flex-1 px-4 py-3 text-left focus-visible:outline-offset-[-2px]"
         >
           <span className="flex flex-wrap items-baseline gap-x-2">

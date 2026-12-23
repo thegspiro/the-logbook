@@ -2,7 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link2, Plus, Trash2, Users } from 'lucide-react';
 
 import { Modal } from '../../../components/Modal';
-import { linkValueOf, type OrgChartLinkOption, type OrgChartMemberOption, type OrgChartNode } from '../types/orgChart';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
+import {
+  linkValueOf,
+  MAX_HOLDERS_PER_SEAT,
+  type OrgChartLinkOption,
+  type OrgChartMemberOption,
+  type OrgChartNode,
+} from '../types/orgChart';
 
 /**
  * One row of the "anyone else?" list.
@@ -16,6 +23,8 @@ export interface OrgChartHolderDraft {
   key: string;
   userId: string;
   displayName: string;
+  /** Who `userId` is, for somebody the member list no longer offers. */
+  memberName?: string | undefined;
 }
 
 export interface OrgChartNodeDraft {
@@ -43,6 +52,8 @@ interface OrgChartNodeModalProps {
   roles: OrgChartLinkOption[];
   ranks: OrgChartLinkOption[];
   isSaving: boolean;
+  /** Why the last save failed, shown here because the page is behind this dialog. */
+  saveError?: string | null | undefined;
   onCancel: () => void;
   onSave: (draft: OrgChartNodeDraft) => Promise<void>;
 }
@@ -144,10 +155,13 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
   roles,
   ranks,
   isSaving,
+  saveError,
   onCancel,
   onSave,
 }) => {
   const [draft, setDraft] = useState<OrgChartNodeDraft>(EMPTY_DRAFT);
+  /** What the editor opened with, to tell whether closing would lose anything. */
+  const [opened, setOpened] = useState<OrgChartNodeDraft>(EMPTY_DRAFT);
   const [validationError, setValidationError] = useState<string | null>(null);
   /**
    * Whether the officer has typed a title of their own.
@@ -163,8 +177,9 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     setValidationError(null);
+    let seed: OrgChartNodeDraft;
     if (editingNode) {
-      setDraft({
+      seed = {
         title: editingNode.title,
         parentId: editingNode.parentId ?? '',
         linkValue: linkValueOf(editingNode),
@@ -179,19 +194,28 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
             userId: holder.userId ?? '',
             // A member's own name is left blank so it stays correct if they
             // update their profile; only a real override is seeded.
-            displayName: holder.userId ? '' : holder.name,
+            displayName: holder.displayName ?? (holder.userId ? '' : holder.name),
+            memberName: holder.userId && !holder.displayName ? holder.name : undefined,
           })),
         responsibility: editingNode.responsibility ?? '',
         contactEmail: editingNode.contactEmail ?? '',
         contactPhone: editingNode.contactPhone ?? '',
         isPublished: editingNode.isPublished,
-      });
+      };
       setTitleTouched(true);
     } else {
-      setDraft({ ...EMPTY_DRAFT, holders: [], parentId: defaultParentId ?? '' });
+      seed = { ...EMPTY_DRAFT, holders: [], parentId: defaultParentId ?? '' };
       setTitleTouched(false);
     }
+    setDraft(seed);
+    setOpened(seed);
   }, [isOpen, editingNode, defaultParentId]);
+
+  const requestClose = useDiscardGuard({
+    isDirty: isOpen && JSON.stringify(draft) !== JSON.stringify(opened),
+    onClose: onCancel,
+    message: 'What you entered for this position has not been saved. Closing it will lose it.',
+  });
 
   const sortedMembers = useMemo(() => [...members].sort((a, b) => a.name.localeCompare(b.name)), [members]);
 
@@ -267,12 +291,12 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onCancel}
+      onClose={requestClose}
       title={editingNode ? `Edit ${editingNode.title}` : 'Add a position'}
       size="lg"
       footer={
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="btn-icon px-4" onClick={onCancel} disabled={isSaving}>
+          <button type="button" className="btn-icon px-4" onClick={requestClose} disabled={isSaving}>
             Cancel
           </button>
           <button type="button" className="btn-primary" onClick={() => void handleSave()} disabled={isSaving}>
@@ -351,6 +375,7 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
           <input
             id="org-node-title"
             className="form-input"
+            maxLength={150}
             value={draft.title}
             onChange={(e) => {
               setTitleTouched(true);
@@ -409,6 +434,10 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
           {draft.holders.map((holder, index) => {
             const isExternal = !holder.userId;
             const linkedMember = sortedMembers.find((m) => m.id === holder.userId);
+            // A former member keeps their seat until leadership changes it, but
+            // the list offers current members only; without a row of their own
+            // the picker read "not a member here" over a member's record.
+            const notListed = holder.userId && !linkedMember;
             return (
               <div key={holder.key} className="border-theme-surface-border space-y-2 rounded-md border p-3">
                 <div className="flex items-end gap-2">
@@ -423,6 +452,11 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
                       onChange={(e) => handleHolderChoice(holder.key, e.target.value)}
                     >
                       <option value={EXTERNAL_HOLDER}>Someone who is not a member here</option>
+                      {notListed ? (
+                        <option value={holder.userId}>
+                          {holder.memberName || holder.displayName || 'This person'} (not a current member)
+                        </option>
+                      ) : null}
                       {sortedMembers.map((member) => (
                         <option key={member.id} value={member.id}>
                           {member.name}
@@ -453,14 +487,15 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
                   <input
                     id={`org-node-holder-name-${holder.key}`}
                     className="form-input-sm"
+                    maxLength={200}
                     value={holder.displayName}
                     onChange={(e) => patchHolder(holder.key, { displayName: e.target.value })}
-                    placeholder={isExternal ? 'e.g. Rev. J. Alvarez' : linkedMember?.name}
+                    placeholder={isExternal ? 'e.g. Rev. J. Alvarez' : (linkedMember?.name ?? holder.memberName)}
                   />
                   {isExternal ? null : (
                     <p className="text-theme-text-muted mt-1 text-xs">
-                      Leave blank to use {linkedMember?.name ?? 'their'} own name, which then stays correct if they
-                      update their profile.
+                      Leave blank to show the name on their member record, which stays correct if they update their
+                      profile.
                     </p>
                   )}
                 </div>
@@ -471,10 +506,16 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
           <button
             type="button"
             className="btn-secondary btn-sm flex items-center gap-2"
+            disabled={draft.holders.length >= MAX_HOLDERS_PER_SEAT}
             onClick={() => setDraft((current) => ({ ...current, holders: [...current.holders, emptyHolder()] }))}
           >
             <Plus className="h-4 w-4" aria-hidden="true" /> Add a person
           </button>
+          {draft.holders.length >= MAX_HOLDERS_PER_SEAT ? (
+            <p className="text-theme-text-muted text-xs">
+              A position holds at most {MAX_HOLDERS_PER_SEAT} people added here.
+            </p>
+          ) : null}
           {chosenLink ? null : (
             <p className="text-theme-text-muted text-xs">
               Add everyone who holds this position. Trustees, co-chairs, or two assistant chiefs who share one area of
@@ -490,6 +531,7 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
           <textarea
             id="org-node-responsibility"
             className="form-input min-h-24"
+            maxLength={2000}
             value={draft.responsibility}
             onChange={(e) => setDraft({ ...draft, responsibility: e.target.value })}
             placeholder="e.g. Drill scheduling, certification tracking, and the annual training plan."
@@ -507,6 +549,7 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
             <input
               id="org-node-email"
               type="email"
+              maxLength={320}
               className="form-input"
               value={draft.contactEmail}
               onChange={(e) => setDraft({ ...draft, contactEmail: e.target.value })}
@@ -523,6 +566,7 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
               // this is the position's line, not theirs (forms review F-9).
               type="tel"
               autoComplete="off"
+              maxLength={50}
               className="form-input"
               value={draft.contactPhone}
               onChange={(e) => setDraft({ ...draft, contactPhone: e.target.value })}
@@ -551,9 +595,9 @@ export const OrgChartNodeModal: React.FC<OrgChartNodeModalProps> = ({
           </span>
         </label>
 
-        {validationError ? (
+        {validationError || saveError ? (
           <p className="alert-danger text-sm" role="alert">
-            {validationError}
+            {validationError ?? saveError}
           </p>
         ) : null}
       </div>

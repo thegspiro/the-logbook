@@ -152,5 +152,5 @@ class TestCertificateNamesVoids:
             "\n", " "
         )
         assert "PASS" in out
-        assert "12 vote(s) voided by Alice Anderson: batch entered twice" in out
+        assert "12 votes voided by Alice Anderson: batch entered twice" in out
         assert "CHAIN_BROKEN" not in out

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { HistoricalMemberFullView } from '../types';
 
 const mockReplacePeriods = vi.fn();
@@ -40,6 +41,19 @@ const titles = [
   { id: 't2', name: 'Captain', source: 'custom' as const, sort_order: 2, is_retired: false, usage_count: 1 },
 ];
 
+const renderEditor = (listed = titles, onCancel = vi.fn()) =>
+  render(
+    <ConfirmProvider>
+      <ServicePeriodsEditor
+        person={person}
+        titles={listed}
+        onTitleAdded={vi.fn()}
+        onSaved={vi.fn()}
+        onCancel={onCancel}
+      />
+    </ConfirmProvider>
+  );
+
 describe('ServicePeriodsEditor', () => {
   beforeEach(() => {
     mockReplacePeriods.mockReset();
@@ -47,15 +61,7 @@ describe('ServicePeriodsEditor', () => {
   });
 
   it('keeps each held title’s own dates and saves them with the period', async () => {
-    render(
-      <ServicePeriodsEditor
-        person={person}
-        titles={titles}
-        onTitleAdded={vi.fn()}
-        onSaved={vi.fn()}
-        onCancel={vi.fn()}
-      />
-    );
+    renderEditor();
     expect(screen.getByRole('textbox', { name: 'Chief: held from' })).toHaveValue('1975');
     await userEvent.type(screen.getByRole('textbox', { name: 'Chief: held to' }), '1980');
     await userEvent.click(screen.getByRole('button', { name: 'Save service' }));
@@ -67,15 +73,7 @@ describe('ServicePeriodsEditor', () => {
   });
 
   it('keeps a title’s dates when another title is added to the period', async () => {
-    render(
-      <ServicePeriodsEditor
-        person={person}
-        titles={titles}
-        onTitleAdded={vi.fn()}
-        onSaved={vi.fn()}
-        onCancel={vi.fn()}
-      />
-    );
+    renderEditor();
     await userEvent.type(screen.getByRole('searchbox', { name: 'Titles held: find a title' }), 'Capt');
     await userEvent.click(screen.getByRole('button', { name: 'Captain' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save service' }));
@@ -85,5 +83,30 @@ describe('ServicePeriodsEditor', () => {
       expect.objectContaining({ title_id: 't1', held_from_date: '1975-01-01' }),
       expect.objectContaining({ title_id: 't2', held_from_date: null }),
     ]);
+  });
+
+  it('names a held title the title list no longer offers', async () => {
+    // A retired title, or a list that failed to load: the service still holds it.
+    renderEditor([]);
+    expect(screen.getByRole('textbox', { name: 'Chief: held from' })).toHaveValue('1975');
+    await userEvent.click(screen.getByRole('button', { name: 'Save service' }));
+    const periods = mockReplacePeriods.mock.calls[0]?.[1] as { title_ids: string[] }[];
+    expect(periods[0]?.title_ids).toEqual(['t1']);
+  });
+
+  it('does not save a date it shows but could only store as none', async () => {
+    renderEditor();
+    await userEvent.type(screen.getByRole('textbox', { name: 'Chief: held to' }), '198');
+    await userEvent.click(screen.getByRole('button', { name: 'Save service' }));
+    expect(mockReplacePeriods).not.toHaveBeenCalled();
+  });
+
+  it('asks before throwing away changes, and not when there are none', async () => {
+    const onCancel = vi.fn();
+    renderEditor(titles, onCancel);
+    await userEvent.type(screen.getByRole('textbox', { name: 'Chief: held to' }), '1980');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 });

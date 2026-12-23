@@ -10,11 +10,15 @@
  * `useConfirm()` with a message that says what will be removed.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Folder, Loader2 } from 'lucide-react';
 import { Modal } from '../Modal';
 import { useConfirm } from '../../contexts/ConfirmContext';
-import { documentsService, type DocumentFolder } from '../../services/api';
+import { useDiscardGuard } from '../../hooks/useDiscardGuard';
+import { documentsService, userService, type DocumentFolder } from '../../services/api';
+import { useAuthStore } from '../../stores/authStore';
+import type { User } from '../../types/user';
+import { displayNameOf } from '../../utils/memberName';
 import { blankToNull } from '../../utils/formValues';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { FolderAccessFields } from './FolderAccessFields';
@@ -28,6 +32,15 @@ import {
   type FolderAccessValue,
 } from './folderAccess';
 
+/** How many of a level's folders the Move list reads at a time. */
+const BROWSE_PAGE_SIZE = 100;
+
+/** Order is not a change: re-ticking a position puts it at the end of the list. */
+const sameAccess = (a: FolderAccessValue, b: FolderAccessValue): boolean => {
+  const same = (x: string[], y: string[]) => x.length === y.length && x.every((item) => y.includes(item));
+  return a.access === b.access && same(a.roles, b.roles) && same(a.permissions, b.permissions);
+};
+
 interface FolderManageDialogProps {
   folder: DocumentFolder | null;
   onClose: () => void;
@@ -37,6 +50,9 @@ interface FolderManageDialogProps {
 
 export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, onClose, onChanged }) => {
   const { confirm } = useConfirm();
+  const isFullAdmin = useAuthStore((state) => state.user?.permissions?.includes('*') ?? false);
+  const [ownerId, setOwnerId] = useState('');
+  const [members, setMembers] = useState<User[] | null>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [access, setAccess] = useState<FolderAccessValue>(EMPTY_FOLDER_ACCESS);
@@ -47,8 +63,14 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
   // A failed load is not an empty level: "No folders here." told a manager
   // there was nowhere to move the folder.
   const [browseFailed, setBrowseFailed] = useState(false);
+  // How many of the level's folders have been read, and how many it has.
+  const [browseRead, setBrowseRead] = useState({ read: 0, total: 0 });
+  const [browsingMore, setBrowsingMore] = useState(false);
+  const [browseMoreFailed, setBrowseMoreFailed] = useState(false);
   const [browseAttempt, setBrowseAttempt] = useState(0);
   const [browsing, setBrowsing] = useState(false);
+  // Moves on with the level shown, so a late answer never lands in another one.
+  const browseLevel = useRef(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -58,27 +80,51 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
     setName(folder.name);
     setDescription(folder.description ?? '');
     setAccess(folderAccessOf(folder));
+    setOwnerId(folder.owner_user_id ?? '');
     setDestination(undefined);
     setBrowsePath([]);
     setError(null);
   }, [folder]);
 
+  const canReassign = isFullAdmin && folder?.visibility === 'owner';
+  useEffect(() => {
+    if (!canReassign) return;
+    let cancelled = false;
+    userService
+      .getUsers()
+      .then((rows) => {
+        if (!cancelled) setMembers(rows);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(getErrorMessage(err, 'The members could not be loaded.'));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canReassign]);
+
   const browseParent = browsePath[browsePath.length - 1];
   useEffect(() => {
     if (!folder || folder.is_system) return;
     let cancelled = false;
+    browseLevel.current += 1;
     setBrowsing(true);
     setBrowseFailed(false);
+    setBrowsingMore(false);
+    setBrowseMoreFailed(false);
     documentsService
-      .getFolders({ ...(browseParent ? { parent_id: browseParent.id } : {}), limit: 100 })
+      .getFolders({ ...(browseParent ? { parent_id: browseParent.id } : {}), limit: BROWSE_PAGE_SIZE })
       .then((response) => {
+        if (cancelled) return;
         // The folder itself is no destination, and nothing inside it can be:
         // leaving it out of the list keeps its own subtree unreachable here.
-        if (!cancelled) setBrowseFolders(response.folders.filter((f) => f.id !== folder.id));
+        setBrowseFolders(response.folders.filter((f) => f.id !== folder.id));
+        setBrowseRead({ read: response.folders.length, total: response.total });
       })
       .catch(() => {
         if (!cancelled) {
           setBrowseFolders([]);
+          setBrowseRead({ read: 0, total: 0 });
           setBrowseFailed(true);
         }
       })
@@ -89,6 +135,42 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
       cancelled = true;
     };
   }, [folder, browseParent, browseAttempt]);
+
+  const loadMoreFolders = async () => {
+    if (!folder) return;
+    const level = browseLevel.current;
+    setBrowsingMore(true);
+    setBrowseMoreFailed(false);
+    try {
+      const response = await documentsService.getFolders({
+        ...(browseParent ? { parent_id: browseParent.id } : {}),
+        skip: browseRead.read,
+        limit: BROWSE_PAGE_SIZE,
+      });
+      if (level !== browseLevel.current) return;
+      setBrowseFolders((shown) => {
+        const known = new Set([folder.id, ...shown.map((f) => f.id)]);
+        return [...shown, ...response.folders.filter((f) => !known.has(f.id))];
+      });
+      setBrowseRead((current) => ({ read: current.read + response.folders.length, total: response.total }));
+    } catch {
+      if (level === browseLevel.current) setBrowseMoreFailed(true);
+    } finally {
+      if (level === browseLevel.current) setBrowsingMore(false);
+    }
+  };
+
+  const isDirty =
+    folder !== null &&
+    (name !== folder.name ||
+      description !== (folder.description ?? '') ||
+      destination !== undefined ||
+      !sameAccess(access, folderAccessOf(folder)));
+  const requestClose = useDiscardGuard({
+    isDirty,
+    onClose,
+    message: 'The changes to this folder have not been saved. Closing will lose them.',
+  });
 
   const browseLevelId = browseParent?.id ?? null;
   const isCurrentParent = (folder?.parent_id ?? null) === browseLevelId;
@@ -114,6 +196,7 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
       // Every field the dialog owns is sent, so clearing one persists.
       ...(folder.is_system ? {} : { name: name.trim() }),
       description: blankToNull(description),
+      ...(ownerFolder && ownerId && ownerId !== (folder.owner_user_id ?? '') ? { owner_user_id: ownerId } : {}),
       ...(ownerFolder ? {} : folderAccessPayload(access, { isSystem: Boolean(folder.is_system) })),
       ...(destination !== undefined ? { parent_id: destination?.id ?? null } : {}),
     };
@@ -182,7 +265,7 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={requestClose}
       title={`Manage “${folder.name}”`}
       // Its own id: the delete confirmation opens a second dialog on top, and
       // both would otherwise be labelled by the first "modal-title" found.
@@ -198,7 +281,7 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
             {saving && <Loader2 className="mr-1 inline h-4 w-4 animate-spin" aria-hidden="true" />}
             Save
           </button>
-          <button type="button" className="btn-secondary" onClick={onClose}>
+          <button type="button" className="btn-secondary" onClick={requestClose}>
             Cancel
           </button>
         </>
@@ -232,14 +315,38 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
           <textarea
             className="form-input mt-1 block w-full"
             rows={2}
+            maxLength={2000}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
           />
         </label>
 
+        {ownerFolder && isFullAdmin && (
+          <div>
+            <label htmlFor="folder-manage-owner" className="form-label">
+              Owner
+            </label>
+            <select
+              id="folder-manage-owner"
+              className="form-input mt-1"
+              value={ownerId}
+              onChange={(event) => setOwnerId(event.target.value)}
+            >
+              {!members?.some((m) => m.id === ownerId) && (
+                <option value={ownerId}>{members ? 'No current member' : 'Loading members…'}</option>
+              )}
+              {(members ?? []).map((m) => (
+                <option key={m.id} value={m.id}>
+                  {displayNameOf(m) || m.username}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         {ownerFolder ? (
           <p className="text-theme-text-secondary text-sm">
-            A personal folder: only its member and full administrators open it, and that can’t be changed.
+            A personal folder: only its owner and full administrators open it.
+            {isFullAdmin ? ' You can give it a new owner, for example when its owner has left.' : ''}
           </p>
         ) : (
           <FolderAccessFields
@@ -300,6 +407,23 @@ export const FolderManageDialog: React.FC<FolderManageDialogProps> = ({ folder, 
                       </button>
                     </li>
                   ))
+                )}
+                {!browsing && !browseFailed && browseRead.read > 0 && browseRead.read < browseRead.total && (
+                  <li className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm">
+                    {browseMoreFailed && (
+                      <span className="text-red-800 dark:text-red-300" role="alert">
+                        The rest of the folders could not be loaded.
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      disabled={browsingMore}
+                      onClick={() => void loadMoreFolders()}
+                    >
+                      {browsingMore ? 'Loading…' : browseMoreFailed ? 'Try again' : 'Show more folders'}
+                    </button>
+                  </li>
                 )}
               </ul>
               <div className="border-theme-surface-border flex items-center justify-between gap-2 border-t px-3 py-2">

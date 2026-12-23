@@ -10,7 +10,7 @@
  */
 
 import React, { useState } from 'react';
-import type { BallotItem, ElectionEligibilityRules } from '../../../types/election';
+import type { BallotItem, ElectionEligibilityRules, VoterRow } from '../../../types/election';
 import { MeetingKind } from '../../../constants/enums';
 import {
   BUILTIN_VOTER_ROWS,
@@ -39,6 +39,8 @@ interface BallotItemVoterRulesProps {
   electionRules: ElectionEligibilityRules | null | undefined;
   /** The department's regular rules, for an election whose rules are not per type. */
   fallbackRules: ElectionEligibilityRules;
+  /** The department's member types and tiers, so a tier reads by its name. */
+  voterRows?: VoterRow[] | undefined;
   disabled: boolean;
   onApply: (updates: Partial<BallotItem>) => void;
 }
@@ -47,6 +49,7 @@ export const BallotItemVoterRules: React.FC<BallotItemVoterRulesProps> = ({
   item,
   electionRules,
   fallbackRules,
+  voterRows,
   disabled,
   onApply,
 }) => {
@@ -72,7 +75,7 @@ export const BallotItemVoterRules: React.FC<BallotItemVoterRulesProps> = ({
     onApply(value === ITEM_RULES_SAME ? CLEARED : { ...CLEARED, eligibility_kind: value as MeetingKind });
   };
 
-  const summary = item.eligibility_rules ? describeEligibilityRules(item.eligibility_rules) : [];
+  const summary = item.eligibility_rules ? describeEligibilityRules(item.eligibility_rules, voterRows) : [];
 
   return (
     <div className="space-y-3">
@@ -126,7 +129,7 @@ export const BallotItemVoterRules: React.FC<BallotItemVoterRulesProps> = ({
           <TypeRulesEditor
             idPrefix={idBase}
             value={draft}
-            rows={rowsForRules(draft, Object.keys(draft.types ?? {}).length > 0 ? null : BUILTIN_VOTER_ROWS)}
+            rows={rowsForRules(draft, voterRows ?? BUILTIN_VOTER_ROWS)}
             onChange={setDraft}
           />
           <div>

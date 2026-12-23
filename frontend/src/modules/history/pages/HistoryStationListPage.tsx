@@ -57,7 +57,11 @@ export const HistoryStationListPage: React.FC = () => {
           setError(null);
         })
         .catch((err: unknown) => {
-          if (!cancelled) setError(getErrorMessage(err, 'Unable to load the stations.'));
+          if (cancelled) return;
+          // The old rows would read as the answer to the new filters.
+          setItems([]);
+          setTotal(0);
+          setError(getErrorMessage(err, 'Unable to load the stations.'));
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -144,17 +148,19 @@ export const HistoryStationListPage: React.FC = () => {
       )}
 
       {!loading && items.length === 0 ? (
-        <EmptyState
-          icon={Building2}
-          title={narrowed ? 'Nothing matches' : 'No stations yet'}
-          description={
-            narrowed
-              ? 'Try a different search or filter.'
-              : canManage
-                ? 'Add the department’s firehouses, past and present, or start one from a building in Facilities.'
-                : 'Nothing has been published yet.'
-          }
-        />
+        !error && (
+          <EmptyState
+            icon={Building2}
+            title={narrowed ? 'Nothing matches' : 'No stations yet'}
+            description={
+              narrowed
+                ? 'Try a different search or filter.'
+                : canManage
+                  ? 'Add the department’s firehouses, past and present, or start one from a building in Facilities.'
+                  : 'Nothing has been published yet.'
+            }
+          />
+        )
       ) : (
         <ul className="card-grid" aria-busy={loading}>
           {items.map((item) => (

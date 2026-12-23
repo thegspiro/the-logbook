@@ -59,6 +59,7 @@ const EventCrrActivitiesCard: React.FC<EventCrrActivitiesCardProps> = ({
         setOptions({
           ...data,
           activity_types: asArray(data?.activity_types),
+          retired_activity_types: asArray(data?.retired_activity_types),
           tags: asArray(data?.tags),
           members: asArray(data?.members),
         })

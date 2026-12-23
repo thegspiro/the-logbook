@@ -124,7 +124,7 @@ describe('InspectionsListPage dueWithin filter', () => {
     renderWithRouter(<InspectionsListPage />);
 
     expect(mockUseInspectionForm).toHaveBeenLastCalledWith({ dueWithinDays: 30, idPrefix: 'inspection-list' });
-    expect(screen.getByText(/Showing only inspections next due in the next 30 days/)).toBeInTheDocument();
+    expect(screen.getByText(/Showing only inspections overdue or next due in the next 30 days/)).toBeInTheDocument();
     expect(screen.getByText('Annual sprinkler test')).toBeInTheDocument();
   });
 

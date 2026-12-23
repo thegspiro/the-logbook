@@ -34,7 +34,10 @@ class FacilityDashboardCounts(BaseModel):
     total_facilities: int
     operational_facilities: int
     overdue_maintenance: int
+    # Overdue and due within 30 days together; the overdue ones are also
+    # counted on their own.
     upcoming_inspections: int
+    overdue_inspections: int
 
     model_config = _response_config
 
@@ -61,6 +64,7 @@ class FacilityDashboardInspectionPreview(BaseModel):
     facility_name: str
     title: str
     next_inspection_date: date
+    is_overdue: bool
 
     model_config = _response_config
 
@@ -300,12 +304,18 @@ class FacilityTypeBase(BaseModel):
 
 
 class FacilityTypeCreate(FacilityTypeBase):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     # Offered by the settings dialog on create; without it the choice is
     # silently dropped and the lookup comes back active.
     is_active: bool = True
 
 
 class FacilityTypeUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(None, min_length=1, max_length=100)
     description: Optional[str] = None
     category: Optional[FacilityCategoryEnum] = None
@@ -348,10 +358,16 @@ class FacilityStatusBase(BaseModel):
 
 
 class FacilityStatusCreate(FacilityStatusBase):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     is_active: bool = True
 
 
 class FacilityStatusUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(None, min_length=1, max_length=100)
     description: Optional[str] = None
     color: Optional[str] = Field(None, max_length=7, pattern=r"^#[0-9a-fA-F]{6}$")
@@ -447,6 +463,9 @@ class FacilityBase(BaseModel):
 
 
 class FacilityCreate(FacilityBase):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     # On the write schemas only: FacilityResponse inherits FacilityBase, and a
     # number already stored must be returned as stored, matching the list.
     @field_validator("facility_number")
@@ -456,6 +475,9 @@ class FacilityCreate(FacilityBase):
 
 
 class FacilityUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     facility_number: Optional[str] = Field(None, max_length=50)
     facility_type_id: Optional[str] = None
@@ -574,6 +596,10 @@ class FacilityPhotoResponse(BaseModel):
     id: str
     organization_id: str
     facility_id: str
+    # The id the page downloads through ``/documents/{id}/download``, where the
+    # folder's own access rules decide (FAC2-25). None for a record filed
+    # before files were kept in shared document storage.
+    document_id: Optional[str] = None
     file_name: str
     mime_type: Optional[str] = None
     caption: Optional[str] = None
@@ -615,6 +641,8 @@ class FacilityDocumentResponse(BaseModel):
     id: str
     organization_id: str
     facility_id: str
+    # See FacilityPhotoResponse.document_id.
+    document_id: Optional[str] = None
     file_name: str
     mime_type: Optional[str] = None
     document_type: Optional[str] = None
@@ -635,19 +663,29 @@ class FacilityMaintenanceTypeBase(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     description: Optional[str] = None
     category: Optional[MaintenanceCategoryEnum] = MaintenanceCategoryEnum.OTHER
-    default_interval_value: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_interval_value: Optional[int] = Field(
+        None, ge=1, le=INT32_MAX, description="Reference only: schedules nothing"
+    )
     default_interval_unit: Optional[MaintenanceIntervalUnitEnum] = None
 
 
 class FacilityMaintenanceTypeCreate(FacilityMaintenanceTypeBase):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     is_active: bool = True
 
 
 class FacilityMaintenanceTypeUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     description: Optional[str] = None
     category: Optional[MaintenanceCategoryEnum] = None
-    default_interval_value: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_interval_value: Optional[int] = Field(
+        None, ge=1, le=INT32_MAX, description="Reference only: schedules nothing"
+    )
     default_interval_unit: Optional[MaintenanceIntervalUnitEnum] = None
     is_active: Optional[bool] = None
 
@@ -692,11 +730,17 @@ class FacilityMaintenanceBase(BaseModel):
     next_due_date: Optional[date] = None
 
     notes: Optional[str] = None
-    attachments: Optional[List[FileAttachment]] = None
 
 
 class FacilityMaintenanceCreate(FacilityMaintenanceBase):
     is_completed: bool = Field(default=False)
+    completed_by: Optional[str] = Field(
+        None,
+        description=(
+            "Member who completed the work, for a record created completed. "
+            "Defaults to the person entering it."
+        ),
+    )
 
     # Historic entry support
     is_historic: bool = Field(default=False)
@@ -733,7 +777,6 @@ class FacilityMaintenanceUpdate(BaseModel):
     next_due_date: Optional[date] = None
 
     notes: Optional[str] = None
-    attachments: Optional[List[FileAttachment]] = None
 
     occurred_date: Optional[date] = None
     historic_source: Optional[str] = Field(None, max_length=200)
@@ -786,7 +829,9 @@ class FacilitySystemBase(BaseModel):
     test_result: Optional[str] = Field(None, max_length=50)
     certification_number: Optional[str] = Field(None, max_length=100)
     certified_by: Optional[str] = Field(None, max_length=200)
-    test_frequency_days: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    test_frequency_days: Optional[int] = Field(
+        None, ge=1, le=INT32_MAX, description="Reference only: schedules nothing"
+    )
 
     notes: Optional[str] = None
     sort_order: int = Field(0, ge=INT32_MIN, le=INT32_MAX)
@@ -794,10 +839,14 @@ class FacilitySystemBase(BaseModel):
 
 
 class FacilitySystemCreate(FacilitySystemBase):
-    pass
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
 
 
 class FacilitySystemUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     system_type: Optional[FacilitySystemTypeEnum] = None
     description: Optional[str] = None
@@ -819,7 +868,9 @@ class FacilitySystemUpdate(BaseModel):
     test_result: Optional[str] = Field(None, max_length=50)
     certification_number: Optional[str] = Field(None, max_length=100)
     certified_by: Optional[str] = Field(None, max_length=200)
-    test_frequency_days: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    test_frequency_days: Optional[int] = Field(
+        None, ge=1, le=INT32_MAX, description="Reference only: schedules nothing"
+    )
 
     notes: Optional[str] = None
     sort_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
@@ -864,12 +915,12 @@ class FacilityInspectionBase(BaseModel):
     corrective_action_completed: bool = False
     corrective_action_completed_date: Optional[date] = None
 
-    attachments: Optional[List[FileAttachment]] = None
     notes: Optional[str] = None
 
 
 class FacilityInspectionCreate(FacilityInspectionBase):
-    pass
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
 
 
 class FacilityInspectionUpdate(BaseModel):
@@ -889,18 +940,25 @@ class FacilityInspectionUpdate(BaseModel):
     inspector_license_number: Optional[str] = Field(None, max_length=100)
     inspector_agency: Optional[str] = Field(None, max_length=200)
 
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     findings: Optional[str] = None
     corrective_actions: Optional[str] = None
     corrective_action_deadline: Optional[date] = None
     corrective_action_completed: Optional[bool] = None
     corrective_action_completed_date: Optional[date] = None
 
-    attachments: Optional[List[FileAttachment]] = None
     notes: Optional[str] = None
 
 
 class FacilityInspectionResponse(FacilityInspectionBase):
     id: str
+    # Decided by FacilitiesService, which the dashboards and lists count by:
+    # a later inspection of the same type retires this one's next date, and a
+    # date that passes with none held is overdue (FAC2-11).
+    next_inspection_superseded: bool = False
+    next_inspection_overdue: bool = False
     organization_id: str
     created_by: Optional[str] = None
     created_at: datetime
@@ -1054,7 +1112,7 @@ class FacilityRoomBase(BaseModel):
     # Room this one sits inside, e.g. a storage space within the volunteer
     # office. None means the room hangs directly off the facility.
     parent_room_id: Optional[str] = Field(None, min_length=1)
-    name: str = Field(..., max_length=200)
+    name: str = Field(..., min_length=1, max_length=200)
     room_number: Optional[str] = Field(None, max_length=50)
     floor: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
     room_type: RoomTypeEnum = RoomTypeEnum.OTHER
@@ -1068,15 +1126,19 @@ class FacilityRoomBase(BaseModel):
 
 
 class FacilityRoomCreate(FacilityRoomBase):
-    pass
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
 
 
 class FacilityRoomUpdate(BaseModel):
+    # Spaces alone are not a name.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     facility_id: Optional[str] = None
     # An explicit null moves the room back up to the facility's top level;
     # omitting the key leaves the current parent alone.
     parent_room_id: Optional[str] = Field(None, min_length=1)
-    name: Optional[str] = Field(None, max_length=200)
+    name: Optional[str] = Field(None, min_length=1, max_length=200)
     room_number: Optional[str] = Field(None, max_length=50)
     floor: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
     room_type: Optional[RoomTypeEnum] = None

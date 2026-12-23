@@ -75,12 +75,12 @@ describe('NominationsAnnouncementStatus', () => {
     render(
       <NominationsAnnouncementStatus
         electionId="e1"
-        announcement={job({ result: outcome(true, 'Nominations announcement emailed to 40 member(s).') })}
+        announcement={job({ result: outcome(true, 'Nominations announcement emailed to 40 members.') })}
         onFinished={onFinished}
       />
     );
 
-    expect(screen.getByText('Nominations announcement emailed to 40 member(s).')).toBeInTheDocument();
+    expect(screen.getByText('Nominations announcement emailed to 40 members.')).toBeInTheDocument();
     expect(mockWaitForBallotSendJob).not.toHaveBeenCalled();
     expect(onFinished).not.toHaveBeenCalled();
   });
@@ -90,7 +90,7 @@ describe('NominationsAnnouncementStatus', () => {
       <NominationsAnnouncementStatus
         electionId="e1"
         announcement={job({
-          result: outcome(false, 'Nominations announcement emailed to 38 member(s); 2 could not be reached.'),
+          result: outcome(false, 'Nominations announcement emailed to 38 members; 2 could not be reached.'),
         })}
         onFinished={vi.fn()}
       />

@@ -103,4 +103,9 @@ describe('PublishResultsPanel (S19)', () => {
 
     expect(screen.getByText('Results are hidden while voting is open')).toBeInTheDocument();
   });
+
+  it('stays off the page while nominations are open, before any vote', () => {
+    renderWithRouter(<PublishResultsPanel electionId="e1" election={{ ...baseElection, status: 'nominations' }} />);
+    expect(screen.queryByText(/Results are/)).not.toBeInTheDocument();
+  });
 });

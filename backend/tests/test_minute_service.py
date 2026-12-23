@@ -1797,6 +1797,14 @@ class TestDeleteActionItem:
 
 
 class TestGetStats:
+    @pytest.fixture(autouse=True)
+    def _department_timezone(self):
+        # "This month" is a month on the department's calendar.
+        with patch(
+            "app.services.minute_service.resolve_scheduling_timezone",
+            AsyncMock(return_value=ZoneInfo("America/Chicago")),
+        ):
+            yield
 
     @pytest.mark.unit
     async def test_get_stats_returns_all_fields(self, service, mock_db, org_id):

@@ -4,6 +4,12 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 
+vi.mock('qrcode.react', () => ({
+  QRCodeSVG: ({ value, title }: { value: string; title: string }) => (
+    <div role="img" aria-label={title} data-value={value} />
+  ),
+}));
+
 import LocationKioskPage from './LocationKioskPage';
 
 const mockFetch = vi.fn();
@@ -128,6 +134,8 @@ describe('LocationKioskPage revocation', () => {
       // Still showing the room: a blip must not blank a working display.
       expect(screen.getByText('Monthly Drill')).toBeInTheDocument();
       expect(screen.queryByText('Display Unavailable')).not.toBeInTheDocument();
+      // The code on it is running out, so say why a scan may fail.
+      expect(await screen.findByText(/This display has lost its connection/)).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }
@@ -144,11 +152,30 @@ describe('LocationKioskPage QR codes', () => {
     expect(await screen.findByRole('img', { name: 'Check-in QR code for Monthly Drill' })).toBeInTheDocument();
   });
 
+  it("puts the event's current code in the member's QR code", async () => {
+    mockFetch.mockResolvedValue(feed({ current_events: [{ ...event, check_in_code: 'qNow' }] }));
+    renderKiosk();
+
+    expect(await screen.findByRole('img', { name: 'Check-in QR code for Monthly Drill' })).toHaveAttribute(
+      'data-value',
+      `${window.location.origin}/events/evt-1/check-in?code=qNow`
+    );
+  });
+
   it('names the member and guest codes apart when guests may sign in', async () => {
     mockFetch.mockResolvedValue(feed({ current_events: [{ ...event, allow_guest_check_in: true }] }));
     renderKiosk();
 
     expect(await screen.findByRole('img', { name: 'Member check-in QR code for Monthly Drill' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Guest sign-in QR code for Monthly Drill' })).toBeInTheDocument();
+  });
+});
+
+describe('LocationKioskPage event type', () => {
+  it('names the type as the rest of the app does', async () => {
+    mockFetch.mockResolvedValue(feed({ current_events: [{ ...event, event_type: 'business_meeting' }] }));
+    renderKiosk();
+
+    expect(await screen.findByText('Business Meeting')).toBeInTheDocument();
   });
 });

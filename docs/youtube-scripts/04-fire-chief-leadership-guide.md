@@ -257,8 +257,9 @@ check-in" and "Create a prospective member from each guest".]**
 ### GUEST CODE ON THE EVENT'S OWN QR PAGE (added 2026-11-05)
 
 **[SCREEN: An open house at an outside venue: the event's QR page with the member
-code and **Print QR Code**, then the **Guest Check-In** card — the guest code,
-its link, **Show full size**, **Reset code** and **Print Guest QR Code**.]**
+code, then the **Guest Check-In** card — the guest code, its link, **Show full
+size**, **Reset code** and **Print Guest QR Code**. The member code has no
+print button since 2026-12-22.]**
 
 > "That guest code used to exist only on a room's kiosk display, so an open
 > house at an outside venue had none. Now every event has its own. Open the

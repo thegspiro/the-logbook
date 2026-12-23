@@ -33,7 +33,9 @@ from app.models.minute import (
     DEFAULT_SPECIAL_SECTIONS,
     DEFAULT_TRUSTEE_SECTIONS,
     ActionItem,
+    MinutesStatus,
     Motion,
+    MotionStatus,
 )
 from app.services.meetings_service import MeetingsService, member_visible_meeting
 from app.services.minute_service import MinuteService
@@ -212,6 +214,12 @@ _MOTION_ORDER = (Motion.order, Motion.id)
 _ACTION_ITEM_ORDER = (ActionItem.created_at, ActionItem.id)
 
 
+def _recorded(model: Any) -> tuple:
+    """A motion prepared with the minutes and never acted on is wording with no
+    mover and no vote: it is not part of the record, in the app or here."""
+    return (Motion.status != MotionStatus.PENDING,) if model is Motion else ()
+
+
 async def _child_page(
     db: AsyncSession, model: Any, order: tuple, minutes_id: str, offset: int, limit: int
 ) -> tuple[list, int]:
@@ -220,12 +228,12 @@ async def _child_page(
         await db.execute(
             select(func.count())
             .select_from(model)
-            .where(model.minutes_id == minutes_id)
+            .where(model.minutes_id == minutes_id, *_recorded(model))
         )
     ).scalar_one()
     rows = await db.execute(
         select(model)
-        .where(model.minutes_id == minutes_id)
+        .where(model.minutes_id == minutes_id, *_recorded(model))
         .order_by(*order)
         .offset(offset)
         .limit(limit)
@@ -238,7 +246,11 @@ async def _child_by_id(
 ) -> Any:
     return (
         await db.execute(
-            select(model).where(model.minutes_id == minutes_id, model.id == child_id)
+            select(model).where(
+                model.minutes_id == minutes_id,
+                model.id == child_id,
+                *_recorded(model),
+            )
         )
     ).scalar_one_or_none()
 
@@ -256,7 +268,7 @@ async def _counts_by_minutes(
         return {}
     rows = await db.execute(
         select(model.minutes_id, func.count())
-        .where(model.minutes_id.in_(minutes_ids))
+        .where(model.minutes_id.in_(minutes_ids), *_recorded(model))
         .group_by(model.minutes_id)
     )
     return {minutes_id: int(count) for minutes_id, count in rows.all()}
@@ -516,6 +528,9 @@ def register(server: Any) -> None:
         rows = await MinuteService(db).list_minutes(
             org_uuid(principal),
             meeting_type=meeting_type or None,
+            # Members may also open minutes out for review; what Claude is told
+            # are the department's minutes are the adopted ones.
+            status=MinutesStatus.APPROVED.value,
             search=search or None,
             skip=offset,
             limit=limit,
@@ -577,7 +592,7 @@ def register(server: Any) -> None:
         m = await MinuteService(db).get_minutes(
             str(minutes_id), org_uuid(principal), restricted=True, load_children=False
         )
-        if m is None:
+        if m is None or iso(m.status) != MinutesStatus.APPROVED.value:
             raise ValueError("Minutes not found or not published")
         # Only the requested pages are fetched: a set of minutes with many
         # motions must not be materialized in full to answer for one.
@@ -688,7 +703,7 @@ def register(server: Any) -> None:
         m = await MinuteService(db).get_minutes(
             str(minutes_id), org_uuid(principal), restricted=True, load_children=False
         )
-        if m is None:
+        if m is None or iso(m.status) != MinutesStatus.APPROVED.value:
             raise ValueError("Minutes not found or not published")
         share_finance = principal.expose_finance and principal.module_enabled("finance")
         if field == "treasurer_report":

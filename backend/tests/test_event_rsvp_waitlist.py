@@ -173,7 +173,7 @@ class TestRsvpGuards:
         ev = _event(allowed_rsvp_statuses=["going"])
         # event, no existing RSVP — fetched ahead of this guard now (EV-25).
         rsvp, err = await self._run(_db([_one(ev), _one(None)]), status="not_going")
-        assert "is not allowed" in err
+        assert "does not take Not Going as an answer" in err
 
     async def test_draft_event_rejected(self):
         # EV-6: a member who knows a draft's id cannot RSVP before publication.

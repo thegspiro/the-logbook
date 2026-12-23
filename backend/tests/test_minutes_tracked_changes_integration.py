@@ -434,3 +434,29 @@ class TestAnsweringATrackedSuggestionTheOldWay:
             )
         assert resp.status_code == 200, resp.text
         assert {c["decision"] for c in resp.json()["changes"]} == {"rejected"}
+
+    async def test_an_applied_suggestion_cannot_be_declined_afterwards(
+        self, world: _World
+    ):
+        minutes_id = await _circulated(world)
+        suggestion = (await _suggest(world, minutes_id)).json()
+        await _recall(world, minutes_id)
+        applied = await _apply(world, minutes_id, suggestion["id"], ["c1"])
+        assert applied.status_code == 200, applied.text
+        async with _client(world.db, world.secretary) as c:
+            resp = await c.put(
+                f"/minutes/{minutes_id}/suggestions/{suggestion['id']}",
+                json={"status": "declined"},
+            )
+            (listed,) = (await c.get(f"/minutes/{minutes_id}/suggestions")).json()
+        assert resp.status_code == 400, resp.text
+        assert resp.json()["detail"] == "This suggestion has already been answered"
+        assert listed["status"] == "accepted"
+
+    async def test_changes_are_not_applied_to_circulated_minutes(self, world: _World):
+        minutes_id = await _circulated(world)
+        suggestion = (await _suggest(world, minutes_id)).json()
+        resp = await _apply(world, minutes_id, suggestion["id"], ["c1"])
+        assert resp.json()["detail"].startswith(
+            "A suggestion's changes can only be applied while the minutes are in draft"
+        )

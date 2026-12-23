@@ -146,7 +146,7 @@ describe('ElectionDetailPage in-app vote receipt (W50-53)', () => {
       success: true,
       votes_cast: 1,
       abstentions: 0,
-      message: 'Ballot recorded. 1 vote(s) cast, 0 item(s) left open.',
+      message: 'Ballot recorded. 1 vote cast, 0 items left open.',
       receipt_hashes: [HASH],
     });
   });

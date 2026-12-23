@@ -85,7 +85,9 @@ shows:
   folder it searches that folder. At the top level, open a folder (or All
   Documents) first.
 
-Long lists show 1 to _n_ of the total, with **Load more** for the rest.
+Long lists show 1 to _n_ of the total, with **Load more** for the rest. If the
+next page does not load, the documents already listed stay and the button reads
+**Try again**.
 
 **If a folder will not load, you stay in it** _(2026-11-30)_. A dropped
 connection or a server problem shows the reason where the folders would be,
@@ -153,8 +155,14 @@ part of The Logbook that made it files into it. You can still change its
 description and who can open it, but its built-in access always applies too.
 
 A folder card marked **Document managers only** opens only to officers who can
-manage documents. One marked **Specific roles only** opens only to members in
-the positions chosen for it.
+manage documents. One marked **Specific positions only** opens only to members
+in the positions chosen for it. One marked **Needs a permission** opens only to
+members with one of the permissions it asks for, such as an apparatus right for
+the apparatus folders. A folder can carry two of these.
+
+A member's personal folder, and the folder of an apparatus, facility or event,
+takes a new name when that record is renamed _(2026-12-23)_. A folder somebody
+renamed by hand keeps the name they gave it.
 
 ### Creating Folders
 
@@ -202,16 +210,22 @@ settings:
 
 - **Name** and **Description**.
 - **Who can open it**, as above. A personal folder under Member Files is not
-  offered these choices: only its member and full administrators can open it.
+  offered these choices: only its owner and full administrators can open it. A
+  full administrator can choose a new **Owner**, for example when a member has
+  left _(2026-12-22)_. A member who already has a folder in Member Files cannot
+  be given a second one there.
 - **Move** — browse to the folder it should sit in (or **Top level**), select
   **Move here**, then **Save**. **Undo** cancels the move. A folder cannot be
   moved inside itself. If a level of folders cannot be loaded, the list says
   "The folders here could not be loaded." with **Try again** _(2026-11-30;
   before, it read "No folders here.", as if there were nowhere to move it)_.
+  A level with more than 100 folders has **Show more folders** at its foot.
 - **Delete folder…** — asks first, naming what goes with it: the documents in
   it and how many subfolders, with everything inside them. The files are
   deleted too, and it cannot be undone. **Delete folder and contents**
   confirms; **Keep it** backs out.
+
+Closing the window with changes you have not saved asks first _(2026-12-23)_.
 
 ![Manage folder shows the Move list's load failure and a Try again button](./images/07-53-move-folder-load-failed.png)
 
@@ -252,6 +266,11 @@ access** kind; a department can make it required under notification settings.
    used because the box is blank, is shortened to 200, keeping its extension.
 4. Choose the **Folder**. **General Documents (default)** files it into
    General Documents. The folder you have open is offered as **(current)**.
+   If it does not take uploads, as a History folder does not, the window says
+   so and you choose another one before you can upload.
+   Every folder you may upload to is listed with its full path, such as
+   "SOPs / Engine", and a long list has a **Search folders** box
+   _(2026-12-22; before, only the folders on screen were offered)_.
 5. Select **Upload**. While the file is uploading, **Cancel**, the **X** and
    Escape do nothing, so the window stays open until the upload finishes or
    fails _(2026-12-05; before, closing it did not stop the upload, and the
@@ -1937,6 +1956,7 @@ on screen.
 
 | Problem                                                      | What to do                                                                                                                                                                                                                                              |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A download says the file "can't be opened" (**LB-DOC-002**)  | The stored file could not be decrypted. Trying again will not help. Give the code to your administrator; see [Error Codes](../ERROR_CODES.md)                                                                                                           |
 | You cannot upload a document                                 | Files must be PDF, Word, Excel, PowerPoint, text, CSV, an image or ZIP, up to 50 MB. A **Document Name** can be up to 255 characters. You need a role that can manage documents                                                                         |
 | A folder you expect is missing                               | Built-in folders open only to members of that part of The Logbook. A restricted folder opens only to the people chosen for it                                                                                                                           |
 | A form is not accepting submissions                          | Make sure it is published (**Publish Form** on its card). Drafts take no submissions                                                                                                                                                                    |

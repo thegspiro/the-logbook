@@ -95,7 +95,8 @@ type CreateField =
 // description 50,000, and each position name 200 (validate_positions).
 const TITLE_MAX = 200;
 const DESCRIPTION_MAX = 50_000;
-const POSITION_MAX = 200;
+// Mirrors POSITION_MAX_LENGTH in backend/app/schemas/election.py.
+const POSITION_MAX = 100;
 
 const CREATE_FIELD_IDS: Record<CreateField, string> = {
   title: 'election-title',
@@ -304,7 +305,14 @@ export const ElectionsPage: React.FC = () => {
 
   const handleMeetingChange = (value: string) => {
     if (!value) {
-      setFormData({ ...formData, meeting_id: undefined, event_id: undefined });
+      // The date and the kind came with the link, so they leave with it.
+      setFormData({
+        ...formData,
+        meeting_id: undefined,
+        event_id: undefined,
+        meeting_date: undefined,
+        meeting_kind: MeetingKind.REGULAR,
+      });
       return;
     }
     // Values are prefixed with "meeting:" or "event:" to distinguish sources
@@ -436,6 +444,9 @@ export const ElectionsPage: React.FC = () => {
         // Convert local datetime-local values to UTC before sending to backend
         const submitData = {
           ...formData,
+          // A position typed but not yet added with the Add button is still one
+          // the officer entered; leaving it out created the election without it.
+          positions: positionsWithTyped(),
           description: formData.description?.trim() || undefined,
           eligibility_override_reason: formData.eligibility_override_reason?.trim() || undefined,
           start_date: localToUTC(formData.start_date, tz),
@@ -450,14 +461,17 @@ export const ElectionsPage: React.FC = () => {
     });
   };
 
+  /** The listed positions, with whatever is still typed in the box. */
+  const positionsWithTyped = (): string[] => {
+    const listed = formData.positions ?? [];
+    const typed = positionInput.trim();
+    return typed && !listed.includes(typed) ? [...listed, typed] : listed;
+  };
+
   const addPosition = () => {
-    if (positionInput.trim() && !formData.positions?.includes(positionInput.trim())) {
-      setFormData({
-        ...formData,
-        positions: [...(formData.positions || []), positionInput.trim()],
-      });
-      setPositionInput('');
-    }
+    if (!positionInput.trim()) return;
+    setFormData({ ...formData, positions: positionsWithTyped() });
+    setPositionInput('');
   };
 
   const removePosition = (position: string) => {

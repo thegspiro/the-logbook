@@ -14,13 +14,15 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from pydantic import ValidationError
 from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.v1.endpoints.event_attendance_petitions import (
     list_attendance_petitions,
     list_pending_attendance_petitions,
 )
-from app.models.event import AttendancePetitionStatus, EventRSVP
+from app.core.database import database_manager
+from app.models.event import AttendancePetitionStatus, EventRSVP, RSVPStatus
 from app.models.notification import NotificationLog
 from app.models.user import User
 from app.schemas.event import (
@@ -783,3 +785,58 @@ class TestWithdrawalLimit:
         member = await _load(db_session, dept["member"])
         with pytest.raises(PetitionNotFound):
             await service.withdraw(event_id, member)
+
+
+class TestApprovalMeetsACheckIn:
+    async def test_a_check_in_recorded_meanwhile_is_the_rsvp_approved(self, db_session):
+        """The officer's page loaded before the member's check-in was saved; the
+        approval must find that RSVP rather than insert a second and fail."""
+        # `db_session` is taken only for its `_initialize_database` dependency.
+        engine = database_manager.engine
+        async with AsyncSession(engine, expire_on_commit=False) as setup:
+            org = await _org(setup)
+            organizer_id = await _user(setup, org, "Olive")
+            member_id = await _user(setup, org, "Sam")
+            event_id = await _event(setup, org, organizer_id)
+            petition = await EventAttendancePetitionService(setup).submit(
+                event_id, await _load(setup, member_id), _ask()
+            )
+            await setup.commit()
+        try:
+            async with AsyncSession(engine, expire_on_commit=False) as approval:
+                # Fixes what a plain read in this transaction can see.
+                organizer = await _load(approval, organizer_id)
+                async with AsyncSession(engine) as check_in:
+                    check_in.add(
+                        EventRSVP(
+                            id=_uid(),
+                            organization_id=org,
+                            event_id=event_id,
+                            user_id=member_id,
+                            status=RSVPStatus.GOING,
+                            guest_count=0,
+                            checked_in=True,
+                        )
+                    )
+                    await check_in.commit()
+
+                decided = await EventAttendancePetitionService(approval).approve(
+                    event_id, petition.id, organizer, TestDecide._times()
+                )
+
+                assert decided.status == AttendancePetitionStatus.APPROVED
+                rsvps = (
+                    await approval.scalars(
+                        select(EventRSVP).where(EventRSVP.event_id == event_id)
+                    )
+                ).all()
+                assert [r.override_duration_minutes for r in rsvps] == [90]
+        finally:
+            async with engine.begin() as cleanup:
+                for statement in (
+                    "DELETE FROM notification_logs WHERE organization_id = :o",
+                    "DELETE FROM events WHERE organization_id = :o",
+                    "DELETE FROM users WHERE organization_id = :o",
+                    "DELETE FROM organizations WHERE id = :o",
+                ):
+                    await cleanup.execute(text(statement), {"o": org})

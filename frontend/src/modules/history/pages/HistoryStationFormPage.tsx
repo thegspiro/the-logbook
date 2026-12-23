@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { useEnabledModules } from '../../../hooks/useEnabledModules';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { EditKindChoice } from '../components/EditKindChoice';
 import { PartialDateInput } from '../components/PartialDateInput';
@@ -191,6 +192,15 @@ export const HistoryStationFormPage: React.FC = () => {
   // rather than adding the name again, and the form keeps what was typed.
   const [createdId, setCreatedId] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  // The form as it was opened: any change to it makes another object.
+  const [opened, setOpened] = useState(form);
+  const cancel = useDiscardGuard({
+    isDirty: form !== opened,
+    onClose: () => {
+      const kept = item?.id ?? createdId;
+      void navigate(kept ? `/history/stations/${kept}` : '/history/stations');
+    },
+  });
 
   useEffect(() => {
     void historyMediaService
@@ -206,7 +216,9 @@ export const HistoryStationFormPage: React.FC = () => {
           return;
         }
         setItem(loaded);
-        setForm(stationFormFrom(loaded));
+        const filled = stationFormFrom(loaded);
+        setForm(filled);
+        setOpened(filled);
       })
       .catch((err: unknown) => setError(getErrorMessage(err, 'Unable to load this station.')));
   }, [stationId]);
@@ -411,6 +423,7 @@ export const HistoryStationFormPage: React.FC = () => {
             note={editNote}
             onNoteChange={setEditNote}
             isPublic={item.publication_level === 'public'}
+            changesWaiting={item.public_changes_pending}
           />
         )}
         {saveError && (
@@ -422,14 +435,7 @@ export const HistoryStationFormPage: React.FC = () => {
           <button type="submit" disabled={saving} className="btn-primary rounded-md px-4 py-2 text-sm font-medium">
             {saving ? 'Saving…' : item ? 'Save' : 'Add station'}
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              const kept = item?.id ?? createdId;
-              void navigate(kept ? `/history/stations/${kept}` : '/history/stations');
-            }}
-            className="btn-secondary rounded-md px-4 py-2 text-sm"
-          >
+          <button type="button" onClick={cancel} className="btn-secondary rounded-md px-4 py-2 text-sm">
             Cancel
           </button>
         </div>

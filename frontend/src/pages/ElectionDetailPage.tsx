@@ -45,7 +45,7 @@ import {
 } from '../modules/elections/electionSections';
 import { useAuthStore } from '../stores/authStore';
 import { ElectionBallot } from '../components/ElectionBallot';
-import { ElectionStatus, MeetingKind, VotingMethod } from '../constants/enums';
+import { ElectionStatus, MeetingKind } from '../constants/enums';
 import { getErrorMessage } from '../utils/errorHandling';
 import { newRequestId } from '../utils/requestId';
 import { Breadcrumbs, PromptDialog } from '../components/ux';
@@ -64,7 +64,10 @@ import {
   describePackageSendError,
   electionCanEmailBallots,
   nomineesOf,
+  auditEventLabel,
+  VOTING_METHOD_LABELS,
 } from '../utils/electionHelpers';
+import { countOf } from '../utils/countOf';
 import SendBallotEmailsModal from '../components/election-detail/SendBallotEmailsModal';
 import RemindNonVotersModal from '../components/election-detail/RemindNonVotersModal';
 import NominationsPanel from '../components/election-detail/NominationsPanel';
@@ -86,16 +89,6 @@ import { StatGrid } from '@/components/ux/StatGrid';
 /** Floor the void-reason prompt already enforced, now stated to the user
  *  instead of silently rejecting anything shorter. */
 const MIN_VOID_REASON_LENGTH = 3;
-
-// How a voter marks the ballot. Who wins is victory_condition, shown on its
-// own row: a plurality election used to read "Simple Majority" here, because
-// the create form stores every one-choice rule as simple_majority.
-const VOTING_METHOD_LABELS: Record<string, string> = {
-  [VotingMethod.SIMPLE_MAJORITY]: 'One choice per voter',
-  [VotingMethod.RANKED_CHOICE]: 'Ranked choice',
-  [VotingMethod.APPROVAL]: 'Approval',
-  [VotingMethod.SUPERMAJORITY]: 'One choice per voter',
-};
 
 export const ElectionDetailPage: React.FC = () => {
   // The route is `/elections/:electionId/*`: the splat's first segment names
@@ -179,6 +172,7 @@ export const ElectionDetailPage: React.FC = () => {
 
   // Pending election packages state
   const [pendingPackages, setPendingPackages] = useState<ElectionPackage[]>([]);
+  const [packagesError, setPackagesError] = useState<string | null>(null);
   const [isLoadingPackages, setIsLoadingPackages] = useState(false);
   const [showPendingPackages, setShowPendingPackages] = useState(false);
   const [assigningPackageId, setAssigningPackageId] = useState<string | null>(null);
@@ -463,8 +457,9 @@ export const ElectionDetailPage: React.FC = () => {
     try {
       const packages = await electionPackageService.getPendingPackages();
       setPendingPackages(packages);
-    } catch {
-      // Non-critical
+      setPackagesError(null);
+    } catch (err: unknown) {
+      setPackagesError(getErrorMessage(err, 'Failed to load the pending applications'));
     } finally {
       setIsLoadingPackages(false);
     }
@@ -870,7 +865,7 @@ export const ElectionDetailPage: React.FC = () => {
       ? 'This election cannot be reopened: its anonymity salt was destroyed when it closed, so members who already voted could vote again undetected. Create a new election instead.'
       : null;
 
-  const handleRollbackElection = async (reason: string) => {
+  const handleRollbackElection = async (reason: string, newEndDate: string | undefined) => {
     if (!electionId) return;
 
     try {
@@ -881,7 +876,11 @@ export const ElectionDetailPage: React.FC = () => {
       // about the state the rollback left, not the one it produced.
       const wasClosedWithoutVotes = election?.status === ElectionStatus.CLOSED && (election.total_votes ?? 0) === 0;
 
-      const response = await electionService.rollbackElection(electionId, reason);
+      const response = await electionService.rollbackElection(
+        electionId,
+        reason,
+        newEndDate ? localToUTC(newEndDate, tz) : undefined
+      );
 
       setElection(response.election);
       setShowRollbackModal(false);
@@ -946,7 +945,7 @@ export const ElectionDetailPage: React.FC = () => {
         return;
       }
 
-      const parts = [`Ballots sent to ${response.recipients_count} voter(s)`];
+      const parts = [`Ballots sent to ${countOf(response.recipients_count, 'voter')}`];
       if (response.failed_count > 0) {
         parts.push(`${response.failed_count} failed`);
       }
@@ -1033,7 +1032,7 @@ export const ElectionDetailPage: React.FC = () => {
         return;
       }
 
-      const parts = [`Reminders sent to ${response.recipients_count} non-voter(s)`];
+      const parts = [`Reminders sent to ${countOf(response.recipients_count, 'non-voter')}`];
       if (response.failed_count > 0) {
         parts.push(`${response.failed_count} failed`);
       }
@@ -1211,6 +1210,17 @@ export const ElectionDetailPage: React.FC = () => {
   // What gets done on the night, as the dashboard's rows. Each is a control the
   // Overview already offers, under the same conditions.
   const dashboardActions: DashboardAction[] = [];
+  const linkedRecordValue = election.meeting_id
+    ? `meeting:${election.meeting_id}`
+    : election.event_id
+      ? `event:${election.event_id}`
+      : '';
+  const linkedRecordNotListed =
+    linkedRecordValue !== '' &&
+    !(election.meeting_id
+      ? availableMeetings.some((m) => m.id === election.meeting_id)
+      : upcomingEvents.some((e) => e.id === election.event_id));
+
   if (election.status === ElectionStatus.OPEN) {
     if (canEmailBallots) {
       dashboardActions.push({
@@ -1362,7 +1372,7 @@ export const ElectionDetailPage: React.FC = () => {
               <h3 className="text-sm font-bold text-red-700 dark:text-red-300">Vote Integrity Issue Detected</h3>
               <p className="mt-1 text-sm text-red-600 dark:text-red-400">
                 {integrityResult.tampered_votes > 0
-                  ? `${integrityResult.tampered_votes} tampered vote(s) detected. `
+                  ? `${countOf(integrityResult.tampered_votes, 'tampered vote')} detected. `
                   : ''}
                 {!integrityResult.chain_verified
                   ? 'Vote chain is broken — votes may have been deleted or reordered. '
@@ -1433,7 +1443,7 @@ export const ElectionDetailPage: React.FC = () => {
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <h3 className="text-sm font-bold text-amber-700 dark:text-amber-300">
-                  {lastSkippedDetails.length} member(s) skipped when sending{' '}
+                  {countOf(lastSkippedDetails.length, 'member')} skipped when sending{' '}
                   {lastSkippedSource === 'reminders' ? 'reminders' : 'ballots'}
                 </h3>
                 <p className="mt-1 mb-2 text-xs text-amber-700 dark:text-amber-400">
@@ -1591,7 +1601,7 @@ export const ElectionDetailPage: React.FC = () => {
                   {election.meeting_id && election.meeting_date && (
                     <div className="text-theme-text-muted mt-0.5 text-xs">
                       {election.meeting_type && (
-                        <span className="capitalize">{election.meeting_type.replace('_', ' ')}</span>
+                        <span className="capitalize">{election.meeting_type.replace(/_/g, ' ')}</span>
                       )}
                       {election.meeting_type && ' — '}
                       {formatDate(election.meeting_date, tz)}
@@ -1613,18 +1623,22 @@ export const ElectionDetailPage: React.FC = () => {
                     </button>
                   </div>
                   <select
-                    value={
-                      election.meeting_id
-                        ? `meeting:${election.meeting_id}`
-                        : election.event_id
-                          ? `event:${election.event_id}`
-                          : ''
-                    }
+                    value={linkedRecordValue}
                     onChange={(e) => void handleMeetingChange(e.target.value)}
                     aria-label="Linked meeting or event"
                     className="form-input shadow-xs"
                   >
                     <option value="">No linked meeting</option>
+                    {/* A link to a record outside the loaded window still has to
+                        show as linked; without an option of its own the select
+                        fell back to "No linked meeting". */}
+                    {linkedRecordNotListed && (
+                      <option value={linkedRecordValue}>
+                        {election.meeting_date
+                          ? `Currently linked (${formatDate(election.meeting_date, tz)})`
+                          : 'Currently linked'}
+                      </option>
+                    )}
                     {upcomingEvents.map((event) => (
                       <option key={`event-${event.id}`} value={`event:${event.id}`}>
                         {event.title} ({formatDate(event.start_datetime, tz)})
@@ -1924,6 +1938,7 @@ export const ElectionDetailPage: React.FC = () => {
             {canManage && featureFlags.paper_ballots_enabled && paperBatches.length > 0 && (
               <PaperBallotBatchesPanel
                 batches={paperBatches}
+                ballotItems={election.ballot_items}
                 currentUserId={currentUser?.id ?? null}
                 electionOpen={election.status === ElectionStatus.OPEN}
                 attestingBatchId={attestingBatchId}
@@ -1953,6 +1968,7 @@ export const ElectionDetailPage: React.FC = () => {
                       eligibilitySettings &&
                       defaultsForKind(eligibilitySettings, election.meeting_kind ?? MeetingKind.REGULAR)
                     }
+                    voterRows={eligibilitySettings?.voter_rows}
                   />
 
                   {/* Pending Member Applications (draft only) */}
@@ -1974,6 +1990,17 @@ export const ElectionDetailPage: React.FC = () => {
                         <div className="px-6 pb-4">
                           {isLoadingPackages ? (
                             <p className="text-theme-text-muted py-2 text-sm">Loading pending applications...</p>
+                          ) : packagesError ? (
+                            <div className="alert-danger flex flex-wrap items-center gap-2" role="alert">
+                              <p className="text-theme-alert-danger-text flex-1 text-sm">{packagesError}</p>
+                              <button
+                                type="button"
+                                onClick={() => void fetchPendingPackages()}
+                                className="btn-secondary btn-sm"
+                              >
+                                Try again
+                              </button>
+                            </div>
                           ) : pendingPackages.length === 0 ? (
                             <p className="text-theme-text-muted py-2 text-sm">
                               No applications are ready to add to the ballot.
@@ -2222,7 +2249,7 @@ export const ElectionDetailPage: React.FC = () => {
                       <ul className="text-theme-text-secondary mt-3 space-y-1 text-sm" data-testid="integrity-voids">
                         {(integrityResult.voids ?? []).map((v) => (
                           <li key={`${v.voided_by ?? ''}-${v.reason}-${v.voided_at ?? ''}`}>
-                            {v.count} vote(s) voided by {v.voided_by_name || 'an officer'}:{' '}
+                            {countOf(v.count, 'vote')} voided by {v.voided_by_name || 'an officer'}:{' '}
                             {v.reason || 'no reason recorded'}
                           </li>
                         ))}
@@ -2454,8 +2481,14 @@ export const ElectionDetailPage: React.FC = () => {
                   {forensicsReport.audit_log && (
                     <div className="border-theme-surface-border border-t pt-4">
                       <h3 className="text-md text-theme-text-primary mb-2 font-semibold">
-                        Audit Log ({forensicsReport.audit_log.total_entries} entries)
+                        Audit Log ({countOf(forensicsReport.audit_log.total_entries, 'entry', 'entries')})
                       </h3>
+                      {(forensicsReport.audit_log.entries || []).length < forensicsReport.audit_log.total_entries && (
+                        <p className="text-theme-text-muted mb-2 text-xs">
+                          Showing the latest {forensicsReport.audit_log.entries.length}. The full list is in the audit
+                          log.
+                        </p>
+                      )}
                       {(forensicsReport.audit_log.entries || []).length === 0 ? (
                         <p className="text-theme-text-muted text-sm">No audit entries.</p>
                       ) : (
@@ -2484,13 +2517,13 @@ export const ElectionDetailPage: React.FC = () => {
                               </tr>
                             </thead>
                             <tbody className="divide-theme-surface-border divide-y">
-                              {(forensicsReport.audit_log.entries || []).slice(0, 50).map((entry, i) => (
+                              {(forensicsReport.audit_log.entries || []).map((entry, i) => (
                                 <tr key={entry.id || i}>
                                   <td data-label="Time" className="text-theme-text-muted px-3 py-2 text-xs">
                                     {entry.timestamp ? formatDateTime(entry.timestamp, tz) : '—'}
                                   </td>
                                   <td data-label="Event" className="px-3 py-2 text-xs">
-                                    <div className="min-w-0 break-all">{entry.event_type}</div>
+                                    <div className="min-w-0 break-words">{auditEventLabel(entry.event_type)}</div>
                                   </td>
                                   <td data-label="Severity" className="px-3 py-2">
                                     <span
@@ -2707,8 +2740,11 @@ export const ElectionDetailPage: React.FC = () => {
             targetStatus={election.status === ElectionStatus.CLOSED ? 'OPEN' : 'DRAFT'}
             rolling={isRollingBack}
             error={rollbackError}
-            onSubmit={(reason) => {
-              void handleRollbackElection(reason);
+            endDate={election.end_date}
+            linksRetired={(election.total_votes ?? 0) === 0}
+            timezone={tz}
+            onSubmit={(reason, newEndDate) => {
+              void handleRollbackElection(reason, newEndDate);
             }}
             onClose={() => {
               setShowRollbackModal(false);

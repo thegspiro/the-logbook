@@ -2,7 +2,7 @@
  * Facilities Dashboard — Landing page for the facilities module.
  *
  * Shows summary cards (total facilities, operational, overdue maintenance,
- * upcoming inspections), an action-items list, and a quick-access facility grid.
+ * inspections due), an action-items list, and a quick-access facility grid.
  */
 
 import { useEffect, useState } from 'react';
@@ -31,15 +31,15 @@ import type { Facility } from '../types';
 import type { ComplianceChecklist } from '../../../services/facilitiesServices';
 import CreateFacilityModal from '../components/CreateFacilityModal';
 import { useTimezone } from '../../../hooks/useTimezone';
-import { formatDate } from '../../../utils/dateFormatting';
+import { calendarDaysFromToday, formatDate } from '../../../utils/dateFormatting';
 import { facilitiesService } from '../../../services/api';
 import { useFacilitiesAccess } from '../hooks/useFacilitiesAccess';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
 
 const PREVIEW_ITEM_COUNT = 5;
 const FACILITIES_PAGE_SIZE = 24;
-// The dashboard's "Compliance deadlines" tile counts open checklists due from
-// today through this many days ahead, and links here as ?compliance=due.
+// The dashboard's "Compliance deadlines" tile counts open checklists overdue
+// or due through this many days ahead, and links here as ?compliance=due.
 const COMPLIANCE_DUE_WINDOW_DAYS = 30;
 // The cap both the checklist and the facility list endpoints put on one request.
 const LIST_REQUEST_MAX = 500;
@@ -222,7 +222,7 @@ export default function FacilitiesDashboard() {
             <div className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-amber-500" />
               <h2 id="compliance-due-heading" className="text-theme-text-primary text-sm font-semibold">
-                Compliance deadlines in the next {COMPLIANCE_DUE_WINDOW_DAYS} days
+                Compliance deadlines overdue or in the next {COMPLIANCE_DUE_WINDOW_DAYS} days
                 {dueCompliance ? ` (${dueCompliance.checklists.length})` : ''}
               </h2>
             </div>
@@ -243,7 +243,7 @@ export default function FacilitiesDashboard() {
               </div>
             ) : dueCompliance.checklists.length === 0 ? (
               <p className="text-theme-text-muted py-4 text-center text-sm">
-                No open compliance checklists are due in the next {COMPLIANCE_DUE_WINDOW_DAYS} days.
+                No open compliance checklists are overdue or due in the next {COMPLIANCE_DUE_WINDOW_DAYS} days.
               </p>
             ) : (
               <ul className="space-y-2">
@@ -263,7 +263,16 @@ export default function FacilitiesDashboard() {
                           <span>{dueCompliance.facilityNames.get(checklist.facilityId) ?? 'Unknown facility'}</span>
                           <span>{enumLabel(checklist.complianceType)}</span>
                           {checklist.dueDate && (
-                            <span className="font-medium">Due: {formatDate(checklist.dueDate, tz)}</span>
+                            <span
+                              className={
+                                (calendarDaysFromToday(checklist.dueDate, tz) ?? 0) < 0
+                                  ? 'font-medium text-red-800 dark:text-red-300'
+                                  : 'font-medium'
+                              }
+                            >
+                              {(calendarDaysFromToday(checklist.dueDate, tz) ?? 0) < 0 ? 'Overdue · due ' : 'Due: '}
+                              {formatDate(checklist.dueDate, tz)}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -320,10 +329,14 @@ export default function FacilitiesDashboard() {
             />
             <SummaryCard
               icon={ClipboardCheck}
-              label="Upcoming Inspections"
+              label="Inspections Due"
               value={stats?.upcomingInspectionCount ?? 0}
-              subtext="Next 30 days"
-              color="amber"
+              subtext={
+                stats?.overdueInspectionCount
+                  ? `${stats.overdueInspectionCount} overdue, the rest in 30 days`
+                  : 'Next 30 days'
+              }
+              color={stats?.overdueInspectionCount ? 'red' : 'amber'}
               onClick={() => void navigate('/facilities/inspections?dueWithin=30')}
             />
           </div>
@@ -379,12 +392,12 @@ export default function FacilitiesDashboard() {
               </div>
             </div>
 
-            {/* Upcoming Inspections */}
+            {/* Inspections due, missed ones first */}
             <div className="card">
               <div className="border-theme-surface-border flex items-center justify-between border-b p-4">
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-amber-500" />
-                  <h2 className="text-theme-text-primary text-sm font-semibold">Upcoming Inspections</h2>
+                  <h2 className="text-theme-text-primary text-sm font-semibold">Inspections Due</h2>
                 </div>
                 <button
                   onClick={() => void navigate('/facilities/inspections?dueWithin=30')}
@@ -397,7 +410,7 @@ export default function FacilitiesDashboard() {
                 {!stats?.upcomingInspections?.length ? (
                   <div className="py-8 text-center">
                     <ClipboardCheck className="text-theme-text-muted mx-auto mb-2 h-8 w-8" />
-                    <p className="text-theme-text-muted text-sm">No inspections in the next 30 days</p>
+                    <p className="text-theme-text-muted text-sm">No inspections overdue or due in the next 30 days</p>
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -414,7 +427,14 @@ export default function FacilitiesDashboard() {
                             <div className="text-theme-text-muted mt-0.5 flex items-center gap-2 text-xs">
                               <span>{facilityName}</span>
                               {insp.nextInspectionDate && (
-                                <span className="font-medium">{formatDate(insp.nextInspectionDate, tz)}</span>
+                                <span
+                                  className={
+                                    insp.isOverdue ? 'font-medium text-red-800 dark:text-red-300' : 'font-medium'
+                                  }
+                                >
+                                  {insp.isOverdue ? 'Overdue · due ' : ''}
+                                  {formatDate(insp.nextInspectionDate, tz)}
+                                </span>
                               )}
                             </div>
                           </div>

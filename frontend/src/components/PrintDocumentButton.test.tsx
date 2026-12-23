@@ -226,4 +226,25 @@ describe('PrintDocumentButton', () => {
 
     await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false));
   });
+
+  it('says delivery is unconfirmed when the printer does not report its status', async () => {
+    mockPrint.mockResolvedValue({
+      printer_id: 'p1',
+      printer_name: 'Watch Desk Epson',
+      document: 'shift_roster',
+      title: 'Shift Roster',
+      printer_errors: [],
+      printer_warnings: [],
+      status_known: false,
+    });
+    const user = userEvent.setup();
+    renderButton();
+    await user.click(await screen.findByRole('button', { name: /Print roster/ }));
+    await screen.findByText('Shift Roster');
+    await user.click(screen.getByRole('button', { name: 'Print' }));
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.stringMatching(/does not report its status/), expect.anything())
+    );
+  });
 });

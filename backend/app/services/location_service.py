@@ -330,7 +330,7 @@ class LocationService:
         if exclude_rooms:
             query = query.where(Location.facility_room_id.is_(None))
 
-        query = query.order_by(Location.name).offset(skip).limit(limit)
+        query = query.order_by(Location.name, Location.id).offset(skip).limit(limit)
 
         result = await self.db.execute(query)
         return list(result.scalars().all())

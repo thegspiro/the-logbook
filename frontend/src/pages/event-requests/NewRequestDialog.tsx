@@ -201,7 +201,8 @@ const NewRequestDialog: React.FC<NewRequestDialogProps> = ({ outreachTypes, coor
         audience_size: values.audienceSize.trim() ? Number(values.audienceSize) : undefined,
         age_group: values.ageGroup.trim() || undefined,
         venue_preference: values.venuePreference,
-        venue_address: values.venueAddress.trim() || undefined,
+        // Its field is hidden for a visit to the station.
+        venue_address: (values.venuePreference !== 'our_station' && values.venueAddress.trim()) || undefined,
         special_requests: values.specialRequests.trim() || undefined,
         assigned_to: values.coordinatorId || undefined,
         notify_requester: hasEmail && values.notifyRequester,

@@ -2112,6 +2112,51 @@ class TestFifteenthRoundFindings:
                 field=f"motion:{uuid.uuid4()}",
             )
 
+    @pytest.mark.usefixtures("_use_test_session")
+    async def test_only_adopted_minutes_and_motions_that_were_made(
+        self, server, org_with_members, db_session
+    ):
+        org_id, admin_id, _ = org_with_members
+        ids = {}
+        for status in ("approved", "submitted"):
+            ids[status] = str(uuid.uuid4())
+            await db_session.execute(
+                text(
+                    "INSERT INTO meeting_minutes (id, organization_id, title, "
+                    "meeting_type, meeting_date, status, created_by) VALUES "
+                    "(:id, :org, :status, 'business', '2026-12-01', :status, :by)"
+                ),
+                {"id": ids[status], "org": org_id, "status": status, "by": admin_id},
+            )
+        prepared = str(uuid.uuid4())
+        for mid, state in ((prepared, "pending"), (str(uuid.uuid4()), "passed")):
+            await db_session.execute(
+                text(
+                    "INSERT INTO meeting_motions (id, minutes_id, `order`, "
+                    "motion_text, status) VALUES (:id, :m, 0, 'Adopt', :state)"
+                ),
+                {"id": mid, "m": ids["approved"], "state": state},
+            )
+        await db_session.flush()
+        principal = _principal(org_id, admin_id)
+
+        listed = await _call(server, principal, "list_minutes")
+        assert [(m["id"], m["motion_count"]) for m in listed["items"]] == [
+            (ids["approved"], 1)
+        ]
+        body = await _call(server, principal, "get_minutes", minutes_id=ids["approved"])
+        assert [m["status"] for m in body["motions"]] == ["passed"]
+        with pytest.raises(ToolError, match="not published"):
+            await _call(server, principal, "get_minutes", minutes_id=ids["submitted"])
+        with pytest.raises(ToolError, match="No motion with id"):
+            await _call(
+                server,
+                principal,
+                "get_minutes_text",
+                minutes_id=ids["approved"],
+                field=f"motion_text:{prepared}",
+            )
+
 
 class TestSixteenthRoundFindings:
     """Regressions for the sixteenth review round on #2197."""
@@ -3554,6 +3599,39 @@ class TestTwentySixthRoundFindings:
 
 class TestTwentySeventhRoundFindings:
     """Regressions for the twenty-seventh review round on #2197."""
+
+    @pytest.mark.usefixtures("_use_test_session")
+    async def test_an_event_at_a_picked_location_says_where_it_is(
+        self, server, org_with_members, db_session
+    ):
+        """A picked location is stored by id alone, so the event's own free
+        text is empty: the tools answered with no place at all."""
+        from app.models.event import Event
+        from app.models.location import Location
+
+        org_id, admin_id, _ = org_with_members
+        room = Location(organization_id=org_id, name="Station 4 Bay", is_active=True)
+        db_session.add(room)
+        await db_session.flush()
+        start = datetime.now(timezone.utc) + timedelta(days=2)
+        event = Event(
+            organization_id=org_id,
+            title="Drill",
+            event_type="training",
+            start_datetime=start,
+            end_datetime=start + timedelta(hours=2),
+            location_id=room.id,
+            created_by=admin_id,
+        )
+        db_session.add(event)
+        await db_session.flush()
+        principal = _principal(org_id, admin_id)
+
+        listed = await _call(server, principal, "list_events")
+        found = await _call(server, principal, "get_event", event_id=event.id)
+
+        assert [e["location"] for e in listed["items"]] == ["Station 4 Bay"]
+        assert found["location"] == "Station 4 Bay"
 
     @pytest.mark.usefixtures("_use_test_session")
     async def test_event_location_details_are_bounded_and_events_page_by_id(

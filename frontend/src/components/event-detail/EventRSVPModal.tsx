@@ -5,7 +5,7 @@ import { FormField } from '../ux';
 import type { Event } from '../../types/event';
 import type { RSVPStatus } from '../../constants/enums';
 import { EventType, RSVPStatus as RSVPStatusEnum } from '../../constants/enums';
-import { getRSVPStatusLabel } from '../../utils/eventHelpers';
+import { acceptedRsvpStatuses, getRSVPStatusLabel } from '../../utils/eventHelpers';
 import { ExcuseRequestFields } from './ExcuseRequestFields';
 import type { ExcuseRequestForm } from '../../hooks/useExcuseRequestForm';
 import type { RsvpExcuseSeries } from '../../hooks/useRSVPForm';
@@ -176,7 +176,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
           <fieldset>
             <legend className="text-theme-text-secondary mb-2 block text-sm font-medium">Your Response</legend>
             <div className="space-y-2">
-              {(event.allowed_rsvp_statuses || [RSVPStatusEnum.GOING, RSVPStatusEnum.NOT_GOING]).map((status) => (
+              {acceptedRsvpStatuses(event).map((status) => (
                 <label key={status} className="touch-target-phone flex items-center justify-start">
                   <input
                     type="radio"

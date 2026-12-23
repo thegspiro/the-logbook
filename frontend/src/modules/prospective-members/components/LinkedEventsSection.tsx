@@ -29,6 +29,8 @@ const LinkedEventsSection: React.FC<LinkedEventsSectionProps> = ({ applicant, tz
   const canEdit = applicant.status === ApplicantStatus.ACTIVE && access.can_work;
   const [linkedEvents, setLinkedEvents] = useState<ProspectEventLink[]>([]);
   const [isLoadingLinkedEvents, setIsLoadingLinkedEvents] = useState(false);
+  const [linkedFailed, setLinkedFailed] = useState(false);
+  const [upcomingFailed, setUpcomingFailed] = useState(false);
   const [showEventPicker, setShowEventPicker] = useState(false);
   const [upcomingEvents, setUpcomingEvents] = useState<EventListItem[]>([]);
   const [isLoadingUpcoming, setIsLoadingUpcoming] = useState(false);
@@ -44,13 +46,16 @@ const LinkedEventsSection: React.FC<LinkedEventsSectionProps> = ({ applicant, tz
     // late answer for the previous one would otherwise replace this one's.
     let cancelled = false;
     setIsLoadingLinkedEvents(true);
+    setLinkedFailed(false);
     eventLinkService
       .getLinkedEvents(applicant.id)
       .then((rows) => {
         if (!cancelled) setLinkedEvents(rows);
       })
       .catch(() => {
-        if (!cancelled) setLinkedEvents([]);
+        if (cancelled) return;
+        setLinkedEvents([]);
+        setLinkedFailed(true);
       })
       .finally(() => {
         if (!cancelled) setIsLoadingLinkedEvents(false);
@@ -64,16 +69,19 @@ const LinkedEventsSection: React.FC<LinkedEventsSectionProps> = ({ applicant, tz
     setShowEventPicker(true);
     setEventSearchQuery('');
     setIsLoadingUpcoming(true);
+    setUpcomingFailed(false);
     try {
       const now = new Date().toISOString();
       const events = await eventService.getEvents({
         end_after: now,
         include_cancelled: false,
-        limit: 50,
+        // The endpoint's most: the search below covers only what is loaded.
+        limit: 500,
       });
       setUpcomingEvents(events);
     } catch {
       setUpcomingEvents([]);
+      setUpcomingFailed(true);
     } finally {
       setIsLoadingUpcoming(false);
     }
@@ -150,6 +158,7 @@ const LinkedEventsSection: React.FC<LinkedEventsSectionProps> = ({ applicant, tz
               />
               <button
                 onClick={() => setShowEventPicker(false)}
+                aria-label="Close the event search"
                 className="text-theme-text-muted hover:text-theme-text-primary"
               >
                 <X className="h-3.5 w-3.5" />
@@ -172,6 +181,13 @@ const LinkedEventsSection: React.FC<LinkedEventsSectionProps> = ({ applicant, tz
                       ev.event_type.toLowerCase().includes(query) ||
                       (ev.custom_category ?? '').toLowerCase().includes(query))
                 );
+                if (upcomingFailed) {
+                  return (
+                    <p className="text-theme-text-secondary py-4 text-center text-xs" role="alert">
+                      Upcoming events could not be loaded. Close this and try again.
+                    </p>
+                  );
+                }
                 if (filtered.length === 0) {
                   return <p className="text-theme-text-muted py-4 text-center text-xs">No matching upcoming events</p>;
                 }
@@ -213,6 +229,10 @@ const LinkedEventsSection: React.FC<LinkedEventsSectionProps> = ({ applicant, tz
         <div className="flex items-center justify-center py-3" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-4 w-4 animate-spin" />
         </div>
+      ) : linkedFailed ? (
+        <p className="text-theme-text-secondary text-xs" role="alert">
+          Linked events could not be loaded. Close and reopen this applicant to try again.
+        </p>
       ) : linkedEvents.length === 0 ? (
         <p className="text-theme-text-muted text-xs">No events linked yet.</p>
       ) : (
@@ -252,6 +272,7 @@ const LinkedEventsSection: React.FC<LinkedEventsSectionProps> = ({ applicant, tz
                   }}
                   className="text-theme-text-muted shrink-0 transition-colors hover:text-red-500"
                   title="Unlink event"
+                  aria-label={`Unlink ${link.event_title ?? 'deleted event'}`}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>

@@ -7,7 +7,7 @@
  * after the retention period it is read-only; it can still be deleted.
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Trash2 } from 'lucide-react';
 import { Modal } from '../../components/Modal';
@@ -59,9 +59,15 @@ const YouthFiresetterCaseDialog: React.FC<YouthFiresetterCaseDialogProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   // A fresh form for each case opened, so one child's details never carry
-  // into the next.
+  // into the next. Not for each answer about the same case: recording a
+  // session, closing or reopening saves only itself, and the details typed
+  // but not saved yet stay in the form.
+  const opened = useRef<string | null>(null);
   useEffect(() => {
-    if (!isOpen) return;
+    const key = isOpen ? (found?.id ?? 'new') : null;
+    if (key === opened.current) return;
+    opened.current = key;
+    if (key === null) return;
     setValues(found ? caseValues(found) : emptyCase(today));
     setClosedOn(today);
     setOutcome('');

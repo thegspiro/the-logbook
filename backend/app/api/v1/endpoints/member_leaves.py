@@ -258,7 +258,9 @@ async def create_leave_of_absence(
     leave goes through a leave request, which they cannot approve. 400.
     """
     if data.end_date and data.end_date < data.start_date:
-        raise HTTPException(status_code=400, detail="End date must be after start date")
+        raise HTTPException(
+            status_code=400, detail="The end date cannot be before the start date"
+        )
 
     svc = MemberLeaveService(db)
     try:

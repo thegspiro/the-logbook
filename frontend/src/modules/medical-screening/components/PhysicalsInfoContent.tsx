@@ -16,6 +16,7 @@ import { Collapsible } from '../../../components/ux/Collapsible';
 import { LinkifiedText } from '../../../components/ux/LinkifiedText';
 import { RichText } from '../../../components/ux/RichText';
 import { fileTypeLabel } from '../../../utils/fileTypeLabel';
+import { phoneHref } from '../../../utils/phoneHref';
 
 function addressLines(page: ScreeningInfoPage): string[] {
   const cityState = [page.city, page.state].filter(Boolean).join(', ');
@@ -100,7 +101,7 @@ export const PhysicalsInfoContent: React.FC<PhysicalsInfoContentProps> = ({
                     </dt>
                     <dd>
                       <a
-                        href={`tel:${page.phone.replace(/[^\d+]/g, '')}`}
+                        href={phoneHref(page.phone)}
                         className="text-theme-alert-info-text touch:min-h-11 inline-flex items-center underline"
                       >
                         {page.phone}

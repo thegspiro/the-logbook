@@ -13,6 +13,11 @@ from pydantic import AliasChoices, BaseModel, ConfigDict, Field
 from app.models.document import DocumentStatus
 from app.schemas.base import UTCResponseBase
 
+# Both are stored in TEXT columns, which hold 65,535 bytes: longer than that
+# failed the save with nothing said about which field was too long.
+DESCRIPTION_MAX = 2000
+TAGS_MAX = 1000
+
 # ============================================
 # Document Folder Schemas
 # ============================================
@@ -22,7 +27,7 @@ class DocumentFolderCreate(BaseModel):
     """Schema for creating a document folder"""
 
     name: str = Field(..., min_length=1, max_length=255)
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=DESCRIPTION_MAX)
     color: str = Field(default="#3B82F6", max_length=20)
     icon: str = Field(default="folder", max_length=50)
     parent_id: Optional[UUID] = None
@@ -44,7 +49,7 @@ class DocumentFolderUpdate(BaseModel):
     """Schema for updating a document folder"""
 
     name: Optional[str] = Field(None, min_length=1, max_length=255)
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=DESCRIPTION_MAX)
     color: Optional[str] = Field(None, max_length=20)
     icon: Optional[str] = Field(None, max_length=50)
     parent_id: Optional[UUID] = None
@@ -97,9 +102,9 @@ class DocumentUpdate(BaseModel):
     """Schema for updating a document"""
 
     name: Optional[str] = Field(None, min_length=1, max_length=255)
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=DESCRIPTION_MAX)
     folder_id: Optional[UUID] = None
-    tags: Optional[str] = None
+    tags: Optional[str] = Field(None, max_length=TAGS_MAX)
     # DOC-6: constrain to the enum so an arbitrary string can't be set as a
     # document's status via the bare setattr in update_document (Pydantic
     # rejects an invalid value with 422 at the boundary).
@@ -167,6 +172,17 @@ class DocumentsListResponse(BaseModel):
     limit: int
 
 
+class UploadFolderOption(BaseModel):
+    """A folder the caller may upload into."""
+
+    id: str
+    #: Folder names from the root down, joined with " / ".
+    path: str
+    visibility: str
+    #: General Documents, where an upload with no folder chosen is filed.
+    is_default: bool = False
+
+
 class FoldersListResponse(BaseModel):
     """Schema for paginated folders list"""
 
@@ -209,7 +225,6 @@ class PublishedDocumentResponse(UTCResponseBase):
     title: str
     description: Optional[str] = None
     document_type: str
-    file_path: Optional[str] = None
     file_name: Optional[str] = None
     file_size: Optional[int] = None
     mime_type: Optional[str] = None

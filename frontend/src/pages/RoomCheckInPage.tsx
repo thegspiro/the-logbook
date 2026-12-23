@@ -18,10 +18,11 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { CalendarClock, ChevronRight, DoorOpen, Loader2, MapPinOff, RefreshCw } from 'lucide-react';
 import { locationsService } from '../services/api';
 import type { LocationCheckInInfo } from '../services/api';
+import { CHECK_IN_CODE_PARAM, withCheckInCode } from '../constants/nfc';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatTime } from '../utils/dateFormatting';
 import { getLoadFailureMessage, toAppError } from '../utils/errorHandling';
@@ -29,6 +30,9 @@ import { getLoadFailureMessage, toAppError } from '../utils/errorHandling';
 const RoomCheckInPage: React.FC = () => {
   const { locationId = '' } = useParams<{ locationId: string }>();
   const navigate = useNavigate();
+  // The tag's own code, passed on: the event page is where it counts.
+  const [searchParams] = useSearchParams();
+  const code = searchParams.get(CHECK_IN_CODE_PARAM);
   const tz = useTimezone();
   const [info, setInfo] = useState<LocationCheckInInfo | null>(null);
   const [loading, setLoading] = useState(true);
@@ -48,7 +52,7 @@ const RoomCheckInPage: React.FC = () => {
       if (only) {
         // replace: the back button should return to wherever the member was
         // before tapping, not bounce them through this redirect again.
-        void navigate(`/events/${only.event_id}/check-in`, { replace: true });
+        void navigate(withCheckInCode(`/events/${only.event_id}/check-in`, code), { replace: true });
         return;
       }
       setInfo(data);
@@ -61,7 +65,7 @@ const RoomCheckInPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [locationId, navigate]);
+  }, [locationId, navigate, code]);
 
   useEffect(() => {
     void load();
@@ -128,7 +132,7 @@ const RoomCheckInPage: React.FC = () => {
         {info.current_events.map((event) => (
           <li key={event.event_id}>
             <Link
-              to={`/events/${event.event_id}/check-in`}
+              to={withCheckInCode(`/events/${event.event_id}/check-in`, code)}
               className="card hover:bg-theme-surface-hover flex min-h-11 items-center justify-between gap-3 transition-colors"
             >
               <span className="min-w-0">

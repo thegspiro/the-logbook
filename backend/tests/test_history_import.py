@@ -265,11 +265,11 @@ class TestCommit:
         org_id, actor = dept
         draft = await _draft(db_session, dept, "Adams,Abe,,1960,1950,,,\n")
         service = HistoryImportService(db_session)
-        with pytest.raises(ImportNotReady, match="still need a decision"):
+        with pytest.raises(ImportNotReady, match="still needs a decision"):
             await service.commit(org_id, draft.id, actor)
         rows = await _rows(db_session, draft)
         await _decide(db_session, dept, draft, rows[2], decision="create")
-        with pytest.raises(ImportNotReady, match="have a problem"):
+        with pytest.raises(ImportNotReady, match="has a problem"):
             await service.commit(org_id, draft.id, actor)
         await _decide(db_session, dept, draft, rows[2], edits={"left": "1970"})
         await service.commit(org_id, draft.id, actor)
@@ -326,7 +326,7 @@ class TestCommit:
         await HistoryService(db_session).create_from_member(
             org_id, str(account.id), actor
         )
-        with pytest.raises(ImportNotReady, match="have a problem"):
+        with pytest.raises(ImportNotReady, match="has a problem"):
             await HistoryImportService(db_session).commit(org_id, draft.id, actor)
         detail = await HistoryImportService(db_session).detail(draft)
         assert "now has a history record" in detail["rows"][0]["problems"][0]

@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.api.v1.endpoints.events import get_qr_check_in_data
 from app.models.event import EventRSVP
@@ -133,7 +134,11 @@ async def test_the_endpoint_answers_each_caller_with_their_own_record(db_session
 
     async def as_caller(user_id):
         caller = (
-            await db_session.execute(select(User).where(User.id == user_id))
+            await db_session.execute(
+                select(User)
+                .where(User.id == user_id)
+                .options(selectinload(User.positions))
+            )
         ).scalar_one()
         # request and scan are what FastAPI would inject; a direct call has to
         # pass them (scan=False: this test is not about the analytics scan).
@@ -141,6 +146,7 @@ async def test_the_endpoint_answers_each_caller_with_their_own_record(db_session
             uuid.UUID(hall["event"]),
             request=SimpleNamespace(headers={}),
             scan=False,
+            code=None,
             db=db_session,
             current_user=caller,
         )

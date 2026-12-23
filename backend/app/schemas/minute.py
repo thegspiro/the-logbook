@@ -18,7 +18,7 @@ from pydantic import (
 
 from app.models.minute import MinutesAttachmentCategory, MinutesMeetingType
 from app.schemas.base import UTCDateTime, UTCResponseBase
-from app.schemas.column_bounds import INT32_MAX
+from app.schemas.column_bounds import INT32_MAX, ColumnText
 from app.utils.minutes_attendance import IN_THE_ROOM, derive_status
 from app.utils.redline import describe_change
 from app.utils.rich_text import MAX_HTML_LENGTH, sanitize_html
@@ -240,7 +240,7 @@ class TemplateCreate(BaseModel):
     """Schema for creating a minutes template"""
 
     name: str = Field(..., min_length=1, max_length=200)
-    description: Optional[str] = None
+    description: Optional[ColumnText] = None
     meeting_type: str = Field(default="business")
     is_default: bool = False
     sections: List[TemplateSectionEntry]
@@ -257,7 +257,7 @@ class TemplateUpdate(BaseModel):
     """Schema for updating a minutes template"""
 
     name: Optional[str] = Field(None, min_length=1, max_length=200)
-    description: Optional[str] = None
+    description: Optional[ColumnText] = None
     meeting_type: Optional[str] = None
     is_default: Optional[bool] = None
     sections: Optional[List[TemplateSectionEntry]] = None
@@ -310,9 +310,9 @@ class TemplateListItem(UTCResponseBase):
 class RollCallEntry(BaseModel):
     """One member's vote in a roll call.
 
-    ``user_id`` is filled in by the server from the minutes' own roll and is
-    ignored on the way in: a vote belongs to the person the minutes record as
-    present, not to whoever the request names.
+    ``user_id`` is filled in by the server from the minutes' own roll: a vote
+    belongs to the person the minutes record as present, not to whoever the
+    request names. Sent, it only tells two present members of one name apart.
     """
 
     name: str = Field(..., min_length=1, max_length=200)
@@ -332,7 +332,7 @@ class MotionBase(BaseModel):
     seconded_by: Optional[str] = Field(
         None, max_length=200, description="Name of person who seconded"
     )
-    discussion_notes: Optional[str] = None
+    discussion_notes: Optional[ColumnText] = None
     section_key: Optional[str] = Field(
         None, max_length=100, description="The outline section this motion belongs to"
     )
@@ -388,7 +388,7 @@ class MotionUpdate(BaseModel):
     motion_text: Optional[str] = Field(None, min_length=1, max_length=2000)
     moved_by: Optional[str] = Field(None, max_length=200)
     seconded_by: Optional[str] = Field(None, max_length=200)
-    discussion_notes: Optional[str] = None
+    discussion_notes: Optional[ColumnText] = None
     section_key: Optional[str] = Field(None, max_length=100)
     status: Optional[str] = None
     acceptance: Optional[Literal["as_submitted", "as_revised"]] = None
@@ -463,7 +463,7 @@ class ActionItemUpdate(BaseModel):
     status: Optional[str] = Field(
         None, description="Status: pending, in_progress, completed, cancelled, overdue"
     )
-    completion_notes: Optional[str] = None
+    completion_notes: Optional[ColumnText] = None
 
 
 class ActionItemAssignee(BaseModel):
@@ -566,6 +566,16 @@ def _reject_duplicate_attendees(
     return value
 
 
+def _reject_duplicate_section_keys(
+    value: Optional[List[SectionEntry]],
+) -> Optional[List[SectionEntry]]:
+    """A section is found by its key, so two sharing one could not be edited,
+    commented on or given a motion apart."""
+    if value and len({section.key for section in value}) != len(value):
+        raise ValueError("Each section needs its own key")
+    return value
+
+
 class MinutesBase(BaseModel):
     """Base meeting minutes schema"""
 
@@ -606,19 +616,20 @@ class MinutesCreate(MinutesBase):
         None, description="Action items to create with the minutes"
     )
     # Legacy fields still accepted for backward compat
-    agenda: Optional[str] = None
-    old_business: Optional[str] = None
-    new_business: Optional[str] = None
-    treasurer_report: Optional[str] = None
-    chief_report: Optional[str] = None
-    committee_reports: Optional[str] = None
-    announcements: Optional[str] = None
-    notes: Optional[str] = None
+    agenda: Optional[ColumnText] = None
+    old_business: Optional[ColumnText] = None
+    new_business: Optional[ColumnText] = None
+    treasurer_report: Optional[ColumnText] = None
+    chief_report: Optional[ColumnText] = None
+    committee_reports: Optional[ColumnText] = None
+    announcements: Optional[ColumnText] = None
+    notes: Optional[ColumnText] = None
 
     _check_meeting_type = field_validator("meeting_type")(
         _validate_minutes_meeting_type
     )
     _check_attendees = field_validator("attendees")(_reject_duplicate_attendees)
+    _check_sections = field_validator("sections")(_reject_duplicate_section_keys)
 
 
 class MinutesUpdate(BaseModel):
@@ -656,19 +667,20 @@ class MinutesUpdate(BaseModel):
         ),
     )
     # Legacy fields still accepted
-    agenda: Optional[str] = None
-    old_business: Optional[str] = None
-    new_business: Optional[str] = None
-    treasurer_report: Optional[str] = None
-    chief_report: Optional[str] = None
-    committee_reports: Optional[str] = None
-    announcements: Optional[str] = None
-    notes: Optional[str] = None
+    agenda: Optional[ColumnText] = None
+    old_business: Optional[ColumnText] = None
+    new_business: Optional[ColumnText] = None
+    treasurer_report: Optional[ColumnText] = None
+    chief_report: Optional[ColumnText] = None
+    committee_reports: Optional[ColumnText] = None
+    announcements: Optional[ColumnText] = None
+    notes: Optional[ColumnText] = None
 
     _check_meeting_type = field_validator("meeting_type")(
         _validate_minutes_meeting_type
     )
     _check_attendees = field_validator("attendees")(_reject_duplicate_attendees)
+    _check_sections = field_validator("sections")(_reject_duplicate_section_keys)
 
 
 class MinutesResponse(UTCResponseBase):
@@ -1005,6 +1017,9 @@ class ArchiveSearchResponse(BaseModel):
     searched: int = Field(..., description="Sets of minutes read")
     truncated: bool = Field(
         ..., description="True when older minutes were left out of the search"
+    )
+    more: bool = Field(
+        False, description="True when more minutes matched than are listed"
     )
 
 

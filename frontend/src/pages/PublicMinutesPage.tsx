@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import axios from 'axios';
 
@@ -99,7 +99,8 @@ interface PublicContent {
     superseded_on?: string | null;
     replaces_superseded_on?: string | null;
     eligible_voters: number | null;
-    ballots_cast: number | null;
+    /** Votes, one for each race a ballot marked, so not the number of people who voted. */
+    votes_cast: number | null;
     turnout_percentage: number | null;
     contests: { label: string | null; candidates: PublicCandidate[] }[];
   }[];
@@ -165,6 +166,28 @@ const Footer: React.FC<{ organizationName?: string }> = ({ organizationName }) =
 const MinutesList: React.FC = () => {
   const tz = useTimezone();
   const state = useLoad<PublicList>('/api/public/v1/minutes');
+  // The server sends a page at a time; the later ones are added below it.
+  const [older, setOlder] = useState<PublicItem[]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
+  const shown = state.kind === 'ready' ? [...state.data.minutes, ...older] : [];
+
+  const loadMore = useCallback(async (skip: number) => {
+    setLoadingMore(true);
+    setMoreFailed(false);
+    try {
+      const res = await axios.get<PublicList>('/api/public/v1/minutes', { params: { skip } });
+      setOlder((current) => {
+        // Minutes posted since the first page push the rest down one.
+        const known = new Set(current.map((item) => item.id));
+        return [...current, ...res.data.minutes.filter((item) => !known.has(item.id))];
+      });
+    } catch {
+      setMoreFailed(true);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, []);
   return (
     <main className={shell} id="main-content" tabIndex={-1}>
       <div className="mx-auto max-w-3xl">
@@ -178,7 +201,7 @@ const MinutesList: React.FC = () => {
         )}
         {state.kind === 'ready' && state.data.minutes.length > 0 && (
           <ul className="mt-6 space-y-3">
-            {state.data.minutes.map((item) => (
+            {shown.map((item) => (
               <li key={item.id} className="card p-4">
                 <Link
                   to={`/public/minutes/${item.id}`}
@@ -196,6 +219,26 @@ const MinutesList: React.FC = () => {
               </li>
             ))}
           </ul>
+        )}
+        {state.kind === 'ready' && shown.length > 0 && shown.length < state.data.total && (
+          <div className="mt-4">
+            {moreFailed && (
+              <p className="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">
+                Older minutes could not be loaded. Please try again.
+              </p>
+            )}
+            <button
+              type="button"
+              disabled={loadingMore}
+              onClick={() => void loadMore(shown.length)}
+              className="btn-secondary touch:min-h-11"
+            >
+              {loadingMore ? 'Loading…' : 'Show older minutes'}
+            </button>
+            <p className="text-theme-text-muted mt-2 text-xs">
+              Showing {shown.length} of {state.data.total}.
+            </p>
+          </div>
         )}
         <Footer {...(state.kind === 'ready' ? { organizationName: state.data.organization_name } : {})} />
       </div>
@@ -408,9 +451,9 @@ const MinutesDocument: React.FC<{ id: string }> = ({ id }) => {
             <p className="text-theme-text-muted mt-1 text-xs">
               {[
                 election.closed && `Closed ${election.closed}`,
-                election.ballots_cast !== null &&
-                  election.eligible_voters !== null &&
-                  `${election.ballots_cast} of ${election.eligible_voters} voted`,
+                election.eligible_voters !== null && `${election.eligible_voters} eligible to vote`,
+                election.votes_cast !== null &&
+                  `${election.votes_cast} ${election.votes_cast === 1 ? 'vote' : 'votes'} cast`,
                 election.turnout_percentage !== null && `${election.turnout_percentage}% turnout`,
               ]
                 .filter(Boolean)

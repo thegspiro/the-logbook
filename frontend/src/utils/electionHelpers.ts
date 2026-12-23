@@ -56,6 +56,12 @@ const ELECTION_STATUS_LABELS: Record<string, string> = {
 export const getStatusLabel = (status: string): string =>
   ELECTION_STATUS_LABELS[status] ?? status.charAt(0).toUpperCase() + status.slice(1);
 
+/** An election's type as read on a card: the stored word, capitalised. */
+export const electionTypeLabel = (type: string): string => {
+  const words = type.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 /** Whether a runoff's title already ends in "- Runoff Round N", the form the
  * backend generates (`_RUNOFF_SUFFIX` in election_service.py). The detail
  * header then shows no separate round badge, which only repeated it. */
@@ -110,6 +116,26 @@ export const getVictoryDescription = (election: Election): string => {
 // inside the window with a 400; stated on the dialog so the officer learns of
 // the cooldown before pressing Send rather than from the refusal (W50-64).
 export const REMINDER_COOLDOWN_MINUTES = 60;
+
+// Mirror EmailBallot in backend/app/schemas/election.py, which refuses longer.
+export const EMAIL_SUBJECT_MAX = 200;
+export const EMAIL_MESSAGE_MAX = 5000;
+
+// How a voter marks the ballot. Who wins is victory_condition, shown on its
+// own row: a plurality election used to read "Simple Majority" here, because
+// the create form stores every one-choice rule as simple_majority.
+export const VOTING_METHOD_LABELS: Record<string, string> = {
+  [VotingMethod.SIMPLE_MAJORITY]: 'One choice per voter',
+  [VotingMethod.RANKED_CHOICE]: 'Ranked choice',
+  [VotingMethod.APPROVAL]: 'Approval',
+  [VotingMethod.SUPERMAJORITY]: 'One choice per voter',
+};
+
+/** An audit entry's event type as words: `vote_integrity_check` → "Vote integrity check". */
+export const auditEventLabel = (eventType: string): string => {
+  const words = eventType.replace(/[_.]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
 
 /**
  * Whole minutes until the server will accept another non-voter reminder —

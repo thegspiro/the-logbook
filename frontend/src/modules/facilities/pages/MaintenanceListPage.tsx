@@ -41,12 +41,11 @@ export default function MaintenanceListPage() {
   const { canDelete, canMaintenance } = useFacilitiesAccess();
   const [searchParams] = useSearchParams();
   const tz = useTimezone();
-  const { facilities, loadFacilities, loadLookupData } = useFacilitiesStore();
+  const { facilities, loadFacilities } = useFacilitiesStore();
 
   useEffect(() => {
     void loadFacilities();
-    void loadLookupData();
-  }, [loadFacilities, loadLookupData]);
+  }, [loadFacilities]);
 
   const initialStatus = parseStatus(searchParams.get('status'));
 
@@ -71,6 +70,12 @@ export default function MaintenanceListPage() {
     completingIds,
     handleDelete,
   } = form;
+
+  // A link followed while this page is open changes the address without
+  // reopening it, and the list has to follow.
+  useEffect(() => {
+    setStatusFilter(initialStatus);
+  }, [initialStatus, setStatusFilter]);
 
   const getFacilityName = (facilityId: string) =>
     facilities.find((f) => f.id === facilityId)?.name || 'Unknown facility';
@@ -182,7 +187,7 @@ export default function MaintenanceListPage() {
                   {record.scheduledDate && (
                     <span className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
-                      {formatDate(record.scheduledDate, tz)}
+                      Scheduled {formatDate(record.scheduledDate, tz)}
                     </span>
                   )}
                   {record.vendor && <span>{record.vendor}</span>}

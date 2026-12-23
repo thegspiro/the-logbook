@@ -4261,6 +4261,8 @@ immediately. The version published now is archived, not deleted."
   2026", "FY26-Q1" and "Adopted at the 3/3/26 business meeting" all work.
   Leave it empty and that document shows no date; the other document keeps its
   own.
+- **A document can be about 65,000 characters long**, some 25 printed pages.
+  Longer text is refused with "The document text is too long to save."
 - **Old versions are archived, never deleted.** A records request may ask what
   your notice said on the day a member joined.
 - **Removing the member who wrote a revision does not remove the revision.**
@@ -4322,6 +4324,9 @@ A department with two deputy chiefs puts both in one box.
 A seat can name someone with no Logbook account — your town attorney, a
 mutual-aid liaison, the county fire marshal. Type the name and it appears.
 Nothing else about that person is stored, and they get no access.
+
+You can add up to 25 people to a seat by hand. A member who has since left stays
+listed, marked "(not a current member)" in the editor, until you change it.
 
 ### Linking a seat to a position
 

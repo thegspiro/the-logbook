@@ -225,8 +225,19 @@ class YouthFiresetterService:
                 changes[field] = _clean(changes[field])
         return changes
 
-    @staticmethod
-    def _settle_status(case: YouthFiresetterCase) -> None:
+    async def _check_referral(
+        self, org_id: str, referred_on: Optional[date], held_on: list[date]
+    ) -> None:
+        """A referral has a date, not a future one, and comes before the
+        sessions it led to."""
+        if referred_on is None:
+            raise ValueError("Enter the date of the referral")
+        if referred_on > await self.today(org_id):
+            raise ValueError("A referral cannot be dated in the future")
+        if held_on and referred_on > min(held_on):
+            raise ValueError("A referral cannot come after a recorded session")
+
+    async def _settle_status(self, org_id: str, case: YouthFiresetterCase) -> None:
         """A closed case has a close date and an outcome; an open one has
         neither, so reopening a case clears them."""
         if case.status == "closed":
@@ -234,6 +245,9 @@ class YouthFiresetterService:
                 raise ValueError("A closed case needs its close date and outcome")
             if case.closed_on < case.referred_on:
                 raise ValueError("A case cannot close before it was referred")
+            # The details are cleared a set period after this date.
+            if case.closed_on > await self.today(org_id):
+                raise ValueError("A case cannot close in the future")
         else:
             case.closed_on = None
             case.outcome = None
@@ -246,12 +260,11 @@ class YouthFiresetterService:
         changes.setdefault("referred_on_to", "none")
         changes.setdefault("status", "open")
         _check_code(changes["status"], ("open", "closed"), "status")
-        if changes["referred_on"] > await self.today(org_id):
-            raise ValueError("A referral cannot be dated in the future")
+        await self._check_referral(org_id, changes["referred_on"], [])
         case = YouthFiresetterCase(
             organization_id=org_id, created_by=str(user_id), **changes
         )
-        self._settle_status(case)
+        await self._settle_status(org_id, case)
         self.db.add(case)
         await self.db.flush()
         return await self.get(org_id, case.id)
@@ -269,16 +282,16 @@ class YouthFiresetterService:
         changes = self._validate(data)
         if "status" in changes:
             _check_code(changes["status"], ("open", "closed"), "status")
-        if "referred_on" in changes and changes["referred_on"] > await self.today(
-            org_id
-        ):
-            raise ValueError("A referral cannot be dated in the future")
+        if "referred_on" in changes:
+            await self._check_referral(
+                org_id, changes["referred_on"], [s.held_on for s in case.sessions]
+            )
         apply_updates(
             case,
             changes,
             skip={"id", "organization_id", "created_by", "details_cleared_at"},
         )
-        self._settle_status(case)
+        await self._settle_status(org_id, case)
         await self.db.flush()
         return await self.get(org_id, case.id)
 

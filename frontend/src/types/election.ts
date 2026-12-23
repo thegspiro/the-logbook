@@ -895,6 +895,14 @@ export interface VoterOverrideCreate {
   reason: string;
 }
 
+export interface BulkVoterOverrideResult {
+  success: boolean;
+  added: Array<{ user_id: string; name: string }>;
+  added_count: number;
+  skipped_count: number;
+  message: string;
+}
+
 export interface BulkVoterOverrideCreate {
   user_ids: string[];
   reason: string;

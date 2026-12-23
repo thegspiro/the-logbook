@@ -102,6 +102,9 @@ const busyDialogs: Array<[string, BusyDialog]> = [
         targetStatus="open"
         rolling={busy}
         error={null}
+        endDate="2099-01-01T00:00:00Z"
+        linksRetired={false}
+        timezone="UTC"
         onSubmit={vi.fn()}
         onClose={onClose}
       />

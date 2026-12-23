@@ -168,6 +168,7 @@ async def _edit(db, officer, event_id, **changes):
     )
     with audit, announce, admitted:
         return await update_event(
+            background_tasks=BackgroundTasks(),
             event_id=uuid.UUID(str(event_id)),
             event_data=EventUpdate(**changes),
             db=db,

@@ -88,4 +88,21 @@ describe('InspectionsSection list', () => {
     expect(screen.getByRole('button', { name: 'Failed' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
   });
+
+  it('says which next date is overdue and which a later inspection replaced', async () => {
+    const dated = { ...inspection, nextInspectionDate: '2026-08-01' };
+    getInspectionsPage.mockResolvedValue({
+      items: [
+        { ...dated, id: 'a', nextInspectionOverdue: true },
+        { ...dated, id: 'b', nextInspectionSuperseded: true },
+      ],
+      total: 2,
+      skip: 0,
+      limit: 50,
+    });
+    renderWithRouter(<InspectionsSection facilityId="facility-1" canCreate canEdit canDelete />);
+
+    expect(await screen.findByText('Next inspection overdue · due 8/1/2026')).toBeInTheDocument();
+    expect(screen.getByText('Next: 8/1/2026 (replaced by a later inspection)')).toBeInTheDocument();
+  });
 });

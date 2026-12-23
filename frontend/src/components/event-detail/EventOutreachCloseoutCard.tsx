@@ -43,13 +43,27 @@ const EventOutreachCloseoutCard: React.FC<EventOutreachCloseoutCardProps> = ({ e
   const [apparatus, setApparatus] = useState<ApparatusChoice[]>([]);
   const [busy, setBusy] = useState(false);
 
-  // A fresh event from the server (after a save, or a reload) resets the form.
+  // A changed record from the server (after a save, or somebody else's) resets
+  // the form. Compared by what it holds: every refresh of the event brings new
+  // arrays, and one for another card must not discard what is typed here.
+  const stored = JSON.stringify({
+    note: event.outreach_outcome_note ?? '',
+    apparatusIds: event.outreach_apparatus_ids ?? [],
+    materials: event.outreach_materials ?? [],
+    photos: event.outreach_photos ?? '',
+  });
   useEffect(() => {
-    setNote(event.outreach_outcome_note ?? '');
-    setApparatusIds(event.outreach_apparatus_ids ?? []);
-    setMaterials(event.outreach_materials ?? []);
-    setPhotos(event.outreach_photos ?? '');
-  }, [event.outreach_outcome_note, event.outreach_apparatus_ids, event.outreach_materials, event.outreach_photos]);
+    const record = JSON.parse(stored) as {
+      note: string;
+      apparatusIds: string[];
+      materials: OutreachMaterial[];
+      photos: OutreachPhotos | '';
+    };
+    setNote(record.note);
+    setApparatusIds(record.apparatusIds);
+    setMaterials(record.materials);
+    setPhotos(record.photos);
+  }, [stored]);
 
   useEffect(() => {
     const load = async () => {

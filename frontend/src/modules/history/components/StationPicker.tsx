@@ -16,6 +16,7 @@ interface StationPickerProps {
 
 export const StationPicker: React.FC<StationPickerProps> = ({ value, onChange, disabled = false }) => {
   const [stations, setStations] = useState<HistoryListEntry[]>([]);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -25,7 +26,7 @@ export const StationPicker: React.FC<StationPickerProps> = ({ value, onChange, d
         if (!cancelled) setStations(list);
       })
       .catch(() => {
-        if (!cancelled) setStations([]);
+        if (!cancelled) setFailed(true);
       });
     return () => {
       cancelled = true;
@@ -69,7 +70,13 @@ export const StationPicker: React.FC<StationPickerProps> = ({ value, onChange, d
             if (entry) onChange([...value, { station_id: entry.id, name: entry.name }]);
           }}
         >
-          <option value="">{offered.length === 0 ? 'No more stations to add' : 'Choose a station'}</option>
+          <option value="">
+            {failed
+              ? 'The station list did not load'
+              : offered.length === 0
+                ? 'No more stations to add'
+                : 'Choose a station'}
+          </option>
           {offered.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}

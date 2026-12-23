@@ -198,14 +198,18 @@ def render_impact_plan_pdf(data: Dict[str, Any], meta: Dict[str, Any]) -> BytesI
             story.append(Paragraph("Sizes to purchase", section_style))
             header = ["Size", "Needed"]
             if data.get("stock_checked"):
-                header += ["On hand", "Buy"]
+                header += ["On hand", "On order", "Buy"]
             if data.get("cost_estimated"):
                 header += ["Unit", "Est. cost"]
             rows = [header]
             for b in breakdown:
                 row = [b.get("size", ""), str(b.get("needing", 0))]
                 if data.get("stock_checked"):
-                    row += [str(b.get("on_hand", 0)), str(b.get("shortfall", 0))]
+                    row += [
+                        str(b.get("on_hand", 0)),
+                        str(b.get("on_order", 0)),
+                        str(b.get("shortfall", 0)),
+                    ]
                 if data.get("cost_estimated"):
                     row += [_money(b.get("unit_cost")), _money(b.get("estimated_cost"))]
                 rows.append(row)

@@ -30,10 +30,13 @@ import {
   type DocumentRecord,
   type DocumentsSummary,
 } from '../services/api';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { useAuthStore } from '../stores/authStore';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatDate } from '../utils/dateFormatting';
 import { asArray } from '../utils/asArray';
+import { NO_UPLOAD_FOLDER, UploadFolderPicker } from '../components/documents/UploadFolderPicker';
+import { folderColorClass } from '../components/documents/folderColor';
 import { FolderManageDialog } from '../components/documents/FolderManageDialog';
 import { AdminOnlyFoldersNotice } from '../components/documents/AdminOnlyFoldersNotice';
 import { DocumentCorrectionNotice } from '../components/documents/DocumentCorrectionNotice';
@@ -90,8 +93,21 @@ const RESTRICTED_FOLDER_LABEL: Record<string, string> = {
   owner: 'Only its owner',
 };
 
-// The upload endpoint takes `name` and `description` as plain Form fields with
-// no length limit, so neither input carries a maxLength.
+/**
+ * The restrictions a folder card names. Positions and a required permission
+ * apply together, so a folder with both says both.
+ */
+const folderRestriction = (folder: DocFolder): string | null => {
+  const who =
+    (folder.visibility && RESTRICTED_FOLDER_LABEL[folder.visibility]) ||
+    (folder.allowed_roles?.length ? 'Specific positions only' : '');
+  const permission = folder.required_permissions?.length ? 'Needs a permission' : '';
+  return [who, permission].filter(Boolean).join(' · ') || null;
+};
+
+/** What the upload endpoint and the folder schemas accept. */
+const DOCUMENT_NAME_MAX_LENGTH = 255;
+const DESCRIPTION_MAX_LENGTH = 2000;
 type UploadField = 'file' | 'name' | 'description' | 'folder';
 const UPLOAD_FIELDS: Record<UploadField, ServerFieldSpec> = {
   file: { label: 'File' },
@@ -124,6 +140,8 @@ const DocumentsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [foldersError, setFoldersError] = useState<string | null>(null);
   const [documentsError, setDocumentsError] = useState<string | null>(null);
+  // Apart from the one above: the documents already listed stay on the screen.
+  const [moreDocumentsError, setMoreDocumentsError] = useState<string | null>(null);
   const [summaryError, setSummaryError] = useState(false);
 
   // UI state
@@ -230,6 +248,7 @@ const DocumentsPage: React.FC = () => {
 
   const fetchDocuments = useCallback(async (folderId: string, search: string, skip = 0, append = false) => {
     const generation = ++requestGeneration.current;
+    setMoreDocumentsError(null);
     if (append) {
       setMoreDocumentsLoading(true);
     } else {
@@ -249,8 +268,12 @@ const DocumentsPage: React.FC = () => {
       setDocumentsTotal(response.total);
     } catch (err: unknown) {
       if (generation === requestGeneration.current) {
-        if (!append) setDocuments([]);
-        setDocumentsError(getLoadFailureMessage(err, 'documents'));
+        if (append) {
+          setMoreDocumentsError(getLoadFailureMessage(err, 'more documents'));
+        } else {
+          setDocuments([]);
+          setDocumentsError(getLoadFailureMessage(err, 'documents'));
+        }
       }
     } finally {
       if (generation === requestGeneration.current) {
@@ -378,6 +401,11 @@ const DocumentsPage: React.FC = () => {
       document.getElementById('file-upload')?.focus();
       return;
     }
+    if (uploadForm.folder === NO_UPLOAD_FOLDER) {
+      setUploadErrors({ folder: 'Choose the folder to file this in.' });
+      document.getElementById('upload-folder')?.focus();
+      return;
+    }
     setActionLoading(true);
     setUploadError(null);
     setUploadErrors({});
@@ -503,6 +531,12 @@ const DocumentsPage: React.FC = () => {
     setUploadErrors({});
     setShowUploadModal(true);
   }, [currentFolder]);
+
+  /** Not a change the member made, so it does not count as one on close. */
+  const requireFolderChoice = useCallback(() => {
+    setUploadForm((prev) => ({ ...prev, folder: NO_UPLOAD_FOLDER }));
+    setUploadInitialFolder(NO_UPLOAD_FOLDER);
+  }, []);
 
   // Escape, the X and Cancel ask before a dialog with changes is discarded
   // (forms review F-6). A discarded folder leaves nothing behind for the next
@@ -789,10 +823,7 @@ const DocumentsPage: React.FC = () => {
                 <p className="text-theme-text-secondary text-sm">Loading folders...</p>
               </div>
             ) : foldersError ? (
-              <div className="card border-red-500/30 p-8 text-center" role="alert">
-                <AlertCircle className="mx-auto mb-3 h-10 w-10 text-red-700 dark:text-red-400" />
-                <p className="text-red-700 dark:text-red-300">{foldersError}</p>
-              </div>
+              <LoadFailedNotice message={foldersError} onRetry={() => setListsReload((n) => n + 1)} />
             ) : folders.length > 0 ? (
               <div className="card-grid gap-4">
                 {folders.map((folder) => (
@@ -803,7 +834,7 @@ const DocumentsPage: React.FC = () => {
                     >
                       <div className="flex items-start space-x-3">
                         <FolderOpen
-                          className={`h-8 w-8 ${folder.color || 'text-amber-700 dark:text-amber-400'} transition-transform group-hover:scale-110`}
+                          className={`h-8 w-8 ${folderColorClass(folder.color)} transition-transform group-hover:scale-110`}
                         />
                         <div className="min-w-0 flex-1">
                           <h3
@@ -816,19 +847,11 @@ const DocumentsPage: React.FC = () => {
                           <p className="text-theme-text-muted mt-2 text-xs">
                             {folder.document_count} {folder.document_count === 1 ? 'document' : 'documents'}
                           </p>
-                          {folder.visibility && RESTRICTED_FOLDER_LABEL[folder.visibility] ? (
+                          {folderRestriction(folder) && (
                             <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-amber-800 dark:text-amber-300">
                               <Lock className="h-3 w-3" aria-hidden="true" />
-                              {RESTRICTED_FOLDER_LABEL[folder.visibility]}
+                              {folderRestriction(folder)}
                             </p>
-                          ) : (
-                            folder.allowed_roles &&
-                            folder.allowed_roles.length > 0 && (
-                              <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-amber-800 dark:text-amber-300">
-                                <Lock className="h-3 w-3" aria-hidden="true" />
-                                Specific roles only
-                              </p>
-                            )
                           )}
                         </div>
                       </div>
@@ -882,10 +905,7 @@ const DocumentsPage: React.FC = () => {
                 <p className="text-theme-text-secondary text-sm">Loading documents...</p>
               </div>
             ) : documentsError ? (
-              <div className="card border-red-500/30 p-12 text-center" role="alert">
-                <AlertCircle className="mx-auto mb-4 h-12 w-12 text-red-700 dark:text-red-400" />
-                <p className="text-red-700 dark:text-red-300">{documentsError}</p>
-              </div>
+              <LoadFailedNotice message={documentsError} onRetry={() => setListsReload((n) => n + 1)} />
             ) : documents.length > 0 ? (
               viewMode === 'grid' ? (
                 <div className="card-grid gap-4">
@@ -1129,6 +1149,11 @@ const DocumentsPage: React.FC = () => {
                 <p className="text-theme-text-secondary text-sm">
                   Showing 1–{documents.length} of {documentsTotal}
                 </p>
+                {moreDocumentsError && (
+                  <p className="text-sm text-red-800 dark:text-red-300" role="alert">
+                    {moreDocumentsError}
+                  </p>
+                )}
                 {documents.length < documentsTotal && (
                   <button
                     type="button"
@@ -1137,7 +1162,13 @@ const DocumentsPage: React.FC = () => {
                     className="inline-flex items-center gap-2 rounded-lg bg-amber-700 px-5 py-2.5 text-white transition-colors hover:bg-amber-800 disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {moreDocumentsLoading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                    <span>{moreDocumentsLoading ? 'Loading more documents...' : 'Load more'}</span>
+                    <span>
+                      {moreDocumentsLoading
+                        ? 'Loading more documents...'
+                        : moreDocumentsError
+                          ? 'Try again'
+                          : 'Load more'}
+                    </span>
                   </button>
                 )}
               </div>
@@ -1269,7 +1300,13 @@ const DocumentsPage: React.FC = () => {
                         )}
                       </div>
 
-                      <FormField label="Document Name" id="upload-name" error={uploadErrors.name}>
+                      <FormField
+                        label="Document Name"
+                        id="upload-name"
+                        error={uploadErrors.name}
+                        maxLength={DOCUMENT_NAME_MAX_LENGTH}
+                        count={uploadForm.name.length}
+                      >
                         {(field) => (
                           <input
                             {...field}
@@ -1286,7 +1323,13 @@ const DocumentsPage: React.FC = () => {
                         )}
                       </FormField>
 
-                      <FormField label="Description" id="upload-description" error={uploadErrors.description}>
+                      <FormField
+                        label="Description"
+                        id="upload-description"
+                        error={uploadErrors.description}
+                        maxLength={DESCRIPTION_MAX_LENGTH}
+                        count={uploadForm.description.length}
+                      >
                         {(field) => (
                           <textarea
                             {...field}
@@ -1304,27 +1347,16 @@ const DocumentsPage: React.FC = () => {
 
                       <FormField label="Folder" id="upload-folder" error={uploadErrors.folder}>
                         {(field) => (
-                          <select
-                            {...field}
+                          <UploadFolderPicker
+                            field={field}
                             value={uploadForm.folder}
-                            onChange={(e) => {
-                              setUploadForm({ ...uploadForm, folder: e.target.value });
+                            onChange={(folder) => {
+                              setUploadForm((prev) => ({ ...prev, folder }));
                               setUploadErrors((prev) => ({ ...prev, folder: undefined }));
                             }}
-                            className="form-input"
-                          >
-                            {/* The server files an upload with no folder into General Documents. */}
-                            <option value="">General Documents (default)</option>
-                            {currentFolder && <option value={currentFolder.id}>{currentFolder.name} (current)</option>}
-                            {folders.map((f) => (
-                              <option key={f.id} value={f.id}>
-                                {f.name}
-                                {f.visibility && RESTRICTED_FOLDER_LABEL[f.visibility]
-                                  ? ` (${RESTRICTED_FOLDER_LABEL[f.visibility]?.toLowerCase()})`
-                                  : ''}
-                              </option>
-                            ))}
-                          </select>
+                            currentFolder={currentFolder ?? null}
+                            onUnavailable={requireFolderChoice}
+                          />
                         )}
                       </FormField>
                     </div>
@@ -1440,6 +1472,8 @@ const DocumentsPage: React.FC = () => {
                         label="Description"
                         id={CREATE_FOLDER_FIELDS.description.id}
                         error={createFolderErrors.errors.description}
+                        maxLength={DESCRIPTION_MAX_LENGTH}
+                        count={folderForm.description.length}
                       >
                         {(field) => (
                           <textarea

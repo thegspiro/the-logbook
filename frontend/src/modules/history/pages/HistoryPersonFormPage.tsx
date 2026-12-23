@@ -15,6 +15,7 @@ import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { userService } from '../../../services/userServices';
 import { isCurrentMember } from '../../../constants/enums';
 import { blankToNull } from '../../../utils/formValues';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { historyService } from '../services/api';
 import { ArchiveHtml } from '../components/ArchiveHtml';
@@ -134,6 +135,9 @@ export const HistoryPersonFormPage: React.FC = () => {
   const editing = Boolean(personId);
   const navigate = useNavigate();
   const [form, setForm] = useState<FormState>(EMPTY);
+  // The form as it was opened: any change to it makes another object.
+  const [opened, setOpened] = useState<FormState>(EMPTY);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [original, setOriginal] = useState<HistoricalMemberFullView | null>(null);
   const [loading, setLoading] = useState(editing);
   const [saving, setSaving] = useState(false);
@@ -157,9 +161,13 @@ export const HistoryPersonFormPage: React.FC = () => {
           return;
         }
         setOriginal(person);
-        setForm(fromPerson(person));
+        const filled = fromPerson(person);
+        setForm(filled);
+        setOpened(filled);
       })
-      .catch((err: unknown) => toast.error(getErrorMessage(err, 'Unable to load this person')))
+      .catch((err: unknown) => {
+        if (!cancelled) setLoadError(getErrorMessage(err, 'Unable to load this person.'));
+      })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
@@ -190,8 +198,16 @@ export const HistoryPersonFormPage: React.FC = () => {
       .catch(() => setMembers([]));
   }, [editing]);
 
+  // Everyone on the Honor Roll has a memorial.
+  const hasMemorial = form.is_memorial || form.is_line_of_duty_death;
+
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
+
+  const cancel = useDiscardGuard({
+    isDirty: form !== opened,
+    onClose: () => void navigate(personId ? `/history/people/${personId}` : '/history/people'),
+  });
 
   const checkWarnings = async () => {
     if (!form.last_name.trim() && !form.badge_number.trim()) {
@@ -257,7 +273,7 @@ export const HistoryPersonFormPage: React.FC = () => {
           addresses: blankToNull(form.addresses),
           verification_sources: blankToNull(form.verification_sources),
           research_notes: blankToNull(form.research_notes),
-          is_memorial: form.is_memorial,
+          is_memorial: hasMemorial,
           is_line_of_duty_death: form.is_line_of_duty_death,
           death_date: form.death_date,
           death_date_precision: form.death_date_precision,
@@ -287,7 +303,7 @@ export const HistoryPersonFormPage: React.FC = () => {
           addresses: form.addresses.trim() || undefined,
           verification_sources: form.verification_sources.trim() || undefined,
           research_notes: form.research_notes.trim() || undefined,
-          is_memorial: form.is_memorial,
+          is_memorial: hasMemorial,
           is_line_of_duty_death: form.is_line_of_duty_death,
           death_date: form.death_date || undefined,
           death_date_precision: form.death_date_precision,
@@ -309,6 +325,19 @@ export const HistoryPersonFormPage: React.FC = () => {
   };
 
   if (loading) return <SkeletonPage />;
+  // Never an empty form for someone who has a record: saving it would clear
+  // every field the record holds.
+  if (editing && !original) {
+    return loadError ? (
+      <div className="mx-auto max-w-3xl p-4 sm:p-6">
+        <div role="alert" className="alert-danger rounded-md p-3 text-sm">
+          {loadError}
+        </div>
+      </div>
+    ) : (
+      <SkeletonPage />
+    );
+  }
 
   const title = editing ? `Edit ${original?.display_name ?? 'person'}` : 'Add a person';
 
@@ -480,6 +509,7 @@ export const HistoryPersonFormPage: React.FC = () => {
             <span className="form-label">Addresses</span>
             <textarea
               value={form.addresses}
+              maxLength={20000}
               onChange={(e) => set('addresses', e.target.value)}
               rows={2}
               className="form-input"
@@ -489,6 +519,7 @@ export const HistoryPersonFormPage: React.FC = () => {
             <span className="form-label">How this was verified</span>
             <textarea
               value={form.verification_sources}
+              maxLength={20000}
               onChange={(e) => set('verification_sources', e.target.value)}
               rows={2}
               className="form-input"
@@ -498,6 +529,7 @@ export const HistoryPersonFormPage: React.FC = () => {
             <span className="form-label">Research notes</span>
             <textarea
               value={form.research_notes}
+              maxLength={20000}
               onChange={(e) => set('research_notes', e.target.value)}
               rows={3}
               className="form-input"
@@ -511,7 +543,8 @@ export const HistoryPersonFormPage: React.FC = () => {
             <input
               type="checkbox"
               className="form-checkbox"
-              checked={form.is_memorial}
+              checked={hasMemorial}
+              disabled={form.is_line_of_duty_death}
               onChange={(e) => set('is_memorial', e.target.checked)}
             />
             <span className="text-theme-text-primary">Has a memorial</span>
@@ -528,7 +561,7 @@ export const HistoryPersonFormPage: React.FC = () => {
             />
             <span className="text-theme-text-primary">Died in the line of duty (listed on the Honor Roll)</span>
           </label>
-          {form.is_memorial && (
+          {hasMemorial && (
             <div className="space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
                 <PartialDateInput
@@ -556,6 +589,7 @@ export const HistoryPersonFormPage: React.FC = () => {
                   <span className="form-label">Circumstances</span>
                   <textarea
                     value={form.death_circumstances}
+                    maxLength={20000}
                     onChange={(e) => set('death_circumstances', e.target.value)}
                     rows={3}
                     className="form-input"
@@ -595,6 +629,8 @@ export const HistoryPersonFormPage: React.FC = () => {
             onKindChange={setEditKind}
             onNoteChange={setEditNote}
             isPublic={original.publication_level === 'public'}
+            changesWaiting={original.public_changes_pending}
+            minorGoesLive
           />
         )}
 
@@ -602,11 +638,7 @@ export const HistoryPersonFormPage: React.FC = () => {
           <button type="submit" className="btn-primary rounded-md px-4 py-2" disabled={saving}>
             {editing ? 'Save changes' : 'Add to the archive'}
           </button>
-          <button
-            type="button"
-            className="btn-secondary rounded-md px-4 py-2"
-            onClick={() => void navigate(personId ? `/history/people/${personId}` : '/history/people')}
-          >
+          <button type="button" className="btn-secondary rounded-md px-4 py-2" onClick={cancel}>
             Cancel
           </button>
         </div>

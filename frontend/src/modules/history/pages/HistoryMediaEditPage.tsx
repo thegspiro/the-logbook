@@ -10,12 +10,14 @@ import { useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { ApparatusPicker } from '../components/ApparatusPicker';
 import { StationPicker } from '../components/StationPicker';
 import { EditKindChoice } from '../components/EditKindChoice';
 import { MediaCatalogueFields } from '../components/MediaCatalogueFields';
 import { catalogueForUpdate, type CatalogueForm } from '../utils/mediaCatalogue';
+import { saveInSteps, type SaveStep } from '../utils/saveInSteps';
 import { PersonTagPicker, type PickedPerson } from '../components/PersonTagPicker';
 import { historyMediaService } from '../services/api';
 import type { ApparatusTag, StationTag, EditKind, HistorySource, MediaFullView } from '../types';
@@ -48,6 +50,14 @@ export const HistoryMediaEditPage: React.FC = () => {
   const [editNote, setEditNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadedForm, setLoadedForm] = useState<typeof form>(null);
+  const edited =
+    form !== loadedForm ||
+    (item !== null && (people !== item.tags || apparatus !== item.apparatus || stations !== item.stations));
+  const cancel = useDiscardGuard({
+    isDirty: edited,
+    onClose: () => void navigate(`/history/media/${item?.id ?? ''}`),
+  });
 
   useEffect(() => {
     historyMediaService
@@ -58,7 +68,9 @@ export const HistoryMediaEditPage: React.FC = () => {
           return;
         }
         setItem(loaded);
-        setForm(toForm(loaded));
+        const filled = toForm(loaded);
+        setForm(filled);
+        setLoadedForm(filled);
         setPeople(loaded.tags);
         setApparatus(loaded.apparatus);
         setStations(loaded.stations);
@@ -95,29 +107,30 @@ export const HistoryMediaEditPage: React.FC = () => {
     }
     setSaving(true);
     try {
-      await historyMediaService.updateMedia(item.id, {
-        ...catalogueForUpdate(form),
-        edit_kind: editKind,
-        edit_note: editNote.trim() || undefined,
-      });
+      const steps: SaveStep[] = [
+        {
+          what: 'the details',
+          run: () =>
+            historyMediaService.updateMedia(item.id, {
+              ...catalogueForUpdate(form),
+              edit_kind: editKind,
+              edit_note: editNote.trim() || undefined,
+            }),
+        },
+      ];
       if (tagsChanged) {
-        await historyMediaService.replaceTags(
-          item.id,
-          people.map((p) => p.member_id)
-        );
+        const ids = people.map((p) => p.member_id);
+        steps.push({ what: 'the people', run: () => historyMediaService.replaceTags(item.id, ids) });
       }
       if (apparatusChanged) {
-        await historyMediaService.replaceApparatus(
-          item.id,
-          apparatus.map((a) => a.apparatus_id)
-        );
+        const ids = apparatus.map((a) => a.apparatus_id);
+        steps.push({ what: 'the apparatus', run: () => historyMediaService.replaceApparatus(item.id, ids) });
       }
       if (stationsChanged) {
-        await historyMediaService.replaceStations(
-          item.id,
-          stations.map((st) => st.station_id)
-        );
+        const ids = stations.map((st) => st.station_id);
+        steps.push({ what: 'the stations', run: () => historyMediaService.replaceStations(item.id, ids) });
       }
+      await saveInSteps(steps, 'Could not save this item');
       toast.success('Saved');
       void navigate(`/history/media/${item.id}`);
     } catch (err: unknown) {
@@ -183,17 +196,14 @@ export const HistoryMediaEditPage: React.FC = () => {
             note={editNote}
             onNoteChange={setEditNote}
             isPublic={item.publication_level === 'public'}
+            changesWaiting={item.public_changes_pending}
           />
         </section>
         <div className="flex gap-2">
           <button type="submit" disabled={saving} className="btn-primary rounded-md px-4 py-2 text-sm font-medium">
             {saving ? 'Saving…' : 'Save'}
           </button>
-          <button
-            type="button"
-            onClick={() => void navigate(`/history/media/${item.id}`)}
-            className="btn-secondary rounded-md px-4 py-2 text-sm"
-          >
+          <button type="button" onClick={cancel} className="btn-secondary rounded-md px-4 py-2 text-sm">
             Cancel
           </button>
         </div>

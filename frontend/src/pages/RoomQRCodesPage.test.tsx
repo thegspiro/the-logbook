@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import userEvent from '@testing-library/user-event';
 
 const mockGetLocations = vi.fn();
@@ -8,11 +9,13 @@ const mockGetEnabledModules = vi.fn();
 const mockGetApparatusList = vi.fn();
 const mockSetBadgeCheckIn = vi.fn();
 const mockIntegrationStatus = vi.fn();
+const mockGetCheckInTagKeys = vi.fn();
 
 vi.mock('../services/api', () => ({
   locationsService: {
     getLocations: (...args: unknown[]) => mockGetLocations(...args) as unknown,
     regenerateDisplayCode: (...args: unknown[]) => mockRegenerateDisplayCode(...args) as unknown,
+    getCheckInTagKeys: (...args: unknown[]) => mockGetCheckInTagKeys(...args) as unknown,
     setBadgeCheckIn: (...args: unknown[]) => mockSetBadgeCheckIn(...args) as unknown,
   },
   integrationsService: {
@@ -119,6 +122,8 @@ describe('RoomQRCodesPage', () => {
     useAuthStore.setState({ user: { permissions: ['apparatus.view'] } as never });
     mockGetLocations.mockResolvedValue(mockLocations);
     mockIntegrationStatus.mockReset();
+    mockGetCheckInTagKeys.mockReset();
+    mockGetCheckInTagKeys.mockResolvedValue({ 'room-4': 'rAnnexKey', 'room-1': 'rTrainingKey' });
     mockIntegrationStatus.mockResolvedValue([]);
     mockGetEnabledModules.mockResolvedValue({
       enabled_modules: ['members', 'events', 'documents', 'roles', 'settings', 'scheduling', 'apparatus'],
@@ -135,7 +140,7 @@ describe('RoomQRCodesPage', () => {
       expect(screen.getByRole('heading', { level: 2, name: 'Station 1' })).toBeInTheDocument();
     });
 
-    expect(mockGetLocations).toHaveBeenCalledWith({ is_active: true, skip: 0, limit: 100 });
+    expect(mockGetLocations).toHaveBeenCalledWith({ is_active: true });
     expect(screen.getByText('Training Room #101')).toBeInTheDocument();
     expect(screen.getByText('Meeting Room')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Other Locations' })).toBeInTheDocument();
@@ -150,26 +155,27 @@ describe('RoomQRCodesPage', () => {
     });
   });
 
-  it('pages through locations beyond the first 100', async () => {
-    const fullPage = Array.from({ length: 100 }, (_, i) => ({
-      ...baseLocation,
-      id: `loc-${i}`,
-      name: `Room ${i}`,
-      building: 'Station 1',
-      display_code: `CODE${i}`,
-    }));
-    mockGetLocations
-      .mockResolvedValueOnce(fullPage)
-      .mockResolvedValueOnce([
-        { ...baseLocation, id: 'loc-last', name: 'Last Room', building: 'Station 1', display_code: 'LASTCODE' },
-      ]);
+  it('says when the rooms did not load, and loads them on a retry', async () => {
+    mockGetLocations.mockReset();
+    mockGetLocations.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(mockLocations);
+    useAuthStore.setState({ user: { permissions: [] } as never });
     renderPage();
 
-    await waitFor(() => {
-      expect(screen.getByText('Last Room')).toBeInTheDocument();
-    });
-    expect(mockGetLocations).toHaveBeenCalledTimes(2);
-    expect(mockGetLocations).toHaveBeenLastCalledWith({ is_active: true, skip: 100, limit: 100 });
+    expect(await screen.findByText(/The room codes could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText(/No QR codes/)).not.toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole('button', { name: /Try again|Retry/ }));
+    expect(await screen.findByText('Meeting Room')).toBeInTheDocument();
+    expect(screen.queryByText(/could not be loaded/)).not.toBeInTheDocument();
+  });
+
+  it('says when the apparatus codes did not load, beside the rooms that did', async () => {
+    mockGetApparatusList.mockReset();
+    mockGetApparatusList.mockRejectedValue(new Error('offline'));
+    renderPage();
+
+    expect(await screen.findByText(/The apparatus codes could not be loaded/)).toBeInTheDocument();
+    expect(await screen.findByText('Meeting Room')).toBeInTheDocument();
   });
 
   it('renders apparatus shift check-in codes when scheduling is enabled', async () => {
@@ -380,6 +386,8 @@ describe('RoomQRCodesPage — NFC tags', () => {
     mockGetApparatusList.mockReset();
     mockGetApparatusList.mockResolvedValue({ ...mockApparatus, items: [] });
     mockIntegrationStatus.mockReset();
+    mockGetCheckInTagKeys.mockReset();
+    mockGetCheckInTagKeys.mockResolvedValue({ 'room-4': 'rAnnexKey', 'room-1': 'rTrainingKey' });
     mockIntegrationStatus.mockResolvedValue([]);
     mockSetBadgeCheckIn.mockReset();
   });
@@ -403,8 +411,22 @@ describe('RoomQRCodesPage — NFC tags', () => {
       expect(written).toHaveLength(1);
     });
     const payload = JSON.stringify(written[0]);
-    expect(payload).toContain(`${window.location.origin}/locations/room-4/check-in`);
+    expect(payload).toContain(`${window.location.origin}/locations/room-4/check-in?code=rAnnexKey`);
     expect(payload).not.toContain('ANNEXCODE');
+  });
+
+  // A tag without its room's code would only ask the member to scan.
+  it('offers no tag writing when the room codes cannot be loaded', async () => {
+    mockGetCheckInTagKeys.mockReset();
+    mockGetCheckInTagKeys.mockRejectedValue(new Error('down'));
+    const failed = vi.spyOn(toast, 'error');
+    asViewer(['facilities.manage', 'locations.manage_nfc_tags']);
+    renderPage();
+
+    await waitFor(() => {
+      expect(failed).toHaveBeenCalledWith('Room tags cannot be written right now. Reload the page to try again.');
+    });
+    expect(screen.queryByRole('button', { name: /Write NFC tag/ })).not.toBeInTheDocument();
   });
 
   // Managing locations shows the kiosk code; it does not make the holder the
@@ -464,13 +486,13 @@ describe('RoomQRCodesPage — NFC tags', () => {
       expect(await screen.findByRole('heading', { name: 'Room NFC Tags' })).toBeInTheDocument();
       expect(screen.queryByText(/\/display\//)).not.toBeInTheDocument();
 
-      const button = screen.getByRole('button', { name: 'Write NFC tag' });
+      const button = await screen.findByRole('button', { name: 'Write NFC tag' });
       expect(button).toHaveAttribute('title', 'Write this link to an NFC tag for Training Room #101');
       await user.click(button);
       await waitFor(() => {
         expect(written).toHaveLength(1);
       });
-      expect(JSON.stringify(written[0])).toContain('/locations/room-1/check-in');
+      expect(JSON.stringify(written[0])).toContain('/locations/room-1/check-in?code=rTrainingKey');
     });
 
     it('says where tags can be written on a device without NFC', async () => {

@@ -418,3 +418,39 @@ describe('capital project budget', () => {
     expect(await screen.findByText(/\$1,250\.50/)).toBeInTheDocument();
   });
 });
+
+describe('what the forms save is shown in the list', () => {
+  const show = (ui: React.ReactElement) => render(<ConfirmProvider>{ui}</ConfirmProvider>);
+  const props = { facilityId: 'facility-1', canDelete: false, canCreate: false, canEdit: false };
+
+  it('shows a meter number', async () => {
+    getUtilityAccounts.mockResolvedValue([
+      { id: 'u', facilityId: 'facility-1', utilityType: 'gas', providerName: 'City Gas', meterNumber: 'M-77' },
+    ]);
+    getUtilityReadings.mockResolvedValue([]);
+    show(<UtilitiesSection {...props} />);
+    expect(await screen.findByText(/Meter M-77/)).toBeInTheDocument();
+  });
+
+  it('shows an insurance coverage amount', async () => {
+    getInsurancePolicies.mockResolvedValue([
+      { id: 'i', facilityId: 'facility-1', policyType: 'property', policyNumber: 'P-1', coverageAmount: 250000 },
+    ]);
+    show(<InsuranceSection {...props} />);
+    expect(await screen.findByText(/Coverage \$250,000/)).toBeInTheDocument();
+  });
+
+  it('shows when a capital project starts', async () => {
+    getCapitalProjects.mockResolvedValue([
+      {
+        id: 'c',
+        facilityId: 'facility-1',
+        projectName: 'New roof',
+        projectStatus: 'planning',
+        startDate: '2026-04-01',
+      },
+    ]);
+    show(<CapitalProjectsSection {...props} />);
+    expect(await screen.findByText(/Starts .*2026/)).toBeInTheDocument();
+  });
+});

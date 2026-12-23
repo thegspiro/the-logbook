@@ -138,7 +138,7 @@ class TestAutoOpenSendsBallots(TestElectionSetup):
         kwargs = alert.await_args.kwargs
         assert kwargs["to_emails"] == ["voter1@test.com"]
         assert "Send Ballot Emails" in kwargs["html_body"]
-        assert "failed to send" in kwargs["html_body"]
+        assert "none of the ballot emails went out" in kwargs["html_body"]
         rows = [
             r
             for r in await _audit_rows(db_session, "ballots_auto_send_failed")

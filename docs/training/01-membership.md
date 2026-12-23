@@ -1159,7 +1159,7 @@ each with its reason. The import button says how many members it will create.
 ![The import review — the rows that will import, the rows that will not with their reasons, and the welcome-email choice](./images/01-33-import-review-rejected-rows.png)
 
 A second notice names any optional columns your file left out, for example
-"Importing without 15 optional column(s)". This is information, not a
+"Importing without 15 optional columns". This is information, not a
 problem. Those members import with those fields empty.
 
 ### The Rejected-Rows Report
@@ -3936,7 +3936,7 @@ service, and the date and circumstances of death where those are shared.
 
 To put someone on the Honor Roll, edit their record. Under **Memorial**, tick
 **Died in the line of duty (listed on the Honor Roll)**. This also ticks
-**Has a memorial**. Then fill in the memorial details:
+**Has a memorial** and keeps it ticked. Then fill in the memorial details:
 
 - **Died**, the date of death;
 - **Circumstances**; and

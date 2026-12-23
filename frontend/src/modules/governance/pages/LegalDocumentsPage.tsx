@@ -59,13 +59,15 @@ const RevisionCard: React.FC<{
       <p className="text-theme-text-primary text-sm font-semibold">
         {revision.createdByName || 'A member'} proposed this
       </p>
-      <p className="text-theme-text-muted text-xs">{formatDateTime(revision.updatedAt, timezone)}</p>
+      <p className="text-theme-text-muted text-xs">{formatDateTime(revision.createdAt, timezone)}</p>
     </div>
     {revision.editedByName ? (
       <p className="text-theme-text-muted text-xs">
         Edited by {revision.editedByName}
         {revision.editedAt ? ` on ${formatDateTime(revision.editedAt, timezone)}` : ''}
       </p>
+    ) : revision.updatedAt !== revision.createdAt ? (
+      <p className="text-theme-text-muted text-xs">Changed on {formatDateTime(revision.updatedAt, timezone)}</p>
     ) : null}
     <p className="text-theme-text-secondary text-sm leading-6">{revision.changeNote}</p>
     {revision.effectiveDate ? (

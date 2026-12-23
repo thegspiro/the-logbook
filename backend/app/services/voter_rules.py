@@ -28,6 +28,7 @@ from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Sequence
 
 from dateutil.relativedelta import relativedelta
 
+from app.utils.counted import counted
 from app.utils.membership import (
     VOTER_TYPE_KEYS,
     VOTER_TYPE_LABELS,
@@ -296,8 +297,8 @@ def row_wait_reason(outcome: RowWait) -> Optional[str]:
         # Month first ("Apr 30, 2027"), as the profile card shows dates;
         # %-d is not portable.
         return (
-            f"{outcome.label} members may vote {outcome.months} "
-            f"{'month' if outcome.months == 1 else 'months'} after "
+            f"{outcome.label} members may vote "
+            f"{counted(outcome.months or 0, 'month')} after "
             f"{since}; eligible from {day:%b} {day.day}, {day.year}"
         )
     return None
@@ -488,7 +489,7 @@ async def attendance_check(
                 if met
                 else (
                     f"Meeting attendance is {actual_pct:.1f}% over the last "
-                    f"{period} months; {min_pct:g}% required to vote"
+                    f"{'month' if period == 1 else f'{period} months'}; {min_pct:g}% required to vote"
                 )
             ),
         )

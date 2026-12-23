@@ -7,9 +7,12 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
 const getElection = vi.fn();
+const getPendingPackages = vi.fn();
+const params: { electionId: string; '*'?: string } = { electionId: 'e-1' };
 vi.mock('../services/api', () => ({
   // Read by the Governance section strip in the page header.
   organizationService: {
@@ -22,18 +25,18 @@ vi.mock('../services/api', () => ({
     getManualBallotBatches: vi.fn().mockResolvedValue({ batches: [] }),
   },
   eventService: { getEvents: vi.fn().mockResolvedValue([]) },
-  meetingsService: { getMeetings: vi.fn().mockResolvedValue([]) },
+  meetingsService: { getMeetings: vi.fn().mockResolvedValue({ meetings: [] }) },
 }));
 vi.mock('../modules/prospective-members/services/api', () => ({
   electionPackageService: {
     getPackages: vi.fn().mockResolvedValue([]),
-    getPendingPackages: vi.fn().mockResolvedValue([]),
+    getPendingPackages: (...a: unknown[]) => getPendingPackages(...a) as unknown,
   },
   applicantService: { getApplicants: vi.fn().mockResolvedValue([]) },
 }));
 vi.mock('react-router', async () => {
   const actual = await vi.importActual<typeof import('react-router')>('react-router');
-  return { ...actual, useParams: () => ({ electionId: 'e-1' }) };
+  return { ...actual, useParams: () => params };
 });
 vi.mock('../stores/authStore', () => {
   const state = { checkPermission: () => true, user: { id: 'u-1' } };
@@ -97,6 +100,9 @@ describe('ElectionDetailPage, loaded', () => {
   beforeEach(() => {
     getElection.mockReset();
     getElection.mockResolvedValue(election());
+    getPendingPackages.mockReset();
+    getPendingPackages.mockResolvedValue([]);
+    delete params['*'];
   });
 
   // A plurality election read "Voting Method: Simple Majority", because the
@@ -131,5 +137,27 @@ describe('ElectionDetailPage, loaded', () => {
     const send = screen.getByRole('button', { name: 'Send Ballot Emails' });
     expect(send).toBeEnabled();
     expect(screen.queryByText(/Ballot emails need ballot items/)).not.toBeInTheDocument();
+  });
+
+  // Only upcoming records are listed, so once the meeting had passed the
+  // select read "No linked meeting" about an election that had one.
+  it('shows a linked meeting that is not in the list as linked', async () => {
+    getElection.mockResolvedValue(election({ status: 'draft', event_id: 'ev-old', meeting_date: '2020-01-05' }));
+    await renderPage();
+    await userEvent.click(screen.getByRole('button', { name: '(change)' }));
+    const link = screen.getByRole('combobox', { name: 'Linked meeting or event' });
+    expect(link).toHaveValue('event:ev-old');
+    expect(within(link).getByRole('option', { name: /^Currently linked/ })).toBeInTheDocument();
+  });
+
+  it('reports pending applications that could not be loaded instead of none', async () => {
+    const user = userEvent.setup();
+    getPendingPackages.mockRejectedValue(new Error('Server unavailable'));
+    getElection.mockResolvedValue(election({ status: 'draft' }));
+    params['*'] = 'ballot';
+    await renderPage();
+    await user.click(screen.getByRole('button', { name: /Pending Member Applications/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });

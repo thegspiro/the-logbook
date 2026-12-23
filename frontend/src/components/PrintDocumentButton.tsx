@@ -138,6 +138,13 @@ export const PrintDocumentButton: React.FC<PrintDocumentButtonProps> = ({
         toast.error(`${result.printer_name}: ${result.printer_errors.join(', ')}`);
       } else if (result.printer_warnings.length > 0) {
         toast(`${result.printer_name}: ${result.printer_warnings.join(', ')}`, { duration: 6000 });
+      } else if (!result.status_known) {
+        toast(
+          `${result.printer_name} does not report its status, so delivery could not be confirmed. Check it printed.`,
+          {
+            duration: 6000,
+          }
+        );
       }
       setOpen(false);
     } catch (err: unknown) {

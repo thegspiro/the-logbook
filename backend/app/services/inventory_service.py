@@ -201,6 +201,10 @@ _POOL_ITEM_IS_ISSUED = (
     "Use Issue for pool items."
 )
 
+#: How far ahead the inventory summary counts maintenance as due. The
+#: Maintenance page its badge opens lists the same window.
+MAINTENANCE_WINDOW_DAYS = 90
+
 # Pool stock that must not be handed out, whatever `active` says. The item edit
 # form derives a quarantine status from an unsafe condition (poor, damaged,
 # out-of-service, retired), and `active` stays true on a newly quarantined item,
@@ -2812,15 +2816,16 @@ class InventoryService:
         ]
 
     async def get_recalled_shelf_lots(
-        self, organization_id: str, item_types: Iterable[ItemType]
+        self, organization_id: str, item_types: Optional[Iterable[ItemType]] = None
     ) -> List[Tuple[InventoryLot, str]]:
         """``(lot, item_name)`` for stocked lots under an active recall.
 
         Whatever their date: a recalled lot is pulled now, so the Expiring
-        list shows it beside the ones expiring.
+        list shows it beside the ones expiring. Every kind of item unless
+        ``item_types`` narrows it.
         """
         org = str(organization_id)
-        rows = await self.db.execute(
+        query = (
             select(InventoryLot, InventoryItem.name)
             .join(InventoryItem, InventoryItem.id == InventoryLot.inventory_item_id)
             .where(
@@ -2828,13 +2833,17 @@ class InventoryService:
                 InventoryItem.organization_id == org,
                 InventoryItem.active.is_(True),
                 InventoryLot.quantity > 0,
-                InventoryItem.category_id.in_(
-                    self._category_ids_of_type(org, set(item_types))
-                ),
                 self._shelf_lots_count(org),
                 ~self._lot_not_recalled(org),
             )
         )
+        if item_types:
+            query = query.where(
+                InventoryItem.category_id.in_(
+                    self._category_ids_of_type(org, set(item_types))
+                )
+            )
+        rows = await self.db.execute(query)
         return [(lot, name) for lot, name in rows.all()]
 
     @classmethod
@@ -6332,6 +6341,18 @@ class InventoryService:
             for category, stock in categories
         ]
 
+    @staticmethod
+    def _needs_maintenance(cutoff: date):
+        """Items due an inspection by ``cutoff``, or already in maintenance.
+
+        One condition rather than two counts added together: an item can be
+        both, and was counted twice (INV2-29).
+        """
+        return or_(
+            InventoryItem.next_inspection_due <= cutoff,
+            InventoryItem.status == ItemStatus.IN_MAINTENANCE,
+        )
+
     async def get_inventory_summary(
         self,
         organization_id: UUID | str,
@@ -6485,11 +6506,10 @@ class InventoryService:
         # drift from what `total_items` etc. above already counted against.
         maintenance_cutoff = await resolve_org_today(
             self.db, organization_id
-        ) + timedelta(days=7)
+        ) + timedelta(days=MAINTENANCE_WINDOW_DAYS)
         maintenance_due_result = await self.db.execute(
             select(func.count(InventoryItem.id)).where(
-                *item_filters,
-                InventoryItem.next_inspection_due <= maintenance_cutoff,
+                *item_filters, self._needs_maintenance(maintenance_cutoff)
             )
         )
         maintenance_due_count = maintenance_due_result.scalar() or 0
@@ -6498,9 +6518,6 @@ class InventoryService:
         # to ensure the dashboard reflects reality regardless of sync state
         items_checked_out = items_by_status.get("checked_out", 0)
         effective_checkouts = max(active_checkouts or 0, items_checked_out)
-
-        # Items currently in maintenance status
-        items_in_maintenance = items_by_status.get("in_maintenance", 0)
 
         return {
             "total_items": total_items,
@@ -6511,7 +6528,7 @@ class InventoryService:
             "total_value": float(total_value),
             "active_checkouts": effective_checkouts,
             "overdue_checkouts": overdue_checkouts or 0,
-            "maintenance_due_count": maintenance_due_count + items_in_maintenance,
+            "maintenance_due_count": maintenance_due_count,
         }
 
     async def get_user_inventory_summary(
@@ -6615,16 +6632,16 @@ class InventoryService:
         overdue_checkouts = overdue_result.scalar() or 0
 
         # Maintenance due on user's items
-        cutoff_date = await resolve_org_today(self.db, org_id) + timedelta(days=7)
+        cutoff_date = await resolve_org_today(self.db, org_id) + timedelta(
+            days=MAINTENANCE_WINDOW_DAYS
+        )
         maint_result = await self.db.execute(
             select(func.count(InventoryItem.id))
             .where(InventoryItem.id.in_(user_item_ids))
             .where(InventoryItem.active.is_(True))
-            .where(InventoryItem.next_inspection_due <= cutoff_date)
+            .where(self._needs_maintenance(cutoff_date))
         )
         maintenance_due_count = maint_result.scalar() or 0
-
-        items_in_maintenance = items_by_status.get("in_maintenance", 0)
 
         return {
             "total_items": total_items,
@@ -6633,7 +6650,7 @@ class InventoryService:
             "total_value": float(total_value),
             "active_checkouts": active_checkouts,
             "overdue_checkouts": overdue_checkouts,
-            "maintenance_due_count": maintenance_due_count + items_in_maintenance,
+            "maintenance_due_count": maintenance_due_count,
         }
 
     async def get_summary_by_location(
@@ -11351,6 +11368,7 @@ class InventoryService:
         days_ahead: int = 30,
         item_types: Optional[Iterable[ItemType]] = None,
         today: Optional[date] = None,
+        include_recalled: bool = True,
     ) -> List[Tuple[InventoryLot, str]]:
         """Get in-stock lots expiring within N days, with the item name.
 
@@ -11363,6 +11381,9 @@ class InventoryService:
         be neither acted on from here nor told apart from live stock. So are
         the lots of a medical supply kept on the apparatus only
         (``_shelf_lots_count``).
+
+        ``include_recalled=False`` leaves out lots under an active recall, for
+        a caller that reports those on their own (INV2-15).
         """
         if today is None:
             today = await resolve_org_today(self.db, organization_id)
@@ -11385,6 +11406,8 @@ class InventoryService:
                     self._category_ids_of_type(organization_id, set(item_types))
                 )
             )
+        if not include_recalled:
+            query = query.where(self._lot_not_recalled(organization_id))
         result = await self.db.execute(
             query.order_by(InventoryLot.expiration_date.asc())
         )
@@ -12754,6 +12777,69 @@ class InventoryService:
         payload["suggested_item_id"] = suggested["item_id"] if suggested else None
         return payload, {row.id for row in siblings}
 
+    async def _kit_pick_allowed(
+        self, kit_item: EquipmentKitItem, item_id: str, organization_id: UUID | str
+    ) -> bool:
+        """Whether ``item_id`` may be issued for a line that names no item.
+
+        Any catalog item in this department, held to the line's category when
+        it names one.
+        """
+        query = (
+            self._kit_catalog_query(organization_id)
+            .with_only_columns(InventoryItem.id)
+            .where(InventoryItem.id == item_id)
+        )
+        if kit_item.category_id:
+            query = query.where(InventoryItem.category_id == str(kit_item.category_id))
+        return await self.db.scalar(query) is not None
+
+    async def _kit_line_draws(
+        self,
+        item: InventoryItem,
+        quantity: int,
+        organization_id: UUID | str,
+        *,
+        picked: bool,
+    ) -> Tuple[List[Tuple[InventoryItem, int]], Optional[str]]:
+        """The rows a kit line hands out, with the units taken from each.
+
+        A catalog choice can stand for several rows: pool stock kept in more
+        than one place, or serialized units, which are one row each. A line
+        for two radios takes two of them. A line that names its own pool row
+        draws on that row alone.
+        """
+        serialized = item.tracking_type != TrackingType.POOL
+        if not picked and not (serialized and quantity > 1):
+            return [(item, quantity)], None
+        identity = self._variant_identity(item)
+        query = self._narrow_to_variant_siblings(
+            self._kit_catalog_query(organization_id).options(
+                selectinload(InventoryItem.variant_group)
+            ),
+            item,
+        )
+        rows = [
+            row
+            for row in (await self.db.execute(query)).scalars().unique().all()
+            if self._variant_identity(row) == identity
+        ]
+        await self._attach_lot_stock(str(organization_id), rows)
+        rows.sort(key=lambda row: (row.id != item.id, row.id))
+        draws: List[Tuple[InventoryItem, int]] = []
+        left = quantity
+        for row in rows:
+            units = min(left, self._requestable_available(row))
+            if units > 0:
+                draws.append((row, units))
+                left -= units
+        if left > 0:
+            return [], (
+                f"Insufficient stock of {item.name}: {quantity - left} available, "
+                f"{quantity} needed"
+            )
+        return draws, None
+
     async def get_kit_issue_plan(
         self,
         kit_id: UUID,
@@ -12786,6 +12872,7 @@ class InventoryService:
                 "optional": bool(kit_item.optional),
                 "size_selectable": bool(kit_item.size_selectable),
                 "issuable": product is not None,
+                "category_id": kit_item.category_id,
                 "member_size": None,
                 "selected_item_id": None,
                 "variants": [],
@@ -12818,6 +12905,11 @@ class InventoryService:
         it, which must be a size of that line's own product. A size-selectable
         line with no selection falls back to the member's recorded size, then
         to the row stored on the line.
+
+        A line that names no item in the catalog (a category-only line, or one
+        whose item was deleted) takes the item picked for it in ``selections``.
+        Without a pick, a required one refuses the whole kit and an optional
+        one is left out (INV2-61).
 
         Returns how many items were issued. A resend with the same
         ``idempotency_key`` answers with the first one's count.
@@ -12875,20 +12967,33 @@ class InventoryService:
 
             issuances: List[ItemIssuance | ItemAssignment] = []
             for kit_item in kit.line_items:
-                if not kit_item.item_id:
-                    continue
-
-                target_id: str = kit_item.item_id
                 chosen = selections.get(kit_item.id)
-                if kit_item.size_selectable or chosen:
+                product, sibling_ids = await self._kit_line_product(
+                    kit_item, organization_id, prefs
+                )
+                needs_pick = product is None
+                if needs_pick and not chosen:
+                    if kit_item.optional:
+                        continue
+                    refusal = f"Pick an item for {kit_item.item_name}"
+                    await self.db.rollback()
+                    return None, refusal
+                if needs_pick and not await self._kit_pick_allowed(
+                    kit_item, str(chosen), organization_id
+                ):
+                    refusal = f"That item cannot be issued for {kit_item.item_name}"
+                    await self.db.rollback()
+                    return None, refusal
+
+                target_id: str = (
+                    str(chosen) if needs_pick else str(kit_item.item_id or "")
+                )
+                if not needs_pick and (kit_item.size_selectable or chosen):
                     if chosen and not kit_item.size_selectable:
                         return (
                             None,
                             f"{kit_item.item_name} is issued in a fixed size",
                         )
-                    product, sibling_ids = await self._kit_line_product(
-                        kit_item, organization_id, prefs
-                    )
                     if chosen:
                         # The override is bounded to the line's own product:
                         # it changes the size, never what is being issued.
@@ -12916,28 +13021,37 @@ class InventoryService:
                 # leaves nothing half-done behind it, and a required line that
                 # fails rolls back every line issued before it -- otherwise
                 # the 400 left them issued and a retry issued them again.
-                result: ItemIssuance | ItemAssignment | None
+                issued: List[ItemIssuance | ItemAssignment] = []
                 line = await self.db.begin_nested()
                 try:
-                    if item.tracking_type == TrackingType.POOL:
-                        result, err = await self.issue_from_pool(
-                            item_id=UUID(item.id),
-                            user_id=user_id,
-                            organization_id=organization_id,
-                            quantity=kit_item.quantity,
-                            issued_by=issued_by,
-                            commit=False,
-                        )
-                    else:
-                        result, err = await self.assign_item_to_user(
-                            item_id=UUID(item.id),
-                            user_id=user_id,
-                            organization_id=organization_id,
-                            assigned_by=issued_by,
-                            commit=False,
-                        )
+                    draws, err = await self._kit_line_draws(
+                        item, kit_item.quantity, organization_id, picked=needs_pick
+                    )
+                    for row, units in draws:
+                        result: ItemIssuance | ItemAssignment | None
+                        if row.tracking_type == TrackingType.POOL:
+                            result, err = await self.issue_from_pool(
+                                item_id=UUID(row.id),
+                                user_id=user_id,
+                                organization_id=organization_id,
+                                quantity=units,
+                                issued_by=issued_by,
+                                commit=False,
+                            )
+                        else:
+                            result, err = await self.assign_item_to_user(
+                                item_id=UUID(row.id),
+                                user_id=user_id,
+                                organization_id=organization_id,
+                                assigned_by=issued_by,
+                                commit=False,
+                            )
+                        if err:
+                            break
+                        if result:
+                            issued.append(result)
                 except Exception as e:
-                    result, err = None, str(e)
+                    err = str(e)
 
                 if err:
                     await line.rollback()
@@ -12946,8 +13060,7 @@ class InventoryService:
                         return None, f"Failed to issue kit item: {err}"
                     continue
                 await line.commit()
-                if result:
-                    issuances.append(result)
+                issuances.extend(issued)
 
             await self._settle_stock_request(claim, [str(row.id) for row in issuances])
             await self.db.commit()
@@ -14109,6 +14222,12 @@ class InventoryService:
         key = " ".join(base.lower().split())
         return cls._SIZE_ALIASES.get(key, key)
 
+    @staticmethod
+    def _size_width(value: Optional[str]) -> str:
+        """The bracketed part of a size ("10 (Wide)"), or "" when it has none."""
+        _, bracket, rest = (value or "").partition("(")
+        return " ".join(rest.partition(")")[0].lower().split()) if bracket else ""
+
     @classmethod
     def _item_stock_size_value(cls, item: InventoryItem) -> Optional[str]:
         """The size string to bucket an item's on-hand stock by.
@@ -14132,10 +14251,10 @@ class InventoryService:
     async def _get_related_holdings(
         self,
         organization_id: str,
-        related_category_id: Optional[str],
+        category_ids: Set[str],
         user_ids: List[str],
     ) -> Dict[str, List[Dict[str, Any]]]:
-        """Active items each member holds in the related category.
+        """Active items each member holds in any of these categories.
 
         Returns ``{user_id: [{"name", "unserviceable"}, ...]}`` over both
         permanent assignments and pool issuances. An item is *unserviceable*
@@ -14144,7 +14263,7 @@ class InventoryService:
         age).
         """
         holdings: Dict[str, List[Dict[str, Any]]] = {}
-        if not (related_category_id and user_ids):
+        if not (category_ids and user_ids):
             return holdings
 
         today = await resolve_org_today(self.db, organization_id)
@@ -14190,7 +14309,7 @@ class InventoryService:
                 .where(org_clause)
                 .where(active_clause)
                 .where(source_user.in_(user_ids))
-                .where(InventoryItem.category_id == related_category_id)
+                .where(InventoryItem.category_id.in_(category_ids))
             )
             for uid, name, condition, ret_date, retired_by_age in rows.all():
                 _record(uid, name, condition, ret_date, retired_by_age)
@@ -14275,6 +14394,69 @@ class InventoryService:
             round(all_cost_sum / all_cost_count, 2) if all_cost_count else None
         )
         return stock, unit_cost_by_size, avg_unit_cost
+
+    #: Reorders whose units are still expected.
+    _OPEN_REORDER_STATUSES = (
+        ReorderStatus.PENDING,
+        ReorderStatus.APPROVED,
+        ReorderStatus.ORDERED,
+        ReorderStatus.PARTIALLY_RECEIVED,
+    )
+
+    async def _get_on_order_by_size(
+        self, organization_id: str, category_id: str
+    ) -> Dict[str, Dict[str, int]]:
+        """Units still to arrive on open reorders for a category, by size.
+
+        Each size holds its units by qualifier, the part in brackets, which is
+        a boot's width; units that name none are under "". A reorder counts
+        for the category of the item it is for, because that is the item the
+        delivery is added to; its own category counts only when it has no item.
+
+        A reorder has no size of its own. One raised against an item takes
+        that item's size; one raised from a plan carries the size after the
+        last dash of its name, which is how ``create_reorder_from_plan`` names
+        it. An order whose size cannot be told matches no size here.
+        """
+        rows = await self.db.execute(
+            select(ReorderRequest, InventoryItem)
+            .outerjoin(
+                InventoryItem,
+                and_(
+                    InventoryItem.id == ReorderRequest.item_id,
+                    InventoryItem.organization_id == organization_id,
+                ),
+            )
+            .where(
+                ReorderRequest.organization_id == organization_id,
+                ReorderRequest.status.in_(self._OPEN_REORDER_STATUSES),
+                or_(
+                    InventoryItem.category_id == category_id,
+                    and_(
+                        InventoryItem.id.is_(None),
+                        ReorderRequest.category_id == category_id,
+                    ),
+                ),
+            )
+        )
+        on_order: Dict[str, Dict[str, int]] = {}
+        for reorder, item in rows.all():
+            outstanding = (reorder.quantity_requested or 0) - (
+                reorder.quantity_received or 0
+            )
+            if outstanding <= 0:
+                continue
+            if item is not None:
+                size = self._item_stock_size_value(item)
+            else:
+                _, dash, suffix = (reorder.item_name or "").rpartition(" — ")
+                size = suffix if dash else None
+            key = self._normalize_size_key(size)
+            if key:
+                units = on_order.setdefault(key, {})
+                qualifier = self._size_width(size)
+                units[qualifier] = units.get(qualifier, 0) + outstanding
+        return on_order
 
     async def _get_available_pool_items_by_size(
         self, organization_id: str, category_id: str
@@ -14564,8 +14746,14 @@ class InventoryService:
         # and NFPA retirement are captured so that, when replacement_aware is
         # set, worn-out or expired gear counts as "needs replacement" rather
         # than excluding the member from the purchase counts.
+        #
+        # The category being issued counts as well as the related one. Counting
+        # only the related category made a second bulk issue hand every member
+        # another unit of what the first had just given them (INV2-28).
         related_map = await self._get_related_holdings(
-            org_id, related_category_id, user_ids
+            org_id,
+            {c for c in (related_category_id, stock_category_id) if c},
+            user_ids,
         )
 
         # Members at/over their issuance allowance for the category being
@@ -14654,13 +14842,14 @@ class InventoryService:
                     bucket["needing"] += 1
 
         # Net per-size demand against currently available stock so the
-        # breakdown shows the real purchase quantity (need − on-hand), and
-        # estimate the purchase cost from the stock category's item prices.
+        # breakdown shows the real purchase quantity (need − on-hand − on
+        # order), and estimate the purchase cost from the stock category's item prices.
         # Members with no size on file ("Unknown") can't be matched to stock,
         # so their full demand carries to the shortfall.
         stock_checked = bool(stock_category_id and size_field)
         stock_map: Dict[str, int] = {}
         unit_cost_map: Dict[str, float] = {}
+        on_order_map: Dict[str, Dict[str, int]] = {}
         avg_unit_cost: Optional[float] = None
         if stock_checked and stock_category_id:
             (
@@ -14668,6 +14857,7 @@ class InventoryService:
                 unit_cost_map,
                 avg_unit_cost,
             ) = await self._get_stock_and_cost_by_size(org_id, stock_category_id)
+            on_order_map = await self._get_on_order_by_size(org_id, stock_category_id)
         cost_estimated = stock_checked and avg_unit_cost is not None
 
         # Sort the breakdown so "Unknown" (members lacking a size) sorts last
@@ -14681,9 +14871,26 @@ class InventoryService:
             entry = {"size": key, "total": vals["total"], "needing": vals["needing"]}
             if stock_checked:
                 norm_key = self._normalize_size_key(key)
-                on_hand = 0 if key == "Unknown" else stock_map.get(norm_key, 0)
-                shortfall = max(0, vals["needing"] - on_hand)
+                on_hand = on_order = 0
+                if key != "Unknown":
+                    # Two rows can share stock: a boot size in two widths, or
+                    # "M" and "Medium". What one row takes is gone for the
+                    # next, or one pair would cover two members.
+                    arriving = on_order_map.get(norm_key, {})
+                    width = self._size_width(key)
+                    on_hand = stock_map.get(norm_key, 0)
+                    of_width = arriving.get(width, 0) if width else 0
+                    on_order = of_width + arriving.get("", 0)
+                    from_stock = min(vals["needing"], on_hand)
+                    stock_map[norm_key] = on_hand - from_stock
+                    from_order = min(vals["needing"] - from_stock, on_order)
+                    from_width = min(from_order, of_width)
+                    if width:
+                        arriving[width] = of_width - from_width
+                    arriving[""] = arriving.get("", 0) - (from_order - from_width)
+                shortfall = max(0, vals["needing"] - on_hand - on_order)
                 entry["on_hand"] = on_hand
+                entry["on_order"] = on_order
                 entry["shortfall"] = shortfall
                 total_to_purchase += shortfall
                 if cost_estimated:
@@ -14784,7 +14991,8 @@ class InventoryService:
 
             note = (
                 f"Generated from impact plan ({size_label} {entry['size']}): "
-                f"{entry['needing']} needed, {entry.get('on_hand', 0)} on hand."
+                f"{entry['needing']} needed, {entry.get('on_hand', 0)} on hand, "
+                f"{entry.get('on_order', 0)} on order."
             )
             if extra_notes:
                 note = f"{note} {extra_notes}"
@@ -15086,7 +15294,9 @@ class InventoryService:
             ),
             "parameters": parameters,
             "show_size": bool(size_field),
-            "show_existing": bool(filters.get("related_category_id")),
+            "show_existing": bool(
+                filters.get("related_category_id") or filters.get("stock_category_id")
+            ),
             "show_contact": show_contact,
         }
         return render_impact_plan_pdf(data, meta)

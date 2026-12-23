@@ -6,11 +6,13 @@ import { COMPLIANCE_TYPE_OPTIONS } from '../constants';
 const getComplianceChecklists = vi.fn();
 const createComplianceChecklist = vi.fn();
 const deleteComplianceChecklist = vi.fn();
+const setComplianceChecklistCompleted = vi.fn();
 
 vi.mock('../../../services/api', () => ({
   facilitiesService: {
     getComplianceChecklists: (...args: unknown[]) => getComplianceChecklists(...args) as unknown,
     createComplianceChecklist: (...args: unknown[]) => createComplianceChecklist(...args) as unknown,
+    setComplianceChecklistCompleted: (...args: unknown[]) => setComplianceChecklistCompleted(...args) as unknown,
     deleteComplianceChecklist: (...args: unknown[]) => deleteComplianceChecklist(...args) as unknown,
   },
 }));
@@ -51,10 +53,10 @@ const storedChecklist = {
   updatedAt: '2026-10-01T00:00:00Z',
 };
 
-const renderSection = () =>
+const renderSection = (canEdit = true) =>
   render(
     <ConfirmProvider>
-      <ComplianceSection facilityId="facility-1" canCreate canDelete />
+      <ComplianceSection facilityId="facility-1" canCreate canEdit={canEdit} canDelete />
     </ConfirmProvider>
   );
 
@@ -191,15 +193,54 @@ describe('ComplianceSection due dates in the department zone', () => {
     renderSection();
 
     const due = await screen.findByText(/^Due:/);
-    expect(due).not.toHaveClass('text-red-500');
+    expect(due).not.toHaveClass('text-red-800');
   });
 
   it('marks one due yesterday as overdue', async () => {
     getComplianceChecklists.mockResolvedValue([{ ...storedChecklist, dueDate: '2026-11-29' }]);
     renderSection();
 
-    const due = await screen.findByText(/^Due:/);
-    expect(due).toHaveClass('text-red-500');
+    const due = await screen.findByText(/^Overdue · due/);
+    expect(due).toHaveClass('text-red-800');
+  });
+});
+
+describe('ComplianceSection completing a checklist', () => {
+  beforeEach(() => {
+    getComplianceChecklists.mockReset();
+    setComplianceChecklistCompleted.mockReset();
+    setComplianceChecklistCompleted.mockResolvedValue(storedChecklist);
+  });
+
+  it('completes an open checklist and shows the date', async () => {
+    getComplianceChecklists.mockResolvedValueOnce([storedChecklist]);
+    getComplianceChecklists.mockResolvedValue([{ ...storedChecklist, isCompleted: true, completedDate: '2026-11-30' }]);
+    renderSection();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark complete: NFPA 1500 Annual Review' }));
+
+    await waitFor(() => expect(setComplianceChecklistCompleted).toHaveBeenCalledWith('checklist-1', true));
+    expect(await screen.findByText(/^Completed:/)).toBeInTheDocument();
+  });
+
+  it('asks before reopening one, which clears who completed it', async () => {
+    getComplianceChecklists.mockResolvedValue([{ ...storedChecklist, isCompleted: true, completedDate: '2026-11-30' }]);
+    renderSection();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reopen: NFPA 1500 Annual Review' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave completed' }));
+    expect(setComplianceChecklistCompleted).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reopen: NFPA 1500 Annual Review' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Reopen' }));
+    await waitFor(() => expect(setComplianceChecklistCompleted).toHaveBeenCalledWith('checklist-1', false));
+  });
+
+  it('offers neither to a role that cannot edit', async () => {
+    getComplianceChecklists.mockResolvedValue([storedChecklist]);
+    renderSection(false);
+    await screen.findByText('NFPA 1500 Annual Review');
+    expect(screen.queryByRole('button', { name: /Mark complete/ })).not.toBeInTheDocument();
   });
 });
 

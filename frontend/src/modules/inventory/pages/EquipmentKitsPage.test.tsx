@@ -370,6 +370,41 @@ describe('EquipmentKitsPage', () => {
     expect(issue).toBeEnabled();
   });
 
+  it('waits for an item to be picked for a required line that names none', async () => {
+    mockGetEquipmentKits.mockResolvedValue([makeKit({ active: true })]);
+    mockGetKitProductOptions.mockResolvedValue([
+      jacket,
+      { ...jacket, key: 'vg:boots', name: 'Station Boot', category_id: 'cat-boots', variants: [] },
+    ]);
+    const unlinked = {
+      issuable: false,
+      size_selectable: false,
+      selected_item_id: null,
+      variants: [],
+      category_id: 'cat-outer',
+    };
+    const required = makePlan({ ...unlinked, item_name: 'Any jacket' });
+    const optional = makePlan({ ...unlinked, line_id: 'li-2', item_name: 'Any spare', optional: true });
+    mockGetKitIssuePlan.mockResolvedValue({ ...required, lines: [...required.lines, ...optional.lines] });
+    const user = userEvent.setup();
+    renderWithRouter(<EquipmentKitsPage />);
+    await screen.findByText('Recruit Kit');
+
+    await user.click(screen.getByRole('button', { name: 'Issue Recruit Kit to a member' }));
+    await user.click(await screen.findByRole('button', { name: 'pick-member' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Issue Recruit Kit?' });
+    const issue = within(dialog).getByRole('button', { name: 'Issue to Picked' });
+    expect(issue).toBeDisabled();
+    // Only the line's own category is offered.
+    expect(within(dialog).queryByText(/Station Boot/)).not.toBeInTheDocument();
+
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Item for Any jacket' }), 'j-l');
+    await user.click(issue);
+
+    await waitFor(() => expect(mockIssueKitToMember).toHaveBeenCalledWith('k-1', 'u-9', { 'li-1': 'j-l' }));
+  });
+
   it('hides management actions without the manage permission', async () => {
     mockCheckPermission.mockReturnValue(false);
     mockGetEquipmentKits.mockResolvedValue([makeKit()]);

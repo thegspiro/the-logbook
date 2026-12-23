@@ -71,6 +71,17 @@ templates.
 last-day waiver request (#5485) or the by-requirement screening costs table
 (#5511).
 
+## 2026-12-22: the event check-in code rotates (EV2-10)
+
+**Edited:** 08 Quick tips Short 8D (the "Print this QR code" line), 04 Fire
+chief (the QR page's screen direction) and 06 Member (the "printed sheet"
+line), each with a dated note.
+
+**Needs re-recording:** `8d-qr-check-in-vertical.mp4`, `04-chief-21-guest-qr.mp4`
+and the member guide's QR check-in chapter, wherever a **Print QR Code** button
+or a printed member code is seen or spoken of. Room signs (8AF) are not
+affected: they open the room's kiosk page, which shows the current code.
+
 ## 2026-12-21 pass
 
 Covers #5478 to #5503. No short or guide in this window was filmed against

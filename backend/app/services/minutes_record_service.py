@@ -23,6 +23,7 @@ from loguru import logger
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.event_audience import public_minutes_clause
 from app.models.election import Election, ElectionStatus
 from app.models.event import Event, EventExternalAttendee, EventRSVP
 from app.models.minute import (
@@ -41,6 +42,7 @@ from app.models.minute import (
     Motion,
 )
 from app.models.user import User
+from app.schemas.column_bounds import TEXT_MAX_BYTES
 from app.schemas.minute import (
     ClosedSessionCreate,
     ClosedSessionUpdate,
@@ -49,6 +51,7 @@ from app.schemas.minute import (
     SuggestionResolve,
 )
 from app.services import file_storage_service as file_storage
+from app.services.event_audience_service import EventAudienceService
 from app.services.file_storage_service import (
     FileRules,
     FileStorageService,
@@ -80,7 +83,8 @@ class SuggestionApplyConflict(ValueError):
     def __init__(self, failed: List[str]):
         super().__init__(
             "Some of these changes no longer fit the section, which has been "
-            "edited since: " + ", ".join(failed)
+            "edited since. Decline the changes that no longer fit, or make them "
+            "by hand."
         )
         self.failed = failed
 
@@ -190,10 +194,12 @@ class MinutesRecordService:
         return result.scalar_one_or_none()
 
     @staticmethod
-    def _require_editable(minutes: MeetingMinutes, what: str) -> None:
+    def _require_editable(
+        minutes: MeetingMinutes, what: str, done: str = "changed"
+    ) -> None:
         if _status_value(minutes) not in EDITABLE_STATUSES:
             raise ValueError(
-                f"{what} can only be changed while the minutes are in draft or "
+                f"{what} can only be {done} while the minutes are in draft or "
                 "rejected status. Approved minutes are locked; reopen them to "
                 "make a correction."
             )
@@ -1171,6 +1177,16 @@ class MinutesRecordService:
         if data.proposed_html:
             base_content = _section_html(sections[str(data.section_key)])
             proposed_content = canonical(data.proposed_html)
+            # Both copies are kept with the suggestion, in columns smaller than
+            # a section may be.
+            if (
+                max(len(base_content.encode()), len(proposed_content.encode()))
+                > TEXT_MAX_BYTES
+            ):
+                raise ValueError(
+                    "This section is too long to edit as a suggestion. Describe "
+                    "the change in a comment instead."
+                )
             changes = compute_changes(base_content, proposed_content)
             if not changes:
                 raise ValueError(
@@ -1220,6 +1236,11 @@ class MinutesRecordService:
         ).scalar_one_or_none()
         if suggestion is None:
             return None
+        # From a tab opened before someone else answered it. Declining one whose
+        # changes were applied would mark them rejected while their text stays
+        # in the minutes, and take back the "as amended" they earned.
+        if suggestion.status != MinutesSuggestionStatus.OPEN.value:
+            raise ValueError("This suggestion has already been answered")
         if suggestion.changes and data.status == MinutesSuggestionStatus.ACCEPTED.value:
             raise ValueError(
                 "A suggestion with tracked changes is accepted by applying the "
@@ -1257,7 +1278,7 @@ class MinutesRecordService:
         minutes = await self.lock_minutes(minutes_id, organization_id)
         if minutes is None:
             return None
-        self._require_editable(minutes, "apply a suggestion's changes to")
+        self._require_editable(minutes, "A suggestion's changes", "applied")
         suggestion = (
             await self.db.execute(
                 select(MinutesSuggestion)
@@ -1329,14 +1350,18 @@ class MinutesRecordService:
     # Action items across meetings
     # ============================================
 
-    def _carry_source_filter(self, target: MeetingMinutes, include_other_types: bool):
+    async def _carry_source_filter(
+        self, target: MeetingMinutes, include_other_types: bool
+    ):
         """Which earlier minutes' open items may be carried into *target*.
 
         Approved minutes only: the items of a draft are not yet a commitment.
         The same meeting type by default, because a committee's follow-ups do
         not belong on the board's agenda unasked. Executive-session items are
         never carried into a meeting of another type — their text would
-        surface in minutes a wider audience can read.
+        surface in minutes a wider audience can read. For the same reason the
+        items of a restricted event's minutes go only into the minutes of
+        another restricted event.
         """
         conditions = [
             MeetingMinutes.organization_id == target.organization_id,
@@ -1353,6 +1378,8 @@ class MinutesRecordService:
             )
         else:
             conditions.append(MeetingMinutes.meeting_type == target_type)
+        if not await EventAudienceService(self.db).restricted_event_of_minutes(target):
+            conditions.append(public_minutes_clause(MeetingMinutes.id))
         return conditions
 
     async def list_open_items_for_carry_forward(
@@ -1369,7 +1396,7 @@ class MinutesRecordService:
         rows = await self.db.execute(
             select(ActionItem, MeetingMinutes.title, MeetingMinutes.meeting_date)
             .join(MeetingMinutes, ActionItem.minutes_id == MeetingMinutes.id)
-            .where(*self._carry_source_filter(minutes, include_other_types))
+            .where(*await self._carry_source_filter(minutes, include_other_types))
             .order_by(MeetingMinutes.meeting_date.desc(), ActionItem.created_at)
             .limit(CARRY_FORWARD_LIST_LIMIT)
         )
@@ -1391,14 +1418,14 @@ class MinutesRecordService:
         minutes = await self.lock_minutes(minutes_id, organization_id)
         if minutes is None:
             return None
-        self._require_editable(minutes, "Carrying action items forward")
+        self._require_editable(minutes, "Action items", "carried forward")
 
         rows = await self.db.execute(
             select(ActionItem)
             .join(MeetingMinutes, ActionItem.minutes_id == MeetingMinutes.id)
             .where(
                 ActionItem.id.in_([str(i) for i in item_ids]),
-                *self._carry_source_filter(minutes, include_other_types),
+                *await self._carry_source_filter(minutes, include_other_types),
             )
             .with_for_update(of=ActionItem)
         )

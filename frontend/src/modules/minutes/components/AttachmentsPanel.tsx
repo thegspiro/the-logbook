@@ -19,6 +19,8 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { saveBlob } from '../../../utils/saveBlob';
 import { minutesService } from '../services/api';
 import { PanelDisclosure } from './PanelDisclosure';
+import { PanelLoadError } from './PanelLoadError';
+import { usePanelList } from '../hooks/usePanelList';
 import type { AttachmentCategory, MinutesAttachment, MinutesStatus } from '../types/minutes';
 import { formatBytes } from '../utils/formatBytes';
 
@@ -53,8 +55,12 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [attachments, setAttachments] = useState<MinutesAttachment[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const {
+    items: attachments,
+    loaded,
+    failed,
+    reload: load,
+  } = usePanelList<MinutesAttachment>(useCallback(() => minutesService.getAttachments(minutesId), [minutesId]));
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<AttachmentCategory>('report');
@@ -70,20 +76,6 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
   useEffect(() => {
     setCategory(awaitingSignedCopy ? 'signed_copy' : 'report');
   }, [awaitingSignedCopy]);
-
-  const load = useCallback(async () => {
-    try {
-      setAttachments(await minutesService.getAttachments(minutesId));
-    } catch {
-      setAttachments([]);
-    } finally {
-      setLoaded(true);
-    }
-  }, [minutesId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const handlePick = (e: React.ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0] ?? null;
@@ -138,7 +130,8 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
     }
   };
 
-  if (!loaded || (attachments.length === 0 && !canUpload)) return null;
+  if (!loaded) return failed ? <PanelLoadError what="attachments" onRetry={load} /> : null;
+  if (!failed && attachments.length === 0 && !canUpload) return null;
 
   return (
     <PanelDisclosure
@@ -148,6 +141,7 @@ export const AttachmentsPanel: React.FC<AttachmentsPanelProps> = ({
       count={attachments.length}
       defaultOpen={defaultOpen}
     >
+      {failed && <PanelLoadError what="attachments" stale onRetry={load} />}
       {attachments.length === 0 ? (
         <p className="text-theme-text-muted mt-2 text-xs italic">
           No files attached. Reports and handouts the meeting worked from belong here.

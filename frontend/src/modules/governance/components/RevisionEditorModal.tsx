@@ -26,7 +26,7 @@ export interface RevisionSaveOptions {
 
 /** LegalRevisionCreate / Update in schemas/legal.py; requests are camelCase (to_camel). */
 const REVISION_FIELDS: Record<RevisionField, ServerFieldSpec> = {
-  body: { label: 'Document text', maxLength: 100_000 },
+  body: { label: 'Document text', maxLength: 65_535 },
   changeNote: { label: 'Change note', maxLength: 2000 },
   effectiveDate: { label: 'Effective date', maxLength: 64 },
 };

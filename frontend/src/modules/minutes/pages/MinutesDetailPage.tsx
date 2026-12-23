@@ -13,6 +13,7 @@ import { RichText } from '../../../components/ux/RichText';
 import { RichTextEditor } from '../../../components/ux/RichTextEditor';
 import { useParams, Link, useNavigate } from 'react-router';
 import toast from 'react-hot-toast';
+import { useDiscardGuard } from '@/hooks/useDiscardGuard';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import {
   ArrowUp,
@@ -30,7 +31,7 @@ import { eventService } from '../../../services/api';
 import { electionService } from '../../../services/electionService';
 import { minutesService } from '../services/api';
 import type { ElectionListItem } from '../../../types/election';
-import { getStatusBadgeClass } from '../../../utils/electionHelpers';
+import { electionTypeLabel, getStatusBadgeClass, getStatusLabel } from '../../../utils/electionHelpers';
 import { useAuthStore } from '../../../stores/authStore';
 import { PublishingStatusNote } from '../components/PublishingStatusNote';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -73,7 +74,9 @@ import { QuorumResult } from '../components/QuorumResult';
 import { SuggestChangeForm } from '../components/SuggestChangeForm';
 import { SuggestionsPanel } from '../components/SuggestionsPanel';
 import { useMinutesSuggestions } from '../hooks/useMinutesSuggestions';
-import { motionMakers } from '../utils/motionMakers';
+import { rollVoters } from '../utils/motionMakers';
+import { actionItemPriorityLabel } from '../utils/actionItemPriority';
+import { newSectionKey } from '../utils/sectionKey';
 import { emptyVoteDraft, voteDraftPayload } from '../utils/voteDraft';
 import type { VoteDraft } from '../utils/voteDraft';
 import { GovernancePageHeader } from '../../../components/governance/GovernancePageHeader';
@@ -140,6 +143,8 @@ const MinutesDetail: React.FC = () => {
   const [editingSection, setEditingSection] = useState<string | null>(null);
   const [suggestingSection, setSuggestingSection] = useState<string | null>(null);
   const [sectionValue, setSectionValue] = useState('');
+  // The section's text as the editor opened on it, to tell typing from none.
+  const [openedSectionValue, setOpenedSectionValue] = useState('');
   const [saving, setSaving] = useState(false);
 
   // Add section form
@@ -163,6 +168,7 @@ const MinutesDetail: React.FC = () => {
 
   // Closed elections a motion can be tied to; loaded when the motion form opens
   const [ballots, setBallots] = useState<ImportableElection[] | null>(null);
+  const [ballotsFailed, setBallotsFailed] = useState(false);
 
   // Carrying open action items forward from earlier meetings
   const [showCarryForward, setShowCarryForward] = useState(false);
@@ -205,16 +211,21 @@ const MinutesDetail: React.FC = () => {
     if (!showMotionForm || !canManage || ballots !== null || !minutesId) return;
     minutesService
       .getImportableElections(minutesId)
-      .then(setBallots)
-      .catch(() => setBallots([]));
+      .then((list) => {
+        setBallots(list);
+        setBallotsFailed(false);
+      })
+      .catch(() => setBallotsFailed(true));
   }, [showMotionForm, canManage, ballots, minutesId]);
 
   // Linked event
   const [linkedEvent, setLinkedEvent] = useState<EventDetail | null>(null);
+  const [linkedEventFailed, setLinkedEventFailed] = useState(false);
   const [linkedElections, setLinkedElections] = useState<ElectionListItem[]>([]);
   const [showLinkEventModal, setShowLinkEventModal] = useState(false);
   const [availableEvents, setAvailableEvents] = useState<EventListItem[]>([]);
   const [loadingEvents, setLoadingEvents] = useState(false);
+  const [eventsFailed, setEventsFailed] = useState(false);
 
   // Approval
   const [showRejectModal, setShowRejectModal] = useState(false);
@@ -262,11 +273,15 @@ const MinutesDetail: React.FC = () => {
 
   // Fetch linked event details when minutes load
   useEffect(() => {
+    setLinkedEventFailed(false);
     if (minutes?.event_id) {
       eventService
         .getEvent(minutes.event_id)
         .then((ev) => setLinkedEvent(ev))
-        .catch(() => setLinkedEvent(null));
+        .catch(() => {
+          setLinkedEvent(null);
+          setLinkedEventFailed(true);
+        });
     } else {
       setLinkedEvent(null);
     }
@@ -336,6 +351,30 @@ const MinutesDetail: React.FC = () => {
     setStaleCopy(false);
   };
 
+  // One editor is open at a time, so opening another section closes this one:
+  // both that and Cancel ask before typed text is lost.
+  const leaveSectionEditor = async (): Promise<boolean> =>
+    editingSection === null ||
+    sectionValue === openedSectionValue ||
+    confirm({
+      title: 'Discard your changes?',
+      message: 'What you typed in this section has not been saved. Leaving it will lose it.',
+      confirmLabel: 'Discard changes',
+      cancelLabel: 'Keep editing',
+      variant: 'warning',
+    });
+
+  const openSectionEditor = async (sectionKey: string, value: string) => {
+    if (!(await leaveSectionEditor())) return;
+    setSectionValue(value);
+    setOpenedSectionValue(value);
+    setEditingSection(sectionKey);
+  };
+
+  const closeSectionEditor = async () => {
+    if (await leaveSectionEditor()) setEditingSection(null);
+  };
+
   const handleSaveSection = async (sectionKey: string) => {
     if (!minutesId || !minutes) return;
     try {
@@ -399,14 +438,9 @@ const MinutesDetail: React.FC = () => {
 
   const handleAddSection = async () => {
     if (!minutesId || !minutes || !newSectionTitle.trim()) return;
-    const key = newSectionTitle
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '_')
-      .replace(/[^a-z0-9_]/g, '');
     const newSection: SectionEntry = {
       order: minutes.sections.length,
-      key,
+      key: newSectionKey(newSectionTitle, minutes.sections),
       title: newSectionTitle.trim(),
       content: '',
     };
@@ -549,7 +583,8 @@ const MinutesDetail: React.FC = () => {
       const all = await minutesService.getSuggestions(minutesId ?? '');
       setHasAcceptedSuggestions(all.some((x) => x.status === 'accepted'));
     } catch {
-      setHasAcceptedSuggestions(false);
+      // The panel's copy is a little older, and better than assuming none.
+      setHasAcceptedSuggestions(suggestions.suggestions.some((x) => x.status === 'accepted'));
     }
     setShowAdopt(true);
   };
@@ -603,6 +638,15 @@ const MinutesDetail: React.FC = () => {
     }
   };
 
+  const closeRejectModal = () => {
+    setShowRejectModal(false);
+    setRejectReason('');
+  };
+  const requestCloseReject = useDiscardGuard({
+    isDirty: showRejectModal && rejectReason.trim() !== '',
+    onClose: closeRejectModal,
+  });
+
   const handleReject = () =>
     runReject(async () => {
       if (!minutesId || rejectReason.trim().length < 10) return;
@@ -637,10 +681,15 @@ const MinutesDetail: React.FC = () => {
   const handleAddMotion = () =>
     runMotion(async () => {
       if (!minutesId || !motionForm.motion_text.trim()) return;
+      const mover = motionForm.moved_by?.trim().toLowerCase();
+      if (mover && mover === motionForm.seconded_by?.trim().toLowerCase()) {
+        toast.error('The person who moved cannot also second.');
+        return;
+      }
       try {
         await minutesService.addMotion(minutesId, {
           ...motionForm,
-          ...voteDraftPayload(voteDraft, motionMakers(minutes?.attendees ?? [])),
+          ...voteDraftPayload(voteDraft, rollVoters(minutes?.attendees ?? [])),
           order: minutes?.motions.length || 0,
         });
         setShowMotionForm(false);
@@ -748,11 +797,12 @@ const MinutesDetail: React.FC = () => {
     setShowLinkEventModal(true);
     if (availableEvents.length === 0) {
       setLoadingEvents(true);
+      setEventsFailed(false);
       try {
         const events = await eventService.getEvents({ event_type: 'business_meeting' });
         setAvailableEvents(events);
       } catch {
-        toast.error('Failed to load events');
+        setEventsFailed(true);
       } finally {
         setLoadingEvents(false);
       }
@@ -906,7 +956,7 @@ const MinutesDetail: React.FC = () => {
               <h3 className="text-theme-text-secondary text-sm font-medium">Linked Meeting Event</h3>
               {canManage && isEditable && (
                 <div className="flex gap-2">
-                  {linkedEvent && (
+                  {minutes.event_id && (
                     <button
                       onClick={() => {
                         void handleUnlinkEvent();
@@ -922,7 +972,7 @@ const MinutesDetail: React.FC = () => {
                     }}
                     className="text-xs text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
                   >
-                    {linkedEvent ? 'Change' : 'Link to Event'}
+                    {minutes.event_id ? 'Change' : 'Link to Event'}
                   </button>
                 </div>
               )}
@@ -945,7 +995,11 @@ const MinutesDetail: React.FC = () => {
               canManage &&
               isEditable && (
                 <p className="text-theme-text-muted mt-1 text-xs italic">
-                  No event linked. Link the business meeting event these minutes record.
+                  {!minutes.event_id
+                    ? 'No event linked. Link the business meeting event these minutes record.'
+                    : linkedEventFailed
+                      ? 'An event is linked, but its details could not be loaded.'
+                      : 'Loading the linked event…'}
                 </p>
               )
             )}
@@ -966,14 +1020,14 @@ const MinutesDetail: React.FC = () => {
                   <div className="min-w-0 flex-1">
                     <p className="text-theme-text-primary truncate text-sm font-medium">{election.title}</p>
                     <p className="text-theme-text-muted mt-0.5 text-xs">
-                      {election.election_type.replace(/_/g, ' ')}
+                      {electionTypeLabel(election.election_type)}
                       {election.positions && election.positions.length > 0 ? ` · ${election.positions.join(', ')}` : ''}
                     </p>
                   </div>
                   <span
                     className={`ml-3 inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ${getStatusBadgeClass(election.status)}`}
                   >
-                    {election.status}
+                    {getStatusLabel(election.status)}
                   </span>
                 </Link>
               ))}
@@ -1111,6 +1165,7 @@ const MinutesDetail: React.FC = () => {
           canManage={canManage}
           suggestions={suggestions.suggestions}
           loaded={suggestions.loaded}
+          failed={suggestions.failed}
           reload={suggestions.reload}
           onMinutesChanged={reloadAfterChange}
         />
@@ -1309,8 +1364,8 @@ const MinutesDetail: React.FC = () => {
                           <>
                             <button
                               onClick={() => {
-                                setEditingSection(section.key);
-                                setSectionValue(
+                                void openSectionEditor(
+                                  section.key,
                                   section.format === 'html' ? section.content : plainTextToHtml(section.content)
                                 );
                               }}
@@ -1372,7 +1427,7 @@ const MinutesDetail: React.FC = () => {
                             {saving ? 'Saving...' : 'Save'}
                           </button>
                           <button
-                            onClick={() => setEditingSection(null)}
+                            onClick={() => void closeSectionEditor()}
                             className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-md border px-3 py-1.5 text-sm"
                           >
                             Cancel
@@ -1393,8 +1448,7 @@ const MinutesDetail: React.FC = () => {
                         {canManage && isEditable && (
                           <button
                             onClick={() => {
-                              setEditingSection(section.key);
-                              setSectionValue('');
+                              void openSectionEditor(section.key, '');
                             }}
                             className="text-blue-700 underline hover:no-underline dark:text-blue-400"
                           >
@@ -1533,6 +1587,12 @@ const MinutesDetail: React.FC = () => {
                 value={voteDraft}
                 onChange={setVoteDraft}
               />
+              {ballotsFailed && (
+                <p className="text-xs text-red-700 dark:text-red-400" role="alert">
+                  The closed elections could not be loaded, so this motion cannot be tied to a ballot right now. Close
+                  and reopen this form to try again.
+                </p>
+              )}
               {ballots && ballots.length > 0 && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
@@ -1800,7 +1860,7 @@ const MinutesDetail: React.FC = () => {
                           {actionItemStatusLabel(item.status)}
                         </span>
                         <span className={`rounded-sm px-2 py-0.5 text-xs ${PRIORITY_BADGES[item.priority]}`}>
-                          {item.priority}
+                          {actionItemPriorityLabel(item.priority)}
                         </span>
                       </div>
                       <p className="text-theme-text-primary text-sm">{item.description}</p>
@@ -1936,6 +1996,10 @@ const MinutesDetail: React.FC = () => {
               <div className="max-h-96 overflow-y-auto px-6 py-4">
                 {loadingEvents ? (
                   <p className="text-theme-text-muted text-sm">Loading events...</p>
+                ) : eventsFailed ? (
+                  <p className="text-sm text-red-700 dark:text-red-400" role="alert">
+                    The events could not be loaded. Close this and open it again to retry.
+                  </p>
                 ) : availableEvents.length === 0 ? (
                   <p className="text-theme-text-muted text-sm">
                     No business meeting events to link. Create one in Events first.
@@ -1998,13 +2062,10 @@ const MinutesDetail: React.FC = () => {
             aria-modal="true"
             aria-labelledby="reject-title"
             onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                setShowRejectModal(false);
-                setRejectReason('');
-              }
+              if (e.key === 'Escape') requestCloseReject();
             }}
           >
-            <DialogPanel onClose={() => setShowRejectModal(false)} className="modal-panel-scroll w-full max-w-md">
+            <DialogPanel onClose={requestCloseReject} className="modal-panel-scroll w-full max-w-md">
               <div className="border-theme-surface-border border-b px-6 py-4">
                 <h3 id="reject-title" className="text-theme-text-primary text-lg font-medium">
                   Return Minutes for Changes
@@ -2027,10 +2088,7 @@ const MinutesDetail: React.FC = () => {
                 />
                 <div className="mt-4 flex justify-end gap-3">
                   <button
-                    onClick={() => {
-                      setShowRejectModal(false);
-                      setRejectReason('');
-                    }}
+                    onClick={requestCloseReject}
                     className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-md border px-4 py-2"
                   >
                     Cancel

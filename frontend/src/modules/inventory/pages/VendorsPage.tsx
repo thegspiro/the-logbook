@@ -33,6 +33,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useAuthStore } from '../../../stores/authStore';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { blankToNull } from '../../../utils/formValues';
+import { phoneHref } from '../../../utils/phoneHref';
 import { isSafeExternalUrl } from '../../../utils/safeUrl';
 import { Modal } from '../../../components/Modal';
 import { FIELD_ERROR_CLASS, FormField } from '../../../components/ux/FormField';
@@ -1338,7 +1339,7 @@ export const VendorsPage: React.FC = () => {
                     {vendor.phone && (
                       <p className="flex items-center gap-1.5">
                         <Phone className="h-3.5 w-3.5 shrink-0" />
-                        <a href={`tel:${vendor.phone}`} className="hover:underline">
+                        <a href={phoneHref(vendor.phone)} className="hover:underline">
                           {vendor.phone}
                         </a>
                       </p>

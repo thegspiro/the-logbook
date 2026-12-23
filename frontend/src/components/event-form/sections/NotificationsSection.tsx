@@ -10,6 +10,22 @@ interface NotificationsSectionProps {
 }
 
 /** Who is reminded, and when. */
+const LEAD_TIME_UNITS = [
+  { hours: 168, name: 'week' },
+  { hours: 24, name: 'day' },
+  { hours: 1, name: 'hour' },
+] as const;
+
+/** Every part of the lead time: 36 hours is "1 day 12 hours", not "1 day". */
+const leadTimeLabel = (hours: number): string => {
+  let rest = hours;
+  return LEAD_TIME_UNITS.flatMap((unit) => {
+    const count = Math.floor(rest / unit.hours);
+    rest -= count * unit.hours;
+    return count > 0 ? [`${count} ${unit.name}${count === 1 ? '' : 's'}`] : [];
+  }).join(' ');
+};
+
 export const NotificationsSection: React.FC<NotificationsSectionProps> = ({ model, variant = 'single-page' }) => {
   const steps = variant === 'steps';
   const { formData, update, handleReminderTargetChange } = model;
@@ -52,19 +68,17 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({ mode
                     key={hours}
                     className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-xs font-medium text-red-800 dark:text-red-300"
                   >
-                    {hours >= 168
-                      ? `${Math.floor(hours / 168)} week${hours >= 336 ? 's' : ''}`
-                      : hours >= 24
-                        ? `${Math.floor(hours / 24)} day${hours >= 48 ? 's' : ''}`
-                        : `${hours} hour${hours !== 1 ? 's' : ''}`}{' '}
-                    before
+                    {leadTimeLabel(hours)} before
                     <button
                       type="button"
-                      onClick={() =>
-                        update({
-                          reminder_schedule: (formData.reminder_schedule || [24]).filter((h) => h !== hours),
-                        })
-                      }
+                      onClick={() => {
+                        const left = (formData.reminder_schedule || [24]).filter((h) => h !== hours);
+                        // With no time left there is no reminder. Kept on, an
+                        // empty schedule is read as the department's default
+                        // one, and the reminder just removed goes out anyway.
+                        if (left.length === 0) handleReminderTargetChange('none');
+                        else update({ reminder_schedule: left });
+                      }}
                       className="touch-target-phone ml-0.5 inline-flex items-center justify-center hover:text-red-900 dark:hover:text-red-100"
                       aria-label={`Remove ${hours}-hour reminder`}
                     >

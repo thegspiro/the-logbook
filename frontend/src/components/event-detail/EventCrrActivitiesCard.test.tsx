@@ -22,6 +22,7 @@ import { renderWithRouter } from '../../test/utils';
 import EventCrrActivitiesCard from './EventCrrActivitiesCard';
 
 const options: CrrFormOptions = {
+  retired_activity_types: [],
   activity_types: [
     {
       id: 't-seat',

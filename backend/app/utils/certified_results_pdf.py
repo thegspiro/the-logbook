@@ -31,6 +31,7 @@ from reportlab.platypus import (
 )
 
 from app.schemas.election import AWAITING_BALLOT_COUNT_LINE
+from app.utils.counted import counted
 from app.utils.election_pdf_style import (
     BOTTOM_MARGIN,
     CONTENT_WIDTH,
@@ -377,9 +378,10 @@ def _layout(
         reason = (void.get("reason") or "").strip().rstrip(".") or (
             "no reason recorded"
         )
+        voided = int(void.get("count") or 0)
         integrity_body.append(
             Paragraph(
-                f"{int(void.get('count') or 0)} vote(s) voided by "
+                f"{counted(voided, 'vote')} voided by "
                 f"{esc(officer)}: {esc(reason)}. Voided votes are kept, "
                 "verified with the chain and excluded from the results.",
                 styles["meta"],
@@ -397,7 +399,7 @@ def _layout(
             # delegating member's acknowledgement that they are attributable
             # (W50-2), so the statement names the exception.
             text += (
-                f", except for {proxy_votes} proxy vote(s), which are recorded "
+                f", except for {counted(proxy_votes, 'proxy vote')}, which are recorded "
                 "against the member they were cast for, as each delegating "
                 "member acknowledged when the proxy was authorized"
             )

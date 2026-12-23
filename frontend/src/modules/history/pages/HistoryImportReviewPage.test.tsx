@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
@@ -60,7 +60,7 @@ const draft = (overrides: Partial<ImportDetail> = {}): ImportDetail => ({
   rows: [row()],
   titles: [],
   ready: false,
-  blockers: ['1 row(s) still need a decision'],
+  blockers: ['1 row still needs a decision'],
   ...overrides,
 });
 
@@ -94,7 +94,7 @@ describe('HistoryImportReviewPage', () => {
   it('shows what the server says still blocks the import, and holds the button', async () => {
     mockGetImport.mockResolvedValue(draft());
     renderPage();
-    expect(await screen.findByText('1 row(s) still need a decision')).toBeInTheDocument();
+    expect(await screen.findByText('1 row still needs a decision')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled();
   });
 
@@ -200,5 +200,34 @@ describe('HistoryImportReviewPage', () => {
     mockGetImport.mockResolvedValue(draft({ status: 'expired', rows: [] }));
     renderPage();
     expect(await screen.findByText(/went untouched for 30 days/)).toBeInTheDocument();
+  });
+
+  it('keeps corrections on screen when they could not be saved', async () => {
+    mockGetImport.mockResolvedValue(draft());
+    mockUpdateRow.mockRejectedValue(new Error('The server is down'));
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Correct values' }));
+    const lastName = screen.getByRole('textbox', { name: 'Last name' });
+    await userEvent.clear(lastName);
+    await userEvent.type(lastName, 'Smythe');
+    await userEvent.click(screen.getByRole('button', { name: /^Save/ }));
+    await waitFor(() => expect(mockUpdateRow).toHaveBeenCalled());
+    expect(screen.getByRole('textbox', { name: 'Last name' })).toHaveValue('Smythe');
+  });
+
+  it('steps back when deciding a row empties the last page', async () => {
+    const rows = Array.from({ length: 51 }, (_, index) =>
+      row({ id: `r${index}`, line_number: index + 2, values: { last_name: `Person${index}` } })
+    );
+    mockGetImport.mockResolvedValue(draft({ rows, row_count: rows.length }));
+    mockUpdateRow.mockResolvedValue(
+      draft({ rows: rows.map((r, index) => (index === 50 ? { ...r, decision: 'create' as const } : r)) })
+    );
+    renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: /Need a decision/ }));
+    await userEvent.click(screen.getByRole('button', { name: /next/i }));
+    expect(await screen.findByText('Person50')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'New record' }));
+    expect(await screen.findByText('Person0')).toBeInTheDocument();
   });
 });

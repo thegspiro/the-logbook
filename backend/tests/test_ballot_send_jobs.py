@@ -205,7 +205,7 @@ async def test_a_completed_job_reports_what_the_send_did(db_session: AsyncSessio
     assert response.result.success is True
     assert response.result.recipients_count == 2
     assert response.result.failed_count == 0
-    assert "Ballot emails sent to 2 recipient(s)" in response.result.message
+    assert "Ballot emails sent to 2 recipients" in response.result.message
     election = (
         await db_session.execute(
             select(Election).where(Election.id == data["election_id"])
@@ -425,7 +425,7 @@ async def test_a_reminder_job_reminds_the_non_voters_and_reports_it(
     assert response.status == BallotSendJobStatus.COMPLETED.value
     assert response.result is not None
     assert response.result.recipients_count == 2
-    assert response.result.message == "Reminder sent to 2 non-voter(s)"
+    assert response.result.message == "Reminder sent to 2 non-voters"
     election = (
         await db_session.execute(
             select(Election).where(Election.id == data["election_id"])

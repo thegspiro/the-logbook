@@ -176,7 +176,7 @@ describe('FacilitiesDashboard', () => {
     await waitFor(() => {
       expect(screen.getAllByText('Overdue Maintenance').length).toBeGreaterThanOrEqual(1);
     });
-    expect(screen.getAllByText('Upcoming Inspections').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Inspections Due').length).toBeGreaterThanOrEqual(1);
   });
 
   it('opens create facility modal', async () => {
@@ -305,11 +305,11 @@ describe('FacilitiesDashboard', () => {
     });
   });
 
-  it('shows upcoming inspections section', async () => {
+  it('shows inspections due section', async () => {
     renderPage();
     await waitFor(() => {
-      // "Upcoming Inspections" appears in both summary card and section header
-      expect(screen.getAllByText('Upcoming Inspections').length).toBeGreaterThanOrEqual(2);
+      // "Inspections Due" appears in both summary card and section header
+      expect(screen.getAllByText('Inspections Due').length).toBeGreaterThanOrEqual(2);
     });
   });
 });

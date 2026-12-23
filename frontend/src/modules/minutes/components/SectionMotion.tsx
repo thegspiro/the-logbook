@@ -19,7 +19,7 @@ import { minutesService } from '../services/api';
 import { MotionVoteFields } from './MotionVoteFields';
 import { MotionVoteSummary } from './MotionVoteSummary';
 import { PersonPicker } from './PersonPicker';
-import { motionMakers } from '../utils/motionMakers';
+import { rollVoters } from '../utils/motionMakers';
 import { emptyVoteDraft, voteDraftPayload } from '../utils/voteDraft';
 import type { VoteDraft } from '../utils/voteDraft';
 import type { AttendeeEntry, Motion, MotionAcceptance, MotionStatus, SectionEntry } from '../types/minutes';
@@ -98,7 +98,7 @@ export const SectionMotion: React.FC<SectionMotionProps> = ({
         seconded_by: secondedBy.trim() || undefined,
         status: result,
         ...(accepts && result === 'passed' && acceptance ? { acceptance } : {}),
-        ...voteDraftPayload(voteDraft, motionMakers(attendees)),
+        ...voteDraftPayload(voteDraft, rollVoters(attendees)),
       };
       if (prepared) {
         await minutesService.updateMotion(minutesId, prepared.id, fields);

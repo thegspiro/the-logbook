@@ -44,7 +44,7 @@ export const RevisionList: React.FC<{
   recordType?: ClearanceRecordType;
 }> = ({ personId, refreshKey, recordType = 'member' }) => {
   const tz = useTimezone();
-  const [revisions, setRevisions] = useState<Revision[]>([]);
+  const [revisions, setRevisions] = useState<Revision[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -52,7 +52,9 @@ export const RevisionList: React.FC<{
     source(recordType)
       .listRevisions(personId)
       .then((list) => {
-        if (!cancelled) setRevisions(list);
+        if (cancelled) return;
+        setRevisions(list);
+        setError(null);
       })
       .catch((err: unknown) => {
         if (!cancelled) setError(getErrorMessage(err, 'Unable to load the change history.'));
@@ -62,7 +64,13 @@ export const RevisionList: React.FC<{
     };
   }, [personId, refreshKey, recordType]);
 
-  if (error) return <p className="text-theme-text-secondary text-sm">{error}</p>;
+  if (error)
+    return (
+      <p role="alert" className="text-theme-text-primary text-sm">
+        {error}
+      </p>
+    );
+  if (revisions === null) return <p className="text-theme-text-secondary text-sm">Loading…</p>;
   if (revisions.length === 0) return <p className="text-theme-text-secondary text-sm">No changes recorded yet.</p>;
   return (
     <ol className="divide-theme-surface-border divide-y">

@@ -98,6 +98,8 @@ export const RsvpSection: React.FC<RsvpSectionProps> = ({
             <input
               type="checkbox"
               checked={formData.allowed_rsvp_statuses?.includes(status) || false}
+              // The last one stays: members need some way to answer.
+              disabled={formData.allowed_rsvp_statuses?.length === 1 && formData.allowed_rsvp_statuses[0] === status}
               onChange={(e) => toggleRsvpStatus(status, e.target.checked)}
               className={checkboxClass}
             />

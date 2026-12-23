@@ -84,6 +84,7 @@ async def test_a_notice_given_its_recipients_reaches_only_those_members(monkeypa
         event_type="training",
         start_datetime=start,
         end_datetime=start + timedelta(hours=2),
+        actual_end_time=None,
     )
     event_row = MagicMock()
     event_row.scalar_one_or_none.return_value = event

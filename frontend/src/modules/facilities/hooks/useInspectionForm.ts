@@ -5,6 +5,7 @@ import type { InspectionCreate } from '../../../services/facilitiesServices';
 import type { Inspection } from '../types';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { getTodayLocalDate } from '../../../utils/dateFormatting';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { formCoercions } from '../../../utils/formValues';
 import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { firstRefused, saveExceptRefused } from '../../../utils/saveExceptRefused';
@@ -23,6 +24,7 @@ export interface InspectionFormData {
   findings: string;
   corrective_actions: string;
   corrective_action_deadline: string;
+  corrective_action_completed: boolean;
   notes: string;
 }
 
@@ -39,6 +41,7 @@ const emptyForm = (tz: string, facilityId?: string): InspectionFormData => ({
   findings: '',
   corrective_actions: '',
   corrective_action_deadline: '',
+  corrective_action_completed: false,
   notes: '',
 });
 
@@ -56,6 +59,7 @@ function inspectionToForm(insp: Inspection): InspectionFormData {
     findings: insp.findings || '',
     corrective_actions: insp.correctiveActions || '',
     corrective_action_deadline: insp.correctiveActionDeadline || '',
+    corrective_action_completed: Boolean(insp.correctiveActionCompleted),
     notes: insp.notes || '',
   };
 }
@@ -70,8 +74,9 @@ function inspectionToForm(insp: Inspection): InspectionFormData {
  * `inspection_type`, `title` and `inspection_date` back NOT NULL columns and
  * are always sent as values; the form requires the latter two.
  */
-function formToPayload(formData: InspectionFormData, isEdit: boolean): InspectionCreate {
-  const { text, pick } = formCoercions(isEdit);
+function formToPayload(formData: InspectionFormData, stored: Inspection | null, today: string): InspectionCreate {
+  const { text, pick } = formCoercions(Boolean(stored));
+  const correctiveDone = Boolean(formData.corrective_actions.trim()) && formData.corrective_action_completed;
   return {
     facility_id: formData.facility_id,
     inspection_type: formData.inspection_type,
@@ -88,6 +93,11 @@ function formToPayload(formData: InspectionFormData, isEdit: boolean): Inspectio
     // left behind when the actions are cleared would save a deadline for
     // nothing, out of sight. On edit this sends null and clears it.
     corrective_action_deadline: pick(formData.corrective_actions.trim() ? formData.corrective_action_deadline : ''),
+    corrective_action_completed: correctiveDone,
+    // The day the box was ticked; saving again later keeps it.
+    corrective_action_completed_date: pick(
+      correctiveDone ? (stored?.correctiveActionCompleted && stored.correctiveActionCompletedDate) || today : ''
+    ),
     notes: text(formData.notes),
   };
 }
@@ -108,6 +118,7 @@ const INSPECTION_LABELS: Record<InspectionField, string> = {
   findings: 'Findings',
   corrective_actions: 'Corrective actions',
   corrective_action_deadline: 'Corrective action deadline',
+  corrective_action_completed: 'Corrective action completed',
   notes: 'Notes',
 };
 
@@ -276,7 +287,7 @@ export function useInspectionForm({
     }
     setIsSaving(true);
     try {
-      const payload = formToPayload(formData, Boolean(editingInspection));
+      const payload = formToPayload(formData, editingInspection, getTodayLocalDate(tz));
       if (editingInspection) {
         const { refused } = await saveExceptRefused<InspectionField, unknown>({
           payload: { ...payload },
@@ -329,8 +340,8 @@ export function useInspectionForm({
       await facilitiesService.deleteInspection(insp.id);
       toast.success('Inspection deleted');
       void loadInspections();
-    } catch {
-      toast.error('Failed to delete inspection');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete inspection'));
     }
   };
 

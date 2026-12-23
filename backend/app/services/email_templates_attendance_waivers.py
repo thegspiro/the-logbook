@@ -9,18 +9,19 @@ notices per workflow, each an editable template:
   the session, its date and the category, says whether a reason was given, and
   carries Approve and Deny buttons.
 - **Decided** — to the member: approved, denied, or approved on the Chief's
-  override of a denial, with who decided and their note.
+  override of a denial, with who decided and, where they left a note, where to
+  read it.
 - **Withdrawn** — to the approvers who were asked: the member took the request
   back, so nothing is left for them to do.
 
 Training sessions and business meetings get a set each, because they are
 separate workflows with separate policies and a department words them
-separately. Only the training set is sent today; the meeting set is defined so
-it can be worded ahead of the meeting workflow, which sends it.
+separately.
 
 **The member's reason is never in an email.** It is often medical and is
 stored encrypted; the approver email says only whether one was given, and the
-approver reads it in the Logbook after signing in.
+approver reads it in the Logbook after signing in. Nor is the decider's note,
+for the same reason (owner decision 2026-11-30).
 
 **The buttons decide nothing.** Each links to the request's page with
 ``?action=approve`` or ``?action=deny``. Mail scanners (Safe Links,
@@ -264,7 +265,10 @@ _DECIDED_VARS: List[Dict[str, str]] = _COMMON_VARS + [
     {"name": "decided_by", "description": "Who decided"},
     {
         "name": "decision_note",
-        "description": ('The decider\'s note, or "None". Not included in a CC copy.'),
+        "description": (
+            'Where to read the decider\'s note, or "None" when there is none. '
+            "The note itself is never emailed."
+        ),
     },
     {"name": "request_url", "description": "Link to the request in the Logbook"},
 ]
@@ -288,7 +292,7 @@ def _sample_buttons(page: str) -> str:
     )
 
 
-def _sample_set(session_title: str, noun: str, page: str) -> Dict[str, Dict[str, str]]:
+def _sample_set(session_title: str, page: str) -> Dict[str, Dict[str, str]]:
     common = {
         "recipient_name": "Captain Maria Lopez",
         "member_name": "Alex Johnson",
@@ -320,7 +324,9 @@ def _sample_set(session_title: str, noun: str, page: str) -> Dict[str, Dict[str,
             "outcome": "Approved",
             "outcome_word": "approved",
             "decided_by": "Captain Maria Lopez",
-            "decision_note": f"Thanks for letting us know before the {noun}.",
+            # NOTE_BEHIND_SIGN_IN in attendance_waiver_email_service.py, which
+            # imports this module.
+            "decision_note": "Shown on the request page after you sign in",
             "request_url": f"https://example.org{page}/sample",
         },
         "withdrawn": {
@@ -333,12 +339,8 @@ def _sample_set(session_title: str, noun: str, page: str) -> Dict[str, Dict[str,
     }
 
 
-_TRAINING_SAMPLES = _sample_set(
-    "Hose Line Advancement", "session", "/attendance-waivers"
-)
-_MEETING_SAMPLES = _sample_set(
-    "November Business Meeting", "meeting", "/meetings/waiver-requests"
-)
+_TRAINING_SAMPLES = _sample_set("Hose Line Advancement", "/attendance-waivers")
+_MEETING_SAMPLES = _sample_set("November Business Meeting", "/meetings/waiver-requests")
 
 SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
     EmailTemplateType.SESSION_WAIVER_REQUESTED.value: _TRAINING_SAMPLES["requested"],

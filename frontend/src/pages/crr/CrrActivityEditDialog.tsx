@@ -23,6 +23,7 @@ import { CrrTagKind } from '../../types/crr';
 import { formatDateTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { buildUpdatePayload, editValues, minutesText, type CrrActivityEditValues } from './crrActivityForm';
+import { useZipPlace } from './useZipPlace';
 import { CrrRepeatVisitNotice } from './CrrRepeatVisits';
 
 interface CrrActivityEditDialogProps {
@@ -55,8 +56,13 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
   timezone,
 }) => {
   const activityType = useMemo(
-    () => (activity ? options.activity_types.find((t) => t.id === activity.activity_type_id) : undefined),
-    [activity, options.activity_types]
+    // A retired type too: its counts are as editable as they were, and the
+    // server drops an active count the save leaves out.
+    () =>
+      activity
+        ? [...options.activity_types, ...options.retired_activity_types].find((t) => t.id === activity.activity_type_id)
+        : undefined,
+    [activity, options.activity_types, options.retired_activity_types]
   );
   // The form options carry only active measures, so anything else counted on
   // this activity is a retired count.
@@ -66,6 +72,7 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
   const offeredTagIds = useMemo(() => new Set(options.tags.map((t) => t.id)), [options.tags]);
 
   const [values, setValues] = useState<CrrActivityEditValues>(EMPTY);
+  const { reset: resetPlace, lookUp: lookUpPlace, settled } = useZipPlace(setValues);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Only the latest check's answer is shown.
@@ -77,11 +84,12 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
   useEffect(() => {
     if (activity) {
       setValues(editValues(activity, activeMeasureIds));
+      resetPlace({ city: activity.city ?? '', state: activity.state ?? '' });
       setError(null);
       setRepeat(null);
       latestCheck.current += 1;
     }
-  }, [activity, activeMeasureIds]);
+  }, [activity, activeMeasureIds, resetPlace]);
 
   // Retired tags the activity carried when it was opened: shown so they can
   // be unticked, and gone from the list once they are.
@@ -101,21 +109,13 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
   const toggleTag = (tagId: string, on: boolean) =>
     set('tagIds', on ? [...values.tagIds, tagId] : values.tagIds.filter((id) => id !== tagId));
 
-  const lookUpZip = async () => {
-    const zip = values.zipCode.trim();
-    if (!options.zip_lookup_enabled || !/^\d{5}(-\d{4})?$/.test(zip) || zip === activity.zip_code) return;
-    try {
-      const place = await crrService.lookupZip(zip);
-      // A new ZIP brings its own place, unless the city or state was typed
-      // over since opening: the one recorded described the old ZIP.
-      setValues((current) => ({
-        ...current,
-        city: !current.city || current.city === (activity.city ?? '') ? place.city : current.city,
-        state: !current.state || current.state === (activity.state ?? '') ? place.state : current.state,
-      }));
-    } catch {
-      // Not in the data: the recorder types the city.
-    }
+  // A new ZIP brings its own place, unless the city or state was typed over
+  // since opening: the one recorded described the old ZIP, and comes back
+  // with it.
+  const lookUpZip = () => {
+    if (!options.zip_lookup_enabled) return;
+    const recorded = values.zipCode.trim() === (activity.zip_code ?? '');
+    lookUpPlace(values.zipCode, recorded ? { city: activity.city ?? '', state: activity.state ?? '' } : undefined);
   };
 
   const checkRepeat = async () => {
@@ -138,14 +138,14 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
   };
 
   const submit = async () => {
-    const { payload, error: invalid } = buildUpdatePayload(values, { canEditDetails, detailsCleared });
-    if (!payload) {
-      setError(invalid);
-      return;
-    }
     setSaving(true);
     setError(null);
     try {
+      const { payload, error: invalid } = buildUpdatePayload(await settled(values), { canEditDetails, detailsCleared });
+      if (!payload) {
+        setError(invalid);
+        return;
+      }
       const saved = await crrService.updateActivity(activity.id, payload);
       toast.success(`Saved ${saved.activity_type_name}.`);
       onSaved(saved);
@@ -306,7 +306,7 @@ const CrrActivityEditDialog: React.FC<CrrActivityEditDialogProps> = ({
                 value={values.zipCode}
                 onChange={(e) => set('zipCode', e.target.value)}
                 onBlur={() => {
-                  void lookUpZip();
+                  lookUpZip();
                   void checkRepeat();
                 }}
               />

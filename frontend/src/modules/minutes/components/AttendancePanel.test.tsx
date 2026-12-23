@@ -261,8 +261,23 @@ describe('AttendancePanel', () => {
     await user.click(screen.getByRole('button', { name: 'Edit attendance' }));
     await user.selectOptions(screen.getByLabelText('Attendance for Alex Adams'), 'absent');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
 
     expect(mockUpdate).not.toHaveBeenCalled();
     expect(screen.getByText('1 present · 1 excused · 1 guest')).toBeInTheDocument();
+  });
+
+  it('asks before a suggestion replaces a roll that has unsaved changes', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AttendancePanel minutesId="m1" attendees={roll} canEdit onSaved={onSaved} />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit attendance' }));
+    await user.type(screen.getByLabelText('Add a guest'), 'Mayor Reed');
+    await user.click(screen.getByRole('button', { name: 'Add guest' }));
+    await user.click(screen.getByRole('button', { name: 'Suggest from event or members' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep my changes' }));
+
+    expect(mockSuggest).not.toHaveBeenCalled();
+    expect(screen.getByText('Mayor Reed')).toBeInTheDocument();
   });
 });

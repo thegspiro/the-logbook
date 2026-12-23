@@ -41,6 +41,7 @@ export const EventProspectsCard: React.FC<EventProspectsCardProps> = ({ eventId,
   const [applicants, setApplicants] = useState<ApplicantListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!canViewProspects) {
@@ -49,6 +50,7 @@ export const EventProspectsCard: React.FC<EventProspectsCardProps> = ({ eventId,
     }
     let cancelled = false;
     setLoading(true);
+    setFailed(false);
     applicantService
       .getApplicants({ filters: { event_id: eventId }, page: 1, pageSize: MAX_LISTED })
       .then((response) => {
@@ -57,8 +59,9 @@ export const EventProspectsCard: React.FC<EventProspectsCardProps> = ({ eventId,
         setTotal(response.total);
       })
       .catch(() => {
-        // Non-critical: the rest of the event page stands on its own.
+        // Said on the card: an empty list would claim that nobody came.
         if (!cancelled) {
+          setFailed(true);
           setApplicants([]);
           setTotal(0);
         }
@@ -92,7 +95,11 @@ export const EventProspectsCard: React.FC<EventProspectsCardProps> = ({ eventId,
         )}
       </div>
 
-      {total === 0 ? (
+      {failed ? (
+        <p className="text-theme-text-secondary text-sm" role="alert">
+          The applicants from this event could not be loaded. Refresh the page to try again.
+        </p>
+      ) : total === 0 ? (
         <p className="text-theme-text-muted text-sm">
           No applicants have signed in at this event yet. Applicants already in the pipeline who sign in with the email
           they applied with will appear here.

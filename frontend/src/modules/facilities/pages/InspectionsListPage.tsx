@@ -23,6 +23,7 @@ import {
   Pencil,
 } from 'lucide-react';
 import ListPager from '../components/ListPager';
+import NextInspectionLabel from '../components/NextInspectionLabel';
 import { enumLabel } from '../types';
 import { useInspectionForm } from '../hooks/useInspectionForm';
 import { useFacilitiesStore } from '../store/facilitiesStore';
@@ -36,7 +37,7 @@ import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice'
 const MAX_DUE_WITHIN_DAYS = 366;
 
 /**
- * The dashboard's "Upcoming inspections" tile links here as `?dueWithin=30`.
+ * The dashboard's "Inspections due" tile links here as `?dueWithin=30`.
  * A value that is not a whole number of days in range degrades to the full
  * list rather than an error.
  */
@@ -137,8 +138,8 @@ export default function InspectionsListPage() {
       {dueWithinDays !== undefined && (
         <div className="alert-warning flex flex-wrap items-center justify-between gap-2 text-sm" role="status">
           <span>
-            Showing only inspections next due {dueWithinDays === 0 ? 'today' : `in the next ${dueWithinDays} days`}, at
-            facilities that are not archived.
+            Showing only inspections overdue or next due{' '}
+            {dueWithinDays === 0 ? 'today' : `in the next ${dueWithinDays} days`}, at facilities that are not archived.
           </span>
           <button type="button" onClick={clearDueWithin} className="touch-target-phone font-medium underline">
             Show all inspections
@@ -210,7 +211,7 @@ export default function InspectionsListPage() {
                     </span>
                   )}
                   {!insp.inspectorName && insp.inspectorOrganization && <span>{insp.inspectorOrganization}</span>}
-                  {insp.nextInspectionDate && <span>Next: {formatDate(insp.nextInspectionDate, tz)}</span>}
+                  <NextInspectionLabel inspection={insp} />
                   {insp.correctiveActions && !insp.correctiveActionCompleted && (
                     <span className="flex items-center gap-1 text-amber-900 dark:text-amber-300">
                       <AlertTriangle className="h-3 w-3" /> Corrective action needed

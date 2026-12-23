@@ -8,13 +8,14 @@ assignment, scheduling with room booking, and postponement.
 
 from dataclasses import replace
 from datetime import date, datetime
-from typing import Any, Dict, List, Optional
+from typing import Annotated, Any, Dict, List, Optional
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     EmailStr,
     Field,
+    StringConstraints,
     field_validator,
     model_validator,
 )
@@ -30,6 +31,9 @@ from app.schemas.member_audience import MemberAudiencePayload
 from app.schemas.membership_pipeline import PublicFollowUpFormField
 from app.services.member_audience import AudienceFilter
 from app.utils.volunteer_setup import MAX_VOLUNTEER_SETUP_MINUTES
+
+# Text a person must type: spaces alone are not an answer.
+NonBlank = Annotated[str, StringConstraints(strip_whitespace=True)]
 
 
 def calendar_date(value: Any) -> Any:
@@ -53,7 +57,7 @@ def calendar_date(value: Any) -> Any:
 class EventRequestCreate(BaseModel):
     """Schema for creating a new event request (public submission)."""
 
-    contact_name: str = Field(..., min_length=1, max_length=255)
+    contact_name: NonBlank = Field(..., min_length=1, max_length=255)
     contact_email: EmailStr
     contact_phone: Optional[str] = Field(None, max_length=50)
     organization_name: Optional[str] = Field(None, max_length=255)
@@ -142,13 +146,13 @@ class EventRequestStaffCreate(BaseModel):
         ...,
         description="How the request arrived: phone, email, in_person or other",
     )
-    contact_name: str = Field(..., min_length=1, max_length=255)
+    contact_name: NonBlank = Field(..., min_length=1, max_length=255)
     contact_email: Optional[EmailStr] = None
     contact_phone: Optional[str] = Field(None, max_length=50)
     organization_name: Optional[str] = Field(None, max_length=255)
 
     outreach_type: str = Field(..., min_length=1, max_length=100)
-    description: str = Field(..., min_length=1, max_length=2000)
+    description: NonBlank = Field(..., min_length=1, max_length=2000)
 
     date_flexibility: str = "flexible"
     preferred_date_start: Optional[date] = None
@@ -609,6 +613,7 @@ class EventRequestListItem(UTCResponseBase):
     status: str
     date_flexibility: str = "flexible"
     preferred_date_start: Optional[date] = None
+    preferred_date_end: Optional[date] = None
     preferred_timeframe: Optional[str] = None
     audience_size: Optional[int] = None
     assigned_to: Optional[str] = None
@@ -658,6 +663,12 @@ class EventRequestPublicStatus(UTCResponseBase):
     # The department's IANA timezone. The requester's browser may be anywhere,
     # and the scheduled time is the department's local time.
     timezone: Optional[str] = None
+    # The department's own name for the type. The page is public, so it has no
+    # settings of the department's to look the name up in.
+    outreach_type_label: Optional[str] = None
+    # Whether a later change to the request is emailed to the requester: they
+    # gave an address and the department has at least one of those emails on.
+    email_updates: bool = False
 
 
 class PublicFeedbackForm(UTCResponseBase):

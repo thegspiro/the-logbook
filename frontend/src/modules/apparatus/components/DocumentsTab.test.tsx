@@ -253,4 +253,24 @@ describe('DocumentsTab', () => {
       expect(screen.getByRole('textbox', { name: /^Title/ })).toHaveValue('scan0003 v2');
     });
   });
+
+  it('says the files could not be loaded, rather than that there are none', async () => {
+    getDocuments.mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup();
+    renderWithRouter(<DocumentsTab id="a-1" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load the photos and documents/);
+    expect(screen.queryByText(/No documents on file/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/No photos on file/)).not.toBeInTheDocument();
+
+    getDocuments.mockResolvedValue([doc({})]);
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('2026 Registration')).toBeInTheDocument();
+  });
+
+  it('names a document type as the upload form does', async () => {
+    getDocuments.mockResolvedValue([doc({ documentType: 'maintenance' })]);
+    renderWithRouter(<DocumentsTab id="a-1" />);
+    expect(await screen.findByText('Maintenance record')).toBeInTheDocument();
+  });
 });

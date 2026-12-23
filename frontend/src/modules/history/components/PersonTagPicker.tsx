@@ -5,10 +5,12 @@
  * has given one — a warning for the Historian, never a refusal (owner
  * decision). A person not yet in the archive is added from the roster first.
  */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, X } from 'lucide-react';
 import { historyService } from '../services/api';
-import { CONSENT_STATE_LABELS, type ConsentState, type HistoricalMemberSummary } from '../types';
+import { CONSENT_STATE_LABELS, type ConsentState } from '../types';
+import { keepEnterFromSaving, useArchiveSearch } from '../utils/useArchiveSearch';
+import { SearchOutcome } from './SearchOutcome';
 
 export interface PickedPerson {
   member_id: string;
@@ -20,35 +22,23 @@ interface PersonTagPickerProps {
   value: PickedPerson[];
   onChange: (next: PickedPerson[]) => void;
   disabled?: boolean;
+  /** People the caller lists itself, so they are not offered again. */
+  alreadyChosen?: string[];
 }
 
-export const PersonTagPicker: React.FC<PersonTagPickerProps> = ({ value, onChange, disabled = false }) => {
+export const PersonTagPicker: React.FC<PersonTagPickerProps> = ({
+  value,
+  onChange,
+  disabled = false,
+  alreadyChosen = [],
+}) => {
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<HistoricalMemberSummary[]>([]);
+  const { results, status, clear } = useArchiveSearch(query, (search) =>
+    historyService.listPeople({ search, limit: 10 }).then((list) => list.items)
+  );
 
-  useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults([]);
-      return undefined;
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      historyService
-        .listPeople({ search: query.trim(), limit: 10 })
-        .then((list) => {
-          if (!cancelled) setResults(list.items);
-        })
-        .catch(() => {
-          if (!cancelled) setResults([]);
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [query]);
-
-  const chosen = new Set(value.map((p) => p.member_id));
+  const chosen = new Set([...value.map((p) => p.member_id), ...alreadyChosen]);
+  const offered = results.filter((p) => !chosen.has(p.id));
 
   return (
     <div className="space-y-2">
@@ -89,31 +79,31 @@ export const PersonTagPicker: React.FC<PersonTagPickerProps> = ({ value, onChang
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={keepEnterFromSaving}
           placeholder="Name or badge number"
           className="form-input"
           disabled={disabled}
         />
       </label>
-      {results.length > 0 && (
+      <SearchOutcome status={status} found={results.length} offered={offered.length} />
+      {offered.length > 0 && (
         <ul className="space-y-1">
-          {results
-            .filter((p) => !chosen.has(p.id))
-            .map((p) => (
-              <li key={p.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChange([...value, { member_id: p.id, display_name: p.display_name }]);
-                    setQuery('');
-                    setResults([]);
-                  }}
-                  className="touch-target-phone text-theme-text-primary text-left text-sm underline"
-                >
-                  {p.display_name}
-                  {p.service_years && <> ({p.service_years})</>}
-                </button>
-              </li>
-            ))}
+          {offered.map((p) => (
+            <li key={p.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  onChange([...value, { member_id: p.id, display_name: p.display_name }]);
+                  setQuery('');
+                  clear();
+                }}
+                className="touch-target-phone text-theme-text-primary text-left text-sm underline"
+              >
+                {p.display_name}
+                {p.service_years && <> ({p.service_years})</>}
+              </button>
+            </li>
+          ))}
         </ul>
       )}
     </div>

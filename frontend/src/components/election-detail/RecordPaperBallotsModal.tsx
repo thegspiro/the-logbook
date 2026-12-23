@@ -110,6 +110,10 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
   // sheet count is the separate ballots-cast field.
   const total = entries.reduce((sum, e) => sum + e.count, 0) + rankedLines.reduce((sum, line) => sum + line.count, 0);
 
+  // Choices picked for a ballot that was never added are on no line, so
+  // recording now would leave that ballot out of the count.
+  const unaddedContests = rankedContests.filter((position) => (drafts[position] ?? []).length > 0);
+
   const chooseRank = (position: string, slot: number, candidateId: string) => {
     const current = drafts[position] ?? [];
     // Choices stay contiguous: clearing a slot drops the ones after it, and
@@ -356,6 +360,16 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
             </p>
           )}
 
+          {unaddedContests.length > 0 && (
+            <p role="alert" className="mt-4 text-sm text-red-700 dark:text-red-300">
+              The ballot you are entering for{' '}
+              {unaddedContests
+                .map((position) => candidateContestLabel({ position }, itemTitles) ?? position)
+                .join(', ')}{' '}
+              has not been added. Press Add ballot, or clear its first choice, before recording.
+            </p>
+          )}
+
           <div className="mt-6 flex items-center justify-between">
             <span className="text-theme-text-muted text-sm" aria-live="polite">
               Total: {total} vote{total !== 1 ? 's' : ''}
@@ -380,7 +394,7 @@ const RecordPaperBallotsModal: React.FC<RecordPaperBallotsModalProps> = ({
                     ballotsCast
                   )
                 }
-                disabled={recording || total === 0 || hasInvalidCount}
+                disabled={recording || total === 0 || hasInvalidCount || unaddedContests.length > 0}
                 className="btn-primary rounded-md disabled:opacity-50"
               >
                 {recording ? 'Recording…' : `Record ${total} Vote${total !== 1 ? 's' : ''}`}

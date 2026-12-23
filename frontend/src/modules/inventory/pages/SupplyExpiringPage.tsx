@@ -32,6 +32,7 @@ import { useAuthStore } from '../../../stores/authStore';
 import { DialogPanel } from '../../../components/ux/DialogPanel';
 import { ScrollCueRow } from '../../../components/ux/ScrollCueRow';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
+import { StockRoomLots } from '../components/StockRoomLots';
 
 const WINDOW_OPTIONS = [30, 60, 90];
 
@@ -68,6 +69,9 @@ const SupplyExpiringPage: React.FC = () => {
   // not: `POST /inventory/items/{id}/lots` is `inventory.manage`, so the
   // control is gated on that rather than on whatever opened the page.
   const canManageStock = useAuthStore((state) => state.checkPermission)('inventory.manage');
+  // The shelf lots come from an `inventory.view` endpoint, which a checklist
+  // officer reading this page on `inventory.check_view` may not hold.
+  const canViewStock = useAuthStore((state) => state.checkPermission)('inventory.view');
   const [daysAhead, setDaysAhead] = useState(30);
   const [items, setItems] = useState<SupplyExpiringItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -440,7 +444,7 @@ const SupplyExpiringPage: React.FC = () => {
         <div className="border-theme-surface-border rounded-lg border border-dashed p-10 text-center">
           <PackageCheck className="mx-auto mb-3 h-10 w-10 text-green-500" />
           <p className="text-theme-text-muted text-sm">
-            Nothing expiring in the next {daysAhead} days. All stocked up.
+            Nothing on the trucks expires in the next {daysAhead} days or is reported used.
           </p>
         </div>
       ) : visibleItems.length === 0 ? (
@@ -466,6 +470,8 @@ const SupplyExpiringPage: React.FC = () => {
       ) : (
         <ul className="space-y-2">{visibleItems.map(renderItem)}</ul>
       )}
+
+      {canViewStock && <StockRoomLots daysAhead={daysAhead} />}
 
       {/* Add-stock sheet */}
       {stockTarget && (

@@ -35,6 +35,8 @@ export interface Event {
   location_id?: string;
   location?: string;
   location_name?: string;
+  /** The picked location's street address, for directions; absent when none is recorded. */
+  location_address?: string | null | undefined;
   location_details?: string;
   start_datetime: string;
   end_datetime: string;
@@ -750,6 +752,12 @@ export interface QRCheckInData {
    */
   user_checked_in_at?: string | null | undefined;
   user_checked_out_at?: string | null | undefined;
+  /** The code for the displayed QR code. Only for people running the event. */
+  check_in_code?: string | null | undefined;
+  /** The lasting code for the event's NFC tag. Only for events.manage. */
+  nfc_tag_key?: string | null | undefined;
+  /** What a good scan is answered with; self check-in needs it (15 minutes). */
+  check_in_pass?: string | null | undefined;
 }
 
 /**
@@ -1342,6 +1350,16 @@ export type VenuePreference = 'their_location' | 'our_station' | 'either';
  * (GET /events/outreach-calendar). A fill pair is null when the event has no
  * live signup sheet, or no apparatus crew, so "none" never reads as "empty".
  */
+/**
+ * A room a restricted meeting holds, as a member outside its audience sees it:
+ * the time and the room, nothing that names the meeting.
+ */
+export interface EventBusyBlock {
+  start_datetime: string;
+  end_datetime: string;
+  location_name: string;
+}
+
 export interface OutreachCalendarItem {
   event_id: string;
   title: string;
@@ -1369,6 +1387,7 @@ export interface EventRequestListItem {
   status: EventRequestStatus;
   date_flexibility: DateFlexibility;
   preferred_date_start?: string;
+  preferred_date_end?: string;
   preferred_timeframe?: string;
   audience_size?: number;
   assigned_to?: string;
@@ -1555,6 +1574,10 @@ export interface EventRequestPublicStatus {
   feedback_sent?: boolean;
   /** The department's IANA timezone, which the page shows times in. */
   timezone?: string | null;
+  /** The department's own name for the type of event. */
+  outreach_type_label?: string | null;
+  /** Whether a later change to the request is emailed to the requester. */
+  email_updates?: boolean;
 }
 
 /** The department's feedback form, as the requester's status page shows it. */

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Camera, FileText, Loader2, Pencil, Trash2 } from 'lucide-react';
+import { Camera, Download, FileText, Loader2, Pencil, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { FileDropzone } from '@/components/ux/FileDropzone';
 import { PromptDialog } from '@/components/ux/PromptDialog';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { facilitiesService, type FacilityDocument, type FacilityPhoto } from '@/services/facilitiesServices';
+import { documentsService } from '@/services/documentsService';
+import { saveFile } from '@/utils/fileDownload';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { blankToNull } from '@/utils/formValues';
 import { LoadFailedNotice } from '@/components/training/LoadFailedNotice';
@@ -30,6 +32,10 @@ interface FilesSectionProps {
 }
 
 /** Photos are baseline operational records; facility documents are sensitive. */
+/** The caption of a photo, or the description of a document. */
+const noteOn = (item: FacilityPhoto | FacilityDocument) =>
+  ('caption' in item && item.caption) || ('description' in item && item.description) || null;
+
 export default function FilesSection({
   facilityId,
   canCreate,
@@ -94,6 +100,14 @@ export default function FilesSection({
     }
   };
 
+  const download = async (documentId: string, name: string) => {
+    try {
+      saveFile(await documentsService.downloadDocument(documentId, name));
+    } catch (error) {
+      toast.error(getErrorMessage(error, `Unable to download ${name}`));
+    }
+  };
+
   const submitEdit = async (value: string) => {
     if (!editTarget) return;
     const target = editTarget;
@@ -119,7 +133,7 @@ export default function FilesSection({
     if (
       !(await confirm({
         title: `Delete ${kind}?`,
-        message: `Remove “${item.fileName ?? 'file'}” from this facility?`,
+        message: `Remove “${item.fileName ?? 'file'}” from this facility? If it was uploaded here and nothing else uses it, the file is deleted from Documents too.`,
         confirmLabel: 'Delete',
         variant: 'danger',
       }))
@@ -159,8 +173,22 @@ export default function FilesSection({
         <div className="space-y-2">
           {items.map((item) => (
             <div key={item.id} className="card-secondary flex items-center justify-between p-3">
-              <span className="text-theme-text-primary truncate">{item.fileName}</span>
+              <span className="min-w-0">
+                <span className="text-theme-text-primary block truncate">{item.fileName}</span>
+                {noteOn(item) && (
+                  <span className="text-theme-text-muted block text-sm break-words">{noteOn(item)}</span>
+                )}
+              </span>
               <div className="flex gap-1">
+                {item.documentId && (
+                  <button
+                    aria-label={`Download ${item.fileName}`}
+                    onClick={() => void download(item.documentId ?? '', item.fileName ?? 'file')}
+                    className="p-2"
+                  >
+                    <Download className="h-4 w-4" />
+                  </button>
+                )}
                 {canEdit && (
                   <button
                     aria-label={`Edit ${item.fileName}`}
@@ -199,6 +227,11 @@ export default function FilesSection({
             label={uploading ? 'Uploading…' : 'Upload a photo or document'}
             maxSizeMB={MAX_DOCUMENT_MB}
           />
+          {!canViewSensitive && (
+            <p className="text-theme-text-muted mt-2 text-sm">
+              You can upload a document, but only people with access to sensitive facility records see it listed.
+            </p>
+          )}
         </div>
       )}
       {loadError ? (

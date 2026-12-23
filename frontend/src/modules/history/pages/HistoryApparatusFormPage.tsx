@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
 import { useEnabledModules } from '../../../hooks/useEnabledModules';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { DesignationsEditor } from '../components/DesignationsEditor';
 import { EditKindChoice } from '../components/EditKindChoice';
@@ -33,6 +34,7 @@ import {
   apparatusForCreate,
   apparatusFormFrom,
   apparatusForUpdate,
+  figureProblem,
   type ApparatusForm,
 } from '../utils/apparatusCatalogue';
 
@@ -115,6 +117,15 @@ export const HistoryApparatusFormPage: React.FC = () => {
   const [editNote, setEditNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The form as it was opened: any change to it makes another object.
+  const [opened, setOpened] = useState(form);
+  const cancel = useDiscardGuard({
+    isDirty: form !== opened,
+    onClose: () => {
+      const kept = item?.id;
+      void navigate(kept ? `/history/apparatus/${kept}` : '/history/apparatus');
+    },
+  });
 
   useEffect(() => {
     void historyListService
@@ -138,7 +149,9 @@ export const HistoryApparatusFormPage: React.FC = () => {
           return;
         }
         setItem(loaded);
-        setForm(apparatusFormFrom(loaded));
+        const filled = apparatusFormFrom(loaded);
+        setForm(filled);
+        setOpened(filled);
       })
       .catch((err: unknown) => setError(getErrorMessage(err, 'Unable to load this apparatus.')));
   }, [apparatusId]);
@@ -175,6 +188,11 @@ export const HistoryApparatusFormPage: React.FC = () => {
     e.preventDefault();
     if (!form.name.trim()) {
       toast.error('Enter a name');
+      return;
+    }
+    const problem = figureProblem(form);
+    if (problem) {
+      toast.error(problem);
       return;
     }
     setSaving(true);
@@ -249,9 +267,9 @@ export const HistoryApparatusFormPage: React.FC = () => {
           {text('make', 'Make', 100)}
           {text('model', 'Model', 100)}
           {text('body_builder', 'Body builder', 100)}
-          {text('pump_gpm', 'Pump (GPM)', 6, 'numeric')}
-          {text('tank_gallons', 'Tank (gallons)', 6, 'numeric')}
-          {text('ladder_feet', 'Ladder (feet)', 4, 'numeric')}
+          {text('pump_gpm', 'Pump (GPM)', 7, 'numeric')}
+          {text('tank_gallons', 'Tank (gallons)', 7, 'numeric')}
+          {text('ladder_feet', 'Ladder (feet)', 5, 'numeric')}
           <PartialDateInput
             label="Into service"
             value={form.in_service_date}
@@ -361,17 +379,14 @@ export const HistoryApparatusFormPage: React.FC = () => {
             note={editNote}
             onNoteChange={setEditNote}
             isPublic={item.publication_level === 'public'}
+            changesWaiting={item.public_changes_pending}
           />
         )}
         <div className="flex gap-2">
           <button type="submit" disabled={saving} className="btn-primary rounded-md px-4 py-2 text-sm font-medium">
             {saving ? 'Saving…' : item ? 'Save' : 'Add apparatus'}
           </button>
-          <button
-            type="button"
-            onClick={() => void navigate(item ? `/history/apparatus/${item.id}` : '/history/apparatus')}
-            className="btn-secondary rounded-md px-4 py-2 text-sm"
-          >
+          <button type="button" onClick={cancel} className="btn-secondary rounded-md px-4 py-2 text-sm">
             Cancel
           </button>
         </div>

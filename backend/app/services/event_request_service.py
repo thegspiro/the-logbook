@@ -58,6 +58,8 @@ STATUS_LABELS = {
     "cancelled": "Cancelled",
 }
 
+EMAIL_NOT_SENT = "The email could not be sent. Try again shortly."
+
 
 def request_status_closing(status_value: str, org_name: str) -> str:
     """The last line of the Event Request Status email (owner decision,
@@ -655,7 +657,7 @@ async def send_status_link(
         outreach_type=outreach_type_label(org, event_request.outreach_type),
         status_url=url,
         event_date=(
-            _format_local_when(event_request.event_date, org)
+            format_local_when(event_request.event_date, org)
             if event_request.event_date
             else ""
         ),
@@ -664,7 +666,7 @@ async def send_status_link(
         organization_id=str(event_request.organization_id),
     )
     if not sent:
-        raise ValueError("The email could not be sent. Try again shortly.")
+        raise ValueError(EMAIL_NOT_SENT)
 
     sent_at = datetime.now(timezone.utc)
     event_request.status_link_sent_at = sent_at
@@ -721,7 +723,7 @@ def render_request_template(
         "organization_name": event_request.organization_name or "",
         "organization_logo_img": "",
         "event_date": (
-            _format_local_when(event_request.event_date, org)
+            format_local_when(event_request.event_date, org)
             if event_request.event_date
             else "TBD"
         ),
@@ -796,6 +798,39 @@ async def _load_current_assignee(
     return result.scalar_one_or_none()
 
 
+# The triggers that hand a coordinator a request they did not have.
+_ASSIGNMENT_TRIGGERS = ("on_submitted", "on_assigned")
+
+
+def _assignee_wording(
+    trigger_key: str, status_label: str, extra_context: Optional[dict]
+) -> tuple[str, str, str]:
+    """``(subject heading, first sentence, closing)`` of a coordinator's email.
+
+    Only an assignment is new to them; every other trigger is news about a
+    request they already have.
+    """
+    if trigger_key in _ASSIGNMENT_TRIGGERS:
+        return (
+            "New Event Request Assigned",
+            "A new event request has been assigned to you:",
+            "Please review and begin processing this request. ",
+        )
+    if trigger_key == "days_before_event":
+        return (
+            "Outreach Event Coming Up",
+            "An outreach event you coordinate is coming up:",
+            "",
+        )
+    note = (extra_context or {}).get("message") or ""
+    return (
+        f"Event Request {status_label}",
+        f"An event request you coordinate is now {status_label.lower()}"
+        + (f" ({note}):" if note else ":"),
+        "",
+    )
+
+
 async def send_request_notification(
     db: AsyncSession,
     event_request: EventRequest,
@@ -804,6 +839,7 @@ async def send_request_notification(
     extra_context: Optional[dict] = None,
     template: Any = None,
     skip_requester: bool = False,
+    tell_assignee: bool = False,
 ) -> bool:
     """
     Send email notification based on pipeline trigger settings.
@@ -818,11 +854,16 @@ async def send_request_notification(
     entering a request can decline the acknowledgement because they have just
     told the caller everything it says. The coordinator's own copy still goes.
 
+    ``tell_assignee`` emails the coordinator whatever the trigger's
+    ``notify_assignee`` says, for a change the coordinator did not make: the
+    requester withdrawing.
+
     Returns True when the configured work completed — including "the trigger is
-    switched off, so there was nothing to send". Returns False only when
-    delivery raised, which is what lets the scheduled reminder tell a real send
-    apart from a failed one before it writes its ledger entry: a failure
-    recorded as a send retires that reminder permanently.
+    switched off, so there was nothing to send". Returns False when delivery
+    raised or every email attempted was refused (``send_email`` counts a
+    failure rather than raising), which is what lets the scheduled reminder
+    tell a real send apart from a failed one before it writes its ledger entry:
+    a failure recorded as a send retires that reminder permanently.
     """
     try:
         from app.services.email_service import EmailService
@@ -844,6 +885,8 @@ async def send_request_notification(
             else str(event_request.status)
         )
         status_label = STATUS_LABELS.get(status_value, status_value)
+        attempted = 0
+        delivered = 0
 
         # Notify the requester
         if (
@@ -860,7 +903,7 @@ async def send_request_notification(
 
             org_name = org.name if org else "Department"
             event_date = (
-                _format_local_when(event_request.event_date, org)
+                format_local_when(event_request.event_date, org)
                 if event_request.event_date
                 else ""
             )
@@ -947,7 +990,8 @@ async def send_request_notification(
 
             if rendered is not None:
                 subject, html_body, text_body = rendered
-                await email_service.send_email(
+                attempted += 1
+                sent, _failed = await email_service.send_email(
                     to_emails=[event_request.contact_email],
                     subject=subject,
                     html_body=html_body,
@@ -955,9 +999,12 @@ async def send_request_notification(
                     db=db,
                     template_type=EmailTemplateType.EVENT_REQUEST_STATUS.value,
                 )
+                delivered += sent
 
         # Notify the assigned coordinator
-        if trigger_config.get("notify_assignee", False) and event_request.assigned_to:
+        if (
+            tell_assignee or trigger_config.get("notify_assignee", False)
+        ) and event_request.assigned_to:
             assignee = await _load_current_assignee(
                 db, event_request.assigned_to, org.id
             )
@@ -970,9 +1017,10 @@ async def send_request_notification(
                     department_required_kinds(org),
                 )
             ):
+                from app.core.config import settings
                 from app.services.email_service import build_email_logo_html
 
-                outreach_label = event_request.outreach_type.replace("_", " ").title()
+                outreach_label = outreach_type_label(org, event_request.outreach_type)
                 e_assignee = _html.escape(
                     assignee.preferred_name or assignee.first_name or ""
                 )
@@ -980,26 +1028,42 @@ async def send_request_notification(
                 e_outreach = _html.escape(outreach_label)
                 e_org_name = _html.escape(event_request.organization_name or "N/A")
                 _logo = build_email_logo_html(org)
-                subject = f"New Event Request Assigned — {outreach_label}"
+                heading, lead, closing = _assignee_wording(
+                    trigger_key, status_label, extra_context
+                )
+                subject = f"{heading} — {outreach_label}"
+                e_when = (
+                    _html.escape(format_local_when(event_request.event_date, org))
+                    if event_request.event_date
+                    else ""
+                )
+                when_row = f"<li><strong>Date:</strong> {e_when}</li>" if e_when else ""
+                request_url = _html.escape(
+                    f"{(settings.FRONTEND_URL or '').rstrip('/')}"
+                    f"/events/admin/requests/{event_request.id}"
+                )
                 body = f"""<div style="font-family:Arial,sans-serif;max-width:600px;">
 {_logo}
 <p>Hello {e_assignee},</p>
-<p>A new event request has been assigned to you:</p>
+<p>{_html.escape(lead)}</p>
 <ul>
 <li><strong>Contact:</strong> {e_contact}</li>
 <li><strong>Type:</strong> {e_outreach}</li>
 <li><strong>Organization:</strong> {e_org_name}</li>
+{when_row}
 </ul>
-<p>Please review and begin processing this request.</p>
+<p>{closing}<a href="{request_url}">Open the request</a>.</p>
 </div>"""
 
-                await email_service.send_email(
+                attempted += 1
+                sent, _failed = await email_service.send_email(
                     to_emails=[assignee.email],
                     subject=subject,
                     html_body=body,
                     db=db,
                     template_type="event_request_assigned",
                 )
+                delivered += sent
 
                 # Only NotificationLog's own columns: an unknown key is a
                 # TypeError that log_notification swallows with a rollback, so
@@ -1012,10 +1076,14 @@ async def send_request_notification(
                         "channel": "email",
                         "category": "events",
                         "subject": subject,
-                        "message": f"New event request from {event_request.contact_name}",
+                        "message": (
+                            f"New event request from {event_request.contact_name}"
+                            if trigger_key in _ASSIGNMENT_TRIGGERS
+                            else f"{heading}: {event_request.contact_name}"
+                        ),
                     },
                 )
-        return True
+        return attempted == 0 or delivered > 0
     except Exception as e:
         # A failed notification must not roll back an event request the public
         # already submitted — but swallowing it without a trace meant nobody
@@ -1082,7 +1150,7 @@ def _org_timezone(org: Optional[Organization]):
         return timezone.utc
 
 
-def _format_local_when(value: datetime, org: Optional[Organization]) -> str:
+def format_local_when(value: datetime, org: Optional[Organization]) -> str:
     """An event request's date as the department reads it, for an email body."""
     aware = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
     return aware.astimezone(_org_timezone(org)).strftime("%B %d, %Y at %I:%M %p")
@@ -1581,7 +1649,7 @@ async def email_volunteer_call(
     message: Optional[str],
     db: AsyncSession,
     setup_minutes: Optional[int] = None,
-) -> None:
+) -> int:
     """Email a call for help on an outreach event to ``recipients``.
 
     Shared by a request's call (``send_volunteer_call``) and an event's own
@@ -1595,6 +1663,9 @@ async def email_volunteer_call(
     during the week, not one of the alerts in ``SmsAlert`` — see CLAUDE.md
     pitfall #18. It is also additive: it does not replace the coordinator's
     own conversations, it gives everyone the same details at once.
+
+    Returns how many were sent. Raises ``ValueError`` when none was, so a
+    caller cannot record or report a call nobody received.
     """
     from app.core.config import settings
     from app.services.email_service import EmailService, wrap_email_body
@@ -1667,7 +1738,7 @@ async def email_volunteer_call(
         ]
 
     email_service = EmailService(organization=org)
-    await email_service.send_email(
+    sent, _failed = await email_service.send_email(
         to_emails=recipients,
         subject=subject,
         html_body=html_body,
@@ -1675,6 +1746,19 @@ async def email_volunteer_call(
         db=db,
         template_type="event_request_volunteer_call",
     )
+    if not sent:
+        raise ValueError(EMAIL_NOT_SENT)
+    return sent
+
+
+def volunteer_call_message(sent: int, chosen: int) -> str:
+    """What the officer who sent a volunteer call is told about it."""
+    message = (
+        f"Volunteer call emailed to {sent} {'member' if sent == 1 else 'members'}."
+    )
+    if chosen > sent:
+        message += f" {chosen - sent} could not be sent."
+    return message
 
 
 async def roles_still_needed(
@@ -1710,6 +1794,11 @@ async def send_volunteer_call(
     """Email the membership asking who can help cover a scheduled request."""
     if not event_request.event_date:
         raise ValueError("Confirm a date before asking the membership for help.")
+    end = event_request.event_end_date or event_request.event_date
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=timezone.utc)
+    if end <= datetime.now(timezone.utc):
+        raise ValueError("This event has already happened.")
     audience = audience or AudienceFilter()
     recipients, skipped = await volunteer_call_recipients(
         db, org, str(event_request.organization_id), audience
@@ -1719,7 +1808,14 @@ async def send_volunteer_call(
     # doing. "We need two people" tells them nothing; "2 x Tour Guide, 1 x
     # Educator" tells them whether it is a job they can do.
     detail_rows: list[tuple[str, str]] = []
-    still_needed = await roles_still_needed(db, event_request, org)
+    # A sheet a postponement stood down keeps its link but takes no signups, so
+    # it is no sheet here, as everywhere else that reads it.
+    sheet_open = await get_live_staffing_shift(db, event_request) is not None
+    still_needed = (
+        await roles_still_needed(db, event_request, org)
+        if sheet_open
+        else describe_roles(org, event_request.staffing_roles)
+    )
     if still_needed:
         detail_rows.append(("Roles needed", still_needed))
     if event_request.venue_address:
@@ -1729,19 +1825,18 @@ async def send_volunteer_call(
     if event_request.age_group:
         detail_rows.append(("Audience", event_request.age_group))
 
-    await email_volunteer_call(
+    sent = await email_volunteer_call(
         org,
         recipients,
         label=outreach_type_label(org, event_request.outreach_type),
         requester=event_request.organization_name or event_request.contact_name,
         start=event_request.event_date,
         detail_rows=detail_rows,
-        sheet_open=bool(event_request.staffing_shift_id),
+        sheet_open=sheet_open,
         message=message,
         db=db,
         setup_minutes=owner_setup_minutes(event_request),
     )
-    sent = len(recipients)
 
     sent_at = datetime.now(timezone.utc)
     event_request.volunteer_call_sent_at = sent_at
@@ -1759,7 +1854,7 @@ async def send_volunteer_call(
         )
     )
     return {
-        "message": f"Volunteer call emailed to {sent} members.",
+        "message": volunteer_call_message(sent, len(recipients)),
         "recipients": sent,
         "skipped_opted_out": skipped,
         "volunteer_call_sent_at": sent_at,

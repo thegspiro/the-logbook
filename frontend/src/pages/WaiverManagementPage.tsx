@@ -76,6 +76,8 @@ interface UnifiedWaiver {
   source: 'leave' | 'training_waiver';
   exempt_from_training_waiver?: boolean;
   linked_training_waiver_id?: string | null;
+  /** The requirements a training waiver is limited to; null when it covers all. */
+  requirement_ids?: string[] | null;
 }
 
 /**
@@ -135,6 +137,7 @@ export const WaiverManagementPage: React.FC = () => {
   const [trainingWaivers, setTrainingWaivers] = useState<TrainingWaiverResponse[]>([]);
   const [members, setMembers] = useState<User[]>([]);
   const [requirements, setRequirements] = useState<TrainingRequirement[]>([]);
+  const [requirementsFailed, setRequirementsFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Why training waivers are missing from the lists, when they are (owner
@@ -190,11 +193,13 @@ export const WaiverManagementPage: React.FC = () => {
         memberStatusService.listLeavesOfAbsence({ active_only: false }),
         loadTrainingWaivers(),
         userService.getUsers(),
-        // For scoping a training-only waiver; degrades like the waivers above.
-        trainingService.getRequirements({ active_only: true }).catch(() => [] as TrainingRequirement[]),
+        // For scoping a training-only waiver, and naming what one is scoped to;
+        // null when it failed, which the form says.
+        trainingService.getRequirements({ active_only: true }).catch(() => null),
       ]);
       setLeaves(leavesData);
-      setRequirements(requirementsData);
+      setRequirements(requirementsData ?? []);
+      setRequirementsFailed(requirementsData === null);
       setTrainingWaivers(waiverLoad.waivers);
       setTrainingWaiversNote(waiverLoad.note);
       setTrainingWaiversFailed(waiverLoad.failed);
@@ -203,6 +208,15 @@ export const WaiverManagementPage: React.FC = () => {
       setError('Unable to load waivers. Refresh the page to try again.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const retryRequirements = async () => {
+    try {
+      setRequirements(await trainingService.getRequirements({ active_only: true }));
+      setRequirementsFailed(false);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'The training requirements could not be loaded.'));
     }
   };
 
@@ -263,6 +277,7 @@ export const WaiverManagementPage: React.FC = () => {
         granted_at: waiver.granted_at,
         active: waiver.active,
         source: 'training_waiver',
+        requirement_ids: waiver.requirement_ids,
       });
     }
 
@@ -310,7 +325,7 @@ export const WaiverManagementPage: React.FC = () => {
       if (!formData.start_date) throw new Error('Start date is required');
       if (!formData.is_permanent && !formData.end_date) throw new Error('Enter an end date, or check Permanent');
       if (!formData.is_permanent && formData.end_date < formData.start_date)
-        throw new Error('End date must be after start date');
+        throw new Error('The end date cannot be before the start date');
 
       let extendedExisting = false;
       const endDate = formData.is_permanent ? undefined : formData.end_date;
@@ -389,6 +404,38 @@ export const WaiverManagementPage: React.FC = () => {
       toast.error(getErrorMessage(err, 'Failed to deactivate waiver'));
     }
   };
+
+  /** A waiver limited to some requirements is not one from all training. */
+  const limitedTo = (waiver: UnifiedWaiver): string | null => {
+    if (!waiver.requirement_ids?.length) return null;
+    const names = requirements.filter((r) => waiver.requirement_ids?.includes(r.id)).map((r) => r.name);
+    const unnamed = waiver.requirement_ids.length - names.length;
+    // One since retired, or a list that did not load.
+    if (unnamed > 0) names.push(`${unnamed} ${unnamed === 1 ? 'requirement' : 'requirements'} not named here`);
+    return `Only: ${names.join(', ')}`;
+  };
+
+  // Nobody changes their own leave (ADV2-9); the server refuses it, so the
+  // button is not offered. Ending one's own is allowed: it excuses nothing.
+  const editLeaveButton = (waiver: UnifiedWaiver) =>
+    waiver.source === 'leave' &&
+    waiver.user_id !== currentUserId && (
+      <button
+        onClick={() =>
+          setEditingLeave({
+            id: waiver.id,
+            member_name: waiver.member_name,
+            start_date: waiver.start_date,
+            end_date: waiver.end_date,
+            reason: waiver.reason,
+          })
+        }
+        className="mr-3 text-xs text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+        aria-label={`Edit the leave for ${waiver.member_name}`}
+      >
+        Edit
+      </button>
+    );
 
   // Active members sorted by name for the member picker
   const activeMembers = useMemo(() => {
@@ -553,15 +600,20 @@ export const WaiverManagementPage: React.FC = () => {
                           {getWaiverTypeLabel(waiver.waiver_type)}
                         </td>
                         <td data-label="Applies To" className="px-4 py-3">
-                          <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-1 text-xs">
-                            {waiver.applies_to === 'all'
-                              ? 'Training, Meetings, Shifts'
-                              : waiver.applies_to === 'training'
-                                ? 'Training Only'
-                                : waiver.applies_to === 'meetings'
-                                  ? 'Meetings & Shifts'
-                                  : waiver.applies_to}
-                          </span>
+                          <div className="min-w-0">
+                            <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-1 text-xs">
+                              {waiver.applies_to === 'all'
+                                ? 'Training, Meetings, Shifts'
+                                : waiver.applies_to === 'training'
+                                  ? 'Training Only'
+                                  : waiver.applies_to === 'meetings'
+                                    ? 'Meetings & Shifts'
+                                    : waiver.applies_to}
+                            </span>
+                            {limitedTo(waiver) && (
+                              <p className="text-theme-text-muted mt-1 text-xs">{limitedTo(waiver)}</p>
+                            )}
+                          </div>
                         </td>
                         <td data-label="Period" className="text-theme-text-secondary px-4 py-3 text-sm">
                           {formatDate(waiver.start_date, tz)} -{' '}
@@ -574,25 +626,7 @@ export const WaiverManagementPage: React.FC = () => {
                         </td>
                         <td data-label="Actions" className="px-4 py-3 text-right whitespace-nowrap">
                           <div className="min-w-0">
-                            {/* Nobody changes their own leave (ADV2-9); the server
-                                refuses it, so the button is not offered. */}
-                            {waiver.source === 'leave' && waiver.user_id !== currentUserId && (
-                              <button
-                                onClick={() =>
-                                  setEditingLeave({
-                                    id: waiver.id,
-                                    member_name: waiver.member_name,
-                                    start_date: waiver.start_date,
-                                    end_date: waiver.end_date,
-                                    reason: waiver.reason,
-                                  })
-                                }
-                                className="mr-3 text-xs text-blue-700 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-                                aria-label={`Edit the leave for ${waiver.member_name}`}
-                              >
-                                Edit
-                              </button>
-                            )}
+                            {editLeaveButton(waiver)}
                             <button
                               onClick={() => {
                                 void handleDeactivate(waiver);
@@ -762,6 +796,20 @@ export const WaiverManagementPage: React.FC = () => {
                           : 'Only the ticked requirements are excused; the member is held to the rest.'}
                       </p>
                     </fieldset>
+                  )}
+
+                {formData.applies_to.includes('training') &&
+                  !formData.applies_to.includes('leave') &&
+                  requirementsFailed && (
+                    <div className="alert-warning flex flex-wrap items-center justify-between gap-3" role="alert">
+                      <p className="text-sm">
+                        The list of training requirements could not be loaded. As it stands, this waiver would excuse
+                        every one of them.
+                      </p>
+                      <button type="button" className="btn-secondary btn-sm" onClick={() => void retryRequirements()}>
+                        Try again
+                      </button>
+                    </div>
                   )}
 
                 {/* Date Range */}
@@ -955,15 +1003,20 @@ export const WaiverManagementPage: React.FC = () => {
                             {getWaiverTypeLabel(waiver.waiver_type)}
                           </td>
                           <td data-label="Applies To" className="px-4 py-3">
-                            <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-1 text-xs">
-                              {waiver.applies_to === 'all'
-                                ? 'All'
-                                : waiver.applies_to === 'training'
-                                  ? 'Training'
-                                  : waiver.applies_to === 'meetings'
-                                    ? 'Meetings/Shifts'
-                                    : waiver.applies_to}
-                            </span>
+                            <div className="min-w-0">
+                              <span className="bg-theme-surface-hover text-theme-text-secondary rounded-full px-2 py-1 text-xs">
+                                {waiver.applies_to === 'all'
+                                  ? 'All'
+                                  : waiver.applies_to === 'training'
+                                    ? 'Training'
+                                    : waiver.applies_to === 'meetings'
+                                      ? 'Meetings/Shifts'
+                                      : waiver.applies_to}
+                              </span>
+                              {limitedTo(waiver) && (
+                                <p className="text-theme-text-muted mt-1 text-xs">{limitedTo(waiver)}</p>
+                              )}
+                            </div>
                           </td>
                           <td data-label="Period" className="text-theme-text-secondary px-4 py-3 text-sm">
                             {formatDate(waiver.start_date, tz)} -{' '}
@@ -976,14 +1029,19 @@ export const WaiverManagementPage: React.FC = () => {
                           </td>
                           <td data-label="Actions" className="px-4 py-3 text-right">
                             {waiver.active && (
-                              <button
-                                onClick={() => {
-                                  void handleDeactivate(waiver);
-                                }}
-                                className="text-xs text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
-                              >
-                                Deactivate
-                              </button>
+                              <div className="min-w-0">
+                                {/* Here too: the Active tab does not list a leave that
+                                    has not started. */}
+                                {editLeaveButton(waiver)}
+                                <button
+                                  onClick={() => {
+                                    void handleDeactivate(waiver);
+                                  }}
+                                  className="text-xs text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                                >
+                                  Deactivate
+                                </button>
+                              </div>
                             )}
                           </td>
                         </tr>

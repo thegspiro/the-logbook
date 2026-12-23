@@ -5,6 +5,7 @@ import { createMockApiError, renderWithRouter } from '../test/utils';
 import type { DocumentRecord } from '../services/formsServices';
 
 const mockGetFolders = vi.fn();
+const mockGetUploadFolders = vi.fn();
 const mockGetDocuments = vi.fn();
 const mockGetSummary = vi.fn();
 const mockDownloadDocument = vi.fn();
@@ -16,6 +17,7 @@ const mockSaveFile = vi.fn();
 vi.mock('../services/api', () => ({
   documentsService: {
     getFolders: (...args: unknown[]) => mockGetFolders(...args) as unknown,
+    getUploadFolders: (...args: unknown[]) => mockGetUploadFolders(...args) as unknown,
     getDocuments: (...args: unknown[]) => mockGetDocuments(...args) as unknown,
     getSummary: (...args: unknown[]) => mockGetSummary(...args) as unknown,
     downloadDocument: (...args: unknown[]) => mockDownloadDocument(...args) as unknown,
@@ -74,6 +76,8 @@ beforeEach(() => {
   // makes this return false would otherwise leak into every test after it
   // (CLAUDE.md pitfall #28). Most of this file assumes documents.manage.
   mockAuthState.checkPermission = vi.fn().mockReturnValue(true);
+  mockGetUploadFolders.mockReset();
+  mockGetUploadFolders.mockResolvedValue([{ id: 'f1', path: 'SOPs', visibility: 'organization', is_default: false }]);
   mockGetFolders.mockReset();
   mockGetDocuments.mockReset();
   mockGetSummary.mockReset();
@@ -638,8 +642,33 @@ describe('DocumentsPage', () => {
     await user.click(await screen.findByRole('button', { name: /sops/i }));
     await user.click(screen.getByRole('button', { name: /upload document/i }));
 
+    expect(await screen.findByRole('option', { name: 'SOPs (current)' })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: 'Folder' })).toHaveValue('f1');
-    expect(screen.getByRole('option', { name: 'SOPs (current)' })).toBeInTheDocument();
+  });
+
+  it('files nothing until a folder is chosen when the one on screen takes no uploads', async () => {
+    mockGetUploadFolders.mockResolvedValue([
+      { id: 'g', path: 'General Documents', visibility: 'organization', is_default: true },
+    ]);
+    mockUploadDocument.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderWithRouter(<DocumentsPage />);
+    await user.click(await screen.findByRole('button', { name: /sops/i }));
+    await user.click(screen.getByRole('button', { name: /upload document/i }));
+    const dialog = screen.getByRole('dialog', { name: 'Upload Document' });
+    expect(await within(dialog).findByText('SOPs does not take uploads. Choose another folder.')).toBeInTheDocument();
+
+    await user.upload(
+      within(dialog).getByLabelText(/file/i, { selector: 'input[type="file"]' }),
+      new File(['x'], 'a.pdf')
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Upload' }));
+    expect(within(dialog).getByText('Choose the folder to file this in.')).toBeInTheDocument();
+    expect(mockUploadDocument).not.toHaveBeenCalled();
+
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Folder' }), '');
+    await user.click(within(dialog).getByRole('button', { name: 'Upload' }));
+    await waitFor(() => expect(mockUploadDocument).toHaveBeenCalled());
   });
 
   it('keeps the folder selected when only its documents fail to load', async () => {

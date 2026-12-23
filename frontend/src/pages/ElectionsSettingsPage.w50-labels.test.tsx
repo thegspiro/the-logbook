@@ -82,4 +82,16 @@ describe('ElectionsSettingsPage — visible switch labels (W50-46)', () => {
       expect(screen.getByText(name)).toBeVisible();
     }
   });
+
+  // Each control saves the whole settings object, so built-in values shown
+  // after a failed load would replace the department's own on the first tap.
+  it('offers no switch until the settings have loaded', async () => {
+    mockGetSettings.mockRejectedValue(new Error('Server unavailable'));
+    window.history.pushState({}, '', '/elections/settings?tab=features');
+    renderWithRouter(<ElectionsSettingsPage />);
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Server unavailable');
+    expect(screen.queryAllByRole('switch')).toHaveLength(0);
+  });
 });

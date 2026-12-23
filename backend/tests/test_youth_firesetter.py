@@ -473,3 +473,55 @@ def test_every_route_needs_the_youth_firesetter_permission(path, method):
         if isinstance(d.call, PermissionChecker)
     ]
     assert checker.required_permissions == ["youth_firesetter.manage"]
+
+
+class TestTheDatesOfACase:
+    async def _refused(self, change) -> str:
+        with pytest.raises(HTTPException) as refused:
+            await change
+        assert refused.value.status_code == 400
+        return str(refused.value.detail)
+
+    async def test_it_cannot_close_in_the_future(self, db_session, dept):
+        """The details are cleared a set period after the close date."""
+        _, (worker, _other) = dept
+        case = await _open(db_session, worker)
+
+        reason = await self._refused(
+            _update(
+                db_session,
+                worker,
+                case.id,
+                status="closed",
+                outcome="completed",
+                closed_on=TODAY + timedelta(days=1),
+            )
+        )
+
+        assert "cannot close in the future" in reason
+
+    async def test_the_referral_date_cannot_be_cleared(self, db_session, dept):
+        _, (worker, _other) = dept
+        case = await _open(db_session, worker)
+
+        reason = await self._refused(
+            _update(db_session, worker, case.id, referred_on=None)
+        )
+
+        assert "date of the referral" in reason
+
+    async def test_the_referral_cannot_move_past_a_session(self, db_session, dept):
+        _, (worker, _other) = dept
+        case = await _open(db_session, worker)
+        await add_session(
+            case_id=case.id,
+            body=YouthFiresetterSessionCreate(held_on=TODAY - timedelta(days=10)),
+            db=db_session,
+            current_user=worker,
+        )
+
+        reason = await self._refused(
+            _update(db_session, worker, case.id, referred_on=TODAY - timedelta(days=5))
+        )
+
+        assert "after a recorded session" in reason

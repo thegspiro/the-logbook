@@ -64,7 +64,11 @@ export const useEventNotifications = (eventId: string | undefined) => {
       try {
         setSendingReminders(true);
         const result = await eventService.sendReminders(eventId, reminderType);
-        toast.success(`${result.sent_count} reminder(s) queued`);
+        toast.success(
+          result.sent_count === 0
+            ? 'No reminders sent: there is nobody to remind.'
+            : `${result.sent_count} ${result.sent_count === 1 ? 'reminder' : 'reminders'} sent`
+        );
       } catch (err) {
         toast.error(getErrorDetail(err) || 'Failed to send reminders');
       } finally {

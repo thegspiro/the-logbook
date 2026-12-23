@@ -346,7 +346,7 @@ class TestAMinutesDocument:
                     "superseded_on": "May 2",
                     "closed": "May 1",
                     "eligible_voters": 40,
-                    "ballots_cast": 30,
+                    "votes_cast": 30,
                     "turnout_percentage": 75,
                     "contests": [
                         {
@@ -388,7 +388,9 @@ class TestAMinutesDocument:
         assert " — assigned to A — due May 1 — Open" in body
         assert "From 8:00 to 8:20" in body
         assert "(added after adoption) (superseded)" in body
-        assert "Closed May 1 · 30 of 40 voted · 75% turnout" in body
+        assert (
+            "Closed May 1 · 40 eligible to vote · 30 votes cast · 75% turnout" in body
+        )
         assert ": 20 (66.7%) — elected" in body
         assert "B: 10 (33.3%)</li>" in body
         assert "Adopted on June 1 as amended." in body

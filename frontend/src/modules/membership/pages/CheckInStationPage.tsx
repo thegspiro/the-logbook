@@ -633,7 +633,9 @@ const CheckInStationPage: React.FC = () => {
                 <p className="text-theme-text-primary text-xl font-semibold">{result.memberName || 'Card read'}</p>
                 <p className="text-theme-text-secondary">{result.message}</p>
                 {result.durationMinutes != null && (
-                  <p className="text-theme-text-secondary text-sm">{result.durationMinutes} minutes recorded.</p>
+                  <p className="text-theme-text-secondary text-sm">
+                    {result.durationMinutes} {result.durationMinutes === 1 ? 'minute' : 'minutes'} recorded.
+                  </p>
                 )}
               </div>
             </div>

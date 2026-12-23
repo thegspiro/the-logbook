@@ -1,12 +1,20 @@
 import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
+import DateTimeQuarterHour from '../ux/DateTimeQuarterHour';
+import { formatDateTime, getTodayLocalDate, localToUTC } from '../../utils/dateFormatting';
 
 interface RollbackElectionModalProps {
   currentStatus: string;
   targetStatus: string;
   rolling: boolean;
   error: string | null;
-  onSubmit: (reason: string) => void;
+  /** When voting was set to end. Reopening after it needs a new end. */
+  endDate: string;
+  /** No votes were cast, so reopening retires every ballot link already sent. */
+  linksRetired: boolean;
+  timezone: string;
+  /** `newEndDate` is the picker's department-zone value, or undefined to keep the end as it is. */
+  onSubmit: (reason: string, newEndDate: string | undefined) => void;
   onClose: () => void;
 }
 
@@ -15,12 +23,24 @@ const RollbackElectionModal: React.FC<RollbackElectionModalProps> = ({
   targetStatus,
   rolling,
   error,
+  endDate,
+  linksRetired,
+  timezone,
   onSubmit,
   onClose,
 }) => {
   const dialogRef = useDialog<HTMLDivElement>({ onClose, closeOnEscape: !rolling });
 
   const [rollbackReason, setRollbackReason] = useState('');
+  const [newEndDate, setNewEndDate] = useState('');
+
+  // Reopened past its end, the election would close again within minutes, so
+  // the server refuses it without a new end (rollback_election).
+  const reopening = targetStatus.toLowerCase() === 'open';
+  const needsNewEnd = reopening && new Date(endDate).getTime() <= Date.now();
+  const newEndMs = newEndDate ? new Date(localToUTC(newEndDate, timezone)).getTime() : Number.NaN;
+  const newEndIsPast = Number.isFinite(newEndMs) && newEndMs <= Date.now();
+  const endIsReady = !needsNewEnd || (Number.isFinite(newEndMs) && !newEndIsPast);
 
   return (
     <div
@@ -64,9 +84,11 @@ const RollbackElectionModal: React.FC<RollbackElectionModalProps> = ({
                     </li>
                     <li>Send email notifications to all leadership members</li>
                     <li>Create an audit trail entry with your reason</li>
-                    {targetStatus.toLowerCase() === 'open' && (
+                    {reopening && (
                       <li>
-                        Reopen voting. Every ballot link already emailed stops working, so ballots must be sent again
+                        {linksRetired
+                          ? 'Reopen voting. Every ballot link already emailed stops working, so ballots must be sent again'
+                          : 'Reopen voting. Ballot links already emailed to members who have not voted work until voting ends'}
                       </li>
                     )}
                   </ul>
@@ -98,6 +120,30 @@ const RollbackElectionModal: React.FC<RollbackElectionModalProps> = ({
               </div>
             </div>
 
+            {needsNewEnd && (
+              <div>
+                <label htmlFor="rollback-new-end" className="text-theme-text-secondary block text-sm font-medium">
+                  New End Time <span aria-hidden="true">*</span>
+                </label>
+                <DateTimeQuarterHour
+                  id="rollback-new-end"
+                  timeLabel="New end time"
+                  value={newEndDate}
+                  onChange={setNewEndDate}
+                  className="form-input mt-1 shadow-xs"
+                  min={getTodayLocalDate(timezone)}
+                  timezone={timezone}
+                />
+                <p
+                  className={`mt-1 text-xs ${newEndIsPast ? 'text-red-700 dark:text-red-300' : 'text-theme-text-muted'}`}
+                >
+                  {newEndIsPast
+                    ? 'That time has already passed. Pick a later one.'
+                    : `Voting was set to end ${formatDateTime(endDate, timezone)}, which has passed.`}
+                </p>
+              </div>
+            )}
+
             <div>
               <label htmlFor="rollback-reason" className="text-theme-text-secondary block text-sm font-medium">
                 Reason for Rollback <span aria-hidden="true">*</span>{' '}
@@ -108,6 +154,7 @@ const RollbackElectionModal: React.FC<RollbackElectionModalProps> = ({
                 value={rollbackReason}
                 onChange={(e) => setRollbackReason(e.target.value)}
                 rows={4}
+                maxLength={500}
                 placeholder="e.g. Counting error found; all ballots need a recount"
                 className="form-input mt-1 shadow-xs"
                 required
@@ -130,8 +177,8 @@ const RollbackElectionModal: React.FC<RollbackElectionModalProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => onSubmit(rollbackReason)}
-              disabled={rolling || rollbackReason.trim().length < 10}
+              onClick={() => onSubmit(rollbackReason, needsNewEnd ? newEndDate : undefined)}
+              disabled={rolling || rollbackReason.trim().length < 10 || !endIsReady}
               className="rounded-md bg-orange-700 px-4 py-2 text-white hover:bg-orange-800 disabled:opacity-50"
             >
               {rolling ? 'Rolling Back...' : 'Roll Back Election'}

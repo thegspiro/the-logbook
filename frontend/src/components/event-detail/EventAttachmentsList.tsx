@@ -137,7 +137,7 @@ export const EventAttachmentsList: React.FC<EventAttachmentsListProps> = ({
                 <p className="text-theme-text-primary truncate text-sm font-medium">{attachment.file_name}</p>
                 <p className="text-theme-text-muted text-xs">
                   {attachment.file_size < 1024 * 1024
-                    ? `${Math.round(attachment.file_size / 1024)} KB`
+                    ? `${Math.max(1, Math.round(attachment.file_size / 1024))} KB`
                     : `${(attachment.file_size / (1024 * 1024)).toFixed(1)} MB`}
                 </p>
               </div>

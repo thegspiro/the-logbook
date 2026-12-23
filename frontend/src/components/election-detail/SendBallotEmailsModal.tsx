@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useDialog } from '../../hooks/useDialog';
 import type { Election } from '../../types/election';
 import { formatDateTime } from '../../utils/dateFormatting';
+import { countOf } from '../../utils/countOf';
+import { EMAIL_MESSAGE_MAX, EMAIL_SUBJECT_MAX } from '../../utils/electionHelpers';
 
 interface SendBallotEmailsPayload {
   subject: string;
@@ -78,7 +80,7 @@ const SendBallotEmailsModal: React.FC<SendBallotEmailsModalProps> = ({
           <div className="space-y-4">
             <p className="text-theme-text-secondary text-sm">
               {election.eligible_voters && election.eligible_voters.length > 0
-                ? `This will send ballot emails to the ${election.eligible_voters.length} member(s) on the eligible voters list.`
+                ? `This will send ballot emails to the ${countOf(election.eligible_voters.length, 'member')} on the eligible voters list.`
                 : 'This will send ballot emails to all active members in the organization.'}{' '}
               Members who are not eligible are skipped; you will see who and why after sending.
             </p>
@@ -92,6 +94,7 @@ const SendBallotEmailsModal: React.FC<SendBallotEmailsModalProps> = ({
                 id="ballot-email-subject"
                 value={emailSubject}
                 onChange={(e) => setEmailSubject(e.target.value)}
+                maxLength={EMAIL_SUBJECT_MAX}
                 placeholder={`Ballot Available: ${election.title}`}
                 aria-label="Custom subject line"
                 aria-describedby="ballot-email-subject-hint"
@@ -110,6 +113,7 @@ const SendBallotEmailsModal: React.FC<SendBallotEmailsModalProps> = ({
                 id="ballot-email-message"
                 value={emailMessage}
                 onChange={(e) => setEmailMessage(e.target.value)}
+                maxLength={EMAIL_MESSAGE_MAX}
                 rows={3}
                 placeholder="Include any additional instructions or context for voters..."
                 aria-label="Additional message"

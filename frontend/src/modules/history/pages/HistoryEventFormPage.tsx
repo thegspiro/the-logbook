@@ -11,6 +11,7 @@ import { useNavigate, useParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { Breadcrumbs } from '../../../components/ux/Breadcrumbs';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { ApparatusPicker } from '../components/ApparatusPicker';
 import { EditKindChoice } from '../components/EditKindChoice';
@@ -41,6 +42,15 @@ export const HistoryEventFormPage: React.FC = () => {
   const [editNote, setEditNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The form as it was opened: any change to it makes another object.
+  const [opened, setOpened] = useState(form);
+  const cancel = useDiscardGuard({
+    isDirty: form !== opened,
+    onClose: () => {
+      const kept = item?.id;
+      void navigate(kept ? `/history/events/${kept}` : '/history/events');
+    },
+  });
 
   useEffect(() => {
     void historyListService
@@ -64,7 +74,9 @@ export const HistoryEventFormPage: React.FC = () => {
           return;
         }
         setItem(loaded);
-        setForm(eventFormFrom(loaded));
+        const filled = eventFormFrom(loaded);
+        setForm(filled);
+        setOpened(filled);
       })
       .catch((err: unknown) => setError(getErrorMessage(err, 'Unable to load this event.')));
   }, [eventId]);
@@ -291,17 +303,14 @@ export const HistoryEventFormPage: React.FC = () => {
             note={editNote}
             onNoteChange={setEditNote}
             isPublic={item.publication_level === 'public'}
+            changesWaiting={item.public_changes_pending}
           />
         )}
         <div className="flex gap-2">
           <button type="submit" disabled={saving} className="btn-primary rounded-md px-4 py-2 text-sm font-medium">
             {saving ? 'Saving…' : item ? 'Save' : 'Add event'}
           </button>
-          <button
-            type="button"
-            onClick={() => void navigate(item ? `/history/events/${item.id}` : '/history/events')}
-            className="btn-secondary rounded-md px-4 py-2 text-sm"
-          >
+          <button type="button" onClick={cancel} className="btn-secondary rounded-md px-4 py-2 text-sm">
             Cancel
           </button>
         </div>

@@ -143,4 +143,10 @@ describe('ArchiveSearchResults', () => {
     expect(screen.queryByRole('link', { name: 'Stale answer' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Second answer' })).toBeInTheDocument();
   });
+
+  it('says there are more when the list is not all of them', async () => {
+    mockSearch.mockResolvedValue(response({ more: true }));
+    renderWithRouter(<ArchiveSearchResults query="ladder" meetingType="all" />);
+    expect(await screen.findByText(/^The newest 1 sets? of minutes (is|are) shown\. More match/)).toBeInTheDocument();
+  });
 });

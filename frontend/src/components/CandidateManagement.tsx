@@ -61,6 +61,7 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
   // and reporting it would blank the tab's count on a failed fetch.
   const [loaded, setLoaded] = useState(false);
   const [members, setMembers] = useState<User[]>([]);
+  const [membersError, setMembersError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
@@ -76,17 +77,26 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [candidateData, memberData] = await Promise.all([
+      // Settled apart: a member directory that will not load limits only the
+      // member search, and must not blank a slate that did.
+      const [candidateResult, memberResult] = await Promise.allSettled([
         electionService.getCandidates(electionId),
         userService.getUsers(),
       ]);
-      setCandidates(candidateData);
-      setLoaded(true);
-      setMembers(
-        memberData.filter((m: User) => m.status === UserStatus.ACTIVE || m.status === UserStatus.PROBATIONARY)
-      );
-    } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Failed to load candidates'));
+      if (candidateResult.status === 'fulfilled') {
+        setCandidates(candidateResult.value);
+        setLoaded(true);
+      } else {
+        setError(getErrorMessage(candidateResult.reason, 'Failed to load candidates'));
+      }
+      if (memberResult.status === 'fulfilled') {
+        setMembers(
+          memberResult.value.filter((m: User) => m.status === UserStatus.ACTIVE || m.status === UserStatus.PROBATIONARY)
+        );
+        setMembersError(null);
+      } else {
+        setMembersError(getErrorMessage(memberResult.reason, 'Failed to load the member list'));
+      }
     } finally {
       setLoading(false);
     }
@@ -370,6 +380,11 @@ export const CandidateManagement: React.FC<CandidateManagementProps> = ({
                   </div>
                 )}
               </div>
+              {membersError && (
+                <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-300">
+                  The member search is not available, so type the name below. {membersError}
+                </p>
+              )}
               {formData.user_id && (
                 <p className="mt-1 text-xs text-green-700 dark:text-green-400">
                   Selected: {formData.name}

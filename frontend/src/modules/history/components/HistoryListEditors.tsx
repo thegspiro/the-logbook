@@ -11,6 +11,7 @@ import { ManagedListEditor, type ManagedListApi } from './ManagedListEditor';
 const apiFor = (path: ManagedListPath): ManagedListApi => ({
   list: () => historyListService.list(path, true),
   create: (name) => historyListService.create(path, name),
+  rename: (id, name) => historyListService.update(path, id, { name }),
   setRetired: (id, retired) => historyListService.update(path, id, { is_retired: retired }),
   merge: (id, intoId) => historyListService.merge(path, id, intoId),
 });

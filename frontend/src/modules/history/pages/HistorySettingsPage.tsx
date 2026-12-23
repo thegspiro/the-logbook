@@ -25,11 +25,23 @@ interface DraftStep {
   position_id: string;
 }
 
+const LoadFailure: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (
+  <div role="alert" className="alert-danger rounded-md p-3 text-sm">
+    <p>{message}</p>
+    <button type="button" className="btn-secondary btn-sm mt-2 rounded-md" onClick={onRetry}>
+      Try again
+    </button>
+  </div>
+);
+
 export const HistorySettingsPage: React.FC = () => {
   const { confirm } = useConfirm();
   const { checkPermission } = useAuthStore();
   const canEditTitles = checkPermission('history.manage');
-  const [titles, setTitles] = useState<HistoryTitle[] | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [titles, setTitles] = useState<HistoryTitle[]>([]);
+  const [titlesError, setTitlesError] = useState<string | null>(null);
+  const [clearanceError, setClearanceError] = useState<string | null>(null);
   const [steps, setSteps] = useState<DraftStep[]>([]);
   const [savedSteps, setSavedSteps] = useState<ClearanceStep[]>([]);
   const [positions, setPositions] = useState<{ id: string; name: string }[]>([]);
@@ -38,35 +50,44 @@ export const HistorySettingsPage: React.FC = () => {
   const [mergeInto, setMergeInto] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const load = useCallback(async () => {
+  const loadTitles = useCallback(async () => {
     try {
-      const [titleList, stepList, positionList] = await Promise.all([
-        historyService.listTitles(true),
+      setTitles(await historyService.listTitles(true));
+      setTitlesError(null);
+    } catch (err: unknown) {
+      setTitlesError(getErrorMessage(err, 'Unable to load the titles.'));
+    }
+  }, []);
+
+  // Loaded apart from the titles, whose every change reloads them: a clearance
+  // list being edited must outlast a title being renamed beside it.
+  const loadClearance = useCallback(async () => {
+    try {
+      const [stepList, positionList] = await Promise.all([
         historyService.listClearanceSteps(),
         historyService.listClearancePositions(),
       ]);
-      setTitles(titleList);
       setSavedSteps(stepList);
       setSteps(stepList.map((s) => ({ name: s.name, position_id: s.position_id ?? '' })));
       setPositions(positionList);
+      setClearanceError(null);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Unable to load the History settings'));
-      setTitles([]);
+      setClearanceError(getErrorMessage(err, 'Unable to load the clearance list.'));
     }
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void Promise.all([loadTitles(), loadClearance()]).finally(() => setLoading(false));
+  }, [loadTitles, loadClearance]);
 
-  if (!titles) return <SkeletonPage />;
+  if (loading) return <SkeletonPage />;
 
   const addTitle = async () => {
     if (!newTitle.trim()) return;
     try {
       await historyService.createTitle(newTitle);
       setNewTitle('');
-      await load();
+      await loadTitles();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not add the title'));
     }
@@ -75,7 +96,7 @@ export const HistorySettingsPage: React.FC = () => {
   const toggleRetired = async (title: HistoryTitle) => {
     try {
       await historyService.updateTitle(title.id, { is_retired: !title.is_retired });
-      await load();
+      await loadTitles();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not update the title'));
     }
@@ -84,7 +105,7 @@ export const HistorySettingsPage: React.FC = () => {
   const toggleTimeline = async (title: HistoryTitle) => {
     try {
       await historyService.updateTitle(title.id, { show_on_timeline: !title.show_on_timeline });
-      await load();
+      await loadTitles();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not update the title'));
     }
@@ -95,10 +116,10 @@ export const HistorySettingsPage: React.FC = () => {
     try {
       await historyService.updateTitle(title.id, { name });
       toast.success('Renamed on every record that uses it');
-      await load();
+      await loadTitles();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not rename the title'));
-      await load();
+      await loadTitles();
     }
   };
 
@@ -119,7 +140,7 @@ export const HistorySettingsPage: React.FC = () => {
       setMergeFrom('');
       setMergeInto('');
       toast.success('Titles merged');
-      await load();
+      await loadTitles();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not merge the titles'));
     }
@@ -159,7 +180,7 @@ export const HistorySettingsPage: React.FC = () => {
         steps.map((s) => ({ name: s.name.trim(), position_id: s.position_id }))
       );
       toast.success('Clearance list saved');
-      await load();
+      await loadClearance();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not save the clearance list'));
     } finally {
@@ -181,96 +202,104 @@ export const HistorySettingsPage: React.FC = () => {
           Each step names a position; any one member holding it clears the step. Records pass every step, in order,
           before they are published to the public. Publishing to members needs no clearance.
         </p>
-        {savedSteps.some((s) => s.blocked) && (
-          <p className="alert-warning rounded-md p-3 text-sm">
-            A step names a position that no longer exists. Choose another position for it.
-          </p>
+        {clearanceError ? (
+          // No list to edit: an empty one could be saved, and would let every
+          // record go public without review.
+          <LoadFailure message={clearanceError} onRetry={() => void loadClearance()} />
+        ) : (
+          <>
+            {savedSteps.some((s) => s.blocked) && (
+              <p className="alert-warning rounded-md p-3 text-sm">
+                A step names a position that no longer exists. Choose another position for it.
+              </p>
+            )}
+            <ol className="space-y-2">
+              {steps.map((step, index) => (
+                // Each field starts from a 12rem basis rather than flex-1's 0%: with
+                // no basis the row never wraps, and at 320px both fields were
+                // squeezed to ~32px with their labels spilling out of the box.
+                <li key={index} className="card-secondary flex flex-wrap items-end gap-2 rounded-md p-3">
+                  <label className="min-w-0 flex-[1_1_12rem]">
+                    <span className="form-label">Step {index + 1}</span>
+                    <input
+                      value={step.name}
+                      maxLength={150}
+                      onChange={(e) =>
+                        setSteps((current) => current.map((s, i) => (i === index ? { ...s, name: e.target.value } : s)))
+                      }
+                      className="form-input"
+                    />
+                  </label>
+                  <label className="min-w-0 flex-[1_1_12rem]">
+                    <span className="form-label">Cleared by</span>
+                    <select
+                      value={step.position_id}
+                      onChange={(e) =>
+                        setSteps((current) =>
+                          current.map((s, i) => (i === index ? { ...s, position_id: e.target.value } : s))
+                        )
+                      }
+                      className="form-input"
+                    >
+                      <option value="">Choose a position</option>
+                      {positions.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      aria-label={`Move step ${index + 1} up`}
+                      disabled={index === 0}
+                      onClick={() => move(index, -1)}
+                    >
+                      <ArrowUp className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      aria-label={`Move step ${index + 1} down`}
+                      disabled={index === steps.length - 1}
+                      onClick={() => move(index, 1)}
+                    >
+                      <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-icon"
+                      aria-label={`Remove step ${index + 1}`}
+                      onClick={() => setSteps((current) => current.filter((_, i) => i !== index))}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="btn-secondary btn-sm inline-flex items-center gap-1 rounded-md"
+                onClick={() => setSteps((current) => [...current, { name: '', position_id: '' }])}
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add a step
+              </button>
+              <button
+                type="button"
+                className="btn-primary btn-sm rounded-md"
+                disabled={saving}
+                onClick={() => void saveSteps()}
+              >
+                Save clearance list
+              </button>
+            </div>
+          </>
         )}
-        <ol className="space-y-2">
-          {steps.map((step, index) => (
-            // Each field starts from a 12rem basis rather than flex-1's 0%: with
-            // no basis the row never wraps, and at 320px both fields were
-            // squeezed to ~32px with their labels spilling out of the box.
-            <li key={index} className="card-secondary flex flex-wrap items-end gap-2 rounded-md p-3">
-              <label className="min-w-0 flex-[1_1_12rem]">
-                <span className="form-label">Step {index + 1}</span>
-                <input
-                  value={step.name}
-                  maxLength={150}
-                  onChange={(e) =>
-                    setSteps((current) => current.map((s, i) => (i === index ? { ...s, name: e.target.value } : s)))
-                  }
-                  className="form-input"
-                />
-              </label>
-              <label className="min-w-0 flex-[1_1_12rem]">
-                <span className="form-label">Cleared by</span>
-                <select
-                  value={step.position_id}
-                  onChange={(e) =>
-                    setSteps((current) =>
-                      current.map((s, i) => (i === index ? { ...s, position_id: e.target.value } : s))
-                    )
-                  }
-                  className="form-input"
-                >
-                  <option value="">Choose a position</option>
-                  {positions.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <div className="flex gap-1">
-                <button
-                  type="button"
-                  className="btn-icon"
-                  aria-label={`Move step ${index + 1} up`}
-                  disabled={index === 0}
-                  onClick={() => move(index, -1)}
-                >
-                  <ArrowUp className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="btn-icon"
-                  aria-label={`Move step ${index + 1} down`}
-                  disabled={index === steps.length - 1}
-                  onClick={() => move(index, 1)}
-                >
-                  <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  className="btn-icon"
-                  aria-label={`Remove step ${index + 1}`}
-                  onClick={() => setSteps((current) => current.filter((_, i) => i !== index))}
-                >
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="btn-secondary btn-sm inline-flex items-center gap-1 rounded-md"
-            onClick={() => setSteps((current) => [...current, { name: '', position_id: '' }])}
-          >
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Add a step
-          </button>
-          <button
-            type="button"
-            className="btn-primary btn-sm rounded-md"
-            disabled={saving}
-            onClick={() => void saveSteps()}
-          >
-            Save clearance list
-          </button>
-        </div>
       </section>
 
       <section aria-labelledby="titles-heading" className="card space-y-3 p-4">
@@ -286,6 +315,7 @@ export const HistorySettingsPage: React.FC = () => {
           timeline, for each person whose record gives the date they took it. It is off for every title until you turn
           it on, so the timeline is not crowded.
         </p>
+        {titlesError && <LoadFailure message={titlesError} onRetry={() => void loadTitles()} />}
         {canEditTitles && (
           <div className="flex flex-wrap items-end gap-2">
             <label className="min-w-0 flex-1">
@@ -353,7 +383,14 @@ export const HistorySettingsPage: React.FC = () => {
           <div className="card-secondary flex flex-wrap items-end gap-2 rounded-md p-3">
             <label className="min-w-0 flex-1">
               <span className="form-label">Merge</span>
-              <select value={mergeFrom} onChange={(e) => setMergeFrom(e.target.value)} className="form-input">
+              <select
+                value={mergeFrom}
+                onChange={(e) => {
+                  setMergeFrom(e.target.value);
+                  if (e.target.value === mergeInto) setMergeInto('');
+                }}
+                className="form-input"
+              >
                 <option value="">Choose a title</option>
                 {titles.map((t) => (
                   <option key={t.id} value={t.id}>

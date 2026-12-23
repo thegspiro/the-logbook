@@ -332,6 +332,18 @@ export const eventService = {
     return asArray(response.data);
   },
 
+  /**
+   * The rooms restricted meetings hold in [start, end) that the caller is not
+   * invited to: time and room only. Empty for an events manager, who sees the
+   * meetings themselves. At most 93 days.
+   */
+  async getBusyBlocks(start: string, end: string): Promise<import('../types/event').EventBusyBlock[]> {
+    const response = await api.get<import('../types/event').EventBusyBlock[]>('/events/busy-blocks', {
+      params: { start, end },
+    });
+    return asArray(response.data);
+  },
+
   /** The volunteer signup sheet staffing an outreach event (events.manage). */
   async getStaffing(eventId: string): Promise<import('../types/event').EventStaffing> {
     const response = await api.get<import('../types/event').EventStaffing>(`/events/${eventId}/staffing`);
@@ -422,7 +434,7 @@ export const eventService = {
    */
   async getQRCheckInData(
     eventId: string,
-    options: { scan?: boolean } = {}
+    options: { scan?: boolean; code?: string | null } = {}
   ): Promise<import('../types/event').QRCheckInData> {
     // `_skipCache`: this payload reports whether the check-in window is open
     // *right now*, and both callers poll it to react to that flipping. The
@@ -433,9 +445,12 @@ export const eventService = {
     // button while the backend was already accepting scans.
     // `scan`: the self-check-in page's first load, which the server records
     // once per member for the QR check-in analytics (RPT2-3).
+    // `code`: from the scanned QR code or tag; a good one is answered with the
+    // `check_in_pass` that selfCheckIn needs.
+    const params = { ...(options.scan ? { scan: true } : {}), ...(options.code ? { code: options.code } : {}) };
     const response = await api.get<import('../types/event').QRCheckInData>(`/events/${eventId}/qr-check-in-data`, {
       _skipCache: true,
-      ...(options.scan ? { params: { scan: true } } : {}),
+      ...(Object.keys(params).length > 0 ? { params } : {}),
     });
     return response.data;
   },
@@ -474,13 +489,15 @@ export const eventService = {
    */
   async selfCheckIn(
     eventId: string,
-    isCheckout: boolean = false,
-    override = false
+    options: { isCheckout?: boolean; override?: boolean; checkInPass?: string | null | undefined } = {}
   ): Promise<import('../types/event').RSVP> {
     const response = await api.post<import('../types/event').RSVP>(
       `/events/${eventId}/self-check-in`,
-      { is_checkout: isCheckout },
-      override ? { params: { override: true } } : undefined
+      {
+        is_checkout: options.isCheckout ?? false,
+        ...(options.checkInPass ? { check_in_pass: options.checkInPass } : {}),
+      },
+      options.override ? { params: { override: true } } : undefined
     );
     return response.data;
   },
@@ -652,9 +669,16 @@ export const eventService = {
 
   // Event Templates
   async getTemplates(includeInactive?: boolean): Promise<import('../types/event').EventTemplate[]> {
-    const params = includeInactive ? { include_inactive: true } : undefined;
-    const response = await api.get<import('../types/event').EventTemplate[]>('/events/templates', { params });
-    return response.data;
+    // The endpoint answers with 100 unless asked for more, and never over 200.
+    const limit = 200;
+    const all: import('../types/event').EventTemplate[] = [];
+    for (;;) {
+      const response = await api.get<import('../types/event').EventTemplate[]>('/events/templates', {
+        params: { ...(includeInactive && { include_inactive: true }), skip: all.length, limit },
+      });
+      all.push(...response.data);
+      if (response.data.length < limit) return all;
+    }
   },
 
   /** The ready-made outreach templates this department can add (events.manage). */
@@ -708,8 +732,8 @@ export const eventService = {
     parentEventId: string,
     rsvpData: RSVPCreate,
     override = false
-  ): Promise<{ message: string; rsvp_count: number }> {
-    const response = await api.post<{ message: string; rsvp_count: number }>(
+  ): Promise<{ message: string; rsvp_count: number; skipped_count?: number }> {
+    const response = await api.post<{ message: string; rsvp_count: number; skipped_count?: number }>(
       `/events/${parentEventId}/rsvp-series`,
       rsvpData,
       override ? { params: { override: true } } : undefined
@@ -906,11 +930,6 @@ export const eventRequestService = {
     );
     return response.data;
   },
-  async getOutreachTypeLabels(organizationId?: string): Promise<Record<string, string>> {
-    const params = organizationId ? { organization_id: organizationId } : {};
-    const response = await api.get<Record<string, string>>('/event-requests/types/labels', { params });
-    return response.data;
-  },
   async updateTaskCompletion(
     requestId: string,
     data: { task_id: string; completed: boolean; notes?: string }
@@ -946,7 +965,8 @@ export const eventRequestService = {
     data: {
       event_date: string;
       event_end_date?: string | undefined;
-      location_id?: string | undefined;
+      /** Omitted keeps the request's room; null clears it. */
+      location_id?: string | null | undefined;
       /** Omitted keeps the request's setup time; null clears it. */
       volunteer_setup_minutes?: number | null | undefined;
       notes?: string | undefined;
@@ -1712,6 +1732,8 @@ export interface KitIssuePlanLine {
   size_selectable: boolean;
   /** False when the line names no catalog item, or its item is gone. */
   issuable: boolean;
+  /** What a pick for an unlinked line is limited to, when it names a category. */
+  category_id?: string | null;
   /** The member's recorded size for this kind of garment, if any. */
   member_size?: string | null;
   /** The row that would be issued; null means a size must be chosen. */
@@ -2415,6 +2437,8 @@ export interface ImpactPlannerSizeBreakdown {
   total: number;
   needing: number;
   on_hand?: number;
+  /** Still to arrive on open reorders; the shortfall is net of it. */
+  on_order?: number;
   shortfall?: number;
   unit_cost?: number;
   estimated_cost?: number;
@@ -2685,7 +2709,9 @@ export interface ExpiringLot extends InventoryLot {
   item_name?: string;
   /** Set on medical lots only, so the adult and pediatric versions of a supply can be told apart. */
   item_size?: string | null;
-  days_until_expiration?: number;
+  days_until_expiration?: number | null;
+  /** Under an active recall: listed whatever its date. */
+  recalled?: boolean;
 }
 
 // ============================================

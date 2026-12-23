@@ -13,6 +13,10 @@ const TYPE_OPTIONS: ReadonlyArray<{ value: NotificationType; label: string; afte
   { value: 'check_in_confirmation', label: 'Check-In Confirmation', afterEvent: true },
 ];
 
+/** The kind by the name the panel's list gives it. */
+export const notificationTypeLabel = (type: string): string =>
+  TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type;
+
 export const typesOffered = (attendanceClosed: boolean) =>
   attendanceClosed ? TYPE_OPTIONS.filter((option) => option.afterEvent) : TYPE_OPTIONS;
 

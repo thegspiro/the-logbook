@@ -8,7 +8,7 @@ import copy
 import uuid as uuid_lib
 from datetime import date, datetime, timedelta
 from datetime import timezone as dt_timezone
-from typing import Any, Dict, List, Optional, Sequence, Set
+from typing import Annotated, Any, Dict, List, Optional, Sequence, Set
 from uuid import UUID
 
 from fastapi import (
@@ -24,7 +24,7 @@ from fastapi import (
     status,
 )
 from loguru import logger
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -57,6 +57,7 @@ from app.models.event import (
 from app.models.forms import Form as FeedbackFormModel
 from app.models.forms import FormStatus
 from app.models.historical_import import ImportedRecordKind
+from app.models.location import Location
 from app.models.notification import NotificationChannel
 from app.models.user import Organization, Position, User
 from app.schemas.base import as_utc
@@ -75,6 +76,7 @@ from app.schemas.event import (
     EligibleMemberResponse,
     EndEventResponse,
     EventAttendeeResponse,
+    EventBusyBlock,
     EventCancel,
     EventCreate,
     EventListItem,
@@ -121,6 +123,7 @@ from app.schemas.event_request import (
 )
 from app.schemas.organization import mandatory_for_tiers
 from app.schemas.training_session import TrainingSessionAttach
+from app.services import event_check_in_code
 from app.services import file_storage_service as file_storage
 from app.services.attendance_waiver_service import excuse_request_statuses
 from app.services.community_engagement_service import CommunityEngagementService
@@ -554,6 +557,15 @@ def _attachments_for(event: Event, user: User) -> Optional[List[Dict[str, Any]]]
     ]
 
 
+def _street_address(location: Location | None) -> str | None:
+    """The location's address on one line, or None when it has no street."""
+    if location is None or not (location.address or "").strip():
+        return None
+    state_zip = " ".join(p.strip() for p in (location.state, location.zip) if p)
+    parts = (location.address, location.city, state_zip)
+    return ", ".join(p.strip() for p in parts if p and p.strip())
+
+
 def _build_event_response(event: Event, **extra_fields) -> EventResponse:
     """Build an EventResponse from an Event model, including location and allowed_rsvp_statuses."""
     location_name = None
@@ -589,6 +601,7 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         location_id=event.location_id,
         location=event.location,
         location_name=location_name,
+        location_address=_street_address(event.location_obj),
         location_details=event.location_details,
         start_datetime=event.start_datetime,
         end_datetime=event.end_datetime,
@@ -1020,8 +1033,11 @@ async def list_missed_mandatory_events(
     )
 
 
-def _announce_new_event(
-    background_tasks: BackgroundTasks, organization_id: Any, event: Event
+async def _announce_new_event(
+    db: AsyncSession,
+    background_tasks: BackgroundTasks,
+    organization_id: Any,
+    event: Event,
 ) -> None:
     """Fan a new event out to the org's chat integrations (Slack/Discord/
     Teams) and webhooks after the response — best-effort, in its own DB
@@ -1048,7 +1064,11 @@ def _announce_new_event(
             "start_time": (
                 event.start_datetime.isoformat() if event.start_datetime else "TBD"
             ),
-            "location": event.location or "",
+            # A picked location is stored by id, with no text of its own.
+            "location": await EventService(db).event_location_name(
+                event, organization_id
+            )
+            or "",
         },
     )
 
@@ -1148,7 +1168,9 @@ async def create_event(
         if not event.is_draft:
             event = await _open_planned_sheet(db, current_user, event)
 
-        _announce_new_event(background_tasks, current_user.organization_id, event)
+        await _announce_new_event(
+            db, background_tasks, current_user.organization_id, event
+        )
 
         return _build_event_response(event)
     except ValueError as e:
@@ -1201,7 +1223,9 @@ async def publish_event(
         event = await _open_planned_sheet(db, current_user, event)
 
         # A draft was not announced when it was created; it is now.
-        _announce_new_event(background_tasks, current_user.organization_id, event)
+        await _announce_new_event(
+            db, background_tasks, current_user.organization_id, event
+        )
 
         return _build_event_response(event)
     except ValueError as e:
@@ -1895,6 +1919,29 @@ async def get_outreach_calendar(
     return [OutreachCalendarItem(**row) for row in rows]
 
 
+@router.get("/busy-blocks", response_model=list[EventBusyBlock])
+async def list_busy_blocks(
+    start: datetime = Query(...),
+    end: datetime = Query(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The rooms restricted meetings hold in a date range, for a member outside
+    their audience: start, end and room only. At most 93 days. Empty for a
+    viewer who sees every event.
+
+    **Authentication required**
+    """
+    try:
+        rows = await EventService(db).list_busy_blocks(
+            current_user.organization_id, start, end
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    return [EventBusyBlock(**row) for row in rows]
+
+
 @router.get("/{event_id}", response_model=EventResponse)
 async def get_event(
     event_id: UUID,
@@ -2127,6 +2174,7 @@ async def get_event(
 async def update_event(
     event_id: UUID,
     event_data: EventUpdate,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -2201,6 +2249,10 @@ async def update_event(
 
         if publishing:
             event = await _open_planned_sheet(db, current_user, event)
+            # Publish announces an event kept quiet as a draft, so this does.
+            await _announce_new_event(
+                db, background_tasks, current_user.organization_id, event
+            )
 
         await log_audit_event(
             db=db,
@@ -2761,6 +2813,7 @@ async def cancel_event_series(
             organization_id=current_user.organization_id,
             reason=cancel_data.cancellation_reason,
             cancel_future_only=cancel_future_only,
+            send_notifications=cancel_data.send_notifications,
             actor_id=current_user.id,
         )
 
@@ -2921,6 +2974,7 @@ async def rsvp_to_series(
     return RSVPToSeriesResponse(
         message=f"RSVP applied to {rsvp_count} events in the series",
         rsvp_count=rsvp_count,
+        skipped_count=service.last_series_skipped,
     )
 
 
@@ -3249,6 +3303,7 @@ async def check_in_attendee(
         event_id=event_id,
         user_id=check_in_data.user_id,
         organization_id=current_user.organization_id,
+        manager_id=current_user.id,
     )
 
     if error or rsvp is None:
@@ -4201,6 +4256,12 @@ async def get_qr_check_in_data(
         description="Set by the self-check-in page on its first load, so the "
         "member's scan is recorded for QR analytics (once per member per event)",
     ),
+    code: Optional[str] = Query(
+        None,
+        max_length=event_check_in_code.MAX_CODE_LENGTH,
+        description="The code from a scanned QR code or NFC tag. A good one is "
+        "answered with a `check_in_pass`",
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -4210,7 +4271,10 @@ async def get_qr_check_in_data(
     Returns the check-in URL and validates that the event is within the valid time window
     (1 hour before start until actual_end_time or scheduled end_datetime).
 
-    This endpoint is accessible to all authenticated members.
+    This endpoint is accessible to all authenticated members. `check_in_code`
+    is filled in only for those who may run the event's attendance, and
+    `nfc_tag_key` only for holders of events.manage: a member who could read
+    either could check in without being there (EV2-10).
 
     **Authentication required**
     """
@@ -4224,14 +4288,32 @@ async def get_qr_check_in_data(
     if error or data is None:
         raise _event_error(error or "An unexpected error occurred")
 
-    # RPT2-3: only the self-check-in page's first load asks; the page polls
-    # this endpoint afterwards, as does the officer's QR display page.
-    if scan and await record_qr_scan(
-        db,
-        str(current_user.organization_id),
-        str(event_id),
-        str(current_user.id),
-        device_type_from_user_agent(request.headers.get("user-agent")),
+    organization_id, user_id = str(current_user.organization_id), str(current_user.id)
+    event = await _event_for_guest_link(db, event_id, organization_id)
+    access = attendance_access(event, current_user)
+    if access is not None:
+        data["check_in_code"] = event_check_in_code.display_code(
+            organization_id, str(event.id)
+        )
+    if access == ACCESS_EVENTS_MANAGER:
+        data["nfc_tag_key"] = event_check_in_code.event_tag_key(
+            organization_id, str(event.id)
+        )
+    if code and event_check_in_code.admits(code, event):
+        data["check_in_pass"] = event_check_in_code.issue_pass(str(event.id), user_id)
+
+    # RPT2-3: only the self-check-in page asks, and only a good code is a scan:
+    # the page also opens from the app's own Check In buttons.
+    if (
+        scan
+        and data.get("check_in_pass")
+        and await record_qr_scan(
+            db,
+            str(current_user.organization_id),
+            str(event_id),
+            str(current_user.id),
+            device_type_from_user_agent(request.headers.get("user-agent")),
+        )
     ):
         await db.commit()
 
@@ -4376,12 +4458,27 @@ async def self_check_in(
     This endpoint validates the time window and checks in/out the authenticated user.
     If the user doesn't have an RSVP, one will be created automatically on check-in.
 
+    Checking in needs the `check_in_pass` a scan of the event's code gave this
+    member; without a current one the answer is 403 (EV2-10).
+
     Set `is_checkout: true` in the request body to check out.
 
     **Authentication required**
     """
     service = EventService(db)
     is_checkout = check_in_data.is_checkout if check_in_data else False
+
+    # Here and not in the service: a member ID card tapped at a reader checks
+    # in through the same service method, and the card is its own proof.
+    if not is_checkout and not event_check_in_code.pass_is_valid(
+        check_in_data.check_in_pass if check_in_data else None,
+        str(event_id),
+        str(current_user.id),
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=event_check_in_code.SCAN_REQUIRED,
+        )
 
     rsvp, error, notice = await service.self_check_in(
         event_id=event_id,
@@ -4726,7 +4823,8 @@ async def create_recurring_event(
     # Once per series, not per occurrence: a year of weekly drills would
     # otherwise post fifty-two messages to the department's channels.
     if events:
-        _announce_new_event(
+        await _announce_new_event(
+            db,
             background_tasks,
             current_user.organization_id,
             min(events, key=lambda e: e.start_datetime),
@@ -5132,12 +5230,22 @@ async def get_event_folder(
 # ============================================
 
 
-class ExternalAttendeeCreate(BaseModel):
-    name: str
-    email: str | None = None
-    phone: str | None = None
-    organization_name: str | None = None
-    notes: str | None = None
+_GuestName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+]
+
+
+class _GuestDetails(BaseModel):
+    """The limits of the columns these land in; a longer value was a 500."""
+
+    email: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=50)
+    organization_name: str | None = Field(default=None, max_length=255)
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class ExternalAttendeeCreate(_GuestDetails):
+    name: _GuestName
 
 
 class ExternalAttendeeResponse(BaseModel):
@@ -5249,12 +5357,8 @@ async def add_external_attendee(
     )
 
 
-class ExternalAttendeeUpdate(BaseModel):
-    name: str | None = None
-    email: str | None = None
-    phone: str | None = None
-    organization_name: str | None = None
-    notes: str | None = None
+class ExternalAttendeeUpdate(_GuestDetails):
+    name: _GuestName | None = None
 
 
 @router.patch(
@@ -5345,7 +5449,8 @@ async def check_in_external_attendee(
         raise HTTPException(status_code=404, detail="External attendee not found")
 
     attendee.checked_in = True
-    attendee.checked_in_at = datetime.now(dt_timezone.utc)
+    # A second tap keeps the time they arrived.
+    attendee.checked_in_at = attendee.checked_in_at or datetime.now(dt_timezone.utc)
 
     # Resolved in the caller's organization rather than trusted from the path
     # id. Both the link and the pipeline hook below need it.

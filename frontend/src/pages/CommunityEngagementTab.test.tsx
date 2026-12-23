@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import type { CommunityEngagement } from '../services/api';
@@ -379,5 +379,26 @@ describe('CommunityEngagementTab', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(await screen.findByText('People reached')).toBeInTheDocument();
+  });
+
+  it('ignores a slow answer for a period the viewer has left', async () => {
+    const answers: Record<string, (data: CommunityEngagement) => void> = {};
+    getCommunityEngagement.mockImplementation(
+      (period: string) =>
+        new Promise((resolve) => {
+          answers[period] = resolve;
+        })
+    );
+    renderTab();
+    await userEvent.click(screen.getByRole('button', { name: 'All time' }));
+
+    act(() => answers.all?.(report({ period: 'all', current: { ...report().current, people_reached: 9876 } })));
+    expect(await screen.findByText('9,876')).toBeInTheDocument();
+    act(() => answers.year?.(report()));
+
+    // Let the late answer settle before looking.
+    await act(() => Promise.resolve());
+    expect(screen.getByText('9,876')).toBeInTheDocument();
+    expect(screen.queryByText('2,140')).not.toBeInTheDocument();
   });
 });

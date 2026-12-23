@@ -43,6 +43,7 @@ const renderCard = (event: EventListItem, overrides: Partial<React.ComponentProp
       isSelected={false}
       rsvpLoading={false}
       isChangingRsvp={false}
+      categoryLabels={{}}
       {...handlers}
       {...overrides}
     />
@@ -411,6 +412,7 @@ describe('EventListCard', () => {
           isSelected={false}
           rsvpLoading={false}
           isChangingRsvp={false}
+          categoryLabels={{}}
           {...handlers}
         />
       );
@@ -437,6 +439,7 @@ describe('EventListCard', () => {
           isSelected={false}
           rsvpLoading={false}
           isChangingRsvp={false}
+          categoryLabels={{}}
           {...handlers}
         />
       );
@@ -477,5 +480,25 @@ describe('EventListCard', () => {
       expect(screen.queryByText(/Volunteers needed/)).not.toBeInTheDocument();
       expect(hrefs()).not.toContain('/events/evt-1?tab=staffing');
     });
+  });
+});
+
+describe('EventListCard wording and answers', () => {
+  it("names the department's own category", () => {
+    renderCard(makeEvent({ event_type: 'other', custom_category: 'gala' }), {
+      categoryLabels: { gala: 'Annual Gala' },
+    });
+
+    expect(screen.getByText('Annual Gala')).toBeInTheDocument();
+  });
+
+  it('offers no Leave Waitlist where the event does not accept Not Going', () => {
+    const waitlisted = makeEvent({ user_rsvp_status: 'waitlisted', allowed_rsvp_statuses: ['going'] });
+    const { unmount } = renderCard(waitlisted);
+    expect(screen.queryByRole('button', { name: /Leave Waitlist/i })).not.toBeInTheDocument();
+    unmount();
+
+    renderCard({ ...waitlisted, allowed_rsvp_statuses: ['going', 'not_going'] });
+    expect(screen.getByRole('button', { name: /Leave Waitlist/i })).toBeInTheDocument();
   });
 });

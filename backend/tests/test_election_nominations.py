@@ -585,7 +585,7 @@ class TestNominationsAnnouncementJob(TestNominationSetup):
         assert job.result is not None
         assert job.result.success
         assert job.result.recipients_count == 2
-        assert job.result.message == "Nominations announcement emailed to 2 member(s)."
+        assert job.result.message == "Nominations announcement emailed to 2 members."
         alert.assert_not_awaited()
 
     async def test_a_missed_member_is_counted_audited_and_alerted(
@@ -604,8 +604,7 @@ class TestNominationsAnnouncementJob(TestNominationSetup):
         assert not job.result.success
         assert (job.result.recipients_count, job.result.failed_count) == (1, 1)
         assert job.result.message == (
-            "Nominations announcement emailed to 1 member(s); 1 could not be "
-            "reached."
+            "Nominations announcement emailed to 1 member; 1 could not be " "reached."
         )
         alert.assert_awaited_once()
         assert "did not reach everyone" in alert.await_args.kwargs["subject"]

@@ -9,7 +9,7 @@
  */
 
 import React from 'react';
-import { motionMakers } from '../utils/motionMakers';
+import { rollVoters } from '../utils/motionMakers';
 import { DEFAULT_THRESHOLD, THRESHOLD_LABELS, VOTE_LABELS, rollCallEntries, rollTotals } from '../utils/voteDraft';
 import type { VoteDraft } from '../utils/voteDraft';
 import type { AttendeeEntry, MotionThreshold, RollCallVote } from '../types/minutes';
@@ -32,7 +32,7 @@ export const MotionVoteFields: React.FC<MotionVoteFieldsProps> = ({
   onChange,
   disabled,
 }) => {
-  const voters = motionMakers(attendees);
+  const voters = rollVoters(attendees);
   const entries = rollCallEntries(value, voters);
   const totals = rollTotals(entries);
 
@@ -120,18 +120,18 @@ export const MotionVoteFields: React.FC<MotionVoteFieldsProps> = ({
       ) : (
         <div>
           <ul className="divide-theme-surface-border border-theme-surface-border divide-y rounded-md border">
-            {voters.map((name) => (
-              <li key={name} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-                <span className="text-theme-text-primary text-sm">{name}</span>
-                <div role="radiogroup" aria-label={`${name}'s vote`} className="flex flex-wrap gap-3 text-sm">
+            {voters.map(({ id, label }) => (
+              <li key={id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                <span className="text-theme-text-primary text-sm">{label}</span>
+                <div role="radiogroup" aria-label={`${label}'s vote`} className="flex flex-wrap gap-3 text-sm">
                   {VOTES.map((vote) => (
                     <label key={vote} className="touch:min-h-11 inline-flex items-center gap-1.5">
                       <input
                         type="radio"
-                        name={`${idPrefix}-roll-${name}`}
-                        checked={value.roll[name] === vote}
+                        name={`${idPrefix}-roll-${id}`}
+                        checked={value.roll[id] === vote}
                         disabled={disabled}
-                        onChange={() => onChange({ ...value, roll: { ...value.roll, [name]: vote } })}
+                        onChange={() => onChange({ ...value, roll: { ...value.roll, [id]: vote } })}
                       />
                       {VOTE_LABELS[vote]}
                     </label>

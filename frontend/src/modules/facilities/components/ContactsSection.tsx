@@ -280,8 +280,8 @@ export default function ContactsSection({ facilityId, canCreate, canEdit, canDel
       await facilitiesService.deleteEmergencyContact(contact.id);
       toast.success('Contact deleted');
       void loadContacts();
-    } catch {
-      toast.error('Failed to delete contact');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete contact'));
     }
   };
 

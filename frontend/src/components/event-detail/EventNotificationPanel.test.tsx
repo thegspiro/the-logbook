@@ -47,8 +47,9 @@ describe('EventNotificationPanel', () => {
   it('confirms the kind that will be sent, not the one picked before attendance closed', () => {
     render(<EventNotificationPanel {...props({ attendanceClosed: true, showNotifyConfirm: true })} />);
 
-    expect(screen.getByText('follow up')).toBeInTheDocument();
-    expect(screen.queryByText('announcement')).not.toBeInTheDocument();
+    // By the names the two lists above it give them.
+    const question = screen.getByText(/^Send/);
+    expect(question).toHaveTextContent('Send Post-Event Follow-Up to All members?');
   });
 });
 

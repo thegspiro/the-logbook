@@ -14,12 +14,14 @@ import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
 const mockGetFolders = vi.fn();
+const mockGetUploadFolders = vi.fn();
 const mockGetDocuments = vi.fn();
 const mockGetSummary = vi.fn();
 
 vi.mock('../services/api', () => ({
   documentsService: {
     getFolders: (...args: unknown[]) => mockGetFolders(...args) as unknown,
+    getUploadFolders: (...args: unknown[]) => mockGetUploadFolders(...args) as unknown,
     getDocuments: (...args: unknown[]) => mockGetDocuments(...args) as unknown,
     getSummary: (...args: unknown[]) => mockGetSummary(...args) as unknown,
     downloadDocument: vi.fn(),
@@ -53,6 +55,11 @@ const folder = (id: string, name: string, visibility: string) => ({
 
 describe('DocumentsPage access cues and keyboard upload (W53)', () => {
   beforeEach(() => {
+    mockGetUploadFolders.mockReset();
+    mockGetUploadFolders.mockResolvedValue([
+      { id: 'f1', path: 'SOPs & Procedures', visibility: 'organization', is_default: false },
+      { id: 'f2', path: 'Officer Board', visibility: 'leadership', is_default: false },
+    ]);
     mockGetFolders.mockReset();
     mockGetFolders.mockResolvedValue({
       folders: [
@@ -110,6 +117,7 @@ describe('DocumentsPage access cues and keyboard upload (W53)', () => {
     renderWithRouter(<DocumentsPage />);
 
     await user.click(await screen.findByRole('button', { name: 'Upload Document' }));
+    await screen.findByRole('option', { name: 'SOPs & Procedures' });
     const options = within(screen.getByLabelText('Folder'))
       .getAllByRole('option')
       .map((o) => o.textContent);
@@ -138,5 +146,57 @@ describe('DocumentsPage access cues and keyboard upload (W53)', () => {
     await user.click(await screen.findByTitle('Delete document'));
     const dialog = screen.getByRole('alertdialog', { name: 'Delete Document' });
     expect(dialog).toHaveAccessibleDescription(/permanently deletes the document/);
+  });
+
+  it('says which positions-only and permission-limited folders are restricted', async () => {
+    mockGetFolders.mockResolvedValue({
+      folders: [
+        { ...folder('f1', 'Training Drills', 'organization'), allowed_roles: ['pos-1'] },
+        { ...folder('f2', 'Apparatus Files', 'organization'), required_permissions: ['apparatus.view'] },
+        {
+          ...folder('f3', 'Budget', 'organization'),
+          allowed_roles: ['pos-1'],
+          required_permissions: ['finance.view'],
+        },
+      ],
+      total: 3,
+      skip: 0,
+      limit: 12,
+    });
+    renderWithRouter(<DocumentsPage />);
+
+    const card = await screen.findByRole('button', { name: /Training Drills/ });
+    expect(within(card).getByText('Specific positions only')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('button', { name: /Apparatus Files/ })).getByText('Needs a permission')
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('button', { name: /Budget/ })).getByText('Specific positions only · Needs a permission')
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the documents already shown when the next page fails', async () => {
+    const first = await (mockGetDocuments() as Promise<{ documents: unknown[] }>);
+    mockGetDocuments.mockReset();
+    mockGetDocuments.mockResolvedValueOnce({ ...first, total: 2 });
+    mockGetDocuments.mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup();
+    renderWithRouter(<DocumentsPage />);
+
+    await user.click(await screen.findByRole('button', { name: /SOPs & Procedures/ }));
+    await user.click(await screen.findByRole('button', { name: 'Load more' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load more documents/);
+    expect(screen.getByText('hose-test.txt')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('offers the folders again after they fail to load', async () => {
+    mockGetFolders.mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup();
+    renderWithRouter(<DocumentsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /Officer Board/ })).toBeInTheDocument();
   });
 });

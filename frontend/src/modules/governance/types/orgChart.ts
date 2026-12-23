@@ -10,6 +10,8 @@ export interface OrgChartHolder {
   /** Present whenever the person has a member record here. */
   userId?: string | null;
   name: string;
+  /** The typed name on its own, when it stands in for a member's own name. */
+  displayName?: string | null;
   /**
    * True for somebody the application supplied because the seat is linked to
    * their role, rather than somebody leadership typed in. An officer editing
@@ -51,6 +53,9 @@ export interface OrgChartNode {
   /** Distance from a root, so the page can indent without walking the list. */
   depth: number;
 }
+
+/** MAX_HOLDERS_PER_NODE in app/schemas/org_chart.py. */
+export const MAX_HOLDERS_PER_SEAT = 25;
 
 export interface OrgChartMemberOption {
   id: string;

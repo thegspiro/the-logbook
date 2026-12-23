@@ -16,7 +16,7 @@
  *   is edited on its minutes.
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import toast from 'react-hot-toast';
 import { AlertTriangle, CheckCircle2, Clock, Filter, Loader2 } from 'lucide-react';
@@ -37,6 +37,7 @@ import { FormField } from '../components/ux/FormField';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../utils/serverFieldErrors';
 import { GovernancePageHeader } from '../components/governance/GovernancePageHeader';
+import { actionItemPriorityLabel } from '../modules/minutes/utils/actionItemPriority';
 import { actionItemStatusLabel } from '../modules/minutes/utils/actionItemStatus';
 import { DEFAULT_PAGE_SIZE } from '../constants/config';
 
@@ -54,6 +55,7 @@ const STATUS_BADGES: Record<string, string> = {
   in_progress: 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400',
   completed: 'bg-green-100 text-green-800 dark:bg-green-500/20 dark:text-green-400',
   cancelled: 'bg-theme-surface-secondary text-theme-text-primary',
+  overdue: 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-400',
 };
 
 const PRIORITY_BADGES: Record<string, string> = {
@@ -127,7 +129,8 @@ const sourceFromParam = (value: string | null): SourceFilter =>
 
 const statusFromParam = (value: string | null): string => (value && STATUS_FILTERS.includes(value) ? value : '');
 
-const priorityLabel = (item: ActionItemSummary): string | undefined =>
+/** The stored word behind an item's priority, whichever source it came from. */
+const priorityOf = (item: ActionItemSummary): string | undefined =>
   item.priority && item.source === 'meeting'
     ? (MEETING_PRIORITY_LABELS[item.priority] ?? item.priority)
     : item.priority;
@@ -196,7 +199,11 @@ const ActionItemsPage: React.FC = () => {
       .catch(() => setMeetings([]));
   }, [canViewMeetings]);
 
+  // Only the newest request may write the page: a slower answer to an earlier
+  // filter would list items the controls no longer name.
+  const latestRequest = useRef(0);
   const fetchItems = useCallback(async () => {
+    const request = ++latestRequest.current;
     try {
       setLoading(true);
       const result = await dashboardService.getActionItems({
@@ -213,12 +220,13 @@ const ActionItemsPage: React.FC = () => {
         limit: pageSize,
         offset: (page - 1) * pageSize,
       });
+      if (request !== latestRequest.current) return;
       setData(result);
       setError(null);
     } catch (err) {
-      setError(getErrorMessage(err));
+      if (request === latestRequest.current) setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [statusFilter, sourceFilter, assignedToMe, assigneeFilter, meetingFilter, page, pageSize]);
 
@@ -509,9 +517,9 @@ const ActionItemsPage: React.FC = () => {
                         )}
                         {item.priority && (
                           <span
-                            className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium ${PRIORITY_BADGES[priorityLabel(item) ?? ''] || ''}`}
+                            className={`inline-flex items-center rounded-sm px-2 py-0.5 text-xs font-medium ${PRIORITY_BADGES[priorityOf(item) ?? ''] || ''}`}
                           >
-                            {priorityLabel(item)}
+                            {actionItemPriorityLabel(priorityOf(item) ?? '')}
                           </span>
                         )}
                         <span className="text-theme-text-muted text-xs">
@@ -660,6 +668,9 @@ const ActionItemsPage: React.FC = () => {
                   }}
                   className="form-input"
                 >
+                  {/* Set by the overdue sweep, not chosen here: without it the
+                      box read Pending while Save kept Overdue. */}
+                  {editing.status === 'overdue' && <option value="overdue">Overdue</option>}
                   {MINUTES_STATUS_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}

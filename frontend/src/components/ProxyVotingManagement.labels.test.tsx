@@ -58,4 +58,16 @@ describe('ProxyVotingManagement — form labels', () => {
     await user.click(screen.getByText('Reason *'));
     expect(screen.getByPlaceholderText(/Reason for proxy authorization/)).toHaveFocus();
   });
+
+  // Nothing carries an authorization to a later election, so "Ongoing"
+  // promised something the server does not do.
+  it('says a standing proxy covers this election only', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ProxyVotingManagement electionId="el1" canManage />);
+    await user.click(await screen.findByRole('button', { name: '+ Add Authorization' }));
+
+    expect(screen.queryByRole('option', { name: /Ongoing/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Standing Proxy' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Type *' })).toHaveAccessibleDescription(/this election only/);
+  });
 });

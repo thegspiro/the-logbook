@@ -13,6 +13,7 @@ import { Pagination } from '../../../components/ux/Pagination';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { DocumentTile } from '../components/DocumentDetails';
+import { listEntryName } from '../utils/listEntryName';
 import { historyDocumentService } from '../services/api';
 import {
   PUBLICATION_LEVEL_LABELS,
@@ -42,7 +43,7 @@ export const HistoryDocumentsPage: React.FC = () => {
 
   useEffect(() => {
     void historyDocumentService
-      .listTypes()
+      .listTypes(true)
       .then(setTypes)
       .catch(() => setTypes([]));
   }, []);
@@ -72,7 +73,11 @@ export const HistoryDocumentsPage: React.FC = () => {
           setError(null);
         })
         .catch((err: unknown) => {
-          if (!cancelled) setError(getErrorMessage(err, 'Unable to load the documents.'));
+          if (cancelled) return;
+          // The old rows would read as the answer to the new filters.
+          setItems([]);
+          setTotal(0);
+          setError(getErrorMessage(err, 'Unable to load the documents.'));
         })
         .finally(() => {
           if (!cancelled) setLoading(false);
@@ -132,7 +137,7 @@ export const HistoryDocumentsPage: React.FC = () => {
             <option value="">Every type</option>
             {types.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name}
+                {listEntryName(t)}
               </option>
             ))}
           </select>
@@ -170,17 +175,19 @@ export const HistoryDocumentsPage: React.FC = () => {
       )}
 
       {!loading && items.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title={narrowed ? 'Nothing matches' : 'No documents yet'}
-          description={
-            narrowed
-              ? 'Try a different search or filter.'
-              : canManage
-                ? 'Upload the first letters, minutes or clippings to start the collection.'
-                : 'Nothing has been published yet.'
-          }
-        />
+        !error && (
+          <EmptyState
+            icon={FileText}
+            title={narrowed ? 'Nothing matches' : 'No documents yet'}
+            description={
+              narrowed
+                ? 'Try a different search or filter.'
+                : canManage
+                  ? 'Upload the first letters, minutes or clippings to start the collection.'
+                  : 'Nothing has been published yet.'
+            }
+          />
+        )
       ) : (
         <ul className="thumb-grid" aria-busy={loading}>
           {items.map((item) => (

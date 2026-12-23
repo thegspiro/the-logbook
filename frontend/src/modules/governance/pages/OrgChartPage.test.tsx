@@ -696,4 +696,35 @@ describe('OrgChartPage', () => {
 
     expect(await screen.findByText('Hidden')).toBeInTheDocument();
   });
+
+  it('says the chart could not be loaded, rather than that there is none', async () => {
+    mockGetChart.mockRejectedValueOnce(new Error('Server is down'));
+    const user = userEvent.setup();
+    renderWithRouter(<OrgChartPage />);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.queryByText('No organizational chart yet')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('heading', { name: /Fire Chief/i })).toBeInTheDocument();
+  });
+
+  it('says the details were saved when only the reporting line was refused', async () => {
+    mockGetChart.mockResolvedValue(chart({ canManage: true }));
+    mockUpdateNode.mockResolvedValueOnce(chart({ canManage: true }));
+    mockMoveNode.mockRejectedValueOnce(new Error('That chain is too deep'));
+    const user = userEvent.setup();
+    renderWithRouter(<OrgChartPage />);
+
+    await user.click(await screen.findByRole('button', { name: /Edit Safety Officer/i }));
+    const dialog = await screen.findByRole('dialog');
+    await user.selectOptions(within(dialog).getByLabelText('Reports to'), 'training');
+    await user.click(within(dialog).getByRole('button', { name: 'Save position' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'The details were saved, but not who this position reports to: That chain is too deep'
+    );
+    // Said once: the page behind the dialog does not repeat it.
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+  });
 });

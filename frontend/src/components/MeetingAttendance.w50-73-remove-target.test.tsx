@@ -43,4 +43,12 @@ describe('MeetingAttendance remove button touch target (W50-73)', () => {
     expect(remove).toHaveClass('btn-icon');
     expect(remove.className).not.toMatch(/min-h-\[28px\]/);
   });
+
+  it('does not say everyone is checked in when the list did not load', async () => {
+    getAttendees.mockRejectedValue(new Error('Server unavailable'));
+    render(<MeetingAttendance electionId="elec-1" election={election} onUpdate={vi.fn()} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable');
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText(/All members are checked in/i)).not.toBeInTheDocument();
+  });
 });

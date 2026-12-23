@@ -18,6 +18,7 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { PromptDialog } from '../../../components/ux/PromptDialog';
 import { RichText } from '../../../components/ux/RichText';
 import { SuggestChangeForm } from './SuggestChangeForm';
+import { PanelLoadError } from './PanelLoadError';
 import { TrackedChanges } from './TrackedChanges';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDateTime } from '../../../utils/dateFormatting';
@@ -51,6 +52,8 @@ interface SuggestionsPanelProps {
   canManage: boolean;
   suggestions: MinutesSuggestion[];
   loaded: boolean;
+  /** The last load failed, so the list is missing or out of date. */
+  failed?: boolean;
   reload: () => Promise<void>;
   /** Called after changes are applied or minutes recalled, so the page reloads the minutes. */
   onMinutesChanged: () => Promise<void> | void;
@@ -63,6 +66,7 @@ export const SuggestionsPanel: React.FC<SuggestionsPanelProps> = ({
   canManage,
   suggestions,
   loaded,
+  failed = false,
   reload,
   onMinutesChanged,
 }) => {
@@ -136,7 +140,8 @@ export const SuggestionsPanel: React.FC<SuggestionsPanelProps> = ({
     }
   };
 
-  if (!loaded || (!circulating && suggestions.length === 0)) return null;
+  if (!loaded) return failed ? <PanelLoadError what="suggested changes" onRetry={reload} /> : null;
+  if (!failed && !circulating && suggestions.length === 0) return null;
 
   return (
     <section
@@ -147,6 +152,8 @@ export const SuggestionsPanel: React.FC<SuggestionsPanelProps> = ({
         <MessageSquarePlus className="h-5 w-5" aria-hidden="true" />
         {canManage ? `Suggested changes (${suggestions.length})` : 'Your suggestions'}
       </h2>
+
+      {failed && <PanelLoadError what="suggested changes" stale onRetry={reload} />}
 
       {canSuggest && (
         <div className="mt-3">

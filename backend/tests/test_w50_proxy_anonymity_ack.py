@@ -221,4 +221,4 @@ class TestCertifiedAnonymityStatement:
 
     def test_proxy_votes_are_named_as_the_exception(self):
         out = _pdf_text(2)
-        assert "except for 2 proxy vote(s)" in out
+        assert "except for 2 proxy votes" in out

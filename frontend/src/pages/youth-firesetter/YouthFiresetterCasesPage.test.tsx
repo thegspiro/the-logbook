@@ -190,6 +190,23 @@ describe('YouthFiresetterCasesPage', () => {
     expect(updateCase).toHaveBeenCalledWith('c1', { status: 'closed', closed_on: '2026-11-29', outcome: 'completed' });
   });
 
+  it('keeps details typed but not saved when a session is recorded', async () => {
+    const user = userEvent.setup();
+    addSession.mockResolvedValue(
+      aCase({
+        sessions: [{ id: 's1', held_on: '2026-11-29', minutes: 45, delivered_by: null, delivered_by_name: null }],
+      })
+    );
+    renderWithRouter(<YouthFiresetterCasesPage />);
+
+    const dialog = await openCase(user, 'Sam, 9');
+    await user.type(within(dialog).getByLabelText(/Notes/), 'Matches found in his room');
+    await user.click(within(dialog).getByRole('button', { name: 'Record session' }));
+    await within(dialog).findByText(/Nov 29, 2026/);
+
+    expect(within(dialog).getByLabelText(/Notes/)).toHaveValue('Matches found in his room');
+  });
+
   it('shows a cleared case as read-only, with only delete left', async () => {
     const user = userEvent.setup();
     listCases.mockResolvedValue({

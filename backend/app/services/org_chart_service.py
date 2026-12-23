@@ -273,6 +273,7 @@ class OrgChartService:
                             str(row.user_id) if row.user_id and member_name else None
                         ),
                         "name": name,
+                        "display_name": row.display_name,
                         "from_link": False,
                     }
                 )

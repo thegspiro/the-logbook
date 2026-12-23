@@ -16,6 +16,7 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { formatDateTime } from '../../utils/dateFormatting';
 import { getErrorMessage } from '../../utils/errorHandling';
 import FeedbackFollowUpPanel from './FeedbackFollowUpPanel';
+import { ratingLabel } from './ratingLabel';
 
 const RequestFeedbackSection: React.FC<{ requestId: string }> = ({ requestId }) => {
   const tz = useTimezone();
@@ -60,7 +61,9 @@ const RequestFeedbackSection: React.FC<{ requestId: string }> = ({ requestId }) 
         <div className="space-y-3 text-sm">
           <p className="text-theme-text-secondary">
             {feedback.rating != null && (
-              <span className="text-theme-text-primary mr-2 font-semibold">Rated {feedback.rating}</span>
+              <span className="text-theme-text-primary mr-2 font-semibold">
+                {ratingLabel(feedback.rating, feedback.rating_scale_max)}
+              </span>
             )}
             Sent {formatDateTime(feedback.submitted_at, tz)}
             {feedback.form_name ? ` · ${feedback.form_name}` : ''}

@@ -338,9 +338,21 @@ describe('eventService', () => {
     it('should POST self-check-in with isCheckout=true', async () => {
       mockPost.mockResolvedValueOnce({ data: {} });
 
-      await eventService.selfCheckIn('e1', true);
+      await eventService.selfCheckIn('e1', { isCheckout: true });
 
       expect(mockPost).toHaveBeenCalledWith('/events/e1/self-check-in', { is_checkout: true }, undefined);
+    });
+
+    it('sends the pass a scan was answered with', async () => {
+      mockPost.mockResolvedValueOnce({ data: {} });
+
+      await eventService.selfCheckIn('e1', { checkInPass: '99.sig', override: true });
+
+      expect(mockPost).toHaveBeenCalledWith(
+        '/events/e1/self-check-in',
+        { is_checkout: false, check_in_pass: '99.sig' },
+        { params: { override: true } }
+      );
     });
   });
 
@@ -358,6 +370,17 @@ describe('eventService', () => {
 
       expect(mockGet).toHaveBeenCalledWith('/events/e1/qr-check-in-data', { _skipCache: true });
       expect(result).toEqual(qrData);
+    });
+
+    it('sends the scanned code', async () => {
+      mockGet.mockResolvedValueOnce({ data: {} });
+
+      await eventService.getQRCheckInData('e1', { scan: true, code: 'qNow' });
+
+      expect(mockGet).toHaveBeenCalledWith('/events/e1/qr-check-in-data', {
+        _skipCache: true,
+        params: { scan: true, code: 'qNow' },
+      });
     });
   });
 
@@ -453,7 +476,7 @@ describe('eventService', () => {
 
       const result = await eventService.getTemplates();
 
-      expect(mockGet).toHaveBeenCalledWith('/events/templates', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/events/templates', { params: { skip: 0, limit: 200 } });
       expect(result).toEqual(templates);
     });
 
@@ -462,7 +485,17 @@ describe('eventService', () => {
 
       await eventService.getTemplates(true);
 
-      expect(mockGet).toHaveBeenCalledWith('/events/templates', { params: { include_inactive: true } });
+      expect(mockGet).toHaveBeenCalledWith('/events/templates', {
+        params: { include_inactive: true, skip: 0, limit: 200 },
+      });
+    });
+
+    it('reads on while a page comes back full', async () => {
+      const page = Array.from({ length: 200 }, (_, i) => ({ id: `t${i}` }));
+      mockGet.mockResolvedValueOnce({ data: page }).mockResolvedValueOnce({ data: [{ id: 'last' }] });
+
+      await expect(eventService.getTemplates()).resolves.toHaveLength(201);
+      expect(mockGet).toHaveBeenLastCalledWith('/events/templates', { params: { skip: 200, limit: 200 } });
     });
   });
 

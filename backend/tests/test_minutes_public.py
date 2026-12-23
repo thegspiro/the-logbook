@@ -205,7 +205,9 @@ class TestWhatIsShown:
     def test_elections_show_turnout_and_candidate_counts(self):
         (election,) = narrow_for_public(printed())["election_results"]
         assert election["eligible_voters"] == 40
-        assert election["ballots_cast"] == 30
+        # Votes, not voters: a ballot with three races casts three of them.
+        assert election["votes_cast"] == 30
+        assert "ballots_cast" not in election
         winner = election["contests"][0]["candidates"][0]
         assert winner == {
             "name": "Pat Candidate",
@@ -234,6 +236,15 @@ class TestSections:
         assert "Balance reported." in section["content"]
         assert section["presenter"] == "Lee Treasurer"
         assert "documents" not in section
+
+    def test_a_long_section_is_shown_whole(self):
+        data = printed()
+        long = "<p>" + "Report line. " * 3000 + "<strong>The end.</strong></p>"
+        data["sections"] = [
+            {"key": "a", "title": "Report", "content": long, "format": "html"}
+        ]
+        (section,) = narrow_for_public(data)["sections"]
+        assert section["content"].endswith("<strong>The end.</strong></p>")
 
 
 class TestDefensive:

@@ -28,7 +28,6 @@ from app.models.admin_hours import AdminHoursEntry, AdminHoursEntryStatus
 from app.models.apparatus import Apparatus
 from app.models.event import Event, EventExternalAttendee, EventRSVP
 from app.models.facilities import (
-    Facility,
     FacilityComplianceChecklist,
     FacilityInspection,
     FacilityMaintenance,
@@ -37,8 +36,6 @@ from app.models.inventory import (
     MEDICAL_ITEM_TYPES,
     CheckOutRecord,
     EquipmentRequest,
-    InventoryItem,
-    InventoryLot,
     RequestStatus,
 )
 from app.models.meeting import ActionItemStatus, Meeting, MeetingActionItem
@@ -76,6 +73,8 @@ from app.services.dashboard_widget_service import (
     outreach_event_clause,
 )
 from app.services.facilities_service import (
+    FACILITY_COMPLIANCE_DUE_DAYS,
+    FACILITY_INSPECTION_DUE_DAYS,
     FACILITY_MAINTENANCE_DUE_DAYS,
     FacilitiesService,
 )
@@ -267,7 +266,14 @@ async def get_asset_widgets(
     # `settings.manage`, the `or` has to come back with it.
     if "inventory" in enabled and user_has_permission(current_user, "inventory.manage"):
         inventory = InventoryService(db)
-        summary = await inventory.get_inventory_summary(org_id)
+        summary = await inventory.get_inventory_summary(
+            org_id,
+            exclude_item_types=(
+                None
+                if user_has_permission(current_user, "inventory.view_medical")
+                else MEDICAL_ITEM_TYPES
+            ),
+        )
         # Medical categories are left out to match the `/inventory?stock=low`
         # list this tile opens, which carves the medical domain out of every
         # inventory listing; Medical Supplies reports its own low stock from
@@ -276,18 +282,10 @@ async def get_asset_widgets(
             org_id, exclude_item_types=MEDICAL_ITEM_TYPES
         )
         today = await department_today()
-        expiring = await db.scalar(
-            select(func.count(InventoryLot.id))
-            .join(InventoryItem, InventoryItem.id == InventoryLot.inventory_item_id)
-            .where(
-                InventoryLot.organization_id == org_id,
-                InventoryItem.organization_id == org_id,
-                InventoryItem.active.is_(True),
-                InventoryLot.quantity > 0,
-                InventoryLot.expiration_date >= today,
-                InventoryLot.expiration_date <= today + timedelta(days=30),
-            )
+        expiring = await inventory.get_expiring_lots(
+            org_id, 30, today=today, include_recalled=False
         )
+        recalled = await inventory.get_recalled_shelf_lots(org_id)
         requests = await db.scalar(
             select(func.count(EquipmentRequest.id)).where(
                 EquipmentRequest.organization_id == org_id,
@@ -327,15 +325,24 @@ async def get_asset_widgets(
                     id="inventory-expiring-lots",
                     module="inventory",
                     title="Expiring lots",
-                    count=int(expiring or 0),
+                    count=len(expiring),
                     # `/inventory/lots` has never been a route: the catch-all in
                     # App.tsx swallowed it and bounced the click back to the
                     # dashboard, so the tile read as inert. The expiring-supply
                     # page is the real destination and already defaults to a
                     # 30-day horizon, matching this count's window.
                     href="/inventory/admin/checklists/supply",
-                    empty_state="No stocked lots expire in the next 30 days.",
+                    empty_state="No stocked lots are expired or expire in the next 30 days.",
                     severity="warning",
+                ),
+                AssetWidget(
+                    id="inventory-recalled-lots",
+                    module="inventory",
+                    title="Recalled lots",
+                    count=len(recalled),
+                    href="/inventory/admin/checklists/supply",
+                    empty_state="No recalled lots are in the stock room.",
+                    severity="danger",
                 ),
                 AssetWidget(
                     id="inventory-equipment-requests",
@@ -475,15 +482,10 @@ async def get_asset_widgets(
             )
         )
         compliance = await db.scalar(
-            select(func.count(FacilityComplianceChecklist.id))
-            .join(Facility, Facility.id == FacilityComplianceChecklist.facility_id)
-            .where(
-                FacilityComplianceChecklist.organization_id == org_id,
-                Facility.organization_id == org_id,
-                Facility.is_archived.is_(False),
-                FacilityComplianceChecklist.is_completed.is_(False),
-                FacilityComplianceChecklist.due_date >= today,
-                FacilityComplianceChecklist.due_date <= today + timedelta(days=30),
+            select(func.count(FacilityComplianceChecklist.id)).where(
+                *FacilitiesService.compliance_due_conditions(
+                    org_id, today, FACILITY_COMPLIANCE_DUE_DAYS
+                )
             )
         )
         maintenance_due = await db.scalar(
@@ -494,14 +496,10 @@ async def get_asset_widgets(
             )
         )
         inspections = await db.scalar(
-            select(func.count(FacilityInspection.id))
-            .join(Facility, Facility.id == FacilityInspection.facility_id)
-            .where(
-                FacilityInspection.organization_id == org_id,
-                Facility.organization_id == org_id,
-                Facility.is_archived.is_(False),
-                FacilityInspection.next_inspection_date <= today + timedelta(days=30),
-                FacilityInspection.next_inspection_date >= today,
+            select(func.count(FacilityInspection.id)).where(
+                *FacilitiesService.inspection_due_conditions(
+                    org_id, today, FACILITY_INSPECTION_DUE_DAYS
+                )
             )
         )
         widgets.extend(
@@ -518,10 +516,10 @@ async def get_asset_widgets(
                 AssetWidget(
                     id="facilities-inspections",
                     module="facilities",
-                    title="Upcoming inspections",
+                    title="Inspections due",
                     count=int(inspections or 0),
                     href="/facilities/inspections?dueWithin=30",
-                    empty_state="No facility inspections are scheduled in the next 30 days.",
+                    empty_state="No facility inspections are overdue or due in the next 30 days.",
                 ),
                 AssetWidget(
                     id="facilities-compliance",
@@ -529,7 +527,7 @@ async def get_asset_widgets(
                     title="Compliance deadlines",
                     count=int(compliance or 0),
                     href="/facilities?compliance=due",
-                    empty_state="No facility compliance deadlines are due soon.",
+                    empty_state="No facility compliance deadlines are overdue or due soon.",
                     severity="warning",
                 ),
                 # Upcoming, not overdue: `maintenance_due_soon_conditions`

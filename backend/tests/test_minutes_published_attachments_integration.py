@@ -107,6 +107,7 @@ class TestThePublishedCopyListsItsFiles:
         row = await world.db.get(Document, document["id"])
         assert row is not None
         assert "Treasurer report" in (row.content_html or "")
+        assert ">Report<" in (row.content_html or "")
 
     async def test_a_library_reader_lists_and_opens_the_file(self, world: _World):
         document, attachment, content = await _published_with_attachment(world)

@@ -31,7 +31,7 @@ from typing import Optional, Tuple
 
 import jwt
 from loguru import logger
-from sqlalchemy import func, select
+from sqlalchemy import Select, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -229,7 +229,8 @@ class GuestCheckInService:
     ) -> Optional[EventExternalAttendee]:
         """Find a prior attendance row for this person at this event.
 
-        Matches on email when one was given, otherwise on name. Name matching
+        Matches on email when one was given, then on a name staff entered
+        without an email; with no email, on name alone. Name matching
         is intentionally the weaker fallback — two different Chris Smiths at one
         open house would collapse into a single row — but the alternative is a
         duplicate every time someone taps the QR twice, which is the far more
@@ -250,14 +251,36 @@ class GuestCheckInService:
                 EventExternalAttendee.email.is_(None),
             )
 
+        found = await self._first_attendee(query, for_update)
+        if found is not None or not email:
+            return found
+
+        # Staff can put a guest on the list with a name alone, and that row has
+        # no email to match: signing in with one would list the guest twice,
+        # once expected and once arrived. Only a row nobody has signed in on:
+        # an arrived namesake is somebody else.
+        return await self._first_attendee(
+            select(EventExternalAttendee)
+            .where(
+                EventExternalAttendee.event_id == event_id,
+                EventExternalAttendee.organization_id == organization_id,
+                func.lower(EventExternalAttendee.name) == full_name.lower(),
+                EventExternalAttendee.email.is_(None),
+                EventExternalAttendee.checked_in.is_(False),
+            )
+            .order_by(EventExternalAttendee.created_at, EventExternalAttendee.id),
+            for_update,
+        )
+
+    async def _first_attendee(
+        self, query: Select[EventExternalAttendee], for_update: bool
+    ) -> Optional[EventExternalAttendee]:
         query = query.limit(1)
         if for_update:
             query = query.with_for_update()
         result = await self.db.execute(query)
-        event_external_attendee: Optional[EventExternalAttendee] = (
-            result.scalars().first()
-        )
-        return event_external_attendee
+        found: Optional[EventExternalAttendee] = result.scalars().first()
+        return found
 
     async def _link_prospect(
         self,

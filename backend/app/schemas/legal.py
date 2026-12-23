@@ -26,10 +26,17 @@ _RESPONSE_CONFIG = ConfigDict(
 # working for anything posting to the API directly (tests, scripts).
 _REQUEST_CONFIG = ConfigDict(alias_generator=to_camel, populate_by_name=True)
 
-# Matches the cap the public endpoint applies when serving custom text, so a
-# body that would be silently truncated on the way out is rejected on the way
-# in instead.
-MAX_BODY_CHARS = 100_000
+# What ``legal_document_revisions.body`` (a MySQL TEXT column) holds. The column
+# counts bytes, not characters, so a text inside the character limit can still
+# be too long: a curly quote takes three bytes.
+MAX_BODY_CHARS = 65_535
+MAX_BODY_BYTES = 65_535
+
+
+def _require_storable(text: str) -> str:
+    if len(text.encode("utf-8")) > MAX_BODY_BYTES:
+        raise ValueError("The document text is too long to save. Shorten it.")
+    return text
 
 
 def _require_text(value: str, field: str) -> str:
@@ -52,7 +59,7 @@ class LegalRevisionCreate(BaseModel):
     @field_validator("body")
     @classmethod
     def _body_not_blank(cls, v: str) -> str:
-        return _require_text(v, "Document text")
+        return _require_storable(_require_text(v, "Document text"))
 
     @field_validator("change_note")
     @classmethod
@@ -80,7 +87,9 @@ class LegalRevisionUpdate(BaseModel):
     @field_validator("body")
     @classmethod
     def _body_not_blank(cls, v: Optional[str]) -> Optional[str]:
-        return _require_text(v, "Document text") if v is not None else None
+        if v is None:
+            return None
+        return _require_storable(_require_text(v, "Document text"))
 
     @field_validator("change_note")
     @classmethod

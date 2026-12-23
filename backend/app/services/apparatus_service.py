@@ -60,6 +60,7 @@ from app.schemas.apparatus import (
     ApparatusTypeUpdate,
     ApparatusUpdate,
 )
+from app.services.module_documents import rename_record_folder
 from app.utils.apparatus_ref import apparatus_in_use
 from app.utils.json_ids import json_array_contains
 from app.utils.model_updates import apply_updates
@@ -874,6 +875,8 @@ class ApparatusService:
             apparatus.status_changed_at = datetime.now(timezone.utc)
             apparatus.status_changed_by = updated_by
 
+        old_unit_number = apparatus.unit_number
+
         # Track station change, one cleared included: the unit has left it.
         if (
             "primary_station_id" in apparatus_data.model_fields_set
@@ -910,6 +913,13 @@ class ApparatusService:
             exclude_unset=True, exclude={"reading_correction_reason"}
         )
         apply_updates(apparatus, update_data, skip={"id", "organization_id"})
+        await rename_record_folder(
+            self.db,
+            str(organization_id),
+            old_unit_number,
+            apparatus.unit_number,
+            slug=f"apparatus-{apparatus.id}",
+        )
 
         await self.db.commit()
 
