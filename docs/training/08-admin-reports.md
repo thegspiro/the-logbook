@@ -460,8 +460,8 @@ Here you:
 
 ### The rest of Members Administration → Settings
 
-Contact Visibility and Membership IDs are two of **seven** sections on one
-screen at **Members → Administration → Settings**. The other five:
+Contact Visibility and Membership IDs are two of **eight** sections on one
+screen at **Members → Administration → Settings**. The other six:
 
 | Section               | What it sets                                                                                                                  | Who can save it                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -469,6 +469,7 @@ screen at **Members → Administration → Settings**. The other five:
 | **Membership Tiers**  | The membership ladder, and what each tier gives                                                                               | Officers who manage members                                                                  |
 | **Leave of Absence**  | Leave-ending reminders and leave requests                                                                                     | Officers who manage members                                                                  |
 | **Suspension**        | What a suspended member may still do _(2026-12-16)_. See [Membership](./01-membership.md#what-a-suspension-blocks-2026-12-16) | Officers with **settings.manage** or **organization.update_settings**, or who manage members |
+| **Hours Board**       | The page showing each member's hours and calls _(2026-12-16)_                                                                 | Officers with **settings.manage** or who manage members                                      |
 | **EVOC Levels**       | The driver certification ladder                                                                                               | Officers with **apparatus.manage** (apparatus managers)                                      |
 
 Each section has its own page address, so you can send an officer straight to
@@ -480,8 +481,8 @@ the one they need.
 > that does not save every section. Contact Visibility and Membership IDs need
 > a settings permission. **EVOC Levels** needs permission to manage apparatus,
 > because those levels belong to the Apparatus module. An officer who can only
-> manage members can open all seven sections and save **four**: Operational
-> Ranks, Membership Tiers, Leave of Absence and Suspension.
+> manage members can open all eight sections and save **five**: Operational
+> Ranks, Membership Tiers, Leave of Absence, Suspension and Hours Board.
 
 **Operational Ranks** is the ladder itself. Rename a rank to your own words,
 reorder it, remove ranks you do not have, add your own, and set which shift
@@ -2326,8 +2327,8 @@ page is off, there is no feed and no link to one.
 <!-- video: 03-admin-06-integrations.mp4 -->
 <!-- /video -->
 
-**Who can open it:** officers with **settings.manage**, with the **External
-Integrations** module turned on.
+**Who can open it:** officers with **integrations.manage** ("Manage third-party
+integrations"), with the **External Integrations** module turned on.
 
 Open **Administration > Forms & Comms > Integrations** to connect The Logbook
 to other systems. Each integration is covered in
@@ -3096,11 +3097,11 @@ switched off like any other:
 
 **Off means off** _(2026-10-27)_. Switching a template **Off** stops that email
 from being sent at all; before this release it only fell back to the built-in
-wording and the email kept going out. The editor says what Off does. Seven
+wording and the email kept going out. The editor says what Off does. Eight
 emails cannot be switched off, because their recipient could not get the
 content any other way: **Password Reset**, **IT Password Notification**,
-**Welcome**, **Ballot Notification**, **Application Status Link**, and
-_(2026-10-29)_ **Application Follow-up Form** and **Application Contact
+**Welcome**, **Ballot Notification**, **Application Status Link**, **Event
+Request Status Link**, and _(2026-10-29)_ **Application Follow-up Form** and **Application Contact
 Details Changed** (their switch is disabled). A department that never opened Email Templates keeps every
 email. Operators: check the **Off** filter before upgrading
 ([`UPGRADING.md`](../UPGRADING.md)).
@@ -3820,7 +3821,10 @@ retention rules for fire-service records vary by state.
 | -------------------------------------------------------- | ------------ | ---------------- |
 | Message history (email and text delivery records)        | 90 days      | 30 days          |
 | Notification logs                                        | Keep forever | 30 days          |
+| Error Monitor entries                                    | 180 days     | 30 days          |
 | Form submissions (may hold applicants' personal details) | Keep forever | 90 days          |
+| Guest check-ins and public sign-ins at events            | Keep forever | 90 days          |
+| Practice skills tests (never official results)           | 365 days     | 30 days          |
 
 A daily job applies the schedule, and every change to it is recorded in the
 audit log. There is no screen for changing the schedule in The Logbook; ask
@@ -4374,7 +4378,9 @@ worked out and shown to members, see
    names a profile, change that profile's override first _(2026-12-10)_.
 3. Choose the **Evaluation Period**: whether this month, still in progress,
    counts. See [Training → Evaluation Period](./02-training.md#evaluation-period-current-vs-prior-month).
-4. Select **Save Configuration**.
+4. Choose the **Months on leave** rule: how a month that is partly leave reduces
+   a target. See [Training → Months on leave](./02-training.md#months-on-leave--the-department-rule-2026-11-02).
+5. Select **Save Configuration**.
 
 The **Status Preview** under the fields restates the three bands in the numbers
 you entered ("Compliant: ≥ 100% · At Risk: 75% – 99% · Non-Compliant: < 75%").

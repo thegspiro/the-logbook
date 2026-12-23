@@ -16,8 +16,8 @@ Screenshots to create are in [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 Index for the latest window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-29--30-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                        | Now in                                                                               |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
@@ -33,8 +33,8 @@ Screenshots to create or replace are in
 
 Index for the latest window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-29-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                              | Now in                                                                                         |
 | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -48,8 +48,8 @@ Screenshots to create or replace are in
 
 Index for the latest window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-28--29-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                            | Now in                                        |
 | ------------------------------------------------ | --------------------------------------------- |
@@ -63,7 +63,7 @@ Screenshots to create or replace are in
 
 Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-28-2026).
-Nothing has been re-captured; see [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
+Screenshots: see [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 A top-up of the October 26–27 updates below: the member-class matrix, attendance
 rights and label checklist are listed there.
 
@@ -82,8 +82,8 @@ rights and label checklist are listed there.
 
 Index for the latest window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-26--27-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                | Now in                                                                                                          |
 | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -107,8 +107,8 @@ Screenshots to create or replace are in
 
 Index for the latest window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-25--26-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                           | Now in                                                                                                      |
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -134,7 +134,7 @@ Screenshots to create or replace are in
 >   that can leave requests waiting until a step is fixed.
 > - **Screenshots:** the new and changed screens are listed in
 >   [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md) under _Queued by the
->   October 5–6 documentation pass_. Nothing has been re-captured.
+>   October 5–6 documentation pass_.
 
 | Topic                                                                                                                                                                      | Now in                                                                                                                                            |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -169,7 +169,7 @@ Index for the second window. Audit:
 `.env` now reaches the container (2026-10-06)_: settings that were silently ignored
 start working, and a bad value can stop boot. Screenshots to create or replace are
 in [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md) under _Queued by the October
-6 – 7 documentation pass_; nothing has been re-captured.
+6 – 7 documentation pass_.
 
 | Topic                                                                                                                                            | Now in                                                                           |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
@@ -191,9 +191,9 @@ Index for the third window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-7--8-2026).
 **Before upgrading,** read the `docs/UPGRADING.md` entries _Every member can raise
 their own finance requests (2026-10-07)_ and _Training provider imports credit
-members automatically (2026-10-08)_. Screenshots to create or replace are in
+members automatically (2026-10-08)_. The screenshots it changed are listed in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md) under _Queued by the October
-7 – 8 documentation pass_; nothing has been re-captured.
+7 – 8 documentation pass_.
 
 | Topic                                                                                                                                      | Now in                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
@@ -213,9 +213,9 @@ Index for the fourth window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-8--11-2026).
 **Before upgrading,** read the `docs/UPGRADING.md` entries for this window
 (encryption at rest and the key-custody notice; budget-amendment confirmation).
-Screenshots to create or replace are in
+The screenshots it changed are listed in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md) under _Queued by the October
-8 – 11 documentation pass_; nothing has been re-captured.
+8 – 11 documentation pass_.
 
 | Topic                                                                                                                                        | Now in                                                                                 |
 | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -237,8 +237,8 @@ Screenshots to create or replace are in
 
 Index for the fifth window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-11--12-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                       | Now in                                                         |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
@@ -258,8 +258,8 @@ Screenshots to create or replace are in
 
 Index for the seventh window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-14--15-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                                                       | Now in                                                                                                  |
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -274,8 +274,8 @@ Screenshots to create or replace are in
 
 Index for the eleventh window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-19--20-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                        | Now in                                                                                                         |
 | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -291,8 +291,8 @@ Screenshots to create or replace are in
 
 Index for the tenth window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-18--19-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                                     | Now in                                                                                               |
 | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -313,7 +313,7 @@ Index for the ninth window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-16--18-2026).
 **Before upgrading,** read the `docs/UPGRADING.md` entries for the weekly
 security report (on by default, emailed to the IT Manager) and for equipment-check
-counts (Min to Pass versus par). Screenshots to create or replace are in
+counts (Min to Pass versus par). The screenshots it changed are listed in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md) under _Queued by the October
 16 – 18 documentation pass_. Most guides were also re-shot on 2026-10-17; those
 rows are marked **CURRENT** in place.
@@ -347,7 +347,7 @@ rows are marked **CURRENT** in place.
 
 Index for the eighth window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-15--16-2026).
-Screenshots to create or replace are in
+The screenshots it changed are listed in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); the prospective-members set
 was re-captured in this window.
 
@@ -366,8 +366,8 @@ was re-captured in this window.
 
 Index for the sixth window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-12--13-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                                         | Now in                                                                           |
 | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -391,8 +391,7 @@ Index for the latest window. Audit:
 **Before upgrading,** read the `docs/UPGRADING.md` entries for embedded forms
 (host installs need nginx's `auth_request`) and medical screening (records with
 no expiration date now fall due by frequency). Screenshots to create or replace
-are in [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been
-re-captured.
+are in [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                                                    | Now in                                                                                                   |
 | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -416,8 +415,8 @@ re-captured.
 
 Index for the latest window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-24--25-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                  | Now in                                                                                              |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -433,7 +432,7 @@ Screenshots to create or replace are in
 
 Index for the latest window, plus earlier October changes no pass had indexed.
 Audit: [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-24-2026-afternoon).
-Screenshots to create or replace are in
+The screenshots it changed are listed in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                                                                | Now in                                                                                                                              |
@@ -459,7 +458,7 @@ Screenshots to create or replace are in
 
 Index for the latest window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-23--24-2026).
-Screenshots to create or replace are in
+The screenshots it changed are listed in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                                                                          | Now in                                                                    |
@@ -479,7 +478,7 @@ Screenshots to create or replace are in
 
 Index for the latest window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-22--23-2026).
-Screenshots to create or replace are in
+The screenshots it changed are listed in
 [SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                                                   | Now in                                                                                                                            |
@@ -498,8 +497,8 @@ Screenshots to create or replace are in
 
 Index for the latest window. Audit:
 [`docs/CHANGE_AUDIT_2026-10.md`](../CHANGE_AUDIT_2026-10.md#change-audit-october-20--21-2026).
-Screenshots to create or replace are in
-[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md); nothing has been re-captured.
+The screenshots it changed are listed in
+[SCREENSHOT_CURRENCY.md](./SCREENSHOT_CURRENCY.md).
 
 | Topic                                                                                              | Now in                                                                                                         |
 | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |

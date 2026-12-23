@@ -966,8 +966,8 @@ the member's first name and last initial.
 An officer can also leave a **check-in station** running at the door of a
 meeting or drill night, and have members tap their physical ID card. The
 station needs its own permission, issuing cards needs another, and the whole
-feature stays off until **Settings → Integrations → NFC ID Cards** is turned
-on. The full walkthrough is in
+feature stays off until the **NFC ID Cards** integration (**Administration →
+Forms & Comms → Integrations**) is turned on. The full walkthrough is in
 [Membership → Member ID Cards and the Check-In Station](./01-membership.md#member-id-cards-and-the-check-in-station).
 
 What matters for events:

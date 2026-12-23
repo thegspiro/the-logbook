@@ -125,7 +125,9 @@ search", as if none existed.
 ### Coming Soon
 
 These cards carry a **Coming Soon** badge and have no **Connect** button.
-Nothing can be set up for them yet.
+Nothing can be set up for them yet. **Google Calendar** and **Microsoft
+Outlook** also read Coming Soon until whoever runs your server turns calendar
+publishing on; see [Calendar Integrations](#calendar-integrations).
 
 | Integration                   | Planned for                                                            |
 | ----------------------------- | ---------------------------------------------------------------------- |
@@ -320,8 +322,8 @@ by email without them, but tasks and events may be duplicated.
    - **Pull from Salesforce** — **Contacts → Members**. This needs the sync
      direction set to **Pull** or **Bidirectional**
 2. Select the button you want. A message reports how many records succeeded
-   and how many failed. That message is the only place a run's counts appear;
-   the integration's **Details** page shows whether each run succeeded.
+   and how many failed. The integration's **Details** page keeps the last 50
+   runs, each with its counts or its error.
 3. Below the columns, **Check readiness** and **Preview member sync** show
    what a push would do before you run one.
 
@@ -1960,7 +1962,7 @@ content do pass through.
 ### Setting it up
 
 1. **Integrations → Claude (MCP) → Connect.** Choose the access mode. Leave the
-   three data switches off unless you want them.
+   four data switches off unless you want them.
 2. **Issue a service key** from the **Service key** panel. Copy it at once; it
    is shown only once.
 3. Give the key to whoever sets up the Claude client, with your Logbook's
@@ -2141,8 +2143,9 @@ Full setup detail, including Claude Code and Claude Desktop clients, is on the
 
 ## Monitoring Integration Health
 
-On the Integrations page, each card shows only whether it is **Connected**. To
-see how an integration is doing, select **Details** on its card. The health
+On the Integrations page, a card reads **Connected**, or a red **Failing** or
+amber **Recent failure** when its last runs failed. To see how an integration
+is doing, select **Details** on its card. The health
 page is titled with the integration's name and its category, with its status
 badge on the right; the trail above leads back to **Integrations**
 _(2026-12-14; it replaces the **All integrations** link)_. It shows:
@@ -2173,8 +2176,8 @@ key or email address.
 | Problem                                                    | What to do                                                                                                                                                                                 |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Test** reports a failure                                 | Check the details you entered have not expired or changed, then select **Test** again. Open **Details** for the last error                                                                 |
-| Google Calendar or Outlook reads Coming Soon               | Calendar publishing is turned off on the server (`CALENDAR_SYNC_ENABLED`); Outlook cannot be connected yet either way. See [Calendar Integrations](#calendar-integrations)                 |
-| Google Calendar reads Reconnect required                   | Select **Reconnect with Google** on the card. See [Google Calendar](#google-calendar)                                                                                                      |
+| Google Calendar or Outlook reads Coming Soon               | Calendar publishing is turned off on the server (`CALENDAR_SYNC_ENABLED`). Ask whoever runs it to turn it on. See [Calendar Integrations](#calendar-integrations)                          |
+| Google Calendar or Outlook reads Reconnect required        | Select **Reconnect with Google** or **Reconnect with Microsoft** on the card                                                                                                               |
 | Salesforce sync reports missing fields                     | Run **Check readiness**. Create the missing fields in Salesforce, or tick **Skip custom fields my Salesforce org hasn't created yet**                                                      |
 | Webhook test never arrives                                 | Check the address is public and starts with `https://`. Ask whoever runs the receiving system to check it answers                                                                          |
 | Weather alerts not showing                                 | Only Severe and Extreme alerts are shown, and only on the channels ticked in the integration's settings. Check the zone with **Test**                                                      |
@@ -2270,7 +2273,7 @@ work differently from what they describe.
 - **Google Calendar publishes one way, to a calendar The Logbook creates.**
   Older notes describe choosing one of your existing calendars and two-way
   sync. Neither exists: connecting creates a new department calendar, and
-  nothing is read back from Google. Outlook cannot be connected yet.
+  nothing is read back from Google. Outlook works the same way.
 - **There are no event choices for Slack, Discord or Teams.** Older notes
   describe ticking New Member, Training Completed, Event Scheduled or Shift
   Change. A chat integration takes only a webhook address, and posts new
@@ -2284,11 +2287,11 @@ work differently from what they describe.
   Coming Soon list. The NREMT and ImageTrend cards read **NREMT Verification**
   and **ImageTrend**.
 - **The Salesforce panel has no Status tab, last-sync time or sync history.**
-  A run's counts appear once, in a message. The buttons are named by what they
-  send, such as **Members → Contacts**, not "Push Members". There is no **View
+  Those are on the integration's **Details** page. The buttons are named by
+  what they send, such as **Members → Contacts**, not "Push Members". There is no **View
   Field Mappings** button.
-- **The health indicators moved.** Cards no longer show green, yellow, grey or
-  red health marks. Health is on each integration's **Details** page.
+- **The health indicators changed.** A card shows **Connected**, **Recent
+  failure** or **Failing** in words. The rest is on its **Details** page.
 - **Test is on the card.** The connect window has no **Test Connection**
   button; connect first, then select **Test** on the card.
 - **Training provider integrations are under Settings & Data.** Older notes

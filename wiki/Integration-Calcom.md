@@ -133,7 +133,6 @@ Secret values (`api_key`, `webhook_secret`) are stored in the encrypted
 | Permission            | Required For                                                  |
 | --------------------- | ------------------------------------------------------------- |
 | `integrations.manage` | Connect/disconnect, configure, test connection, view bookings |
-| `settings.manage`     | Access the Integrations page                                  |
 
 ---
 
