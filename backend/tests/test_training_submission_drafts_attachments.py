@@ -509,11 +509,11 @@ class TestDraftHandoffRevalidates:
         return await svc.submit_draft(draft.id, owner, draft.organization_id)
 
     async def test_hours_over_a_lowered_maximum_are_rejected(self):
-        with pytest.raises(ValueError, match="exceed maximum"):
+        with pytest.raises(ValueError, match="can hold at most"):
             await self._submit(_config(max_hours_per_submission=1), hours_completed=4.0)
 
     async def test_a_type_no_longer_allowed_is_rejected(self):
-        with pytest.raises(ValueError, match="not allowed"):
+        with pytest.raises(ValueError, match="doesn't take"):
             await self._submit(_config(allowed_training_types=["certification"]))
 
     async def test_required_supporting_documents_are_enforced(self):

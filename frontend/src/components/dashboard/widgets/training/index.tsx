@@ -1,6 +1,8 @@
 import React from 'react';
+import { Link } from 'react-router';
+import { useTimezone } from '../../../../hooks/useTimezone';
 import { formatHours, formatHoursExact } from '../../../../utils/hoursFormatting';
-import { formatCalendarDate } from '../../../../utils/dateFormatting';
+import { formatCalendarDate, getTodayLocalDate } from '../../../../utils/dateFormatting';
 import { AlertTriangle, Award, Calendar, CheckCircle, Clock, ClipboardCheck, FileText, Users } from 'lucide-react';
 import type { TrainingDashboardSummary } from '../../../../services/trainingServices';
 
@@ -17,13 +19,13 @@ const Card = ({
   href: string;
   children: React.ReactNode;
 }) => (
-  <a href={href} className="card hover:bg-theme-surface-hover block p-6 transition-colors">
+  <Link to={href} className="card hover:bg-theme-surface-hover block p-6 transition-colors">
     <h3 className="text-theme-text-primary mb-4 flex items-center gap-2 font-semibold">
       <Icon className="h-5 w-5" />
       {title}
     </h3>
     {children}
-  </a>
+  </Link>
 );
 const Empty = ({ children }: React.PropsWithChildren) => <p className="text-theme-text-muted text-sm">{children}</p>;
 const Row = ({ children }: React.PropsWithChildren) => (
@@ -109,20 +111,23 @@ export const RecentCompletionsWidget = ({ data }: { data: TrainingDashboardSumma
     )}
   </Card>
 );
-export const TrainingHoursSummaryWidget = ({ data }: { data: TrainingDashboardSummary }) => (
-  <Card
-    title="Training Hours (This Year)"
-    icon={Clock}
-    href={`/training/admin?page=records&tab=member-status&year=${new Date().getFullYear()}`}
-  >
-    <div className="text-theme-text-primary text-3xl font-bold">
-      {formatHours(data.stats.total_hours_this_year)} hrs
-    </div>
-    <p className="text-theme-text-muted text-sm">
-      {formatHoursExact(data.stats.average_hours_per_member)} average per tracked member
-    </p>
-  </Card>
-);
+export const TrainingHoursSummaryWidget = ({ data }: { data: TrainingDashboardSummary }) => {
+  const tz = useTimezone();
+  return (
+    <Card
+      title="Training Hours (This Year)"
+      icon={Clock}
+      href={`/training/admin?page=records&tab=member-status&year=${getTodayLocalDate(tz).slice(0, 4)}`}
+    >
+      <div className="text-theme-text-primary text-3xl font-bold">
+        {formatHours(data.stats.total_hours_this_year)} hrs
+      </div>
+      <p className="text-theme-text-muted text-sm">
+        {formatHoursExact(data.stats.average_hours_per_member)} average per tracked member
+      </p>
+    </Card>
+  );
+};
 export const RequirementsStatusWidget = ({ data }: { data: TrainingDashboardSummary }) => (
   <Card title="Requirements Status" icon={FileText} href="/training/admin?page=setup&tab=requirements&active=true">
     {data.requirements.length ? (

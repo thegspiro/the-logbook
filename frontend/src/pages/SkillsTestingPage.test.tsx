@@ -8,6 +8,7 @@ import { SkillsTestingPage } from './SkillsTestingPage';
 const mockLoadTemplates = vi.fn();
 const mockLoadTests = vi.fn();
 
+let testOverrides: Record<string, unknown> = {};
 vi.mock('../stores/skillsTestingStore', () => ({
   useSkillsTestingStore: vi.fn((selector) => {
     const state = {
@@ -55,6 +56,7 @@ vi.mock('../stores/skillsTestingStore', () => ({
           started_at: '2026-01-15T10:00:00Z',
           completed_at: '2026-01-15T10:30:00Z',
           created_at: '2026-01-15T10:00:00Z',
+          ...testOverrides,
         },
       ],
       testsTotal: 1,
@@ -96,6 +98,7 @@ vi.mock('react-router', async () => {
 describe('SkillsTestingPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    testOverrides = {};
   });
 
   describe('Rendering', () => {
@@ -204,6 +207,19 @@ describe('SkillsTestingPage', () => {
       await user.click(screen.getByText('My Results'));
       await user.click(await screen.findByRole('button', { name: /captain jones/i }));
       expect(mockNavigate).toHaveBeenCalledWith('/training/my-skill-tests/test-1');
+    });
+
+    it.each([
+      [{ status: 'cancelled', result: 'incomplete', overall_score: null }, 'Cancelled'],
+      [{ status: 'voided', result: 'pass' }, 'Withdrawn'],
+      [{ status: 'in_progress', result: 'incomplete', overall_score: null }, 'In progress'],
+      [{ status: 'completed', result: 'fail', overall_score: 79.6 }, '79.6%'],
+    ])('says where %o stands', async (over, words) => {
+      testOverrides = over;
+      const user = userEvent.setup();
+      renderWithRouter(<SkillsTestingPage />);
+      await user.click(screen.getByText('My Results'));
+      expect((await screen.findAllByText(words)).length).toBeGreaterThan(0);
     });
   });
 });

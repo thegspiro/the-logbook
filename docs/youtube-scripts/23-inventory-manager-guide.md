@@ -407,6 +407,10 @@ movement record, and it is not built yet, so do not promise a trail.]**
 
 > "When it drops to that number, it goes in the daily low-stock email. The link in that email opens a list of just the things that are low. If you left the box empty, you'll never hear about that item."
 
+**[PRODUCTION NOTE — 2026-12-23. The low-stock email is no longer daily. It goes out the
+morning after another item runs low, and otherwise once a week. When this line is next
+recorded, say "the low-stock email" and leave out "daily".]**
+
 ### THE OTHER NUMBER (0:45 – 1:10)
 
 **[SCREEN: Categories → edit a category → Low Stock Threshold. Then the hub's Waiting for action, reading "8 on hand · par 10".]**

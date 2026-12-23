@@ -12,6 +12,9 @@ import { AlertTriangle, CheckCircle2, Clock } from 'lucide-react';
 import { RequirementMonthlyHours } from './RequirementMonthlyHours';
 import { RequirementCourseList } from './RequirementCourseList';
 import { countingWindowLabel } from '../../utils/requirementMonths';
+import { TRAINING_TYPE_LABELS } from '../../constants/enums';
+import { requirementFrequencyLabel } from '../../utils/requirementFrequency';
+import { countOf } from '../../utils/countOf';
 import { formatCalendarDate, formatDate } from '../../utils/dateFormatting';
 import { getProgressBarColor } from '../../utils/trainingColors';
 import { excusedMonthsPhrase } from '../../utils/requirementMonths';
@@ -230,9 +233,11 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
       )}
 
       <div className="text-theme-text-muted flex items-center justify-between text-xs">
-        <span className="capitalize">
-          {req.frequency.replace('_', ' ')}
-          {req.training_type ? ` (${req.training_type.replace('_', ' ')})` : ''}
+        <span>
+          {requirementFrequencyLabel(req.frequency)}
+          {req.training_type
+            ? ` (${TRAINING_TYPE_LABELS[req.training_type] ?? req.training_type.replace(/_/g, ' ')})`
+            : ''}
         </span>
         <div className="flex items-center space-x-2">
           {notYetHeld ? (
@@ -251,11 +256,12 @@ export const RequirementDetailCard: React.FC<RequirementDetailCardProps> = ({
             <span className="font-medium text-red-700 dark:text-red-400">Expired — Renew ASAP</span>
           ) : isOverdue ? (
             <span className="font-medium text-red-700 dark:text-red-400">
-              Overdue by {Math.abs(req.days_until_due ?? 0)} days
+              Overdue by {countOf(Math.abs(req.days_until_due ?? 0), 'day')}
             </span>
           ) : req.days_until_due != null ? (
             <span className={isDueSoon ? 'text-yellow-700 dark:text-yellow-400' : ''}>
-              Due: {formatDate(req.due_date, timezone)} ({req.days_until_due} days)
+              Due: {formatDate(req.due_date, timezone)} (
+              {req.days_until_due === 0 ? 'today' : countOf(req.days_until_due, 'day')})
             </span>
           ) : breakdown.length > 0 ? (
             <span>Counting {countingWindowLabel(breakdown)}</span>

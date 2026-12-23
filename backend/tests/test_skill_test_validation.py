@@ -186,6 +186,7 @@ class TestAttemptsSpentOnValidation:
         results = [
             _scalar(requirement),  # also the capacity-serialization lock
             _scalar(satisfied_count),
+            _scalar(None),  # no cycle reset
             _scalar(spent_count),
         ]
 
@@ -215,6 +216,7 @@ class TestAttemptsSpentOnValidation:
         results = [
             _scalar(SimpleNamespace(max_attempts=2)),  # also the capacity lock
             _scalar(0),
+            _scalar(None),  # no cycle reset
             _scalar(0),
         ]
 

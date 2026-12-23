@@ -9,6 +9,7 @@ import type { KnowledgeTest } from '@/types/knowledgeTest';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { TestDetailsPanel } from './TestDetailsPanel';
 import { TestSettingsEditor } from './TestSettingsEditor';
+import { KNOWLEDGE_TEST_STATUS_LABELS } from '@/utils/knowledgeTestForm';
 import { useBuilderLoad } from './useBuilderLoad';
 
 const loadRequirements = async () =>
@@ -121,7 +122,9 @@ export function TestsPanel() {
                   <li key={test.id} className="card flex flex-col gap-2 p-4">
                     <div className="flex items-start justify-between gap-2">
                       <h3 className="text-theme-text-primary font-semibold break-words">{test.name}</h3>
-                      <span className="badge bg-theme-surface-secondary text-theme-text-secondary">{test.status}</span>
+                      <span className="badge bg-theme-surface-secondary text-theme-text-secondary">
+                        {KNOWLEDGE_TEST_STATUS_LABELS[test.status]}
+                      </span>
                     </div>
                     <p className="text-theme-text-secondary text-sm">
                       {test.active_question_count} active question{test.active_question_count === 1 ? '' : 's'} ·{' '}

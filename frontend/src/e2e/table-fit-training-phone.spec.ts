@@ -351,7 +351,6 @@ const requirementAnalysisReport = {
   })),
   recertification_summary: { active_pathways: 1, tasks_completed: 1, tasks_pending: 1, tasks_expired: 1 },
   instructor_summary: {
-    total_qualified: 1,
     active_instructors: 1,
     active_qualifications: 1,
     expiring_qualifications: 1,

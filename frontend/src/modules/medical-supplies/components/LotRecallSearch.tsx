@@ -85,14 +85,21 @@ export const LotRecallSearch: React.FC<LotRecallSearchProps> = ({
         reason: reason || undefined,
       });
       toast.success(`Lot ${recalling.lotNumber} of ${recalling.itemLabel} recalled`);
-      setRecalling(null);
-      // The rows on screen now carry the wrong flag; read them again.
-      setResult({ query: result.query, rows: await medicalSuppliesService.searchLots(result.query) });
-      onRecalled?.();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not record the recall'));
-    } finally {
       setSaving(false);
+      return;
+    }
+    setSaving(false);
+    setRecalling(null);
+    onRecalled?.();
+    // The rows on screen now carry the wrong flag; read them again. A failure
+    // here is not a failed recall, which is already on record.
+    try {
+      setResult({ query: result.query, rows: await medicalSuppliesService.searchLots(result.query) });
+    } catch {
+      setResult(null);
+      setError('The recall is recorded, but the list could not be refreshed. Search again to see it.');
     }
   };
 

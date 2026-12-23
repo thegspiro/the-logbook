@@ -7,7 +7,8 @@ import type { InventoryStatusReport } from '../../types';
 import { toStr } from '../../utils/export';
 import { ReportTable } from '../ReportTable';
 import { StatCard } from '../StatCard';
-import { formatNumber } from '@/utils/dateFormatting';
+import { formatCurrency } from '@/utils/currencyFormatting';
+import { enumLabel } from '@/utils/displayValue';
 import { renderCalendarDate } from '../../utils/reportDates';
 
 interface Props {
@@ -20,7 +21,7 @@ export const InventoryStatusRenderer: React.FC<Props> = ({ data }) => {
     {
       key: 'item_type',
       header: 'Type',
-      render: (v: unknown) => <span className="capitalize">{toStr(v, '-')}</span>,
+      render: (v: unknown) => enumLabel(toStr(v, '')) || '-',
     },
     { key: 'category_name', header: 'Category' },
     { key: 'total_quantity', header: 'Total', align: 'right' as const },
@@ -29,7 +30,7 @@ export const InventoryStatusRenderer: React.FC<Props> = ({ data }) => {
     {
       key: 'condition',
       header: 'Condition',
-      render: (v: unknown) => <span className="capitalize">{toStr(v, '-')}</span>,
+      render: (v: unknown) => enumLabel(toStr(v, '')) || '-',
     },
     {
       key: 'is_low_stock',
@@ -51,7 +52,7 @@ export const InventoryStatusRenderer: React.FC<Props> = ({ data }) => {
         <StatCard label="Total Items" value={data.total_items} />
         <StatCard label="Low Stock" value={data.low_stock_count} />
         <StatCard label="Assigned" value={data.assigned_count} />
-        {data.total_value != null && <StatCard label="Total Value" value={`$${formatNumber(data.total_value)}`} />}
+        {data.total_value != null && <StatCard label="Total Value" value={formatCurrency(data.total_value)} />}
       </div>
       <ReportTable
         rows={data.entries as unknown as Array<Record<string, unknown>>}
@@ -75,5 +76,10 @@ export function getInventoryStatusExportData(data: InventoryStatusReport) {
     { key: 'is_low_stock', header: 'Low Stock' },
     { key: 'last_audit_date', header: 'Last Audit' },
   ];
-  return { rows: data.entries as unknown as Array<Record<string, unknown>>, columns };
+  const rows = data.entries.map((entry) => ({
+    ...entry,
+    item_type: enumLabel(entry.item_type),
+    condition: enumLabel(entry.condition),
+  }));
+  return { rows, columns };
 }

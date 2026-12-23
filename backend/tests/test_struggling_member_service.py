@@ -224,6 +224,31 @@ class TestDetectAndNotify:
         assert out["members_flagged"] == 0
 
 
+class TestDeadlineIssueWording:
+    @pytest.mark.parametrize(
+        ("days", "words"),
+        [
+            (-5, "Deadline was 5 days ago but only 10% complete"),
+            (0, "Deadline is today but only 10% complete"),
+            (1, "Deadline in 1 day but only 10% complete"),
+        ],
+    )
+    async def test_near_and_past_deadlines(self, days, words):
+        enrollment = _enrollment(target=date.today() + timedelta(days=days))
+        db = MagicMock()
+        db.execute = AsyncMock(
+            side_effect=[_scalars([enrollment]), _scalars([])]
+            + [_one(None), _one(None)]
+            + [_scalars([])] * 4
+        )
+        service = StrugglingMemberService(db)
+        service._log = AsyncMock()
+        db.commit = AsyncMock()
+        out = await service.detect_and_notify("org")
+        details = [i["detail"] for i in out["flagged_members"][0]["issues"]]
+        assert words in details
+
+
 class TestDeadlineWarnings:
     def _db(self, enrollments):
         db = MagicMock()
@@ -239,16 +264,53 @@ class TestDeadlineWarnings:
         assert enrollment.deadline_warning_sent is True
         db.commit.assert_awaited()
 
-    async def test_skips_non_threshold_days(self):
+    async def test_a_warning_day_the_sweep_missed_is_sent_late(self):
         enrollment = _enrollment(target=date.today() + timedelta(days=12))
+        out = await StrugglingMemberService(
+            self._db([enrollment])
+        ).send_deadline_warnings("org")
+        assert out["warnings_sent"] == 1
+
+    async def test_each_step_is_sent_once(self):
+        # Warned six days ago, at 18 days left: that was the 30-day step, and
+        # the 14-day one is now due. Tomorrow it is not due again.
+        enrollment = _enrollment(
+            target=date.today() + timedelta(days=12),
+            warn_sent=True,
+            warn_sent_at=datetime.now(timezone.utc) - timedelta(days=6),
+        )
+        service = StrugglingMemberService(self._db([enrollment]))
+        assert (await service.send_deadline_warnings("org"))["warnings_sent"] == 1
+        assert (await service.send_deadline_warnings("org"))["warnings_sent"] == 0
+
+    async def test_a_notice_that_could_not_be_written_is_tried_again(self):
+        enrollment = _enrollment(target=date.today() + timedelta(days=14))
+        service = StrugglingMemberService(self._db([enrollment]))
+        service._log = AsyncMock(side_effect=RuntimeError("no database"))
+        out = await service.send_deadline_warnings("org")
+        assert out["warnings_sent"] == 0
+        assert enrollment.deadline_warning_sent is False
+
+    @pytest.mark.parametrize(
+        ("days", "words"), [(0, "is today and"), (1, "is in 1 day and")]
+    )
+    async def test_the_last_days_read_correctly(self, days, words):
+        enrollment = _enrollment(target=date.today() + timedelta(days=days))
+        service = StrugglingMemberService(self._db([enrollment]))
+        service._log = AsyncMock()
+        await service.send_deadline_warnings("org")
+        assert words in service._log.await_args.args[2]["message"]
+
+    async def test_skips_days_before_the_first_warning(self):
+        enrollment = _enrollment(target=date.today() + timedelta(days=31))
         out = await StrugglingMemberService(
             self._db([enrollment])
         ).send_deadline_warnings("org")
         assert out["warnings_sent"] == 0
 
-    async def test_dedupes_recent_warning(self):
+    async def test_the_same_step_is_not_repeated(self):
         enrollment = _enrollment(
-            target=date.today() + timedelta(days=7),
+            target=date.today() + timedelta(days=5),
             warn_sent=True,
             warn_sent_at=datetime.now(timezone.utc) - timedelta(days=2),
         )
@@ -257,7 +319,7 @@ class TestDeadlineWarnings:
         ).send_deadline_warnings("org")
         assert out["warnings_sent"] == 0
 
-    async def test_resends_after_dedup_window(self):
+    async def test_sends_the_next_step(self):
         enrollment = _enrollment(
             target=date.today() + timedelta(days=7),
             warn_sent=True,

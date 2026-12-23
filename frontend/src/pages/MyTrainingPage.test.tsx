@@ -14,6 +14,7 @@ const mockGetTests = vi.fn();
 const mockGetMyCohorts = vi.fn();
 const mockUpdateConfig = vi.fn();
 const mockToastError = vi.fn();
+const mockListMine = vi.fn();
 
 vi.mock('../services/api', () => ({
   trainingModuleConfigService: {
@@ -27,6 +28,7 @@ vi.mock('../services/api', () => ({
   skillsTestingService: {
     getTests: (...args: unknown[]) => mockGetTests(...args) as unknown,
   },
+  shiftEvaluationService: { listMine: (...args: unknown[]) => mockListMine(...args) as unknown },
   courseCohortService: {
     getMyCohorts: (...args: unknown[]) => mockGetMyCohorts(...args) as unknown,
   },
@@ -154,6 +156,8 @@ describe('MyTrainingPage', () => {
     mockGetTests.mockResolvedValue({ items: [], total: 0 });
     mockGetMyCohorts.mockReset();
     mockGetMyCohorts.mockResolvedValue([]);
+    mockListMine.mockReset();
+    mockListMine.mockResolvedValue([]);
     mockGetMyTraining.mockResolvedValue(mockTrainingData);
     mockGetConfig.mockResolvedValue({});
     mockGetVisibility.mockResolvedValue(mockTrainingData.visibility);
@@ -899,5 +903,83 @@ describe('MyTrainingPage', () => {
       expect(await screen.findByRole('button', { name: /^Skills Tests$/ })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Past skills test results/ })).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('MyTrainingPage wording and failed loads', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    auth.permissions = [];
+    skills.method = null;
+    mockGetTests.mockReset();
+    mockGetTests.mockResolvedValue({ items: [], total: 0 });
+    mockGetMyCohorts.mockReset();
+    mockGetMyCohorts.mockResolvedValue([]);
+    mockGetMyTraining.mockReset();
+    mockGetMyTraining.mockResolvedValue(mockTrainingData);
+    mockGetConfig.mockReset();
+    mockGetConfig.mockResolvedValue({ rating_label: 'Performance Rating' });
+    mockUpdateConfig.mockReset();
+    mockListMine.mockReset();
+    mockListMine.mockResolvedValue([]);
+  });
+
+  it('says so when the evaluations cannot be loaded, rather than showing none', async () => {
+    mockListMine.mockRejectedValue(new Error('Server error'));
+    renderWithRouter(<MyTrainingPage />);
+    expect(await screen.findByText('Your shift evaluations could not be loaded.')).toBeInTheDocument();
+  });
+
+  it('counts one day and one call as one', async () => {
+    mockGetMyTraining.mockResolvedValue({
+      ...mockTrainingData,
+      certifications: [
+        {
+          id: 'c1',
+          course_name: 'CPR',
+          certification_number: null,
+          expiration_date: '2026-05-25',
+          is_expired: false,
+          days_until_expiry: 1,
+        },
+      ],
+      shift_reports: [{ id: 's1', shift_date: '2026-05-01', hours_on_shift: 12, calls_responded: 1 }],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<MyTrainingPage />);
+
+    await user.click(await screen.findByRole('button', { name: /^Certifications/ }));
+    expect(screen.getByText('Expires in 1 day')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Shift Completion Reports/ }));
+    expect(screen.getByText('1 call')).toBeInTheDocument();
+  });
+
+  it('lets the rating label be emptied and typed again', async () => {
+    auth.permissions = ['training.manage'];
+    const user = userEvent.setup();
+    renderWithRouter(<MyTrainingPage />);
+    await user.click(await screen.findByRole('button', { name: /Member Visibility/ }));
+    const label = await screen.findByLabelText('Rating Label');
+
+    await user.clear(label);
+    expect(label).toHaveValue('');
+    await user.type(label, 'Skills');
+    expect(label).toHaveValue('Skills');
+  });
+
+  it('does not say a saved setting was not saved when only the refresh after it fails', async () => {
+    auth.permissions = ['training.manage'];
+    mockGetConfig.mockResolvedValue({ rating_label: 'Performance Rating', show_training_history: false });
+    mockUpdateConfig.mockResolvedValue({ rating_label: 'Skills', show_training_history: false });
+    const user = userEvent.setup();
+    renderWithRouter(<MyTrainingPage />);
+    await user.click(await screen.findByRole('button', { name: /Member Visibility/ }));
+    const label = await screen.findByLabelText('Rating Label');
+    await user.type(label, '!');
+    mockGetMyTraining.mockRejectedValue(new Error('Server error'));
+    await user.click(screen.getByRole('button', { name: 'Save 1 Change' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Save 1 Change/ })).not.toBeInTheDocument());
+    expect(mockToastError).not.toHaveBeenCalledWith('Server error');
   });
 });

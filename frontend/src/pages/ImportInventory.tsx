@@ -70,7 +70,7 @@ const ImportInventory: React.FC = () => {
     const selectedFile = event.target.files?.[0];
     if (!selectedFile) return;
 
-    if (!selectedFile.name.endsWith('.csv')) {
+    if (!selectedFile.name.toLowerCase().endsWith('.csv')) {
       toast.error('Choose a .csv file');
       return;
     }
@@ -317,6 +317,9 @@ const ImportInventory: React.FC = () => {
                       Status
                     </th>
                     <th scope="col" className="text-theme-text-secondary px-4 py-2 text-left">
+                      Condition
+                    </th>
+                    <th scope="col" className="text-theme-text-secondary px-4 py-2 text-left">
                       Qty
                     </th>
                     <th scope="col" className="text-theme-text-secondary px-4 py-2 text-left">
@@ -341,6 +344,9 @@ const ImportInventory: React.FC = () => {
                       </td>
                       <td data-label="Status" className="text-theme-text-secondary px-4 py-2">
                         {row.status || 'available'}
+                      </td>
+                      <td data-label="Condition" className="text-theme-text-secondary px-4 py-2">
+                        {row.condition || 'good'}
                       </td>
                       <td data-label="Qty" className="text-theme-text-secondary px-4 py-2">
                         {row.quantity || '1'}
@@ -408,7 +414,7 @@ const ImportInventory: React.FC = () => {
                 onClick={() => {
                   void handleImport();
                 }}
-                disabled={importing}
+                disabled={importing || importCount === 0}
                 className="flex items-center space-x-2 rounded-lg bg-gradient-to-r from-green-700 to-emerald-700 px-6 py-3 text-white shadow-lg transition-all hover:from-green-800 hover:to-emerald-800 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {importing ? (
@@ -433,8 +439,14 @@ const ImportInventory: React.FC = () => {
         {importResult && (
           <div className="card p-8">
             <div className="mb-6 text-center">
-              <CheckCircle className="mx-auto mb-4 h-16 w-16 text-green-700 dark:text-green-400" />
-              <h2 className="text-theme-text-primary mb-2 text-2xl font-bold">Import Complete</h2>
+              {importResult.imported > 0 ? (
+                <CheckCircle className="mx-auto mb-4 h-16 w-16 text-green-700 dark:text-green-400" />
+              ) : (
+                <AlertTriangle className="mx-auto mb-4 h-16 w-16 text-red-700 dark:text-red-400" />
+              )}
+              <h2 className="text-theme-text-primary mb-2 text-2xl font-bold">
+                {importResult.imported > 0 ? 'Import Complete' : 'Nothing Was Imported'}
+              </h2>
               <p className="text-theme-text-secondary">
                 Processed {importResult.total_rows} row{importResult.total_rows === 1 ? '' : 's'} from the CSV file
               </p>

@@ -1,4 +1,7 @@
-"""A member with overdue gear is emailed once a day, however often the task runs.
+"""Overdue gear is emailed on a slowing pace, however often the task runs.
+
+The day a loan is first found overdue, three days later, then weekly (owner
+decision 2026-12-22; it was every day until the item came back).
 
 `run_inventory_overdue_alerts` emailed every member holding an overdue checkout
 on every run and recorded nothing. The scheduler decides a task is due from a
@@ -18,6 +21,7 @@ which is a nuisance, where the other order could drop a member's only reminder.
 """
 
 import uuid
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -58,8 +62,9 @@ async def _org_and_member(db_session):
     return org_id, user_id
 
 
-def _checkout(user_id: str):
+def _checkout(user_id: str, loan: str = "loan-1", due=None):
     return SimpleNamespace(
+        id=loan,
         user_id=user_id,
         user=SimpleNamespace(
             email=f"holder-{user_id[:8]}@test.com",
@@ -67,21 +72,23 @@ def _checkout(user_id: str):
             first_name="Pat",
         ),
         item=SimpleNamespace(name="Radio"),
-        expected_return_at=None,
+        expected_return_at=due,
     )
 
 
-def _patches(org_id: str, user_id: str, send):
+def _patches(org_id: str, user_id: str, send, loans):
     async def overdue_for(org):
-        return [_checkout(user_id)] if str(org) == org_id else []
+        if str(org) != org_id:
+            return []
+        return loans or [_checkout(user_id)]
 
     service = patch("app.services.inventory_service.InventoryService")
     email = patch("app.services.email_service.EmailService")
     return service, email, overdue_for, send
 
 
-async def _run(db_session, org_id, user_id, send):
-    service, email, overdue_for, _ = _patches(org_id, user_id, send)
+async def _run(db_session, org_id, user_id, send, loans=None):
+    service, email, overdue_for, _ = _patches(org_id, user_id, send, loans)
     with service as MockSvc, email as MockEmail:
         instance = MockSvc.return_value
         instance.mark_overdue_checkouts = AsyncMock(return_value=0)
@@ -104,25 +111,51 @@ class TestOverdueAlertsOncePerDay:
             "day; a restart re-runs every task, so a deploy re-sent the reminder"
         )
 
-    async def test_the_reminder_returns_the_next_day(self, db_session):
-        org_id, user_id = await _org_and_member(db_session)
-        send = AsyncMock(return_value=(1, 0))
-        await _run(db_session, org_id, user_id, send)
-
+    async def _days_pass(self, db_session, org_id, days):
         await db_session.execute(
             text(
-                "UPDATE notification_logs SET sent_at = sent_at - INTERVAL 1 DAY "
+                "UPDATE notification_logs SET sent_at = sent_at - INTERVAL :d DAY "
                 "WHERE organization_id = :o"
             ),
-            {"o": org_id},
+            {"o": org_id, "d": days},
         )
         await db_session.flush()
-        await _run(db_session, org_id, user_id, send)
+        db_session.expire_all()
 
-        assert send.await_count == 2, (
-            "an overdue item is a daily reminder; recording yesterday's send "
-            "must not silence today's"
+    async def test_reminders_come_after_three_days_and_then_weekly(self, db_session):
+        org_id, user_id = await _org_and_member(db_session)
+        send = AsyncMock(return_value=(1, 0))
+        sent_on = []
+        for day in range(20):
+            before = send.await_count
+            await _run(db_session, org_id, user_id, send)
+            if send.await_count > before:
+                sent_on.append(day)
+            await self._days_pass(db_session, org_id, 1)
+        assert sent_on == [0, 3, 10, 17]
+
+    async def test_another_loan_falling_overdue_is_told_the_next_morning(
+        self, db_session
+    ):
+        org_id, user_id = await _org_and_member(db_session)
+        send = AsyncMock(return_value=(1, 0))
+        first = _checkout(user_id)
+        await _run(db_session, org_id, user_id, send, [first])
+        await self._days_pass(db_session, org_id, 1)
+        await _run(
+            db_session, org_id, user_id, send, [first, _checkout(user_id, "loan-2")]
         )
+        assert send.await_count == 2
+
+    async def test_an_extended_loan_that_lapses_again_is_told_at_once(self, db_session):
+        org_id, user_id = await _org_and_member(db_session)
+        send = AsyncMock(return_value=(1, 0))
+        due = datetime(2026, 1, 5, tzinfo=timezone.utc)
+        await _run(db_session, org_id, user_id, send, [_checkout(user_id, due=due)])
+        await self._days_pass(db_session, org_id, 1)
+        extended = _checkout(user_id, due=due + timedelta(days=1))
+        await _run(db_session, org_id, user_id, send, [extended])
+        assert send.await_count == 2
 
     async def test_a_failed_send_is_not_recorded_so_the_next_run_retries(
         self, db_session

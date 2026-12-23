@@ -17,7 +17,7 @@ from uuid import uuid4
 
 import pytest
 
-from app.models.inventory import ItemStatus, TrackingType
+from app.models.inventory import ItemCondition, ItemStatus, TrackingType
 from app.services.inventory_service import InventoryService
 
 
@@ -47,7 +47,10 @@ def mock_db():
 
 @pytest.fixture
 def service(mock_db):
-    return InventoryService(mock_db)
+    service = InventoryService(mock_db)
+    # None of the stock here is lot-tracked, so the lot look-up finds nothing.
+    service._in_date_lot_totals = AsyncMock(return_value={})
+    return service
 
 
 def _scalars_result(items):
@@ -92,6 +95,9 @@ def _stock_item(
     purchase_price=None,
 ):
     return SimpleNamespace(
+        id=str(uuid4()),
+        active=True,
+        condition=ItemCondition.GOOD,
         tracking_type=TrackingType.POOL if pool else TrackingType.INDIVIDUAL,
         quantity=quantity,
         quantity_issued=issued,
@@ -777,6 +783,7 @@ class TestRequestMemberSizes:
         mock_db.execute.side_effect = [
             _scalars_result(users),
             _scalars_result(prefs),
+            _scalars_result([]),  # nobody asked in the last week
         ]
         mock_db.flush = AsyncMock()
 
@@ -831,6 +838,8 @@ class TestAllowanceAware:
             _scalars_result([allowance]),  # allowances
             _rows_result([]),  # user_positions (none)
             _rows_result([("item-1",)]),  # pool item ids
+            # The organization, for the calendar the allowance year starts on.
+            MagicMock(scalar_one_or_none=MagicMock(return_value=None)),
             _rows_result([("u1", 3), ("u2", 1)]),  # issued per user
         ]
 

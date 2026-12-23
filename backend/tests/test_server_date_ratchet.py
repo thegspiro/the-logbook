@@ -33,7 +33,7 @@ ALLOWED = {
     "earlier than any US department's, so it can only include more records",
     (
         "schemas/training_submission.py",
-        "_validate_completion_date",
+        "_not_in_the_future",
     ): "a schema validator cannot see the organization; for a US department "
     "the server's date is never behind its own, and a day's tolerance on top "
     "covers a department ahead of UTC",

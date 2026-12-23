@@ -781,6 +781,32 @@ describe('EvaluationDetailPage', () => {
       expect(screen.queryByLabelText('Response')).not.toBeInTheDocument();
     });
 
+    it('asks before the browser drops a response that has not been saved', async () => {
+      const open = detail({
+        status: 'finalized',
+        response_due: '2027-03-01',
+        viewer: { ...member, can_respond: true },
+      });
+      get.mockResolvedValue(open);
+      saveResponse.mockResolvedValue({ ...open, parts: [responsePart('draft', 'I led two drills.')] });
+      const leaving = () => {
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      const user = userEvent.setup();
+      renderPage();
+      const box = await screen.findByLabelText('Response');
+      expect(leaving()).toBe(false);
+
+      await user.type(box, 'I led two drills.');
+      expect(leaving()).toBe(true);
+
+      await user.click(screen.getByRole('button', { name: 'Save draft' }));
+      expect(await screen.findByRole('button', { name: 'Submit response' })).toBeEnabled();
+      expect(leaving()).toBe(false);
+    });
+
     it('discards a saved draft only after confirming, leaving the box empty', async () => {
       const open = detail({
         status: 'finalized',

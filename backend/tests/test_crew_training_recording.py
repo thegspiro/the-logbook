@@ -338,7 +338,7 @@ class TestRecordingCrewTraining:
         org = await _org(db_session, max_hours_per_submission=2)
         lieutenant = await _member(db_session, org, "Lee", rank="lieutenant")
 
-        with pytest.raises(ValueError, match="Hours exceed"):
+        with pytest.raises(ValueError, match="can hold at most"):
             await _record(db_session, org, lieutenant, [lieutenant], hours_completed=3)
 
     async def test_training_officers_get_one_prompt_for_the_crew(self, db_session):

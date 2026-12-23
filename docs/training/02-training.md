@@ -516,7 +516,9 @@ with a red asterisk.
 
 **After you submit:**
 
-- Your record waits for an officer's review.
+- Your record waits for an officer's review. The note under the submit button
+  says so before you send it. A department can let short entries straight onto
+  your record; a certification or an entry with a category is always reviewed.
 - A training officer approves it, rejects it, or sends it back to you.
 - You are told in the app if the officer rejects it, sends it back, or approves
   it with changes. A plain approval sends no notice: the hours appear on My
@@ -525,7 +527,8 @@ with a red asterisk.
 
 > **What if an officer sends it back?** A notice appears at the top of Submit
 > Training with the officer's note. It says "Your hours are not counted yet".
-> Select **Fix and Resubmit** to correct it, or **Withdraw** to remove it.
+> Each returned entry has its own notice. Select **Fix and Resubmit** to
+> correct it and send it with **Resubmit for Review**, or **Withdraw** to remove it.
 
 > **Hint:** If you are submitting for a certification, attach the certificate.
 > It helps officers check and approve your record faster.
@@ -569,7 +572,7 @@ or reloading it.
   its dates stay. Leave the box empty to keep files forever. Every change to
   the period, and every file the task deletes, is in the audit log. A
   submission approved straight away — because approval is not required, or its
-  hours are under **Auto-approve under (hours)** — counts from the day it was
+  hours are within **Auto-approve up to (hours)** — counts from the day it was
   submitted _(2026-11-20)_. Before, its files were never deleted, because no
   officer decision ever dated it.
 - **A deleted certificate leaves a note where it was** _(2026-11-23)_. When
@@ -679,6 +682,30 @@ the course.
 Courses made up of several classes — a recruit school, a five-night EMT
 refresher — show a class count and a **Manage classes** action. See
 [Multi-Class Courses & Cohorts](#multi-class-courses--cohorts).
+
+### Training Categories _(2026-12-23)_
+
+A category is what training is filed under, such as Fire or EMS. A
+requirement can count the hours in the categories you choose on it.
+
+Open **Training Administration → Settings & Data → Categories**. Anyone who can
+manage training can use this page.
+
+- **Add a category.** Select **Add**, give it a name and select **Save
+  category**. The short code and description are optional. Choose another
+  category under **Inside** to make it a subcategory. Members choose from the
+  main categories only, and a subcategory cannot hold another.
+- **Rename or change one.** Select the pencil. A new name shows everywhere, on
+  training already filed under it too.
+- **Retire one.** Select the box icon, then **Retire**. It is no longer offered
+  when training, courses or requirements are entered. Training already filed
+  under it stays there and still counts toward the requirements that use it. A
+  requirement or course that uses it shows it as "(retired)" until you take it
+  off. Retire or move its subcategories first.
+- **Bring one back.** Select **Restore** in the **Retired** list.
+
+Two categories in use cannot have the same name. If the name belongs to a
+retired one, restore that one instead. Every change is in the audit log.
 
 ### Department Qualifications _(2026-12-11)_
 
@@ -1049,12 +1076,13 @@ later"** — the way most officers describe a schedule out loud.
      shows the room it will book and why: _chosen for this class_, _from the
      syllabus_, or _the cohort's room_, in that order of priority;
    - tick **Skip this class** to leave one out of this intake;
-   - tick any suggested holidays to skip them, then select **Recalculate**.
+   - tick any suggested holidays to skip them. The dates are worked out again
+     at once, and a class that falls on one moves to the next open day.
 6. **Roster** — select the members taking the course. They are enrolled in
    the pipeline and added to every class on their calendar. Only current
    members (active or probationary) are listed; a former member sent anyway
-   by an out-of-date screen is skipped with the warning "A selected member is
-   no longer a current member." _(2026-11-19)_
+   by an out-of-date screen is skipped with a warning that names them.
+   _(2026-11-19)_
 7. **Generate** — review the summary. If the course has no pipeline yet,
    **Build a matching pipeline** is ticked for you (untick it if you do not want
    one); if it already has one, members are enrolled in that pipeline instead.
@@ -1062,7 +1090,8 @@ later"** — the way most officers describe a schedule out loud.
    RSVP** (each class event asks the roster to confirm attendance) and **Start
    an in-progress training record when members check in** (records are
    completed when attendance is finalized either way). Then select **Generate
-   N classes**.
+   N classes**. Anything that needs a second look, such as a member who could
+   not be enrolled in the pipeline, is shown as soon as the cohort is made.
 
 Generating creates **one training event per class**, each with a linked
 training session. Students see the classes on their calendar, sign in and out
@@ -1082,6 +1111,11 @@ Open a cohort to see its **Classes** timeline and its **Roster**. The
 cohort's description, and for training officers its notes, show above the
 tabs _(2026-11-04)_. There is no screen to edit them after the cohort is
 generated.
+
+A cohort reads **Scheduled** until its first class begins, **In progress**
+until its last class ends, and **Completed** after that. A class reads
+**Completed** once its end time has passed. Cancelled classes are left out of
+the cohort's class count and its dates.
 
 The class timeline numbers each class. It shows the class's date and start
 time, status, credit hours, instructor, how many members signed up, and an
@@ -1107,7 +1141,10 @@ days and select **Apply**.
 
 The **Roster** tab lists each member with their progress through the pipeline,
 a link to their full progress, and a **Remove** action. **Add member** puts
-someone on a cohort that is already running.
+someone on a cohort that is already running. A member who was removed stays
+listed as **Withdrawn**, is not counted in the tab's number, and has **Add
+back** in place of **Remove**: they return to the roster and to every class
+still to come.
 
 _(2026-12-07)_ **Add member** opens **Add a member to this cohort**: type at
 least 2 letters of the member's name in **Search members by name** and choose
@@ -2290,6 +2327,11 @@ way (TR2-27), so clear **Year** if the requirement should follow each year.
 | **Cert Period**     | Based on certification expiry dates                    |
 | **Fixed Date**      | A specific due date                                    |
 
+**Fixed Date** needs a due date and **Rolling** needs its number of months (1 to
+120): the form asks for either one before it saves. Changing the type away from
+Certification also puts back the training type and due-date type that choosing
+Certification had filled in.
+
 ![Training requirements management table](./images/02-16-requirements.png)
 
 ### When a Yearly Class Isn't Counted
@@ -2598,22 +2640,22 @@ Training page in one tap.
 
 The areas are:
 
-| Area                     | What is in it                                                                                                                                |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview**             | Dashboard, Compliance Matrix, Expiring Certs, Training Waivers                                                                               |
-| **Records**              | Submissions to Review, Waiver Requests, Waiver Report, Sessions, Possible Double Credit, Course Cohorts, Shift Reports, Monthly Status       |
-| **Curriculum**           | Requirements, Course Library, Course Links, Programs, Qualifications                                                                         |
-| **Evaluations**          | Practical-skills tools, Knowledge Tests                                                                                                      |
-| **Program Management**   | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                               |
-| **Compliance Reporting** | Annual Report, ISO Readiness, Record Quality, Attestations, Forecast, and **Configure**                                                      |
-| **Settings & Data**      | Manual Entry, Practical Skills, Session Waivers, Shift Evaluations, Requirements, Compliance, Integrations, Import History, Headline Metrics |
+| Area                     | What is in it                                                                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**             | Dashboard, Compliance Matrix, Expiring Certs, Training Waivers                                                                                           |
+| **Records**              | Submissions to Review, Waiver Requests, Waiver Report, Sessions, Possible Double Credit, Course Cohorts, Shift Reports, Monthly Status                   |
+| **Curriculum**           | Requirements, Course Library, Course Links, Programs, Qualifications                                                                                     |
+| **Evaluations**          | Practical-skills tools, Knowledge Tests                                                                                                                  |
+| **Program Management**   | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                                           |
+| **Compliance Reporting** | Annual Report, ISO Readiness, Record Quality, Attestations, Forecast, and **Configure**                                                                  |
+| **Settings & Data**      | Manual Entry, Practical Skills, Session Waivers, Shift Evaluations, Categories, Requirements, Compliance, Integrations, Import History, Headline Metrics |
 
 **Evaluations** shows **Skill Evaluations** or **Skills Test Templates** and
 **Skills Test Records**, depending on which practical-skills system your
 department runs (see [Skills Testing](#skills-testing)).
 
-_(2026-11-08)_ Three **Settings & Data** tabs carry shorter names so the row
-fits a 1280px screen: **Manual Entry** (was Manual Entry Rules),
+_(2026-11-08)_ Three **Settings & Data** tabs carry shorter names to keep the
+row short; arrows at its ends reach the tabs that do not fit: **Manual Entry** (was Manual Entry Rules),
 **Compliance** (was Compliance Settings) and **Import History** (was Import
 Past Training). The command palette still finds each by its old name.
 **Requirements** there opens **Curriculum → Requirements**.
@@ -3172,8 +3214,13 @@ _"1 of 1 shifts"_, or for a certification **On file** _"(Expires Mar 14,
 - **By requirement** turns it around: requirements grouped by how many members
   are behind on them.
 - Arriving from the dashboard's non-compliant link filters the list and shows a
-  **Non-compliant + at risk only** chip. Clear the chip to see everyone. A
-  refresh after clearing it does not bring the filter back.
+  **Only members with something open** chip (**Only requirements someone is
+  behind on** under **By requirement**). It can include a member whose overall
+  standing is compliant but who still has a requirement open. Clear the chip to
+  see everyone. A refresh after clearing it does not bring the filter back.
+- **Export CSV** downloads the members on the list, so a class, a search or the
+  chip narrows the file too. From **By requirement** it downloads everyone in
+  the chosen class.
 - **Reviewing one member class** _(2026-10-27)_. When your roster holds more
   than one member class, a switch above the list offers **All**,
   **Operational**, **Administrative** and **Social** (only the classes you
@@ -3202,7 +3249,7 @@ Administrative, Social, then Unclassified), each table carrying only the
 requirements that apply to its members; a roster of one class prints a single
 table with every requirement.
 
-![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the Non-compliant + at risk only chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 208 of 24 hours, Not recorded, 0 of 1 shifts](./images/02-66-compliance-matrix.png)
+![The Compliance Matrix triage rail opened from the dashboard's non-compliant deep link: the filter chip, members grouped by standing worst first, and Bram Hollis's detail with each requirement's figure — 208 of 24 hours, Not recorded, 0 of 1 shifts](./images/02-66-compliance-matrix.png)
 
 ![The Compliance Matrix with an Exempt group below the others: Jonah Whitfield's detail with his requirement figures and the grey Exempt badge, and the summary line counting 21 tracked members and 1 exempt](./images/02-251-compliance-matrix-exempt-group.png)
 
@@ -3948,7 +3995,9 @@ Each stage is sent only once per certification _(2026-12-08: this now holds
 even when two alert runs overlap; before, both runs sent each notice)_. An
 officer who is both the
 training and the compliance officer gets one notice at the 7-day stage, not
-two _(2026-12-01)_. An expired certification is
+two _(2026-12-01)_. A member who has turned these emails off, or has no
+address, is told in the app only; the officers still get their email at the
+30- and 7-day stages _(2026-12-23)_. An expired certification is
 escalated to the training and compliance officers. The chief officers are
 copied, and the member's personal email address is added, only if you ticked
 those two choices above.
@@ -5381,7 +5430,12 @@ pending member who did work.
   member, follow a back link or leave the page _(2026-11-13)_. Switching to
   another form with unsaved answers asks first. **Submit evaluation** files it
   and fixes which form it is on. A submitted evaluation can still be corrected: the button then reads
-  **Save changes**, and the credit follows the correction.
+  **Save changes**, and the credit follows the correction. _(2026-12-23)_
+  Corrections are not autosaved: the badge reads **Changes not saved**, and
+  leaving before you save asks first.
+- _(2026-12-23)_ If every form an evaluation could be filled out on has been
+  deleted, and none was started, the evaluation stays listed but no longer
+  holds up close-out.
 - A **print** view gives the paper layout.
 - Ratings and comments are encrypted at rest.
 
@@ -5756,7 +5810,9 @@ The page has four tabs:
 
 - **Providers** — one card per provider, with its name and platform, whether
   it is active, when it last synced and how often it syncs on its own. Along
-  the bottom are **Test**, **Fetch Categories**, **Sync Now** and **Mappings**.
+  the bottom are **Test**, **Sync Now** and **Mappings**, and for Vector
+  Solutions **Fetch Categories**: no other provider has a category list to
+  fetch.
   _(2026-12-07)_ An **Inactive** (deactivated) provider's card has no **Sync
   Now** or, for Target Solutions, **Upload Report**; before, both were shown
   and failed when used.
@@ -5770,7 +5826,9 @@ The page has four tabs:
   (**Added to records**, **Waiting for review**, **Failed**, **Skipped** or
   **Already on file**). A class that a later run synced again is listed under
   that later run, so an older run can show fewer classes than its counts.
-  With more than one provider, pick one from **Provider** at the top.
+  With more than one provider, pick one from **Provider** at the top. A sync
+  that is still going reads **Running**, and **Sync Now** is refused until it
+  ends. One cut off by a restart is marked failed when the next sync starts.
 - **All Mappings** — per provider, how many categories, users and courses are
   matched and unmatched, with the names of the unmatched ones.
 
@@ -5829,8 +5887,8 @@ provider's last scheduled pull is older than its interval, open it and select
 and **Edit Provider** name each problem under its field and list them in
 **Check these fields** at the top, instead of the browser's pop-up bubbles.
 **Add Provider** still needs a name, the API address, the key (the AccessToken
-for Vector Solutions) and, for Target Solutions, the API secret, and the
-address must be a full one starting with `https://` in production. A new
+for Vector Solutions) and, for Target Solutions or Basic Auth, the API secret,
+and the address must be a full one starting with `https://` in production. A new
 provider is added only once nothing is flagged. Editing saves everything else
 and says, for example, _"Provider saved, except name. Fix it and save
 again."_; the refused field keeps its stored value. The name (255 characters)
@@ -5849,15 +5907,26 @@ if it was still syncing by itself.
 
 ### Vector Solutions
 
+- **Enter your Site ID.** Records can't sync without it. If you don't know it,
+  add the provider first and select **Test**: the message lists each site your
+  AccessToken can reach. Then select **Edit provider**, enter the **Site ID**
+  and save. Test again to confirm it.
 - **Fetch the category list first.** Before the first sync, select **Fetch
   Categories** on the provider card to load all of Vector Solutions'
-  categories. Then match each one to one of your training categories.
+  categories. The message says how many are new, how many were already listed
+  and how many still need matching. Then match each one to one of your training
+  categories.
 - **Credit hours and clock hours are both kept.** Vector Solutions' **credit
   hours** (for continuing-education credit) are stored alongside the
   **clock hours** used for compliance. A 2-hour course that awards 3 credits
   keeps both numbers.
 - **Course types carry over** to your training types on import, with
   certification details and expiry dates.
+- **Failed and unfinished courses.** A course still assigned or in progress is
+  left for a later sync. One the provider reports as failed is kept on the
+  member's record as **Failed** and counts toward nothing.
+- **Dates are your department's.** A class finished on the evening of March 2
+  is recorded on March 2, even when the provider sends the time in UTC.
 - **Syncs** can be started by hand with **Sync Now**, or run on a schedule.
 
 **Where the matching happens:** select the provider's **Mappings** button. The
@@ -5913,8 +5982,9 @@ import from a standards registry, and stay with the requirement:
 4. The Compliance Matrix shows NCCR progress alongside your department's own
    requirements.
 
-There is no screen to create or edit training categories, so you cannot add a
-registry code to a category yourself.
+You can add and rename training categories yourself (see
+[Training Categories](#training-categories-2026-12-23)), but the registry code
+on a category comes only from an import.
 
 The registries use the official NREMT names, such as **"Cardiology"**, and the
 official NCCR hour splits for EMT, Advanced EMT (AEMT) and Paramedic.
@@ -6017,12 +6087,21 @@ import before anything is saved.
 **Your own rows are listed under Errors** _(2026-12-22)_. You cannot record
 your own training, so another training officer has to import those rows.
 
+**A class the member did not pass is recorded as failed** _(2026-12-23)_. When
+the file has a **passed** or **result** column, a row that says _no_, _fail_ or
+_F_ is imported with the status Failed, and the preview reads _"Ready. Did not
+pass, so no hours are credited"_. Before, it was imported as completed training
+and its hours counted. A fail and a pass of the same course on the same day are
+two attempts, and both are kept. A result that can't be read, such as _"see
+notes"_, is an error on that row; a blank one is accepted.
+
 **A row listed under Errors is not imported** _(2026-12-14)_. Confirming
 imports only the rows the preview showed as ready. Before, a row with an
 error could still be imported: _"abc"_ in the hours column became a record of
 0 hours. Hours and credit hours must be a number of 0 or more; a negative
 value, or _"nan"_ or _"inf"_, is an error on that row (_"Hours cannot be
-negative: -2"_ or _"Invalid number: nan"_). Before, a negative value was
+negative: -2"_ or _"Invalid number: nan"_). A negative score, and text longer
+than a record can hold, are errors too _(2026-12-23)_. Before, a negative value was
 imported as it stood and subtracted from the member's totals. A course set to
 **create new** is created with the first record imported under it, so a
 course whose every row is refused is not left in your library.
@@ -6044,12 +6123,12 @@ rows above it in the file:
 
 - **Already Recorded** — the same member, course, date and hours are already
   on file, or repeat an earlier row of the file. The row reads, for example,
-  _"Already recorded for 2025-03-14 (2 hours)"_ or _"Same as row 4 in this
+  _"Already recorded for 3/14/2025 (2 hours)"_ or _"Same as row 4 in this
   file"_, and is never imported.
 - **Needs Review** — the same member, course and date are on file with
   different hours, or under another course with the same name, or an earlier
   row of the file has them with different hours. The row reads _"Needs
-  review: Already recorded for 2025-03-14 with 2 hours; this row has 3"_.
+  review: Already recorded for 3/14/2025 with 2 hours; this row has 3"_.
   It is left out unless you tick **Import anyway** on that row.
 
 ![The Import History preview with Needs Review selected: a row reading Needs review: Already recorded with 2 hours; this row has 3, its Import anyway box, and the filter row showing Already Recorded (2)](./images/02-253-historical-import-needs-review.png)
@@ -6219,14 +6298,14 @@ pointed at no field. Nothing is created until every flagged field is fixed. A
 problem the server finds is shown on its field too, and anything else inside
 the dialog. Text boxes count toward their limits (names 255 characters,
 position 100). Enter submits, and Escape, the **X** or **Cancel** after typing
-asks **Keep editing** / **Discard changes**. A blank renewal window or grace
-period still takes the defaults above.
+asks **Keep editing** / **Discard changes**. A blank renewal window means 90
+days; a blank grace period means none.
 
 ![Recertification pathways with renewal type, window and grace period](./images/02-68-recertification-pathways.png)
 
 ### Where A Member Sees Their Own Renewal Tasks
 
-**Active Renewal Tasks** appears in this same Recertification section, under
+**My Renewal Tasks** appears in this same Recertification section, under
 the pathway list, once **Generate Tasks** has found something for **you**. It
 lists your own renewals only, not the department's — an officer here sees their
 own tasks and nobody else's. Each row shows the pathway, the expiry date, and a
@@ -6264,6 +6343,7 @@ Each instructor qualification records:
 | ------------------------ | ------------------------------------------------ |
 | **Member**               | The qualified instructor                         |
 | **Qualification type**   | Instructor, Evaluator, Lead Instructor or Mentor |
+| **Qualifies for**        | The course they may teach, if it is just one     |
 | **Certification level**  | The level held                                   |
 | **Certification number** | The number on the certificate                    |
 | **Issuing agency**       | Who issued it                                    |
@@ -6273,7 +6353,8 @@ Each instructor qualification records:
 ![Instructor qualification roster with type, agency and expiry](./images/02-69-instructor-qualifications.png)
 
 The list's **Qualifies for** column names the course or skill a qualification
-covers when one is linked; the Add form has no field for it. **Status** reads:
+covers when one is linked; choose the course under **Qualifies For** when you
+add the qualification. **Status** reads:
 
 - **Expired** once the expiry date has passed (by your department's date),
   whether or not it was verified;
@@ -6423,6 +6504,12 @@ profiles, automatic reports and report history (see
 [Setting the Department Default](#setting-the-department-default)). Its usual
 home is now **Settings & Data → Compliance → Open compliance
 settings** _(2026-11-04)_; both open the same page.
+
+On **Annual Report**, **Active Instructors** counts people, each once, who are
+current members holding at least one active, unexpired qualification;
+**Qualifications** counts those qualifications. The **CSV** gives each member's
+standing in words, and says who is a former member and whose row is left out of
+the department figures.
 
 ### ISO Readiness
 
@@ -6656,6 +6743,21 @@ Configuration**).
 | The training type is not one the department allows members to submit | Refused: "Training type 'X' is not allowed for self-reporting."                                                                                                                                   |
 | A member edits a submitted (not yet decided) entry _(2026-12-08)_    | The same two limits apply to the new hours and type. Before, an entry could be edited past them once filed. A draft is still saved without checks; the limits apply when it is submitted.         |
 | An officer tries to decide a submission that was already decided     | Refused: the submission has already been reviewed.                                                                                                                                                |
+
+Since 2026-12-23:
+
+- The hours box is labelled **Auto-approve up to (hours)**, because an entry of
+  exactly that length is let through too. A certification, or an entry with
+  certificate details or a category, waits for an officer whatever is set here.
+- **Approval deadline (days)** marks an entry **Overdue** in **Pending Review**
+  once it has waited longer than that. The days count from when the member last
+  sent it, so an entry returned and sent again starts over. Nothing is decided
+  automatically.
+- The two refusals read "One submission can hold at most _N_ hours." and "Your
+  department doesn't take _type_ by self-report." With **Max hours per
+  submission** empty, the form stops at 24 hours.
+- **All Submissions** shows the newest 100. Select **Show older submissions**
+  for the rest.
 
 ### Compliance Calculation
 

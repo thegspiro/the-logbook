@@ -183,7 +183,7 @@ def _annual_definition() -> TemplateDefinition:
                         _rated(
                             "scene_performance",
                             "Emergency scene performance",
-                            "Skill, judgement and effectiveness on calls.",
+                            "Skill, judgment and effectiveness on calls.",
                             (
                                 "Frequently needs correction on basic tasks "
                                 "and cannot be relied on to work unsupervised.",

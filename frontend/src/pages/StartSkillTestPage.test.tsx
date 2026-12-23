@@ -92,9 +92,10 @@ vi.mock('../stores/authStore', () => ({
 }));
 
 const mockToastError = vi.fn<(message: string) => void>();
+const mockToastSuccess = vi.fn();
 vi.mock('react-hot-toast', () => ({
   default: {
-    success: vi.fn(),
+    success: (message: string) => mockToastSuccess(message) as unknown,
     error: (message: string) => mockToastError(message),
   },
 }));
@@ -338,15 +339,20 @@ describe('StartSkillTestPage', () => {
     // A candidate out of attempts is a fact about them, not about the drill.
     it('starts the rest of the squad when one candidate is refused', async () => {
       const user = userEvent.setup();
-      mockCreateTest.mockRejectedValueOnce(new Error('No attempts remaining')).mockResolvedValueOnce({ id: 'test-2' });
+      mockCreateTest
+        .mockRejectedValueOnce(new Error('No attempts remaining'))
+        .mockResolvedValueOnce({ id: 'test-2' })
+        .mockResolvedValueOnce({ id: 'test-3' });
       currentSearchParams = new URLSearchParams('template=tpl-1');
       renderWithRouter(<StartSkillTestPage />);
       await screen.findByPlaceholderText('Type a name to search...');
 
-      await pickCandidates(user, ['Ana', 'Bem']);
-      await user.click(screen.getByRole('button', { name: /start 2 evaluations/i }));
+      await pickCandidates(user, ['Ana', 'Bem', 'Cal']);
+      await user.click(screen.getByRole('button', { name: /start 3 evaluations/i }));
 
       expect(mockNavigate).toHaveBeenCalledWith('/training/skills-testing/test/test-2/active');
+      // Ana was refused, so the test that opens is Bem's.
+      expect(mockToastSuccess).toHaveBeenCalledWith(expect.stringContaining('Bem'));
       expect(mockToastError).toHaveBeenCalledWith(expect.stringContaining('No attempts remaining'));
     });
 

@@ -185,13 +185,12 @@ describe('VariantGroupsPage', () => {
     await user.click(screen.getByRole('button', { name: 'View Class A Uniform' }));
     await screen.findByText(/Stock Matrix/);
 
-    // Row text is the size run together with its quantity ("xs1"); the size is
-    // upper-cased in CSS, so compare against the stored codes.
+    // Row text is the size run together with its quantity ("XS1").
     const sizes = screen
       .getAllByRole('row')
       .slice(1)
       .map((row) => (row.textContent ?? '').replace(/[\d\s]/g, ''));
-    expect(sizes).toEqual(['xs', 'm', 'l', 'xl']);
+    expect(sizes).toEqual(['XS', 'M', 'L', 'XL']);
   });
 
   it('hides management actions without the manage permission', async () => {
@@ -354,5 +353,81 @@ describe('VariantGroupsPage — a failed load', () => {
     expect(screen.queryByText(/No active variant groups yet/)).not.toBeInTheDocument();
     await user.click(within(alert).getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/No active variant groups yet/)).toBeInTheDocument();
+  });
+});
+
+describe('VariantGroupsPage — stock figures', () => {
+  const variant = (overrides: Record<string, unknown>) => ({
+    organization_id: 'org-1',
+    name: 'Glove',
+    tracking_type: 'pool',
+    status: 'available',
+    quantity: 0,
+    ...overrides,
+  });
+  const openMatrix = async (items: unknown[]) => {
+    mockGetVariantGroup.mockResolvedValue(makeGroup({ items: items as never }));
+    const user = userEvent.setup();
+    renderWithRouter(<VariantGroupsPage />);
+    await user.click(await screen.findByRole('button', { name: 'View Class A Uniform' }));
+    await screen.findByText(/Stock Matrix/);
+  };
+  const cells = (row: string) =>
+    within(screen.getByRole('row', { name: new RegExp(`^${row}\\b`) }))
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+
+  beforeEach(() => {
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+    mockGetVariantGroups.mockReset();
+    mockGetVariantGroups.mockResolvedValue([makeGroup()]);
+    mockGetVariantGroup.mockReset();
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+  });
+
+  it('shows on the card how many variants there are and how many are out', async () => {
+    mockGetVariantGroups.mockResolvedValue([makeGroup({ item_count: 5, out_of_stock_count: 2 })]);
+    renderWithRouter(<VariantGroupsPage />);
+    expect(await screen.findByText('5 variants')).toBeInTheDocument();
+    expect(screen.getByText('2 out of stock')).toBeInTheDocument();
+  });
+
+  it('counts dated stock from its lots, and a serialized unit only while it is in', async () => {
+    await openMatrix([
+      variant({ id: 'a', standard_size: 'm', color: 'Blue', quantity: 0, is_lot_stocked: true, lot_stock: 40 }),
+      variant({ id: 'b', standard_size: 'l', color: 'Blue', tracking_type: 'individual', quantity: 1 }),
+      variant({
+        id: 'c',
+        standard_size: 'l',
+        color: 'Blue',
+        tracking_type: 'individual',
+        quantity: 1,
+        status: 'assigned',
+      }),
+    ]);
+    expect(cells('M')).toEqual(['40']);
+    expect(cells('L')).toEqual(['1']);
+  });
+
+  it('gives variants with no size or colour a place of their own', async () => {
+    await openMatrix([
+      variant({ id: 'a', standard_size: 'one_size', color: 'Navy', quantity: 3 }),
+      variant({ id: 'b', standard_size: 'm', quantity: 4 }),
+      variant({ id: 'c', color: 'Navy', quantity: 5 }),
+    ]);
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Size', 'Navy', 'Unspecified']);
+    expect(cells('One Size')).toEqual(['3', '–']);
+    expect(cells('M')).toEqual(['–', '4']);
+    expect(cells('Unspecified')).toEqual(['5', '–']);
+  });
+
+  it('keeps two styles of one colour in separate columns', async () => {
+    await openMatrix([
+      variant({ id: 'a', standard_size: 'm', color: 'Navy', style: 'polo', quantity: 3 }),
+      variant({ id: 'b', standard_size: 'm', color: 'Navy', style: 'tshirt', quantity: 4 }),
+    ]);
+    expect(cells('M').sort()).toEqual(['3', '4']);
   });
 });

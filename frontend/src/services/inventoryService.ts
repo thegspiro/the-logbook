@@ -338,6 +338,11 @@ export const inventoryService = {
    * ones that moved: the backend rejects a partial list rather than guessing,
    * because a short list is indistinguishable from a stale tab dropping a pin.
    */
+  async getItemPins(): Promise<ItemPin[]> {
+    const response = await api.get<ItemPin[]>('/inventory/items/pins');
+    return response.data;
+  },
+
   async reorderItemPins(orderedItemIds: string[]): Promise<ItemPin[]> {
     const response = await api.put<ItemPin[]>('/inventory/items/pins/order', {
       ordered_item_ids: orderedItemIds,
@@ -661,7 +666,9 @@ export const inventoryService = {
   },
 
   // Size variant quick-create
-  async createSizeVariants(data: SizeVariantCreate): Promise<{ created_count: number; items: InventoryItem[] }> {
+  async createSizeVariants(
+    data: SizeVariantCreate
+  ): Promise<{ created_count: number; skipped_count?: number; items: InventoryItem[] }> {
     const response = await api.post<{ created_count: number; items: InventoryItem[] }>(
       '/inventory/items/create-variants',
       data
@@ -1295,6 +1302,18 @@ export const inventoryService = {
     return asArray(response.data);
   },
 
+  async completeExposureDecon(
+    itemId: string,
+    exposureId: string,
+    data: { decon_completed_date: string; decon_method?: string | undefined }
+  ): Promise<NFPAExposureRecord> {
+    const response = await api.post<NFPAExposureRecord>(
+      `/inventory/items/${itemId}/exposures/${exposureId}/decon`,
+      data
+    );
+    return response.data;
+  },
+
   async createExposureRecord(
     itemId: string,
     data: Omit<NFPAExposureRecord, 'id' | 'item_id' | 'organization_id' | 'created_at' | 'updated_at'>
@@ -1544,10 +1563,15 @@ export const inventoryService = {
   async issueKitToMember(
     kitId: string,
     userId: string,
-    selections?: Record<string, string>
-  ): Promise<{ message: string; items_issued: number }> {
+    selections?: Record<string, string>,
+    /** Optional lines this member does not need. */
+    skippedLines: string[] = []
+  ): Promise<{ message: string; items_issued: number; lines_left_out?: string[] }> {
     const url = `/inventory/kits/${kitId}/issue/${userId}`;
-    const response = await postOnce<{ message: string; items_issued: number }>(url, selections ? { selections } : {});
+    const response = await postOnce<{ message: string; items_issued: number; lines_left_out?: string[] }>(url, {
+      selections: selections ?? {},
+      skipped_lines: skippedLines,
+    });
     return response.data;
   },
 

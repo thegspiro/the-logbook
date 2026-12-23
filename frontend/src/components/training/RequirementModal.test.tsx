@@ -241,6 +241,36 @@ describe('RequirementModal', () => {
     });
   });
 
+  describe('training categories', () => {
+    it('keeps showing one that has been retired since it was chosen', () => {
+      const category = (id: string, name: string, active: boolean) => ({
+        id,
+        name,
+        active,
+        organization_id: 'org-1',
+        sort_order: 0,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      });
+      render(
+        <RequirementModal
+          requirement={existing({ category_ids: ['old'] })}
+          categories={[
+            category('old', 'Wildland', false),
+            category('gone', 'Rescue', false),
+            category('ems', 'EMS', true),
+          ]}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+
+      expect(screen.getByRole('button', { name: 'Wildland (retired)', pressed: true })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'EMS', pressed: false })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Rescue/ })).not.toBeInTheDocument();
+    });
+  });
+
   describe('member categories', () => {
     const scoped = (types: string[]) => existing({ applies_to_all: false, required_membership_types: types });
     const departmentTiers = {
@@ -602,7 +632,7 @@ describe('RequirementModal', () => {
       );
     });
 
-    it('sends a null due date when a fixed due date is cleared', async () => {
+    it('asks for the date when a fixed due date is cleared, and clears it with the type', async () => {
       onSave.mockResolvedValue(undefined);
       const user = userEvent.setup();
       render(
@@ -616,9 +646,17 @@ describe('RequirementModal', () => {
 
       await user.clear(screen.getByLabelText('Due Date'));
       await user.click(screen.getByRole('button', { name: 'Update Requirement' }));
-      await user.click(screen.getByRole('button', { name: 'Save for everyone' }));
+      expect(screen.getByLabelText('Due Date')).toHaveAccessibleDescription(/Choose the date/);
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
-      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ due_date: null }), true, 'req-1');
+      await user.click(screen.getByRole('radio', { name: /^Calendar Period/ }));
+      await user.click(screen.getByRole('button', { name: 'Update Requirement' }));
+      await user.click(screen.getByRole('button', { name: 'Save for everyone' }));
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ due_date: null, due_date_type: 'calendar_period' }),
+        true,
+        'req-1'
+      );
     });
 
     it('sends a null start date when the start date is cleared', async () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import type { ReturnRequestItem } from '../services/eventServices';
@@ -184,5 +184,42 @@ describe('ReturnRequestsPanel', () => {
     const dialog = screen.getByRole('dialog', { name: 'Receive Item' });
     expect(within(dialog).getByRole('option', { name: 'Out of service' })).toBeInTheDocument();
     expect(within(dialog).queryByRole('option', { name: /of_service/ })).not.toBeInTheDocument();
+  });
+
+  it('says the list failed to load instead of reading as empty', async () => {
+    mockGetReturnRequests.mockRejectedValue(new Error('Server is down'));
+    renderWithRouter(<ReturnRequestsPanel />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server is down');
+    expect(screen.queryByText('No return requests found.')).not.toBeInTheDocument();
+  });
+
+  it('words every part of a reported condition', async () => {
+    mockGetReturnRequests.mockResolvedValue([{ ...gloves, reported_condition: 'out_of_service' }]);
+    renderWithRouter(<ReturnRequestsPanel />);
+
+    expect(await screen.findByText(/Reported condition: Out of service/)).toBeInTheDocument();
+  });
+
+  it('shows the list for the status chosen last, whichever answer arrives last', async () => {
+    let answerFirst: (value: ReturnRequestItem[]) => void = () => undefined;
+    mockGetReturnRequests.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answerFirst = resolve;
+        })
+    );
+    mockGetReturnRequests.mockResolvedValue([{ ...gloves, status: 'denied', item_name: 'Denied Coat' }]);
+    const user = userEvent.setup();
+    renderWithRouter(<ReturnRequestsPanel />);
+    await user.selectOptions(screen.getByRole('combobox', { name: /Status/ }), 'denied');
+    await screen.findByText('Denied Coat');
+    await act(async () => {
+      answerFirst([gloves]);
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText('Denied Coat')).toBeInTheDocument();
+    expect(screen.queryByText('Nitrile Gloves')).not.toBeInTheDocument();
   });
 });

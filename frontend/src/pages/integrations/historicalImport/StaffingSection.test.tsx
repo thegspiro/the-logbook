@@ -201,12 +201,12 @@ describe('StaffingSection', () => {
     mockCommitView.mockResolvedValue(commit(2));
     await user.selectOptions(await screen.findByLabelText('Tour'), 'shift');
 
-    expect(await screen.findByText(/2 crew seats on 1 shifts/)).toBeInTheDocument();
+    expect(await screen.findByText(/2 crew seats on 1 shift\./)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Write the roster' })).toBeEnabled();
 
     mockCommitView.mockResolvedValue(commit(5));
     await user.selectOptions(screen.getByLabelText('Activity'), 'eDate');
-    expect(await screen.findByText(/5 crew seats on 1 shifts/)).toBeInTheDocument();
+    expect(await screen.findByText(/5 crew seats on 1 shift\./)).toBeInTheDocument();
   });
 
   it('uploads a file as the kind its drop zone names', async () => {

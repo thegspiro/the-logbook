@@ -13,10 +13,10 @@
  */
 
 import { screen, waitFor, within } from '@testing-library/react';
+import toast from 'react-hot-toast';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithRouter } from '../../../test/utils';
-import toast from 'react-hot-toast';
 import { updateInBatches } from '../../../utils/bulkUpdate';
 import { InventoryNfcRegisterPage } from './InventoryNfcRegisterPage';
 import type { InventoryNfcRegisterTag } from '../types/nfc';
@@ -45,7 +45,7 @@ vi.mock('../../../stores/authStore', () => ({
 }));
 vi.mock('../../../components/ux', () => ({ Breadcrumbs: () => null }));
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 
 const tag = (overrides: Partial<InventoryNfcRegisterTag>): InventoryNfcRegisterTag => ({
   id: 'tag-1',
@@ -161,6 +161,20 @@ describe('InventoryNfcRegisterPage', () => {
     await waitFor(() => expect(service.bulkUpdateNfcTagStatus).toHaveBeenLastCalledWith(['tag-1', 'tag-2'], 'active'));
   });
 
+  it('says so when every selected tag is already in that state', async () => {
+    const user = userEvent.setup();
+    service.bulkUpdateNfcTagStatus.mockResolvedValue({ updated: [], failed: [] });
+    renderWithRouter(<InventoryNfcRegisterPage />);
+    await screen.findByText('Helmet 12');
+
+    await user.click(screen.getByLabelText('Select every tag shown'));
+    const bar = screen.getByRole('region', { name: 'Actions for selected tags' });
+    await user.click(within(bar).getByRole('button', { name: 'Mark found' }));
+
+    await waitFor(() => expect(toast).toHaveBeenCalledWith('Already in service.'));
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
   // A selection carries across pages, so five full pages pass the server's
   // limit. The limit itself is tested with updateInBatches; a one-tag batch
   // here shows the page goes through it without rendering 201 rows.
@@ -270,5 +284,18 @@ describe('InventoryNfcRegisterPage', () => {
     );
     expect(screen.queryByLabelText('Tagged')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Tag items in bulk/ })).not.toBeInTheDocument();
+  });
+
+  it('says when the CSV could not hold every tag', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x');
+    URL.revokeObjectURL = vi.fn();
+    service.getNfcRegister.mockResolvedValue({ items: TAGS, total: 12000 });
+    service.exportNfcRegister.mockResolvedValue(new Blob(['x']));
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryNfcRegisterPage />);
+    await screen.findByText('Helmet 12');
+    await user.click(screen.getByRole('button', { name: /CSV/ }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining('first 10,000 of 12,000')));
   });
 });

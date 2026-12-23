@@ -3614,7 +3614,7 @@ class ExternalTrainingProvider(Base):
     config: Mapped[Optional[dict[str, Any]]] = mapped_column(
         JSON
     )  # Provider-specific config like endpoints, headers, etc.
-    # Example: {"records_endpoint": "/api/v1/records", "users_endpoint": "/api/v1/users"}
+    # Example: {"records_endpoint": "/api/v1/records", "page_size": 500}
 
     # Sync Settings
     auto_sync_enabled: Mapped[Optional[bool]] = mapped_column(Boolean, default=False)

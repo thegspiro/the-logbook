@@ -746,7 +746,7 @@ def test_a_member_cannot_inject_markup():
                 "value": [{"label": "EMT", "expires_on": "2027-03-01"}],
             },
             "list",
-            "EMT (expires 2027-03-01)",
+            "EMT (expires Mar 1, 2027)",
         ),
         ({"available": True, "value": []}, "list", "None"),
         (None, "count", "Not measured"),

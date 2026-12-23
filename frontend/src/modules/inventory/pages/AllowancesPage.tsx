@@ -103,6 +103,15 @@ const AllowancesPage: React.FC = () => {
   const categoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? id;
   const roleName = (id?: string) => (id ? (roles.find((r) => r.id === id)?.name ?? id) : 'All members');
 
+  /** What the cap becomes once this one is gone: a role's own limit sits over the all-members one. */
+  const afterDelete = (gone: IssuanceAllowance) => {
+    if (!gone.role_id) return 'Members without a limit for their role will no longer be capped for this category.';
+    const everyone = allowances.some((a) => a.is_active && !a.role_id && a.category_id === gone.category_id);
+    return everyone
+      ? `The all-members limit for this category will then apply to ${roleName(gone.role_id)}.`
+      : `${roleName(gone.role_id)} will no longer be capped for this category.`;
+  };
+
   const open = (seeded: AllowanceForm, editing: IssuanceAllowance | null) => {
     setForm(seeded);
     setBaseline(seeded);
@@ -435,7 +444,7 @@ const AllowancesPage: React.FC = () => {
           title="Delete Allowance"
           message={
             deleteTarget
-              ? `Remove the allowance for "${categoryName(deleteTarget.category_id)}"? Members will no longer be capped for this category.`
+              ? `Remove the allowance for "${categoryName(deleteTarget.category_id)}"? ${afterDelete(deleteTarget)}`
               : ''
           }
           confirmLabel="Delete"

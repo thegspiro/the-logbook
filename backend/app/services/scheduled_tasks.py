@@ -31,8 +31,8 @@ Recommended crontab (add to host or container cron):
 # Weekly on Mondays at 7:00 AM — struggling member detection
 0 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=struggling_member_check
 
-# Weekly on Mondays at 7:30 AM — enrollment deadline warnings
-30 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
+# Daily at 7:30 AM — enrollment deadline warnings
+30 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
 
 # Daily at 5:00 AM — reset training-program enrollments past their recert deadline
 0 5 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=recert_resets
@@ -222,7 +222,6 @@ from app.services.suspension_policy import SuspensionPolicy
 from app.utils.email_providers import stored_email_section
 from app.utils.hours import hours_from_minutes
 from app.utils.org_timezone import (
-    local_day_start_utc,
     org_today,
     resolve_scheduling_timezone,
     scheduling_timezone,
@@ -368,9 +367,9 @@ SCHEDULE = {
     },
     "enrollment_deadline_warnings": {
         "description": "Warn members approaching enrollment completion deadlines",
-        "frequency": "weekly",
-        "recommended_time": "Monday 07:30",
-        "cron": "30 7 * * 1",
+        "frequency": "daily",
+        "recommended_time": "07:30",
+        "cron": "30 7 * * *",
     },
     "program_requirement_deadlines": {
         "description": (
@@ -804,13 +803,13 @@ SCHEDULE = {
         "cron": "35 * * * *",
     },
     "inventory_low_stock_alerts": {
-        "description": "Send email alerts to admins when inventory items fall below their reorder point",
+        "description": "Email inventory officers when another item falls to its reorder point, and weekly while any are at or below it",
         "frequency": "daily",
         "recommended_time": "07:00",
         "cron": "0 7 * * *",
     },
     "inventory_overdue_alerts": {
-        "description": "Email each member holding overdue equipment a reminder to return it",
+        "description": "Email each member holding overdue equipment: the day a loan is first found overdue, three days later, then weekly",
         "frequency": "daily",
         "recommended_time": "07:30",
         "cron": "30 7 * * *",
@@ -1584,7 +1583,7 @@ async def run_enrollment_deadline_warnings(db: AsyncSession) -> Dict[str, Any]:
 async def run_program_requirement_deadlines(db: AsyncSession) -> Dict[str, Any]:
     """Per-requirement due-date reminders and overdue notices.
 
-    Daily, unlike the weekly enrollment warning: each notice is recorded
+    Daily, beside the enrollment warning: each notice is recorded
     against the due date it was sent for, so running every day sends each
     step of the program's ramp once and never repeats one.
     """
@@ -1616,9 +1615,8 @@ async def run_program_milestones(db: AsyncSession) -> Dict[str, Any]:
 async def run_enrollment_expiry(db: AsyncSession) -> Dict[str, Any]:
     """Expire every enrollment whose completion deadline has passed.
 
-    Daily rather than folded into the weekly warning sweep: an expiry is a
-    state change the member and their officers act on, and running it weekly
-    would leave someone reading "active, 6 days overdue" for most of a week.
+    Daily: an expiry is a state change the member and their officers act on,
+    and a weekly run would leave someone reading "active, 6 days overdue".
     The read-time check in the progress endpoint only catches enrollments
     somebody opens; this covers the rest.
     """
@@ -6802,12 +6800,18 @@ async def run_zeffy_payment_sync(db: AsyncSession) -> Dict[str, Any]:
 async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
     """
     Alert inventory officers when items drop below their reorder point.
-    Daily at 07:00: a bell entry for each officer, and the email to those who
-    receive quartermaster duty email.
+    Checked daily at 07:00. Sent when an item is low that was not on the last
+    list, and otherwise once a week while anything is low: a bell entry for each
+    officer, and the email to those who receive quartermaster duty email.
     """
     from app.core.config import settings
     from app.services.email_service import EmailService
     from app.services.email_theme import WRAP_STYLE, with_subline
+    from app.services.inventory_email_cadence import (
+        last_low_stock_send,
+        low_stock_news,
+        low_stock_record,
+    )
     from app.services.inventory_service import InventoryService
     from app.services.officer_alert_copies import add_in_app_copies
 
@@ -6817,8 +6821,8 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
         item_type = getattr(category, "item_type", None)
         return DOMAIN_MEDICAL if item_type in MEDICAL_ITEM_TYPES else DOMAIN_GEAR
 
-    def _render(rows) -> tuple:
-        """Build the table body for one audience's rows."""
+    def _render(rows, new_ids) -> tuple:
+        """Build the table body for one audience's rows, the new ones marked."""
         items_html = ""
         any_from_lots = False
         any_medical = False
@@ -6844,6 +6848,7 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
             items_html += (
                 f"<tr><td style='padding:8px;border-bottom:1px solid #eee;"
                 f"vertical-align:top;{WRAP_STYLE}'>"
+                f"{'<strong>New:</strong> ' if str(item.id) in new_ids else ''}"
                 f"{with_subline(_html.escape(item.name), _html.escape(cat_name))}</td>"
                 f"<td style='padding:8px;border-bottom:1px solid #eee;"
                 f"vertical-align:top;text-align:center;'>"
@@ -6871,8 +6876,7 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
 
         service = InventoryService(db_session)
         low_stock = await service.get_low_stock_items_for_alerts(org.id)
-        if not low_stock:
-            return 0
+        now = datetime.now(timezone.utc)
 
         by_domain: Dict[str, List] = {DOMAIN_GEAR: [], DOMAIN_MEDICAL: []}
         for row in low_stock:
@@ -6881,13 +6885,25 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
         audiences = await _stock_alert_audiences(db_session, str(org.id))
         required = department_required_kinds(org)
 
+        # Judged per audience, since each is sent its own list. Asked even when
+        # nothing is low, so that restocked items are forgotten.
+        news: Dict[frozenset, set] = {}
+        for domains in audiences:
+            low_ids = {str(row[0].id) for d in domains for row in by_domain[d]}
+            last = await last_low_stock_send(
+                db_session, str(org.id), "+".join(sorted(domains))
+            )
+            send_now, new_ids = low_stock_news(last, low_ids, now)
+            if send_now:
+                news[domains] = new_ids
+
         # A bell entry for every officer in each audience, emailed or not: the
         # email can be turned off and this alert had no other copy. Counted per
         # audience, for the same disclosure reason as the emails below.
         for domains, users in audiences.items():
-            count = sum(len(by_domain[d]) for d in domains)
-            if not count:
+            if domains not in news:
                 continue
+            count = sum(len(by_domain[d]) for d in domains)
             gear_rows = DOMAIN_GEAR in domains and bool(by_domain[DOMAIN_GEAR])
             await add_in_app_copies(
                 db_session,
@@ -6916,12 +6932,32 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
         # counts in front of a medical-only officer, who cannot reach them
         # through the API — mailing the data is the same disclosure.
         for domains, users in audiences.items():
+            if domains not in news:
+                continue
+            new_ids = news[domains]
             rows = [r for d in sorted(domains) for r in by_domain[d]]
+            # New rows first; the sort keeps each group's own order.
+            rows.sort(key=lambda row: str(row[0].id) not in new_ids)
+            subject = (
+                f"Low Stock Alert — {len(new_ids)} new, {len(rows)} item(s) at or "
+                "below reorder point"
+                if new_ids
+                else f"Low Stock Alert — {len(rows)} item(s) at or below reorder point"
+            )
+            record = low_stock_record(
+                str(org.id),
+                "+".join(sorted(domains)),
+                {str(row[0].id) for row in rows},
+                subject,
+                now,
+            )
             emails = _quartermaster_emails(users, required)
-            if not rows or not emails:
+            if not emails or not email_svc.can_send:
+                # The bell entry is all anyone here gets, and they have had it.
+                db_session.add(record)
                 continue
 
-            table_html, any_from_lots, any_medical, any_gear = _render(rows)
+            table_html, any_from_lots, any_medical, any_gear = _render(rows, new_ids)
             # Each link opens the list that holds exactly the rows of its
             # domain in the table above, so the purchaser lands on the reorder
             # list rather than a page's default view. A link is offered only
@@ -6966,14 +7002,13 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
                     if any_gear
                     else ""
                 )
-                + "<p>Please review and reorder as needed.</p>",
+                + "<p>Please review and reorder as needed. This list is sent "
+                "when another item runs low, and weekly while any are.</p>",
                 header_color="#dc2626",
             )
             success_count, _ = await email_svc.send_email(
                 to_emails=emails,
-                subject=(
-                    f"Low Stock Alert — {len(rows)} item(s) at or below reorder point"
-                ),
+                subject=subject,
                 html_body=html_body,
                 text_body=(
                     f"{len(rows)} inventory items are at or below their "
@@ -6994,6 +7029,10 @@ async def run_inventory_low_stock_alerts(db: AsyncSession) -> Dict[str, Any]:
             )
             if success_count > 0:
                 alerts_sent += 1
+                # Recorded only once it reached somebody, so a failed send is
+                # tried again tomorrow, and after the send, so a crash in
+                # between repeats the list rather than losing it.
+                db_session.add(record)
         # The message-history rows the sends above wrote.
         await db_session.commit()
 
@@ -7239,33 +7278,22 @@ async def run_history_import_expiry(db: AsyncSession) -> Dict[str, Any]:
 OVERDUE_CHECKOUT_LOG_CATEGORY = "inventory_overdue_checkout"
 
 
-async def _members_emailed_since(
-    db: AsyncSession, organization_id: str, category: str, since: datetime
-) -> set[str]:
-    """Ids of the members an email of ``category`` has already gone to since
-    ``since``, read from the email-channel `NotificationLog` sent-log."""
-    from app.models.notification import NotificationChannel, NotificationLog
-
-    result = await db.execute(
-        select(NotificationLog.recipient_id).where(
-            NotificationLog.organization_id == organization_id,
-            NotificationLog.channel == NotificationChannel.EMAIL,
-            NotificationLog.category == category,
-            NotificationLog.sent_at >= since,
-        )
-    )
-    return {str(member_id) for member_id in result.scalars().all() if member_id}
-
-
 async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
     """
-    Email each member holding overdue checkouts. Daily at 07:30.
-    Nobody else is emailed; officers see them on the inventory screens.
+    Email each member holding checkouts past their return date. Checked daily
+    at 07:30: the day a loan is first found overdue, three days later, then
+    weekly. Nobody else is emailed; officers see them on the inventory screens.
     """
     from zoneinfo import ZoneInfo
 
     from app.models.notification import NotificationChannel, NotificationLog
     from app.services.email_service import EmailService
+    from app.services.inventory_email_cadence import (
+        last_overdue_sends,
+        loan_keys,
+        overdue_metadata,
+        overdue_reminder_number,
+    )
     from app.services.inventory_service import InventoryService
 
     async def process(db_session: AsyncSession, org: Organization) -> int:
@@ -7297,21 +7325,23 @@ async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
         # This task cannot assume it runs once a day: the scheduler keeps its
         # last-run times in memory only, so every restart runs every task at
         # once, and a deploy re-sent this email to everyone holding overdue
-        # gear. A member already emailed on the department's current calendar
-        # day is skipped; tomorrow's run reminds them again.
+        # gear. What each member was last sent decides, not the run.
         tz = scheduling_timezone(org)
-        emailed_today = await _members_emailed_since(
+        today = today_in(tz)
+        last_sends = await last_overdue_sends(
             db_session,
             str(org.id),
             OVERDUE_CHECKOUT_LOG_CATEGORY,
-            local_day_start_utc(today_in(tz), tz),
+            datetime.now(timezone.utc),
         )
 
         for uid, user_checkouts in by_user.items():
             user_obj = user_checkouts[0].user if user_checkouts[0].user else None
             if not user_obj or not user_obj.email:
                 continue
-            if uid in emailed_today:
+            loans = loan_keys(user_checkouts)
+            reminder = overdue_reminder_number(last_sends.get(uid), loans, today, tz)
+            if reminder is None:
                 continue
 
             items_list = ""
@@ -7364,6 +7394,7 @@ async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
                         category=OVERDUE_CHECKOUT_LOG_CATEGORY,
                         subject=f"Overdue Equipment Reminder — {len(user_checkouts)} item(s)",
                         delivered=True,
+                        notification_metadata=overdue_metadata(loans, reminder),
                     )
                 )
             # Keeps the message-history row of a failed send as well.
@@ -10469,7 +10500,7 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     "reimbursement_request_deadlines": 86400,
     # Weekly
     "struggling_member_check": 604800,
-    "enrollment_deadline_warnings": 604800,
+    "enrollment_deadline_warnings": 86400,
     "nfpa_retirement_alerts": 604800,
     "supply_expiration_alerts": 604800,
     "audit_log_archival": 604800,

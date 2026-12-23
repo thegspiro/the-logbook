@@ -864,4 +864,86 @@ describe('SkillTemplateBuilderPage', () => {
       expect(screen.queryByText(/null/)).not.toBeInTheDocument();
     });
   });
+
+  describe('an existing sheet', () => {
+    const sheet = (over: Record<string, unknown> = {}) => ({
+      id: 'tpl-1',
+      name: 'SCBA Donning',
+      status: 'published',
+      visibility: 'all_members',
+      require_all_critical: true,
+      time_limit_seconds: 90,
+      sections: [
+        {
+          name: 'Donning',
+          sort_order: 0,
+          criteria: [
+            { label: 'Mask seal', type: 'pass_fail', required: true, sort_order: 0 },
+            {
+              label: 'Straps',
+              type: 'pass_fail',
+              required: false,
+              sort_order: 1,
+              score_mode: 'deduct',
+              deduction_points: 2,
+            },
+            { label: 'Seal quality', type: 'score', required: false, sort_order: 2, max_score: 5, passing_score: 3 },
+          ],
+        },
+        { name: 'Doffing', sort_order: 1, criteria: [{ label: 'Mask stowed', type: 'pass_fail', sort_order: 0 }] },
+      ],
+      ...over,
+    });
+
+    beforeEach(() => {
+      mockRouteId = 'tpl-1';
+      currentMockTemplate = sheet();
+      mockUpdateTemplate.mockReset();
+      mockUpdateTemplate.mockResolvedValue(currentMockTemplate);
+    });
+
+    it('moves steps and sections, and saves the new order', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<SkillTemplateBuilderPage />);
+      await screen.findByDisplayValue('Mask seal');
+      expect(screen.getAllByRole('button', { name: 'Move criterion 1 up' })[0]).toBeDisabled();
+
+      await user.click(screen.getAllByRole('button', { name: 'Move criterion 1 down' })[0] ?? document.body);
+      await user.click(screen.getByRole('button', { name: 'Move section 2 up' }));
+      await user.click(screen.getAllByRole('button', { name: 'Save Changes' })[0] ?? document.body);
+
+      const saved = mockUpdateTemplate.mock.calls[0]?.[1] as {
+        sections: { name: string; criteria: { label: string; sort_order: number }[] }[];
+      };
+      expect(saved.sections.map((s) => s.name)).toEqual(['Doffing', 'Donning']);
+      expect(saved.sections[1]?.criteria.map((c) => [c.label, c.sort_order])).toEqual([
+        ['Straps', 0],
+        ['Mask seal', 1],
+        ['Seal quality', 2],
+      ]);
+    });
+
+    it('does not call a published sheet a draft, or offer to publish it again', async () => {
+      renderWithRouter(<SkillTemplateBuilderPage />);
+      await screen.findByDisplayValue('Mask seal');
+      expect(screen.queryByRole('button', { name: 'Save Draft' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
+    });
+
+    it('shows what each step does to the score when viewed', async () => {
+      renderWithRouter(<SkillTemplateBuilderPage readOnly />);
+      expect(await screen.findByText('1 min 30 sec')).toBeInTheDocument();
+      expect(screen.getByText('−2 if failed')).toBeInTheDocument();
+      // The step is not critical, so its passing score decides nothing.
+      expect(screen.getByText('Max: 5')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /edit template/i })).toBeInTheDocument();
+    });
+
+    it('offers no Edit on an archived sheet', async () => {
+      currentMockTemplate = sheet({ status: 'archived' });
+      renderWithRouter(<SkillTemplateBuilderPage readOnly />);
+      expect(await screen.findByText('1 min 30 sec')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /edit template/i })).not.toBeInTheDocument();
+    });
+  });
 });

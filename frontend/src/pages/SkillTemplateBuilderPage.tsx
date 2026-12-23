@@ -10,7 +10,8 @@ import { useNavigate, useParams } from 'react-router';
 import {
   Plus,
   Trash2,
-  GripVertical,
+  ArrowDown,
+  ArrowUp,
   ClipboardCheck,
   Save,
   Send,
@@ -24,6 +25,8 @@ import { useSkillsTestingStore } from '../stores/skillsTestingStore';
 import { trainingProgramService, trainingModuleConfigService, roleService } from '../services/api';
 import type { TrainingRequirementEnhanced, TrainingModuleConfig as TMConfig } from '../types/training';
 import type { Role } from '../types/role';
+import { formatTimeLimit } from '../utils/skillScoreFormat';
+import { scoreEffectLabel } from '../utils/skillTestTallies';
 import { ConfirmDialog } from '../components/ux';
 import { ErrorSummary } from '../components/ux/ErrorSummary';
 import { FIELD_ERROR_CLASS, FormField } from '../components/ux/FormField';
@@ -178,18 +181,52 @@ function createEmptySection(sortOrder: number): LocalSection {
 
 // ==================== Criterion Editor ====================
 
+/** The list with the entry at `index` moved one place up or down. */
+function moveItem<T>(items: T[], index: number, offset: -1 | 1): T[] {
+  const moved = items[index];
+  const target = index + offset;
+  if (moved === undefined || target < 0 || target >= items.length) return items;
+  const rest = items.filter((_, i) => i !== index);
+  return [...rest.slice(0, target), moved, ...rest.slice(target)];
+}
+
+/** Buttons, not a drag handle: they work by keyboard and with gloves on. */
+const MoveButton: React.FC<{
+  direction: 'up' | 'down';
+  /** "criterion 2", for the button's name. */
+  what: string;
+  disabled: boolean;
+  onClick: () => void;
+}> = ({ direction, what, disabled, onClick }) => {
+  const Icon = direction === 'up' ? ArrowUp : ArrowDown;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={`Move ${what} ${direction}`}
+      title={`Move ${direction}`}
+      className="hover:bg-theme-surface-hover touch:min-h-11 touch:min-w-11 inline-flex items-center justify-center rounded-sm p-1 transition-colors disabled:opacity-30"
+    >
+      <Icon className="h-4 w-4" aria-hidden="true" />
+    </button>
+  );
+};
+
 const CriterionEditor: React.FC<{
   criterion: LocalCriterion;
   onChange: (updated: LocalCriterion) => void;
   onRemove: () => void;
+  onMove: (offset: -1 | 1) => void;
   index: number;
+  isLast: boolean;
   /** The template-wide Pass/Fail setting, so the "template default" choice can
    *  say what it currently resolves to instead of leaving the author to guess. */
   scorePassFailCriteria: boolean;
   /** Open errors on the sheet, by control id; editing a control answers its own. */
   errors: SheetErrors;
   onFieldEdit: (id: string) => void;
-}> = ({ criterion, onChange, onRemove, index, scorePassFailCriteria, errors, onFieldEdit }) => {
+}> = ({ criterion, onChange, onRemove, onMove, index, isLast, scorePassFailCriteria, errors, onFieldEdit }) => {
   const [checklistText, setChecklistText] = useState((criterion.checklist_items ?? []).join('\n'));
   const aria = (id: string, describedBy?: string) =>
     errors[id]
@@ -215,9 +252,15 @@ const CriterionEditor: React.FC<{
   return (
     <div className="card p-4">
       <div className="flex items-start gap-3">
-        <div className="text-theme-text-muted mt-2 flex cursor-grab items-center">
-          <GripVertical className="h-4 w-4" />
-          <span className="ml-1 font-mono text-xs">{index + 1}</span>
+        <div className="text-theme-text-muted mt-1 flex flex-col items-center">
+          <MoveButton
+            direction="up"
+            what={`criterion ${index + 1}`}
+            disabled={index === 0}
+            onClick={() => onMove(-1)}
+          />
+          <span className="font-mono text-xs">{index + 1}</span>
+          <MoveButton direction="down" what={`criterion ${index + 1}`} disabled={isLast} onClick={() => onMove(1)} />
         </div>
 
         <div className="grid flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
@@ -285,6 +328,7 @@ const CriterionEditor: React.FC<{
                   id={maxId}
                   type="number"
                   min="1"
+                  step="any"
                   value={criterion.max_score ?? ''}
                   onChange={(e) => {
                     onChange({ ...criterion, max_score: e.target.value ? Number(e.target.value) : undefined });
@@ -324,6 +368,7 @@ const CriterionEditor: React.FC<{
                     id={passingId}
                     type="number"
                     min="0"
+                    step="any"
                     value={criterion.passing_score ?? ''}
                     onChange={(e) => {
                       onChange({ ...criterion, passing_score: e.target.value ? Number(e.target.value) : undefined });
@@ -540,24 +585,24 @@ const CriterionEditor: React.FC<{
               </div>
             </label>
           </div>
-        </div>
 
-        {/* Description */}
-        <div className="hidden w-48 shrink-0 xl:block">
-          <label
-            htmlFor={`criterion-description-${criterion.localId}`}
-            className="text-theme-text-muted mb-1 block text-xs font-medium"
-          >
-            Description
-          </label>
-          <input
-            id={`criterion-description-${criterion.localId}`}
-            type="text"
-            value={criterion.description ?? ''}
-            onChange={(e) => onChange({ ...criterion, description: e.target.value || undefined })}
-            placeholder="Optional notes"
-            className="form-input px-3 text-sm"
-          />
+          {/* Description */}
+          <div className="lg:col-span-12">
+            <label
+              htmlFor={`criterion-description-${criterion.localId}`}
+              className="text-theme-text-muted mb-1 block text-xs font-medium"
+            >
+              Description
+            </label>
+            <input
+              id={`criterion-description-${criterion.localId}`}
+              type="text"
+              value={criterion.description ?? ''}
+              onChange={(e) => onChange({ ...criterion, description: e.target.value || undefined })}
+              placeholder="Optional notes"
+              className="form-input px-3 text-sm"
+            />
+          </div>
         </div>
 
         {/* Remove button */}
@@ -581,11 +626,13 @@ const SectionEditor: React.FC<{
   section: LocalSection;
   onChange: (updated: LocalSection) => void;
   onRemove: () => void;
+  onMove: (offset: -1 | 1) => void;
   index: number;
+  isLast: boolean;
   scorePassFailCriteria: boolean;
   errors: SheetErrors;
   onFieldEdit: (id: string) => void;
-}> = ({ section, onChange, onRemove, index, scorePassFailCriteria, errors, onFieldEdit }) => {
+}> = ({ section, onChange, onRemove, onMove, index, isLast, scorePassFailCriteria, errors, onFieldEdit }) => {
   const nameId = sectionNameId(section.localId);
   const addCriterion = () => {
     onChange({
@@ -613,11 +660,14 @@ const SectionEditor: React.FC<{
     <div className="card overflow-hidden">
       {/* Section Header */}
       <div className="bg-theme-surface-hover/50 border-theme-surface-border flex flex-wrap items-center gap-3 border-b px-4 py-3 sm:flex-nowrap">
-        <GripVertical className="text-theme-text-muted h-5 w-5 cursor-grab" />
+        <div className="text-theme-text-muted flex">
+          <MoveButton direction="up" what={`section ${index + 1}`} disabled={index === 0} onClick={() => onMove(-1)} />
+          <MoveButton direction="down" what={`section ${index + 1}`} disabled={isLast} onClick={() => onMove(1)} />
+        </div>
         <span className="text-theme-text-muted mr-auto text-sm font-bold sm:mr-0">Section {index + 1}</span>
 
         {/* Under the heading and its buttons on a phone: between them the name had about 5 letters of room. */}
-        <div className="order-last flex min-w-0 flex-1 basis-full gap-3 sm:order-none sm:basis-0">
+        <div className="order-last flex min-w-0 flex-1 basis-full flex-col gap-2 sm:order-none sm:basis-0 lg:flex-row lg:gap-3">
           <div className="flex min-w-0 flex-1 flex-col">
             <input
               id={nameId}
@@ -646,7 +696,7 @@ const SectionEditor: React.FC<{
             onChange={(e) => onChange({ ...section, description: e.target.value || undefined })}
             aria-label="Section description"
             placeholder="Description (optional)"
-            className="form-input hidden flex-1 px-3 py-1.5 text-sm lg:block"
+            className="form-input px-3 py-1.5 text-sm lg:flex-1"
           />
         </div>
 
@@ -679,7 +729,9 @@ const SectionEditor: React.FC<{
               criterion={criterion}
               onChange={(updated) => updateCriterion(i, updated)}
               onRemove={() => removeCriterion(i)}
+              onMove={(offset) => onChange({ ...section, criteria: moveItem(section.criteria, i, offset) })}
               index={i}
+              isLast={i === section.criteria.length - 1}
               scorePassFailCriteria={scorePassFailCriteria}
               errors={errors}
               onFieldEdit={onFieldEdit}
@@ -749,10 +801,12 @@ const SkillTemplateReadOnlyView: React.FC<{
                 <Printer className="h-4 w-4" />
                 Print
               </button>
-              <button type="button" onClick={onEdit} className="btn-primary flex items-center gap-2 font-medium">
-                <Pencil className="h-4 w-4" />
-                Edit Template
-              </button>
+              {template.status !== 'archived' && (
+                <button type="button" onClick={onEdit} className="btn-primary flex items-center gap-2 font-medium">
+                  <Pencil className="h-4 w-4" />
+                  Edit Template
+                </button>
+              )}
             </>
           }
         />
@@ -790,13 +844,21 @@ const SkillTemplateReadOnlyView: React.FC<{
             <div>
               <dt className="text-theme-text-muted text-xs font-medium uppercase">Time Limit</dt>
               <dd className="text-theme-text-primary mt-1 text-sm">
-                {template.time_limit_seconds ? `${Math.round(template.time_limit_seconds / 60)} min` : 'No limit'}
+                {template.time_limit_seconds ? formatTimeLimit(template.time_limit_seconds) : 'No limit'}
               </dd>
             </div>
             <div>
               <dt className="text-theme-text-muted text-xs font-medium uppercase">Critical Failure Policy</dt>
               <dd className="text-theme-text-primary mt-1 text-sm">
                 {template.require_all_critical ? 'All critical criteria must pass' : 'Critical failure not enforced'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-theme-text-muted text-xs font-medium uppercase">Pass/Fail Steps</dt>
+              <dd className="text-theme-text-primary mt-1 text-sm">
+                {template.score_pass_fail_criteria
+                  ? 'Count toward the overall score'
+                  : 'Do not count toward the overall score unless a step says so'}
               </dd>
             </div>
             <div>
@@ -881,9 +943,14 @@ const SkillTemplateReadOnlyView: React.FC<{
                             {/* != null: the API stores an empty value as null. */}
                             {criterion.type === 'score' && criterion.max_score != null && (
                               <span className="text-theme-text-muted text-xs">
-                                {criterion.passing_score != null
+                                {criterion.required && criterion.passing_score != null
                                   ? `Pass: ${criterion.passing_score}/${criterion.max_score}`
                                   : `Max: ${criterion.max_score}`}
+                              </span>
+                            )}
+                            {scoreEffectLabel(criterion, template.score_pass_fail_criteria ?? false) && (
+                              <span className="text-theme-text-muted text-xs">
+                                {scoreEffectLabel(criterion, template.score_pass_fail_criteria ?? false)}
                               </span>
                             )}
                             {criterion.type === 'time_limit' && criterion.time_limit_seconds != null && (
@@ -1496,6 +1563,9 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
     );
   }
 
+  // Saving one changes the sheet members are already tested on, so it is not a draft.
+  const isPublished = isEditing && currentTemplate?.status === 'published';
+
   if (readOnly && currentTemplate && id) {
     return (
       <SkillTemplateReadOnlyView
@@ -1529,9 +1599,9 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
                 className="btn-secondary flex items-center gap-2 font-medium"
               >
                 <Save className="h-4 w-4" />
-                {isSaving ? 'Saving...' : 'Save Draft'}
+                {isSaving ? 'Saving...' : isPublished ? 'Save Changes' : 'Save Draft'}
               </button>
-              {isEditing && (
+              {isEditing && !isPublished && (
                 <button
                   type="button"
                   onClick={requestPublish}
@@ -1927,7 +1997,9 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
                 section={section}
                 onChange={(updated) => updateSection(i, updated)}
                 onRemove={() => removeSection(i)}
+                onMove={(offset) => setSections(moveItem(sections, i, offset))}
                 index={i}
+                isLast={i === sections.length - 1}
                 scorePassFailCriteria={scorePassFailCriteria}
                 errors={sheetErrorMap}
                 onFieldEdit={(fieldId) => {

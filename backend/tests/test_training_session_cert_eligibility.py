@@ -82,6 +82,9 @@ def _session(**over):
         credit_hours=3.0,
         training_type="skills_practice",
         instructor="Capt. Ruiz",
+        issues_certification=False,
+        issuing_agency=None,
+        expiration_months=None,
     )
     base.update(over)
     return SimpleNamespace(**base)

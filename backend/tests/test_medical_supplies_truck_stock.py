@@ -37,7 +37,11 @@ from app.models.inventory import (
     TrackingType,
 )
 from app.models.user import Organization, User
-from app.schemas.inventory import InventoryItemCreate, InventoryItemUpdate
+from app.schemas.inventory import (
+    InventoryItemCreate,
+    InventoryItemUpdate,
+    InventoryLotResponse,
+)
 from app.services.auto_reorder_service import AutoReorderService
 from app.services.equipment_check_service import EquipmentCheckService
 from app.services.inventory_service import InventoryService
@@ -1295,6 +1299,18 @@ class TestLotRecalls:
         assert parts["shelf"] == 0
         # Not offered as replacement stock, since the swap refuses it.
         assert swappable == {}
+
+    async def test_an_items_lot_list_marks_the_recalled_lot(self, db_session, dept):
+        await self._number_shelf_lot(db_session, dept, "GZ-1")
+        service = InventoryService(db_session)
+        before = await service.list_lots(dept.gauze, dept.org_id)
+        assert [lot.recalled for lot in before] == [False] * len(before)
+
+        await self._recall(db_session, dept, "gz-1")
+        after = await service.list_lots(dept.gauze, dept.org_id)
+
+        assert after
+        assert all(InventoryLotResponse.model_validate(x).recalled for x in after)
 
     async def test_it_lists_first_in_expiring_whatever_its_date(self, db_session, dept):
         await self._number_shelf_lot(db_session, dept, "GZ-1", days=400)

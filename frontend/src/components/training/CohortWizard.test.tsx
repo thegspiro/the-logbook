@@ -9,6 +9,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Toaster } from 'react-hot-toast';
 
 const mockPreviewSchedule = vi.fn();
 const mockCreateCohort = vi.fn();
@@ -31,6 +32,8 @@ vi.mock('../../services/api', () => ({
     getLocations: (...args: unknown[]) => mockGetLocations(...args) as unknown,
   },
 }));
+
+vi.mock('../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
 
 import { CohortWizard } from './CohortWizard';
 
@@ -151,6 +154,7 @@ describe('CohortWizard', () => {
   });
 
   it('shows every computed class, and surfaces dates that had to move', async () => {
+    mockPreviewSchedule.mockResolvedValue({ ...preview, timezone: 'UTC' });
     const user = userEvent.setup();
     render(<CohortWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
 
@@ -163,6 +167,8 @@ describe('CohortWizard', () => {
       expect(screen.getByText('Orientation')).toBeInTheDocument();
     });
     expect(screen.getByText('SCBA Operations')).toBeInTheDocument();
+    // The zone named is the one the times are drawn in.
+    expect(screen.getByText(/Times shown in America\/New_York/)).toBeInTheDocument();
     // The roll warning must be visible before anything is created.
     expect(screen.getByText(/Moved from 2026-09-12 to 2026-09-14/)).toBeInTheDocument();
   });
@@ -467,5 +473,60 @@ describe('CohortWizard cohort details (CC-2)', () => {
 
     expect(await screen.findByText(/between 1 and 1440 minutes/)).toBeInTheDocument();
     expect(mockPreviewSchedule).not.toHaveBeenCalled();
+  });
+
+  it('rebuilds the dates as soon as a holiday is ticked, and generates with it', async () => {
+    const user = userEvent.setup();
+    render(<CohortWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    await screen.findByLabelText('Course');
+    await advanceTo(user, 'preview');
+    await user.click(await screen.findByRole('button', { name: 'Nov 26, 2026' }));
+
+    await waitFor(() => expect(mockPreviewSchedule).toHaveBeenCalledTimes(2));
+    expect(mockPreviewSchedule).toHaveBeenLastCalledWith(expect.objectContaining({ blackout_dates: ['2026-11-26'] }));
+    expect(await screen.findByRole('button', { name: 'Nov 26, 2026' })).toHaveAttribute('aria-pressed', 'true');
+
+    await toConfirm(user);
+    await user.click(screen.getByRole('button', { name: /Generate 2 classes/i }));
+    await waitFor(() => expect(mockCreateCohort).toHaveBeenCalledTimes(1));
+    expect(mockCreateCohort).toHaveBeenCalledWith(expect.objectContaining({ blackout_dates: ['2026-11-26'] }));
+  });
+
+  it('tells the officer what the generated cohort needs looking at', async () => {
+    mockCreateCohort.mockResolvedValue({
+      id: 'co1',
+      classes: [{ id: 'x' }],
+      warnings: ['Dana Reyes: they have not finished Firefighter I'],
+    });
+    const user = userEvent.setup();
+    render(
+      <>
+        <Toaster />
+        <CohortWizard onComplete={vi.fn()} onCancel={vi.fn()} />
+      </>
+    );
+    await screen.findByLabelText('Course');
+    await advanceTo(user, 'preview');
+    await toConfirm(user);
+    await user.click(screen.getByRole('button', { name: /Generate 2 classes/i }));
+
+    expect(await screen.findByText('Dana Reyes: they have not finished Firefighter I')).toBeInTheDocument();
+    expect(screen.getAllByText('Generated 1 class').length).toBeGreaterThan(0);
+  });
+
+  it('names the first and last class by date, not by syllabus order', async () => {
+    const [first, second] = preview.classes;
+    mockPreviewSchedule.mockResolvedValue({
+      ...preview,
+      classes: [{ ...first, scheduled_start: '2026-10-20T23:00:00Z', scheduled_end: '2026-10-21T02:00:00Z' }, second],
+    });
+    const user = userEvent.setup();
+    render(<CohortWizard onComplete={vi.fn()} onCancel={vi.fn()} />);
+    await screen.findByLabelText('Course');
+    await advanceTo(user, 'preview');
+    await toConfirm(user);
+
+    const values = screen.getAllByRole('definition').map((dd) => dd.textContent);
+    expect(values.slice(-2)).toEqual([expect.stringContaining('Sep 9'), expect.stringContaining('Oct 20')]);
   });
 });

@@ -674,10 +674,14 @@ export const externalTrainingService = {
    */
   async syncCategories(
     providerId: string
-  ): Promise<{ success: boolean; message: string; created: number; existing: number }> {
-    const response = await api.post<{ success: boolean; message: string; created: number; existing: number }>(
-      `/training/external/providers/${providerId}/sync-categories`
-    );
+  ): Promise<{ success: boolean; message: string; created: number; existing: number; unmapped: number }> {
+    const response = await api.post<{
+      success: boolean;
+      message: string;
+      created: number;
+      existing: number;
+      unmapped: number;
+    }>(`/training/external/providers/${providerId}/sync-categories`);
     return response.data;
   },
 
@@ -1376,7 +1380,7 @@ export const trainingSubmissionService = {
       return {
         ...(data as unknown as TrainingSubmission),
         id: 'pending-sync',
-        status: 'pending_review',
+        status: data.save_as_draft ? 'draft' : 'pending_review',
         offline_pending: true,
       } as unknown as TrainingSubmission;
     }

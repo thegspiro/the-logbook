@@ -4,7 +4,11 @@ import { formatCalendarDate } from '../../utils/dateFormatting';
 import { formatHours } from '../../utils/hoursFormatting';
 import type { TrainingRecord, ComplianceSummary, RequirementDetail } from '../../types/training';
 import { CertificationsList } from './CertificationsList';
-import { isCertificationExpired, isCertificationExpiringSoon } from '../../utils/certificationExpiry';
+import {
+  isCertificationExpired,
+  isCertificationExpiringSoon,
+  isHeldCertificate,
+} from '../../utils/certificationExpiry';
 import { getTrainingStatusLabel } from '../../utils/trainingColors';
 
 interface TrainingSectionProps {
@@ -35,12 +39,13 @@ function getTrainingStatusColor(status: string): string {
   }
 }
 
+// Only for a certificate held, as the member's training history marks it.
 function isExpiringSoon(record: TrainingRecord, tz: string): boolean {
-  return isCertificationExpiringSoon(record.expiration_date, tz);
+  return isHeldCertificate(record) && isCertificationExpiringSoon(record.expiration_date, tz);
 }
 
 function isExpired(record: TrainingRecord, tz: string): boolean {
-  return isCertificationExpired(record.expiration_date, tz);
+  return isHeldCertificate(record) && isCertificationExpired(record.expiration_date, tz);
 }
 
 const TrainingSection: React.FC<TrainingSectionProps> = ({
@@ -210,16 +215,16 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({
                       training.status
                     )}`}
                   >
-                    {getTrainingStatusLabel(training.status)}
+                    {training.voided_at ? 'Voided' : getTrainingStatusLabel(training.status)}
                   </span>
                   {isExpired(training, tz) && (
                     <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-800 dark:bg-red-500/20 dark:text-red-400">
-                      expired
+                      Expired
                     </span>
                   )}
                   {!isExpired(training, tz) && isExpiringSoon(training, tz) && (
                     <span className="rounded-full bg-yellow-100 px-2.5 py-1 text-xs font-medium text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400">
-                      expiring soon
+                      Expiring soon
                     </span>
                   )}
                 </div>

@@ -187,8 +187,8 @@ describe('InventoryAdminHub', () => {
 
   it('carries low stock as actionable record-level queue rows', async () => {
     renderWithRouter(<InventoryAdminHub />);
-    expect(await screen.findAllByText('Low-stock item')).toHaveLength(2);
-    expect(screen.getAllByRole('link', { name: 'Open item' }).map((link) => link.getAttribute('href'))).toContain(
+    expect(await screen.findAllByText('Low-stock category')).toHaveLength(2);
+    expect(screen.getAllByRole('link', { name: 'Open reorders' }).map((link) => link.getAttribute('href'))).toContain(
       '/inventory/admin/reorder?category=cat-1'
     );
     expect(screen.queryByText(/Low Stock Alerts/)).not.toBeInTheDocument();
@@ -699,7 +699,7 @@ describe('InventoryAdminHub — supply lines and per-area gates', () => {
 
   it('sends the overdue delivery to its request, not to a path with no route', async () => {
     mockGetReorderRequests.mockResolvedValue([
-      { id: 'ro-1', item_name: 'Gloves', expected_delivery_date: '2020-01-01' },
+      { id: 'ro-1', item_name: 'Gloves', status: 'ordered', expected_delivery_date: '2020-01-01' },
     ]);
     renderWithRouter(<InventoryAdminHub />);
     const queue = await screen.findByRole('region', { name: 'Waiting for action' });

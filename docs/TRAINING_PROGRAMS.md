@@ -568,8 +568,9 @@ and when, and for the rest which courses and tests are done.
 #### Deadline Reminders
 
 Each program sets its own reminder policy — a 12-week recruit academy and a
-two-year recert cycle do not want the same ramp. The weekly
-`enrollment_deadline_warnings` sweep reads it per enrollment.
+two-year recert cycle do not want the same ramp. The daily
+`enrollment_deadline_warnings` sweep reads it per enrollment
+and sends each step once, on the first run at or inside that many days.
 
 - `warning_days_before` (int, default 30) — the first warning.
 - `reminder_conditions.days_before_deadline` (int or list of ints) — the full
@@ -738,7 +739,9 @@ matched; other providers' completions wait for officer review.
    - **API Base URL**: The API endpoint URL. It must not contain a key, secret
      or token — this field is stored in plain text, and such a URL is refused
    - **API Key**: Your API credentials (**AccessToken** for Vector Solutions)
-   - **API Secret**: required for Target Solutions
+   - **API Secret**: required for Target Solutions and for Basic Auth
+   - **Site ID** (Vector Solutions): records can't sync without it. It can be
+     added later with **Edit provider**; **Test** lists the sites you can use
    - **Authentication Type**: API Key, Basic Auth, or OAuth 2.0
 5. Configure sync settings under **Sync Settings**:
    - **Enable Auto-Sync**: turn automatic synchronization on or off
@@ -866,9 +869,11 @@ Training categories provide a hierarchical way to organize training courses and 
 
 ### Creating Categories
 
-There is no screen for adding or editing a training category. They are created
-in two ways:
+Categories are created in three ways:
 
+- **On the Categories screen**, under **Training Administration → Settings &
+  Data → Categories** (`training.manage`), where they can also be renamed,
+  moved and retired.
 - **By a registry import.** Importing a requirement whose hours are split into
   topic areas (the NREMT provider levels) creates one category per area.
 - **Through the API**, with `POST /api/v1/training/categories`

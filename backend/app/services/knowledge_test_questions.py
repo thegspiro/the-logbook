@@ -32,7 +32,8 @@ from app.utils.safe_formula import FormulaError, evaluate_formula
 MANUAL_TYPES = frozenset({"open_ended", "file_upload"})
 # Types whose answer is a member's free text.
 _WORD = re.compile(r"\S+")
-_SENTENCE = re.compile(r"[^.!?\n]+[.!?]*")
+# A period inside a number ("1.75 inch") does not end a sentence.
+_SENTENCE = re.compile(r"(?:[^.!?\n]|(?<=\d)\.(?=\d))+[.!?]*")
 _TOKEN = re.compile(r"\{\{\s*([A-Za-z0-9_-]{1,36})\s*\}\}")
 MAX_TEXT_ANSWER = 20000
 
@@ -482,8 +483,8 @@ def clean_answer(entry: dict, raw: Any) -> Any:
         valid = {i["id"] for i in c["items"]}
         if (
             not isinstance(raw, list)
-            or len(set(raw)) != len(raw)
             or any(not isinstance(i, str) or i not in valid for i in raw)
+            or len(set(raw)) != len(raw)
         ):
             raise AnswerError("Answer with each step's id once, in order")
         return list(raw)
@@ -552,7 +553,7 @@ def clean_answer(entry: dict, raw: Any) -> Any:
         for k, v in raw.items():
             if v is None or v == "":
                 continue
-            if k not in options or v not in options[k]:
+            if k not in options or not isinstance(v, str) or v not in options[k]:
                 raise AnswerError("An answer refers to an option not on this question")
             out[k] = v
         return out or None

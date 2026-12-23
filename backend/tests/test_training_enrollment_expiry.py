@@ -180,9 +180,10 @@ class TestReopenEnrollment:
         # for the next progress edit to be marked complete.
         svc._recalculate_enrollment_progress.assert_awaited_once()
 
-    async def test_reopening_without_a_date_keeps_the_old_one(self):
+    async def test_reopening_without_a_date_keeps_one_still_ahead(self):
+        original = date.today() + timedelta(days=10)
         enrollment = _enrollment(status=EnrollmentStatus.EXPIRED)
-        original = enrollment.target_completion_date
+        enrollment.target_completion_date = original
         svc = self._svc(enrollment)
 
         out, error = await svc.reopen_enrollment(uuid4(), uuid4())
@@ -200,7 +201,7 @@ class TestReopenEnrollment:
         )
 
         assert out is None
-        assert "must be in the future" in error
+        assert error == "The new deadline cannot be in the past"
 
     async def test_only_an_expired_enrollment_can_be_reopened(self):
         enrollment = _enrollment(status=EnrollmentStatus.WITHDRAWN)
@@ -299,6 +300,8 @@ class TestExpiryIsScheduledDaily:
         assert TASK_INTERVALS_SECONDS["enrollment_expiry"] == 86400
         assert SCHEDULE["enrollment_expiry"]["frequency"] == "daily"
 
-    def test_the_warning_sweep_no_longer_expires_anything(self):
-        # The two were briefly one task; warnings stay weekly, expiry is daily.
-        assert TASK_INTERVALS_SECONDS["enrollment_deadline_warnings"] == 604800
+    def test_the_warning_sweep_runs_every_day_too(self):
+        # It was weekly while it warned only on the exact 30th, 14th and 7th
+        # day, so most members were never warned.
+        assert TASK_INTERVALS_SECONDS["enrollment_deadline_warnings"] == 86400
+        assert SCHEDULE["enrollment_deadline_warnings"]["frequency"] == "daily"

@@ -202,6 +202,100 @@ describe('ShiftEvaluationPage', () => {
     expect(screen.getByRole('button', { name: /Submit evaluation/ })).toBeDisabled();
   });
 
+  describe('edits to a submitted evaluation', () => {
+    const submittedForm = () =>
+      form({
+        evaluation: {
+          id: 'ev-1',
+          member_id: 'u2',
+          member_name: 'Marcus Bell',
+          evaluator_id: 'officer-1',
+          evaluator_name: 'Sam Okafor',
+          occasion: 'shift',
+          shift_id: 'sh1',
+          external_shift_id: null,
+          preceptor_name: null,
+          shift_date: '2026-10-23',
+          shift_start: null,
+          shift_end: null,
+          unit_label: 'Ambulance 106',
+          scope_key: 'en-1',
+          program_names: ['EMT Field Internship'],
+          template_id: 'tpl-1',
+          template_version: 1,
+          template: form().template,
+          header_values: { platoon: 'B' },
+          statistics: { calls: 5, transports: 1, refusals: 0 },
+          responses: {},
+          closing_comments: null,
+          status: 'submitted',
+          average_rating: null,
+          rated_count: 0,
+          low_rating_count: 0,
+          submitted_at: '2026-10-24T11:00:00Z',
+          updated_at: '2026-10-24T11:00:00Z',
+        },
+      });
+    const leaving = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    beforeEach(() => {
+      mockGetForm.mockReset();
+      mockGetForm.mockResolvedValue(submittedForm());
+    });
+
+    // They are never saved by the autosave, so leaving has to say so.
+    it('says they are not saved, and asks before the browser drops them', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ShiftEvaluationPage />);
+
+      const transports = await screen.findByLabelText('Number of Transports');
+      expect(leaving()).toBe(false);
+      await user.type(transports, '2');
+
+      expect(screen.getByText('Changes not saved')).toBeInTheDocument();
+      expect(leaving()).toBe(true);
+    });
+
+    it('asks before the back link or another member drops them', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ShiftEvaluationPage />);
+      await user.type(await screen.findByLabelText('Number of Transports'), '2');
+
+      await user.click(screen.getByRole('link', { name: 'Back to shift report' }));
+      await user.click(await screen.findByRole('button', { name: 'Stay here' }));
+      expect(mockNavigate).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Number of Transports')).toHaveValue('12');
+
+      await user.click(screen.getByRole('link', { name: /Priya Natarajan/ }));
+      await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/scheduling/shift-reports/sh1/evaluations/u3/en-2');
+      expect(mockSave).not.toHaveBeenCalled();
+    });
+  });
+
+  it('does not file one member’s answers under the next when the next fails to open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+      const view = renderWithRouter(<ShiftEvaluationPage />);
+      await user.type(await screen.findByLabelText('Number of Transports'), '3');
+
+      mockGetForm.mockRejectedValue(new Error('offline'));
+      params = { shiftId: 'sh1', memberId: 'u3', scopeKey: 'en-2' };
+      view.rerender(<ShiftEvaluationPage />);
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      await vi.advanceTimersByTimeAsync(120_000);
+
+      expect(mockSave.mock.calls.map((call) => call[1] as string)).toEqual(['u2']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('restores a saved draft', async () => {
     mockGetForm.mockResolvedValue(
       form({

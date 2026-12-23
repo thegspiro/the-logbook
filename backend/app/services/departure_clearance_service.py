@@ -33,8 +33,10 @@ from app.models.inventory import (
     ItemAssignment,
     ItemCondition,
     ItemIssuance,
+    ItemStatus,
 )
 from app.models.user import User
+from app.utils.item_value import unit_value
 from app.utils.org_scoping import assert_in_org
 
 
@@ -172,7 +174,7 @@ class DepartureClearanceService:
                         item_name=item.name if item else "Unknown Item",
                         item_serial_number=item.serial_number if item else None,
                         item_asset_tag=item.asset_tag if item else None,
-                        item_value=item.current_value if item else None,
+                        item_value=unit_value(item),
                         quantity=1,
                         disposition=ClearanceLineDisposition.PENDING,
                     )
@@ -200,7 +202,7 @@ class DepartureClearanceService:
                         item_name=item.name if item else "Unknown Item",
                         item_serial_number=item.serial_number if item else None,
                         item_asset_tag=item.asset_tag if item else None,
-                        item_value=item.current_value if item else None,
+                        item_value=unit_value(item),
                         quantity=1,
                         disposition=ClearanceLineDisposition.PENDING,
                     )
@@ -218,12 +220,7 @@ class DepartureClearanceService:
             )
             for issuance in issuance_result.scalars().all():
                 item = issuance.item
-                per_unit_value = (
-                    float(item.current_value or 0)
-                    / max(1, (item.quantity or 0) + (item.quantity_issued or 0))
-                    if item
-                    else 0
-                )
+                value = unit_value(item)
                 line_items.append(
                     DepartureClearanceItem(
                         clearance_id=clearance.id,
@@ -234,8 +231,8 @@ class DepartureClearanceService:
                         item_name=item.name if item else "Unknown Item",
                         item_serial_number=None,  # pool items don't have individual serials
                         item_asset_tag=None,
-                        item_value=Decimal(
-                            str(round(per_unit_value * issuance.quantity_issued, 2))
+                        item_value=(
+                            None if value is None else value * issuance.quantity_issued
                         ),
                         quantity=issuance.quantity_issued,
                         disposition=ClearanceLineDisposition.PENDING,
@@ -338,6 +335,8 @@ class DepartureClearanceService:
             ):
                 return None, "Clearance is already closed"
 
+            from app.services.inventory_service import InventoryService
+
             cond_enum = None
             if return_condition:
                 try:
@@ -345,9 +344,21 @@ class DepartureClearanceService:
                 except ValueError:
                     return None, f"Invalid return_condition '{return_condition}'"
 
-            # Keep the line locked through the return and the resolution commit.
-            from app.services.inventory_service import InventoryService
+            # The condition decides whether the item goes back on the shelf, so
+            # "returned damaged" with a sound condition put broken gear up for
+            # the next member.
+            if (
+                disp == ClearanceLineDisposition.RETURNED_DAMAGED
+                and cond_enum is not None
+                and InventoryService._status_from_condition(cond_enum)
+                == ItemStatus.AVAILABLE
+            ):
+                return None, (
+                    "An item returned damaged cannot be recorded in "
+                    f"{cond_enum.value} condition."
+                )
 
+            # Keep the line locked through the return and the resolution commit.
             inv_svc = InventoryService(self.db)
 
             if disp in (

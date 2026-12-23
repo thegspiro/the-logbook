@@ -15,13 +15,14 @@ import toast from 'react-hot-toast';
 import { trainingModuleConfigService } from '../../services/api';
 import { schedulingService } from '../../modules/scheduling/services/api';
 import type { ApparatusOption } from '../../modules/scheduling/services/api';
+import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 import { getErrorMessage } from '../../utils/errorHandling';
-import type { TrainingModuleConfig } from '../../types/training';
 
 export const ManualEntrySettingsPanel: React.FC = () => {
-  const [, setConfig] = useState<TrainingModuleConfig | null>(null);
   const [allApparatus, setAllApparatus] = useState<ApparatusOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadKey, setLoadKey] = useState(0);
   const [saving, setSaving] = useState(false);
 
   // Local form state
@@ -33,12 +34,13 @@ export const ManualEntrySettingsPanel: React.FC = () => {
 
   useEffect(() => {
     const load = async () => {
+      setLoading(true);
+      setLoadFailed(false);
       try {
         const [cfg, apparatus] = await Promise.all([
           trainingModuleConfigService.getConfig(),
           schedulingService.getApparatusOptions().then((r) => r.options.filter((o) => o.source !== 'default')),
         ]);
-        setConfig(cfg);
         setAllApparatus(apparatus);
         setEnabled(cfg.manual_entry_enabled);
         setRequireApparatus(cfg.manual_entry_require_apparatus);
@@ -46,13 +48,15 @@ export const ManualEntrySettingsPanel: React.FC = () => {
         setDefaultStartTime(cfg.manual_entry_default_start_time || '');
         setDefaultDuration(cfg.manual_entry_default_duration_hours || '');
       } catch {
-        toast.error('Failed to load settings');
+        // The form's starting values are not the department's: shown here
+        // they could be saved over the settings that did not load.
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
     };
     void load();
-  }, []);
+  }, [loadKey]);
 
   const handleSave = useCallback(async () => {
     setSaving(true);
@@ -69,8 +73,7 @@ export const ManualEntrySettingsPanel: React.FC = () => {
         manual_entry_default_duration_hours:
           typeof defaultDuration === 'number' && defaultDuration > 0 ? defaultDuration : null,
       };
-      const result = await trainingModuleConfigService.updateConfig(updates);
-      setConfig(result);
+      await trainingModuleConfigService.updateConfig(updates);
       toast.success('Settings saved');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to save settings'));
@@ -93,6 +96,15 @@ export const ManualEntrySettingsPanel: React.FC = () => {
       <div className="flex items-center justify-center py-12">
         <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
       </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <LoadFailedNotice
+        message="The manual entry settings could not be loaded."
+        onRetry={() => setLoadKey((key) => key + 1)}
+      />
     );
   }
 
@@ -208,8 +220,14 @@ export const ManualEntrySettingsPanel: React.FC = () => {
             </p>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
-                <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Default Start Time</label>
+                <label
+                  htmlFor="manual-entry-start-time"
+                  className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                >
+                  Default Start Time
+                </label>
                 <input
+                  id="manual-entry-start-time"
                   type="time"
                   value={defaultStartTime}
                   onChange={(e) => setDefaultStartTime(e.target.value)}
@@ -218,10 +236,14 @@ export const ManualEntrySettingsPanel: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                <label
+                  htmlFor="manual-entry-duration"
+                  className="text-theme-text-secondary mb-1 block text-xs font-medium"
+                >
                   Default Shift Duration (hours)
                 </label>
                 <input
+                  id="manual-entry-duration"
                   type="number"
                   min="0.5"
                   max="48"

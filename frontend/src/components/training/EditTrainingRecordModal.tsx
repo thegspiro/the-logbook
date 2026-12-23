@@ -56,7 +56,8 @@ export const EditTrainingRecordModal: React.FC<EditTrainingRecordModalProps> = (
       toast.error('Enter the course name');
       return;
     }
-    if (!fields.completion_date) {
+    // A class still scheduled or under way has no completion date to enter.
+    if (!fields.completion_date && record.status === 'completed') {
       toast.error('Enter the completion date');
       return;
     }
@@ -70,7 +71,7 @@ export const EditTrainingRecordModal: React.FC<EditTrainingRecordModalProps> = (
     const updates: TrainingRecordUpdate = {
       course_name: courseName,
       training_type: fields.training_type as TrainingType,
-      completion_date: fields.completion_date,
+      completion_date: blankToNull(fields.completion_date),
       hours_completed: hours,
       credit_hours: numberOrNull(fields.credit_hours),
       expiration_date: blankToNull(fields.expiration_date),
@@ -157,7 +158,7 @@ export const EditTrainingRecordModal: React.FC<EditTrainingRecordModalProps> = (
             id="edit-record-hours"
             type="number"
             min={0}
-            step={0.25}
+            step="any"
             value={fields.hours_completed}
             onChange={set('hours_completed')}
             className="form-input"
@@ -171,7 +172,7 @@ export const EditTrainingRecordModal: React.FC<EditTrainingRecordModalProps> = (
             id="edit-record-credit"
             type="number"
             min={0}
-            step={0.25}
+            step="any"
             value={fields.credit_hours}
             onChange={set('credit_hours')}
             className="form-input"

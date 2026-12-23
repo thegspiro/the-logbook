@@ -809,6 +809,48 @@ describe('ActiveSkillTestPage', () => {
       expect(screen.getByText('2/2')).toBeInTheDocument();
     });
 
+    it('counts a step not observed as handled, and points as neither passed nor failed', () => {
+      currentMockTest = {
+        ...mockTestWithSections,
+        template_sections: [
+          {
+            name: 'Donning',
+            criteria: [
+              { label: 'Straps tightened', type: 'pass_fail' },
+              { label: 'Seal quality', type: 'score', max_score: 5 },
+            ],
+          },
+        ] as unknown as Record<string, unknown>[],
+        section_results: [
+          {
+            section_id: 'section-0',
+            section_name: 'Donning',
+            criteria_results: [
+              { criterion_id: 'criterion-0-0', criterion_label: 'Straps tightened', passed: null, waived: true },
+              { criterion_id: 'criterion-0-1', criterion_label: 'Seal quality', passed: true, score: 0 },
+            ],
+          },
+        ] as never,
+      };
+      renderWithRouter(<ActiveSkillTestPage />);
+      expect(screen.getByText('2 of 2 steps scored')).toBeInTheDocument();
+      expect(screen.getByText('1 not observed')).toBeInTheDocument();
+      expect(screen.queryByText('1 passed')).not.toBeInTheDocument();
+    });
+
+    it('offers the full mark of a 2.5-point step', () => {
+      currentMockTest = {
+        ...mockTestWithSections,
+        template_sections: [
+          { name: 'Donning', criteria: [{ label: 'Seal quality', type: 'score', max_score: 2.5 }] },
+        ] as unknown as Record<string, unknown>[],
+      };
+      renderWithRouter(<ActiveSkillTestPage />);
+      for (const points of ['0', '1', '2', '2.5']) {
+        expect(screen.getByRole('button', { name: points })).toBeInTheDocument();
+      }
+    });
+
     it('should jump to the section whose chip is tapped', async () => {
       const user = userEvent.setup();
       currentMockTest = mockTestWithSections;

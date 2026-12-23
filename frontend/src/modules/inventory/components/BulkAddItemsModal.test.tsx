@@ -44,8 +44,10 @@ describe('parseBulkLines', () => {
     expect(parseBulkLines('Airway Set | 2 | Set')).toEqual([{ name: 'Airway Set', quantity: 2, unitOfMeasure: 'Set' }]);
   });
 
-  it('ignores a quantity that is not a number', () => {
-    expect(parseBulkLines('Gauze | lots')).toEqual([{ name: 'Gauze' }]);
+  it('keeps a quantity it cannot read for the author to fix', () => {
+    expect(parseBulkLines('Gauze | lots')).toEqual([{ name: 'Gauze', badQuantity: 'lots' }]);
+    expect(parseBulkLines('Gauze | 2.5 | Box')).toEqual([{ name: 'Gauze', badQuantity: '2.5', unitOfMeasure: 'Box' }]);
+    expect(parseBulkLines('Gauze | -3')).toEqual([{ name: 'Gauze', badQuantity: '-3' }]);
   });
 
   it('accepts a quantity of zero', () => {
@@ -106,24 +108,45 @@ describe('BulkAddItemsModal', () => {
     expect(onCreated).toHaveBeenCalledWith(['a', 'b']);
   });
 
-  it('defaults a counted item with no stated quantity to none on hand', async () => {
+  // The server refuses a counted line with nothing on hand, so the whole paste
+  // failed with a message about "pool items" and no line named.
+  it('names the counted line that has no quantity, and sends nothing', async () => {
     const user = userEvent.setup();
     open();
 
-    await user.type(screen.getByLabelText(/One item per line/), 'Gauze');
-    await user.click(screen.getByRole('button', { name: /Add 1 item/ }));
+    await user.type(screen.getByLabelText(/One item per line/), 'Gloves | 10\nGauze');
+    await user.click(screen.getByRole('button', { name: /Add 2 items/ }));
 
-    // Nothing has been received yet, so zero — not one.
-    await waitFor(() => {
-      expect(mockCreateItemsBulk).toHaveBeenCalledWith([{ name: 'Gauze', tracking_type: 'pool', quantity: 0 }]);
-    });
+    expect(screen.getByLabelText(/One item per line/)).toHaveAccessibleDescription(
+      /Item 2, Gauze: add how many are on hand/
+    );
+    expect(mockCreateItemsBulk).not.toHaveBeenCalled();
+  });
+
+  it('refuses a quantity on a serialized line, which would make one record holding them all', async () => {
+    const user = userEvent.setup();
+    open();
+
+    const list = screen.getByLabelText(/One item per line/);
+    await user.type(list, 'Radio | 24');
+    await user.selectOptions(screen.getByLabelText(/Tracked as|Tracking/), 'individual');
+    await user.click(screen.getByRole('button', { name: /Add 1 item/ }));
+    expect(list).toHaveAccessibleDescription(/Item 1, Radio: a serialized item is one record per unit/);
+    expect(mockCreateItemsBulk).not.toHaveBeenCalled();
+
+    await user.clear(list);
+    await user.type(list, 'Radio');
+    await user.click(screen.getByRole('button', { name: /Add 1 item/ }));
+    await waitFor(() =>
+      expect(mockCreateItemsBulk).toHaveBeenCalledWith([{ name: 'Radio', tracking_type: 'individual', quantity: 1 }])
+    );
   });
 
   it('omits the category rather than sending an empty one', async () => {
     const user = userEvent.setup();
     open();
 
-    await user.type(screen.getByLabelText(/One item per line/), 'Gauze');
+    await user.type(screen.getByLabelText(/One item per line/), 'Gauze | 5');
     await user.click(screen.getByRole('button', { name: /Add 1 item/ }));
 
     await waitFor(() => {
@@ -136,7 +159,7 @@ describe('BulkAddItemsModal', () => {
     const user = userEvent.setup();
     open();
 
-    await user.type(screen.getByLabelText(/One item per line/), 'Gauze');
+    await user.type(screen.getByLabelText(/One item per line/), 'Gauze | 5');
     await user.selectOptions(screen.getByLabelText('Category'), 'cat-1');
     await user.click(screen.getByRole('button', { name: /Add 1 item/ }));
 
@@ -150,7 +173,7 @@ describe('BulkAddItemsModal', () => {
     mockCreateItemsBulk.mockResolvedValue({ created: 1, skipped: ['Gauze'], item_ids: ['a'] });
     open();
 
-    await user.type(screen.getByLabelText(/One item per line/), 'Gauze\nGloves');
+    await user.type(screen.getByLabelText(/One item per line/), 'Gauze | 5\nGloves | 5');
     await user.click(screen.getByRole('button', { name: /Add 2 items/ }));
 
     // Re-pasting a list that grew is the normal way this is used; the officer
@@ -180,14 +203,25 @@ describe('BulkAddItemsModal', () => {
     mockCreateItemsBulk.mockRejectedValue(new Error('nope'));
     open();
 
-    await user.type(screen.getByLabelText(/One item per line/), 'Gauze');
+    await user.type(screen.getByLabelText(/One item per line/), 'Gauze | 5');
     await user.click(screen.getByRole('button', { name: /Add 1 item/ }));
 
     // The typed list is the officer's work; closing would discard it.
     await waitFor(() => {
       expect(onClose).not.toHaveBeenCalled();
     });
-    expect(screen.getByLabelText(/One item per line/)).toHaveValue('Gauze');
+    expect(screen.getByLabelText(/One item per line/)).toHaveValue('Gauze | 5');
+  });
+
+  it('refuses a quantity it cannot read instead of adding the item at zero', async () => {
+    const user = userEvent.setup();
+    open();
+
+    await user.type(screen.getByLabelText(/One item per line/), 'Gauze | 2.5');
+    await user.click(screen.getByRole('button', { name: /Add 1 item/ }));
+
+    expect(await screen.findByText(/Item 1: “2.5” is not a whole number/)).toBeInTheDocument();
+    expect(mockCreateItemsBulk).not.toHaveBeenCalled();
   });
 
   it('names a refused line under the list, announced, and adds nothing', async () => {
@@ -200,7 +234,7 @@ describe('BulkAddItemsModal', () => {
     });
     open();
 
-    await user.type(screen.getByLabelText(/One item per line/), 'Gauze\nGloves | 2 | Box');
+    await user.type(screen.getByLabelText(/One item per line/), 'Gauze | 5\nGloves | 2 | Box');
     await user.click(screen.getByRole('button', { name: /Add 2 items/ }));
 
     const list = screen.getByLabelText(/One item per line/);

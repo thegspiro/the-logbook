@@ -296,6 +296,9 @@ class InventoryNfcRegisterService:
                     }
                 )
                 continue
+            # Already so: nothing to write, and nothing to put in the audit log.
+            if current["status"] == status.value:
+                continue
             try:
                 tag = await self._tags.update_tag(
                     tag_id, str(organization_id), {"status": status}
@@ -349,12 +352,18 @@ class InventoryNfcRegisterService:
             )
 
         if item_id is not None:
-            target_id = str((await self._tags._get_item(item_id, org_id)).id)
+            item = await self._tags._get_item(item_id, org_id)
+            # The picker offers active targets only. A tag moved onto anything
+            # else would read as "no longer active" at its next tap.
+            if not item.active:
+                raise ValueError("That item is no longer active.")
+            target_id = str(item.id)
             column = "item_id"
         elif storage_area_id is not None:
-            target_id = str(
-                (await self._tags._get_storage_area(storage_area_id, org_id)).id
-            )
+            area = await self._tags._get_storage_area(storage_area_id, org_id)
+            if not area.is_active:
+                raise ValueError("That storage area is no longer active.")
+            target_id = str(area.id)
             column = "storage_area_id"
         else:
             compartment = await self._tags._get_compartment(

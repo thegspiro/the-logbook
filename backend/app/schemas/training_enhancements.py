@@ -10,10 +10,10 @@ from enum import Enum
 from typing import Any, Dict, List, Optional
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.base import RefusesNull, UTCResponseBase
-from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX
+from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, MAX_VALIDITY_MONTHS
 
 _response_config = ConfigDict(from_attributes=True)
 
@@ -40,7 +40,7 @@ class RecertificationPathwayBase(BaseModel):
     grace_period_days: int = Field(0, ge=0, le=365)
     max_lapse_days: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     prerequisite_pathway_ids: Optional[List[str]] = None
-    new_expiration_months: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    new_expiration_months: Optional[int] = Field(None, ge=1, le=MAX_VALIDITY_MONTHS)
     auto_create_record: bool = True
 
 
@@ -66,7 +66,7 @@ class RecertificationPathwayUpdate(RefusesNull):
     grace_period_days: Optional[int] = Field(None, ge=0, le=365)
     max_lapse_days: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     prerequisite_pathway_ids: Optional[List[str]] = None
-    new_expiration_months: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    new_expiration_months: Optional[int] = Field(None, ge=1, le=MAX_VALIDITY_MONTHS)
     auto_create_record: Optional[bool] = None
     active: Optional[bool] = None
 
@@ -242,6 +242,11 @@ class CompetencyHeatmapResponse(BaseModel):
 # ============================================
 
 
+def refuse_expiry_before_issue(issued: Optional[date], expires: Optional[date]) -> None:
+    if issued and expires and expires < issued:
+        raise ValueError("The qualification cannot expire before it was issued")
+
+
 class InstructorQualificationBase(BaseModel):
     """Base instructor qualification schema"""
 
@@ -262,6 +267,11 @@ class InstructorQualificationCreate(InstructorQualificationBase):
     """Schema for creating an instructor qualification"""
 
     user_id: UUID
+
+    @model_validator(mode="after")
+    def _expires_after_issue(self) -> "InstructorQualificationCreate":
+        refuse_expiry_before_issue(self.issued_date, self.expiration_date)
+        return self
 
 
 class InstructorQualificationUpdate(RefusesNull):

@@ -283,6 +283,17 @@ describe('WriteOffsPage', () => {
     expect(screen.getByText(`Reason: ${label}`)).toBeInTheDocument();
   });
 
+  it('shows both the charge and the clearance a request belongs to', async () => {
+    const user = userEvent.setup();
+    mockGetWriteOffRequests.mockResolvedValue([
+      makeWriteOff({ linked_charge_record: 'Charged $45.00', clearance_record: 'Part of a departure clearance' }),
+    ]);
+    renderWithRouter(<WriteOffsPage />);
+    await user.click(await screen.findByRole('button', { name: /Review/ }));
+
+    expect(await screen.findByText('Charged $45.00. Part of a departure clearance')).toBeInTheDocument();
+  });
+
   it('names the current item status in words in the review', async () => {
     const user = userEvent.setup();
     mockGetWriteOffRequests.mockResolvedValue([makeWriteOff({ current_status: 'in_maintenance' })]);

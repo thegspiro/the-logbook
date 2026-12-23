@@ -23,7 +23,7 @@ import { Ban, GraduationCap, Download, Paperclip, Pencil, Trash2, Upload, X } fr
 import { FileRemovalNotice } from '../components/training/FileRemovalNotice';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { formatDate } from '../utils/dateFormatting';
-import { isCertificationExpired, isCertificationExpiringSoon } from '../utils/certificationExpiry';
+import { isCertificationExpired, isCertificationExpiringSoon, isHeldCertificate } from '../utils/certificationExpiry';
 import { formatHours, sumHoursToQuarter } from '../utils/hoursFormatting';
 import { getErrorMessage, getLoadFailureMessage } from '../utils/errorHandling';
 import {
@@ -54,7 +54,8 @@ const formatHoursLabel = (hours: number | null | undefined): string => {
   return `${text} ${text === '1' ? 'hr' : 'hrs'}`;
 };
 
-type FilterStatus = 'all' | 'completed' | 'scheduled' | 'in_progress' | 'expired' | 'expiring_soon';
+type FilterStatus =
+  'all' | 'completed' | 'scheduled' | 'in_progress' | 'failed' | 'cancelled' | 'voided' | 'expired' | 'expiring_soon';
 type SortField = 'date' | 'course' | 'hours' | 'status';
 type SortOrder = 'asc' | 'desc';
 
@@ -239,12 +240,6 @@ const RecordAttachmentsModal: React.FC<{
   );
 };
 
-// Only a completed, unvoided record is a certificate held. A voided record
-// keeps its expiry date, so it used to count in Expired while its own row
-// hid the badge; the server counts expirations on completed records only.
-const heldCertificate = (t: { status: string; voided_at?: string | null | undefined }): boolean =>
-  t.status === 'completed' && !t.voided_at;
-
 export const MemberTrainingHistoryPage: React.FC = () => {
   const { userId } = useParams<{ userId: string }>();
   const tz = useTimezone();
@@ -402,40 +397,43 @@ export const MemberTrainingHistoryPage: React.FC = () => {
     // Apply status filter
     if (filterStatus !== 'all') {
       result = result.filter((t) => {
-        if (filterStatus === 'expired') return heldCertificate(t) && isCertificationExpired(t.expiration_date, tz);
+        if (filterStatus === 'expired') return isHeldCertificate(t) && isCertificationExpired(t.expiration_date, tz);
         if (filterStatus === 'expiring_soon')
           return (
-            heldCertificate(t) &&
+            isHeldCertificate(t) &&
             isCertificationExpiringSoon(t.expiration_date, tz) &&
             !isCertificationExpired(t.expiration_date, tz)
           );
-        return t.status === filterStatus;
+        // Voiding stores the record as cancelled; the row says Voided.
+        if (filterStatus === 'voided') return Boolean(t.voided_at);
+        return t.status === filterStatus && !t.voided_at;
       });
     }
 
     // Sort
     result.sort((a, b) => {
+      // Ascending in every case; the order below turns it round.
       let compareValue = 0;
 
       switch (sortField) {
         case 'date': {
           const dateA = new Date(a.completion_date || a.scheduled_date || 0);
           const dateB = new Date(b.completion_date || b.scheduled_date || 0);
-          compareValue = dateB.getTime() - dateA.getTime();
+          compareValue = dateA.getTime() - dateB.getTime();
           break;
         }
         case 'course':
           compareValue = (a.course_name ?? '').localeCompare(b.course_name ?? '');
           break;
         case 'hours':
-          compareValue = (b.hours_completed || 0) - (a.hours_completed || 0);
+          compareValue = (a.hours_completed || 0) - (b.hours_completed || 0);
           break;
         case 'status':
           compareValue = a.status.localeCompare(b.status);
           break;
       }
 
-      return sortOrder === 'desc' ? compareValue : -compareValue;
+      return sortOrder === 'desc' ? -compareValue : compareValue;
     });
 
     return result;
@@ -448,11 +446,11 @@ export const MemberTrainingHistoryPage: React.FC = () => {
     const totalHours = sumHoursToQuarter(completed.map((t) => t.hours_completed));
     const expiringSoon = trainings.filter(
       (t) =>
-        heldCertificate(t) &&
+        isHeldCertificate(t) &&
         isCertificationExpiringSoon(t.expiration_date, tz) &&
         !isCertificationExpired(t.expiration_date, tz)
     );
-    const expired = trainings.filter((t) => heldCertificate(t) && isCertificationExpired(t.expiration_date, tz));
+    const expired = trainings.filter((t) => isHeldCertificate(t) && isCertificationExpired(t.expiration_date, tz));
     const scheduled = trainings.filter((t) => t.status === 'scheduled');
 
     return {
@@ -600,6 +598,9 @@ export const MemberTrainingHistoryPage: React.FC = () => {
               <option value="completed">Completed</option>
               <option value="scheduled">Scheduled</option>
               <option value="in_progress">In Progress</option>
+              <option value="failed">Failed</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="voided">Voided</option>
               <option value="expiring_soon">Expiring Soon</option>
               <option value="expired">Expired</option>
             </select>
@@ -659,8 +660,10 @@ export const MemberTrainingHistoryPage: React.FC = () => {
             // the stacked fallback — eight label/value rows per course.
             <ul aria-label="Training records" className="divide-theme-surface-border divide-y">
               {filteredTrainings.map((training) => {
-                const expired = isCertificationExpired(training.expiration_date, tz);
-                const expiringSoon = !expired && isCertificationExpiringSoon(training.expiration_date, tz);
+                // Only for a certificate held, as the Expired card and filter count.
+                const held = isHeldCertificate(training);
+                const expired = held && isCertificationExpired(training.expiration_date, tz);
+                const expiringSoon = held && !expired && isCertificationExpiringSoon(training.expiration_date, tz);
                 return (
                   <li
                     key={training.id}
@@ -725,7 +728,7 @@ export const MemberTrainingHistoryPage: React.FC = () => {
                       <div className="flex flex-wrap items-center gap-1">
                         {training.voided_at ? (
                           <span className="inline-flex rounded-full bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
-                            voided
+                            Voided
                           </span>
                         ) : (
                           <>
@@ -738,12 +741,12 @@ export const MemberTrainingHistoryPage: React.FC = () => {
                             </span>
                             {expired && (
                               <span className="inline-flex rounded-full bg-red-500/10 px-2 py-1 text-xs font-medium text-red-700 dark:bg-red-500/20 dark:text-red-400">
-                                expired
+                                Expired
                               </span>
                             )}
                             {expiringSoon && (
                               <span className="inline-flex rounded-full bg-yellow-500/10 px-2 py-1 text-xs font-medium text-yellow-800 dark:bg-yellow-500/20 dark:text-yellow-400">
-                                expiring soon
+                                Expiring soon
                               </span>
                             )}
                           </>

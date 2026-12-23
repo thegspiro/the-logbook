@@ -7,6 +7,7 @@ import type { TrainingProgressReport } from '../../types';
 import { toDisplayString } from '../../../../utils/displayValue';
 import { ReportTable } from '../ReportTable';
 import { StatCard } from '../StatCard';
+import { getTrainingStatusLabel } from '../../../../utils/trainingColors';
 import { useTimezone } from '../../../../hooks/useTimezone';
 import { renderCalendarDate, renderInstantDate } from '../../utils/reportDates';
 
@@ -56,9 +57,9 @@ export const TrainingProgressRenderer: React.FC<Props> = ({ data }) => {
         };
         return (
           <span
-            className={`rounded-sm px-2 py-0.5 text-xs capitalize ${colors[s] ?? 'bg-theme-surface-secondary text-theme-text-muted'}`}
+            className={`rounded-sm px-2 py-0.5 text-xs ${colors[s] ?? 'bg-theme-surface-secondary text-theme-text-muted'}`}
           >
-            {s}
+            {getTrainingStatusLabel(s)}
           </span>
         );
       },
@@ -80,7 +81,7 @@ export const TrainingProgressRenderer: React.FC<Props> = ({ data }) => {
         <div className="mb-4 flex flex-wrap gap-2">
           {Object.entries(data.status_summary).map(([status, count]) => (
             <span key={status} className="bg-theme-surface text-theme-text-secondary rounded-sm px-2 py-1 text-xs">
-              {status}: <span className="text-theme-text-primary font-semibold">{count}</span>
+              {getTrainingStatusLabel(status)}: <span className="text-theme-text-primary font-semibold">{count}</span>
             </span>
           ))}
         </div>

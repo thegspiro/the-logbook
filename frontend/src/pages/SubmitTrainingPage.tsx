@@ -25,14 +25,17 @@ import {
   timeToMinutes,
 } from '../components/training/submit';
 import type { ChecklistRow, Receipt } from '../components/training/submit';
+import { TRAINING_TYPE_LABELS } from '../constants/enums';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { useTimezone } from '../hooks/useTimezone';
 import { buildSummary, useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
 import { ErrorSummary } from '../components/ux/ErrorSummary';
 import { DraftRestoredNotice } from '../components/ux/DraftRestoredNotice';
 import { useSessionDraft } from '../hooks/useSessionDraft';
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { FormField } from '../components/ux/FormField';
 import { trainingProgramService, trainingSubmissionService, trainingService } from '../services/api';
+import { getErrorDetail } from '../utils/errorHandling';
 import { blankToNull } from '../utils/formValues';
 import { formatCalendarDate, formatTimeOfDay, getTodayLocalDate } from '../utils/dateFormatting';
 import { formatHours } from '../utils/hoursFormatting';
@@ -50,14 +53,20 @@ import type {
 
 // ==================== Constants ====================
 
-const TRAINING_TYPES: { value: TrainingType; label: string }[] = [
-  { value: 'certification', label: 'Certification' },
-  { value: 'continuing_education', label: 'Continuing Education' },
-  { value: 'skills_practice', label: 'Skills Practice' },
-  { value: 'orientation', label: 'Orientation' },
-  { value: 'refresher', label: 'Refresher' },
-  { value: 'specialty', label: 'Specialty' },
+/**
+ * Offered when the department has not listed its own. A policy acknowledgment
+ * is not outside training, so it is only offered by a department that lists it.
+ */
+const DEFAULT_TRAINING_TYPES: TrainingType[] = [
+  'certification',
+  'continuing_education',
+  'skills_practice',
+  'orientation',
+  'refresher',
+  'specialty',
 ];
+
+const typeOption = (value: string) => ({ value, label: TRAINING_TYPE_LABELS[value] ?? value });
 
 /**
  * Which fields the redesigned form asks for when the department has not said
@@ -103,6 +112,7 @@ const MAX_LENGTH = {
   location: 255,
   certification_number: 100,
   issuing_agency: 255,
+  description: 5000,
 } as const;
 
 /** The values a new submission keeps in its local draft (useSessionDraft). No PHI is asked for here. */
@@ -170,6 +180,8 @@ interface SubmissionFormProps {
   onDelete: (submissionId: string) => void;
   editSubmission?: TrainingSubmission | null;
   onCancelEdit?: () => void;
+  /** Whether the form holds typed values that opening another entry would replace. */
+  onTouchedChange: (touched: boolean) => void;
 }
 
 const SubmissionForm: React.FC<SubmissionFormProps> = ({
@@ -182,11 +194,16 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
   onDelete,
   editSubmission,
   onCancelEdit,
+  onTouchedChange,
 }) => {
   const navigate = useNavigate();
   const timezone = useTimezone();
   const { confirm } = useConfirm();
   const isEdit = !!editSubmission;
+  // From pending_review on, a save changes something the officer already has.
+  const isFiled = isEdit && editSubmission?.status !== 'draft';
+  const isReturned = editSubmission?.status === 'revision_requested';
+  const storedType = editSubmission?.training_type;
 
   // Offered in the department's own order, so the type they listed first is
   // the one the form opens on.
@@ -194,11 +211,12 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
     const allowed = config.allowed_training_types;
     // An empty list is a department that has restricted nothing, not one that
     // has banned every type — leaving the select with no options at all.
-    if (!allowed?.length) return TRAINING_TYPES;
-    return allowed
-      .map((value) => TRAINING_TYPES.find((type) => type.value === value))
-      .filter((type): type is (typeof TRAINING_TYPES)[number] => !!type);
-  }, [config.allowed_training_types]);
+    const values: string[] = allowed?.length ? [...allowed] : [...DEFAULT_TRAINING_TYPES];
+    // The entry's own type stays in the list even once the department stops
+    // taking it: a select without it showed another type than the one saved.
+    if (storedType && !values.includes(storedType)) values.push(storedType);
+    return values.map(typeOption);
+  }, [config.allowed_training_types, storedType]);
   const defaultTrainingType: TrainingType =
     (config.allowed_training_types?.[0] as TrainingType | undefined) ?? 'continuing_education';
   const maxDurationMinutes = (config.max_hours_per_submission || UNCONFIGURED_MAX_HOURS) * 60;
@@ -277,6 +295,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
       setLocation(saved.location);
       setDescription(saved.description);
       certificationTouched.current = true;
+      onTouchedChange(true);
       setHasCertification(saved.hasCertification);
       setCertificationNumber(saved.certificationNumber);
       setIssuingAgency(saved.issuingAgency);
@@ -339,7 +358,8 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
     setError('');
     setAttemptedSave(continuingDraft);
     clearTrainingErrors();
-  }, [editSubmission, maxDurationMinutes, defaultTrainingType, clearTrainingErrors]);
+    onTouchedChange(false);
+  }, [editSubmission, maxDurationMinutes, defaultTrainingType, clearTrainingErrors, onTouchedChange]);
 
   // Seed the certification block from the training type, until the member says
   // otherwise. `certification` all but always earns one; nothing else does.
@@ -355,6 +375,15 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
 
   const parentCategories = useMemo(() => categories.filter((c) => !c.parent_category_id), [categories]);
   const showCategory = isFieldVisible('category_id') && parentCategories.length > 0;
+  // An entry can be filed under a category this list does not offer: an
+  // officer picked a subcategory, or the category has been switched off since.
+  const unlistedCategory =
+    categoryId && !parentCategories.some((c) => c.id === categoryId)
+      ? {
+          id: categoryId,
+          name: categories.find((c) => c.id === categoryId)?.name ?? 'Current category (no longer offered)',
+        }
+      : null;
   // `attachments` is a field in the department's config like any other: an
   // officer who hides supporting documents should not still be offered them.
   const showAttachmentField = isFieldVisible('attachments');
@@ -384,6 +413,8 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
   // At the ceiling the member is not doing anything wrong — a longer course is
   // simply logged a day at a time, so say that instead of leaving a dead button.
   const atMaxDuration = durationMinutes >= maxDurationMinutes;
+  const filedMinutes = Math.round((editSubmission?.hours_completed || 0) * 60);
+  const filedOverMax = filedMinutes > maxDurationMinutes;
 
   const checklist: ChecklistRow[] = [
     { id: 'course_name', label: 'Course name', ok: !!courseName.trim(), required: true },
@@ -418,8 +449,6 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
         ]
       : []),
   ];
-  const remaining = checklist.filter((row) => row.required && !row.ok).length;
-
   /**
    * Ids of required fields the member has not filled in yet. Course name and
    * date are asked for whatever `field_config` says: they are NOT NULL columns,
@@ -467,11 +496,25 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
     return missing;
   };
 
+  // The same count that holds back a submit, so the bar cannot say "Ready"
+  // over a missing certificate number.
+  const remaining = findMissingFields().length;
+
   const certificationValues = {
     certification_number: hasCertification ? certificationNumber : '',
     issuing_agency: hasCertification ? issuingAgency : '',
     expiration_date: hasCertification && !certificationNeverExpires ? expirationDate : '',
   };
+
+  // Mirrors _route_for_review in training_submission_service.py: a
+  // certification or a categorised entry always goes to an officer, whatever
+  // the department's approval settings say.
+  const officerReviews =
+    isFiled ||
+    trainingType === 'certification' ||
+    !!categoryId ||
+    Object.values(certificationValues).some((value) => value.trim()) ||
+    (config.require_approval && !(config.auto_approve_under_hours && hours <= config.auto_approve_under_hours));
 
   /** Create payload: blanks are omitted so `""` never reaches a validator. */
   const buildCreatePayload = (saveAsDraft: boolean): TrainingSubmissionCreate => ({
@@ -536,9 +579,9 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
     }
   };
 
-  const buildReceipt = (attachedName: string | null, approved: boolean): Receipt => {
-    const typeLabel = TRAINING_TYPES.find((t) => t.value === trainingType)?.label ?? trainingType;
-    const categoryName = parentCategories.find((c) => c.id === categoryId)?.name;
+  const buildReceipt = (attachedName: string | null, approved: boolean, waitingToSend = false): Receipt => {
+    const typeLabel = TRAINING_TYPE_LABELS[trainingType] ?? trainingType;
+    const categoryName = categories.find((c) => c.id === categoryId)?.name;
     const when = `${formatCalendarDate(completionDate, { month: 'short', day: 'numeric' })}, ${formatTimeOfDay(
       startTime
     )} – ${formatTimeOfDay(endTime)}`;
@@ -550,7 +593,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
       { key: 'Instructor', value: instructor.trim() || '—' },
       { key: 'Attached', value: attachedName ?? 'Nothing attached' },
     ];
-    return { rows, approved };
+    return { rows, approved, waitingToSend };
   };
 
   const resetForm = useCallback(() => {
@@ -575,7 +618,8 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
     setAttemptedSave(false);
     setError('');
     clearTrainingErrors();
-  }, [defaultTrainingType, maxDurationMinutes, clearTrainingErrors]);
+    onTouchedChange(false);
+  }, [defaultTrainingType, maxDurationMinutes, clearTrainingErrors, onTouchedChange]);
 
   // Leaving an edit (Update, Cancel, or deleting the submission being edited)
   // returns the form to a new submission, emptied. It used to keep the old
@@ -646,7 +690,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
           resetForm();
           onSaved();
         } else {
-          toast.success('Submission updated');
+          toast.success(isReturned ? 'Sent back to the training officer for review' : 'Submission updated');
           onSaved();
         }
       } else {
@@ -663,15 +707,21 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
 
         // Stored on the server now, so the local copy has done its job.
         draft.clear();
-        if (options.asDraft) {
+        if (options.asDraft && queuedOffline) {
+          // Emptied: with no server id there is nothing to go on editing, and
+          // saving the same entry again would file a second draft.
+          toast.success('Draft saved on this device and joins your list when you are back online.');
+          resetForm();
+          onSaved();
+        } else if (options.asDraft) {
           toast.success(`Draft saved. It stays in your list until you submit it.${draftRemainder}`);
-          // A queued offline create has no server id yet, so there is nothing
-          // to keep editing — later saves would PATCH `/pending-sync`.
           const savedDraft = uploaded ? { ...created, attachments: uploaded.attachments } : created;
-          if (!queuedOffline) draftJustSaved.current = savedDraft.id;
-          onSaved(queuedOffline ? undefined : savedDraft);
+          draftJustSaved.current = savedDraft.id;
+          onSaved(savedDraft);
         } else {
-          setReceipt(buildReceipt(attachedName ?? uploaded?.name ?? null, created.status === 'approved'));
+          setReceipt(
+            buildReceipt(attachedName ?? uploaded?.name ?? null, created.status === 'approved', queuedOffline)
+          );
           resetForm();
           onSaved();
         }
@@ -718,7 +768,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
   }
 
   const recentSubmissions = showAllSubmissions ? submissions : submissions.slice(0, 3);
-  const submitLabel = isEdit ? 'Update Submission' : 'Submit Training';
+  const submitLabel = isReturned ? 'Resubmit for Review' : isFiled ? 'Update Submission' : 'Submit Training';
 
   // The rail and the phone action bar are the same button in two places, so
   // each gets its own label — "Submit Training" where there is room for it,
@@ -748,6 +798,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
         e.preventDefault();
         void save({ asDraft: false });
       }}
+      onChange={() => onTouchedChange(true)}
       className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[1fr_300px]"
     >
       <div className="flex flex-col gap-4">
@@ -867,6 +918,7 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
                           {category.name}
                         </option>
                       ))}
+                      {unlistedCategory && <option value={unlistedCategory.id}>{unlistedCategory.name}</option>}
                     </select>
                   )}
                 </FormField>
@@ -933,10 +985,19 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
               <DurationStepper
                 minutes={durationMinutes}
                 maxMinutes={maxDurationMinutes}
-                onChange={setDurationMinutes}
+                onChange={(minutes) => {
+                  onTouchedChange(true);
+                  setDurationMinutes(minutes);
+                }}
               />
             </div>
             <p className="text-theme-text-muted mt-2 text-xs">{endNote}</p>
+            {filedOverMax && (
+              <p className="text-theme-text-secondary mt-1 text-xs">
+                This was filed as {formatDuration(filedMinutes)}, and one entry can now hold at most{' '}
+                {formatDuration(maxDurationMinutes)}. Saving changes it to the length shown here.
+              </p>
+            )}
             {atMaxDuration && (
               <p className="text-theme-text-muted mt-1 text-xs">
                 {formatDuration(maxDurationMinutes)} is the longest one entry can run
@@ -1015,6 +1076,8 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
                 label={fieldLabel('description', 'What it covered')}
                 required={isFieldRequired('description')}
                 error={fieldErrors.description}
+                maxLength={MAX_LENGTH.description}
+                count={description.length}
               >
                 {(field) => (
                   <textarea
@@ -1187,8 +1250,8 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
                             try {
                               await trainingSubmissionService.deleteAttachment(submissionId, stored);
                               setStoredAttachments(await trainingSubmissionService.getAttachments(submissionId));
-                            } catch {
-                              toast.error('Failed to remove the attachment');
+                            } catch (err: unknown) {
+                              toast.error(getErrorDetail(err) || 'Failed to remove the attachment');
                             }
                           })();
                         }}
@@ -1292,7 +1355,9 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
           <p className="text-theme-text-primary font-mono text-4xl leading-10 font-bold">
             {formatDuration(durationMinutes)}
           </p>
-          <p className="text-theme-text-muted text-sm">{formatHours(hours)} hours toward your requirements</p>
+          <p className="text-theme-text-muted text-sm">
+            {formatHours(hours)} {hours === 1 ? 'hour' : 'hours'} of training
+          </p>
         </div>
         <div className="divider" />
         <Checklist rows={checklist} />
@@ -1325,9 +1390,9 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
           </button>
         )}
         <p className="text-theme-text-muted text-xs">
-          {config.require_approval
+          {officerReviews
             ? 'A training officer reviews this before it lands on your record. You can edit it until then.'
-            : 'This is recorded on your training record right away.'}
+            : 'This goes on your training record right away, unless it could count toward a requirement. Then a training officer reviews it first.'}
         </p>
       </aside>
 
@@ -1339,7 +1404,9 @@ const SubmissionForm: React.FC<SubmissionFormProps> = ({
             {remaining === 0 ? 'Ready to submit' : `${remaining} field${remaining === 1 ? '' : 's'} left`}
           </p>
         </div>
-        <div className="flex-1">{submitButton(isEdit ? 'Update' : 'Submit', 'min-h-12')}</div>
+        <div className="flex-1">
+          {submitButton(isReturned ? 'Resubmit' : isFiled ? 'Update' : 'Submit', 'min-h-12')}
+        </div>
       </div>
     </form>
   );
@@ -1357,6 +1424,27 @@ const SubmitTrainingPage: React.FC = () => {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editingSubmission, setEditingSubmission] = useState<TrainingSubmission | null>(null);
   const [canRecordCrew, setCanRecordCrew] = useState(false);
+  const [formTouched, setFormTouched] = useState(false);
+
+  // A new entry is kept in this tab's draft; changes to a stored one are not.
+  useUnsavedChanges({ hasChanges: formTouched && editingSubmission !== null });
+
+  /** Opens another entry in the form, or none, asking first if that loses typing. */
+  const switchTo = async (next: TrainingSubmission | null): Promise<boolean> => {
+    if (
+      formTouched &&
+      !(await confirm({
+        title: 'Discard your changes?',
+        message: 'What you entered in this form has not been saved.',
+        confirmLabel: 'Discard changes',
+        cancelLabel: 'Keep editing',
+      }))
+    )
+      return false;
+    setFormTouched(false);
+    setEditingSubmission(next);
+    return true;
+  };
 
   /**
    * `silent` refreshes the lists without swapping the page for the spinner.
@@ -1382,8 +1470,12 @@ const SubmitTrainingPage: React.FC = () => {
     } catch (_error) {
       // A failed background refresh must not replace a form the member is
       // still filling in — or a receipt they are still reading.
-      if (!options.silent) setLoadError('Failed to load the submission form. Try again.');
-      toast.error('Failed to load the submission form');
+      if (options.silent) {
+        toast.error('Your list of submissions could not be refreshed');
+      } else {
+        setLoadError('Failed to load the submission form. Try again.');
+        toast.error('Failed to load the submission form');
+      }
     } finally {
       if (!options.silent) setLoading(false);
     }
@@ -1417,14 +1509,16 @@ const SubmitTrainingPage: React.FC = () => {
       toast.success('Submission deleted');
       if (editingSubmission?.id === submissionId) setEditingSubmission(null);
       void loadData({ silent: true });
-    } catch {
-      toast.error('Failed to delete submission');
+    } catch (err: unknown) {
+      toast.error(getErrorDetail(err) || 'Failed to delete submission');
     }
   };
 
   // The officer's note is the first thing a member should see when work comes
   // back — not a gray strip buried in a history list.
-  const returnedSubmission = submissions.find((submission) => submission.status === 'revision_requested');
+  const returnedSubmissions = submissions.filter(
+    (submission) => submission.status === 'revision_requested' && submission.id !== editingSubmission?.id
+  );
 
   // Loading and failure keep the page's own header: a bare spinner in a
   // narrower column was replaced wholesale when the form arrived, and the form
@@ -1491,18 +1585,20 @@ const SubmitTrainingPage: React.FC = () => {
           </div>
         )}
 
-        {returnedSubmission && editingSubmission?.id !== returnedSubmission.id && (
+        {returnedSubmissions.map((returned) => (
           <RevisionNotice
-            submission={returnedSubmission}
+            key={returned.id}
+            submission={returned}
             onFix={() => {
-              setEditingSubmission(returnedSubmission);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              void switchTo(returned).then((opened) => {
+                if (opened) window.scrollTo({ top: 0, behavior: 'smooth' });
+              });
             }}
             onWithdraw={() => {
-              void handleDelete(returnedSubmission.id);
+              void handleDelete(returned.id);
             }}
           />
-        )}
+        ))}
 
         <SubmissionForm
           config={config}
@@ -1513,12 +1609,13 @@ const SubmitTrainingPage: React.FC = () => {
             setEditingSubmission(continueEditing ?? null);
             void loadData({ silent: true });
           }}
-          onEdit={(submission) => setEditingSubmission(submission)}
+          onEdit={(submission) => void switchTo(submission)}
           onDelete={(submissionId) => {
             void handleDelete(submissionId);
           }}
           editSubmission={editingSubmission}
-          onCancelEdit={() => setEditingSubmission(null)}
+          onCancelEdit={() => void switchTo(null)}
+          onTouchedChange={setFormTouched}
         />
       </div>
     </div>

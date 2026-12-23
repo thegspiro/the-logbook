@@ -42,6 +42,7 @@ import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
 import { NfcTagsCard } from '../components/NfcTagsCard';
 import { AuditScheduleField } from '../components/AuditScheduleField';
+import { onHandQuantity } from '../utils/onHand';
 import { useInventoryNfcEnabled } from '../hooks/useInventoryNfcEnabled';
 import { ScanCodeField } from '../components/ScanCodeField';
 import { PutAwayPanel } from '../components/PutAwayPanel';
@@ -134,25 +135,43 @@ function flattenForDropdown(nodes: TreeNode[], d = 0): { id: string; name: strin
   return nodes.flatMap((n) => [{ id: n.id, name: n.name, depth: d }, ...flattenForDropdown(n.treeChildren, d + 1)]);
 }
 
+/** The tree with one area, and everything nested in it, left out. */
+function withoutBranch(nodes: TreeNode[], id: string | undefined): TreeNode[] {
+  return nodes.filter((n) => n.id !== id).map((n) => ({ ...n, treeChildren: withoutBranch(n.treeChildren, id) }));
+}
+
 /* ---------- Items panel (shown when item count is clicked) ---------- */
 interface ItemsPanelProps {
   areaId: string;
   indent: number;
 }
+const ITEMS_PER_LOAD = 50;
+/** The most the item list returns at once. */
+const MAX_ITEMS_SHOWN = 500;
+
 const ItemsPanel: React.FC<ItemsPanelProps> = ({ areaId, indent }) => {
   const [items, setItems] = useState<InventoryItem[]>([]);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  // How many to show. Raised by "Show more"; the request asks for the lot
+  // again, so the rows and the total always come from one answer.
+  const [wanted, setWanted] = useState(ITEMS_PER_LOAD);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     inventoryService
-      .getItems({ storage_area_id: areaId, limit: 50 })
+      .getItems({ storage_area_id: areaId, limit: wanted })
       .then((res) => {
-        if (!cancelled) setItems(res.items);
+        if (cancelled) return;
+        setItems(res.items);
+        setTotal(res.total);
       })
-      .catch(() => {
-        if (!cancelled) setItems([]);
+      .catch((err: unknown) => {
+        if (!cancelled) setLoadError(getErrorMessage(err, 'Could not load the items in this area.'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -160,11 +179,26 @@ const ItemsPanel: React.FC<ItemsPanelProps> = ({ areaId, indent }) => {
     return () => {
       cancelled = true;
     };
-  }, [areaId]);
+  }, [areaId, wanted, attempt]);
 
   const panelIndent = indent + 24;
 
-  if (loading) {
+  if (loadError) {
+    return (
+      <div role="alert" className="py-2 text-xs" style={{ paddingLeft: `${panelIndent}px` }}>
+        <span className="text-red-700 dark:text-red-400">{loadError}</span>{' '}
+        <button
+          type="button"
+          onClick={() => setAttempt((n) => n + 1)}
+          className="text-theme-text-primary touch:min-h-11 font-medium underline"
+        >
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (loading && items.length === 0) {
     return (
       <div className="text-theme-text-muted flex items-center gap-2 py-2" style={{ paddingLeft: `${panelIndent}px` }}>
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -205,12 +239,31 @@ const ItemsPanel: React.FC<ItemsPanelProps> = ({ areaId, indent }) => {
             </span>
             <span className={`shrink-0 text-xs capitalize ${condColor}`}>{item.condition.replace(/_/g, ' ')}</span>
             {item.tracking_type === 'pool' && (
-              <span className="text-theme-text-muted shrink-0 text-xs">qty: {item.quantity}</span>
+              <span className="text-theme-text-muted shrink-0 text-xs">qty: {onHandQuantity(item)}</span>
             )}
             <ExternalLink className="text-theme-text-muted h-3 w-3 shrink-0 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within/item:opacity-100 pointer-fine:group-hover/item:opacity-100" />
           </Link>
         );
       })}
+      {total > items.length && (
+        <div className="text-theme-text-muted flex flex-wrap items-center gap-2 px-3 py-1.5 text-xs">
+          <span>
+            Showing {items.length} of {total}
+          </span>
+          {items.length < MAX_ITEMS_SHOWN ? (
+            <button
+              type="button"
+              disabled={loading}
+              onClick={() => setWanted(Math.min(MAX_ITEMS_SHOWN, items.length + 100))}
+              className="text-theme-text-primary touch:min-h-11 font-medium underline disabled:opacity-50"
+            >
+              Show more
+            </button>
+          ) : (
+            <span>Search All Items for the rest.</span>
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -228,6 +281,8 @@ interface TreeRowProps {
   onToggleItems: (id: string) => void;
   path: TreeNode[];
   isDesktop: boolean;
+  /** Name the whole path on a laptop too: a search result sits outside its parent. */
+  showPath?: boolean;
   onNavigate: (node: TreeNode) => void;
   /** The area a scan or `?area=` link brought the member to. */
   focusedId: string | null;
@@ -272,6 +327,7 @@ const TreeRow: React.FC<TreeRowProps> = ({
   onToggleItems,
   path,
   isDesktop,
+  showPath = false,
   onNavigate,
   focusedId,
 }) => {
@@ -330,7 +386,11 @@ const TreeRow: React.FC<TreeRowProps> = ({
           >
             <span aria-hidden="true">
               {isDesktop ? (
-                node.name
+                showPath ? (
+                  pathLabel
+                ) : (
+                  node.name
+                )
               ) : (
                 <>
                   {path.length > 2 && <>… › </>}
@@ -527,8 +587,13 @@ const StorageAreasPage: React.FC = () => {
   const printLabels = (ids: string[]) => {
     if (ids.length > 0) void navigate(`/inventory/storage-areas/print-labels?ids=${ids.join(',')}`);
   };
-  const searchTree = useMemo(() => buildTree(searchResults), [searchResults]);
-  const displayTree = isShowingSearch ? searchTree : tree;
+  // Results are listed flat: nested under a parent that also matched, one sat
+  // out of sight in a collapsed branch while the count above said it was found.
+  const searchRows = useMemo<TreeNode[]>(
+    () => searchResults.map((area) => ({ ...area, treeChildren: [] })),
+    [searchResults]
+  );
+  const displayTree = isShowingSearch ? searchRows : tree;
   const areaById = useMemo(() => new Map(storageAreas.map((area) => [area.id, area])), [storageAreas]);
   const pathFor = useCallback(
     (node: TreeNode): TreeNode[] => {
@@ -548,7 +613,7 @@ const StorageAreasPage: React.FC = () => {
   );
   const mobileParent = mobileParentId ? areaById.get(mobileParentId) : undefined;
   const mobileNodes = useMemo(() => {
-    if (isShowingSearch) return searchResults.map((area) => ({ ...area, treeChildren: [] }));
+    if (isShowingSearch) return searchRows;
     if (!mobileParentId) return tree;
     const parent = areaById.get(mobileParentId);
     if (!parent) return tree;
@@ -561,7 +626,7 @@ const StorageAreasPage: React.FC = () => {
       return undefined;
     };
     return findChildren(tree) ?? [];
-  }, [areaById, isShowingSearch, mobileParentId, searchResults, tree]);
+  }, [areaById, isShowingSearch, mobileParentId, searchRows, tree]);
 
   useEffect(() => {
     if (isDesktopTree || isShowingSearch) setMobileParentId(null);
@@ -739,7 +804,7 @@ const StorageAreasPage: React.FC = () => {
       description: area.description ?? '',
       storage_type: area.storage_type,
       parent_id: area.parent_id ?? '',
-      location_id: area.location_id ?? selectedRoomId,
+      location_id: area.location_id ?? '',
       sort_order: String(area.sort_order),
     };
     setFormData(seeded);
@@ -858,7 +923,13 @@ const StorageAreasPage: React.FC = () => {
     }
   };
 
-  const parentOptions = flattenForDropdown(tree).filter((o) => o.id !== editingArea?.id);
+  // From every area, not the filtered tree: a parent outside the filter would
+  // show as "None" and be cleared by the save. Without the area's own branch,
+  // which the server refuses as its parent.
+  const parentOptions = useMemo(
+    () => flattenForDropdown(withoutBranch(buildTree(storageAreas), editingArea?.id)),
+    [storageAreas, editingArea?.id]
+  );
   const set = (patch: Partial<AreaFormData>) => {
     setFormData((p) => ({ ...p, ...patch }));
     for (const key of Object.keys(patch) as AreaField[]) areaErrors.setError(key, null);
@@ -1104,6 +1175,7 @@ const StorageAreasPage: React.FC = () => {
               onToggleItems={toggleItemsPanel}
               path={pathFor(n)}
               isDesktop={isDesktopTree}
+              showPath={isShowingSearch}
               focusedId={focusedId}
               onNavigate={(node) => {
                 if (node.treeChildren.length > 0) setMobileParentId(node.id);

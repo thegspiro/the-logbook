@@ -57,6 +57,7 @@ def _one(obj):
 def _scalars(items):
     r = MagicMock()
     r.scalars.return_value.all.return_value = items
+    r.scalars.return_value.first.return_value = items[0] if items else None
     return r
 
 
@@ -389,13 +390,21 @@ class TestEnrollmentProgressRows:
             [
                 _one(program),  # get_program_by_id
                 _one(SimpleNamespace(id="u1", deleted_at=None, status="active")),
-                _one(None),  # no existing active enrollment
+                _scalars([]),  # no existing active or on-hold enrollment
                 _one(program),  # get_program_requirements -> get_program_by_id
                 _scalars(links),  # the program's requirement links
             ]
         )
         svc = TrainingProgramService(db)
         monkeypatch.setattr(svc, "_notify_enrollment", AsyncMock())
+        monkeypatch.setattr(
+            "app.services.training_program_service.lock_organization_scope",
+            AsyncMock(),
+        )
+        monkeypatch.setattr(
+            "app.services.training_program_service.resolve_org_today",
+            AsyncMock(return_value=date(2026, 12, 1)),
+        )
 
         enrollment, error = await svc.enroll_member(
             ProgramEnrollmentCreate(user_id=uuid4(), program_id=uuid4()),

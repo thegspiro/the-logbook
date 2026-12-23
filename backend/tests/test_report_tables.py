@@ -31,6 +31,24 @@ def test_the_contract_covers_exactly_the_reports_the_service_generates():
     assert len(export_spec()) == 15
 
 
+def test_the_inventory_report_names_types_and_conditions_in_words():
+    table = build_export_table(
+        "inventory_status",
+        {
+            "total_items": 2,
+            "entries": [
+                {"name": "Gauze", "item_type": "medical_supply", "condition": "good"},
+                {"name": "Coat", "item_type": "ppe", "condition": "out_of_service"},
+            ],
+        },
+    )
+    text = str(table.rows)
+    assert "Medical Supply" in text
+    assert "PPE" in text
+    assert "Out Of Service" in text
+    assert "medical_supply" not in text
+
+
 def test_a_plain_report_takes_its_rows_and_columns_from_the_contract():
     table = build_export_table(
         "member_roster",

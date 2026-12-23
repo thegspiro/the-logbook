@@ -92,6 +92,10 @@ REVIEWED = {
     ("api/v1/endpoints/training_module_config.py", "_member_leaves"): (
         "lists MemberLeaveOfAbsence rows, not waiver periods"
     ),
+    ("api/v1/endpoints/training.py", "keep_both_double_credit"): (
+        "SOURCE_IMPORTED says where a training record came from; no waiver "
+        "period is read"
+    ),
 }
 
 _PERIOD_FIELDS = {"source", "start_date", "end_date", "event_id"}

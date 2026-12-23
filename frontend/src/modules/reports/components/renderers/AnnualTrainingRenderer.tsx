@@ -8,6 +8,7 @@ import { toStr } from '../../utils/export';
 import { ReportTable } from '../ReportTable';
 import { StatCard } from '../StatCard';
 import { formatHours, formatHoursExact, sumHoursToQuarter } from '@/utils/hoursFormatting';
+import { TRAINING_TYPE_LABELS } from '@/constants/enums';
 import { leavePeriodText, leavePeriodsText } from '../../utils/leavePeriods';
 
 /** "8 months", "1 month", "8.5 months": one decimal, trailing zero dropped. */
@@ -102,7 +103,8 @@ export const AnnualTrainingRenderer: React.FC<Props> = ({ data, formatRank }) =>
           <div className="flex flex-wrap gap-2">
             {Object.entries(summary.training_by_type).map(([type, count]) => (
               <span key={type} className="bg-theme-surface text-theme-text-secondary rounded-sm px-2 py-1 text-xs">
-                {type.replace(/_/g, ' ')}: <span className="text-theme-text-primary font-semibold">{count}</span>
+                {TRAINING_TYPE_LABELS[type] ?? type.replace(/_/g, ' ')}:{' '}
+                <span className="text-theme-text-primary font-semibold">{count}</span>
               </span>
             ))}
           </div>

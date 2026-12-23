@@ -41,7 +41,11 @@ from app.api.dependencies import (
 from app.api.draft_visibility import event_visible_clause
 from app.core.audit import log_audit_event
 from app.core.database import get_db
-from app.core.utils import generate_uuid, safe_error_detail
+from app.core.utils import (
+    generate_uuid,
+    list_within_detail_limit,
+    safe_error_detail,
+)
 from app.models.event import Event, EventRSVP
 from app.models.training import (
     CourseClass,
@@ -60,6 +64,7 @@ from app.models.training import (
     TrainingType,
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
+from app.schemas.column_bounds import FLOAT32_MAX
 from app.schemas.enum_validation import validate_enum_value
 from app.schemas.training import (
     MAX_TRAINING_CSV_ROWS,
@@ -108,6 +113,7 @@ from app.schemas.training import (
     grandfathering_error,
     moved_period_day_errors,
 )
+from app.services.cert_alert_service import restart_expiry_alerts
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.qualification_service import (
@@ -121,6 +127,7 @@ from app.services.requirement_override_service import (
     holds_chief_position,
 )
 from app.services.requirement_seat import credited_seat_labels, settle_credited_seat
+from app.services.training_category_service import TrainingCategoryService
 from app.services.training_compliance import (
     STANDING_NOT_APPLICABLE,
     STANDING_NOT_CURRENT_MEMBER,
@@ -158,8 +165,11 @@ from app.services.training_credit_duplicates import (
 )
 from app.services.training_import_rows import (
     RepeatCheck,
+    first_reasons,
     hours_between,
-    parse_hours_text,
+    read_hours,
+    read_passed,
+    too_long_errors,
 )
 from app.services.training_record_notices import (
     CHANGED,
@@ -168,7 +178,11 @@ from app.services.training_record_notices import (
     send_training_record_notice,
     snapshot,
 )
-from app.services.training_record_source import ledger_csv_imports, record_sources
+from app.services.training_record_source import (
+    SOURCE_IMPORTED,
+    ledger_csv_imports,
+    record_sources,
+)
 from app.services.training_requirement_removal import (
     purge_requirement,
     remove_requirement,
@@ -179,7 +193,7 @@ from app.services.training_waiver_service import fetch_org_waivers, fetch_user_w
 from app.services.upload_scanning import reject_if_malicious
 from app.utils.certification_currency import held_by_current_member, not_renewed
 from app.utils.membership import effective_member_class
-from app.utils.org_scoping import assert_all_in_org, assert_in_org
+from app.utils.org_scoping import assert_all_in_org
 from app.utils.org_timezone import resolve_org_today
 from app.utils.upload_limits import read_upload_limited
 
@@ -360,7 +374,11 @@ async def get_training_dashboard_summary(
             )
         )
     )
-    expiring_records = [r for r in records if r.id in current_ids]
+    # Soonest first: the card lists five, and they must be the five to act on.
+    expiring_records = sorted(
+        (r for r in records if r.id in current_ids),
+        key=lambda r: r.expiration_date or date.max,
+    )
     user_map = {str(m.id): m for m in members}
     recent = sorted(
         [
@@ -431,6 +449,7 @@ async def get_training_dashboard_summary(
             TrainingSession.organization_id == org_id,
             Event.start_datetime >= now,
             Event.max_attendees.isnot(None),
+            Event.is_cancelled.isnot(True),
         )
     )
     # The same draft rule as the training calendar (owner decision
@@ -543,7 +562,9 @@ async def get_training_dashboard_summary(
                 "name": r.name,
                 "due_date": r.due_date.isoformat() if r.due_date else None,
             }
-            for r in requirements[:5]
+            for r in sorted(
+                requirements, key=lambda r: (r.due_date or date.max, r.name.lower())
+            )[:5]
         ],
         "members_needing_intervention": sorted(
             intervention, key=lambda x: x["unmet_count"], reverse=True
@@ -557,9 +578,11 @@ async def get_training_dashboard_summary(
                 "members_at_risk": risk_counts[str(r.id)],
                 "applicable_members": applicable_counts[str(r.id)],
             }
-            for r in requirements
+            for r in sorted(
+                requirements, key=lambda r: (-risk_counts[str(r.id)], r.name.lower())
+            )[:5]
             if risk_counts[str(r.id)] > 0
-        ][:5],
+        ],
     }
 
 
@@ -855,6 +878,7 @@ def _double_credit_view(pair: DuplicateCreditPair) -> DoubleCreditPair:
         event_record=_double_credit_record(pair.event_record),
         other_record=_double_credit_record(pair.other_record),
         other_from_self_report=pair.other_from_self_report,
+        other_imported=pair.other_imported,
     )
 
 
@@ -917,6 +941,7 @@ async def keep_both_double_credit(
     if event_record is None or other_record is None:
         raise HTTPException(status_code=404, detail="Possible double credit not found")
     claimed = await submission_record_ids(db, [str(other_record.id)])
+    sources = await record_sources(db, org, [other_record])
     return _double_credit_view(
         DuplicateCreditPair(
             flag=flag,
@@ -928,6 +953,7 @@ async def keep_both_double_credit(
             event_record=event_record,
             other_record=other_record,
             other_from_self_report=str(other_record.id) in claimed,
+            other_imported=sources[str(other_record.id)].kind == SOURCE_IMPORTED,
         )
     )
 
@@ -1192,7 +1218,7 @@ async def _sync_qualifications(db: AsyncSession, records) -> None:
 async def list_records(
     response: Response,
     user_id: UUID | None = None,
-    status: str | None = None,
+    status: TrainingStatus | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
     skip: int = Query(0, ge=0),
@@ -1447,7 +1473,8 @@ async def _check_duplicate_records(
     Check for potential duplicate training records.
 
     A duplicate is defined as: same member + same course name (case-insensitive)
-    + same completion date (or within 1 day).
+    + same completion date (or within 1 day). A cancelled, voided or failed
+    record credits nothing, so entering the training again is not a repeat.
     """
     if not completion_date:
         return []
@@ -1457,6 +1484,12 @@ async def _check_duplicate_records(
         .where(TrainingRecord.organization_id == organization_id)
         .where(TrainingRecord.user_id == user_id)
         .where(func.lower(TrainingRecord.course_name) == course_name.lower())
+        .where(TrainingRecord.voided_at.is_(None))
+        .where(
+            TrainingRecord.status.notin_(
+                [TrainingStatus.CANCELLED, TrainingStatus.FAILED]
+            )
+        )
         .where(TrainingRecord.completion_date >= completion_date - timedelta(days=1))
         .where(TrainingRecord.completion_date <= completion_date + timedelta(days=1))
     )
@@ -1733,7 +1766,20 @@ async def update_record(
         if not cat_ok.scalar_one_or_none():
             raise HTTPException(status_code=404, detail="Training category not found")
 
+    # With no date it would count toward nothing while still reading Completed.
+    status_after = update_fields.get("status", record.status)
+    date_after = update_fields.get("completion_date", record.completion_date)
+    if (
+        {"status", "completion_date"} & update_fields.keys()
+        and status_after == TrainingStatus.COMPLETED
+        and date_after is None
+    ):
+        raise HTTPException(
+            status_code=400, detail="A completed record needs a completion date"
+        )
+
     before = snapshot(record)
+    expiry_before = record.expiration_date
     for field, value in update_fields.items():
         setattr(record, field, value)
 
@@ -1767,6 +1813,8 @@ async def update_record(
         record.expiration_date = QualificationService._course_expiry(
             record.completion_date, months
         )
+    if record.expiration_date != expiry_before:
+        restart_expiry_alerts(record)
 
     await db.commit()
     await db.refresh(record)
@@ -1929,6 +1977,28 @@ async def void_record(
 # Training Categories
 
 
+async def _audit_category(
+    db: AsyncSession,
+    current_user: User,
+    change: str,
+    category: TrainingCategory,
+    fields: list[str] | None = None,
+) -> None:
+    await log_audit_event(
+        db=db,
+        event_type=f"training_category_{change}",
+        event_category="training",
+        severity="info",
+        event_data={
+            "category_id": str(category.id),
+            "name": category.name,
+            **({"fields": fields} if fields else {}),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+
 @router.get("/categories", response_model=list[TrainingCategoryResponse])
 async def list_categories(
     active_only: bool = True,
@@ -1971,32 +2041,19 @@ async def create_category(
     **Authentication required**
     **Requires permission: training.manage**
     """
-    category_data = category.model_dump()
-    # XC-1: the parent is a client-supplied FK; a foreign one would nest this
-    # category under another org's tree.
     try:
-        await assert_in_org(
-            db,
-            TrainingCategory,
-            category_data.get("parent_category_id"),
-            current_user.organization_id,
-            allow_none=True,
-            label="parent category",
+        new_category = await TrainingCategoryService(db).create(
+            str(current_user.organization_id),
+            str(current_user.id),
+            category.model_dump(),
         )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
-
-    new_category = TrainingCategory(
-        organization_id=current_user.organization_id,
-        created_by=current_user.id,
-        **category_data,
-    )
-
-    db.add(new_category)
     await db.commit()
     await db.refresh(new_category)
+    await _audit_category(db, current_user, "created", new_category)
 
     return new_category
 
@@ -2055,27 +2112,22 @@ async def update_category(
         )
 
     updates = category_update.model_dump(exclude_unset=True)
-    # XC-1: validate a re-parent before storing it; null clears the parent.
+    was_active = category.active
     try:
-        await assert_in_org(
-            db,
-            TrainingCategory,
-            updates.get("parent_category_id"),
-            current_user.organization_id,
-            allow_none=True,
-            label="parent category",
-        )
+        await TrainingCategoryService(db).update(category, updates)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
-    # Update fields
-    for field, value in updates.items():
-        setattr(category, field, value)
-
     await db.commit()
     await db.refresh(category)
+    change = (
+        "updated"
+        if category.active == was_active
+        else ("restored" if category.active else "retired")
+    )
+    await _audit_category(db, current_user, change, category, sorted(updates))
 
     return category
 
@@ -2106,9 +2158,16 @@ async def delete_category(
             status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
         )
 
-    # Soft delete
-    category.active = False
+    if not category.active:
+        return
+    try:
+        await TrainingCategoryService(db).update(category, {"active": False})
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+        )
     await db.commit()
+    await _audit_category(db, current_user, "retired", category)
 
 
 # Training Requirements
@@ -3107,7 +3166,9 @@ async def get_requirements_progress(
 
 @router.get("/certifications/expiring", response_model=list[TrainingRecordResponse])
 async def get_expiring_certifications(
-    days_ahead: int = Query(90, description="Number of days to look ahead"),
+    days_ahead: int = Query(
+        90, ge=0, le=3650, description="Number of days to look ahead"
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -3600,7 +3661,7 @@ async def parse_historical_import(
         expiration = parse_date(raw_row.get(col_expiration) if col_expiration else None)
 
         # Parse numeric fields
-        def parse_float(val: str | None) -> float | None:
+        def parse_score(val: str | None) -> float | None:
             if not val or not val.strip():
                 return None
             try:
@@ -3608,8 +3669,11 @@ async def parse_historical_import(
             except ValueError:
                 number = math.nan
             # float() reads "nan" and "inf", which no column here can hold.
-            if not math.isfinite(number):
+            if math.isnan(number) or abs(number) > FLOAT32_MAX:
                 row_errors.append(f"Invalid number: {val}")
+                return None
+            if number < 0:
+                row_errors.append(f"Score cannot be negative: {val.strip()}")
                 return None
             return number
 
@@ -3617,14 +3681,10 @@ async def parse_historical_import(
             if not val or not val.strip():
                 return None
             try:
-                hours_value = parse_hours_text(val)
+                return read_hours(val)
             except ValueError as unreadable:
                 row_errors.append(str(unreadable))
                 return None
-            if hours_value < 0:
-                row_errors.append(f"Hours cannot be negative: {val.strip()}")
-                return None
-            return hours_value
 
         # Start and end times, when a row has both, are the hours; the hours
         # or duration column is read only without them (owner decision
@@ -3646,57 +3706,52 @@ async def parse_historical_import(
         else:
             hours = parse_hours(raw_row.get(col_hours) if col_hours else None)
         credit = parse_hours(raw_row.get(col_credit) if col_credit else None)
-        score = parse_float(raw_row.get(col_score) if col_score else None)
+        score = parse_score(raw_row.get(col_score) if col_score else None)
 
         # Parse passed
         passed_val = None
         if col_passed:
-            pv = (raw_row.get(col_passed) or "").strip().lower()
-            if pv in ("true", "yes", "pass", "passed", "y", "1"):
-                passed_val = True
-            elif pv in ("false", "no", "fail", "failed", "n", "0"):
-                passed_val = False
+            try:
+                passed_val = read_passed(raw_row.get(col_passed) or "")
+            except ValueError as unreadable:
+                row_errors.append(str(unreadable))
 
-        rows.append(
-            HistoricalImportParsedRow(
-                row_number=row_num,
-                email=email_val or None,
-                membership_number=membership_val or None,
-                member_name=name_val or None,
-                user_id=user_id,
-                matched_member_name=matched_name,
-                member_matched=member_matched,
-                course_name=course_val,
-                course_code=course_code_val,
-                course_matched=course_matched,
-                matched_course_id=matched_course_id,
-                training_type=(
-                    (raw_row.get(col_type) or "").strip() if col_type else None
-                ),
-                completion_date=completion,
-                expiration_date=expiration,
-                hours_completed=hours,
-                credit_hours=credit,
-                certification_number=(
-                    (raw_row.get(col_cert) or "").strip() if col_cert else None
-                ),
-                issuing_agency=(
-                    (raw_row.get(col_agency) or "").strip() if col_agency else None
-                ),
-                instructor=(
-                    (raw_row.get(col_instructor) or "").strip()
-                    if col_instructor
-                    else None
-                ),
-                location=(
-                    (raw_row.get(col_location) or "").strip() if col_location else None
-                ),
-                score=score,
-                passed=passed_val,
-                notes=(raw_row.get(col_notes) or "").strip() if col_notes else None,
-                errors=row_errors,
-            )
+        parsed_row = HistoricalImportParsedRow(
+            row_number=row_num,
+            email=email_val or None,
+            membership_number=membership_val or None,
+            member_name=name_val or None,
+            user_id=user_id,
+            matched_member_name=matched_name,
+            member_matched=member_matched,
+            course_name=course_val,
+            course_code=course_code_val,
+            course_matched=course_matched,
+            matched_course_id=matched_course_id,
+            training_type=((raw_row.get(col_type) or "").strip() if col_type else None),
+            completion_date=completion,
+            expiration_date=expiration,
+            hours_completed=hours,
+            credit_hours=credit,
+            certification_number=(
+                (raw_row.get(col_cert) or "").strip() if col_cert else None
+            ),
+            issuing_agency=(
+                (raw_row.get(col_agency) or "").strip() if col_agency else None
+            ),
+            instructor=(
+                (raw_row.get(col_instructor) or "").strip() if col_instructor else None
+            ),
+            location=(
+                (raw_row.get(col_location) or "").strip() if col_location else None
+            ),
+            score=score,
+            passed=passed_val,
+            notes=(raw_row.get(col_notes) or "").strip() if col_notes else None,
         )
+        row_errors.extend(too_long_errors(parsed_row.model_dump()))
+        parsed_row.errors = row_errors
+        rows.append(parsed_row)
 
         if row_errors:
             for e in row_errors:
@@ -3724,6 +3779,7 @@ async def parse_historical_import(
             r.matched_course_id,
             r.course_name,
             r.hours_completed or 0,
+            failed=r.passed is False,
         )
         r.review_course_id = r.matched_course_id if r.review_reason else None
         # Only a row that imports as it stands shuts out a later one; a row
@@ -3736,6 +3792,7 @@ async def parse_historical_import(
                 r.matched_course_id,
                 r.course_name,
                 r.hours_completed or 0,
+                failed=r.passed is False,
             )
 
     from app.schemas.training import HistoricalImportParseResponse, UnmatchedCourse
@@ -3765,7 +3822,7 @@ async def parse_historical_import(
         unmatched_courses=unmatched_courses,
         column_headers=column_headers,
         rows=rows,
-        parse_errors=parse_errors[:50],
+        parse_errors=first_reasons(parse_errors, 50),
     )
 
 
@@ -3985,6 +4042,7 @@ async def recheck_historical_import(
             resolved.course_id,
             row.course_name,
             row.hours_completed or 0,
+            failed=row.passed is False,
         )
         row.review_course_id = resolved.course_id if row.review_reason else None
         # The reason's text names neither the course nor the stored record, so
@@ -4004,6 +4062,7 @@ async def recheck_historical_import(
                 resolved.course_id,
                 row.course_name,
                 row.hours_completed or 0,
+                failed=row.passed is False,
             )
     return HistoricalImportRecheckResponse(rows=rows)
 
@@ -4059,7 +4118,9 @@ async def confirm_historical_import(
         # Reject rows targeting a user outside this org.
         if str(row.user_id) not in courses.valid_member_ids:
             failed += 1
-            errors.append("Row skipped: user is not a member of this organization")
+            errors.append(
+                f"Row {row.row_number}: the member is not in this organization"
+            )
             continue
 
         # Asked again here for the same reason as the rules below: the preview
@@ -4074,6 +4135,13 @@ async def confirm_historical_import(
         if row.errors:
             failed += 1
             errors.append(f"Row {row.row_number}: {row.errors[0]}")
+            continue
+
+        # The rows come back from the client, so the lengths are asked again.
+        too_long = too_long_errors(row.model_dump())
+        if too_long:
+            failed += 1
+            errors.append(f"Row {row.row_number}: {too_long[0]}")
             continue
 
         # The parse step flags these, but the confirm request carries every
@@ -4097,7 +4165,7 @@ async def confirm_historical_import(
         if resolved.outside_catalog:
             failed += 1
             errors.append(
-                f"Row skipped: course '{row.course_name}' is not in this "
+                f"Row {row.row_number}: course '{row.course_name}' is not in this "
                 "organization's catalog"
             )
             continue
@@ -4114,6 +4182,7 @@ async def confirm_historical_import(
                 str(course_id) if course_id else None,
                 course_name,
                 row.hours_completed or 0,
+                failed=row.passed is False,
             )
             if duplicate_reason is not None:
                 skipped += 1
@@ -4156,7 +4225,14 @@ async def confirm_historical_import(
                     credit_hours=row.credit_hours,
                     certification_number=row.certification_number,
                     issuing_agency=row.issuing_agency,
-                    status=request.default_status,
+                    # A class the member failed earns nothing: only completed
+                    # records are credited.
+                    status=(
+                        TrainingStatus.FAILED.value
+                        if row.passed is False
+                        and request.default_status == TrainingStatus.COMPLETED.value
+                        else request.default_status
+                    ),
                     score=row.score,
                     passed=row.passed,
                     instructor=row.instructor,
@@ -4179,6 +4255,7 @@ async def confirm_historical_import(
                     str(course_id) if course_id else None,
                     course_name,
                     row.hours_completed or 0,
+                    failed=row.passed is False,
                 )
         except Exception as e:
             failed += 1
@@ -4212,8 +4289,8 @@ async def confirm_historical_import(
         imported=imported,
         skipped=skipped,
         failed=failed,
-        errors=errors[:20],
-        notices=notices[:50],
+        errors=first_reasons(errors, 20),
+        notices=first_reasons(notices, 50),
     )
 
 
@@ -4929,6 +5006,85 @@ VALID_TRAINING_TYPES = {t.value for t in TrainingType}
 VALID_STATUSES = {"scheduled", "in_progress", "completed", "cancelled", "failed"}
 
 
+def _read_upload_row(
+    row: dict[str, str], col_map: dict[str, str], org_users: dict[str, User]
+) -> dict[str, Any]:
+    """One uploaded row as record values, or ``ValueError`` saying what is wrong.
+
+    A value that is present but unreadable refuses the row. Dropping it, or
+    reading an unknown status as completed, would record something the file
+    does not say.
+    """
+
+    def cell(name: str) -> str:
+        return (row.get(col_map.get(name.lower(), ""), "") or "").strip()
+
+    def needed(name: str) -> str:
+        value = cell(name)
+        if not value:
+            raise ValueError(f"Missing {name}")
+        return value
+
+    def day(name: str, text: str) -> date:
+        try:
+            return date.fromisoformat(text)
+        except ValueError:
+            raise ValueError(f"Invalid {name} format: '{text[:40]}'. Use YYYY-MM-DD")
+
+    def one_of(name: str, value: str, allowed: set[str]) -> str:
+        if value.lower() not in allowed:
+            raise ValueError(
+                list_within_detail_limit(
+                    f"Invalid {name}: '{value[:40]}'. Must be one of: ",
+                    sorted(allowed),
+                )
+            )
+        return value.lower()
+
+    email = needed("memberEmail").lower()
+    user = org_users.get(email)
+    if not user:
+        raise ValueError(f"No member found with email: {email[:255]}")
+    course_name = needed("courseName")
+    training_type = one_of("trainingType", needed("trainingType"), VALID_TRAINING_TYPES)
+    completion_date = day("completionDate", needed("completionDate"))
+    hours_completed = read_hours(needed("hoursCompleted"))
+
+    score = None
+    if score_text := cell("score"):
+        try:
+            score = float(score_text)
+        except ValueError:
+            score = math.nan
+        if not 0 <= score <= FLOAT32_MAX:
+            raise ValueError(
+                f"Invalid score: '{score_text[:40]}'. Must be a non-negative number"
+            )
+    expiration = cell("expirationDate")
+    credit = cell("creditHours")
+    values = {
+        "user_id": str(user.id),
+        "course_name": course_name,
+        "course_code": cell("courseCode") or None,
+        "training_type": training_type,
+        "completion_date": completion_date,
+        "expiration_date": day("expirationDate", expiration) if expiration else None,
+        "hours_completed": hours_completed,
+        "credit_hours": read_hours(credit) if credit else None,
+        "certification_number": cell("certificationNumber") or None,
+        "issuing_agency": cell("issuingAgency") or None,
+        "status": one_of("status", cell("status") or "completed", VALID_STATUSES),
+        "score": score,
+        "instructor": cell("instructor") or None,
+        "location": cell("location") or None,
+        "notes": cell("notes") or None,
+    }
+    too_long = too_long_errors(values)
+    if too_long:
+        raise ValueError(too_long[0])
+    return values
+
+
 @router.post("/records/import-csv")
 async def import_training_csv(
     file: UploadFile = File(...),
@@ -4940,11 +5096,13 @@ async def import_training_csv(
 
     The CSV must include headers. Required columns: memberEmail, courseName,
     trainingType, completionDate, hoursCompleted. Users are matched by email
-    within the current organisation.
+    within the current organisation. A row with a value that cannot be read is
+    listed under ``errors``, and one already recorded, or on file with
+    different hours, under ``notices``; neither is saved.
 
     **Requires permission: training.manage**
     """
-    if not file.filename or not file.filename.endswith(".csv"):
+    if not file.filename or not file.filename.lower().endswith(".csv"):
         raise HTTPException(status_code=400, detail="File must be a .csv")
 
     try:
@@ -4989,8 +5147,7 @@ async def import_training_csv(
             detail=f"Missing required columns: {', '.join(sorted(missing))}",
         )
 
-    # Build a column-name → index map (case-insensitive)
-    col_map = {f.strip().lower(): f.strip() for f in fieldnames}
+    col_map = {f.strip().lower(): f for f in fieldnames}
 
     # Pre-load all org users keyed by lowercase email for fast lookup
     result = await db.execute(
@@ -5000,156 +5157,90 @@ async def import_training_csv(
     )
     org_users = {u.email.lower(): u for u in result.scalars().all() if u.email}
 
-    successes = 0
-    failures: list[dict] = []
+    failures: list[dict[str, Any]] = []
+    notices: list[dict[str, Any]] = []
     imported_records: list[TrainingRecord] = []
+    readable: list[tuple[int, dict[str, Any]]] = []
 
     for row_num, row in enumerate(csv_rows, start=2):  # row 1 is header
         try:
-            email = (row.get(col_map.get("memberemail", ""), "") or "").strip().lower()
-            if not email:
-                failures.append({"row": row_num, "error": "Missing memberEmail"})
-                continue
+            values = _read_upload_row(row, col_map, org_users)
+        except ValueError as unreadable:
+            failures.append({"row": row_num, "error": str(unreadable)})
+            continue
+        if values["user_id"] == str(current_user.id):
+            failures.append({"row": row_num, "error": OWN_TRAINING_RECORD_ERROR})
+            continue
+        readable.append((row_num, values))
 
-            user = org_users.get(email)
-            if not user:
-                failures.append(
-                    {"row": row_num, "error": f"No member found with email: {email}"}
-                )
-                continue
-
-            if str(user.id) == str(current_user.id):
-                failures.append({"row": row_num, "error": OWN_TRAINING_RECORD_ERROR})
-                continue
-
-            course_name = (row.get(col_map.get("coursename", ""), "") or "").strip()
-            if not course_name:
-                failures.append({"row": row_num, "error": "Missing courseName"})
-                continue
-
-            training_type = (
-                (row.get(col_map.get("trainingtype", ""), "") or "").strip().lower()
+    # A file uploaded twice, or a row repeated in it, records nothing twice:
+    # the same rule the import wizard follows (owner decision 2026-12-15).
+    repeat_check = await RepeatCheck.load(
+        db,
+        str(current_user.organization_id),
+        ((r["user_id"], r["completion_date"]) for _number, r in readable),
+    )
+    for row_num, values in readable:
+        seen = (
+            row_num,
+            values["user_id"],
+            values["completion_date"],
+            None,
+            values["course_name"],
+            values["hours_completed"],
+        )
+        failed = values["status"] == TrainingStatus.FAILED.value
+        duplicate_reason, review_reason = repeat_check.check(*seen, failed=failed)
+        if duplicate_reason is not None or review_reason is not None:
+            notices.append(
+                {
+                    "row": row_num,
+                    "notice": duplicate_reason or f"Needs review. {review_reason}",
+                }
             )
-            if training_type not in VALID_TRAINING_TYPES:
-                failures.append(
-                    {
-                        "row": row_num,
-                        "error": f"Invalid trainingType: '{training_type}'. Must be one of: {', '.join(sorted(VALID_TRAINING_TYPES))}",
-                    }
+            continue
+        try:
+            # A savepoint per row, so one the database refuses does not take
+            # the rest of the file with it.
+            async with db.begin_nested():
+                record = TrainingRecord(
+                    organization_id=current_user.organization_id,
+                    created_by=current_user.id,
+                    **values,
                 )
-                continue
-
-            completion_str = (
-                row.get(col_map.get("completiondate", ""), "") or ""
-            ).strip()
-            if not completion_str:
-                failures.append({"row": row_num, "error": "Missing completionDate"})
-                continue
-            try:
-                completion_date_val = date.fromisoformat(completion_str)
-            except ValueError:
-                failures.append(
-                    {
-                        "row": row_num,
-                        "error": f"Invalid completionDate format: '{completion_str}'. Use YYYY-MM-DD",
-                    }
-                )
-                continue
-
-            hours_str = (row.get(col_map.get("hourscompleted", ""), "") or "").strip()
-            if not hours_str:
-                failures.append({"row": row_num, "error": "Missing hoursCompleted"})
-                continue
-            try:
-                hours_val = float(hours_str)
-                if hours_val < 0:
-                    raise ValueError
-            except ValueError:
-                failures.append(
-                    {
-                        "row": row_num,
-                        "error": f"Invalid hoursCompleted: '{hours_str}'. Must be a non-negative number",
-                    }
-                )
-                continue
-
-            # Optional fields
-            course_code = (
-                row.get(col_map.get("coursecode", ""), "") or ""
-            ).strip() or None
-            instructor = (
-                row.get(col_map.get("instructor", ""), "") or ""
-            ).strip() or None
-            location = (row.get(col_map.get("location", ""), "") or "").strip() or None
-            cert_number = (
-                row.get(col_map.get("certificationnumber", ""), "") or ""
-            ).strip() or None
-            issuing_agency = (
-                row.get(col_map.get("issuingagency", ""), "") or ""
-            ).strip() or None
-            notes = (row.get(col_map.get("notes", ""), "") or "").strip() or None
-
-            status_str = (
-                row.get(col_map.get("status", ""), "") or ""
-            ).strip().lower() or "completed"
-            if status_str not in VALID_STATUSES:
-                status_str = "completed"
-
-            expiration_date_val = None
-            exp_str = (row.get(col_map.get("expirationdate", ""), "") or "").strip()
-            if exp_str:
-                try:
-                    expiration_date_val = date.fromisoformat(exp_str)
-                except ValueError:
-                    pass  # non-critical, skip silently
-
-            credit_hours = None
-            ch_str = (row.get(col_map.get("credithours", ""), "") or "").strip()
-            if ch_str:
-                try:
-                    credit_hours = float(ch_str)
-                except ValueError:
-                    pass
-
-            score = None
-            score_str = (row.get(col_map.get("score", ""), "") or "").strip()
-            if score_str:
-                try:
-                    score = float(score_str)
-                except ValueError:
-                    pass
-
-            record = TrainingRecord(
-                organization_id=current_user.organization_id,
-                created_by=current_user.id,
-                user_id=user.id,
-                course_name=course_name,
-                course_code=course_code,
-                training_type=training_type,
-                completion_date=completion_date_val,
-                expiration_date=expiration_date_val,
-                hours_completed=hours_val,
-                credit_hours=credit_hours,
-                certification_number=cert_number,
-                issuing_agency=issuing_agency,
-                status=status_str,
-                score=score,
-                instructor=instructor,
-                location=location,
-                notes=notes,
-            )
-            db.add(record)
-            imported_records.append(record)
-            successes += 1
-
+                db.add(record)
         except Exception as e:
             failures.append({"row": row_num, "error": safe_error_detail(e)})
+            continue
+        imported_records.append(record)
+        repeat_check.add(*seen, failed=failed)
 
-    if successes > 0:
+    if imported_records:
         await ledger_csv_imports(
             db, str(current_user.organization_id), imported_records
         )
         await db.commit()
         await _sync_qualifications(db, imported_records)
 
-    return {"success": successes, "failed": len(failures), "errors": failures}
+    await log_audit_event(
+        db=db,
+        event_type="training_records_imported",
+        event_category="training",
+        severity="info",
+        event_data={
+            "imported": len(imported_records),
+            "skipped": len(notices),
+            "failed": len(failures),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+    failures.sort(key=lambda failure: failure["row"])
+    return {
+        "success": len(imported_records),
+        "skipped": len(notices),
+        "failed": len(failures),
+        "errors": failures,
+        "notices": notices,
+    }

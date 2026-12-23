@@ -353,15 +353,19 @@ class TrainingSubmissionService:
             and hours_completed > config.max_hours_per_submission
         ):
             raise ValueError(
-                f"Hours exceed maximum of {config.max_hours_per_submission} per submission"
+                "One submission can hold at most "
+                f"{config.max_hours_per_submission:g} "
+                f"{'hour' if config.max_hours_per_submission == 1 else 'hours'}."
             )
 
         if (
             config.allowed_training_types
             and training_type not in config.allowed_training_types
         ):
+            type_name = str(getattr(training_type, "value", training_type))
             raise ValueError(
-                f"Training type '{training_type}' is not allowed for self-reporting"
+                f"Your department doesn't take {type_name.replace('_', ' ').title()} "
+                "by self-report."
             )
 
     async def assert_evidence_requirement(
@@ -549,11 +553,16 @@ class TrainingSubmissionService:
         organization_id: str,
         user_id: Optional[str] = None,
         status: Optional[str] = None,
-        limit: int = 50,
+        limit: Optional[int] = None,
         offset: int = 0,
         exclude_statuses: Optional[List[str]] = None,
     ) -> List[TrainingSubmission]:
-        """Get submissions with optional filters."""
+        """Get submissions with optional filters.
+
+        No ``limit`` means every match. The review queue and a member's own
+        list ask for that: neither screen pages, so a cut-off list hid
+        entries the pending count still counted.
+        """
         query = select(TrainingSubmission).where(
             TrainingSubmission.organization_id == organization_id
         )
@@ -567,8 +576,13 @@ class TrainingSubmissionService:
         if exclude_statuses:
             query = query.where(TrainingSubmission.status.notin_(exclude_statuses))
 
-        query = query.order_by(TrainingSubmission.submitted_at.desc())
-        query = query.limit(limit).offset(offset)
+        # The id settles entries filed in the same second, or a page could
+        # repeat one and skip another.
+        query = query.order_by(
+            TrainingSubmission.submitted_at.desc(), TrainingSubmission.id
+        )
+        if limit is not None:
+            query = query.limit(limit).offset(offset)
 
         result = await self.db.execute(query)
         submissions = list(result.scalars().all())
@@ -667,6 +681,9 @@ class TrainingSubmissionService:
         resubmitted = submission.status == SubmissionStatus.REVISION_REQUESTED
         if resubmitted:
             submission.status = SubmissionStatus.PENDING_REVIEW
+            # The approval deadline counts the officer's days with the entry,
+            # not the days it spent back with the member.
+            submission.submitted_at = datetime.now(timezone.utc)
 
         await self.db.commit()
         await self.db.refresh(submission)
@@ -1179,6 +1196,10 @@ class TrainingSubmissionService:
                 f"(status is '{submission.status.value}')"
             )
 
+        # Members and officers read these notes, so they name the officer.
+        officer = await self._display_name(
+            str(reviewer_id), str(organization_id), "An officer"
+        )
         program_service = TrainingProgramService(self.db)
         record_id = submission.training_record_id
         voided_record = None
@@ -1210,9 +1231,9 @@ class TrainingSubmissionService:
                 record.voided_by = str(reviewer_id)
                 record.void_reason = reason or None
                 voided_record = record
-                void_note = f"[VOIDED via approval reversal by {reviewer_id}"
+                void_note = f"[Voided: {officer} reversed the approval."
                 if reason:
-                    void_note += f": {reason}"
+                    void_note += f" {reason}"
                 void_note += "]"
                 record.notes = (
                     f"{record.notes}\n{void_note}" if record.notes else void_note
@@ -1222,7 +1243,7 @@ class TrainingSubmissionService:
         submission.training_record_id = None
         submission.reviewed_by = None
         submission.reviewed_at = None
-        note = f"Approval reversed by {reviewer_id}"
+        note = f"Approval reversed by {officer}"
         if reason:
             note += f": {reason}"
         submission.reviewer_notes = note
@@ -1575,7 +1596,10 @@ class TrainingSubmissionService:
                     TrainingCourse.organization_id == submission.organization_id,
                 )
             )
-            course = course_result.scalar_one_or_none()
+            # Codes are not unique. Two courses sharing one cannot say which
+            # was taken, so no expiry is worked out from either.
+            courses = list(course_result.scalars().all())
+            course = courses[0] if len(courses) == 1 else None
             if course and course.expiration_months:
                 comp = submission.completion_date
                 month = comp.month - 1 + course.expiration_months

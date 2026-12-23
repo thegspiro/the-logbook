@@ -244,9 +244,29 @@ describe('EvaluationListPage', () => {
         { member_id: 'm3', evaluator_id: 'e2' },
       ])
     );
-    expect(await screen.findByText(/Drafted 1 evaluation\./)).toBeInTheDocument();
+    // A check-in opens with the evaluator alone, so it names nobody it did not write to.
+    expect(
+      await screen.findByText('Drafted 1 evaluation. Everyone whose part is open now has been emailed.')
+    ).toBeInTheDocument();
     expect(screen.getByText('Sam Driver: Sam already has an evaluation for 2026 Annual.')).toBeInTheDocument();
     expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('says nobody was emailed when nothing could be drafted', async () => {
+    bulkDraft.mockResolvedValue({
+      drafted: 0,
+      results: [{ member_id: 'm1', error: 'Pat already has an evaluation for 2026 Annual.' }],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<EvaluationListPage />);
+    await user.click(await screen.findByRole('button', { name: 'Draft a review period' }));
+    await user.selectOptions(await screen.findByLabelText('Review period'), 'p1');
+    await user.click(screen.getByRole('button', { name: 'Preview members' }));
+    await user.selectOptions(await screen.findByLabelText('Evaluator for Sam Driver'), 'e2');
+    await user.click(screen.getByRole('button', { name: 'Draft 3 evaluations' }));
+
+    expect(await screen.findByText('No evaluations were drafted.')).toBeInTheDocument();
+    expect(screen.queryByText(/emailed/)).not.toBeInTheDocument();
   });
 
   it('offers drafting a period only to a manager', async () => {

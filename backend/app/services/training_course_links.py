@@ -250,7 +250,7 @@ class TrainingCourseLinkService:
             if entry.suggested_course is None:
                 continue
             try:
-                records += await self._apply(
+                linked = await self._apply(
                     org_id,
                     [s.name for s in entry.spellings],
                     entry.suggested_course,
@@ -262,7 +262,10 @@ class TrainingCourseLinkService:
                 if _is_lock_conflict(exc):
                     raise CourseLinkBusy() from exc
                 raise
-            names += 1
+            # None left when someone else linked the name first.
+            if linked:
+                names += 1
+                records += linked
         return LinkResult(names=names, records=records)
 
     async def _spellings(

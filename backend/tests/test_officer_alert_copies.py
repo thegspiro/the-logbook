@@ -156,6 +156,7 @@ class TestLowStockReachesAnOptedOutQuartermaster:
             notification_preferences=OPTED_OUT,
         )
         item = SimpleNamespace(
+            id="item-1",
             name="Structural gloves",
             reorder_point=10,
             category=SimpleNamespace(name="PPE", item_type=None),
@@ -184,7 +185,11 @@ class TestLowStockReachesAnOptedOutQuartermaster:
 
         assert result["errors"] == []
         email_cls.return_value.send_email.assert_not_awaited()
-        added = [c.args[0] for c in db.add.call_args_list]
+        added = [
+            c.args[0]
+            for c in db.add.call_args_list
+            if c.args[0].channel == NotificationChannel.IN_APP
+        ]
         assert [(n.recipient_id, n.category) for n in added] == [
             ("qm1", "inventory_low_stock")
         ]

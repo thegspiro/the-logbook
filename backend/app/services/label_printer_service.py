@@ -26,6 +26,7 @@ from app.utils.escpos_renderer import (
     render_escpos,
 )
 from app.utils.label_renderer import (
+    LABEL_FORMATS,
     SYMBOLOGY_CODE128,
     LabelSpec,
     is_known_label_format,
@@ -70,6 +71,16 @@ def validate_language(language: str) -> str:
             f"Supported: {', '.join(PRINTER_LANGUAGES)}"
         )
     return language
+
+
+def _stock_name(printer) -> str:
+    """What the printer is loaded with, in the words the settings screen uses."""
+    if printer.label_format == "custom":
+        return f"{printer.custom_width:g} x {printer.custom_height:g} in"
+    if is_escpos_paper(printer.label_format):
+        return ESCPOS_PAPER[printer.label_format]["description"]
+    known = LABEL_FORMATS.get(printer.label_format, {})
+    return str(known.get("description") or printer.label_format)
 
 
 def _printer_language(printer) -> str:
@@ -272,10 +283,27 @@ class LabelPrinterService:
 
         apply_updates(printer, updates, skip={"organization_id", "id", "created_by_id"})
 
-        if updates.get("is_default"):
+        if not printer.is_active:
+            if updates.get("is_default"):
+                raise ValueError("Turn this printer on before making it the default")
+            # A printer that is off is left out of the print page, so as the
+            # default it would open that page with nothing selected.
+            was_default = printer.is_default
+            printer.is_default = False
+            await self.db.flush()
+            if was_default:
+                await self._promote_a_default(organization_id)
+        elif updates.get("is_default"):
             await self._clear_other_defaults(organization_id, keep_id=printer.id)
         await self.db.flush()
         return printer
+
+    async def _promote_a_default(self, organization_id) -> None:
+        """Mark another active printer the default, if there is one."""
+        remaining = await self.list_printers(organization_id)
+        if remaining:
+            remaining[0].is_default = True
+            await self.db.flush()
 
     async def delete_printer(self, printer_id: str, organization_id) -> None:
         printer = await self.get_printer(printer_id, organization_id)
@@ -286,10 +314,7 @@ class LabelPrinterService:
         # Promote another printer rather than leaving the organization with
         # none marked, which would make the print page open with no selection.
         if was_default:
-            remaining = await self.list_printers(organization_id)
-            if remaining:
-                remaining[0].is_default = True
-                await self.db.flush()
+            await self._promote_a_default(organization_id)
 
     # ------------------------------------------------------------------
     # Printing
@@ -513,7 +538,7 @@ class LabelPrinterService:
         spec = LabelSpec(
             name=printer.name,
             barcode_value="TEST-LABEL",
-            extra=f"{printer.dpi} dpi | {printer.label_format}",
+            extra=f"{printer.dpi} dpi | {_stock_name(printer)}",
         )
         zpl = self.render_job(
             [spec],

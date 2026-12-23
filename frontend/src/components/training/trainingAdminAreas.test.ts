@@ -201,6 +201,7 @@ describe('destinations needing more than training.manage', () => {
       'practical-skills',
       'session-waivers',
       'shift-evaluations',
+      'categories',
       'requirements-link',
       'integrations',
       'import',

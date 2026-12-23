@@ -63,7 +63,10 @@ const STEPS = [
 ];
 
 /** Per-class edits keyed by syllabus class id. `location` is a room id; absent means the default. */
-type Overrides = Record<string, { start?: string; end?: string; skip?: boolean; location?: string | undefined }>;
+type Overrides = Record<
+  string,
+  { start?: string | undefined; end?: string | undefined; skip?: boolean; location?: string | undefined }
+>;
 
 const MIN_DURATION = 1;
 const MAX_DURATION = 1440;
@@ -73,6 +76,8 @@ const LOCATION_SOURCE_LABEL: Record<'class' | 'syllabus' | 'cohort', string> = {
   syllabus: 'from the syllabus',
   cohort: "the cohort's room",
 };
+
+const classes = (count: number): string => `${count} class${count === 1 ? '' : 'es'}`;
 
 /** The edits the backend needs, for the preview and for generation alike. */
 const toClassOverrides = (overrides: Overrides): CohortClassOverride[] =>
@@ -167,7 +172,7 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
   // Default the cohort name off the course, e.g. "Recruit School — Fall 2026".
   useEffect(() => {
     if (selectedCourse && !name) {
-      setName(`${selectedCourse.name} — ${new Date().getFullYear()}`);
+      setName(`${selectedCourse.name} — ${getTodayLocalDate(tz).slice(0, 4)}`);
     }
     // Only seed the name when the course changes; never fight the officer's typing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -180,7 +185,7 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
    * time it will actually have.
    */
   const runPreview = useCallback(
-    async (kept: Overrides = {}) => {
+    async (kept: Overrides = {}, skippedDays: string[] = blackoutDates) => {
       if (!courseId) return;
       setPreviewing(true);
       try {
@@ -192,12 +197,13 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
           default_start_time: defaultStartTime || undefined,
           default_duration_minutes: durationMinutes,
           date_roll_policy: rollPolicy,
-          blackout_dates: blackoutDates.length > 0 ? blackoutDates : undefined,
+          blackout_dates: skippedDays.length > 0 ? skippedDays : undefined,
           location_id: cohortLocationId || undefined,
           classes: classOverrides.length > 0 ? classOverrides : undefined,
         });
         setPreview(result);
         setOverrides(kept);
+        setBlackoutDates(skippedDays);
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Could not build the schedule'));
         setPreview(null);
@@ -236,6 +242,14 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
   );
 
   const effectiveStart = (item: PreviewClass): string => overrides[item.course_class_id]?.start ?? item.scheduled_start;
+
+  // By date, not syllabus order: moving one class can put it before the first
+  // or after the last.
+  const includedStarts = includedClasses
+    .map(effectiveStart)
+    .sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+  const firstStart = includedStarts[0];
+  const lastStart = includedStarts[includedStarts.length - 1];
 
   const handleAdvance = async () => {
     if (step === 0) {
@@ -293,7 +307,8 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
         member_user_ids: selectedMembers.length > 0 ? selectedMembers : undefined,
       });
 
-      toast.success(`Generated ${cohort.classes.length} classes`);
+      toast.success(`Generated ${classes(cohort.classes.length)}`);
+      (cohort.warnings ?? []).forEach((warning) => toast.error(warning));
       onComplete(cohort);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not generate the cohort'));
@@ -314,10 +329,11 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
     );
   };
 
+  // Rebuilt at once: generation skips these days, so the dates on screen must
+  // be the ones it will use.
   const toggleBlackout = (day: string) => {
-    setBlackoutDates((current) =>
-      current.includes(day) ? current.filter((d) => d !== day) : [...current, day].sort()
-    );
+    const next = blackoutDates.includes(day) ? blackoutDates.filter((d) => d !== day) : [...blackoutDates, day].sort();
+    void runPreview(overrides, next);
   };
 
   if (loading) {
@@ -555,9 +571,8 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-theme-text-muted text-sm">
-                  {includedClasses.length} class
-                  {includedClasses.length === 1 ? '' : 'es'} from {formatDate(preview.classes[0]?.scheduled_start, tz)}{' '}
-                  — times shown in {preview.timezone}
+                  {classes(includedClasses.length)}
+                  {firstStart ? ` from ${formatDate(firstStart, tz)}` : ''}. Times shown in {tz}.
                 </p>
                 <button
                   type="button"
@@ -572,7 +587,7 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
                 <div className="card-secondary space-y-2 p-4">
                   <p className="text-theme-text-primary text-sm font-medium">Holidays in this range</p>
                   <p className="text-theme-text-muted text-xs">
-                    Select any the department does not train on, then recalculate.
+                    Select any the department does not train on. Classes that fall on one move to the next open day.
                   </p>
                   <div className="hscroll flex gap-2">
                     {suggestedBlackouts.map((day) => (
@@ -638,6 +653,18 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
                             value={formatForDateTimeInput(effectiveStart(item), tz)}
                             onChange={(value: string) => {
                               const utcStart = localToUTC(value, tz);
+                              if (!utcStart) {
+                                // Cleared: back to the date the schedule gave it.
+                                setOverrides((current) => ({
+                                  ...current,
+                                  [item.course_class_id]: {
+                                    ...current[item.course_class_id],
+                                    start: undefined,
+                                    end: undefined,
+                                  },
+                                }));
+                                return;
+                              }
                               const durationMs =
                                 new Date(item.scheduled_end).getTime() - new Date(item.scheduled_start).getTime();
                               setOverrides((current) => ({
@@ -777,17 +804,11 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
             </div>
             <div>
               <dt className="text-theme-text-muted">First class</dt>
-              <dd className="text-theme-text-primary">
-                {includedClasses[0] ? formatShortDateTime(effectiveStart(includedClasses[0]), tz) : '—'}
-              </dd>
+              <dd className="text-theme-text-primary">{firstStart ? formatShortDateTime(firstStart, tz) : '—'}</dd>
             </div>
             <div>
               <dt className="text-theme-text-muted">Last class</dt>
-              <dd className="text-theme-text-primary">
-                {includedClasses.length > 0
-                  ? formatShortDateTime(effectiveStart(includedClasses[includedClasses.length - 1] as PreviewClass), tz)
-                  : '—'}
-              </dd>
+              <dd className="text-theme-text-primary">{lastStart ? formatShortDateTime(lastStart, tz) : '—'}</dd>
             </div>
           </dl>
 
@@ -883,7 +904,7 @@ export const CohortWizard: React.FC<CohortWizardProps> = ({ onComplete, onCancel
             ) : (
               <>
                 <CalendarPlus className="h-4 w-4" />
-                <span>Generate {includedClasses.length} classes</span>
+                <span>Generate {classes(includedClasses.length)}</span>
               </>
             )}
           </button>

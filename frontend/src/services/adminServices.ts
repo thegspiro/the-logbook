@@ -1024,10 +1024,17 @@ export const memberStatusService = {
     return { ...response.data, members: asArray(response.data?.members) };
   },
 
-  async processPropertyReturnReminders(): Promise<{ reminders_sent: number; dropped_members_checked: number }> {
-    const response = await api.post<{ reminders_sent: number; dropped_members_checked: number }>(
-      '/users/property-return-reminders/process'
-    );
+  async processPropertyReturnReminders(): Promise<{
+    reminders_sent: number;
+    /** Members a reminder came due for whose email did not go out. */
+    members_not_emailed: number;
+    dropped_members_checked: number;
+  }> {
+    const response = await api.post<{
+      reminders_sent: number;
+      members_not_emailed: number;
+      dropped_members_checked: number;
+    }>('/users/property-return-reminders/process');
     return response.data;
   },
 

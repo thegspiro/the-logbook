@@ -31,6 +31,18 @@ section to `KNOWN_LIMITATIONS_RESOLVED.md`. **If it is still unfixed on
 2027-01-21**, the gate goes red again. Keeping the exception after that date
 needs a new owner decision with new dates.
 
+## EVOC — Higher Training Raises a Driver's Level (Owner Decision, 2026-12-23)
+
+Completing a program linked to an EVOC level added the member as an operator of
+each vehicle the level covers, but skipped a vehicle they were already listed
+on. Their new level reached no vehicle, and scheduling could still refuse them.
+
+✅ **Owner decision 2026-12-23: raise the level automatically on the vehicles
+they already drive.** Restrictions stay, a higher level is never lowered, and
+an operator an officer made inactive is left alone. If the training is later
+voided, an officer lowers the level by hand. A lapsed certificate at the _same_
+level is not renewed by this; an officer updates its dates.
+
 ## Historical Import — Business Meetings and the Department's Time Zone (Owner Decisions, 2026-12-20)
 
 The historical import brings in past business meetings for voting eligibility
@@ -11365,29 +11377,20 @@ they import from now on reads "Imported". What remains is the records they
 imported before then: nothing distinguishes them, and they still read "The
 Logbook".
 
-## LIFE-2 — A Pool Issuance Is Valued Three Ways, and the Departure Clearance's Figure Is Wrong (2026-08-05, evidence added 2026-11-10, app review A6)
+## LIFE-2 — A Pool Issuance Was Valued Two Ways (2026-08-05, resolved 2026-12-23)
 
-A departing member's unreturned pool issuance (uniform pieces and the like) is
-valued differently by the three places that state what the member owes:
+✅ **Owner decision 2026-12-23: today's value.** A former member's unreturned
+pool issuance (uniform pieces and the like) carries today's value everywhere:
+the property-return letter, the return reminders, the departure clearance and
+the charge suggested for it. Today's value is the item's current value, or its
+purchase price when no current value is on file (`app/utils/item_value.py`).
 
-| Where                                                  | Formula                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------- |
-| Member charges (`inventory_service.py:8550`)           | `unit_cost_at_issuance × quantity issued`                        |
-| Property-return letter (`property_return_service.py`)  | `current_value × quantity issued`                                |
-| Departure clearance (`departure_clearance_service.py`) | `current_value ÷ (quantity + quantity_issued) × quantity issued` |
+Units that came back, for example damaged, are still billed at the cost recorded
+when they were issued. The officer can enter another amount in either case.
 
-`current_value` is a per-unit value: every inventory valuation total sums
-`current_value * quantity`. So the clearance divides a per-unit value by the
-pool's whole size and **understates the item by that factor**. A pool of 40
-shirts at $25 each, two of them issued, shows $1.25 outstanding on the clearance and
-$50 on the letter.
-
-Which basis is right — today's value, or the cost recorded at issuance that
-charges already use — is an accounting decision. Whichever is chosen, the
-clearance and the letter should both use it; the clearance's current formula
-is wrong under either. Existing clearances store their line values, so a
-change applies to new clearances unless the owner also wants open ones
-recomputed.
+The clearance also divided the per-unit value by the whole pool's size, so two
+$25 shirts from a pool of 40 showed $1.25 outstanding. Clearances opened before
+2026-12-23 keep the values they stored.
 
 ## DASH-2 — `GET /dashboard/stats` Returns Three Made-Up Figures, and Nothing Calls It (2026-08-05, recorded here 2026-11-10, app review A7)
 
@@ -16423,10 +16426,10 @@ and when a worker takes the scheduler claim from another, every task whose
 time has already passed today runs. That covers a backend that was down when
 a task was due, as decided, but it also re-runs a task that did run at its
 time. A restart at 15:00, a deploy for example, runs again every daily task
-from 00:30 to 13:40. A task that keeps no record of what it sent sends again:
-`run_inventory_low_stock_alerts` emails the quartermasters the 07:00 low-stock
-list a second time and adds second bell entries. Tasks that claim their send
-(the open-ended leave digest, the NFC audit digest) do not.
+from 00:30 to 13:40. A task that keeps no record of what it sent sends again.
+Tasks that record or claim their send (the open-ended leave digest, the NFC
+audit digest) do not. `run_inventory_low_stock_alerts` was the example given
+here; since 2026-12-23 it records each list it sends and does not repeat it.
 
 A worker can also take the claim while the holder is still alive. The claim
 lasts 180 seconds and is renewed after each task, so a single task that runs
@@ -17213,6 +17216,22 @@ Storage pickers.
 Locations, and whether archiving should deactivate them.
 
 ✅ **Owner decision 2026-12-16: a facility's rename or address change carries through to its rooms' Locations, and archiving deactivates them.** Built 2026-12-22 (#5595).
+
+## Inventory — Low-Stock and Overdue-Equipment Emails Slow Down (2026-12-23)
+
+The low-stock list went to its officers every morning until everything on it had
+been reordered, and a member holding overdue gear was emailed every day until it
+came back.
+
+✅ **Owner decision 2026-12-22: send low stock when another item runs low, plus a weekly summary, and space out the overdue reminders.** Built 2026-12-23 (`app/services/inventory_email_cadence.py`). Overdue reminders go the day a loan is first found overdue, three days later, then weekly.
+
+Accepted with it:
+
+- An item already on the list that falls further, from 4 left to none, is not
+  news. It is on the next list, at most a week later.
+- A loan that falls overdue while another is already overdue starts the
+  member's count again, so somebody with several loans lapsing on different days
+  hears about each one.
 
 ## Inventory — Decisions From App Review B3 Pass 9 (2026-12-10)
 

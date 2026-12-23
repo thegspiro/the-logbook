@@ -39,6 +39,7 @@ vi.mock('../services/trainingServices', () => ({
 
 vi.mock('../services/api', () => ({
   userService: { getUsers: () => Promise.resolve([]) },
+  trainingService: { getCourses: () => Promise.resolve([]) },
 }));
 
 vi.mock('react-hot-toast', () => ({

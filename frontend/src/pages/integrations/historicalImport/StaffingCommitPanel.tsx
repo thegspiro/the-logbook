@@ -27,6 +27,7 @@ import type {
   StaffingUnfilledView,
 } from '../../../modules/integrations/types/historicalImport';
 import { HistoricalUndoStep } from '../../../modules/integrations/types/historicalImport';
+import { countOf } from '../../../utils/countOf';
 import { formatDate, formatNumber, formatTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import MembersToDecide from './MembersToDecide';
@@ -37,49 +38,51 @@ import { announceStepChanged } from './stepChanged';
 
 const PAGE_SIZE = 25;
 
-const SKIP_REASONS: Record<string, string> = {
-  no_event: 'name an event the export does not have',
-  undated: 'are on an event with no date',
-  outside_usual_range: 'are on an event outside the usual years',
-  activity_left_out: 'are on an activity you left out',
-  activity_undecided: 'are on an activity not yet decided',
-  title_left_out: 'have a title you left out',
-  title_undecided: 'have a title not yet decided',
-  unfilled: 'are unfilled with nobody assigned',
+const SKIP_REASONS: Record<string, [one: string, many: string]> = {
+  no_event: ['seat names an event the export does not have', 'seats name an event the export does not have'],
+  undated: ['seat is on an event with no date', 'seats are on an event with no date'],
+  outside_usual_range: ['seat is on an event outside the usual years', 'seats are on an event outside the usual years'],
+  activity_left_out: ['seat is on an activity you left out', 'seats are on an activity you left out'],
+  activity_undecided: ['seat is on an activity not yet decided', 'seats are on an activity not yet decided'],
+  title_left_out: ['seat has a title you left out', 'seats have a title you left out'],
+  title_undecided: ['seat has a title not yet decided', 'seats have a title not yet decided'],
+  unfilled: ['seat is unfilled with nobody assigned', 'seats are unfilled with nobody assigned'],
 };
 
-const RESULT_LABELS: Record<string, string> = {
-  shifts_filled: 'existing shifts filled',
-  shifts_filled_by_hours: "shifts found through members' hours",
-  shifts_created: 'shifts created',
-  seats_matched_to_hours: 'seats paired with hours',
-  seats_added: 'crew seats added',
-  seats_updated: 'members re-seated',
-  events_created: 'calendar events created',
-  check_ins: 'check-ins',
-  sheets_created: 'outreach sheets created',
-  outreach_seats: 'outreach roles',
-  members_created: 'former members created',
-  rsvps: 'sign-ups for upcoming events',
-  already_imported: 'already imported',
-  already_on_shift: 'already in their seat',
-  already_checked_in: 'already checked in',
-  already_on_sheet: 'already on the outreach sheet in another role',
+type CountLabel = [one: string, many: string];
+
+const RESULT_LABELS: Record<string, CountLabel> = {
+  shifts_filled: ['existing shift filled', 'existing shifts filled'],
+  shifts_filled_by_hours: ["shift found through members' hours", "shifts found through members' hours"],
+  shifts_created: ['shift created', 'shifts created'],
+  seats_matched_to_hours: ['seat paired with hours', 'seats paired with hours'],
+  seats_added: ['crew seat added', 'crew seats added'],
+  seats_updated: ['member re-seated', 'members re-seated'],
+  events_created: ['calendar event created', 'calendar events created'],
+  check_ins: ['check-in', 'check-ins'],
+  sheets_created: ['outreach sheet created', 'outreach sheets created'],
+  outreach_seats: ['outreach role', 'outreach roles'],
+  members_created: ['former member created', 'former members created'],
+  rsvps: ['sign-up for an upcoming event', 'sign-ups for upcoming events'],
+  already_imported: ['already imported', 'already imported'],
+  already_on_shift: ['already in their seat', 'already in their seat'],
+  already_checked_in: ['already checked in', 'already checked in'],
+  already_on_sheet: ['already on the outreach sheet in another role', 'already on the outreach sheet in another role'],
 };
 
 // What a write left out, said apart from what it wrote.
-const LEFT_OUT_LABELS: Record<string, string> = {
-  member_missing: 'seats whose member is not in the department',
-  shifts_deleted_since: 'shifts deleted since the last write',
-  events_deleted_since: 'calendar events deleted since the last write',
-  sheets_deleted_since: 'outreach sheets deleted since the last write',
+const LEFT_OUT_LABELS: Record<string, CountLabel> = {
+  member_missing: ['seat whose member is not in the department', 'seats whose member is not in the department'],
+  shifts_deleted_since: ['shift deleted since the last write', 'shifts deleted since the last write'],
+  events_deleted_since: ['calendar event deleted since the last write', 'calendar events deleted since the last write'],
+  sheets_deleted_since: ['outreach sheet deleted since the last write', 'outreach sheets deleted since the last write'],
 };
 
-const listCounts = (labels: Record<string, string>, result: NonNullable<StaffingCommitPreview['result']>): string =>
+const listCounts = (labels: Record<string, CountLabel>, result: NonNullable<StaffingCommitPreview['result']>): string =>
   Object.entries(labels)
-    .flatMap(([key, label]) => {
+    .flatMap(([key, [one, many]]) => {
       const n = result[key];
-      return typeof n === 'number' && n > 0 ? [`${formatNumber(n)} ${label}`] : [];
+      return typeof n === 'number' && n > 0 ? [countOf(n, one, many)] : [];
     })
     .join(', ');
 
@@ -176,15 +179,7 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId, dec
     const c = preview.counts;
     const ok = await confirm({
       title: 'Write the roster?',
-      message: `This writes ${formatNumber(c.shift_seats ?? 0)} crew seats on ${formatNumber(
-        c.shifts ?? 0
-      )} shifts (filling the hours import's shifts where they exist), ${formatNumber(
-        c.events ?? 0
-      )} calendar events with ${formatNumber(c.check_ins ?? 0)} check-ins and ${formatNumber(
-        c.outreach_seats ?? 0
-      )} outreach roles. ${formatNumber(
-        preview.hours_match.matched
-      )} seats are paired with the hours their members already recorded and written onto those shifts. No hours are credited. Running it again writes nothing twice, and you can undo it afterwards.`,
+      message: `This writes ${countOf(c.shift_seats ?? 0, 'crew seat')} on ${countOf(c.shifts ?? 0, 'shift')} (filling the hours import's shifts where they exist), ${countOf(c.events ?? 0, 'calendar event')} with ${countOf(c.check_ins ?? 0, 'check-in')} and ${countOf(c.outreach_seats ?? 0, 'outreach role')}. ${countOf(preview.hours_match.matched, 'seat is', 'seats are')} paired with the hours their members already recorded and written onto those shifts. No hours are credited. Running it again writes nothing twice, and you can undo it afterwards.`,
       confirmLabel: 'Write the roster',
       cancelLabel: 'Not yet',
       variant: 'info',
@@ -229,13 +224,15 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId, dec
 
       <ul className="text-theme-text-secondary list-disc space-y-1 pl-5 text-sm">
         <li>
-          {formatNumber(counts.shift_seats ?? 0)} crew seats on {formatNumber(counts.shifts ?? 0)} shifts.
+          {countOf(counts.shift_seats ?? 0, 'crew seat')} on {countOf(counts.shifts ?? 0, 'shift')}.
         </li>
         <li>
-          {formatNumber(counts.events ?? 0)} calendar events ({formatNumber(counts.upcoming_events ?? 0)} upcoming),{' '}
-          {formatNumber(counts.check_ins ?? 0)} check-ins
-          {(counts.rsvps ?? 0) > 0 ? `, ${formatNumber(counts.rsvps ?? 0)} sign-ups for upcoming events` : ''} and{' '}
-          {formatNumber(counts.outreach_seats ?? 0)} outreach roles.
+          {countOf(counts.events ?? 0, 'calendar event')} ({formatNumber(counts.upcoming_events ?? 0)} upcoming),{' '}
+          {countOf(counts.check_ins ?? 0, 'check-in')}
+          {(counts.rsvps ?? 0) > 0
+            ? `, ${countOf(counts.rsvps ?? 0, 'sign-up for an upcoming event', 'sign-ups for upcoming events')}`
+            : ''}{' '}
+          and {countOf(counts.outreach_seats ?? 0, 'outreach role')}.
         </li>
       </ul>
 
@@ -263,9 +260,7 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId, dec
           <p>Left out:</p>
           <ul className="list-disc space-y-1 pl-5">
             {skipped.map(([reason, n]) => (
-              <li key={reason}>
-                {formatNumber(n)} seats {SKIP_REASONS[reason] ?? reason}
-              </li>
+              <li key={reason}>{countOf(n, ...(SKIP_REASONS[reason] ?? [`seat: ${reason}`, `seats: ${reason}`]))}</li>
             ))}
           </ul>
         </div>
@@ -369,16 +364,16 @@ const HoursMatchSummary: React.FC<HoursMatchSummaryProps> = ({ match, tz }) => (
     </p>
     <ul className="text-theme-text-secondary list-disc space-y-1 pl-5 text-sm">
       <li>
-        {formatNumber(match.matched)} seats paired with hours
+        {countOf(match.matched, 'seat')} paired with hours
         {(match.paired_by_reviewer ?? 0) > 0 ? `, ${formatNumber(match.paired_by_reviewer ?? 0)} of them by you` : ''}.
       </li>
       <li>
-        {formatNumber(match.signups_without_hours)} seats with no hours entry: written as scheduled seats
+        {countOf(match.signups_without_hours, 'seat')} with no hours entry: written as scheduled seats
         {(match.signups_reviewed ?? 0) > 0 ? ` (${formatNumber(match.signups_reviewed ?? 0)} reviewed)` : ''}.
       </li>
       <li>
-        {formatNumber(match.hours_without_signup)} hours entries on the roster&apos;s days with no seat: they keep their
-        hours and calls, with no position from the roster
+        {countOf(match.hours_without_signup, 'hours entry', 'hours entries')} on the roster&apos;s days with no seat,
+        keeping their hours and calls, with no position from the roster
         {(match.hours_reviewed ?? 0) > 0 ? ` (${formatNumber(match.hours_reviewed ?? 0)} reviewed)` : ''}.
       </li>
     </ul>

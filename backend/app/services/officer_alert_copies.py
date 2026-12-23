@@ -7,10 +7,9 @@ policy promises that turning an email off never removes the in-app bell entry.
 Owner decision 2026-10-29: these alerts also create a bell entry for every
 officer they are about, whether or not that officer receives the email.
 
-Recurring digests (low stock every morning, a weekly shelf-audit list) pass
+Recurring digests (the low-stock list, a weekly shelf-audit list) pass
 ``replace_unread=True``: an officer who has not opened yesterday's entry has it
-refreshed in place rather than gaining a second one, so a week of daily
-low-stock runs leaves one live entry, not seven. The key that makes a rerun a
+refreshed in place rather than gaining a second one. The key that makes a rerun a
 no-op is (recipient, category, ``dedupe_key``) among unread entries.
 """
 

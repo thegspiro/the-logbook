@@ -78,20 +78,21 @@ export interface TrainingCategory {
 
 export interface TrainingCategoryCreate {
   name: string;
-  code?: string;
-  description?: string;
+  code?: string | undefined;
+  description?: string | undefined;
   color?: string;
-  parent_category_id?: string;
+  parent_category_id?: string | undefined;
   sort_order?: number;
   icon?: string;
 }
 
+/** An omitted field is left as it is; `null` clears it. */
 export interface TrainingCategoryUpdate {
   name?: string;
-  code?: string;
-  description?: string;
-  color?: string;
-  parent_category_id?: string;
+  code?: string | null;
+  description?: string | null;
+  color?: string | null;
+  parent_category_id?: string | null;
   sort_order?: number;
   icon?: string;
   active?: boolean;
@@ -374,6 +375,8 @@ export interface CohortMissedClassDecisionResult {
 export interface CourseCohortDetail extends CourseCohort {
   classes: CourseCohortClass[];
   members: CourseCohortMember[];
+  /** Filled by the create response only. */
+  warnings?: string[] | undefined;
 }
 
 export interface CourseCohortCreate extends CohortScheduleConfig {
@@ -510,7 +513,8 @@ export interface TrainingRecord {
   source?: TrainingRecordSource | null;
   source_label?: string | null;
   notes?: string;
-  attachments?: string[];
+  /** A bare address on the oldest records; an upload's details since. */
+  attachments?: (string | Record<string, unknown>)[];
   rank_at_completion?: string;
   station_at_completion?: string;
   created_at: string;
@@ -549,7 +553,7 @@ export interface TrainingRecordUpdate {
   training_type?: TrainingType;
   category_id?: string | undefined;
   scheduled_date?: string;
-  completion_date?: string;
+  completion_date?: string | null;
   /** `null` clears it: an update omits a key to leave the value alone. */
   expiration_date?: string | null | undefined;
   hours_completed?: number;
@@ -1577,7 +1581,6 @@ export interface ExternalProviderConfig {
 
   // General endpoint overrides
   records_endpoint?: string; // Override the default records endpoint path
-  users_endpoint?: string; // Override the default users endpoint path
   categories_endpoint?: string; // Override the default categories endpoint path
   test_endpoint?: string; // Override the default connection test endpoint
 
@@ -1586,7 +1589,6 @@ export interface ExternalProviderConfig {
   field_mapping?: Record<string, string>; // Map standard field names to provider-specific names
   records_path?: string; // JSON path to records array in response (e.g. "data.records")
   additional_headers?: Record<string, string>;
-  date_format?: string;
 
   // Daily 30-day review time ("HH:MM", department timezone); Target Solutions
   review_time?: string | null | undefined;
@@ -3200,7 +3202,6 @@ export interface AnnualComplianceReport {
     tasks_expired: number;
   };
   instructor_summary: {
-    total_qualified: number;
     active_instructors: number;
     active_qualifications: number;
     expiring_qualifications: number;
@@ -3837,8 +3838,10 @@ export interface DoubleCreditPair {
   detected_at: string;
   event_record: DoubleCreditRecord;
   other_record: DoubleCreditRecord;
-  /** The other record came from an approved self-report; otherwise an officer entered it. */
+  /** The other record came from an approved self-report. */
   other_from_self_report: boolean;
+  /** An import wrote the other record. Neither this nor the above: an officer entered it. */
+  other_imported?: boolean | undefined;
 }
 
 export interface DoubleCreditView {

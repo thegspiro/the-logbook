@@ -129,6 +129,15 @@ describe('ExternalTrainingPage — category mappings', () => {
     expect(await screen.findByRole('option', { name: 'Fireground Operations' })).toBeInTheDocument();
   });
 
+  it('says when a mapping points at a retired category', async () => {
+    mockGetCategoryMappings.mockResolvedValue([{ ...unmapped, internal_category_id: 'cat-gone', is_mapped: true }]);
+    await openMappings();
+
+    expect(await screen.findByLabelText('Internal category for Hazardous Materials Awareness')).toHaveDisplayValue(
+      'Retired category'
+    );
+  });
+
   it('saves the mapping the officer picks', async () => {
     await openMappings();
 
@@ -440,7 +449,7 @@ describe('ExternalTrainingPage — hourly pulls with a daily review', () => {
         api_base_url: 'https://app.targetsolutions.com/tsapp/api/',
         auto_sync_enabled: true,
         sync_interval_hours: 1,
-        config: { date_format: 'mm-dd-yyyy' },
+        config: { records_endpoint: '/reports' },
       },
     ]);
     renderWithRouter(<ExternalTrainingPage />);
@@ -453,7 +462,7 @@ describe('ExternalTrainingPage — hourly pulls with a daily review', () => {
     await waitFor(() => expect(mockUpdateProvider).toHaveBeenCalledTimes(1));
     expect(mockUpdateProvider).toHaveBeenCalledWith(
       'prov-1',
-      expect.objectContaining({ config: { date_format: 'mm-dd-yyyy', review_time: '03:30' } })
+      expect.objectContaining({ config: { records_endpoint: '/reports', review_time: '03:30' } })
     );
   });
 

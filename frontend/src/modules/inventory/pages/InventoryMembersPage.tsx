@@ -306,6 +306,12 @@ const InventoryMembersPage: React.FC = () => {
         </div>
       </div>
 
+      {searchDebounce && (
+        <p className="text-theme-text-muted -mt-3 mb-6 text-xs">
+          These figures count only the members your search found.
+        </p>
+      )}
+
       {canManageMembers && <OverduePropertyReturnsPanel tz={tz} />}
 
       {/* Search + Sort */}
@@ -355,7 +361,10 @@ const InventoryMembersPage: React.FC = () => {
       )}
 
       {/* Body */}
-      {loading ? (
+      {/* Only when there is nothing to show yet: a live update refreshes the
+          list behind the rows, and swapping them for a spinner closed the
+          member the officer was reading. */}
+      {loading && members.length === 0 ? (
         <div className="card-secondary p-12 text-center" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted mx-auto mb-3 h-8 w-8 animate-spin" />
           <p className="text-theme-text-secondary text-sm">Loading members...</p>
@@ -519,7 +528,7 @@ const InventoryMembersPage: React.FC = () => {
                                       <span className="font-mono break-all">SN: {it.serial_number}</span>
                                     )}
                                     {it.asset_tag && <span className="font-mono break-all">AT: {it.asset_tag}</span>}
-                                    <span className="capitalize">{it.condition.replace('_', ' ')}</span>
+                                    <span className="capitalize">{it.condition.replace(/_/g, ' ')}</span>
                                     <span>Assigned {formatDate(it.assigned_date, tz)}</span>
                                   </div>
                                 </div>

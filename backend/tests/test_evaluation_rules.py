@@ -602,6 +602,15 @@ class TestWeightedOverall:
         content = _content(attendance={"rating": 5}, teamwork={"na": True})
         assert weighted_overall(content, self.items) == 100.0
 
+    def test_half_way_rounds_up_like_the_section_grades(self):
+        # (1 * 25% + 19 * 0%) / 20 = 1.25%, which round() sends down to 1.2.
+        items = {
+            "attendance": self.items["attendance"].model_copy(update={"weight": 1}),
+            "teamwork": self.items["teamwork"].model_copy(update={"weight": 19}),
+        }
+        content = _content(attendance={"rating": 2}, teamwork={"rating": 0})
+        assert weighted_overall(content, items) == 1.3
+
     def test_nothing_rated_is_no_overall(self):
         assert weighted_overall(_content(), self.items) is None
 

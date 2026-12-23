@@ -185,7 +185,7 @@ class TrainingModuleConfigUpdate(BaseModel):
 
     # Rating customization
     rating_label: Optional[str] = Field(None, max_length=100)
-    rating_scale_type: Optional[str] = Field(None, max_length=20)
+    rating_scale_type: Optional[Literal["stars", "competency", "custom"]] = None
     rating_scale_labels: Optional[dict] = None
 
     # Report form sections
@@ -215,7 +215,7 @@ class TrainingModuleConfigUpdate(BaseModel):
     manual_entry_require_apparatus: Optional[bool] = None
     manual_entry_apparatus_ids: Optional[List[str]] = None
     manual_entry_default_start_time: Optional[str] = Field(
-        None, pattern=r"^\d{2}:\d{2}$"
+        None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$"
     )
     manual_entry_default_duration_hours: Optional[float] = Field(None, gt=0, le=48)
 

@@ -21,9 +21,18 @@ interface ResponsePanelProps {
   /** Throw the saved draft away. Saving needs text, so this is the only way
    * to clear one. */
   onDiscard: () => void;
+  /** Whether the box holds text that is not saved, for the page's guard. */
+  onDirtyChange: (dirty: boolean) => void;
 }
 
-export const ResponsePanel: React.FC<ResponsePanelProps> = ({ detail, busy, onSave, onSubmit, onDiscard }) => {
+export const ResponsePanel: React.FC<ResponsePanelProps> = ({
+  detail,
+  busy,
+  onSave,
+  onSubmit,
+  onDiscard,
+  onDirtyChange,
+}) => {
   const tz = useTimezone();
   const part = detail.parts.find((p) => p.kind === 'member_response');
   const saved = part?.content.overall_comment ?? '';
@@ -33,6 +42,13 @@ export const ResponsePanel: React.FC<ResponsePanelProps> = ({ detail, busy, onSa
   useEffect(() => {
     setText(saved);
   }, [saved]);
+
+  const unchanged = text.trim() === saved.trim();
+  const unsaved = !!detail.viewer.can_respond && part?.status !== 'submitted' && !unchanged;
+  useEffect(() => {
+    onDirtyChange(unsaved);
+    return () => onDirtyChange(false);
+  }, [unsaved, onDirtyChange]);
 
   if (part?.status === 'submitted') {
     return (
@@ -52,7 +68,6 @@ export const ResponsePanel: React.FC<ResponsePanelProps> = ({ detail, busy, onSa
 
   if (!detail.viewer.can_respond) return null;
 
-  const unchanged = text.trim() === saved.trim();
   return (
     <section aria-labelledby="response-heading" className="card p-4 sm:p-6">
       <h2 id="response-heading" className="text-theme-text-primary text-lg font-semibold">

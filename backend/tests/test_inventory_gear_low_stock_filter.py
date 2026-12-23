@@ -52,6 +52,7 @@ def service():
     svc.get_low_stock_items_for_alerts = AsyncMock(
         return_value=[_low_row("i-1"), _low_row("i-2")]
     )
+    svc.storage_area_index = AsyncMock(return_value={})
     svc.item_ids_in_low_stock_categories = AsyncMock(return_value=["i-2", "i-3"])
     with patch.object(
         inventory_endpoints,

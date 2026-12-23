@@ -164,6 +164,9 @@ const MyEquipmentPage: React.FC = () => {
   const loadSeq = useRef(0);
   const [equipRequests, setEquipRequests] = useState<EquipmentRequestItem[]>([]);
   const [returnRequests, setReturnRequests] = useState<ReturnRequestItem[]>([]);
+  // Said in the panel, not in a passing toast: "You haven't requested any
+  // equipment" was what stayed on screen after a load that failed.
+  const [requestsError, setRequestsError] = useState<string | null>(null);
   const [showRequests, setShowRequests] = useState(false);
   const [showSizes, setShowSizes] = useState(false);
 
@@ -235,7 +238,7 @@ const MyEquipmentPage: React.FC = () => {
     if (eqResult.status === 'fulfilled') setEquipRequests(eqResult.value.requests ?? []);
     if (retResult.status === 'fulfilled') setReturnRequests(retResult.value ?? []);
     const failure = [eqResult, retResult].find((r) => r.status === 'rejected');
-    if (failure) toast.error(getErrorMessage(failure.reason, 'Failed to load requests'));
+    setRequestsError(failure ? getErrorMessage(failure.reason, 'Failed to load requests') : null);
   }, []);
 
   useEffect(() => {
@@ -259,12 +262,14 @@ const MyEquipmentPage: React.FC = () => {
     equipRequests.filter((r) => r.status === 'pending').length +
     returnRequests.filter((r) => r.status === 'requested').length;
   const totalItems = myGear.length + checkouts.length;
-  // Items the member has already told the quartermaster about, keyed the way
+  // Holdings the member has already told the quartermaster about, keyed the way
   // the server refuses a second notice (create_return_request: one open
-  // `requested` notice per item), so a row offers the button exactly when a
+  // `requested` notice per holding), so a row offers the button exactly when a
   // press would be accepted.
   const notifiedAt = new Map(
-    returnRequests.filter((r) => r.status === 'requested').map((r) => [r.item_id, r.created_at] as const)
+    returnRequests
+      .filter((r) => r.status === 'requested')
+      .map((r) => [r[`${r.return_type}_id`] ?? '', r.created_at] as const)
   );
 
   /* ---------- Extend checkout ---------- */
@@ -289,7 +294,12 @@ const MyEquipmentPage: React.FC = () => {
   };
 
   /* ---------- Return request ---------- */
+  const retQtyValid = Number.isInteger(retQty) && retQty >= 1 && retQty <= returnModal.maxQty;
   const handleReturnRequest = async () => {
+    if (returnModal.returnType === 'issuance' && !retQtyValid) {
+      toast.error(`Enter a whole number from 1 to ${returnModal.maxQty}`);
+      return;
+    }
     setSubmitting(true);
     const refKey =
       returnModal.returnType === 'assignment'
@@ -382,7 +392,7 @@ const MyEquipmentPage: React.FC = () => {
             <StatCard
               icon={<ClipboardList className="h-5 w-5 text-purple-500" />}
               label="Pending requests"
-              value={pendingReqCount}
+              value={requestsError ? '—' : pendingReqCount}
             />
           </div>
         )}
@@ -416,7 +426,8 @@ const MyEquipmentPage: React.FC = () => {
         {showRequests && (
           <div className="card-secondary space-y-4 p-4">
             <h2 className="text-theme-text-primary text-lg font-semibold">My Requests</h2>
-            {equipRequests.length === 0 && returnRequests.length === 0 && (
+            {requestsError && <LoadErrorAlert message={requestsError} onRetry={() => void loadRequests()} />}
+            {!requestsError && equipRequests.length === 0 && returnRequests.length === 0 && (
               <p className="text-theme-text-muted text-sm">You haven&rsquo;t requested any equipment or returns yet.</p>
             )}
             {equipRequests.length > 0 && (
@@ -527,7 +538,7 @@ const MyEquipmentPage: React.FC = () => {
                           lowercase, and without it a member's own kit reads "good"
                           where the same value on every other screen reads "Good". */}
                         <span className={`capitalize ${getConditionColor(g.assignment.condition)}`}>
-                          {g.assignment.condition}
+                          {g.assignment.condition.replace(/_/g, ' ')}
                         </span>
                         <span>Assigned {formatDate(g.receivedAt, tz)}</span>
                       </>
@@ -540,8 +551,8 @@ const MyEquipmentPage: React.FC = () => {
                     )}
                   </div>
                 </div>
-                {notifiedAt.has(g.itemId) ? (
-                  <NotifiedNote at={notifiedAt.get(g.itemId) ?? ''} tz={tz} />
+                {notifiedAt.has(g.refId) ? (
+                  <NotifiedNote at={notifiedAt.get(g.refId) ?? ''} tz={tz} />
                 ) : (
                   <button
                     type="button"
@@ -617,8 +628,8 @@ const MyEquipmentPage: React.FC = () => {
                     <CalendarClock className="mr-1 inline h-3 w-3" />
                     Extend
                   </button>
-                  {notifiedAt.has(c.item_id) ? (
-                    <NotifiedNote at={notifiedAt.get(c.item_id) ?? ''} tz={tz} />
+                  {notifiedAt.has(c.checkout_id) ? (
+                    <NotifiedNote at={notifiedAt.get(c.checkout_id) ?? ''} tz={tz} />
                   ) : (
                     <button
                       type="button"
@@ -773,7 +784,7 @@ const MyEquipmentPage: React.FC = () => {
 const StatCard: React.FC<{
   icon: React.ReactNode;
   label: string;
-  value: number;
+  value: number | string;
   extra?: React.ReactNode;
 }> = ({ icon, label, value, extra }) => (
   <div role="group" aria-label={label} className="card-secondary flex items-center gap-3 p-3">

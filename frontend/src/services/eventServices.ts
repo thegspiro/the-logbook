@@ -1440,6 +1440,9 @@ export interface EquipmentRequestItem {
     size?: string | null;
     min_rank_order?: number | null;
     restricted_to_positions?: string[] | null;
+    /** The two restrictions above in words: the lowest rank allowed, and position names. */
+    min_rank_name?: string | null;
+    restricted_position_names?: string[];
   };
   quantity: number;
   request_type: RequestTypeLiteral;
@@ -1649,6 +1652,11 @@ export interface ItemVariantGroup {
   active: boolean;
   created_at: string;
   updated_at: string;
+  /** Active items in the group. On the list response only. */
+  item_count?: number | null;
+  /** How many of those have nothing on the shelf. On the list response only. */
+  out_of_stock_count?: number | null;
+  /** On the detail response only. */
   items?: InventoryItem[];
 }
 
@@ -2207,11 +2215,12 @@ export interface ReorderRequestUpdate {
 }
 
 export interface ReorderTransition {
-  action: 'approve' | 'mark_ordered' | 'cancel';
+  action: 'approve' | 'mark_ordered' | 'cancel' | 'close_short';
   expected_version: number;
-  vendor_id?: string;
+  /** Null clears it, as for the purchase order; omitted leaves it alone. */
+  vendor_id?: string | null;
   vendor?: string;
-  purchase_order_number?: string;
+  purchase_order_number?: string | null;
 }
 
 export interface ReorderReceiptCreate {
@@ -2503,6 +2512,8 @@ export interface ImpactPlannerNotifiedMember {
 
 export interface ImpactPlannerRequestSizesResponse {
   notified_count: number;
+  /** Asked in the last week, so not asked again. */
+  already_asked_count?: number;
   members: ImpactPlannerNotifiedMember[];
 }
 
@@ -2730,6 +2741,8 @@ export interface IssuanceChargeListItem {
   is_returned: boolean;
   return_condition?: string;
   unit_cost_at_issuance?: number;
+  /** Today's value for units still out, the cost when issued for units returned. */
+  suggested_charge?: number | null;
   charge_status: string;
   charge_amount?: number;
 }

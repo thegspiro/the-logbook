@@ -116,11 +116,14 @@ every screen. Some screens still use older wording: the expanded row on
   views and the admin dashboard
 - **Charges & Cost Recovery** — damage fees or replacement costs attached to
   return/write-off events; pool items snapshot a per-unit replacement cost on
-  each issuance. **Apply Charge** requires an amount above $0. **Reverse
+  each issuance, which is the suggested charge for returned units. Units still
+  out are suggested at today's value, as the return letter, reminders and
+  departure clearance state them _(2026-12-23)_. **Apply Charge** requires an amount above $0. **Reverse
   charge** (`inventory.manage`) returns an applied charge to pending with a
   reason, recorded in the audit log _(2026-12-22)_
 - **Overdue Tracking** — computed at read time; the
-  `inventory_overdue_alerts` scheduled task reports it daily
+  `inventory_overdue_alerts` scheduled task checks daily and emails the member
+  the day a loan is first found overdue, three days later, then weekly
 - **Notification Netting** — offsetting actions (assign → unassign) cancel
   each other's pending notifications in `inventory_notification_queue`
 
@@ -157,7 +160,8 @@ every screen. Some screens still use older wording: the expanded row on
   per-category issue caps by role and period (`annual` / `career` /
   `one_time`). `role_id` NULL applies to all members; the most specific match
   (highest-priority position) wins. Enforced on pool issuance unless an admin
-  sets `override_allowance`; all mutations are audit-logged. A category with
+  sets `override_allowance`; all mutations are audit-logged. Units the member
+  has returned do not count toward the cap. A category with
   no rule is unlimited, and the UI says so in words
 - **Member Size Preferences** — `SizePreferencesModal` lets members edit
   their own sizes (`/inventory/my/size-preferences`) and quartermasters edit
@@ -918,8 +922,8 @@ somebody signed for, and its condition, is quartermaster business.
 
 | Task                         | Frequency                 | Does                                                                                                                                                                      |
 | ---------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inventory_low_stock_alerts` | daily                     | Emails low-stock and reorder-point alerts                                                                                                                                 |
-| `inventory_overdue_alerts`   | daily                     | Reports overdue temporary loans                                                                                                                                           |
+| `inventory_low_stock_alerts` | daily check               | Emails the low-stock list when another item reaches its reorder point, and weekly while any are at or below it                                                            |
+| `inventory_overdue_alerts`   | daily check               | Emails members about overdue temporary loans: the first day, three days later, then weekly                                                                                |
 | `inventory_audit_digest`     | daily check, weekly send  | Emails overdue shelf audits (see [NFC Tags](Module-Inventory-Developer#nfc-tags))                                                                                         |
 | `property_return_reminders`  | daily (cron `45 7 * * *`) | Emails dropped members still holding property a 30-day and then a 90-day reminder, copying the notify roles; one reminder per member per run, the latest threshold passed |
 

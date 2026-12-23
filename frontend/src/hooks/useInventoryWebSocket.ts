@@ -17,6 +17,9 @@ export interface InventoryEvent {
   data: Record<string, unknown>;
 }
 
+/** Failed first connections before giving up: about two minutes, longer than a restart. */
+const MAX_FIRST_CONNECT_RETRIES = 8;
+
 interface UseInventoryWebSocketOptions {
   /** Called when an inventory change event arrives */
   onEvent: (event: InventoryEvent) => void;
@@ -40,6 +43,7 @@ export function useInventoryWebSocket({ onEvent, enabled = true }: UseInventoryW
     // one, so its handlers must not touch shared state.
     let disposed = false;
     let retries = 0;
+    let everOpened = false;
     let socket: WebSocket | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -59,11 +63,10 @@ export function useInventoryWebSocket({ onEvent, enabled = true }: UseInventoryW
 
       try {
         const ws = new WebSocket(url);
-        let opened = false;
         socket = ws;
 
         ws.onopen = () => {
-          opened = true;
+          everOpened = true;
           retries = 0; // Reset backoff on successful connection
         };
 
@@ -83,11 +86,12 @@ export function useInventoryWebSocket({ onEvent, enabled = true }: UseInventoryW
           if (disposed) return;
           // Don't reconnect if intentionally closed (code 1000) or auth failed.
           if (event.code === 1000 || event.code === 4001 || event.code === 4003) return;
-          // 1006 on the very first attempt, before any open, is the server
-          // refusing the upgrade (HTTP 403): treat it as an auth failure to
-          // avoid retrying forever. A connection that opened and then dropped
-          // also closes with 1006, and that one must reconnect.
-          if (event.code === 1006 && !opened && retries === 0) return;
+          // 1006 before any open is either the server refusing the upgrade
+          // (HTTP 403, for a disallowed origin) or a server that is still
+          // starting, and the browser does not say which. So it is retried
+          // for a while, not forever. Once a connection has opened, a drop
+          // is always worth reconnecting.
+          if (event.code === 1006 && !everOpened && retries >= MAX_FIRST_CONNECT_RETRIES) return;
           scheduleReconnect();
         };
 

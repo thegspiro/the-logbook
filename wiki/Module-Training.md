@@ -204,7 +204,13 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   re-uploaded file imports nothing twice. A file holds at most 5,000 rows
   (blank lines do not count); a longer one is refused when it is uploaded, so
   split a larger history into several files. The same limit applies to the
-  API-only record upload, `POST /training/records/import-csv`.
+  API-only record upload, `POST /training/records/import-csv`. That upload
+  follows the same repeat rule _(2026-12-23)_: a row already on file, or on file
+  with different hours, is left out and listed under `notices`. A row with an
+  unreadable value (hours, status, expiration date, credit hours or score) is
+  listed under `errors` and does not stop the others.
+- **Failed classes** _(2026-12-23)_ — a row whose **passed** or **result** column
+  says the member failed is recorded as failed, so no hours are credited.
 - **Registry Integration** — NFPA Standards, NREMT Certifications and Pro Board
   one-click import with source URL citations and last-updated timestamps
 - **National Registry Standard Linkage** — Training categories link to NREMT
@@ -983,9 +989,8 @@ An enrollment past its `target_completion_date` moves to `expired`.
 - **Reopen leaves progress rows untouched** — the member keeps everything they
   finished — and re-runs the rollup, so someone who completed the work while
   expired is marked complete rather than waiting for the next edit.
-- Expiry is **its own daily task**, separate from the weekly
-  `enrollment_deadline_warnings` sweep, so a member-visible state change does
-  not wait on the cadence of a reminder.
+- Expiry is **its own daily task**, separate from the
+  `enrollment_deadline_warnings` reminder sweep, which is also daily.
 
 **See also:** [Compliance Module](Module-Compliance) |
 [Scheduling Module](Module-Scheduling)
@@ -1546,7 +1551,8 @@ credit hours (`external_training_imports.credit_hours`), and
 took from its mapped course, so a re-map or unmap compares against what the
 import actually gave rather than the course's current settings _(2026-11-18,
 #4423, migration `bbeb4867d393`)_; the provider's
-category catalog can be fetched up front (`sync-categories`). Imports feed
+category catalog can be fetched up front (`sync-categories`, Vector Solutions
+only). Imports feed
 pipeline progress only where a requirement allows external credit (see
 [What updates pipeline progress automatically](#what-updates-pipeline-progress-automatically)).
 
@@ -2156,7 +2162,7 @@ The write paths behind them refuse a **newly chosen** former member with a 400
 instructor qualification create, `POST /training/shift-reports/batch` with no
 linked shift, and the lead instructor on training-event create/edit and
 `POST /training/sessions` / `/recurring`. Cohort generation skips a former
-member with the warning "A selected member is no longer a current member."
+member with a warning that names them ("Pat Smith is no longer a current member, so they were not added.")
 A batch linked to a scheduled shift and cohorts generated from class templates
 are not checked, because a member who worked the shift or was named on the
 template may have left since.

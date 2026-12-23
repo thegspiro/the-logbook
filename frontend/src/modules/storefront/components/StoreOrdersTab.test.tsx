@@ -331,6 +331,24 @@ describe('StoreOrdersTab payment handling', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not load orders'));
   });
 
+  it('unticks orders when a filter changes, so a bulk action cannot reach a hidden one', async () => {
+    const user = userEvent.setup();
+    renderTab();
+    await user.click(await screen.findByRole('checkbox', { name: 'Select order ORD-2026-0001' }));
+    expect(screen.getByText('1 selected')).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'fulfilled');
+    expect(screen.queryByText('1 selected')).not.toBeInTheDocument();
+  });
+
+  it('does not take a second press of Set status while the first is running', async () => {
+    const user = userEvent.setup();
+    mockBulkUpdateStatus.mockReturnValue(new Promise(() => undefined));
+    renderTab();
+    await user.click(await screen.findByRole('checkbox', { name: 'Select order ORD-2026-0001' }));
+    await user.click(screen.getByRole('button', { name: 'Set status' }));
+    expect(screen.getByRole('button', { name: 'Set status' })).toBeDisabled();
+  });
+
   // W67: each order's checkbox was a bare 16px box at 390px wide.
   it('gives each order checkbox a touch-sized label', async () => {
     renderTab();

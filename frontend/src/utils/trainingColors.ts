@@ -46,6 +46,7 @@ const TRAINING_STATUS_LABELS: Record<string, string> = {
   expired: 'Expired',
   on_hold: 'On hold',
   withdrawn: 'Withdrawn',
+  [SubmissionStatus.DRAFT]: 'Draft',
   [SubmissionStatus.PENDING_REVIEW]: 'Pending review',
   [SubmissionStatus.APPROVED]: 'Approved',
   [SubmissionStatus.REJECTED]: 'Rejected',

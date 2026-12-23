@@ -241,6 +241,27 @@ describe('TrainingProgramsPage', () => {
     expect(container).toBeInTheDocument();
   });
 
+  it('names the structure in words and counts one day as one', async () => {
+    mockGetPrograms.mockResolvedValue([
+      {
+        id: 'prog-1',
+        name: 'Orientation',
+        description: '',
+        structure_type: 'sequential',
+        time_limit_days: 1,
+        active: true,
+        is_template: false,
+        version: 1,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      },
+    ]);
+    renderWithRouter(<TrainingProgramsPage />);
+
+    expect(await screen.findByRole('link', { name: 'Orientation - Sequential' })).toBeInTheDocument();
+    expect(screen.getByText('1 day')).toBeInTheDocument();
+  });
+
   it('shows the sample-template gallery on the Templates tab', async () => {
     mockHasPermission = true;
     mockGetPrograms.mockResolvedValue([]);
@@ -495,6 +516,7 @@ describe('TrainingProgramsPage', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
 
     expect(await screen.findByText('EMT National Component')).toBeInTheDocument();
+    expect(screen.getByText('National', { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Edit EMT National Component/i })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Registry requirement \(read-only\)/i)).toBeInTheDocument();
   });

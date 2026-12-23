@@ -19,7 +19,12 @@ from app.models.training import TrainingStatus as ModelTrainingStatus
 from app.models.training import TrainingType as ModelTrainingType
 from app.schemas.base import RefusesNull, UTCResponseBase, refuse_attachment_writes
 from app.schemas.checklist import ChecklistItem, coerce_checklist_items
-from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, INT32_MIN
+from app.schemas.column_bounds import (
+    FLOAT32_MAX,
+    INT32_MAX,
+    INT32_MIN,
+    MAX_VALIDITY_MONTHS,
+)
 from app.schemas.enum_validation import validate_enum_value
 from app.services.qualification_service import QUALIFICATIONS, is_department_code
 from app.utils.email_providers import REDACTED_SECRET
@@ -153,7 +158,7 @@ class TrainingCourseBase(BaseModel):
     duration_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     credit_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     prerequisites: Optional[List[str]] = None
-    expiration_months: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    expiration_months: Optional[int] = Field(None, ge=0, le=MAX_VALIDITY_MONTHS)
     instructor: Optional[str] = Field(None, max_length=255)
     max_participants: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     materials_required: Optional[List[str]] = None
@@ -187,7 +192,7 @@ class TrainingCourseUpdate(RefusesNull):
     duration_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     credit_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     prerequisites: Optional[List[str]] = None
-    expiration_months: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    expiration_months: Optional[int] = Field(None, ge=0, le=MAX_VALIDITY_MONTHS)
     instructor: Optional[str] = Field(None, max_length=255)
     max_participants: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     materials_required: Optional[List[str]] = None
@@ -510,7 +515,7 @@ class TrainingRequirementBase(BaseModel):
     description: Optional[str] = None
     requirement_type: RequirementType
     source: RequirementSource = RequirementSource.DEPARTMENT
-    registry_name: Optional[str] = None
+    registry_name: Optional[str] = Field(None, max_length=100)
     registry_code: Optional[str] = Field(None, max_length=50)
     is_editable: bool = True
     # Opt-in: may imported/external training (e.g. Vector Solutions) auto-credit
@@ -755,7 +760,7 @@ class TrainingRequirementUpdate(RefusesNull):
     description: Optional[str] = None
     requirement_type: Optional[RequirementType] = None
     source: Optional[RequirementSource] = None
-    registry_name: Optional[str] = None
+    registry_name: Optional[str] = Field(None, max_length=100)
     registry_code: Optional[str] = Field(None, max_length=50)
     is_editable: Optional[bool] = None
     allows_external_credit: Optional[bool] = None
@@ -1077,7 +1082,6 @@ class ExternalProviderConfig(BaseModel):
 
     # General endpoint overrides
     records_endpoint: Optional[str] = None  # Override default records endpoint path
-    users_endpoint: Optional[str] = None  # Override default users endpoint path
     categories_endpoint: Optional[str] = (
         None  # Override default categories endpoint path
     )
@@ -1094,7 +1098,6 @@ class ExternalProviderConfig(BaseModel):
         None  # JSON path to records array in response (e.g. "data.records")
     )
     additional_headers: Optional[dict] = None
-    date_format: Optional[str] = None  # Date format used by the API
 
     # Daily long-range review time ("HH:MM", org timezone). Frequent pulls
     # run every sync_interval_hours; read by review_time_for.
@@ -1112,9 +1115,7 @@ class ExternalProviderConfig(BaseModel):
             )
         return f"{int(match.group(1)):02d}:{match.group(2)}"
 
-    @field_validator(
-        "records_endpoint", "users_endpoint", "categories_endpoint", "test_endpoint"
-    )
+    @field_validator("records_endpoint", "categories_endpoint", "test_endpoint")
     @classmethod
     def validate_endpoint_path(cls, value: Optional[str]) -> Optional[str]:
         if value is not None:
@@ -1614,8 +1615,9 @@ class BulkTrainingRecordEntry(BaseModel):
     certification_number: Optional[str] = Field(None, max_length=100)
     issuing_agency: Optional[str] = Field(None, max_length=255)
     status: str = "completed"
-    score: Optional[float] = Field(None, ge=0, le=100)
-    passing_score: Optional[float] = Field(None, ge=0, le=100)
+    # A percentage or a raw point total, as on TrainingRecordBase.
+    score: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
+    passing_score: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     passed: Optional[bool] = None
     instructor: Optional[str] = Field(None, max_length=255)
     location: Optional[str] = Field(None, max_length=255)
@@ -1717,9 +1719,10 @@ class DoubleCreditPair(BaseModel):
     detected_at: datetime
     event_record: DoubleCreditRecord
     other_record: DoubleCreditRecord
-    # The other record came from an approved self-report; otherwise an officer
-    # entered it.
+    # The other record came from an approved self-report, or an import wrote it;
+    # neither means an officer entered it.
     other_from_self_report: bool
+    other_imported: bool = False
 
 
 class DoubleCreditView(BaseModel):

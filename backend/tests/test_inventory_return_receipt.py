@@ -8,6 +8,7 @@ import pytest
 
 from app.models.inventory import (
     InventoryItem,
+    InventoryNotificationQueue,
     ItemAssignment,
     ItemCondition,
     ItemIssuance,
@@ -44,6 +45,12 @@ def request(kind=ReturnRequestType.ASSIGNMENT, quantity=1):
     else:
         req.issuance_id = holding_id
     return req
+
+
+def follow_ups(db):
+    """What a receipt opened, leaving out the email it queues for the member."""
+    added = [call.args[0] for call in db.add.call_args_list]
+    return [row for row in added if not isinstance(row, InventoryNotificationQueue)]
 
 
 def service_with(*rows):
@@ -159,7 +166,7 @@ async def test_damaged_gear_creates_follow_up_and_is_not_available():
     assert ok
     assert item.status == ItemStatus.IN_MAINTENANCE
     assert req.follow_up_type == "maintenance"
-    assert db.add.call_count == 1
+    assert len(follow_ups(db)) == 1
 
 
 @pytest.mark.asyncio
@@ -301,8 +308,7 @@ async def test_pool_return_out_of_service_auto_is_maintenance_not_write_off():
     )
     assert ok, error
     assert req.follow_up_type == "maintenance"
-    added = db.add.call_args.args[0]
-    assert type(added).__name__ == "MaintenanceRecord"
+    assert [type(row).__name__ for row in follow_ups(db)] == ["MaintenanceRecord"]
     # The pool row itself stays in service for everyone else.
     assert item.status == ItemStatus.AVAILABLE
 

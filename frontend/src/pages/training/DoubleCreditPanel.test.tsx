@@ -107,4 +107,17 @@ describe('DoubleCreditPanel', () => {
 
     expect(await screen.findByText('No possible double credit')).toBeInTheDocument();
   });
+
+  it('says an imported record was imported, not entered by hand', async () => {
+    const pair = VIEW.items[0];
+    mockGet.mockResolvedValue({
+      items: [{ ...pair, other_from_self_report: false, other_imported: true }],
+      total: 1,
+    });
+    renderWithRouter(<DoubleCreditPanel />);
+
+    const item = (await screen.findAllByRole('listitem'))[0] as HTMLElement;
+    expect(item).toHaveTextContent('Imported');
+    expect(item).not.toHaveTextContent('Entered by hand');
+  });
 });

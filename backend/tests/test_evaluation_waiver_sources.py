@@ -279,7 +279,7 @@ class TestWaiverSources:
         assert summary["value"] == 2
         assert summary["pending"] == 2
         assert [line["event_title"] for line in history] == ["First day", "Last day"]
-        assert history[0]["label"] == "2025-01-01 First day: pending"
+        assert history[0]["label"] == "Jan 1, 2025 First day: pending"
         assert history[0]["session_date"] == "2025-01-01"
 
     async def test_a_session_between_stints_of_membership_is_dropped(
@@ -346,7 +346,7 @@ class TestWaiverSources:
             f"approved by {officer}",
         ]
         assert history[1]["label"] == (
-            f"2025-05-06 Pump drill: approved by {officer} (category: Work)"
+            f"May 6, 2025 Pump drill: approved by {officer} (category: Work)"
         )
         assert history[1]["category"] == "Work"
         assert history[1]["decided_by"] == officer

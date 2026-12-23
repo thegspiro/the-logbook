@@ -20,6 +20,7 @@ import { EmptyState, SkeletonPage } from '../../../components/ux';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import InventoryItemPicker from '../components/InventoryItemPicker';
+import { clearExactMatch } from '../utils/clearMatch';
 import { useChecklistCatalogAccess } from '../hooks/useChecklistCatalogAccess';
 import { equipmentCheckService } from '../services/equipmentCheckApi';
 import type { AutoLinkedGroup, LinkReportGroup, LinkReportResult, SkippedLinkPosition } from '../types/equipmentCheck';
@@ -36,12 +37,12 @@ const CONFIDENCE_LABEL: Record<string, string> = {
   weak: 'possible',
 };
 
-/** Exact matches only. A "likely" one is exactly the call a person makes. */
+/** One exact match only. A "likely" one, or a tie, is exactly the call a person makes. */
 function initialChoices(report: LinkReportResult): Record<string, string> {
   const choices: Record<string, string> = {};
   for (const group of report.groups) {
-    const top = group.suggestions[0];
-    if (top && top.confidence === 'exact') choices[group.key] = top.id;
+    const match = clearExactMatch(group.suggestions);
+    if (match) choices[group.key] = match.id;
   }
   return choices;
 }

@@ -60,6 +60,7 @@ export const EvaluationSetupChecklist: React.FC<EvaluationSetupChecklistProps> =
   const myId = useAuthStore((state) => state.user?.id);
   const canManageRoles = useAuthStore((state) => state.checkPermission('positions.manage_permissions'));
   const [evaluators, setEvaluators] = useState<PersonRef[] | null>(null);
+  const [evaluatorsFailed, setEvaluatorsFailed] = useState(false);
   const [preview, setPreview] = useState<BulkDraftPreview | null>(null);
 
   const published = templates.filter((t) => t.is_active && t.published_version !== null);
@@ -86,8 +87,7 @@ export const EvaluationSetupChecklist: React.FC<EvaluationSetupChecklistProps> =
         if (!cancelled) setEvaluators(options.evaluators);
       })
       .catch(() => {
-        // The step then reads as not yet confirmed; nothing else depends on it.
-        if (!cancelled) setEvaluators(null);
+        if (!cancelled) setEvaluatorsFailed(true);
       });
     return () => {
       cancelled = true;
@@ -152,9 +152,13 @@ export const EvaluationSetupChecklist: React.FC<EvaluationSetupChecklistProps> =
       detail: conductDone
         ? `${evaluators?.length ?? 0} ${evaluators?.length === 1 ? 'member' : 'members'} can conduct evaluations.`
         : `Give the Conduct evaluations permission to the positions that evaluate, such as Captain or Lieutenant. ${
-            evaluators?.length === 0
-              ? 'Until then, nobody can be chosen as an evaluator.'
-              : 'Until then, every evaluation falls to you.'
+            evaluators === null
+              ? evaluatorsFailed
+                ? 'Who can do so now could not be loaded.'
+                : ''
+              : evaluators.length === 0
+                ? 'Until then, nobody can be chosen as an evaluator.'
+                : 'Until then, every evaluation falls to you.'
           }`,
       action:
         !conductDone && canManageRoles ? (

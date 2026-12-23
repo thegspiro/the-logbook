@@ -583,6 +583,7 @@ class TestCreateItemsBulk:
 
     async def test_a_supplied_barcode_is_left_alone(self, inventory_service, mock_db):
         _existing_names(mock_db, [])
+        inventory_service._check_identifier_unique = AsyncMock(return_value=None)
 
         created, _ = await inventory_service.create_items_bulk(
             "org-1", [{"name": "A", "barcode": "MINE-1"}], "user-1"

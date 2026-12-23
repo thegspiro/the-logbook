@@ -439,3 +439,24 @@ describe('RequirementDetailCard', () => {
     });
   });
 });
+
+describe('RequirementDetailCard footer wording', () => {
+  it('says how often as the requirement form does, and names the training type', () => {
+    render(
+      <RequirementDetailCard
+        requirement={{ ...base, frequency: 'biannual', training_type: 'policy_acknowledgment' }}
+        timezone="UTC"
+      />
+    );
+    expect(screen.getByText('Every 2 years (Policy Acknowledgment)')).toBeInTheDocument();
+  });
+
+  it('counts one day as a day', () => {
+    const { rerender } = render(<RequirementDetailCard requirement={{ ...base, days_until_due: -1 }} timezone="UTC" />);
+    expect(screen.getByText('Overdue by 1 day')).toBeInTheDocument();
+    rerender(<RequirementDetailCard requirement={{ ...base, days_until_due: 1 }} timezone="UTC" />);
+    expect(screen.getByText(/\(1 day\)/)).toBeInTheDocument();
+    rerender(<RequirementDetailCard requirement={{ ...base, days_until_due: 0 }} timezone="UTC" />);
+    expect(screen.getByText(/\(today\)/)).toBeInTheDocument();
+  });
+});

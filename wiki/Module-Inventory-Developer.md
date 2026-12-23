@@ -466,7 +466,7 @@ GET    /api/v1/inventory/not-seen/export                 # The same as CSV, up t
   holders only: lookups in the scanner or through a written tag, and every
   put-away with where the item came from. A member opening a written tag from
   their own phone is not recorded. The item page shows the most recent taps
-  as **Last Seen (NFC)**.
+  as **Last Seen**.
 - **Shelf audits** (`/inventory/shelf-audit`). The expected set is the active
   items recorded on exactly that storage area (not its children) whose status
   does not already place them elsewhere (assigned, checked out, lost, stolen,
@@ -782,6 +782,7 @@ PATCH  /api/v1/inventory/items/{id}/nfpa-compliance      # Update NFPA complianc
 DELETE /api/v1/inventory/items/{id}/nfpa-compliance      # Remove NFPA compliance record
 GET    /api/v1/inventory/items/{id}/exposures            # List exposure records
 POST   /api/v1/inventory/items/{id}/exposures            # Log exposure event
+POST   /api/v1/inventory/items/{id}/exposures/{exposure_id}/decon  # Record a pending decontamination as done
 GET    /api/v1/inventory/nfpa/summary                    # NFPA compliance dashboard
 GET    /api/v1/inventory/nfpa/retirement-due             # Items nearing 10-year retirement
 ```
@@ -797,7 +798,7 @@ GET    /api/v1/inventory/impact-planner/options          # Filter options (ranks
 POST   /api/v1/inventory/impact-planner                  # Analyze impact for a filter set → matched members, per-size breakdown, counts
 POST   /api/v1/inventory/impact-planner/reorder          # Create one pending reorder request per size with a shortfall (pre-priced)
 POST   /api/v1/inventory/impact-planner/issue            # Bulk-issue matching on-hand pool stock to members who need it
-POST   /api/v1/inventory/impact-planner/request-sizes    # Notify (in-app) members who need the item but have no size on file
+POST   /api/v1/inventory/impact-planner/request-sizes    # Email and notify (in-app) members who need the item but have no size on file; not repeated within 7 days
 POST   /api/v1/inventory/impact-planner/pdf              # Stream a print-ready PDF summary
 GET    /api/v1/inventory/impact-planner/plans            # List saved plans
 POST   /api/v1/inventory/impact-planner/plans            # Save a named plan (filter set)

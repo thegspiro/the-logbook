@@ -168,8 +168,11 @@ export const BulkDraftDialog: React.FC<BulkDraftDialogProps> = ({ isOpen, onClos
         {result ? (
           <div className="space-y-3 text-sm">
             <p className="text-theme-text-primary">
-              Drafted {result.drafted} {result.drafted === 1 ? 'evaluation' : 'evaluations'}. Each member and evaluator
-              has been emailed that their part is open.
+              {result.drafted === 0
+                ? 'No evaluations were drafted.'
+                : `Drafted ${result.drafted} ${
+                    result.drafted === 1 ? 'evaluation' : 'evaluations'
+                  }. Everyone whose part is open now has been emailed.`}
             </p>
             {failures.length > 0 && (
               <div>

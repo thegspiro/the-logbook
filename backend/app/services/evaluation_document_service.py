@@ -106,7 +106,8 @@ def format_figure(entry: Optional[Dict[str, Any]], unit: str) -> str:
             return "None"
         return ", ".join(
             (
-                f"{v.get('label')} (expires {v['expires_on']})"
+                f"{v.get('label')} "
+                f"(expires {_day(date.fromisoformat(v['expires_on']))})"
                 if v.get("expires_on")
                 else str(v.get("label"))
             )

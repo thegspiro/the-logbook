@@ -293,23 +293,27 @@ const ComplianceMatrixTab: React.FC = () => {
   const classOptions = MEMBER_CLASS_ORDER.filter((c) => classesPresent.includes(c) || c === classFilter);
   const showClassFilter = classesPresent.length > 1 || classFilter !== 'all';
 
-  const groups = useMemo<QueueGroup[]>(() => {
+  /** The members the filter and the search leave on the By member list. */
+  const visibleMembers = useMemo(() => {
     const q = query.trim().toLowerCase();
+    // Filter on open items, not standing. The dashboard's Members Needing
+    // Intervention list — which is what links here with status=noncompliant —
+    // is built from a non-empty unmet list with no threshold applied. Where
+    // an org sets a compliant threshold below 100%, a member can hold unmet
+    // requirements and still be labelled compliant, so filtering by standing
+    // hid the very member the coordinator was sent to look at, and could
+    // report that nobody is behind.
+    // An exempt member is on no attention list (owner decision 2026-12-15).
+    const people = onlyBehind ? evaluated.filter((m) => m.open > 0 && m.standing !== Standing.EXEMPT) : evaluated;
+    return q ? people.filter((m) => m.member.member_name.toLowerCase().includes(q)) : people;
+  }, [evaluated, onlyBehind, query]);
+
+  const groups = useMemo<QueueGroup[]>(() => {
     if (axis === 'members') {
-      // Filter on open items, not standing. The dashboard's Members Needing
-      // Intervention list — which is what links here with status=noncompliant —
-      // is built from a non-empty unmet list with no threshold applied. Where
-      // an org sets a compliant threshold below 100%, a member can hold unmet
-      // requirements and still be labelled compliant, so filtering by standing
-      // hid the very member the coordinator was sent to look at, and could
-      // report that nobody is behind.
-      // An exempt member is on no attention list (owner decision 2026-12-15).
-      let people = onlyBehind ? evaluated.filter((m) => m.open > 0 && m.standing !== Standing.EXEMPT) : evaluated;
-      if (q) people = people.filter((m) => m.member.member_name.toLowerCase().includes(q));
       const ordered =
         sort === 'az'
-          ? [...people].sort((a, b) => a.member.member_name.localeCompare(b.member.member_name))
-          : rankMembers(people);
+          ? [...visibleMembers].sort((a, b) => a.member.member_name.localeCompare(b.member.member_name))
+          : rankMembers(visibleMembers);
       const toItem = (m: EvaluatedMember): QueueItem => ({
         id: m.member.user_id,
         title: m.member.member_name,
@@ -345,6 +349,7 @@ const ComplianceMatrixTab: React.FC = () => {
     // across the selected class — they are computed from every member in it,
     // not the behind-only set — but a requirement nobody is behind on is not
     // part of the queue.
+    const q = query.trim().toLowerCase();
     let rolled = onlyBehind ? rollups.filter((r) => r.behind.length > 0) : rollups;
     if (q) rolled = rolled.filter((r) => r.requirement.name.toLowerCase().includes(q));
     const ordered =
@@ -386,7 +391,7 @@ const ComplianceMatrixTab: React.FC = () => {
         items: ordered.filter((r) => r.total === 0).map(toItem),
       },
     ].filter((g) => g.items.length > 0);
-  }, [axis, evaluated, onlyBehind, query, rollups, sort]);
+  }, [axis, onlyBehind, query, rollups, sort, visibleMembers]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const activeId = flat.some((i) => i.id === selectedId) ? selectedId : (flat[0]?.id ?? null);
@@ -415,7 +420,10 @@ const ComplianceMatrixTab: React.FC = () => {
       'Percent',
       ...certifications.map((r) => `${r.name} expiry`),
     ];
-    const rows = evaluated.map((m) => [
+    // The members on screen. The requirement view searches requirements, not
+    // people, so from there the export is the whole roster of the class.
+    const exported = axis === 'members' ? visibleMembers : evaluated;
+    const rows = exported.map((m) => [
       m.member.member_name,
       m.member.membership_type ?? '',
       m.member.member_class ?? '',
@@ -426,7 +434,7 @@ const ComplianceMatrixTab: React.FC = () => {
       ...certifications.map((r) => certificationExpiryText(cellFor(m, r.id))),
     ]);
     downloadCsv(buildCsv([header, ...rows]), 'compliance-matrix.csv');
-  }, [evaluated, requirements]);
+  }, [axis, evaluated, requirements, visibleMembers]);
 
   if (loading) {
     // SkeletonPage is itself the live region. Wrapping it in a second
@@ -615,11 +623,11 @@ const ComplianceMatrixTab: React.FC = () => {
           </span>
           {onlyBehind && (
             <span className="ml-auto inline-flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-500/10 py-1 pr-1 pl-2.5 text-xs font-semibold text-red-700 dark:text-red-300">
-              Non-compliant + at risk only
+              {axis === 'members' ? 'Only members with something open' : 'Only requirements someone is behind on'}
               <button
                 type="button"
                 onClick={clearStatusFilter}
-                aria-label="Show all members"
+                aria-label={axis === 'members' ? 'Show all members' : 'Show all requirements'}
                 className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-red-500/20 leading-none"
               >
                 ×
@@ -768,13 +776,15 @@ const ComplianceMatrixTab: React.FC = () => {
               <div className="p-6">
                 <EmptyState
                   icon={CalendarCheck}
-                  title={onlyBehind ? 'Nobody is behind' : 'Nothing to show'}
+                  title={onlyBehind && !query.trim() ? 'Nobody is behind' : 'Nothing to show'}
                   description={
-                    onlyBehind
-                      ? 'Every tracked member meets their requirements as evaluated. Clear the filter to see the full roster.'
-                      : classFilter !== 'all' && evaluated.length === 0
-                        ? `No ${MEMBER_CLASS_LABELS[classFilter].toLowerCase()} members are tracked. Choose All to see the full roster.`
-                        : 'No members matched this search.'
+                    query.trim()
+                      ? `No ${axis === 'members' ? 'members' : 'requirements'} matched this search.`
+                      : onlyBehind
+                        ? 'Every tracked member meets their requirements as evaluated. Clear the filter to see the full roster.'
+                        : classFilter !== 'all' && evaluated.length === 0
+                          ? `No ${MEMBER_CLASS_LABELS[classFilter].toLowerCase()} members are tracked. Choose All to see the full roster.`
+                          : 'No members or requirements are tracked.'
                   }
                 />
               </div>

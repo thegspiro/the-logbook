@@ -131,6 +131,7 @@ class TestScheduledTaskSalutation:
         db = MagicMock()
         db.execute = AsyncMock(return_value=org_result)
         checkout = SimpleNamespace(
+            id="loan-1",
             user_id="u1",
             user=_terry(),
             item=SimpleNamespace(name="Radio"),

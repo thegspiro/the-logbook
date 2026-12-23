@@ -19,6 +19,8 @@ import { Pagination } from '../components/ux';
 import { TrainingPageHeader } from '../components/training/TrainingPageHeader';
 import { DEFAULT_PAGE_SIZE } from '../constants/config';
 import { attributionName } from '../utils/memberName';
+import { formatScore } from '../utils/skillScoreFormat';
+import { memberTestStanding, skillTestStatusLabel } from '../utils/skillTestStatus';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 
 // ── Sub-components ─────────────────────────────────────────────
@@ -38,7 +40,7 @@ const ResultBadge: React.FC<{ result: string }> = ({ result }) => {
       aria-live="polite"
       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[result] ?? styles['incomplete']}`}
     >
-      {result.replace('_', ' ')}
+      {skillTestStatusLabel(result)}
     </span>
   );
 };
@@ -107,7 +109,7 @@ const TestHistoryCard: React.FC<{
                 role="status"
                 className="inline-flex items-center rounded-full bg-purple-500/10 px-2.5 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-500/20 dark:text-purple-400"
               >
-                awaiting validation
+                Awaiting validation
               </span>
             ) : (
               test.result !== 'incomplete' && <ResultBadge result={test.result} />
@@ -122,9 +124,9 @@ const TestHistoryCard: React.FC<{
           {test.pending_validation ? (
             <span className="text-theme-text-muted flex items-center gap-1 text-sm">
               <Clock className="h-4 w-4" />
-              Under review
+              {memberTestStanding(test)}
             </span>
-          ) : test.overall_score != null ? (
+          ) : test.status === 'completed' && test.overall_score != null ? (
             <div className="flex items-center gap-1.5">
               {test.result === 'pass' ? (
                 <CheckCircle2 className="h-5 w-5 text-green-500" />
@@ -134,13 +136,13 @@ const TestHistoryCard: React.FC<{
               <p
                 className={`text-lg font-bold ${test.result === 'pass' ? 'text-green-700 dark:text-green-600' : test.result === 'fail' ? 'text-red-600' : 'text-theme-text-primary'}`}
               >
-                {Math.round(test.overall_score)}%
+                {formatScore(test.overall_score)}
               </p>
             </div>
           ) : (
             <span className="text-theme-text-muted flex items-center gap-1 text-sm">
-              <Clock className="h-4 w-4" />
-              In Progress
+              {(test.status === 'draft' || test.status === 'in_progress') && <Clock className="h-4 w-4" />}
+              {memberTestStanding(test)}
             </span>
           )}
         </div>

@@ -23,3 +23,11 @@ export const isCertificationExpiringSoon = (expirationDate: string | null | unde
   const days = calendarDaysFromToday(expirationDate, timezone);
   return days !== null && days >= 0 && days <= CERTIFICATION_EXPIRING_SOON_DAYS;
 };
+
+/**
+ * Whether a training record is a certificate the member holds: completed and
+ * not voided. A failed, scheduled or voided record keeps its expiry date, but
+ * the server counts expirations on completed records only.
+ */
+export const isHeldCertificate = (record: { status: string; voided_at?: string | null | undefined }): boolean =>
+  record.status === 'completed' && !record.voided_at;

@@ -146,11 +146,12 @@ export const RequirementMonthlyHours: React.FC<{ requirement: RequirementDetail 
         <div id={panelId} className="mt-1">
           <p className="text-theme-text-muted mb-2 text-xs">
             {hours?.length ? formatHoursTowardTarget(total, requirement.required_hours) : oneDecimal(total)}{' '}
-            {units.short} over {months.length} {months.length === 1 ? 'month' : 'months'}
+            {hours?.length ? units.short : requirementUnit(requirement.requirement_type, total) || units.short} over{' '}
+            {months.length} {months.length === 1 ? 'month' : 'months'}
             {excused.length > 0 && (
               <>
                 {' '}
-                ({oneDecimal(excusedHours)} {units.excusedVerb}
+                ({units.format(excusedHours)} {units.excusedVerb}
                 {excusedPhrase(excused)})
               </>
             )}

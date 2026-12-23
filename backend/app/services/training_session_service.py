@@ -48,7 +48,7 @@ from app.models.training import (
     TrainingStatus,
     TrainingType,
 )
-from app.models.user import Organization, Role, User
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, Role, User
 from app.schemas.organization import mandatory_for_tiers
 from app.schemas.training_session import (
     AttendeeApprovalData,
@@ -59,6 +59,7 @@ from app.schemas.training_session import (
     TrainingSessionLinkageUpdate,
 )
 from app.services.admin_hours_service import AdminHoursService
+from app.services.attendance_waiver_service import add_months
 from app.services.event_audience_service import EventAudienceService
 from app.services.event_service import (
     EventService,
@@ -1313,6 +1314,10 @@ class TrainingSessionService:
             course_code = session_data.course_code
             course_id = None
         credit_hours, training_type = _course_fills_blanks(session_data, course)
+        instructor = session_data.instructor or (course.instructor if course else None)
+        expiration_months = session_data.expiration_months
+        if expiration_months is None and course is not None:
+            expiration_months = course.expiration_months or None
 
         # Check for location double-booking
         if session_data.location_id:
@@ -1358,10 +1363,10 @@ class TrainingSessionService:
                 "course_code": course_code,
                 "training_type": training_type,
                 "credit_hours": credit_hours,
-                "instructor": session_data.instructor,
+                "instructor": instructor,
                 "issues_certification": session_data.issues_certification,
                 "issuing_agency": session_data.issuing_agency,
-                "expiration_months": session_data.expiration_months,
+                "expiration_months": expiration_months,
                 "auto_create_records": session_data.auto_create_records,
             },
             created_by=created_by,
@@ -1391,14 +1396,14 @@ class TrainingSessionService:
             course_code=course_code,
             training_type=TrainingType(training_type),
             credit_hours=credit_hours,
-            instructor=session_data.instructor,
+            instructor=instructor,
             instructor_id=(
                 str(session_data.instructor_id) if session_data.instructor_id else None
             ),
             issues_certification=session_data.issues_certification,
             certification_number_prefix=session_data.certification_number_prefix,
             issuing_agency=session_data.issuing_agency,
-            expiration_months=session_data.expiration_months,
+            expiration_months=expiration_months,
             counts_toward_certification=session_data.counts_toward_certification,
             auto_create_records=session_data.auto_create_records,
             require_completion_confirmation=session_data.require_completion_confirmation,
@@ -1472,6 +1477,10 @@ class TrainingSessionService:
             course_code = session_data.course_code
             course_id = None
         credit_hours, training_type = _course_fills_blanks(session_data, course)
+        instructor = session_data.instructor or (course.instructor if course else None)
+        expiration_months = session_data.expiration_months
+        if expiration_months is None and course is not None:
+            expiration_months = course.expiration_months or None
 
         # Build event data dict for EventService.create_recurring_event
         event_data = {
@@ -1504,10 +1513,10 @@ class TrainingSessionService:
                 "course_code": course_code,
                 "training_type": training_type,
                 "credit_hours": credit_hours,
-                "instructor": session_data.instructor,
+                "instructor": instructor,
                 "issues_certification": session_data.issues_certification,
                 "issuing_agency": session_data.issuing_agency,
-                "expiration_months": session_data.expiration_months,
+                "expiration_months": expiration_months,
                 "auto_create_records": session_data.auto_create_records,
             },
             # Recurrence fields (popped by EventService.create_recurring_event)
@@ -1555,7 +1564,7 @@ class TrainingSessionService:
                 course_code=course_code,
                 training_type=TrainingType(training_type),
                 credit_hours=credit_hours,
-                instructor=session_data.instructor,
+                instructor=instructor,
                 instructor_id=(
                     str(session_data.instructor_id)
                     if session_data.instructor_id
@@ -1564,7 +1573,7 @@ class TrainingSessionService:
                 issues_certification=session_data.issues_certification,
                 certification_number_prefix=session_data.certification_number_prefix,
                 issuing_agency=session_data.issuing_agency,
-                expiration_months=session_data.expiration_months,
+                expiration_months=expiration_months,
                 counts_toward_certification=session_data.counts_toward_certification,
                 auto_create_records=session_data.auto_create_records,
                 require_completion_confirmation=session_data.require_completion_confirmation,
@@ -1721,9 +1730,17 @@ class TrainingSessionService:
                 duration = EventService.override_span(event, rsvp, effective_end)
             if duration is None:
                 duration = rsvp.attendance_duration_minutes
-            if not check_in or not check_out or duration is None or duration <= 0:
+            if duration is None:
+                continue
+            if duration > 0 and (not check_in or not check_out):
                 continue
             try:
+                if duration <= 0:
+                    # Approved for no credit: the hours finalize wrote go too.
+                    await admin_hours.delete_event_attendance_entries(
+                        str(rsvp.id), str(event.organization_id)
+                    )
+                    continue
                 await admin_hours.credit_event_attendance(
                     organization_id=str(event.organization_id),
                     user_id=str(rsvp.user_id),
@@ -1975,7 +1992,9 @@ class TrainingSessionService:
             approval_token=secrets.token_urlsafe(48),
             token_expires_at=now + APPROVAL_TOKEN_TTL,
             status=ApprovalStatus.PENDING,
-            approval_deadline=effective_end
+            # Counted from when attendance was finalized, as the form says; a
+            # late finalize would otherwise send a deadline already past.
+            approval_deadline=max(effective_end, now)
             + timedelta(days=training_session.approval_deadline_days or 7),
             attendee_data=attendee_data,
         )
@@ -2832,6 +2851,9 @@ class TrainingSessionService:
                 .join(user_roles, User.id == user_roles.c.user_id)
                 .where(user_roles.c.position_id == training_officer_role.id)
                 .where(User.organization_id == str(organization_id))
+                # A former or suspended member keeps the position row.
+                .where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))
+                .where(User.deleted_at.is_(None))
             )
             training_officers = list(users_result.scalars().all())
             if event is not None and event.is_restricted:
@@ -3099,6 +3121,13 @@ class TrainingSessionService:
             for a in attendees
         ):
             return False, "Approved minutes cannot be negative"
+        if any(
+            a.override_check_in_at is not None
+            and a.override_check_out_at is not None
+            and a.override_check_out_at <= a.override_check_in_at
+            for a in attendees
+        ):
+            return False, "A member's check-out must be after their check-in"
 
         # Every member approved still has their attendance on the event. One
         # removed since cannot be credited from the officer's figure alone —
@@ -3292,6 +3321,22 @@ class TrainingSessionService:
         course_code = getattr(training_session, "course_code", None) or (
             training_session.course.code if training_session.course else None
         )
+        # The form's certification settings, on every record the session writes.
+        # The session holds the course's own renewal period when the form left
+        # it blank.
+        expires_on = (
+            add_months(event_date, training_session.expiration_months)
+            if training_session.expiration_months
+            else None
+        )
+        issuing_agency = (
+            training_session.issuing_agency
+            if training_session.issues_certification
+            else None
+        )
+        credit_hours = float(training_session.credit_hours or 0)
+        # The record's column is shorter than the event's.
+        location = (getattr(event, "location", None) or "")[:255] or None
         now = datetime.now(timezone.utc)
         earlier_credited = await self._earlier_approved_user_ids(
             str(training_session.id),
@@ -3385,6 +3430,14 @@ class TrainingSessionService:
                 if old_course_id and old_course_id != new_course_id:
                     detached_courses.append((user_id, old_course_id))
                 existing_record.course_id = new_course_id
+                existing_record.credit_hours = credit_hours
+                existing_record.instructor = training_session.instructor
+                existing_record.location = location
+                # A blank here leaves an officer's own entry on the record.
+                if expires_on:
+                    existing_record.expiration_date = expires_on
+                if issuing_agency:
+                    existing_record.issuing_agency = issuing_agency
                 existing_record.updated_at = now
                 completed_records.append(existing_record)
             else:
@@ -3409,11 +3462,12 @@ class TrainingSessionService:
                     scheduled_date=event_date,
                     completion_date=event_date,
                     hours_completed=hours_completed,
-                    credit_hours=float(training_session.credit_hours or 0),
+                    credit_hours=credit_hours,
                     status=TrainingStatus.COMPLETED,
                     instructor=training_session.instructor,
-                    # The record's column is shorter than the event's.
-                    location=(getattr(event, "location", None) or "")[:255] or None,
+                    location=location,
+                    expiration_date=expires_on,
+                    issuing_agency=issuing_agency,
                     created_by=str(approved_by) if approved_by else None,
                 )
                 self.db.add(training_record)

@@ -266,7 +266,7 @@ GarmentStyleLiteral = Literal[
 class InventoryVendorContactBase(BaseModel):
     """Shared fields for a named person at a vendor"""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
     title: Optional[str] = Field(None, max_length=150)
     email: Optional[str] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=50)
@@ -282,7 +282,7 @@ class InventoryVendorContactCreate(InventoryVendorContactBase):
 class InventoryVendorContactUpdate(BaseModel):
     """Schema for updating a vendor contact"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     title: Optional[str] = Field(None, max_length=150)
     email: Optional[str] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=50)
@@ -313,7 +313,7 @@ class InventoryVendorContactResponse(UTCResponseBase):
 class InventoryVendorBase(BaseModel):
     """Shared vendor fields"""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
     account_number: Optional[str] = Field(None, max_length=100)
     website: Optional[str] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=50)
@@ -343,7 +343,7 @@ class InventoryVendorCreate(InventoryVendorBase):
 class InventoryVendorUpdate(BaseModel):
     """Schema for updating a vendor"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     account_number: Optional[str] = Field(None, max_length=100)
     website: Optional[str] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=50)
@@ -411,7 +411,7 @@ class UnlinkedVendorName(UTCResponseBase):
 class VendorAttachNameRequest(BaseModel):
     """Attach every row carrying this typed-in name to a vendor."""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
 
 
 class VendorAttachNameResult(UTCResponseBase):
@@ -831,6 +831,9 @@ class InventoryItemUpdate(BaseModel):
     status_notes: Optional[FreeText] = None
     tracking_type: Optional[TrackingTypeLiteral] = None
     quantity: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    # The count the editor loaded. Sent with ``quantity``, it refuses the write
+    # when stock was issued or received while the form was open. Not a column.
+    expected_quantity: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     unit_of_measure: Optional[str] = Field(None, max_length=50)
     reorder_point: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     apparatus_only: Optional[bool] = None
@@ -1070,6 +1073,8 @@ class InventoryLotResponse(InventoryLotBase):
     created_at: datetime
     updated_at: datetime
     created_by: Optional[UUID] = None
+    # Set by the lists of an item's lots: an active recall names this number.
+    recalled: bool = False
 
     model_config = _response_config
 
@@ -1123,7 +1128,7 @@ class ItemAssignmentBase(BaseModel):
 
     assignment_type: AssignmentTypeLiteral = "permanent"
     assignment_reason: Optional[FreeText] = None
-    expected_return_date: Optional[datetime] = None
+    expected_return_date: Optional[UTCDateTime] = None
 
 
 def _require_future_return(value: Optional[datetime], field: str) -> None:
@@ -1769,7 +1774,7 @@ class BatchScanItem(BaseModel):
         ...,
         description="Operation for individually tracked items; pool items follow issuance policy",
     )
-    expected_return_at: Optional[datetime] = Field(
+    expected_return_at: Optional[UTCDateTime] = Field(
         default=None,
         description=(
             "Required expected return date for a temporary assignment or a "
@@ -2009,7 +2014,7 @@ class PutAwayResponse(BaseModel):
 class EquipmentRequestCreate(BaseModel):
     """Schema for creating an equipment request"""
 
-    item_name: str = Field(..., min_length=1, max_length=255)
+    item_name: EntityName
     item_id: Optional[UUID] = None
     category_id: Optional[UUID] = None
     quantity: int = Field(default=1, ge=1, le=INT32_MAX)
@@ -2163,7 +2168,7 @@ class EquipmentRequestFulfill(BaseModel):
 class StorageAreaCreate(BaseModel):
     """Schema for creating a storage area"""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
     label: Optional[str] = Field(None, max_length=100)
     description: Optional[FreeText] = None
     storage_type: StorageTypeLiteral
@@ -2176,7 +2181,7 @@ class StorageAreaCreate(BaseModel):
 class StorageAreaUpdate(BaseModel):
     """Schema for updating a storage area"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     label: Optional[str] = Field(None, max_length=100)
     description: Optional[FreeText] = None
     storage_type: Optional[StorageTypeLiteral] = None
@@ -2355,6 +2360,13 @@ class NFPAExposureRecordCreate(BaseModel):
     decon_completed_date: Optional[date] = None
     decon_method: Optional[str] = Field(None, max_length=255)
     user_id: Optional[UUID] = None
+
+
+class NFPAExposureDeconComplete(BaseModel):
+    """Schema for recording that an exposure's decontamination was done"""
+
+    decon_completed_date: date
+    decon_method: Optional[str] = Field(None, max_length=255)
 
 
 class NFPAExposureRecordResponse(UTCResponseBase):
@@ -2581,13 +2593,17 @@ class AllowanceCheckResponse(BaseModel):
 class IssuanceChargeRequest(BaseModel):
     """Record a cost-recovery charge for a lost/damaged issued item."""
 
-    charge_status: ChargeStatusLiteral = Field(
+    # "none" and "pending" are where a charge starts, not a decision about it.
+    charge_status: Literal["charged", "waived"] = Field(
         ..., description="Set to 'charged' or 'waived'"
     )
     charge_amount: Optional[Decimal] = Field(
         None,
         ge=0,
-        description="Amount to charge (defaults to unit_cost_at_issuance)",
+        description=(
+            "Amount to charge. Defaults to today's value for units still out, "
+            "and to the cost when issued for units returned"
+        ),
         le=MONEY_MAX,
     )
     reason: Optional[FreeText] = Field(
@@ -2618,6 +2634,8 @@ class IssuanceChargeListItem(UTCResponseBase):
     is_returned: bool
     return_condition: Optional[str] = None
     unit_cost_at_issuance: Optional[Decimal] = None
+    # What to charge unless the officer enters another figure.
+    suggested_charge: Optional[Decimal] = None
     charge_status: str = "none"
     charge_amount: Optional[Decimal] = None
 
@@ -2730,7 +2748,7 @@ class ReorderRequestCreate(BaseModel):
 
     item_id: Optional[UUID] = None
     category_id: Optional[UUID] = None
-    item_name: str = Field(..., min_length=1, max_length=255)
+    item_name: EntityName
     quantity_requested: int = Field(default=1, ge=1, le=INT32_MAX)
     vendor: Optional[str] = Field(None, max_length=255)
     vendor_contact: Optional[str] = Field(None, max_length=255)
@@ -2750,7 +2768,7 @@ class ReorderRequestUpdate(BaseModel):
     # Null clears the category; a non-null id must belong to the caller's org
     # (checked by the service, as on create).
     category_id: Optional[UUID] = None
-    item_name: Optional[str] = Field(None, min_length=1, max_length=255)
+    item_name: Optional[EntityName] = None
     quantity_requested: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     quantity_received: Optional[int] = Field(None, ge=0, le=INT32_MAX)
     vendor: Optional[str] = Field(None, max_length=255)
@@ -2768,7 +2786,7 @@ class ReorderRequestUpdate(BaseModel):
 class ReorderTransitionRequest(BaseModel):
     """A normal workflow transition. expected_version prevents stale writes."""
 
-    action: Literal["approve", "mark_ordered", "cancel"]
+    action: Literal["approve", "mark_ordered", "cancel", "close_short"]
     expected_version: int = Field(..., ge=1, le=INT32_MAX)
     vendor_id: Optional[UUID] = None
     vendor: Optional[str] = Field(None, max_length=255)
@@ -2838,7 +2856,7 @@ class ReorderRequestResponse(UTCResponseBase):
 class ItemVariantGroupCreate(BaseModel):
     """Schema for creating a variant group (groups pool items by product)"""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
     description: Optional[FreeText] = None
     category_id: Optional[UUID] = None
     base_price: Optional[Decimal] = Field(None, ge=0, le=MONEY_MAX)
@@ -2849,7 +2867,7 @@ class ItemVariantGroupCreate(BaseModel):
 class ItemVariantGroupUpdate(BaseModel):
     """Schema for updating a variant group"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     description: Optional[FreeText] = None
     category_id: Optional[UUID] = None
     base_price: Optional[Decimal] = Field(None, ge=0, le=MONEY_MAX)
@@ -2872,6 +2890,10 @@ class ItemVariantGroupResponse(UTCResponseBase):
     active: bool
     created_at: datetime
     updated_at: datetime
+    # Set by the list endpoint only: the group's active items, and how many of
+    # them have nothing on the shelf.
+    item_count: Optional[int] = None
+    out_of_stock_count: Optional[int] = None
 
     model_config = _response_config
 
@@ -2894,7 +2916,7 @@ class EquipmentKitItemCreate(BaseModel):
 
     item_id: Optional[UUID] = None
     category_id: Optional[UUID] = None
-    item_name: str = Field(..., min_length=1, max_length=255)
+    item_name: EntityName
     quantity: int = Field(default=1, ge=1, le=INT32_MAX)
     size_selectable: bool = False
     optional: bool = False
@@ -2903,7 +2925,7 @@ class EquipmentKitItemCreate(BaseModel):
 class EquipmentKitCreate(BaseModel):
     """Schema for creating an equipment kit template"""
 
-    name: str = Field(..., min_length=1, max_length=255)
+    name: EntityName
     description: Optional[FreeText] = None
     restricted_to_roles: Optional[List[str]] = None
     min_rank_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
@@ -2915,7 +2937,7 @@ class EquipmentKitCreate(BaseModel):
 class EquipmentKitUpdate(BaseModel):
     """Schema for updating an equipment kit"""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     description: Optional[FreeText] = None
     restricted_to_roles: Optional[List[str]] = None
     min_rank_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
@@ -3028,6 +3050,9 @@ class KitIssueRequest(StockRequestKey):
     """
 
     selections: Dict[UUID, UUID] = Field(default_factory=dict)
+    # Optional lines this member does not need. Naming a required one is
+    # refused.
+    skipped_lines: List[UUID] = Field(default_factory=list)
 
 
 # ============================================
@@ -3266,7 +3291,7 @@ class ImpactPlannerOptionsResponse(BaseModel):
 class ImpactPlanCreate(BaseModel):
     """Create a saved, named impact-planner scenario."""
 
-    name: str = Field(min_length=1, max_length=255)
+    name: EntityName
     description: Optional[FreeText] = None
     filters: ImpactPlannerRequest
 
@@ -3274,7 +3299,7 @@ class ImpactPlanCreate(BaseModel):
 class ImpactPlanUpdate(BaseModel):
     """Update a saved impact-planner scenario."""
 
-    name: Optional[str] = Field(None, min_length=1, max_length=255)
+    name: Optional[EntityName] = None
     description: Optional[FreeText] = None
     filters: Optional[ImpactPlannerRequest] = None
 
@@ -3356,6 +3381,8 @@ class ImpactPlannerRequestSizesResponse(BaseModel):
     """Summary of a request-sizes run from an impact plan."""
 
     notified_count: int
+    # Asked in the last week, so not asked again by this run.
+    already_asked_count: int = 0
     members: List[ImpactPlannerNotifiedMember]
 
 

@@ -57,7 +57,7 @@ class TestRescheduleCrossCohortRejected:
                 db=db,
                 current_user=_user(),
             )
-        assert exc.value.status_code == 400
+        assert exc.value.status_code == 404
         db.commit.assert_not_awaited()
 
 
@@ -122,14 +122,20 @@ class TestSameCohortStillWorks:
         db.refresh = AsyncMock()
 
         start = datetime.now(timezone.utc)
-        result = await reschedule_cohort_class(
-            cohort_id=cohort_id,
-            cohort_class_id=uuid4(),
-            data=CohortClassReschedule(
-                scheduled_start=start, scheduled_end=start + timedelta(hours=2)
-            ),
-            db=db,
-            current_user=_user(),
+        with patch(
+            "app.api.v1.endpoints.course_cohorts.log_audit_event", AsyncMock()
+        ) as audit:
+            result = await reschedule_cohort_class(
+                cohort_id=cohort_id,
+                cohort_class_id=uuid4(),
+                data=CohortClassReschedule(
+                    scheduled_start=start, scheduled_end=start + timedelta(hours=2)
+                ),
+                db=db,
+                current_user=_user(),
+            )
+        assert result.scheduled_start == start
+        assert audit.await_args.kwargs["event_type"] == (
+            "course_cohort_class_rescheduled"
         )
-        assert result is not None
         db.commit.assert_awaited_once()

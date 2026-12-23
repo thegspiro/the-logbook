@@ -204,6 +204,8 @@ class TestRestatingCorrectedHours:
         svc._is_linked_row = AsyncMock(return_value=False)
         credit = SimpleNamespace(id="cred-1", units=existing_units)
         db.execute.return_value = _one(credit)
+        # Credited in the enrollment's current cycle.
+        svc._credited_last_cycle = AsyncMock(return_value=False)
         svc.revoke_requirement_credit = AsyncMock(return_value=(progress, None))
         svc.update_requirement_progress = AsyncMock(return_value=(progress, None))
         return svc, progress

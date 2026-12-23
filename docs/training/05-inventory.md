@@ -322,6 +322,10 @@ purchase and warranty details, and notes.
 
 ![The Add Item form for a Structural PPE item: Serial # and Inspection Interval (days) marked required by the category, and the line under Tracking Type describing Individual tracking](./images/05-05-item-form-modal.png)
 
+When you change the count of a pool item, the form checks that nobody issued or
+received any while it was open. If they did, it says how many there are now and
+saves nothing. Open the item again to change the count.
+
 The form shows what the category requires:
 
 - If the category requires serial numbers, **Serial #** is marked required.
@@ -625,7 +629,8 @@ A kit must have at least one item.
 2. In **Issue "_kit_" — Select a Member**, choose the member.
 3. A review lists every line of the kit with the size The Logbook resolved for
    that member from their size preferences. Change a line's size from its
-   list if the quartermaster knows better.
+   list if the quartermaster knows better. Tick **Leave this item out** on an
+   optional line the member does not need.
 4. A line that names only a category, or whose item has been deleted, asks you
    to **pick an item** from that category. The kit cannot be issued until every
    required line has one; an optional line left without a pick is not handed
@@ -637,7 +642,7 @@ A kit must have at least one item.
 
 Each item in the kit is then given to the member on its own record: tracked
 items as assignments, counted items as issuances. The message says how many
-were issued.
+were issued. A second message names any optional item that could not be.
 
 ![The Issue New Recruit PPE Kit? review after picking Rafael Duarte: Structural Coat resolved to M from his size on file (Member's size: M), the single-size lines asking for a choice, and Don't issue and Issue to Rafael Duarte](./images/05-95-kit-issue-confirm.png)
 
@@ -937,8 +942,12 @@ create one with **Temporary loan** in [Item Distribution](#item-distribution).
   keeps its due date.
 - _(2026-11-02)_ A member holding overdue gear gets an "Overdue Equipment
   Reminder" email listing each item and its due date, at most once per calendar
-  day in your department's time zone, for as long as it stays overdue. Restarting or
-  updating The Logbook no longer sends it again the same day.
+  day in your department's time zone. Restarting or updating The Logbook no
+  longer sends it again the same day.
+- _(2026-12-23)_ That email goes out the day a loan is first found overdue, again
+  three days later, and then once a week until the item is back. If another loan
+  falls overdue, or an extended one lapses again, the member is emailed the next
+  morning and the count starts over. Before, it went out every day.
 
 ![Equipment checkout page with the item, member, and expected return date](./images/05-08-checkouts.png)
 
@@ -1050,9 +1059,16 @@ back to pending, and the reason is recorded in the audit log. If another officer
 changed the charge while you had it open, nothing is reversed and the current
 amount is shown.
 
-For a pool item, the cost is based on the item's replacement cost (or its
-purchase price if no replacement cost is set) on the day it was issued. Later
-price changes do not change the amount owed for gear already issued.
+The suggested amount for a pool item depends on whether it came back:
+
+- **Returned**, for example damaged: the item's replacement cost on the day it
+  was issued, or its purchase price if no replacement cost was set. Later price
+  changes do not change it.
+- **Not returned**: the item's value today, which is its current value, or its
+  purchase price if no current value is set. A former member's return letter,
+  reminders and departure clearance use the same figure. _(2026-12-23)_
+
+You can enter another amount before you apply the charge.
 
 ---
 
@@ -1229,7 +1245,7 @@ Needs the **Manage gear, uniforms and equipment** permission.
 3. Optionally type **Review Notes**. They are shown to the member on their
    request, for example why it was declined or when to expect it.
 4. Choose one:
-   - **Deny**
+   - **Decline**
    - **Approve for later fulfillment**
    - **Approve & fulfill now**. When it is greyed out, hovering it explains:
      _"Nothing matching is on hand to issue right now — approve it and fulfil
@@ -1331,10 +1347,9 @@ it is saved: the request stays **Approved** with nothing issued, and you can
 try again.
 
 The request then shows **Issued** and a line saying how and when, for example
-"Fulfilled via issuance on 8/11/2026"; a loan reads "Fulfilled via temporary
-loan" _(2026-12-12; it read "Fulfilled via checkout" before)_. The line does not name who fulfilled it
-or link to the record created. To trace it, find the issuance or loan by member
-and date.
+"Handed over by issuance on 8/11/2026"; a loan reads "Handed over by temporary
+loan". The line does not name who fulfilled it or link to the record created. To
+trace it, find the issuance or loan by member and date.
 
 Only **Approved** requests can be fulfilled, so the same request cannot be
 handed out twice by accident.
@@ -1404,8 +1419,11 @@ allowance for that category. Only pool items in the category count.
   position-specific allowance wins over the all-members one. If that position
   has no allowance, the all-members one applies, or no limit if there is none.
   An allowance on a lower position the member also holds is not used.
-- **Per Year** counts issuances since 1 January. **Per Career** and **One
-  Time** count everything ever issued.
+- **Per Year** counts what was issued since 1 January. **Per Career** and
+  **One Time** have no start date.
+- Units the member has **returned** do not count, whatever condition they came
+  back in. A member at their limit who returns one shirt can be issued another
+  without an override.
 - A category with **no** allowance is unlimited. The issue window says "No
   issuance allowance is set for this category."
 - The window checks the allowance as soon as you pick the member. If the
@@ -1489,10 +1507,14 @@ its linked item cannot be changed.
 | **Approved**           | Approved by a supervisor                                                             |
 | **Ordered**            | Ordered from the vendor (vendor, order reference and expected delivery are recorded) |
 | **Partially received** | Some of the order has arrived                                                        |
-| **Received**           | Everything has arrived and the stock count is updated                                |
+| **Received**           | The order is finished and the stock count is updated                                 |
 | **Cancelled**          | Withdrawn before it arrived                                                          |
 
 Each change of status is recorded with who made it, when, and any notes.
+
+If the supplier will not send the rest of a partially received order, select
+**Close short**. The order moves to **Received** and keeps both figures, so it
+still shows that 7 of 10 arrived.
 
 **Receiving** a delivery adds the units to the item's stock straight away, so
 they can be issued at once.
@@ -1548,8 +1570,14 @@ pool item with 4 on hand and a reorder point of 5 could read 0 alerts.
 <!-- video: 23-inventory-01-job.mp4 -->
 <!-- /video -->
 
-Once a day, each department's low-stock items are emailed as a table. The email
-says the items are **at or below** the reorder point. Each row shows the item
+Stock is checked every morning at 7:00. The email goes out when an item is low
+that was not on the last list, and otherwise once a week for as long as anything
+is low _(2026-12-23)_. It is always the full list, as a table, with the items
+that ran low since the last one at the top and marked **New**. An item that was
+restocked and runs low again counts as new. Before, the whole list was emailed
+every morning until everything on it had been reordered.
+
+The email says the items are **at or below** the reorder point. Each row shows the item
 with its category under it, the current quantity and the reorder point. For an
 item kept in dated lots, the quantity counts in-date lots only, and says so.
 
@@ -1567,7 +1595,8 @@ item kept in dated lots, the quantity counts in-date lots only, and says so.
 - Every one of those officers also gets a bell notice, **Low stock — _N_
   item(s) at or below reorder point**, linking to the same list. An officer who
   turned off their quartermaster duty emails gets the bell notice and no email.
-  While it is unread, the next day's run updates it rather than adding another.
+  The bell notice follows the same pace as the email. While it is unread, the
+  next one updates it rather than adding another.
 - When the email lists gear or uniform rows it ends with **View low-stock gear
   and uniforms**. The link opens **Inventory Items** already narrowed to items at
   or below their reorder point, with a notice **Showing only items at or below
@@ -1674,8 +1703,9 @@ Needs the **Manage gear, uniforms and equipment** permission.
 
 1. Go to the item list.
 2. Select **Add Several**.
-3. Paste or type one item per line. A name alone is enough. Add `| quantity |
-unit` after it to set those too.
+3. Paste or type one item per line. A **Counted** line needs how many are on
+   hand after the name, as in `Gauze Pads | 24`, and can have a unit after
+   that. A **Serialized** line is one unit, so it takes a name alone.
 4. Choose a **category** and a **tracking** type for the whole list. They apply
    to every line, so paste one kind of thing at a time. **Counted** suits
    anything a checklist counts: a bracket holds four gauze, not gauze #7.
@@ -1825,6 +1855,9 @@ A value with a comma in it must be in quotes, for example
 | A serial number is already in your catalog or the file             | The row is skipped                                                                                                                 |
 | A pool item has no quantity                                        | The row is skipped                                                                                                                 |
 | Quantity or purchase price is negative                             | The row is skipped                                                                                                                 |
+| _(2026-12-23)_ Quantity or purchase price is not a number          | The row is skipped. Before, it was imported with a quantity of 1 or no price                                                       |
+| _(2026-12-23)_ A row has more values than there are columns        | The row is skipped. A value with a comma in it needs quotes                                                                        |
+| _(2026-12-23)_ **Item Type** differs from the category's own type  | The item is imported with the category's type, and the result warns you                                                            |
 | The category name does not match one you have                      | The item is imported **without a category**, and the result warns you                                                              |
 | An item is imported without a category                             | It is treated as gear, not as a medical supply                                                                                     |
 | **Also Called** has more than 10 names, or one over 100 characters | The row is skipped and reported. The names are not shortened                                                                       |
@@ -2103,11 +2136,11 @@ shelf** and type item serials in the box.
 
 ### Last Seen
 
-The item page lists the item's recent NFC taps under **Last Seen (NFC)**: who
+The item page lists the item's recent NFC taps under **Last Seen**: who
 tapped it, and where it was put away. Only quartermaster taps are recorded. A
 member opening a tag from their own phone leaves no record.
 
-![Last Seen (NFC) on Structural Coat — M: moved from Turnout Gear Racks to Top Shelf, and found on Top Shelf during a shelf audit, each with its time and who tapped it](./images/05-111-item-last-seen.png)
+![Last Seen on Structural Coat — M: moved from Turnout Gear Racks to Top Shelf, and found on Top Shelf during a shelf audit, each with its time and who tapped it](./images/05-111-item-last-seen.png)
 
 ### Auditing a shelf
 
@@ -2124,7 +2157,8 @@ The result has three lists:
 
 - **Missing**: recorded on this shelf but not tapped. **Nothing is marked
   lost.** Look for them, then update each item yourself if it really is gone.
-- **Unexpected**: tapped here but recorded somewhere else. Tick the ones that
+- **Unexpected**: tapped here but not expected here: recorded somewhere else,
+  or recorded here but signed out or out of service. Tick the ones that
   belong here and select **Move selected onto** the shelf. An item assigned or
   lent to a member is not moved, and the page says why.
 - **Found**: recorded here and tapped.
@@ -3169,6 +3203,10 @@ affected PPE item with **+ Add Exposure**. The Logbook records:
 - The incident number
 - Whether cleaning (decontamination) is needed, and whether it is done
 
+When the cleaning is done later, open the item's **Exposures** tab and select
+**Record decon done** on that exposure, then give the date and, if you like, the
+method. The date cannot be before the exposure or in the future.
+
 ### SCBA Fields (NFPA 1852)
 
 For SCBA, extra fields track:
@@ -3266,8 +3304,10 @@ hand.
 **Request sizes** appears in a banner above the results, only when someone in
 the analysis has no size on file.
 
-- It sends those members an in-app notice asking them to add their sizes on
-  **My Issued Gear**.
+- It sends those members an email and an in-app notice asking them to add their
+  sizes on **My Issued Gear**.
+- A member asked for the same size in the last seven days is not asked again.
+  The message says how many were left out for that reason.
 - Once they have, run the analysis again.
 - The banner then reads "Requested from _N_", so you can see it has been done.
 

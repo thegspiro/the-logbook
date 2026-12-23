@@ -929,6 +929,12 @@ class InventoryLot(Base):
 
     __tablename__ = "inventory_lots"
 
+    if TYPE_CHECKING:
+        # Not a column. InventoryService.list_lots stamps it on loaded rows for
+        # InventoryLotResponse; declared only for the type checker, as on
+        # InventoryItem.
+        recalled: bool
+
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
     organization_id: Mapped[str] = mapped_column(
         String(36),
@@ -2866,6 +2872,12 @@ class ItemVariantGroup(Base):
     category: Mapped[Optional["InventoryCategory"]] = relationship(
         "InventoryCategory", foreign_keys=[category_id]
     )
+
+    if TYPE_CHECKING:
+        # Unmapped: hung on a loaded row by InventoryService for
+        # ItemVariantGroupResponse to read (_attach_variant_counts).
+        item_count: int
+        out_of_stock_count: int
 
     __table_args__ = (
         Index("idx_variant_groups_org_active", "organization_id", "active"),

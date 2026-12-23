@@ -64,13 +64,29 @@ describe('StockLotsPanel', () => {
     vi.useRealTimers();
   });
 
+  it('has nothing to take from an empty lot', async () => {
+    mockGetItemLots.mockResolvedValue([lot({ id: 'e', lot_number: 'TQ-E', quantity: 0 })]);
+    renderWithRouter(<StockLotsPanel itemId="item-1" canManage />);
+    expect(await screen.findByRole('button', { name: 'Decrease lot TQ-E' })).toBeDisabled();
+  });
+
   // An expired lot is not stock anyone can use: the server skips it when it
   // issues or swaps, and Medical Supplies reports 3 on hand for these lots.
   // The panel called all five "ready".
   it('does not count an expired lot as ready stock', async () => {
     renderWithRouter(<StockLotsPanel itemId="item-1" canManage={false} />);
     const summary = await screen.findByText(/ready unit/);
-    expect(summary).toHaveTextContent('3 ready units across 2 lots · 2 expired');
+    expect(summary).toHaveTextContent('3 ready units across 1 lot · 2 expired');
+  });
+
+  it('does not count a recalled lot as ready stock', async () => {
+    mockGetItemLots.mockResolvedValue([
+      lot({ id: 'r', lot_number: 'TQ-R', expiration_date: '2027-01-01', quantity: 4, recalled: true }),
+      lot({ id: 'a', lot_number: 'TQ-A', expiration_date: '2026-10-10', quantity: 3 }),
+    ]);
+    renderWithRouter(<StockLotsPanel itemId="item-1" canManage={false} />);
+    expect(await screen.findByText(/ready unit/)).toHaveTextContent('3 ready units across 1 lot · 4 recalled');
+    expect(screen.getByText('Recalled')).toBeInTheDocument();
   });
 
   // Every lot's controls read "Decrease quantity", "Increase quantity" and
@@ -206,5 +222,15 @@ describe('StockLotsPanel adjusting a lot quantity', () => {
     await pressed;
 
     await waitFor(() => expect(mockUpdateItemLot).toHaveBeenCalledWith('a', { quantity: 4, expected_quantity: 5 }));
+  });
+
+  it('says the lots could not be loaded instead of that there are none', async () => {
+    mockGetItemLots.mockRejectedValueOnce(new Error('Server error'));
+    renderWithRouter(<StockLotsPanel itemId="item-1" canManage={false} />);
+    expect(await screen.findByText('The stock lots could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText(/No ready stock yet/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/ready unit/)).toBeInTheDocument();
   });
 });

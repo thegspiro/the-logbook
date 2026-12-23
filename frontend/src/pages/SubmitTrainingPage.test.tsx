@@ -892,6 +892,45 @@ describe('SubmitTrainingPage', () => {
     }
   });
 
+  it('says an offline draft is waiting to be sent, and clears the form so it is not saved twice', async () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    mockCreateSubmission.mockResolvedValue({ id: 'pending-sync', status: 'draft', offline_pending: true });
+    const user = userEvent.setup();
+    try {
+      renderWithRouter(<SubmitTrainingPage />);
+      await user.type(await screen.findByLabelText(/Course or class name/), 'Logged at the station');
+      await user.type(screen.getByLabelText(/^Date/), '2026-03-12');
+      await user.click(screen.getByRole('button', { name: 'Save Draft' }));
+
+      await waitFor(() =>
+        expect(toast.success).toHaveBeenCalledWith(
+          expect.stringContaining('saved on this device and joins your list when you are back online')
+        )
+      );
+      expect(screen.getByLabelText(/Course or class name/)).toHaveValue('');
+    } finally {
+      onLine.mockRestore();
+    }
+  });
+
+  it('does not say an offline submission has reached the training officer', async () => {
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    mockCreateSubmission.mockResolvedValue({ id: 'pending-sync', status: 'pending_review', offline_pending: true });
+    const user = userEvent.setup();
+    try {
+      renderWithRouter(<SubmitTrainingPage />);
+      await screen.findByLabelText(/Course or class name/);
+      await fillRequiredFields(user);
+      await user.click(screen.getByRole('button', { name: /Submit Training/ }));
+
+      expect(await screen.findByText('Saved on this device')).toBeInTheDocument();
+      expect(screen.queryByText('Sent to the training officer for review.')).not.toBeInTheDocument();
+      expect(screen.queryByText(/You can edit or delete it/)).not.toBeInTheDocument();
+    } finally {
+      onLine.mockRestore();
+    }
+  });
+
   it('handles config load failure', async () => {
     mockGetConfig.mockRejectedValue(new Error('Failed'));
     renderWithRouter(<SubmitTrainingPage />);

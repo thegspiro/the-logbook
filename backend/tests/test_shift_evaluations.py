@@ -598,6 +598,20 @@ class TestCloseOut:
         assert error is None
         assert result is not None
 
+    async def test_a_member_nobody_evaluates_is_refused_in_plain_words(
+        self, db_session
+    ):
+        scene = await _scene(db_session)
+
+        with pytest.raises(LookupError) as refused:
+            await ShiftEvaluationService(db_session).form(
+                scene.shift, scene.officer.id, "general", scene.org_id
+            )
+
+        assert str(refused.value) == (
+            "No evaluation is needed for this member on this shift"
+        )
+
     async def test_a_department_with_no_form_closes_as_before(self, db_session):
         scene = await _scene(db_session)
         scene.program.shift_evaluation_template_id = None

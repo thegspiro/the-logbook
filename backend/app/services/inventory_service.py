@@ -7,23 +7,27 @@ assignments, checkouts, maintenance, and reporting.
 
 import copy
 import json
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from io import BytesIO
 from typing import (
     Any,
+    Callable,
     Dict,
     Iterable,
     List,
     Literal,
     Mapping,
     Optional,
+    Sequence,
     Set,
     Tuple,
 )
 from uuid import UUID
 
+from fastapi import HTTPException
 from loguru import logger
 from sqlalchemy import (
     String,
@@ -33,6 +37,7 @@ from sqlalchemy import (
     delete,
     func,
     literal,
+    not_,
     null,
     or_,
     select,
@@ -43,6 +48,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only, selectinload
 from sqlalchemy.sql import Select
 
+from app.core import permissions as permission_registry
 from app.core.audit import log_audit_event
 from app.core.utils import generate_uuid
 from app.models.apparatus import (
@@ -115,7 +121,7 @@ from app.models.user import (
     UserStatus,
     user_positions,
 )
-from app.schemas.inventory import is_inspection_type
+from app.schemas.inventory import INSPECTION_MAINTENANCE_TYPES, is_inspection_type
 from app.schemas.user import resolve_profile_visibility
 from app.services.inventory_sightings import add_sighting, record_creation_sightings
 from app.services.separation_of_duties import assert_different_person
@@ -132,6 +138,7 @@ from app.utils.garment_styles import (
 )
 from app.utils.impact_plan_pdf import render_impact_plan_pdf
 from app.utils.item_dates import item_date_error, touches_item_dates
+from app.utils.item_value import unit_value
 from app.utils.label_renderer import (
     SYMBOLOGY_CODE128,
     LabelSpec,
@@ -148,7 +155,13 @@ from app.utils.org_locks import (
     lock_organization_scope,
 )
 from app.utils.org_scoping import assert_in_org, is_in_org
-from app.utils.org_timezone import resolve_org_today, scheduling_timezone
+from app.utils.org_timezone import (
+    local_day_start_utc,
+    resolve_org_today,
+    resolve_scheduling_timezone,
+    scheduling_timezone,
+    today_in,
+)
 from app.utils.sql_results import rows_affected
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
@@ -213,6 +226,14 @@ MAINTENANCE_WINDOW_DAYS = 90
 # service — distribute_items, bulk_issue_from_pool, bulk_issue_from_plan, the
 # request-fulfilment paths — funnels through issue_from_pool, so this is the
 # one gate.
+# What a reorder action does, for a sentence that says it cannot be done.
+_REORDER_ACTION_WORDS = {
+    "approve": "approved",
+    "mark_ordered": "marked as ordered",
+    "cancel": "canceled",
+    "close_short": "closed as delivered short",
+}
+
 _UNISSUABLE_STATUSES = {
     ItemStatus.IN_MAINTENANCE,
     ItemStatus.RETIRED,
@@ -234,6 +255,10 @@ _UNSAFE_RETURN_CONDITIONS = {
     ItemCondition.DAMAGED,
     ItemCondition.OUT_OF_SERVICE,
 }
+
+
+# The line return_to_pool adds to an issuance for each partial return.
+_PARTIAL_RETURN_RE = re.compile(r"^Partial return: (\d+) unit", re.MULTILINE)
 
 
 def _append_note(existing: Optional[str], addition: Optional[str]) -> Optional[str]:
@@ -498,6 +523,15 @@ LABEL_HIDE_NAME = "no_name"
 # renderers drop anything a printer's font may not carry.
 _AREA_PATH_SEPARATOR = " > "
 
+# Editing one of these on a completed record can change which inspection an
+# item's dates come from.
+_INSPECTION_CLOCK_FIELDS = {
+    "maintenance_type",
+    "completed_date",
+    "next_due_date",
+    "is_completed",
+}
+
 _RETIRE_VIA_RETIRE_ACTION = "Use the item's retire action to deactivate it"
 
 # Identifiers checked for a clash before an insert/update reaches the matching
@@ -673,19 +707,15 @@ def _build_extra_lines(
     parts: list[str] = []
     for key in extra_lines:
         if key == "location":
-            # Prefer the resolved relationship name over the raw UUID.
+            # Nobody reading a printed label can use a record id, so a place
+            # whose name is not known is left off.
             loc = getattr(item, "location", None)
-            val = getattr(loc, "name", None) if loc else None
-            if not val:
-                val = getattr(item, "location_id", None)
-            if val:
-                parts.append(str(val))
+            if loc and getattr(loc, "name", None):
+                parts.append(str(loc.name))
         elif key == "category":
             cat = getattr(item, "category", None)
             if cat and getattr(cat, "name", None):
                 parts.append(cat.name)
-            elif getattr(item, "category_id", None):
-                parts.append(str(item.category_id)[:8])
         elif key == "condition":
             cond = getattr(item, "condition", None)
             if cond:
@@ -726,6 +756,11 @@ def is_pool_without_stock(item_data: Dict[str, Any]) -> bool:
         and item_data.get("quantity", 1) < 1
         and not item_data.get("apparatus_only")
     )
+
+
+def _status_words(item: "InventoryItem") -> str:
+    """An item's status as an officer reads it: "checked out"."""
+    return str(getattr(item.status, "value", item.status)).replace("_", " ")
 
 
 def overdue_checkout_clause(now: datetime) -> Any:
@@ -878,6 +913,33 @@ class InventoryService:
         )
         return existing is not None
 
+    async def storage_area_barcode_in_use(
+        self, org_id: str, barcode: str, exclude_area_id: Optional[str] = None
+    ) -> bool:
+        """Whether a typed barcode already names another shelf or an item.
+
+        Without regard to case, as the scan lookup reads it. A deactivated
+        shelf still counts: its label is on the wall.
+        """
+        code = barcode.strip().upper()
+        areas = select(StorageArea.id).where(
+            StorageArea.organization_id == org_id,
+            func.upper(StorageArea.barcode) == code,
+        )
+        if exclude_area_id:
+            areas = areas.where(StorageArea.id != exclude_area_id)
+        if await self.db.scalar(areas.limit(1)) is not None:
+            return True
+        item = await self.db.scalar(
+            select(InventoryItem.id)
+            .where(
+                InventoryItem.organization_id == org_id,
+                func.upper(InventoryItem.barcode) == code,
+            )
+            .limit(1)
+        )
+        return item is not None
+
     # ------------------------------------------------------------------
     # Notification helper
     # ------------------------------------------------------------------
@@ -946,6 +1008,30 @@ class InventoryService:
                     quantity=issuance.quantity_issued,
                     performed_by=performed_by,
                 )
+
+    async def _close_return_notices_for_write_off(
+        self, item: "InventoryItem", organization_id, closed_by, now: datetime
+    ) -> None:
+        """Close members' open return notices for an item being written off.
+
+        The holding each one names has just ended, so receiving it would be
+        refused and the notice would sit in the queue for good.
+        """
+        await self.db.execute(
+            update(ReturnRequest)
+            .where(
+                ReturnRequest.item_id == item.id,
+                ReturnRequest.organization_id == str(organization_id),
+                ReturnRequest.status == ReturnRequestStatus.REQUESTED,
+            )
+            .values(
+                status=ReturnRequestStatus.DENIED,
+                reviewed_by=str(closed_by),
+                reviewed_at=now,
+                review_notes="Closed because the item was written off.",
+            )
+            .execution_options(synchronize_session="fetch")
+        )
 
     async def _release_item_holders(
         self, item: "InventoryItem", organization_id
@@ -1450,6 +1536,20 @@ class InventoryService:
                     "Reassign or retire them first.",
                 )
 
+            child_count = await self.db.scalar(
+                select(func.count(InventoryCategory.id)).where(
+                    InventoryCategory.parent_category_id == str(category_id),
+                    InventoryCategory.organization_id == str(organization_id),
+                    InventoryCategory.active.is_(True),
+                )
+            )
+            if child_count:
+                return (
+                    False,
+                    "Cannot delete: category still has active subcategories. "
+                    "Move or delete them first.",
+                )
+
             category.active = False
             await self.db.commit()
             return True, None
@@ -1625,12 +1725,34 @@ class InventoryService:
         # The two figures deliberately count different rows. "Items" means what
         # is in the catalog now, matching the filtered list the count links to.
         # Money spent does not un-spend when a coat is retired, so the total
-        # sums every item ever bought from the vendor, active or not.
+        # sums every item ever bought from the vendor, active or not. The price
+        # is per unit, so a stocked item counts each unit on file: on the shelf,
+        # in its lots once it has any, or issued.
+        lots = (
+            select(func.sum(InventoryLot.quantity))
+            .where(
+                InventoryLot.inventory_item_id == InventoryItem.id,
+                InventoryLot.organization_id == str(organization_id),
+            )
+            .correlate(InventoryItem)
+            .scalar_subquery()
+        )
+        units = case(
+            (
+                InventoryItem.tracking_type == TrackingType.POOL,
+                func.greatest(
+                    func.coalesce(lots, InventoryItem.quantity, 0)
+                    + func.coalesce(InventoryItem.quantity_issued, 0),
+                    1,
+                ),
+            ),
+            else_=1,
+        )
         item_rows = await self.db.execute(
             select(
                 InventoryItem.vendor_id,
                 func.sum(case((InventoryItem.active.is_(True), 1), else_=0)),
-                func.sum(InventoryItem.purchase_price),
+                func.sum(InventoryItem.purchase_price * units),
             )
             .where(
                 InventoryItem.organization_id == str(organization_id),
@@ -1658,6 +1780,7 @@ class InventoryService:
                         ReorderStatus.PENDING,
                         ReorderStatus.APPROVED,
                         ReorderStatus.ORDERED,
+                        ReorderStatus.PARTIALLY_RECEIVED,
                     ]
                 ),
             )
@@ -2559,6 +2682,7 @@ class InventoryService:
             )
             has_lots = select(InventoryLot.id).where(*lot_scope).exists()
             return case(
+                (not_(self._shelf_lots_count(org)), 0),
                 (has_lots, in_date_total),
                 else_=func.coalesce(InventoryItem.quantity, 0),
             )
@@ -3623,10 +3747,17 @@ class InventoryService:
     async def list_pins(
         self, organization_id: UUID | str, user_id: UUID | str
     ) -> List[InventoryItemPin]:
-        """The member's pins, front of the list first."""
+        """The member's pins, front of the list first.
+
+        A retired item's pin is left out: the list hides the item, so its pin
+        could neither be removed there nor be named in a new order, and it
+        would still use up one of the ``MAX_PINS`` places.
+        """
         result = await self.db.execute(
             select(InventoryItemPin)
+            .join(InventoryItem, InventoryItem.id == InventoryItemPin.item_id)
             .where(
+                InventoryItem.active.is_(True),
                 InventoryItemPin.organization_id == str(organization_id),
                 InventoryItemPin.user_id == str(user_id),
             )
@@ -3702,6 +3833,14 @@ class InventoryService:
             select(func.count())
             .select_from(InventoryItemPin)
             .where(
+                # A subquery rather than a join, so the lock below holds the
+                # member's pins and not the items other people are moving.
+                InventoryItemPin.item_id.in_(
+                    select(InventoryItem.id).where(
+                        InventoryItem.organization_id == str(organization_id),
+                        InventoryItem.active.is_(True),
+                    )
+                ),
                 InventoryItemPin.organization_id == str(organization_id),
                 InventoryItemPin.user_id == str(user_id),
             )
@@ -3899,7 +4038,12 @@ class InventoryService:
         lock that the item — and the category it is moving to, if any — is
         in that domain (see ``_items_in_domain_locked``). A miss reads as
         "Item not found", matching the domain routes' 404.
+
+        ``expected_quantity`` in the payload is the count the editor loaded: a
+        new ``quantity`` is refused when the stored one has moved since, or
+        units issued while the form was open would come back as stock.
         """
+        expected_quantity = update_data.pop("expected_quantity", None)
         try:
             # Lock the row when status, condition, or assignment changes to
             # prevent concurrent mutations from creating inconsistent state —
@@ -3997,6 +4141,17 @@ class InventoryService:
                     if id_err:
                         return None, id_err
 
+            if (
+                expected_quantity is not None
+                and "quantity" in update_data
+                and item.quantity != expected_quantity
+            ):
+                return None, (
+                    f"There are now {item.quantity} in stock, not "
+                    f"{expected_quantity}. Nothing was saved. Close this form "
+                    "and open it again to change the count."
+                )
+
             # An individually tracked item is held by one member and a pool is
             # issued out in quantity; flipping the mode under a live
             # assignment or issuance leaves a record the other mode's screens
@@ -4005,12 +4160,16 @@ class InventoryService:
             if (
                 "tracking_type" in update_data
                 and update_data["tracking_type"] != item.tracking_type.value
-                and (item.assigned_to_user_id or (item.quantity_issued or 0) > 0)
+                and (
+                    item.assigned_to_user_id
+                    or item.status == ItemStatus.CHECKED_OUT
+                    or (item.quantity_issued or 0) > 0
+                )
             ):
                 return (
                     None,
-                    "Tracking type cannot be changed while the item is assigned "
-                    "or has stock issued. Return it first.",
+                    "Tracking type cannot be changed while the item is assigned, "
+                    "checked out or has stock issued. Return it first.",
                 )
 
             # Validate pool quantity constraints
@@ -4077,6 +4236,19 @@ class InventoryService:
                 and ("status" in update_data or "condition" in update_data)
             ):
                 return None, "Item is retired; status and condition cannot be changed"
+
+            # A status only a holding can give. Set by hand it leaves an item
+            # reading as lent or assigned with no loan to check in, so nothing
+            # on any screen could bring it back.
+            entering = update_data.get("status")
+            if (
+                entering in (ItemStatus.CHECKED_OUT.value, ItemStatus.ASSIGNED.value)
+                and entering != item.status.value
+            ):
+                return None, (
+                    "An item becomes assigned or checked out by giving it to a "
+                    "member. Use Assign or Temporary Loan instead."
+                )
 
             # Validate resulting state
             new_status = (
@@ -4329,7 +4501,7 @@ class InventoryService:
             # assignment.  Callers must use transfer_item_holding so the old
             # record cannot be silently closed.
             if item.status != ItemStatus.AVAILABLE:
-                return None, f"Item is not available (status: {item.status})"
+                return None, f"Item is not available ({_status_words(item)})"
 
             # Create assignment record
             assignment = ItemAssignment(
@@ -5492,7 +5664,7 @@ class InventoryService:
             if item.status != ItemStatus.AVAILABLE:
                 return (
                     None,
-                    f"Item is not available for checkout (status: {item.status})",
+                    f"Item is not available for checkout ({_status_words(item)})",
                 )
 
             # Create checkout record
@@ -5699,6 +5871,25 @@ class InventoryService:
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
+    async def count_checkouts(
+        self,
+        organization_id: UUID | str,
+        user_id: Optional[UUID] = None,
+        overdue_only: bool = False,
+    ) -> int:
+        """How many open checkouts there are across every page of the list."""
+        query = select(func.count(CheckOutRecord.id)).where(
+            CheckOutRecord.organization_id == str(organization_id),
+            (
+                overdue_checkout_clause(datetime.now(timezone.utc))
+                if overdue_only
+                else CheckOutRecord.is_returned.is_(False)
+            ),
+        )
+        if user_id:
+            query = query.where(CheckOutRecord.user_id == str(user_id))
+        return int(await self.db.scalar(query) or 0)
+
     async def get_overdue_checkouts(
         self,
         organization_id: UUID | str,
@@ -5846,11 +6037,21 @@ class InventoryService:
         # interval -- a coat repaired in August had its annual NFPA 1851
         # inspection silently rescheduled from April, and the department read
         # as compliant four months longer than it was.
-        if completed and is_inspection_type(maintenance_type):
+        #
+        # Nor may an older inspection, logged late, move it back: the newest
+        # one on file decides when the next is due.
+        if completed and isinstance(completed, str):
+            completed = date.fromisoformat(completed)
+        if (
+            completed
+            and is_inspection_type(maintenance_type)
+            and (
+                item.last_inspection_date is None
+                or completed >= item.last_inspection_date
+            )
+        ):
             item.last_inspection_date = completed
             if item.inspection_interval_days:
-                if isinstance(completed, str):
-                    completed = date.fromisoformat(completed)
                 item.next_inspection_due = completed + timedelta(
                     days=item.inspection_interval_days
                 )
@@ -6005,6 +6206,11 @@ class InventoryService:
                 return None, _RETIRE_VIA_RETIRE_ACTION
 
             was_completed_before = record.is_completed
+            inspected_before = (
+                record.completed_date
+                if was_completed_before and is_inspection_type(record.maintenance_type)
+                else None
+            )
 
             # INV-4 (XC-1): a re-pointed performed_by must be an in-org user.
             if "performed_by" in safe_data:
@@ -6060,6 +6266,10 @@ class InventoryService:
                         passed=record.passed,
                         condition_after=safe_data.get("condition_after"),
                     )
+            elif was_completed_before and safe_data.keys() & _INSPECTION_CLOCK_FIELDS:
+                await self._reset_inspection_clock(
+                    item_id, organization_id, inspected_before
+                )
 
             await self.db.commit()
             await self.db.refresh(record)
@@ -6067,6 +6277,60 @@ class InventoryService:
         except Exception as e:
             await self.db.rollback()
             return None, str(e)
+
+    async def _reset_inspection_clock(
+        self,
+        item_id: UUID,
+        organization_id: UUID | str,
+        inspected_before: Optional[date],
+    ) -> None:
+        """Set an item's inspection dates again after a completed record changed.
+
+        The item copies its dates from its newest completed inspection. When
+        that record's date or type is corrected the copy has to follow, or the
+        item keeps a due date worked out from an inspection that did not
+        happen then. An item whose date did not come from the corrected record
+        (``inspected_before``) keeps it, unless the record is now the newest.
+        """
+        item = await self._get_item_locked(item_id, organization_id)
+        if not item:
+            return
+        await self.db.flush()
+        newest = (
+            await self.db.execute(
+                select(MaintenanceRecord)
+                .where(
+                    MaintenanceRecord.item_id == str(item_id),
+                    MaintenanceRecord.organization_id == str(organization_id),
+                    MaintenanceRecord.is_completed.is_(True),
+                    MaintenanceRecord.completed_date.is_not(None),
+                    MaintenanceRecord.maintenance_type.in_(
+                        INSPECTION_MAINTENANCE_TYPES
+                    ),
+                )
+                .order_by(MaintenanceRecord.completed_date.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        current = item.last_inspection_date
+        came_from_record = inspected_before is not None and current == inspected_before
+        if newest is None:
+            if came_from_record:
+                item.last_inspection_date = None
+                item.next_inspection_due = None
+            return
+        inspected = newest.completed_date
+        if inspected is None:
+            return
+        if not (came_from_record or current is None or inspected > current):
+            return
+        item.last_inspection_date = inspected
+        if item.inspection_interval_days:
+            item.next_inspection_due = inspected + timedelta(
+                days=item.inspection_interval_days
+            )
+        elif newest.next_due_date:
+            item.next_inspection_due = newest.next_due_date
 
     async def get_maintenance_due(
         self,
@@ -6264,6 +6528,7 @@ class InventoryService:
             .where(InventoryCategory.organization_id == org_id)
             .where(InventoryCategory.active.is_(True))
             .where(InventoryItem.active.is_(True))
+            .where(self._shelf_lots_count(org_id))
             .where(InventoryCategory.low_stock_threshold.isnot(None))
         )
         if exclude_item_types:
@@ -6310,6 +6575,7 @@ class InventoryService:
                     )
                 )
                 .where(InventoryItem.active.is_(True))
+                .where(self._shelf_lots_count(org_id))
                 .subquery()
             )
             items_result = await self.db.execute(
@@ -6490,8 +6756,7 @@ class InventoryService:
         overdue_result = await self.db.execute(
             select(func.count(CheckOutRecord.id)).where(
                 *checkout_filters,
-                CheckOutRecord.is_returned.is_(False),
-                CheckOutRecord.expected_return_at < datetime.now(timezone.utc),
+                overdue_checkout_clause(datetime.now(timezone.utc)),
             )
         )
         overdue_checkouts = overdue_result.scalar()
@@ -6626,8 +6891,7 @@ class InventoryService:
             select(func.count(CheckOutRecord.id))
             .where(CheckOutRecord.organization_id == org_id)
             .where(CheckOutRecord.user_id == user_id)
-            .where(CheckOutRecord.is_returned.is_(False))
-            .where(CheckOutRecord.is_overdue.is_(True))
+            .where(overdue_checkout_clause(datetime.now(timezone.utc)))
         )
         overdue_checkouts = overdue_result.scalar() or 0
 
@@ -6899,6 +7163,13 @@ class InventoryService:
                     User.preferred_name.ilike(pattern, escape=LIKE_ESCAPE_CHAR),
                     User.last_name.ilike(pattern, escape=LIKE_ESCAPE_CHAR),
                     User.membership_number.ilike(pattern, escape=LIKE_ESCAPE_CHAR),
+                    # The list shows whole names, so a whole name finds its row.
+                    func.concat(User.first_name, " ", User.last_name).ilike(
+                        pattern, escape=LIKE_ESCAPE_CHAR
+                    ),
+                    func.concat(User.preferred_name, " ", User.last_name).ilike(
+                        pattern, escape=LIKE_ESCAPE_CHAR
+                    ),
                 )
             )
 
@@ -7061,6 +7332,23 @@ class InventoryService:
                 ),
             )
             .options(selectinload(InventoryItem.category))
+            # The item whose own code this is must survive the limit: a short
+            # scanned code is part of many longer ones.
+            .order_by(
+                case(
+                    (
+                        or_(
+                            InventoryItem.barcode == code,
+                            InventoryItem.serial_number == code,
+                            InventoryItem.asset_tag == code,
+                        ),
+                        0,
+                    ),
+                    else_=1,
+                ),
+                InventoryItem.name,
+                InventoryItem.id,
+            )
             .limit(limit * 2)  # fetch extra to allow dedup headroom
         )
         items = result.scalars().all()
@@ -7082,9 +7370,15 @@ class InventoryService:
                     break
             results.append((item, matched_field, matched_value))
 
-        # Sort by field priority so barcode matches come first
+        # The item whose own code was given first, then by field priority so
+        # barcode matches come before name matches.
         priority = {name: i for i, name in enumerate(field_names)}
-        results.sort(key=lambda r: priority.get(r[1], 99))
+
+        def _is_own_code(item: InventoryItem) -> bool:
+            own = (item.barcode, item.serial_number, item.asset_tag)
+            return any((value or "").lower() == safe_lower for value in own)
+
+        results.sort(key=lambda r: (not _is_own_code(r[0]), priority.get(r[1], 99)))
 
         return results[:limit]
 
@@ -7662,18 +7956,20 @@ class InventoryService:
                             ItemIssuance.user_id == user_id_str,
                             ItemIssuance.is_returned.is_(False),
                         )
-                        .order_by(ItemIssuance.issued_at.desc())
-                        .limit(1)
+                        .order_by(ItemIssuance.issued_at.desc(), ItemIssuance.id)
                     )
-                    issuance = issuance_result.scalar_one_or_none()
-                    if issuance:
-                        success, err = await self.return_to_pool(
-                            issuance_id=UUID(issuance.id),
+                    held = [
+                        (str(row.id), row.quantity_issued)
+                        for row in issuance_result.scalars().all()
+                    ]
+                    if held:
+                        err = await self._return_across_issuances(
+                            held,
+                            quantity,
                             organization_id=organization_id,
                             returned_by=performed_by,
                             return_condition=condition,
                             return_notes=damage_notes or notes,
-                            quantity_returned=quantity,
                             idempotency_key=_line_key(idempotency_key, line),
                         )
                         results.append(
@@ -7711,6 +8007,55 @@ class InventoryService:
             "failed": failed,
             "results": results,
         }
+
+    async def _return_across_issuances(
+        self,
+        held: List[Tuple[str, int]],
+        quantity: int,
+        *,
+        organization_id: UUID | str,
+        returned_by: UUID | str,
+        return_condition: ItemCondition,
+        return_notes: Optional[str],
+        idempotency_key: Optional[str],
+    ) -> Optional[str]:
+        """Take ``quantity`` units back from a member's open issuances of one item.
+
+        A scan names the item, not the issue it came from, and two issues of
+        one glove each are two gloves the member can hand back at once.
+        ``held`` lists the issuances in the order to draw on them. Every part
+        is one transaction, and the last carries the key, so a resend finds
+        either the whole return or none of it.
+        """
+        total = sum(units for _, units in held)
+        if quantity > total:
+            return f"Cannot return {quantity} units; the member holds {total}"
+        parts: List[Tuple[str, int]] = []
+        left = quantity
+        for issuance_id, units in held:
+            if left <= 0:
+                break
+            take = min(left, units)
+            parts.append((issuance_id, take))
+            left -= take
+        for index, (issuance_id, take) in enumerate(parts, start=1):
+            last = index == len(parts)
+            _, err = await self.return_to_pool(
+                issuance_id=UUID(issuance_id),
+                organization_id=organization_id,
+                returned_by=returned_by,
+                return_condition=return_condition,
+                return_notes=return_notes,
+                quantity_returned=take,
+                commit=last,
+                idempotency_key=idempotency_key if last else None,
+            )
+            if err:
+                await self.db.rollback()
+                return err
+            if not last:
+                await self.db.flush()
+        return None
 
     # ============================================
     # Barcode Label Generation
@@ -7857,6 +8202,8 @@ class InventoryService:
         )
         if area is None:
             return None
+        if not area.is_active:
+            raise ValueError("This storage area is no longer active.")
 
         location_id = area.location_id
         seen = {area.id}
@@ -7876,10 +8223,16 @@ class InventoryService:
 
         unique_ids = list(dict.fromkeys(str(i) for i in item_ids))
         rows = await self.db.execute(
-            select(InventoryItem).where(
+            select(InventoryItem)
+            .where(
                 InventoryItem.id.in_(unique_ids),
                 InventoryItem.organization_id == org_id,
             )
+            # Locked, so the status checked below is still true when the move
+            # is saved; in id order, so two batches cannot deadlock.
+            .order_by(InventoryItem.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         items = {item.id: item for item in rows.scalars().all()}
 
@@ -8118,7 +8471,9 @@ class InventoryService:
                 "item_id": write_off.item_id,
                 "item_name": write_off.item_name,
                 "item_value": (
-                    float(write_off.item_value) if write_off.item_value else None
+                    float(write_off.item_value)
+                    if write_off.item_value is not None
+                    else None
                 ),
                 "reason": write_off.reason,
                 "description": write_off.description,
@@ -8167,7 +8522,9 @@ class InventoryService:
                     "item_name": wo.item_name,
                     "item_serial_number": wo.item_serial_number,
                     "item_asset_tag": wo.item_asset_tag,
-                    "item_value": float(wo.item_value) if wo.item_value else None,
+                    "item_value": (
+                        float(wo.item_value) if wo.item_value is not None else None
+                    ),
                     "reason": wo.reason,
                     "description": wo.description,
                     "status": wo.status.value,
@@ -8315,14 +8672,12 @@ class InventoryService:
             "current_holder": ", ".join(holder_names) if holder_names else None,
             "current_status": item.status.value,
             "replacement_value": replacement_float,
+            # Read by the officer deciding the request, so words, not row ids.
             "clearance_record": (
-                f"Clearance {wo.clearance_id}" if wo.clearance_id else None
+                "Part of a departure clearance" if wo.clearance_id else None
             ),
             "linked_charge_record": (
-                f"Issuance {charged.id} "
-                f"({getattr(charged.charge_status, 'value', charged.charge_status)})"
-                if charged
-                else None
+                self._charge_in_words(charged) if charged else None
             ),
             "open_maintenance_record": (
                 f"{maintenance.maintenance_type.value.replace('_', ' ').capitalize()}"
@@ -8338,6 +8693,16 @@ class InventoryService:
             "acknowledgement_threshold": threshold,
             "holder_signature": signature,
         }
+
+    @staticmethod
+    def _charge_in_words(issuance: ItemIssuance) -> str:
+        status = ChargeStatus(issuance.charge_status)
+        if status is ChargeStatus.CHARGED:
+            amount = issuance.charge_amount
+            return "Charged" if amount is None else f"Charged ${amount:,.2f}"
+        if status is ChargeStatus.WAIVED:
+            return "Charge waived"
+        return "Charge pending"
 
     async def review_write_off(
         self,
@@ -8426,6 +8791,9 @@ class InventoryService:
                         item, organization_id, performed_by=reviewed_by
                     )
                     await self._release_item_holders(item, organization_id)
+                    await self._close_return_notices_for_write_off(
+                        item, organization_id, reviewed_by, now
+                    )
                     if wo.reason in ("lost", "stolen"):
                         item.status = (
                             ItemStatus.LOST
@@ -8438,9 +8806,10 @@ class InventoryService:
                         # As retire_item does: an inactive item drops out of
                         # the summary totals and the active lists.
                         item.active = False
-                    item.notes = (
-                        item.notes or ""
-                    ) + f"\n[Write-off approved: {wo.reason}] {wo.description}"
+                    item.notes = (item.notes or "") + (
+                        f"\n[Write-off approved: {wo.reason.replace('_', ' ')}] "
+                        f"{wo.description}"
+                    )
 
             await self.db.commit()
             await self.db.refresh(wo)
@@ -8489,11 +8858,10 @@ class InventoryService:
                     "type": "assignment",
                     "id": a.id,
                     "date": _first_iso(a.assigned_date, a.created_at),
-                    "summary": (
-                        f"Assigned to {user_name}"
-                        if a.is_active
-                        else f"Returned by {user_name}"
-                    ),
+                    # Closed or not, this is the handing-over. The return is
+                    # its own event below; naming it here too showed "Returned
+                    # by" twice and never who the item had been given to.
+                    "summary": f"Assigned to {user_name}",
                     "details": {
                         "user_name": user_name,
                         "assignment_type": self._enum_value(a.assignment_type),
@@ -8581,15 +8949,20 @@ class InventoryService:
         )
         for i in iss_result.scalars().all():
             user_name = self._format_user_name(i.user)
+            # A partial return lowers quantity_issued, so what was handed out
+            # is what is left plus what the notes say came back.
+            handed_out = i.quantity_issued + sum(
+                int(n) for n in _PARTIAL_RETURN_RE.findall(i.return_notes or "")
+            )
             events.append(
                 {
                     "type": "issuance",
                     "id": i.id,
                     "date": _first_iso(i.issued_at, i.created_at),
-                    "summary": f"Issued {i.quantity_issued} to {user_name}",
+                    "summary": f"Issued {handed_out} to {user_name}",
                     "details": {
                         "user_name": user_name,
-                        "quantity": i.quantity_issued,
+                        "quantity": handed_out,
                         "reason": i.issue_reason,
                         "is_returned": i.is_returned,
                     },
@@ -8601,10 +8974,10 @@ class InventoryService:
                         "type": "issuance_return",
                         "id": f"{i.id}_return",
                         "date": i.returned_at.isoformat(),
-                        "summary": f"{user_name} returned {i.quantity_issued}",
+                        "summary": f"{user_name} returned {handed_out}",
                         "details": {
                             "user_name": user_name,
-                            "quantity": i.quantity_issued,
+                            "quantity": handed_out,
                             "return_condition": self._enum_value(i.return_condition),
                             "return_notes": i.return_notes,
                         },
@@ -8726,11 +9099,10 @@ class InventoryService:
             }
 
         # Count issued this period
-        now = datetime.now(timezone.utc)
         period_start = None
         if allowance.period_type == "annual":
-            period_start = datetime(now.year, 1, 1, tzinfo=timezone.utc)
-        # "career" and "one_time" count all time
+            period_start = await self._allowance_year_start(organization_id)
+        # "career" and "one_time" have no start date
 
         # Get items in this category
         cat_items = await self.db.execute(
@@ -8756,6 +9128,9 @@ class InventoryService:
             ItemIssuance.organization_id == str(organization_id),
             ItemIssuance.user_id == str(user_id),
             ItemIssuance.item_id.in_(item_ids),
+            # Owner decision 2026-12-23: a returned unit gives its place back.
+            # A partial return already lowers quantity_issued on the open row.
+            ItemIssuance.is_returned.is_(False),
         )
         if period_start:
             issued_q = issued_q.where(ItemIssuance.issued_at >= period_start)
@@ -8770,6 +9145,11 @@ class InventoryService:
             "remaining": remaining,
             "period_type": allowance.period_type,
         }
+
+    async def _allowance_year_start(self, organization_id: UUID | str) -> datetime:
+        """The instant 1 January begins on the department's own calendar."""
+        tz = await resolve_scheduling_timezone(self.db, organization_id)
+        return local_day_start_utc(date(today_in(tz).year, 1, 1), tz)
 
     async def _get_primary_role_id(self, user_id, organization_id) -> Optional[UUID]:
         """Return the member's highest-priority position id, used to resolve
@@ -9014,6 +9394,12 @@ class InventoryService:
         # flat product happened to get right.
         combos: List[Tuple[str, Optional[str], Optional[List[str]]]] = []
 
+        # A generated size carries no serial number or inspection interval, so
+        # a category that requires one cannot take it, as in create_item.
+        refusal = await self._validate_category_requirements(kwargs, organization_id)
+        if refusal:
+            raise HTTPException(status_code=400, detail=refusal)
+
         style_combos = style_combinations(styles)
         # Fold each requested colour into the spelling the org already uses, so
         # a second run typing "navy" extends the existing "Navy" rather than
@@ -9185,6 +9571,8 @@ class InventoryService:
                 ),
                 replacement_cost=kwargs.get("replacement_cost"),
                 purchase_price=kwargs.get("purchase_price"),
+                # As create_item sets it, so the item counts in Total Value.
+                current_value=kwargs.get("purchase_price"),
                 unit_of_measure=kwargs.get("unit_of_measure"),
                 location_id=(
                     str(kwargs["location_id"]) if kwargs.get("location_id") else None
@@ -9244,6 +9632,7 @@ class InventoryService:
                 select(ItemIssuance)
                 .where(ItemIssuance.id == str(issuance_id))
                 .where(ItemIssuance.organization_id == str(organization_id))
+                .options(selectinload(ItemIssuance.item))
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
@@ -9255,11 +9644,8 @@ class InventoryService:
             new_amount: Optional[Decimal] = None
             if new_status == ChargeStatus.CHARGED:
                 new_amount = charge_amount
-                if new_amount is None and issuance.unit_cost_at_issuance:
-                    # Default to the cost snapshot × quantity
-                    new_amount = (
-                        issuance.unit_cost_at_issuance * issuance.quantity_issued
-                    )
+                if new_amount is None:
+                    new_amount = self._amount_owed_for(issuance)
                 if not new_amount or new_amount <= 0:
                     return False, (
                         "Enter an amount above $0 to charge. To bill nothing, "
@@ -9312,6 +9698,23 @@ class InventoryService:
             await self.db.rollback()
             raise
 
+    @staticmethod
+    def _amount_owed_for(issuance: ItemIssuance) -> Optional[Decimal]:
+        """What the units on an issuance come to before an officer sets a figure.
+
+        Units still out are worth what they are worth today, as the
+        property-return letter, the reminders and the departure clearance say
+        (LIFE-2, owner decision 2026-12-23). Units that came back damaged are
+        billed at their cost on the day of issue. ``None`` when no figure is
+        on file.
+        """
+        unit = (
+            issuance.unit_cost_at_issuance
+            if issuance.is_returned
+            else unit_value(issuance.item)
+        )
+        return None if unit is None else unit * issuance.quantity_issued
+
     async def get_charges(
         self,
         organization_id: UUID | str,
@@ -9341,9 +9744,8 @@ class InventoryService:
             user_name = self._format_user_name(iss.user)
             item_name = iss.item.name if iss.item else "Unknown"
 
-            cost = iss.charge_amount or (
-                (iss.unit_cost_at_issuance or Decimal("0")) * iss.quantity_issued
-            )
+            suggested = self._amount_owed_for(iss)
+            cost = iss.charge_amount or suggested or Decimal("0")
 
             if iss.charge_status == "pending":
                 total_pending += cost
@@ -9367,6 +9769,7 @@ class InventoryService:
                         iss.return_condition.value if iss.return_condition else None
                     ),
                     "unit_cost_at_issuance": iss.unit_cost_at_issuance,
+                    "suggested_charge": suggested,
                     "charge_status": iss.charge_status,
                     "charge_amount": iss.charge_amount,
                 }
@@ -9466,16 +9869,37 @@ class InventoryService:
         if not holding:
             return None, "No matching active holding was found for this member"
 
-        # Check for duplicate requested return requests
-        dupe_query = (
-            select(ReturnRequest)
-            .where(ReturnRequest.organization_id == str(organization_id))
-            .where(ReturnRequest.requester_id == str(requester_id))
-            .where(ReturnRequest.item_id == str(item_id))
-            .where(ReturnRequest.status == ReturnRequestStatus.REQUESTED)
+        # One open notice per holding: a member can hold the same pool item
+        # from two issuances and bring both back. The member's row is locked
+        # first so that two taps of the button are judged one after the other,
+        # and the notices are then read as they are now, not as this
+        # transaction first saw them.
+        await self.db.execute(
+            select(User.id)
+            .where(
+                User.id == str(requester_id),
+                User.organization_id == str(organization_id),
+            )
+            .with_for_update()
         )
-        dupe_result = await self.db.execute(dupe_query)
-        if dupe_result.scalar_one_or_none():
+        noted_holding = {
+            "assignment": ReturnRequest.assignment_id == str(assignment_id),
+            "issuance": ReturnRequest.issuance_id == str(issuance_id),
+            "checkout": ReturnRequest.checkout_id == str(checkout_id),
+        }[return_type]
+        duplicate = await self.db.execute(
+            select(ReturnRequest.id)
+            .where(
+                ReturnRequest.organization_id == str(organization_id),
+                ReturnRequest.requester_id == str(requester_id),
+                ReturnRequest.item_id == str(item_id),
+                ReturnRequest.status == ReturnRequestStatus.REQUESTED,
+                noted_holding,
+            )
+            .limit(1)
+            .with_for_update()
+        )
+        if duplicate.scalar_one_or_none():
             return None, "You already notified the quartermaster about this item"
 
         condition_enum = (
@@ -9607,9 +10031,10 @@ class InventoryService:
             return False, "Item not found"
 
         if item.tracking_type == TrackingType.INDIVIDUAL:
-            entered = (verified_identifier or "").strip()
+            # Case is ignored, as it is when the same code is looked up.
+            entered = (verified_identifier or "").strip().casefold()
             valid = {
-                str(v).strip()
+                str(v).strip().casefold()
                 for v in (item.barcode, item.asset_tag, item.serial_number)
                 if v
             }
@@ -9743,11 +10168,34 @@ class InventoryService:
                 issuance if req.return_type == ReturnRequestType.ISSUANCE else None,
             )
             req.status = ReturnRequestStatus.COMPLETED
+            # The member hears of it and a departed member is archived, as
+            # after a return taken at the counter.
+            member_id = str(req.requester_id)
+            await self._queue_inventory_notification(
+                organization_id,
+                member_id,
+                {
+                    ReturnRequestType.ASSIGNMENT: InventoryActionType.UNASSIGNED,
+                    ReturnRequestType.CHECKOUT: InventoryActionType.CHECKED_IN,
+                    ReturnRequestType.ISSUANCE: InventoryActionType.RETURNED,
+                }[ReturnRequestType(req.return_type)],
+                item,
+                quantity=qty,
+                performed_by=reviewer_id,
+            )
             await self.db.commit()
-            return True, None
         except (ValueError, SQLAlchemyError) as exc:
             await self.db.rollback()
             return False, str(exc)
+
+        # The receipt is committed: a failure here must not report it as lost.
+        try:
+            from app.services.member_archive_service import check_and_auto_archive
+
+            await check_and_auto_archive(self.db, member_id, str(organization_id))
+        except Exception as e:
+            logger.warning("Auto-archive check failed after a notice receipt: {}", e)
+        return True, None
 
     async def _record_return_follow_up(
         self,
@@ -10026,6 +10474,35 @@ class InventoryService:
             for item in items
         }
         return stock, medical
+
+    async def _issuable_units(
+        self, organization_id: str, items: Sequence[InventoryItem]
+    ) -> Dict[str, int]:
+        """Units of each item that could be handed out now, by item id.
+
+        The same answer :meth:`issue_from_pool` gives: nothing from an
+        inactive item or one whose status or condition it refuses, the
+        in-date lots of a lot-stocked item, and ``quantity`` alone otherwise —
+        issuing already decrements it, so subtracting ``quantity_issued``
+        would count every issued unit twice.
+        """
+        lot_totals = await self._in_date_lot_totals(
+            organization_id,
+            [i.id for i in items if i.tracking_type == TrackingType.POOL],
+        )
+        units: Dict[str, int] = {}
+        for item in items:
+            if (
+                not item.active
+                or item.status in _UNISSUABLE_STATUSES
+                or item.condition in _UNISSUABLE_CONDITIONS
+            ):
+                units[item.id] = 0
+            elif item.tracking_type == TrackingType.POOL:
+                units[item.id] = max(0, lot_totals.get(item.id, item.quantity or 0))
+            else:
+                units[item.id] = 1 if item.status == ItemStatus.AVAILABLE else 0
+        return units
 
     async def get_low_stock_items_for_alerts(
         self,
@@ -10626,7 +11103,11 @@ class InventoryService:
         return lot
 
     async def list_lots(self, item_id: str, organization_id: str) -> List[InventoryLot]:
-        """List all stock lots for an item, soonest-to-expire first."""
+        """List all stock lots for an item, soonest-to-expire first.
+
+        Each is marked ``recalled`` where an active recall names its number:
+        such a lot still holds units, but they are not stock.
+        """
         result = await self.db.execute(
             select(InventoryLot)
             .where(
@@ -10638,7 +11119,11 @@ class InventoryService:
                 InventoryLot.expiration_date.asc(),
             )
         )
-        return list(result.scalars().all())
+        lots = list(result.scalars().all())
+        recalled = await self.recalled_lot_keys(organization_id, [item_id])
+        for lot in lots:
+            lot.recalled = (str(item_id), lot_key(lot.lot_number)) in recalled
+        return lots
 
     async def list_stock_movements(
         self, item_id: str, organization_id: str, *, skip: int = 0, limit: int = 25
@@ -10948,11 +11433,15 @@ class InventoryService:
         if not entries:
             return [], []
 
+        # Retired items are left out, as in _item_id_by_name: a name only a
+        # retired item carries is not in the catalog anyone can search.
         existing = await self.db.execute(
             select(InventoryItem.name).where(
-                InventoryItem.organization_id == organization_id
+                InventoryItem.organization_id == organization_id,
+                InventoryItem.active.is_(True),
             )
         )
+        known_colors = await self._known_colors(organization_id)
         seen = {normalize_name(n) for n in existing.scalars().all() if n}
 
         items: List[InventoryItem] = []
@@ -10974,14 +11463,6 @@ class InventoryService:
             seen.add(key)
 
             data["name"] = name
-            cat_err = await self._validate_category_requirements(data, organization_id)
-            if cat_err:
-                raise ValueError(f"{name}: {cat_err}")
-
-            # INV-4 (XC-1): category/location/storage ids arrive from the
-            # client on every row of the paste, not just the first.
-            await self._assert_item_fks_in_org(data, organization_id)
-
             # An explicit null would reach is_pool_without_stock as None < 1
             # (a TypeError) or the constructor as a NULL count. Leaving the
             # key out is how a row asks for the default count.
@@ -10992,6 +11473,21 @@ class InventoryService:
                 raise ValueError(
                     f"{name}: pool items must have a quantity of 1 or more"
                 )
+
+            # Every check a single new item gets, including that the ids on
+            # each row belong to the caller's organization (INV-4, XC-1). Rows
+            # accepted above are flushed before it reads, so a code repeated
+            # within the paste is refused too.
+            invalid = await self.validate_new_item(organization_id, data)
+            if invalid:
+                raise ValueError(f"{name}: {invalid}")
+
+            if "purchase_price" in data and "current_value" not in data:
+                data["current_value"] = data["purchase_price"]
+            self._settle_style_fields(data)
+            if data.get("color"):
+                data["color"] = canonical_color(data["color"], known_colors)
+                known_colors.append(data["color"])
 
             if not data.get("barcode"):
                 data["barcode"] = await self._next_sequential_barcode(organization_id)
@@ -11541,14 +12037,21 @@ class InventoryService:
     ) -> Optional[str]:
         """ "Station 1 › Supply Room › Shelf 2" for an item, or None.
 
-        The room comes from the item, falling back to its area's room, so an
-        item filed on a shelf by a form that did not also set the room still
-        says which building it is in.
+        The room is the shelf's own, so the path never puts a shelf in a room
+        it is not in. The item's room is used when it is on no shelf, or on
+        one with no room.
         """
         area = areas.get(str(item.storage_area_id)) if item.storage_area_id else None
-        room_id = str(item.location_id) if item.location_id else None
-        if room_id is None and area is not None:
-            room_id = area["location_id"]
+        room_id = None
+        seen: Set[str] = set()
+        above = area
+        # A shelf with no room of its own is in the room of what holds it.
+        while above is not None and room_id is None and above["id"] not in seen:
+            seen.add(above["id"])
+            room_id = above["location_id"]
+            above = areas.get(str(above["parent_id"])) if above["parent_id"] else None
+        if room_id is None and item.location_id:
+            room_id = str(item.location_id)
         parts: List[str] = []
         if room_id and rooms.get(room_id):
             parts.append(rooms[room_id])
@@ -11781,6 +12284,7 @@ class InventoryService:
                 InventoryItem.organization_id == organization_id,
                 InventoryItem.active.is_(True),
                 InventoryLot.quantity > 0,
+                self._shelf_lots_count(organization_id),
                 InventoryItem.category_id.in_(
                     self._category_ids_of_type(organization_id, set(item_types))
                 ),
@@ -11837,36 +12341,36 @@ class InventoryService:
         cutoff = today + timedelta(days=days_ahead)
 
         result = await self.db.execute(
-            select(NFPAItemCompliance)
+            select(NFPAItemCompliance, InventoryItem)
+            .join(InventoryItem, InventoryItem.id == NFPAItemCompliance.item_id)
             .where(NFPAItemCompliance.organization_id == str(organization_id))
+            .where(InventoryItem.organization_id == str(organization_id))
+            .where(InventoryItem.active.is_(True))
             .where(NFPAItemCompliance.expected_retirement_date.isnot(None))
             .where(NFPAItemCompliance.expected_retirement_date <= cutoff)
             .where(NFPAItemCompliance.is_retired_by_age.is_(False))
+            .order_by(
+                NFPAItemCompliance.expected_retirement_date.asc(),
+                InventoryItem.name.asc(),
+            )
         )
-        records = list(result.scalars().all())
 
         items_due = []
-        for rec in records:
+        for rec, item in result.all():
             retirement_date = rec.expected_retirement_date
             if retirement_date is None:
                 continue
-            item_result = await self.db.execute(
-                select(InventoryItem).where(InventoryItem.id == rec.item_id)
+            items_due.append(
+                {
+                    "item_id": item.id,
+                    "item_name": item.name,
+                    "serial_number": item.serial_number,
+                    "asset_tag": item.asset_tag,
+                    "retirement_date": retirement_date.isoformat(),
+                    "days_until_retirement": (retirement_date - today).days,
+                    "assigned_to": item.assigned_to_user_id,
+                }
             )
-            item = item_result.scalar_one_or_none()
-            if item and item.active:
-                days_until = (retirement_date - today).days
-                items_due.append(
-                    {
-                        "item_id": item.id,
-                        "item_name": item.name,
-                        "serial_number": item.serial_number,
-                        "asset_tag": item.asset_tag,
-                        "retirement_date": retirement_date.isoformat(),
-                        "days_until_retirement": days_until,
-                        "assigned_to": item.assigned_to_user_id,
-                    }
-                )
 
         return items_due
 
@@ -11895,8 +12399,23 @@ class InventoryService:
             # INV-5: escape LIKE wildcards, matching the other search methods —
             # otherwise a literal % or _ in the box is treated as a wildcard.
             q = q.where(
-                ReorderRequest.item_name.ilike(
-                    like_pattern(search), escape=LIKE_ESCAPE_CHAR
+                or_(
+                    *[
+                        column.ilike(like_pattern(search), escape=LIKE_ESCAPE_CHAR)
+                        for column in (
+                            ReorderRequest.item_name,
+                            ReorderRequest.vendor,
+                            ReorderRequest.purchase_order_number,
+                        )
+                    ],
+                    ReorderRequest.vendor_id.in_(
+                        select(InventoryVendor.id).where(
+                            InventoryVendor.organization_id == str(organization_id),
+                            InventoryVendor.name.ilike(
+                                like_pattern(search), escape=LIKE_ESCAPE_CHAR
+                            ),
+                        )
+                    ),
                 )
             )
         q = q.options(
@@ -12056,8 +12575,26 @@ class InventoryService:
             if new_status and new_status != reorder.status.value:
                 return None, "Status changes require a workflow action"
 
+            changed = {
+                key: value
+                for key, value in data.items()
+                if key != "status" and getattr(reorder, key) != value
+            }
             for key, value in data.items():
                 setattr(reorder, key, value)
+
+            policy_error = await self._ordered_without_policy_fields(
+                reorder, changed, organization_id
+            )
+            if policy_error:
+                await self.db.rollback()
+                return None, policy_error
+            # An approval names the version it was given, so an officer who
+            # was looking at the old figures has to look again. Linking the item
+            # changes no figure, and the receipt dialog links and then receives
+            # against the version it opened with.
+            if changed.keys() - {"item_id"}:
+                reorder.version += 1
 
             await self.db.flush()
             # Re-fetch rather than refresh: refresh expires the relationships
@@ -12071,6 +12608,42 @@ class InventoryService:
         except Exception as e:
             logger.error(f"Error updating reorder request: {e}")
             return None, str(e)
+
+    async def _ordered_without_policy_fields(
+        self,
+        reorder: ReorderRequest,
+        changed: Dict[str, Any],
+        organization_id: UUID | str,
+    ) -> Optional[str]:
+        """Why an edit may not clear what the department needs to place an order.
+
+        Placing the order checks both; clearing one afterwards would leave an
+        order on file that the policy says could not have been placed.
+        """
+        if reorder.status not in (
+            ReorderStatus.ORDERED,
+            ReorderStatus.PARTIALLY_RECEIVED,
+        ):
+            return None
+        org = await self.db.get(Organization, str(organization_id))
+        if org is None:
+            return "Organization not found"
+        if (
+            org.reorder_vendor_required
+            and changed.keys() & {"vendor", "vendor_id"}
+            and not (reorder.vendor_id or (reorder.vendor or "").strip())
+        ):
+            return "Department policy requires a vendor on an ordered request"
+        if (
+            org.reorder_po_required
+            and "purchase_order_number" in changed
+            and not (reorder.purchase_order_number or "").strip()
+        ):
+            return (
+                "Department policy requires a purchase-order reference on an "
+                "ordered request"
+            )
+        return None
 
     async def transition_reorder_request(
         self, request_id, organization_id, data, current_user_id
@@ -12093,12 +12666,18 @@ class InventoryService:
         edges = {
             ("pending", "approve"): "approved",
             ("approved", "mark_ordered"): "ordered",
+            # The supplier will not send the rest. quantity_requested stays as
+            # ordered, so the record still shows the delivery came up short.
+            ("partially_received", "close_short"): "received",
         }
         target = edges.get((current, action))
         if action == "cancel" and current in {"pending", "approved", "ordered"}:
             target = "cancelled"
         if not target:
-            return None, f"Action {action} is not allowed from {current}"
+            return None, (
+                f"This request is {current.replace('_', ' ')}, so it cannot be "
+                f"{_REORDER_ACTION_WORDS.get(action, 'changed')}"
+            )
         now = datetime.now(timezone.utc)
         if target == "approved":
             row.approved_by, row.approved_at = current_user_id, now
@@ -12112,8 +12691,10 @@ class InventoryService:
                 )
             if data.get("vendor"):
                 row.vendor = data["vendor"].strip()
-            if data.get("purchase_order_number"):
-                row.purchase_order_number = data["purchase_order_number"].strip()
+            if "purchase_order_number" in data:
+                row.purchase_order_number = (
+                    data["purchase_order_number"] or ""
+                ).strip() or None
             org = await self.db.get(Organization, str(organization_id))
             if org is None:
                 return None, "Organization not found"
@@ -12129,6 +12710,8 @@ class InventoryService:
                     "Department policy requires a purchase-order reference before ordering",
                 )
             row.ordered_at = now
+        if target == "received":
+            row.received_at = now
         row.status = ReorderStatus(target)
         row.version += 1
         await self.db.flush()
@@ -12175,7 +12758,10 @@ class InventoryService:
         if row.version != data["expected_version"]:
             return None, "Reorder request was updated by another user; reload and retry"
         if row.status not in {ReorderStatus.ORDERED, ReorderStatus.PARTIALLY_RECEIVED}:
-            return None, f"Stock cannot be received from {row.status.value}"
+            return None, (
+                f"This request is {row.status.value.replace('_', ' ')}, so stock "
+                "cannot be received against it"
+            )
         if not row.item_id:
             return None, "Link an inventory item before receiving stock"
         outstanding = row.quantity_requested - row.quantity_received
@@ -12190,6 +12776,12 @@ class InventoryService:
         item = await self._get_item_locked(UUID(str(row.item_id)), organization_id)
         if not item:
             return None, "Linked inventory item not found"
+        if not item.active:
+            # Its stock is on no list, so the delivery would vanish.
+            return None, (
+                f"{item.name} is retired. Link the request to an active item "
+                "before receiving stock"
+            )
         # Before the lot below exists, not after: creating it is what flips
         # this item to the lot ledger, and from that moment every reader stops
         # consulting item.quantity. A cupboard counted in the column — ten
@@ -12330,7 +12922,51 @@ class InventoryService:
             query = query.where(ItemVariantGroup.active.is_(True))
         query = query.order_by(ItemVariantGroup.name)
         result = await self.db.execute(query)
-        return list(result.scalars().all())
+        groups = list(result.scalars().all())
+        await self._attach_variant_counts(str(organization_id), groups)
+        return groups
+
+    async def _attach_variant_counts(
+        self, organization_id: str, groups: List[ItemVariantGroup]
+    ) -> None:
+        """Hang the active-item and out-of-stock counts on each group.
+
+        Transient attributes for the list response, like ``_attach_lot_stock``.
+        """
+        if not groups:
+            return
+        result = await self.db.execute(
+            select(InventoryItem).where(
+                InventoryItem.organization_id == organization_id,
+                InventoryItem.variant_group_id.in_([str(g.id) for g in groups]),
+                InventoryItem.active.is_(True),
+            )
+        )
+        items = list(result.scalars().all())
+        await self._attach_lot_stock(organization_id, items)
+        totals: Dict[str, int] = {}
+        empty: Dict[str, int] = {}
+        for item in items:
+            key = str(item.variant_group_id)
+            totals[key] = totals.get(key, 0) + 1
+            if self._units_on_shelf(item) == 0:
+                empty[key] = empty.get(key, 0) + 1
+        for group in groups:
+            group.item_count = totals.get(str(group.id), 0)
+            group.out_of_stock_count = empty.get(str(group.id), 0)
+
+    @classmethod
+    def _units_on_shelf(cls, item: InventoryItem) -> int:
+        """Units held in stores, as the stock matrix counts them.
+
+        Needs ``_attach_lot_stock`` first: a lot-stocked item's ``quantity`` is
+        maintained by nothing. A serialized unit counts only while it is in.
+        """
+        if getattr(item, "is_lot_stocked", False):
+            return int(getattr(item, "lot_stock", 0) or 0)
+        if cls._enum_value(item.tracking_type) == TrackingType.POOL.value:
+            return max(int(item.quantity or 0), 0)
+        return 1 if cls._enum_value(item.status) == ItemStatus.AVAILABLE.value else 0
 
     async def get_variant_group_by_id(
         self, group_id: UUID, organization_id: UUID | str
@@ -12346,6 +12982,10 @@ class InventoryService:
         )
         result = await self.db.execute(query)
         item_variant_group: Optional[ItemVariantGroup] = result.scalar_one_or_none()
+        if item_variant_group:
+            await self._attach_lot_stock(
+                str(organization_id), list(item_variant_group.items)
+            )
         return item_variant_group
 
     async def update_variant_group(
@@ -12898,8 +13538,14 @@ class InventoryService:
         issued_by: UUID,
         selections: Optional[Dict[str, str]] = None,
         idempotency_key: Optional[str] = None,
+        skipped_lines: Optional[Set[str]] = None,
+        left_out: Optional[List[str]] = None,
     ) -> Tuple[int, Optional[str]]:
         """Issue all items in a kit to a member. A deleted kit is not found.
+
+        ``skipped_lines`` are optional lines the member does not need. The
+        name of an optional line that could not be issued is added to
+        ``left_out``, so the caller can say it did not go out.
 
         ``selections`` maps a line id to the row the quartermaster chose for
         it, which must be a size of that line's own product. A size-selectable
@@ -12923,7 +13569,14 @@ class InventoryService:
         if prior is not None:
             return len(prior), None
         issuances, error = await self._issue_kit_to_member(
-            kit_id, user_id, organization_id, issued_by, selections, claim
+            kit_id,
+            user_id,
+            organization_id,
+            issued_by,
+            selections,
+            claim,
+            skipped_lines or set(),
+            [] if left_out is None else left_out,
         )
         if error or issuances is None:
             await self._release_stock_request(claim)
@@ -12938,6 +13591,8 @@ class InventoryService:
         issued_by: UUID,
         selections: Optional[Dict[str, str]],
         claim: Optional[_StockClaim],
+        skipped_lines: Set[str],
+        left_out: List[str],
     ) -> Tuple[Optional[List[ItemIssuance | ItemAssignment]], Optional[str]]:
         try:
             kit = await self.get_equipment_kit_by_id(
@@ -12957,6 +13612,8 @@ class InventoryService:
             unknown = set(selections) - line_ids
             if unknown:
                 return None, "Size selection refers to a line not in this kit"
+            if skipped_lines - {line.id for line in kit.line_items if line.optional}:
+                return None, "Only an optional line of this kit can be left out"
 
             needs_prefs = any(li.size_selectable for li in kit.line_items)
             prefs = (
@@ -13007,6 +13664,8 @@ class InventoryService:
                     elif product and product["suggested_item_id"]:
                         target_id = product["suggested_item_id"]
 
+                if kit_item.id in skipped_lines:
+                    continue
                 item = await self.get_item_by_id(target_id, organization_id)
                 if not item:
                     if not kit_item.optional:
@@ -13014,6 +13673,7 @@ class InventoryService:
                             None,
                             f"Required kit item not found: {kit_item.item_id}",
                         )
+                    left_out.append(kit_item.item_name)
                     continue
 
                 # INV2-38: the kit is one unit. Each line runs in its own
@@ -13058,6 +13718,7 @@ class InventoryService:
                     if not kit_item.optional:
                         await self.db.rollback()
                         return None, f"Failed to issue kit item: {err}"
+                    left_out.append(kit_item.item_name)
                     continue
                 await line.commit()
                 issuances.extend(issued)
@@ -13577,6 +14238,53 @@ class InventoryService:
         what the request catalog would refuse them."""
         return await self._member_may_request(item, organization_id, user)
 
+    async def restriction_namer(
+        self, organization_id: str, items: Iterable[InventoryItem]
+    ) -> Callable[[InventoryItem], Dict[str, Any]]:
+        """Name the rank and positions a request restriction stores as codes.
+
+        The rank column holds a sort order and a member passes at or above it,
+        so the name is the most junior rank that still does. A code nothing
+        answers to any more is returned as stored rather than dropped.
+        """
+        restricted = [
+            i
+            for i in items
+            if i.min_rank_order is not None or i.restricted_to_positions
+        ]
+        ranks: List[Tuple[int, str]] = []
+        positions: Dict[str, str] = {}
+        if restricted:
+            rank_rows = await self.db.execute(
+                select(OperationalRank.sort_order, OperationalRank.display_name)
+                .where(OperationalRank.organization_id == organization_id)
+                .order_by(OperationalRank.sort_order)
+            )
+            ranks = [(order, name) for order, name in rank_rows]
+            position_rows = await self.db.execute(
+                select(Position.slug, Position.name).where(
+                    Position.organization_id == organization_id
+                )
+            )
+            positions = {slug: name for slug, name in position_rows}
+
+        def names(item: InventoryItem) -> Dict[str, Any]:
+            limit = item.min_rank_order
+            passing = (
+                [name for order, name in ranks if order <= limit]
+                if limit is not None
+                else []
+            )
+            return {
+                "min_rank_name": passing[-1] if passing else None,
+                "restricted_position_names": [
+                    positions.get(slug, slug)
+                    for slug in item.restricted_to_positions or []
+                ],
+            }
+
+        return names
+
     async def _passes_restrictions(
         self,
         min_rank_order: Optional[int],
@@ -13648,6 +14356,9 @@ class InventoryService:
             .scalars()
             .all()
         )
+        if user.rank in permission_registry.RANK_MIRRORING_POSITION_SLUGS:
+            # A Chief normally has the rank and no position row of that name.
+            slugs.add(str(user.rank))
         self._position_slug_cache = (str(user.id), slugs)
         return slugs
 
@@ -14339,11 +15050,8 @@ class InventoryService:
 
         Returns ``(stock_by_size, unit_cost_by_size, avg_unit_cost)``:
 
-        - ``stock_by_size``: available units keyed by normalized size. Pool
-          items contribute their on-hand ``quantity`` — issuing already
-          decrements it and a return adds it back, so subtracting
-          ``quantity_issued`` again would count every issued unit twice;
-          individually-tracked items contribute one unit when ``available``.
+        - ``stock_by_size``: units that can be issued now, keyed by normalized
+          size (:meth:`_issuable_units`).
         - ``unit_cost_by_size``: mean unit cost of priced items at each size,
           used to estimate per-size purchase cost.
         - ``avg_unit_cost``: mean unit cost across the whole category, used as
@@ -14365,6 +15073,9 @@ class InventoryService:
             .all()
         )
 
+        items = [item for item in items if item.active]
+        issuable = await self._issuable_units(organization_id, items)
+
         stock: Dict[str, int] = {}
         cost_sums: Dict[str, float] = {}
         cost_counts: Dict[str, int] = {}
@@ -14373,10 +15084,7 @@ class InventoryService:
         for item in items:
             key = self._normalize_size_key(self._item_stock_size_value(item))
 
-            if item.tracking_type == TrackingType.POOL:
-                avail = max(0, item.quantity or 0)
-            else:
-                avail = 1 if item.status == ItemStatus.AVAILABLE else 0
+            avail = issuable[item.id]
             if avail > 0:
                 stock[key] = stock.get(key, 0) + avail
 
@@ -14482,10 +15190,11 @@ class InventoryService:
             .all()
         )
 
+        issuable = await self._issuable_units(organization_id, items)
+
         by_size: Dict[str, List[Dict[str, Any]]] = {}
         for item in items:
-            # On-hand is `quantity` alone; see _get_stock_and_cost_by_size.
-            avail = item.quantity or 0
+            avail = issuable[item.id]
             if avail <= 0:
                 continue
             key = self._normalize_size_key(self._item_stock_size_value(item))
@@ -14625,7 +15334,6 @@ class InventoryService:
                 if allowance is not None:
                     groups.setdefault(allowance.id, []).append(uid)
             by_id = {a.id: a for a in allowances}
-            now = datetime.now(timezone.utc)
             for aid, uids in groups.items():
                 allowance = by_id[aid]
                 q = (
@@ -14636,12 +15344,13 @@ class InventoryService:
                     .where(ItemIssuance.organization_id == organization_id)
                     .where(ItemIssuance.user_id.in_(uids))
                     .where(ItemIssuance.item_id.in_(item_ids))
+                    .where(ItemIssuance.is_returned.is_(False))
                     .group_by(ItemIssuance.user_id)
                 )
                 if allowance.period_type == "annual":
                     q = q.where(
                         ItemIssuance.issued_at
-                        >= datetime(now.year, 1, 1, tzinfo=timezone.utc)
+                        >= await self._allowance_year_start(organization_id)
                     )
                 for uid, cnt in (await self.db.execute(q)).all():
                     issued[uid] = int(cnt or 0)
@@ -15188,14 +15897,19 @@ class InventoryService:
         await self.db.flush()
         return True
 
+    _SIZE_REQUEST_REPEAT_DAYS = 7
+
     async def request_member_sizes(
         self, organization_id, filters: Dict[str, Any]
     ) -> Dict[str, Any]:
         """Notify members who need the item but have no size on file.
 
-        Sends an in-app notification asking each such member to add their
-        equipment sizes (self-service), so the next run of the plan can size
-        and cost them. Requires a size field to know which size is missing.
+        Writes a bell entry asking each such member to add their equipment
+        sizes (self-service), so the next run of the plan can size and cost
+        them; the caller sends the email once this is committed. A member asked
+        in the last ``_SIZE_REQUEST_REPEAT_DAYS`` days is not asked again, so
+        running the plan twice does not repeat the message. Requires a size
+        field to know which size is missing.
         """
         org_id = str(organization_id)
         size_field = filters.get("size_field")
@@ -15204,15 +15918,33 @@ class InventoryService:
 
         analysis = await self.analyze_impact(org_id, filters)
         size_label = self._SIZE_FIELD_LABELS.get(size_field, "equipment")
-        subject = "Equipment sizes needed"
+        subject = f"{size_label} size needed"
         message = (
             f"Your {size_label.lower()} size isn't on file. Please add your "
             "equipment sizes so the quartermaster can issue your gear."
         )
 
+        missing = [
+            member
+            for member in analysis["members"]
+            if not member["has_related_item"] and not member["has_size_on_file"]
+        ]
+        asked_since = datetime.now(timezone.utc) - timedelta(
+            days=self._SIZE_REQUEST_REPEAT_DAYS
+        )
+        asked = await self.db.execute(
+            select(NotificationLog.recipient_id).where(
+                NotificationLog.organization_id == org_id,
+                NotificationLog.category == "inventory",
+                NotificationLog.subject == subject,
+                NotificationLog.sent_at >= asked_since,
+            )
+        )
+        already_asked = {str(i) for i in asked.scalars().all()}
+
         notified: List[Dict[str, Any]] = []
-        for member in analysis["members"]:
-            if member["has_related_item"] or member["has_size_on_file"]:
+        for member in missing:
+            if str(member["user_id"]) in already_asked:
                 continue
             self.db.add(
                 NotificationLog(
@@ -15231,7 +15963,13 @@ class InventoryService:
             )
 
         await self.db.flush()
-        return {"notified_count": len(notified), "members": notified}
+        return {
+            "notified_count": len(notified),
+            "already_asked_count": len(missing) - len(notified),
+            "members": notified,
+            "subject": subject,
+            "message": message,
+        }
 
     async def generate_impact_plan_pdf(
         self,
@@ -15461,6 +16199,8 @@ class InventoryService:
             .where(
                 InventoryCategory.organization_id == org_id,
                 InventoryCategory.active.is_(True),
+                # Medical stock is set up on its own page, not by this workflow.
+                InventoryCategory.item_type.notin_(MEDICAL_ITEM_TYPES),
             )
         )
         items = await self.db.scalar(
@@ -15468,7 +16208,9 @@ class InventoryService:
             .select_from(InventoryItem)
             .where(
                 InventoryItem.organization_id == org_id,
+                InventoryItem.active.is_(True),
                 InventoryItem.status != ItemStatus.RETIRED,
+                self._outside_domains(org_id, MEDICAL_ITEM_TYPES),
             )
         )
 

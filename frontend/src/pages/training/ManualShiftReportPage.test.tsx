@@ -3,26 +3,22 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 
+const mockGetUsers = vi.fn();
+const mockGetConfig = vi.fn();
+const mockGetApparatusOptions = vi.fn();
 vi.mock('../../services/api', () => ({
   shiftCompletionService: {},
   trainingModuleConfigService: {
-    getConfig: () => Promise.resolve({ manual_entry_require_apparatus: true }),
+    getConfig: (...a: unknown[]) => mockGetConfig(...a) as unknown,
   },
   userService: {
-    getUsers: () =>
-      Promise.resolve([
-        { id: 'u1', first_name: 'Jordan', last_name: 'Avery', username: 'javery', status: 'active' },
-        { id: 'u2', first_name: 'Jordan', last_name: 'Pike', username: 'jpike', status: 'dropped_voluntary' },
-      ]),
+    getUsers: (...a: unknown[]) => mockGetUsers(...a) as unknown,
   },
 }));
 
 vi.mock('../../modules/scheduling/services/api', () => ({
   schedulingService: {
-    getApparatusOptions: () =>
-      Promise.resolve({
-        options: [{ id: 'app-1', name: 'Engine 1', unit_number: 'E-1', apparatus_type: 'engine', source: 'basic' }],
-      }),
+    getApparatusOptions: (...a: unknown[]) => mockGetApparatusOptions(...a) as unknown,
     // The call-type chips come from the department's one list, not a
     // report-specific one.
     getFeatureSettings: () =>
@@ -56,6 +52,72 @@ describe('ManualShiftReportPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    mockGetUsers.mockReset();
+    mockGetUsers.mockResolvedValue([
+      { id: 'u1', first_name: 'Jordan', last_name: 'Avery', username: 'javery', status: 'active' },
+      { id: 'u2', first_name: 'Jordan', last_name: 'Pike', username: 'jpike', status: 'dropped_voluntary' },
+    ]);
+    mockGetConfig.mockReset();
+    mockGetConfig.mockResolvedValue({ manual_entry_require_apparatus: true });
+    mockGetApparatusOptions.mockReset();
+    mockGetApparatusOptions.mockResolvedValue({
+      options: [{ id: 'app-1', name: 'Engine 1', unit_number: 'E-1', apparatus_type: 'engine', source: 'basic' }],
+    });
+  });
+
+  it('says the apparatus list could not be loaded, not that none is configured', async () => {
+    mockGetApparatusOptions.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    renderWithRouter(<ManualShiftReportPage />);
+
+    expect(await screen.findByText('The apparatus list could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText(/No apparatus configured/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('option', { name: /Engine 1/ })).toBeInTheDocument();
+    expect(screen.queryByText('The apparatus list could not be loaded.')).not.toBeInTheDocument();
+  });
+
+  it('says the member list could not be loaded, not that nobody matches', async () => {
+    mockGetUsers.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    renderWithRouter(<ManualShiftReportPage />);
+
+    expect(await screen.findByText('The member list could not be loaded.')).toBeInTheDocument();
+    await user.type(screen.getByPlaceholderText(/search/i), 'jor');
+    expect(screen.queryByText('No matching members found.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /Jordan Avery/ })).toBeInTheDocument();
+  });
+
+  it('keeps a time the officer already typed when the settings load on a retry', async () => {
+    mockGetConfig.mockRejectedValueOnce(new Error('offline'));
+    mockGetConfig.mockResolvedValue({
+      manual_entry_require_apparatus: true,
+      manual_entry_default_start_time: '19:00',
+      manual_entry_default_duration_hours: 12,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ManualShiftReportPage />);
+    await screen.findByText("The department's shift report settings could not be loaded.");
+    const start = screen.getByLabelText(/^Start Time/);
+    await user.type(start, '06:30');
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/^Apparatus \*$/)).toBeInTheDocument();
+    expect(start).toHaveValue('06:30');
+  });
+
+  it("says the department's report settings could not be loaded, and applies them on a retry", async () => {
+    mockGetConfig.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    renderWithRouter(<ManualShiftReportPage />);
+
+    expect(await screen.findByText("The department's shift report settings could not be loaded.")).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/^Apparatus \*$/)).toBeInTheDocument();
+    expect(screen.queryByText("The department's shift report settings could not be loaded.")).not.toBeInTheDocument();
   });
 
   // Forms review F-6, owner decision 2026-11-06.

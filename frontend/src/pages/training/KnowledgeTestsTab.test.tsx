@@ -16,6 +16,8 @@ const create = vi.fn();
 const update = vi.fn();
 const addQuestion = vi.fn();
 const listAttempts = vi.fn();
+const listRetakeUnlocks = vi.fn();
+const deleteRetakeUnlock = vi.fn();
 const getRequirementsEnhanced = vi.fn();
 const listBanks = vi.fn();
 const listCategories = vi.fn();
@@ -41,6 +43,8 @@ vi.mock('../../services/knowledgeTestService', () => ({
     deleteQuestion: vi.fn(),
     remove: vi.fn(),
     listAttempts: (...a: unknown[]) => listAttempts(...a) as unknown,
+    listRetakeUnlocks: (...a: unknown[]) => listRetakeUnlocks(...a) as unknown,
+    deleteRetakeUnlock: (...a: unknown[]) => deleteRetakeUnlock(...a) as unknown,
     listBanks: (...a: unknown[]) => listBanks(...a) as unknown,
     listCategories: (...a: unknown[]) => listCategories(...a) as unknown,
     getUsage: (...a: unknown[]) => getUsage(...a) as unknown,
@@ -143,6 +147,8 @@ describe('KnowledgeTestsTab', () => {
     update.mockResolvedValue(detail());
     addQuestion.mockResolvedValue(detail());
     listAttempts.mockResolvedValue([]);
+    listRetakeUnlocks.mockReset().mockResolvedValue([]);
+    deleteRetakeUnlock.mockReset().mockResolvedValue(undefined);
     listBanks.mockResolvedValue([]);
     listCategories.mockResolvedValue([]);
     getUsage.mockResolvedValue({ requirements: [], programs: [] });
@@ -157,6 +163,36 @@ describe('KnowledgeTestsTab', () => {
     renderWithRouter(<KnowledgeTestsTab />);
 
     expect(await screen.findByText('1 active question · 1 attempt · pass at 70%')).toBeInTheDocument();
+    expect(screen.getByText('Draft')).toBeInTheDocument();
+  });
+
+  it('lists unused retake unlocks and withdraws one', async () => {
+    const user = userEvent.setup();
+    const unlock = {
+      id: 'k1',
+      test_id: 't1',
+      user_id: 'u1',
+      user_name: 'Sam Reader',
+      unlocked_by: null,
+      created_at: null,
+    };
+    list.mockResolvedValue([detail()]);
+    listRetakeUnlocks.mockResolvedValue([
+      { ...unlock, note: 'Was called out mid-test', used_by_attempt_id: null },
+      { ...unlock, id: 'k2', user_name: 'Used Already', note: null, used_by_attempt_id: 'a9' },
+    ]);
+    renderWithRouter(<KnowledgeTestsTab />);
+    await user.click(await screen.findByRole('button', { name: /questions & results/i }));
+
+    const section = within(await screen.findByRole('region', { name: 'Unlocked retakes' }));
+    expect(section.getByText('Sam Reader')).toBeInTheDocument();
+    expect(section.getByText(/Was called out mid-test/)).toBeInTheDocument();
+    expect(section.queryByText('Used Already')).not.toBeInTheDocument();
+
+    await user.click(section.getByRole('button', { name: 'Withdraw' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Withdraw' }));
+    await waitFor(() => expect(deleteRetakeUnlock).toHaveBeenCalledWith('t1', 'k1'));
+    expect(listRetakeUnlocks).toHaveBeenCalledTimes(2);
   });
 
   it('creates a test omitting blank settings, then opens its editor', async () => {

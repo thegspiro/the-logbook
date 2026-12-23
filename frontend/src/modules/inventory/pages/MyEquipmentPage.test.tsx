@@ -506,6 +506,17 @@ describe('MyEquipmentPage — a return notice already sent', () => {
     expect(screen.getAllByText(/Quartermaster notified/)[0]).toHaveTextContent(/Quartermaster notified \S.*2026/);
   });
 
+  it('marks only the holding the notice is about', async () => {
+    // The same item, held from another issue: that one can still be notified.
+    mockGetReturnRequests.mockResolvedValue([openNotice({ assignment_id: 'an-older-assignment' })]);
+    renderWithRouter(<MyEquipmentPage />);
+
+    expect(
+      await screen.findByRole('button', { name: 'Notify quartermaster of return: Turnout Coat' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Quartermaster notified/)).not.toBeInTheDocument();
+  });
+
   it('still shows the note when the gear-request list fails to load', async () => {
     mockGetEquipmentRequests.mockRejectedValue(new Error('boom'));
     mockGetReturnRequests.mockResolvedValue([openNotice({})]);
@@ -515,7 +526,9 @@ describe('MyEquipmentPage — a return notice already sent', () => {
     expect(
       screen.queryByRole('button', { name: 'Notify quartermaster of return: Turnout Coat' })
     ).not.toBeInTheDocument();
-    expect(mockToastError).toHaveBeenCalledTimes(1);
+    await userEvent.setup().click(screen.getByRole('button', { name: /My Requests/ }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
+    expect(screen.queryByText(/requested any equipment/)).not.toBeInTheDocument();
   });
 
   it('offers the button again once the notice is no longer open', async () => {

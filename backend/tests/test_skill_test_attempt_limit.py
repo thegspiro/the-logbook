@@ -36,11 +36,11 @@ def _scalar_one(value):
 class QueuedSession:
     """AsyncSession stand-in returning queued results in call order.
 
-    assert_attempts_remaining issues up to three queries in a fixed order: a
+    assert_attempts_remaining issues up to four queries in a fixed order: a
     locking read of the requirement (which doubles as the attempt-cap
     serialization lock — see ``lock_attempt_capacity``), the satisfied-progress
-    count, then the spent-attempt count. Short-circuits mean later ones may
-    never run.
+    count, the start of the member's current cycle, then the spent-attempt
+    count. Short-circuits mean later ones may never run.
     """
 
     def __init__(self, results):
@@ -68,7 +68,12 @@ async def _run(db):
 class TestAttemptLimit:
     async def test_blocks_once_the_cap_is_spent(self):
         db = QueuedSession(
-            [_scalar_one(_requirement(2)), _scalar(0), _scalar(2)]  # 2 of 2 used
+            [
+                _scalar_one(_requirement(2)),
+                _scalar(0),
+                _scalar(None),
+                _scalar(2),
+            ]  # 2 of 2 used
         )
 
         with pytest.raises(AttemptLimitReached) as exc:
@@ -78,13 +83,20 @@ class TestAttemptLimit:
 
     async def test_allows_while_attempts_remain(self):
         db = QueuedSession(
-            [_scalar_one(_requirement(3)), _scalar(0), _scalar(2)]  # 2 of 3 used
+            [
+                _scalar_one(_requirement(3)),
+                _scalar(0),
+                _scalar(None),
+                _scalar(2),
+            ]  # 2 of 3 used
         )
         await _run(db)
 
     async def test_blocks_when_attempts_exceed_the_cap(self):
         """Defensive: data predating enforcement can already be over the cap."""
-        db = QueuedSession([_scalar_one(_requirement(2)), _scalar(0), _scalar(5)])
+        db = QueuedSession(
+            [_scalar_one(_requirement(2)), _scalar(0), _scalar(None), _scalar(5)]
+        )
 
         with pytest.raises(AttemptLimitReached):
             await _run(db)
@@ -145,7 +157,7 @@ class TestCapacityLocking:
         captured = []
 
         db = MagicMock()
-        results = [_scalar_one(_requirement(2)), _scalar(0), _scalar(0)]
+        results = [_scalar_one(_requirement(2)), _scalar(0), _scalar(None), _scalar(0)]
 
         async def execute(stmt, *_args, **_kwargs):
             captured.append(stmt)
@@ -163,7 +175,7 @@ class TestCapacityLocking:
         captured = []
 
         db = MagicMock()
-        results = [_scalar_one(_requirement(2)), _scalar(0), _scalar(0)]
+        results = [_scalar_one(_requirement(2)), _scalar(0), _scalar(None), _scalar(0)]
 
         async def execute(stmt, *_args, **_kwargs):
             captured.append(stmt)

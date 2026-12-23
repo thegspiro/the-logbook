@@ -27,7 +27,9 @@ import { skillsTestingService } from '../../services/trainingServices';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatDate, formatDateTime } from '../../utils/dateFormatting';
 import { hydrateTemplateSections } from '../../utils/skillTemplateSections';
-import type { CriterionResult, SkillCriterion, SkillTest } from '../../types/skillsTesting';
+import { findCriterionResult, findSectionResult } from '../../utils/skillResultMatch';
+import { deductionValue } from '../../utils/skillTestTallies';
+import type { CriterionResult, SkillCriterion, SkillTemplateSection, SkillTest } from '../../types/skillsTesting';
 import PrintPageStyles from '../../components/print/PrintPageStyles';
 import { formatScore } from '../../utils/skillScoreFormat';
 import { attributionName } from '../../utils/memberName';
@@ -134,8 +136,9 @@ const DeductionMark: React.FC<{ criterion: SkillCriterion; result: CriterionResu
   criterion,
   result,
 }) => {
-  if (result?.passed !== false || criterion.score_mode !== 'deduct') return null;
-  const points = criterion.deduction_points && criterion.deduction_points > 0 ? criterion.deduction_points : 1;
+  if (result?.waived || result?.passed !== false) return null;
+  const points = deductionValue(criterion);
+  if (points === 0) return null;
   return <span style={{ fontSize: '8.5pt', color: '#b00', whiteSpace: 'nowrap' }}> &minus;{points}</span>;
 };
 
@@ -201,12 +204,8 @@ const SkillTestScorecardPrintPage: React.FC = () => {
 
   const sections = hydrateTemplateSections(test.template_sections as Record<string, unknown>[] | undefined);
   const breakdown = test.score_breakdown;
-  const resultFor = (sectionId: string, criterion: SkillCriterion): CriterionResult | undefined => {
-    const section = test.section_results?.find((s) => s.section_id === sectionId);
-    return section?.criteria_results.find(
-      (r) => r.criterion_id === criterion.id || r.criterion_label === criterion.label
-    );
-  };
+  const resultFor = (section: SkillTemplateSection, criterion: SkillCriterion): CriterionResult | undefined =>
+    findCriterionResult(findSectionResult(test.section_results, section)?.criteria_results, criterion);
 
   const outcome = test.result === 'pass' ? 'PASS' : test.result === 'fail' ? 'FAIL' : 'INCOMPLETE';
   const voided = test.status === 'voided';
@@ -402,9 +401,11 @@ const SkillTestScorecardPrintPage: React.FC = () => {
                 </thead>
                 <tbody>
                   {section.criteria
-                    .filter((c) => c.type !== 'statement')
+                    // Numbered before the statements are dropped, so step 4 here is
+                    // step 4 on the blank sheet and the examiner's screen.
                     .map((criterion, ci) => {
-                      const result = resultFor(section.id, criterion);
+                      if (criterion.type === 'statement') return null;
+                      const result = resultFor(section, criterion);
                       return (
                         <tr key={criterion.id} style={{ pageBreakInside: 'avoid' }}>
                           <td style={{ ...cellStyle, width: '22pt', textAlign: 'center', color: '#666' }}>{ci + 1}</td>

@@ -20,8 +20,6 @@ const inputClass = 'form-input px-3';
 const labelClass = 'form-label-sm';
 
 const makeStation = (): OnboardingStationDraft => ({
-  // crypto.randomUUID is available in every browser that meets the app's
-  // secure-context requirement; onboarding already runs over HTTPS.
   id: crypto.randomUUID(),
   name: '',
   stationNumber: '',

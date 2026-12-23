@@ -16,11 +16,10 @@ import type {
   UndoKeptRecord,
   UndoStepPreview,
 } from '../../../modules/integrations/types/historicalImport';
+import { countOf } from '../../../utils/countOf';
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { announceStepChanged, onStepChanged } from './stepChanged';
-
-const plural = (n: number, one: string, many: string) => `${formatNumber(n)} ${n === 1 ? one : many}`;
 
 interface StepUndoProps {
   importId: string;
@@ -62,19 +61,19 @@ const StepUndo: React.FC<StepUndoProps> = ({ importId, step, noun, onUndone }) =
 
   const undo = async () => {
     const lines = [
-      `${plural(preview.removable, 'record is', 'records are')} removed.`,
+      `${countOf(preview.removable, 'record is', 'records are')} removed.`,
       preview.kept_total > 0
-        ? `${plural(preview.kept_total, 'record was', 'records were')} changed since the import and ${
+        ? `${countOf(preview.kept_total, 'record was', 'records were')} changed since the import and ${
             preview.kept_total === 1 ? 'is' : 'are'
           } kept.`
         : '',
       preview.reused
-        ? `${plural(preview.reused, 'shift or seat it used but did not make is', 'shifts and seats it used but did not make are')} left as ${
+        ? `${countOf(preview.reused, 'shift or seat it used but did not make is', 'shifts and seats it used but did not make are')} left as ${
             preview.reused === 1 ? 'it is' : 'they are'
           }${preview.positions_restored ? '.' : '; a member it moved to another seat keeps that seat.'}`
         : '',
       preview.positions_restored
-        ? `${plural(preview.positions_restored, 'member it moved to another seat goes', 'members it moved to another seat go')} back to the seat they had.`
+        ? `${countOf(preview.positions_restored, 'member it moved to another seat goes', 'members it moved to another seat go')} back to the seat they had.`
         : '',
       membersCreated > 0
         ? 'Former members this import created are removed too, unless something else still refers to them.'
@@ -93,8 +92,8 @@ const StepUndo: React.FC<StepUndoProps> = ({ importId, step, noun, onUndone }) =
       const result = await historicalImportService.undoStep(importId, step);
       setKept({ total: preview.kept_total, examples: preview.kept });
       toast.success(
-        `${plural(result.removed, 'record', 'records')} removed${
-          result.members_removed ? `, and ${plural(result.members_removed, 'former member', 'former members')}` : ''
+        `${countOf(result.removed, 'record', 'records')} removed${
+          result.members_removed ? `, and ${countOf(result.members_removed, 'former member', 'former members')}` : ''
         }`
       );
       setPreview(result.preview.steps[step] ?? null);
@@ -130,7 +129,7 @@ const StepUndo: React.FC<StepUndoProps> = ({ importId, step, noun, onUndone }) =
 const KeptList: React.FC<{ kept: { total: number; examples: UndoKeptRecord[] }; noun: string }> = ({ kept, noun }) => (
   <div role="status" className="alert-info space-y-1 text-sm">
     <p>
-      {plural(kept.total, 'record was', 'records were')} kept because {kept.total === 1 ? 'it was' : 'they were'}{' '}
+      {countOf(kept.total, 'record was', 'records were')} kept because {kept.total === 1 ? 'it was' : 'they were'}{' '}
       changed after the import. Committing again leaves {kept.total === 1 ? 'it' : 'them'} as{' '}
       {kept.total === 1 ? 'it is' : 'they are'}; correct or delete {kept.total === 1 ? 'it' : 'them'} among the {noun}{' '}
       by hand.

@@ -249,10 +249,14 @@ export const AVERY_5160_PAGE_MARGIN = `${AVERY_5160_TOP_MARGIN} ${AVERY_5160_SID
 export const DEFAULT_PRESET_ID = 'dymo_30252';
 export const CUSTOM_PRESET_ID = 'custom';
 
-/** Code128 supports ASCII 0-127. Strip anything outside that range. */
+/**
+ * Code128 holds ASCII 0-127. A value with anything else gives no barcode at
+ * all, as on the server (`sanitize_barcode_value`): encoding the characters
+ * that do fit prints a code that scans to nothing, or to another record.
+ */
 export function sanitizeForCode128(raw: string): string {
   // eslint-disable-next-line no-control-regex
-  return raw.replace(/[^\x00-\x7F]/g, '');
+  return /[^\x00-\x7F]/.test(raw) ? '' : raw;
 }
 
 export function isKnownPreset(id: string): boolean {

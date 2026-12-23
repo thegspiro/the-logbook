@@ -26,7 +26,7 @@ import { useAuthStore } from '../../../stores/authStore';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { Pagination } from '../../../components/ux/Pagination';
 import { InventoryNfcTagKind, InventoryNfcTagStatus } from '../../../constants/enums';
-import { formatDateTime, getTodayLocalDate } from '../../../utils/dateFormatting';
+import { formatDateTime, formatNumber, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { updateInBatches } from '../../../utils/bulkUpdate';
 import { useInventoryNfcEnabled } from '../hooks/useInventoryNfcEnabled';
@@ -54,6 +54,9 @@ const TargetName: React.FC<{ tag: InventoryNfcRegisterTag }> = ({ tag }) => {
   }
   return <span className="text-theme-text-primary font-medium">{name}</span>;
 };
+
+// Mirrors MAX_EXPORT_ROWS in inventory_nfc_register_service.py.
+const MAX_EXPORT_ROWS = 10_000;
 
 export const InventoryNfcRegisterPage: React.FC = () => {
   const tz = useTimezone();
@@ -145,6 +148,9 @@ export const InventoryNfcRegisterPage: React.FC = () => {
       if (result.updated.length > 0) {
         toast.success(result.updated.length === 1 ? `1 tag ${verb}` : `${result.updated.length} tags ${verb}`);
       }
+      if (result.updated.length === 0 && result.failed.length === 0 && !result.error) {
+        toast(next === InventoryNfcTagStatus.LOST ? 'Already marked lost.' : 'Already in service.');
+      }
       if (result.failed.length > 0) {
         toast.error(
           result.failed.length === 1
@@ -199,7 +205,11 @@ export const InventoryNfcRegisterPage: React.FC = () => {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      toast.success('CSV exported');
+      toast.success(
+        total > MAX_EXPORT_ROWS
+          ? `CSV exported with the first ${formatNumber(MAX_EXPORT_ROWS)} of ${formatNumber(total)} tags. Filter the list to export the rest.`
+          : 'CSV exported'
+      );
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not export the register.'));
     } finally {

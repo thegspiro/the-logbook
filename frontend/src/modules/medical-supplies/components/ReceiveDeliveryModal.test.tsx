@@ -60,16 +60,27 @@ describe('ReceiveDeliveryModal', () => {
     renderModal();
     await userEvent.click(screen.getByRole('button', { name: 'Add line' }));
     const second = screen.getByRole('group', { name: 'Line 2' });
-    expect(within(second).getByLabelText('Qty')).toBeInTheDocument();
+    expect(within(second).getByLabelText(/^Qty/)).toBeInTheDocument();
     expect(within(second).getByRole('button', { name: 'Remove line 2' })).toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'Line 1' })).getByLabelText('Lot #')).toBeInTheDocument();
+  });
+
+  it('marks item and quantity required on every line that is in use', async () => {
+    renderModal();
+    expect(screen.getByText(/^Qty/)).toHaveTextContent('Qty *');
+    await userEvent.click(screen.getByRole('button', { name: 'Add line' }));
+    const second = screen.getByRole('group', { name: 'Line 2' });
+    expect(within(second).getByText(/^Qty/)).not.toHaveTextContent('*');
+    await userEvent.type(within(second).getByLabelText(/^Lot #/), 'A1');
+    expect(within(second).getByText(/^Qty/)).toHaveTextContent('Qty *');
+    expect(within(second).getByText(/^Item/)).toHaveTextContent('Item *');
   });
 
   it('records a complete line', async () => {
     renderModal();
 
     await chooseItem(screen.getByLabelText(/^Item/), '4x4 Gauze', 'item-1');
-    await userEvent.type(screen.getByLabelText('Qty'), '12');
+    await userEvent.type(screen.getByLabelText(/^Qty/), '12');
     await userEvent.click(screen.getByRole('button', { name: 'Record delivery' }));
 
     await waitFor(() => expect(mockReceiveDelivery.mock.calls).toHaveLength(1));
@@ -85,7 +96,7 @@ describe('ReceiveDeliveryModal', () => {
     renderModal();
 
     await chooseItem(screen.getByLabelText(/^Item/), '4x4 Gauze', 'item-1');
-    await userEvent.type(screen.getByLabelText('Qty'), '12');
+    await userEvent.type(screen.getByLabelText(/^Qty/), '12');
 
     await userEvent.click(screen.getByRole('button', { name: 'Add line' }));
     await chooseItem(screen.getByRole('combobox'), 'Epi 1:1000', 'item-2');
@@ -99,7 +110,7 @@ describe('ReceiveDeliveryModal', () => {
   it('refuses a line with a quantity but no item', async () => {
     renderModal();
 
-    await userEvent.type(screen.getByLabelText('Qty'), '5');
+    await userEvent.type(screen.getByLabelText(/^Qty/), '5');
     await userEvent.click(screen.getByRole('button', { name: 'Record delivery' }));
 
     expect(mockReceiveDelivery).not.toHaveBeenCalled();
@@ -112,7 +123,7 @@ describe('ReceiveDeliveryModal', () => {
     renderModal();
 
     await chooseItem(screen.getByLabelText(/^Item/), '4x4 Gauze', 'item-1');
-    await userEvent.type(screen.getByLabelText('Qty'), '12');
+    await userEvent.type(screen.getByLabelText(/^Qty/), '12');
     await userEvent.click(screen.getByRole('button', { name: 'Add line' }));
 
     await userEvent.click(screen.getByRole('button', { name: 'Record delivery' }));
@@ -135,7 +146,7 @@ describe('ReceiveDeliveryModal', () => {
     renderModal();
 
     await chooseItem(screen.getByLabelText(/^Item/), 'Record 250 supply', 'item-250');
-    await userEvent.type(screen.getByLabelText('Qty'), '3');
+    await userEvent.type(screen.getByLabelText(/^Qty/), '3');
     await userEvent.click(screen.getByRole('button', { name: 'Record delivery' }));
 
     await waitFor(() => expect(mockReceiveDelivery).toHaveBeenCalled());
@@ -226,7 +237,7 @@ describe('ReceiveDeliveryModal', () => {
     });
     renderModal();
     await chooseItem(screen.getByLabelText(/^Item/), '4x4 Gauze', 'item-1');
-    await userEvent.type(screen.getByLabelText('Qty'), '12');
+    await userEvent.type(screen.getByLabelText(/^Qty/), '12');
     await userEvent.type(screen.getByLabelText('Lot #'), 'LOT-A');
     await userEvent.click(screen.getByRole('button', { name: 'Record delivery' }));
 
@@ -239,13 +250,13 @@ describe('ReceiveDeliveryModal', () => {
     renderModal();
     await chooseItem(screen.getByLabelText(/^Item/), '4x4 Gauze', 'item-1');
     await userEvent.click(screen.getByRole('button', { name: 'Record delivery' }));
-    expect(screen.getByLabelText('Qty')).toHaveAccessibleDescription('Enter a quantity, or clear this row.');
+    expect(screen.getByLabelText(/^Qty/)).toHaveAccessibleDescription('Enter a quantity, or clear this row.');
   });
 
   it('asks before Escape or Cancel discards a half-entered shipment', async () => {
     const onClose = vi.fn();
     renderWithRouter(<ReceiveDeliveryModal onClose={onClose} onSaved={vi.fn()} />);
-    await userEvent.type(screen.getByLabelText('Qty'), '5');
+    await userEvent.type(screen.getByLabelText(/^Qty/), '5');
     fireEvent.keyDown(document, { key: 'Escape' });
     await userEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
     expect(onClose).not.toHaveBeenCalled();

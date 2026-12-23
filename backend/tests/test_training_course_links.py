@@ -366,6 +366,21 @@ class TestLinking:
         assert (await _reload(db_session, suggested)).course_id == cpr.id
         assert (await _reload(db_session, unmatched)).course_id is None
 
+    async def test_a_name_someone_else_linked_first_is_not_counted(
+        self, db_session, setup_org_and_admin, monkeypatch
+    ):
+        org_id, _admin = setup_org_and_admin
+        officer = await _member(db_session, org_id)
+        await _course(db_session, org_id, "CPR Refresher")
+        await _record(db_session, org_id, officer.id, "CPR refresher", date(2019, 5, 1))
+        monkeypatch.setattr(
+            TrainingCourseLinkService, "_apply", AsyncMock(return_value=0)
+        )
+
+        result = await link_suggested_course_names(db=db_session, current_user=officer)
+
+        assert (result.names, result.records) == (0, 0)
+
     async def test_a_course_that_grants_a_qualification_certifies_linked_records(
         self, db_session, setup_org_and_admin, monkeypatch
     ):

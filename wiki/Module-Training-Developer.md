@@ -112,7 +112,7 @@ Training module gate.
 GET    /api/v1/training/records                            # List records (filterable); paged: skip/limit (max 500), X-Total-Count header
 POST   /api/v1/training/records                            # Create a training record
 POST   /api/v1/training/records/bulk                       # Bulk create (up to 500, with duplicate detection)
-POST   /api/v1/training/records/import-csv                 # CSV import with parse and preview
+POST   /api/v1/training/records/import-csv                 # One-step CSV upload; returns success/skipped/failed counts with errors and notices per row (training.manage)
 GET    /api/v1/training/records/member-status              # Monthly Status roster: each active member's activity in a period (training.manage)
 PATCH  /api/v1/training/records/{id}                       # Update a record (member is told what changed; optional ?reason=)
 DELETE /api/v1/training/records/{id}?reason=…              # Void a record, reason required (cancels, un-applies pipeline credit, tells the member) (training.manage)
@@ -133,9 +133,9 @@ POST   /api/v1/training/requirements/{id}/overrides              # Record one (C
 POST   /api/v1/training/requirements/{id}/overrides/{override_id}/revoke  # Revoke one (Chief position holders only)
 GET    /api/v1/training/categories                         # List training categories
 GET    /api/v1/training/categories/{id}                    # Get single category
-POST   /api/v1/training/categories                         # Create category
-PATCH  /api/v1/training/categories/{id}                    # Update category
-DELETE /api/v1/training/categories/{id}                    # Delete category
+POST   /api/v1/training/categories                         # Create category (one level of nesting; 400 on a name in use)
+PATCH  /api/v1/training/categories/{id}                    # Update, retire or restore (active) a category
+DELETE /api/v1/training/categories/{id}                    # Retire category (400 while it has active subcategories)
 GET    /api/v1/training/courses                            # List courses
 GET    /api/v1/training/courses/{id}                       # Get single course
 POST   /api/v1/training/courses                            # Create course
@@ -308,8 +308,8 @@ list and renumber in one transaction.
 **Deadline reminders.** `reminder_conditions` takes `days_before_deadline`
 (an int or a list of non-negative ints) and `send_if_below_percentage`
 (0–100; members at or above it are not warned). Unset, the schedule is
-`warning_days_before` (default 30) plus 14- and 7-day follow-ups. The weekly
-`enrollment_deadline_warnings` task (Mondays 07:30) reads it per program.
+`warning_days_before` (default 30) plus 14- and 7-day follow-ups. The daily
+`enrollment_deadline_warnings` task (07:30) reads it per program.
 `milestone_threshold` is accepted and ignored — `ProgramMilestone` rows
 already fire progress-based notifications.
 

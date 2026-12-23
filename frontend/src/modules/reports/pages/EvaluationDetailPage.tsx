@@ -81,8 +81,9 @@ const EvaluationDetailPage: React.FC = () => {
     detail?.grades ?? null
   );
   const [dirty, setDirty] = useState(false);
+  const [responseDirty, setResponseDirty] = useState(false);
   useUnsavedChanges({
-    hasChanges: dirty,
+    hasChanges: dirty || responseDirty,
     message: 'Your changes to this evaluation have not been saved. Are you sure you want to leave?',
   });
   const [busy, setBusy] = useState(false);
@@ -582,6 +583,7 @@ const EvaluationDetailPage: React.FC = () => {
               onSave={(text) => void saveResponse(text)}
               onSubmit={() => void submitResponse()}
               onDiscard={() => void discardResponse()}
+              onDirtyChange={setResponseDirty}
             />
             <StepList steps={detail.steps} onAssign={detail.viewer.can_assign_steps ? setAssigning : undefined} />
             {detail.previous_review && <PreviousReviewPanel review={detail.previous_review} />}

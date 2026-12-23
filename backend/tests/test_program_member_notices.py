@@ -6,8 +6,9 @@ signed off or waived (TR2-26).
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import select, text
 
+from app.models.notification import NotificationLog
 from app.models.training import (
     EnrollmentStatus,
     ProgramEnrollment,
@@ -18,6 +19,7 @@ from app.models.training import (
 )
 from app.models.user import User, UserStatus
 from app.schemas.training_program import RequirementProgressUpdate
+from app.services.program_requirement_deadlines import long_date
 from app.services.training_program_service import TrainingProgramService
 from app.utils.org_timezone import resolve_org_today
 from tests.test_program_requirement_reopen import (  # noqa: F401
@@ -101,6 +103,55 @@ class TestTheEmails:
         await TrainingProgramService(db_session).run_due_expirations(setup["org"])
 
         assert "training_program_deadline_passed" not in _types(sent_emails)
+
+
+async def _bell(db, enrollment) -> NotificationLog:
+    rows = await db.scalars(
+        select(NotificationLog).where(
+            NotificationLog.recipient_id == enrollment.user_id,
+            NotificationLog.action_url == f"/training/my-progress/{enrollment.id}",
+        )
+    )
+    return rows.one()
+
+
+class TestTheWords:
+    async def test_a_passed_deadline_is_written_as_a_date(
+        self, db_session, setup, sent_emails  # noqa: F811
+    ):
+        enrollment = await _overdue(db_session, setup)
+        deadline = enrollment.target_completion_date
+
+        await TrainingProgramService(db_session).run_due_expirations(setup["org"])
+
+        notice = await _bell(db_session, enrollment)
+        assert f"was {long_date(deadline)} and" in notice.message
+
+    async def test_the_next_cycle_is_written_as_a_date(
+        self, db_session, setup, sent_emails  # noqa: F811
+    ):
+        enrollment = await _due_reset(db_session, setup)
+
+        await TrainingProgramService(db_session).run_due_recert_resets(setup["org"])
+
+        await db_session.refresh(enrollment)
+        notice = await _bell(db_session, enrollment)
+        due = long_date(enrollment.next_recert_reset_at)
+        assert f"before {due}." in notice.message
+
+    async def test_starting_over_is_not_called_recertification(
+        self, db_session, setup, sent_emails  # noqa: F811
+    ):
+        """The program has no recertification, so there is no cycle to name."""
+        enrollment = await db_session.get(ProgramEnrollment, setup["enrollment"])
+
+        await TrainingProgramService(db_session).reset_enrollment_progress(
+            enrollment.id, setup["org"]
+        )
+
+        notice = await _bell(db_session, enrollment)
+        assert notice.subject.startswith("Program started over: ")
+        assert "ecertification" not in notice.message
 
 
 class TestFormerMembers:

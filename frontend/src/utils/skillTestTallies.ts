@@ -22,6 +22,7 @@
  */
 
 import { CriterionScoreMode, SCORE_MODE_TYPES } from '../types/skillsTesting';
+import { findCriterionResult } from './skillResultMatch';
 import type { CriterionResult, SkillCriterion } from '../types/skillsTesting';
 
 export interface SectionTally {
@@ -39,10 +40,6 @@ export interface SectionTally {
   /** Steps the examiner recorded as not observed — out of the point pool in
    *  both directions, so they neither credit nor penalise the candidate. */
   waived: number;
-}
-
-function findResult(results: CriterionResult[], criterion: SkillCriterion): CriterionResult | undefined {
-  return results.find((r) => r.criterion_id === criterion.id || r.criterion_label === criterion.label);
 }
 
 /** How a criterion affects the percentage.
@@ -79,6 +76,17 @@ export function deductionValue(criterion: SkillCriterion, scorePassFailCriteria 
   return points != null && points > 0 ? points : 1;
 }
 
+/** What passing or failing this step does to the score, for a sheet that shows
+ *  the template rather than a result. Null for a scored step, whose points are
+ *  its own figure, and for one that changes nothing. */
+export function scoreEffectLabel(criterion: SkillCriterion, scorePassFailCriteria = false): string | null {
+  if (criterion.type === 'score') return null;
+  const deducted = deductionValue(criterion, scorePassFailCriteria);
+  if (deducted > 0) return `\u2212${deducted} if failed`;
+  const worth = pointValue(criterion, scorePassFailCriteria);
+  return worth == null ? null : `${worth} pt${worth === 1 ? '' : 's'}`;
+}
+
 type Outcome = 'passed' | 'failed' | 'not_scored' | 'statement' | 'points' | 'waived';
 
 /** Mirrors _criterion_outcome in skills_testing_service.py. */
@@ -112,7 +120,7 @@ export function computeSectionTally(
   const counts = { passed: 0, failed: 0, notScored: 0, statements: 0, waived: 0 };
 
   for (const criterion of criteria) {
-    const result = findResult(results, criterion);
+    const result = findCriterionResult(results, criterion);
     const outcome = outcomeOf(criterion, result);
 
     const worth = pointValue(criterion, scorePassFailCriteria);

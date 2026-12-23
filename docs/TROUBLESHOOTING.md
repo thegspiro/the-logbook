@@ -2100,8 +2100,8 @@ How much a partly covered month excuses is the department's **Months on leave** 
 # Weekly Monday 7:00 AM — struggling member detection
 0 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=struggling_member_check
 
-# Weekly Monday 7:30 AM — enrollment deadline warnings
-30 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
+# Daily 7:30 AM — enrollment deadline warnings
+30 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
 
 # Monthly 1st at 8:00 AM — membership tier auto-advance
 0 8 1 * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=membership_tier_advance
@@ -2298,7 +2298,7 @@ Only explicitly named users can evaluate.
 **Triggering Alerts**:
 
 - `POST /api/v1/training/certifications/process-alerts` — designed to be called by a daily cron job
-- Each tier is tracked per-record (`alert_90_sent_at`, etc.) — idempotent, won't re-send
+- Each tier is tracked per-record (`alert_90_sent_at`, etc.) — idempotent, won't re-send. Changing the record's expiration date clears the stamps, so the reminders start again for the new date
 
 **Common Issue**: No alerts being sent — verify that training records have an `expiration_date` set and that the email service is configured.
 

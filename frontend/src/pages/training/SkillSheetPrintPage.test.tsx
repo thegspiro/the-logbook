@@ -136,9 +136,9 @@ describe('SkillSheetPrintPage', () => {
     renderAt('?id=tpl-1');
 
     await screen.findByText('Seal quality');
-    // score: out of max, with the passing floor spelled out
+    // score: out of max, with no floor, because the step is not critical
     expect(screen.getByText('/ 5')).toBeInTheDocument();
-    expect(screen.getByText('(min 3)')).toBeInTheDocument();
+    expect(screen.queryByText('(min 3)')).not.toBeInTheDocument();
     // time_limit: a blank for the stopwatch reading and the ceiling
     expect(screen.getByText('sec')).toBeInTheDocument();
     expect(screen.getByText('(max 60s)')).toBeInTheDocument();
@@ -209,5 +209,26 @@ describe('SkillSheetPrintPage', () => {
     expect(screen.queryByText('read aloud')).not.toBeInTheDocument();
     expect(screen.getByText('P')).toBeInTheDocument();
     expect(screen.getByText('F')).toBeInTheDocument();
+  });
+
+  it('prints the floor of a critical scored step, and points steps earn by template default', async () => {
+    mockGetTemplate.mockResolvedValue({
+      ...template,
+      time_limit_seconds: 90,
+      score_pass_fail_criteria: true,
+      sections: [
+        {
+          name: 'Donning',
+          criteria: [
+            { label: 'Seal quality', type: 'score', required: true, max_score: 5, passing_score: 3 },
+            { label: 'Straps', type: 'pass_fail' },
+          ],
+        },
+      ],
+    });
+    renderAt('?id=tpl-1');
+    expect(await screen.findByText('(min 3)')).toBeInTheDocument();
+    expect(screen.getByText('(1 pt)')).toBeInTheDocument();
+    expect(screen.getByText(/1 min 30 sec/)).toBeInTheDocument();
   });
 });

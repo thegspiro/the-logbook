@@ -13,8 +13,9 @@
  * default: any completion counts, however old.
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { History } from 'lucide-react';
+import { countOf } from '../../utils/countOf';
 
 interface RecencyWindowFieldProps {
   /** Days, or undefined when no window is set. */
@@ -23,6 +24,9 @@ interface RecencyWindowFieldProps {
   /** Prefix for generated DOM ids — must be unique per field on the page. */
   idPrefix: string;
 }
+
+/** The server's own limit on `recency_days`. */
+const MAX_DAYS = 3650;
 
 // Windows officers reach for most often, so the common cases are one click.
 const PRESETS: { days: number; label: string }[] = [
@@ -36,6 +40,17 @@ export const RecencyWindowField: React.FC<RecencyWindowFieldProps> = ({ value, o
   const enabled = value != null;
   const toggleId = `${idPrefix}-recency-enabled`;
   const daysId = `${idPrefix}-recency-days`;
+  // What the box holds while it is being typed in. An empty or impossible
+  // number is kept here and not sent up: sent as "no window", it switched the
+  // requirement off and took the box away mid-edit.
+  const [typed, setTyped] = useState(String(value ?? ''));
+  useEffect(() => setTyped(String(value ?? '')), [value]);
+
+  const settle = () => {
+    const days = Math.min(Math.floor(Number(typed)), MAX_DAYS);
+    if (days >= 1 && days !== value) onChange(days);
+    setTyped(String(days >= 1 ? days : (value ?? '')));
+  };
 
   return (
     <div className="border-theme-surface-border space-y-2 rounded-md border p-3">
@@ -56,7 +71,7 @@ export const RecencyWindowField: React.FC<RecencyWindowFieldProps> = ({ value, o
       <p className="text-theme-text-muted text-xs">
         {enabled ? (
           <>
-            Only completions from the last <strong>{value}</strong> days count. An older one — even a valid
+            Only completions from the last <strong>{countOf(value, 'day')}</strong> count. An older one — even a valid
             certification — leaves this requirement unmet, and an officer can&apos;t credit a record from outside the
             window.
           </>
@@ -72,13 +87,16 @@ export const RecencyWindowField: React.FC<RecencyWindowFieldProps> = ({ value, o
               id={daysId}
               type="number"
               min={1}
-              max={3650}
+              max={MAX_DAYS}
+              required
               className="form-input-sm w-28"
-              value={value}
+              value={typed}
               onChange={(e) => {
+                setTyped(e.target.value);
                 const next = Number(e.target.value);
-                onChange(Number.isFinite(next) && next > 0 ? next : undefined);
+                if (Number.isInteger(next) && next >= 1 && next <= MAX_DAYS) onChange(next);
               }}
+              onBlur={settle}
             />
             <label className="text-theme-text-secondary text-sm" htmlFor={daysId}>
               days

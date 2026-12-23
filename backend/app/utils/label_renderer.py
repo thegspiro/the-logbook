@@ -193,6 +193,22 @@ def fit_code128(
     return barcode
 
 
+def fit_text(text: str, font: str, size: float, width: float) -> str:
+    """``text``, ended with "..." where it would run past ``width`` points.
+
+    Measured in the font it is drawn in: a count of characters lets a name in
+    capitals run off the label and cuts a narrow one short.
+    """
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+
+    if stringWidth(text, font, size) <= width:
+        return text
+    cut = text
+    while cut and stringWidth(cut + "...", font, size) > width:
+        cut = cut[:-1]
+    return cut.rstrip() + "..."
+
+
 def fit_qr_size(available_height: float, available_width: float) -> float:
     """Largest square that fits the space left for the symbol.
 
@@ -446,10 +462,7 @@ def _render_sheet(
 
         if spec.show_name:
             c.setFont("Helvetica-Bold", 7)
-            max_name_chars = int(usable_w / (7 * 0.5))
-            name = spec.name[:max_name_chars] + (
-                "..." if len(spec.name) > max_name_chars else ""
-            )
+            name = fit_text(spec.name, "Helvetica-Bold", 7, usable_w)
             y_cursor -= 7
             c.drawString(x + padding, y_cursor, name)
 
@@ -461,13 +474,14 @@ def _render_sheet(
         if info_parts:
             c.setFont("Helvetica", 5.5)
             y_cursor -= 5.5 + 2
-            c.drawString(x + padding, y_cursor, "  |  ".join(info_parts))
+            info = fit_text("  |  ".join(info_parts), "Helvetica", 5.5, usable_w)
+            c.drawString(x + padding, y_cursor, info)
 
         if spec.extra:
             c.setFont("Helvetica", 5)
             y_cursor -= 5 + 1
-            max_extra = int(usable_w / (5 * 0.5))
-            c.drawString(x + padding, y_cursor, spec.extra[:max_extra])
+            extra = fit_text(spec.extra, "Helvetica", 5, usable_w)
+            c.drawString(x + padding, y_cursor, extra)
 
         symbol_bottom = y + padding + 8
         if symbology == SYMBOLOGY_QR:
@@ -557,10 +571,7 @@ def _render_thermal(
 
         if spec.show_name:
             c.setFont("Helvetica-Bold", name_font_size)
-            name_max_chars = int(self_w / (name_font_size * 0.5))
-            name = spec.name[:name_max_chars] + (
-                "..." if len(spec.name) > name_max_chars else ""
-            )
+            name = fit_text(spec.name, "Helvetica-Bold", name_font_size, self_w)
             y_cursor -= name_font_size
             if is_landscape:
                 c.drawString(padding, y_cursor, name)
@@ -575,20 +586,21 @@ def _render_thermal(
         if info_parts:
             y_cursor -= info_font_size + 2
             c.setFont("Helvetica", info_font_size)
+            info = fit_text(" | ".join(info_parts), "Helvetica", info_font_size, self_w)
             if is_landscape:
-                c.drawString(padding, y_cursor, " | ".join(info_parts))
+                c.drawString(padding, y_cursor, info)
             else:
-                c.drawCentredString(content_w / 2, y_cursor, " | ".join(info_parts))
+                c.drawCentredString(content_w / 2, y_cursor, info)
 
         if spec.extra:
             extra_size = max(4, info_font_size - 1)
             y_cursor -= extra_size + 1
-            max_extra = int(self_w / (extra_size * 0.5))
             c.setFont("Helvetica", extra_size)
+            extra = fit_text(spec.extra, "Helvetica", extra_size, self_w)
             if is_landscape:
-                c.drawString(padding, y_cursor, spec.extra[:max_extra])
+                c.drawString(padding, y_cursor, extra)
             else:
-                c.drawCentredString(content_w / 2, y_cursor, spec.extra[:max_extra])
+                c.drawCentredString(content_w / 2, y_cursor, extra)
 
         barcode_y = padding + barcode_text_size + 4
         if barcode_obj is None:

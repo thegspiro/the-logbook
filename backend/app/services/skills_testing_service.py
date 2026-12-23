@@ -554,12 +554,14 @@ def iter_criterion_rows(test: SkillTest, template: Any):
 
             mode = _criterion_score_mode(criterion, score_pass_fail)
             points_delta = 0.0
-            if mode == SCORE_MODE_POINTS:
+            # The same clamp and the same waiver rule as build_score_breakdown,
+            # so the rows add up to the score printed above them.
+            if mode == SCORE_MODE_POINTS and outcome != "waived":
+                worth = _criterion_point_value(criterion, score_pass_fail) or 0.0
                 if criterion.get("type") == "score":
-                    points_delta = float(recorded.get("score") or 0)
+                    points_delta = min(float(recorded.get("score") or 0), worth)
                 elif recorded.get("passed") is True:
-                    worth = _criterion_point_value(criterion, score_pass_fail)
-                    points_delta = worth or 0.0
+                    points_delta = worth
             elif mode == SCORE_MODE_DEDUCT and outcome == "failed":
                 points_delta = -_criterion_deduction(criterion, score_pass_fail)
 
@@ -830,6 +832,42 @@ async def lock_attempt_capacity(db: AsyncSession, requirement_id: str):
     ).scalar_one_or_none()
 
 
+async def attempt_cycle_start(
+    db: AsyncSession, candidate_id: str, requirement_id: str
+) -> datetime | None:
+    """When the member's current cycle on a requirement began, if it was reset.
+
+    A recertification or an officer's reset blanks the requirement and starts a
+    new cycle, so attempts from before it no longer count against the cap. None
+    when no active enrollment with this requirement has been reset, and then
+    every attempt counts.
+    """
+    from sqlalchemy import func, select
+
+    from app.models.training import (
+        EnrollmentStatus,
+        ProgramEnrollment,
+        RequirementProgress,
+    )
+
+    start: datetime | None = (
+        await db.execute(
+            select(func.max(ProgramEnrollment.cycle_started_at))
+            .join(
+                RequirementProgress,
+                RequirementProgress.enrollment_id == ProgramEnrollment.id,
+            )
+            .where(
+                ProgramEnrollment.user_id == str(candidate_id),
+                ProgramEnrollment.status == EnrollmentStatus.ACTIVE,
+                ProgramEnrollment.cycle_started_at > ProgramEnrollment.enrolled_at,
+                RequirementProgress.requirement_id == str(requirement_id),
+            )
+        )
+    ).scalar()
+    return start
+
+
 async def assert_attempts_remaining(
     db: AsyncSession,
     candidate_id: str,
@@ -916,6 +954,8 @@ async def assert_attempts_remaining(
     if satisfied:
         return
 
+    cycle_start = await attempt_cycle_start(db, candidate_id, requirement_id)
+
     # A locking read, not a plain SELECT: under REPEATABLE READ, acquiring the
     # TrainingRequirement lock above does not by itself refresh this
     # transaction's snapshot, so a plain count here could still answer with
@@ -930,6 +970,7 @@ async def assert_attempts_remaining(
                 SkillTest.is_practice.is_(False),
                 SkillTest.status == SkillTestStatus.COMPLETED.value,
                 SkillTest.validated_at.isnot(None),
+                *([SkillTest.completed_at >= cycle_start] if cycle_start else []),
             )
             .with_for_update(of=SkillTest)
         )
@@ -1424,6 +1465,15 @@ def candidate_result_view(
     )
 
 
+def format_score_percent(score: float) -> str:
+    """A stored score to its one decimal: 80.0 -> "80%", 79.6 -> "79.6%".
+
+    Never to the whole number: 79.6 on an 80% pass mark would read
+    "Failed (80%)".
+    """
+    return f"{score:.1f}".removesuffix(".0") + "%"
+
+
 def _result_headline(test: SkillTest) -> str:
     """ "Passed (86%)" / "Failed" — the outcome in the form a member reads it."""
     from app.models.skills_testing import SkillTestResult
@@ -1436,7 +1486,7 @@ def _result_headline(test: SkillTest) -> str:
     score = getattr(test, "overall_score", None)
     if score is None:
         return outcome
-    return f"{outcome} ({round(score)}%)"
+    return f"{outcome} ({format_score_percent(float(score))})"
 
 
 async def notify_candidate_result_available(

@@ -178,6 +178,11 @@ const PassFailCriterion: React.FC<{
   );
 };
 
+/** A slider with a free step reports a long binary fraction. */
+function roundPoints(points: number): number {
+  return Math.round(points * 100) / 100;
+}
+
 const ScoreCriterion: React.FC<{
   criterion: SkillCriterion;
   result: CriterionResult | undefined;
@@ -194,6 +199,12 @@ const ScoreCriterion: React.FC<{
   // Non-critical criteria always "pass" — only critical criteria can fail
   const isPassing = isCritical ? currentScore >= passingScore : true;
   const usePointButtons = maxScore <= 10;
+  // A 2.5-point step offers 0, 1, 2 and 2.5: counting in whole points alone
+  // left its full mark, and a passing score of 2.5, out of reach.
+  const wholePoints = Array.from({ length: Math.floor(maxScore) + 1 }, (_, i) => i);
+  const pointChoices = [...new Set([...wholePoints, maxScore, ...(isCritical ? [passingScore] : [])])]
+    .filter((points) => points >= 0 && points <= maxScore)
+    .sort((a, b) => a - b);
 
   const handleScoreChange = (score: number) => {
     // Non-critical: always passed (score just contributes to overall %).
@@ -239,7 +250,7 @@ const ScoreCriterion: React.FC<{
       </div>
       {usePointButtons ? (
         <div className="flex flex-wrap gap-2">
-          {Array.from({ length: maxScore + 1 }, (_, i) => (
+          {pointChoices.map((i) => (
             <button
               key={i}
               onClick={() => handlePointTap(i)}
@@ -270,8 +281,9 @@ const ScoreCriterion: React.FC<{
             type="range"
             min="0"
             max={maxScore}
+            step={Number.isInteger(maxScore) && Number.isInteger(passingScore) ? 1 : 'any'}
             value={currentScore}
-            onChange={(e) => handleScoreChange(Number(e.target.value))}
+            onChange={(e) => handleScoreChange(roundPoints(Number(e.target.value)))}
             aria-label={`${criterion.label} score out of ${maxScore}`}
             className="h-3 w-full cursor-pointer appearance-none rounded-lg accent-red-600"
             style={{
@@ -653,9 +665,14 @@ const SectionView: React.FC<{
   // examiner had touched it — and let a section read "3 / 3" with a real step
   // still blank.
   const scorable = section.criteria.filter((c) => c.type !== 'statement');
-  const scoredCount = scorable.filter((c) => getResult(c.id)?.passed != null).length;
-  const passedCount = scorable.filter((c) => getResult(c.id)?.passed === true).length;
-  const failedCount = scorable.filter((c) => getResult(c.id)?.passed === false).length;
+  // The same rule the section chips and Complete use, so the heading and the
+  // chip above it never give two counts for one section.
+  const scoredCount = scorable.filter((c) => isCriterionResolved(c, getResult(c.id))).length;
+  const {
+    passed: passedCount,
+    failed: failedCount,
+    waived: waivedCount,
+  } = computeSectionTally(section.criteria, sectionResults);
   const hasCritical = scorable.some((c) => c.required);
 
   return (
@@ -673,6 +690,7 @@ const SectionView: React.FC<{
           </span>
           {passedCount > 0 && <span className="text-xs text-green-700 dark:text-green-600">{passedCount} passed</span>}
           {failedCount > 0 && <span className="text-xs text-red-600">{failedCount} failed</span>}
+          {waivedCount > 0 && <span className="text-theme-text-muted text-xs">{waivedCount} not observed</span>}
         </div>
         {hasCritical && requireAllCritical && (
           <p className="mt-2 text-xs text-red-600 dark:text-red-400">

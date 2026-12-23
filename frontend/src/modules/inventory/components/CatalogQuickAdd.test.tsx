@@ -125,6 +125,28 @@ describe('CatalogQuickAdd', () => {
     pending.resolve();
   });
 
+  it('says what is missing when Add is pressed again right after an add', async () => {
+    const user = userEvent.setup();
+    mockGetItems.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 6 });
+    renderWith();
+    await typeName(user, 'Check tire pressure');
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(onAdd).toHaveBeenCalledTimes(1));
+
+    await user.click(screen.getByRole('button', { name: /^Add/ }));
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('cuts a long catalog name to what a checklist line holds', async () => {
+    const user = userEvent.setup();
+    mockGetItems.mockResolvedValue({ items: [catalogItem({ name: 'G'.repeat(230) })], total: 1, skip: 0, limit: 6 });
+    renderWith();
+    await typeName(user, 'gauze');
+    await user.click(await screen.findByRole('option'));
+
+    await waitFor(() => expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ name: 'G'.repeat(200) })));
+  });
+
   it('links the catalog item when one is picked from the list', async () => {
     const user = userEvent.setup();
     renderWith();

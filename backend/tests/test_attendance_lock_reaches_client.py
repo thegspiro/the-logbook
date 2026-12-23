@@ -333,7 +333,6 @@ def _cohort_route_calls():
         (
             "POST /training/cohorts/{id}/shift",
             "shift_remaining",
-            400,
             lambda: course_cohorts.shift_cohort_classes(
                 cohort_id=uuid4(),
                 data=CohortShiftRequest(days=7),
@@ -344,7 +343,6 @@ def _cohort_route_calls():
         (
             "POST /training/cohorts/{id}/cancel",
             "cancel_cohort",
-            404,
             lambda: course_cohorts.cancel_cohort(
                 cohort_id=uuid4(),
                 data=CohortClassCancel(reason="Instructor unavailable"),
@@ -355,7 +353,6 @@ def _cohort_route_calls():
         (
             "PATCH /training/cohorts/{id}/classes/{cid}",
             "reschedule_class",
-            400,
             lambda: course_cohorts.reschedule_cohort_class(
                 cohort_id=uuid4(),
                 cohort_class_id=uuid4(),
@@ -367,7 +364,6 @@ def _cohort_route_calls():
         (
             "POST /training/cohorts/{id}/classes/{cid}/cancel",
             "cancel_class",
-            404,
             lambda: course_cohorts.cancel_cohort_class(
                 cohort_id=uuid4(),
                 cohort_class_id=uuid4(),
@@ -384,13 +380,11 @@ class TestCohortRoutes:
     refuses to be moved or cancelled."""
 
     @pytest.mark.parametrize(
-        ("route", "method", "other_status", "call"),
+        ("route", "method", "call"),
         _cohort_route_calls(),
         ids=[c[0] for c in _cohort_route_calls()],
     )
-    async def test_a_refusal_is_a_409_and_nothing_is_audited(
-        self, route, method, other_status, call
-    ):
+    async def test_a_refusal_is_a_409_and_nothing_is_audited(self, route, method, call):
         service = MagicMock()
         setattr(service, method, AsyncMock(side_effect=ValueError(LONG)))
         with patch.object(
@@ -402,11 +396,11 @@ class TestCohortRoutes:
         audit.assert_not_awaited()
 
     @pytest.mark.parametrize(
-        ("route", "method", "other_status", "call"),
+        ("route", "method", "call"),
         _cohort_route_calls(),
         ids=[c[0] for c in _cohort_route_calls()],
     )
-    async def test_not_found_keeps_its_status(self, route, method, other_status, call):
+    async def test_a_missing_record_is_a_404(self, route, method, call):
         service = MagicMock()
         setattr(service, method, AsyncMock(side_effect=ValueError("Class not found")))
         with patch.object(
@@ -415,18 +409,18 @@ class TestCohortRoutes:
             error = await _refused(call())
 
         assert (error.status_code, error.detail) == (
-            other_status,
+            404,
             "Class not found",
         ), route
 
     @pytest.mark.parametrize("message", UNSAFE, ids=["long", "sql"])
     @pytest.mark.parametrize(
-        ("route", "method", "other_status", "call"),
+        ("route", "method", "call"),
         _cohort_route_calls(),
         ids=[c[0] for c in _cohort_route_calls()],
     )
     async def test_any_other_error_is_still_sanitized(
-        self, route, method, other_status, call, message
+        self, route, method, call, message
     ):
         service = MagicMock()
         setattr(service, method, AsyncMock(side_effect=ValueError(message)))
@@ -436,7 +430,7 @@ class TestCohortRoutes:
             error = await _refused(call())
 
         assert (error.status_code, error.detail) == (
-            other_status,
+            400,
             _GENERIC_ERROR,
         ), route
 

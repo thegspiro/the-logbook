@@ -232,7 +232,7 @@ def test_a_long_minutes_notice_is_shortened_to_the_line():
     assert "…" in text
 
 
-def _impact_plan() -> bytes:
+def _impact_plan(**member: str) -> bytes:
     members = [
         {
             "full_name": f"Alexandria Wellington-Fairbanks {i}",
@@ -240,6 +240,7 @@ def _impact_plan() -> bytes:
             "rank": "lieutenant",
             "station": "Station 12",
             "needed_size": "XL",
+            **member,
             "has_related_item": True,
             "needs_replacement": False,
             "email": f"alexandria.wellington-fairbanks{i}@example-department.org",
@@ -273,6 +274,27 @@ def _impact_plan() -> bytes:
             "show_contact": True,
         },
     ).getvalue()
+
+
+def test_long_values_in_an_impact_plan_wrap_inside_their_column():
+    """They ran over the text of the next column."""
+    pdf = _impact_plan(
+        membership_number="WELLINGTON-2015-00471",
+        rank="assistant_chief_of_operations",
+        station="Station 12 West Annex and Training Grounds",
+        needed_size="36x34 Extra Long",
+    )
+    rows: Dict[Tuple[int, float], List[Tuple[float, float, str]]] = {}
+    for page, _, _, x0, y0, x1, _, text in _runs(pdf):
+        rows.setdefault((page, round(y0)), []).append((x0, x1, text.strip()))
+    assert any(len(row) > 4 for row in rows.values())
+    overruns = [
+        (left[2], right[2])
+        for row in rows.values()
+        for left, right in zip(sorted(row), sorted(row)[1:], strict=False)
+        if left[1] > right[0] + _SLACK
+    ]
+    assert overruns == []
 
 
 def _reports_page(report_type: str, data: Dict[str, Any]) -> Callable[[], bytes]:

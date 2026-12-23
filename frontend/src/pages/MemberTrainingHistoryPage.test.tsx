@@ -127,7 +127,7 @@ describe('MemberTrainingHistoryPage officer corrections', () => {
     ]);
     renderWithRouter(<MemberTrainingHistoryPage />);
 
-    expect(await screen.findByText('voided')).toBeInTheDocument();
+    expect(await screen.findByText('Voided', { selector: 'span' })).toBeInTheDocument();
     expect(screen.getByText('Reason: Completed by another member')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Void HIPAA Awareness' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit HIPAA Awareness' })).not.toBeInTheDocument();
@@ -441,5 +441,64 @@ describe('MemberTrainingHistoryPage removing a record file', () => {
     await user.click(await screen.findByRole('button', { name: 'Keep it' }));
 
     expect(mockDeleteAttachment).not.toHaveBeenCalled();
+  });
+});
+
+describe('MemberTrainingHistoryPage sorting, filters and badges', () => {
+  beforeEach(() => {
+    mockGetUser.mockReset();
+    mockGetUser.mockResolvedValue({ id: 'member-1', full_name: 'Pat Member', username: 'pat' });
+    mockPermissions = [];
+    mockGetRecords.mockReset();
+    mockGetRecords.mockResolvedValue([
+      record({ id: 'a', course_name: 'Aerial Operations' }),
+      record({ id: 'z', course_name: 'Zone Command' }),
+      record({ id: 'f', course_name: 'Failed Class', status: 'failed', expiration_date: '2026-01-01' }),
+      record({ id: 'v', course_name: 'Voided Class', status: 'cancelled', voided_at: '2026-10-01T00:00:00Z' }),
+    ]);
+  });
+
+  const rows = () => within(screen.getByRole('list', { name: 'Training records' })).getAllByRole('listitem');
+  /** The first word of each row's course, in the order shown. */
+  const names = () => rows().map((row) => row.textContent?.split(' ')[0]);
+
+  it('sorts Course A-Z from A and Course Z-A from Z', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MemberTrainingHistoryPage />);
+    await screen.findByText('Aerial Operations');
+
+    await user.selectOptions(screen.getByLabelText('Sort training records'), 'Course A-Z');
+    expect(names()).toEqual(['Aerial', 'Failed', 'Voided', 'Zone']);
+    await user.selectOptions(screen.getByLabelText('Sort training records'), 'Course Z-A');
+    expect(names()).toEqual(['Zone', 'Voided', 'Failed', 'Aerial']);
+  });
+
+  it('finds failed, cancelled and voided records by status', async () => {
+    mockGetRecords.mockResolvedValue([
+      record({ id: 'f', course_name: 'Failed Class', status: 'failed' }),
+      record({ id: 'c', course_name: 'Cancelled Class', status: 'cancelled' }),
+      record({ id: 'v', course_name: 'Voided Class', status: 'cancelled', voided_at: '2026-10-01T00:00:00Z' }),
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<MemberTrainingHistoryPage />);
+    await screen.findByText('Failed Class');
+    const filter = screen.getByLabelText('Filter training records by status');
+
+    await user.selectOptions(filter, 'Failed');
+    expect(names()).toEqual(['Failed']);
+    await user.selectOptions(filter, 'Cancelled');
+    expect(names()).toEqual(['Cancelled']);
+    await user.selectOptions(filter, 'Voided');
+    expect(names()).toEqual(['Voided']);
+  });
+
+  it('marks only a certificate the member holds as expired, as the Expired count does', async () => {
+    renderWithRouter(<MemberTrainingHistoryPage />);
+    await screen.findByText('Failed Class');
+    const row = rows().find((item) => item.textContent?.includes('Failed Class')) as HTMLElement;
+    expect(within(row).queryByText(/^expired$/i)).not.toBeInTheDocument();
+    expect(row).not.toHaveTextContent('Expired');
+    const voided = rows().find((item) => item.textContent?.includes('Voided Class')) as HTMLElement;
+    expect(within(voided).getByText('Voided')).toBeInTheDocument();
   });
 });

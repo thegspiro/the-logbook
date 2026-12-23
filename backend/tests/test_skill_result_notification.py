@@ -87,7 +87,7 @@ class TestResultAvailable:
         assert len(sent) == 1
         assert sent[0]["candidate_id"] == CANDIDATE
         assert "Power Lift and Cot" in sent[0]["subject"]
-        assert "Passed (86%)" in sent[0]["message"]
+        assert "Passed (86.4%)" in sent[0]["message"]
         assert sent[0]["test_id"] == "test-1"
 
     async def test_pending_validation_stays_silent(self, sent):

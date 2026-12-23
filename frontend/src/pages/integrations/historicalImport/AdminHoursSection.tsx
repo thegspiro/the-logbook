@@ -23,8 +23,10 @@ import type {
   HistoricalImportDetail,
 } from '../../../modules/integrations/types/historicalImport';
 import { HistoricalUndoStep } from '../../../modules/integrations/types/historicalImport';
+import { countOf } from '../../../utils/countOf';
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import PreviewPending from './PreviewPending';
 import StepUndo from './StepUndo';
 import { announceStepChanged } from './stepChanged';
 
@@ -44,6 +46,7 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
     default_categories: {},
   });
   const [busy, setBusy] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [opened, setOpened] = useState(false);
   const [newCategory, setNewCategory] = useState('');
 
@@ -89,9 +92,11 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
 
   const load = useCallback(async () => {
     setBusy(true);
+    setLoadFailed(false);
     try {
       apply(await historicalImportService.getAdminPreview(importId));
     } catch (err: unknown) {
+      setLoadFailed(true);
       toast.error(getErrorMessage(err, 'Could not prepare the administrative hours'));
     } finally {
       setBusy(false);
@@ -138,8 +143,8 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
       return;
     const ok = await confirm({
       title: 'Import the administrative hours?',
-      message: `This writes ${formatNumber(preview.pending_records)} approved Admin Hours entries${
-        creating ? ` and creates ${creating} archived former-member records` : ''
+      message: `This writes ${countOf(preview.pending_records, 'approved Admin Hours entry', 'approved Admin Hours entries')}${
+        creating ? ` and creates ${countOf(creating, 'archived former-member record')}` : ''
       }. Rows already imported are skipped. You can undo this step afterwards.`,
       confirmLabel: 'Import entries',
       cancelLabel: 'Not yet',
@@ -192,14 +197,15 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
         )}
       </div>
 
-      {opened && !preview && <p className="text-theme-text-secondary text-sm">Reading the file…</p>}
+      {opened && !preview && <PreviewPending failed={loadFailed} onRetry={() => void load()} />}
 
       {preview && (
         <>
           {preview.result && (
             <p role="status" className="alert-success text-sm">
-              Imported {formatNumber(preview.result.entries_created ?? 0)} entries
-              {preview.result.members_created ? ` and ${preview.result.members_created} former members` : ''}.
+              Imported {countOf(preview.result.entries_created ?? 0, 'entry', 'entries')}
+              {preview.result.members_created ? ` and ${countOf(preview.result.members_created, 'former member')}` : ''}
+              .
             </p>
           )}
 
@@ -257,7 +263,7 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
                 <p className="text-theme-text-secondary mb-2 text-sm">
                   A row whose flag column is set takes that category instead. The first set flag in this list wins
                   {preview.flag_conflicts > 0
-                    ? ` — ${formatNumber(preview.flag_conflicts)} rows have more than one set, so the order matters`
+                    ? ` — ${countOf(preview.flag_conflicts, 'row')} ${preview.flag_conflicts === 1 ? 'has' : 'have'} more than one set, so the order matters`
                     : ''}
                   .
                 </p>
@@ -415,14 +421,14 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
           <div>
             <h3 className="text-theme-text-primary mb-1 font-semibold">What would be imported</h3>
             <p className="text-theme-text-secondary mb-2 text-sm">
-              {formatNumber(preview.pending_records)} entries to import
+              {countOf(preview.pending_records, 'entry', 'entries')} to import
               {preview.already_imported ? `, ${formatNumber(preview.already_imported)} already imported` : ''}.
             </p>
             <ul className="text-theme-text-secondary space-y-1 text-sm">
               {preview.by_category.map((bucket) => (
                 <li key={bucket.category_id ?? 'none'}>
                   <span className="text-theme-text-primary font-medium">{categoryName(bucket.category_id)}</span>:{' '}
-                  {formatNumber(bucket.records)} entries, {formatNumber(bucket.hours)} hours
+                  {countOf(bucket.records, 'entry', 'entries')}, {countOf(bucket.hours, 'hour')}
                 </li>
               ))}
             </ul>
@@ -481,7 +487,7 @@ const AdminHoursSection: React.FC<AdminHoursSectionProps> = ({ detail }) => {
                         </span>
                         <span className="text-theme-text-secondary">
                           {' '}
-                          · {member.row_count} rows
+                          · {countOf(member.row_count, 'row')}
                           {member.reason ? ` · ${member.reason}` : ''}
                           {member.status === 'create'
                             ? ` · will be created as ${

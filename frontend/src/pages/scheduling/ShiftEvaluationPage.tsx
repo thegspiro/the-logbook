@@ -34,6 +34,7 @@ import { ShiftEvaluationFields } from '../../components/training/ShiftEvaluation
 import { AUTO_SAVE_INTERVAL_MS } from '../../constants/config';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
+import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
 import { shiftEvaluationService } from '../../services/api';
 import { useAuthStore } from '../../stores/authStore';
 import type {
@@ -105,6 +106,12 @@ const ShiftEvaluationPage: React.FC = () => {
   const [preceptorName, setPreceptorName] = useState('');
   const { confirm } = useConfirm();
   const dirty = useRef(false);
+  // The same fact for the screen, which a ref does not redraw.
+  const [unsaved, setUnsaved] = useState(false);
+  const markSaved = useCallback(() => {
+    dirty.current = false;
+    setUnsaved(false);
+  }, []);
   // Bumped by every edit, so a save that finishes after another edit does not
   // mark that newer edit as saved.
   const editVersion = useRef(0);
@@ -148,9 +155,9 @@ const ShiftEvaluationPage: React.FC = () => {
       setPreceptorName(loaded.evaluation?.preceptor_name ?? '');
       setTemplateId(loaded.template_id);
       setSavedAt(loaded.evaluation?.updated_at ?? null);
-      dirty.current = false;
+      markSaved();
     },
-    [outside, entryId, shiftId, memberParam, scopeKey]
+    [outside, entryId, shiftId, memberParam, scopeKey, markSaved]
   );
 
   useEffect(() => {
@@ -158,6 +165,10 @@ const ShiftEvaluationPage: React.FC = () => {
     setLoading(true);
     setLoadError('');
     setShowErrors(false);
+    // The evaluation just left was saved on the way out. Kept here, its answers
+    // would be autosaved under this address if this one is slow or fails to open.
+    setForm(null);
+    markSaved();
     load()
       .catch((err: unknown) => {
         if (!cancelled) setLoadError(getErrorMessage(err, 'This evaluation could not be opened'));
@@ -168,7 +179,7 @@ const ShiftEvaluationPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [load]);
+  }, [load, markSaved]);
 
   const save = useCallback(
     async (submit: boolean): Promise<boolean> => {
@@ -195,7 +206,7 @@ const ShiftEvaluationPage: React.FC = () => {
         // The page has moved on to another evaluation: this one is saved,
         // and none of it belongs on the screen now showing.
         if (currentRoute.current !== savedRoute) return true;
-        if (editVersion.current === startedAt) dirty.current = false;
+        if (editVersion.current === startedAt) markSaved();
         setSavedAt(saved.updated_at);
         setForm((shown) =>
           shown ? { ...shown, evaluation: saved, template: saved.template, template_id: saved.template_id } : shown
@@ -211,7 +222,7 @@ const ShiftEvaluationPage: React.FC = () => {
         setSaving(null);
       }
     },
-    [outside, entryId, shiftId, memberParam, scopeKey]
+    [outside, entryId, shiftId, memberParam, scopeKey, markSaved]
   );
 
   // A draft the officer may save: not their own evaluation, and not one
@@ -259,12 +270,36 @@ const ShiftEvaluationPage: React.FC = () => {
 
   const markEdited = () => {
     dirty.current = true;
+    setUnsaved(true);
     editVersion.current += 1;
   };
 
   const change = (next: ShiftEvaluationDraft) => {
     markEdited();
     setDraft(next);
+  };
+
+  // Edits to a submitted evaluation are never autosaved, so leaving drops them.
+  const editsAtRisk = unsaved && form?.evaluation?.status === 'submitted';
+  useUnsavedChanges({
+    hasChanges: editsAtRisk,
+    message: 'Your changes to this evaluation have not been saved. Are you sure you want to leave?',
+  });
+
+  const confirmLeave = async (event: React.MouseEvent, to: string) => {
+    // A modified click opens a new tab and leaves this page as it is.
+    if (!editsAtRisk || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (
+      await confirm({
+        title: 'Leave without saving your changes?',
+        message: 'This evaluation is already submitted, so your changes are kept only when you choose Save changes.',
+        confirmLabel: 'Discard changes',
+        cancelLabel: 'Stay here',
+      })
+    ) {
+      void navigate(to);
+    }
   };
 
   const switchTemplate = async (next: string) => {
@@ -347,7 +382,11 @@ const ShiftEvaluationPage: React.FC = () => {
 
   return (
     <div className="pb-safe mx-auto max-w-4xl space-y-4 p-4">
-      <Link to={backPath} className="inline-flex items-center gap-1 text-sm font-medium text-red-800 dark:text-red-400">
+      <Link
+        to={backPath}
+        onClick={(e) => void confirmLeave(e, backPath)}
+        className="inline-flex items-center gap-1 text-sm font-medium text-red-800 dark:text-red-400"
+      >
         <ArrowLeft className="h-4 w-4" /> {backLabel}
       </Link>
 
@@ -366,12 +405,12 @@ const ShiftEvaluationPage: React.FC = () => {
         </div>
         <span
           className={`badge ${
-            submitted
+            submitted && !unsaved
               ? 'bg-theme-alert-success-bg text-theme-alert-success-text'
               : 'bg-theme-alert-warning-bg text-theme-alert-warning-text'
           }`}
         >
-          {submitted ? 'Submitted' : savedAt ? 'Draft saved' : 'Not saved yet'}
+          {editsAtRisk ? 'Changes not saved' : submitted ? 'Submitted' : savedAt ? 'Draft saved' : 'Not saved yet'}
         </span>
       </header>
 
@@ -380,14 +419,14 @@ const ShiftEvaluationPage: React.FC = () => {
           {roster.requirements.map((r) => {
             const current = r.member_id === memberId && r.scope_key === scopeKey;
             const done = r.evaluation?.status === 'submitted';
+            const to = outside
+              ? outsideShiftEvaluationPagePath(entryId, r.scope_key)
+              : shiftEvaluationPagePath(shiftId, r.member_id, r.scope_key);
             return (
               <Link
                 key={`${r.member_id}-${r.scope_key}`}
-                to={
-                  outside
-                    ? outsideShiftEvaluationPagePath(entryId, r.scope_key)
-                    : shiftEvaluationPagePath(shiftId, r.member_id, r.scope_key)
-                }
+                to={to}
+                onClick={(e) => void confirmLeave(e, to)}
                 aria-current={current ? 'page' : undefined}
                 className={`touch-target-phone inline-flex shrink-0 items-center gap-1 rounded-full border px-3 py-1 text-sm font-semibold ${
                   current
@@ -495,7 +534,11 @@ const ShiftEvaluationPage: React.FC = () => {
       )}
 
       <div className="surface-opaque border-theme-surface-border action-bar-safe sticky bottom-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border p-3 shadow-sm">
-        <Link to={backPath} className="btn-secondary inline-flex items-center gap-1">
+        <Link
+          to={backPath}
+          onClick={(e) => void confirmLeave(e, backPath)}
+          className="btn-secondary inline-flex items-center gap-1"
+        >
           <ArrowLeft className="h-4 w-4" /> {outside ? 'Back' : 'Back to report'}
         </Link>
         <span className="flex-1" />

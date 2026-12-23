@@ -68,7 +68,7 @@ class TestSelectiveImport:
         db = RecordingSession([_one(None)])
         svc = TrainingProgramService(db)
 
-        count, _cats, errors, _, _ = await svc.import_registry_requirements(
+        count, _skipped, _cats, errors, _, _ = await svc.import_registry_requirements(
             registry_file_path=NFPA_PATH,
             organization_id=uuid4(),
             created_by=uuid4(),
@@ -84,7 +84,7 @@ class TestSelectiveImport:
         db = RecordingSession([])
         svc = TrainingProgramService(db)
 
-        count, _cats, errors, _, _ = await svc.import_registry_requirements(
+        count, _skipped, _cats, errors, _, _ = await svc.import_registry_requirements(
             registry_file_path=NFPA_PATH,
             organization_id=uuid4(),
             created_by=uuid4(),
@@ -99,7 +99,7 @@ class TestSelectiveImport:
         db = RecordingSession([_one(None) for _ in range(20)])
         svc = TrainingProgramService(db)
 
-        count, _cats, _errors, _, _ = await svc.import_registry_requirements(
+        count, _skipped, _cats, _errors, _, _ = await svc.import_registry_requirements(
             registry_file_path=NFPA_PATH,
             organization_id=uuid4(),
             created_by=uuid4(),
@@ -116,7 +116,7 @@ class TestSectionCategoryLinkage:
         db = RecordingSession([_one(None) for _ in range(8)])
         svc = TrainingProgramService(db)
 
-        count, cats, errors, _, _ = await svc.import_registry_requirements(
+        count, _skipped, cats, errors, _, _ = await svc.import_registry_requirements(
             registry_file_path=EMT_PATH,
             organization_id=uuid4(),
             created_by=uuid4(),
@@ -145,7 +145,7 @@ class TestSectionCategoryLinkage:
         db = RecordingSession([_one(None) for _ in range(6)])
         svc = TrainingProgramService(db)
 
-        count, cats, _, _, _ = await svc.import_registry_requirements(
+        count, _skipped, cats, _, _, _ = await svc.import_registry_requirements(
             registry_file_path=EMT_PATH,
             organization_id=uuid4(),
             created_by=uuid4(),

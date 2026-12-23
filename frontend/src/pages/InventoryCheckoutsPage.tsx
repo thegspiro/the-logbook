@@ -19,6 +19,8 @@ import { useDeepLinkedRecord } from '../hooks/useDeepLinkedRecord';
 import { formatNumber, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
 import { formatLoanDate } from '../modules/inventory/utils/loanDate';
 import { OperationsPageHeader } from '../components/operations/OperationsPageHeader';
+import { useDiscardGuard } from '../hooks/useDiscardGuard';
+import { LoadErrorAlert } from '../modules/inventory/components/LoadErrorAlert';
 import { useTablist } from '../hooks/useTablist';
 
 type TabView = 'active' | 'overdue';
@@ -122,6 +124,14 @@ export const InventoryCheckoutsPage: React.FC = () => {
     }
   };
 
+  const requestCloseCheckIn = useDiscardGuard({
+    isDirty: checkInModal.open && damageNotes.trim() !== '',
+    onClose: () => {
+      setCheckInModal({ open: false, checkoutId: '', itemName: '' });
+      setDamageNotes('');
+    },
+  });
+
   const openCheckInModal = (checkoutId: string, itemName: string) => {
     setCheckInModal({ open: true, checkoutId, itemName });
     setReturnCondition('good');
@@ -190,15 +200,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
         />
 
         {/* Error */}
-        {error && (
-          <div
-            className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4"
-            role="alert"
-            aria-live="assertive"
-          >
-            <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
-          </div>
-        )}
+        {error && <LoadErrorAlert message={error} onRetry={() => void fetchCheckouts()} className="mb-6" />}
 
         {/* Tabs */}
         <div className="tab-scroll mb-6" role="tablist" {...tablist} aria-label="Temporary loan views">
@@ -274,7 +276,12 @@ export const InventoryCheckoutsPage: React.FC = () => {
 
         {/* Content */}
         <div role="tabpanel">
-          {filteredList.length === 0 ? (
+          {error ? null : filteredList.length === 0 && searchQuery.trim() ? (
+            <div className="card-secondary p-8 text-center">
+              <Search className="text-theme-text-muted mx-auto mb-4 h-12 w-12" aria-hidden="true" />
+              <p className="text-theme-text-muted">No temporary loans match this search.</p>
+            </div>
+          ) : filteredList.length === 0 ? (
             <div className="card-secondary p-8 text-center">
               <Package className="text-theme-text-muted mx-auto mb-4 h-12 w-12" aria-hidden="true" />
               <h3 className="text-theme-text-primary mb-2 text-lg font-semibold">
@@ -428,15 +435,12 @@ export const InventoryCheckoutsPage: React.FC = () => {
             aria-modal="true"
             aria-labelledby="checkin-modal-title"
             onKeyDown={(e) => {
-              if (e.key === 'Escape') setCheckInModal({ open: false, checkoutId: '', itemName: '' });
+              if (e.key === 'Escape') requestCloseCheckIn();
             }}
           >
             <div className="flex min-h-screen items-center justify-center px-4">
               <div className="modal-overlay" aria-hidden="true" />
-              <DialogPanel
-                onClose={() => setCheckInModal({ open: false, checkoutId: '', itemName: '' })}
-                className="relative z-10 w-full max-w-md"
-              >
+              <DialogPanel onClose={requestCloseCheckIn} className="relative z-10 w-full max-w-md">
                 <div className="px-4 pt-5 pb-4 sm:px-6">
                   <h3 id="checkin-modal-title" className="text-theme-text-primary mb-4 text-lg font-medium">
                     Check In: {checkInModal.itemName}
@@ -482,7 +486,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
 
                 <div className="bg-theme-input-bg flex flex-col-reverse gap-2 rounded-b-lg px-4 py-3 sm:flex-row sm:justify-end sm:gap-0 sm:space-x-3 sm:px-6">
                   <button
-                    onClick={() => setCheckInModal({ open: false, checkoutId: '', itemName: '' })}
+                    onClick={requestCloseCheckIn}
                     className="border-theme-input-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-4 py-2 transition-colors"
                   >
                     Cancel

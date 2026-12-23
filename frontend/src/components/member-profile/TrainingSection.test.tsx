@@ -162,4 +162,30 @@ describe('member profile certifications list', () => {
     expect(screen.getByText('Completed: Mar 14, 2025')).toBeInTheDocument();
     expect(screen.getByText('Expires: Mar 14, 2027')).toBeInTheDocument();
   });
+
+  it('marks only a certificate the member holds as expired, and names a voided record', () => {
+    renderWithRouter(
+      <TrainingSection
+        userId="member-1"
+        trainings={[
+          record({ id: 'a', course_name: 'Held', expiration_date: '2025-01-01' }),
+          record({ id: 'b', course_name: 'Failed Class', status: 'failed', expiration_date: '2025-01-01' }),
+          record({
+            id: 'c',
+            course_name: 'Voided Class',
+            status: 'cancelled',
+            voided_at: '2025-02-01T00:00:00Z',
+            expiration_date: '2025-01-01',
+          }),
+        ]}
+        trainingsLoading={false}
+        complianceSummary={null}
+        tz="America/New_York"
+      />
+    );
+
+    expect(screen.getAllByText('Expired')).toHaveLength(1);
+    expect(screen.getByText('Voided')).toBeInTheDocument();
+    expect(screen.queryByText('Cancelled')).not.toBeInTheDocument();
+  });
 });

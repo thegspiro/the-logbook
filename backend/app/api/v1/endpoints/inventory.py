@@ -5,6 +5,7 @@ Endpoints for inventory management including categories, items, assignments,
 checkouts, maintenance, and reporting.
 """
 
+import math
 import re
 from collections.abc import AsyncGenerator, Iterable
 from datetime import datetime, timezone
@@ -62,7 +63,6 @@ from app.models.inventory import (
     WriteOffStatus,
 )
 from app.models.location import Location
-from app.models.operational_rank import OperationalRank
 from app.models.user import Position, User
 from app.schemas.column_bounds import INT32_MAX
 from app.schemas.inventory import (
@@ -168,6 +168,7 @@ from app.schemas.inventory import (
     NFPAComplianceCreate,
     NFPAComplianceResponse,
     NFPAComplianceUpdate,
+    NFPAExposureDeconComplete,
     NFPAExposureRecordCreate,
     NFPAExposureRecordResponse,
     NFPASummaryResponse,
@@ -226,6 +227,7 @@ from app.services.inventory_service import (
 from app.services.label_printer_service import LabelPrinterService
 from app.services.label_service import UNSET, LabelService
 from app.services.organization_service import OrganizationService
+from app.services.size_request_emails import send_size_request_emails
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import label_renderer
 from app.utils.item_aliases import normalize_aliases
@@ -646,6 +648,14 @@ def _item_response(item: InventoryItem) -> InventoryItemResponse:
     return payload
 
 
+def _catalog_item(item: InventoryItem, current_user: User) -> InventoryItemResponse:
+    """An item as this caller may see it: without its holder, unless they manage
+    inventory or the item is their own."""
+    return _redact_holder(
+        _item_response(item), current_user, _is_quartermaster(current_user)
+    )
+
+
 async def _low_stock_item_ids(
     service: InventoryService,
     organization_id: Any,
@@ -1059,10 +1069,13 @@ _EXPORT_COLUMNS = [
     "Vendor",
     "Warranty Expiration",
     "Notes",
+    # The area an item is put away in, as its path. "Storage Location" above is
+    # the older typed-in text, blank for an item put away in an area.
+    "Storage Area",
 ]
 
 
-def _export_item_row(item: InventoryItem) -> List[Any]:
+def _export_item_row(item: InventoryItem, area_paths: Dict[str, str]) -> List[Any]:
     """One CSV row for an item, in ``_EXPORT_COLUMNS`` order."""
     # The tracked vendor is the answer when the item has one; the legacy
     # free-text column is only a fallback for rows never linked.
@@ -1095,10 +1108,11 @@ def _export_item_row(item: InventoryItem) -> List[Any]:
             else str(item.tracking_type)
         ),
         str(item.purchase_date) if item.purchase_date else "",
-        str(item.purchase_price) if item.purchase_price else "",
+        str(item.purchase_price) if item.purchase_price is not None else "",
         (linked_vendor.name if linked_vendor is not None else item.vendor) or "",
         str(item.warranty_expiration) if item.warranty_expiration else "",
         item.notes or "",
+        area_paths.get(str(item.storage_area_id), "") if item.storage_area_id else "",
     ]
 
 
@@ -1197,6 +1211,10 @@ async def export_items_csv(
             low_stock_ids = await _low_stock_item_ids(
                 service, organization_id, low_stock, low_stock_categories
             )
+            areas = await service.storage_area_index(str(organization_id))
+            area_paths = {
+                area_id: " › ".join(area["path"]) for area_id, area in areas.items()
+            }
             skip = 0
             while True:
                 # get_items_page, not get_items: the latter COUNTs the whole
@@ -1231,7 +1249,7 @@ async def export_items_csv(
                 if not items:
                     return
                 for item in items:
-                    writer.writerow(_export_item_row(item))
+                    writer.writerow(_export_item_row(item, area_paths))
                 yield drain()
                 # A short page is the last page. Every sort carries an id
                 # tiebreaker, so offset paging cannot repeat or skip a row.
@@ -1618,8 +1636,22 @@ def _coerce_csv_row(
     row_errors: list[Dict[str, Any]] = []
     fatal = False
 
+    # DictReader files the cells past the last column under None. They belong to
+    # no column, so an unquoted comma has probably shifted the row.
+    if any(isinstance(v, list) and any(c.strip() for c in v) for v in row.values()):
+        row_errors.append(
+            {
+                "row": row_num,
+                "error": (
+                    "This row has more values than there are columns. Put a value "
+                    "with a comma in it inside quotes."
+                ),
+            }
+        )
+        return item_data, category_name_raw, row_errors, True
+
     for raw_col, value in row.items():
-        if not value or not value.strip():
+        if not isinstance(value, str) or not value.strip():
             continue
         value = value.strip()
         normalized = raw_col.strip().lower()
@@ -1642,7 +1674,9 @@ def _coerce_csv_row(
                         "error": f"Invalid quantity value: '{value}'",
                     }
                 )
-                continue
+                # Not a value to guess at: left out, the row was filed as 1.
+                fatal = True
+                break
             # The item response requires a quantity of 0 or more. A negative
             # one written here saved, and then every item list that included
             # the row failed validation with a 500 — the whole Items page.
@@ -1667,6 +1701,8 @@ def _coerce_csv_row(
         if field == "purchase_price":
             try:
                 price = float(value.replace("$", "").replace(",", ""))
+                if not math.isfinite(price):
+                    raise ValueError(value)
             except ValueError:
                 row_errors.append(
                     {
@@ -1674,7 +1710,8 @@ def _coerce_csv_row(
                         "error": f"Invalid purchase price: '{value}'",
                     }
                 )
-                continue
+                fatal = True
+                break
             # Same bound, same consequence as quantity above.
             if price < 0:
                 row_errors.append(
@@ -1836,6 +1873,29 @@ _IMPORT_UNIQUE_IDENTIFIERS = (
 )
 
 
+def _item_type_ignored(
+    row: Dict[str, Any], category: Optional[InventoryCategory]
+) -> Optional[str]:
+    """The warning for an Item Type the row's category does not have.
+
+    The type belongs to the category, so the cell decides nothing once the row
+    has one, and a sheet that disagrees with it should say so.
+    """
+    if category is None:
+        return None
+    for raw_col, value in row.items():
+        field = _CSV_COLUMN_TO_FIELD.get((raw_col or "").strip().lower())
+        if field != "item_type" or not isinstance(value, str) or not value.strip():
+            continue
+        actual = ItemType(category.item_type).value
+        if value.strip().lower().replace(" ", "_") != actual:
+            return (
+                f"Item Type '{value.strip()}' was not used: the category "
+                f"'{category.name}' is {actual.replace('_', ' ')}"
+            )
+    return None
+
+
 def _repeated_in_file(
     item_data: Dict[str, Any], row_num: int, seen: Dict[str, int]
 ) -> Optional[str]:
@@ -1843,15 +1903,16 @@ def _repeated_in_file(
 
     Records this row's identifiers when it passes, so a later repeat is caught.
     """
+    # Case aside, because the database's own check ignores it.
     for column, label in _IMPORT_UNIQUE_IDENTIFIERS:
         value = item_data.get(column)
-        if value and f"{column}:{value}" in seen:
-            first = seen[f"{column}:{value}"]
+        if value and f"{column}:{value.casefold()}" in seen:
+            first = seen[f"{column}:{value.casefold()}"]
             return f"{label} '{value}' is already used by row {first} of this file"
     for column, _label in _IMPORT_UNIQUE_IDENTIFIERS:
         value = item_data.get(column)
         if value:
-            seen[f"{column}:{value}"] = row_num
+            seen[f"{column}:{value.casefold()}"] = row_num
     return None
 
 
@@ -1946,6 +2007,7 @@ async def import_items_csv(
     cat_by_name: Dict[str, str] = {
         cat.name.strip().lower(): str(cat.id) for cat in categories
     }
+    cat_by_id = {str(cat.id): cat for cat in categories}
     # A "Vendor" cell that names a vendor already on file is linked to it, so an
     # import lands in the same purchase history as items entered by hand. An
     # unrecognized name stays in the free-text column rather than silently
@@ -2013,6 +2075,9 @@ async def import_items_csv(
             )
         if cat_id:
             item_data["category_id"] = cat_id
+            ignored = _item_type_ignored(row, cat_by_id.get(cat_id))
+            if ignored:
+                warnings.append(f"Row {row_num}: {ignored}")
 
         vendor_raw = (item_data.get("vendor") or "").strip()
         unmatched_key = ""
@@ -2319,7 +2384,11 @@ async def update_item(
         severity="info",
         event_data={
             "item_id": str(item_id),
-            "fields_updated": list(update_data.model_dump(exclude_unset=True).keys()),
+            "fields_updated": list(
+                update_data.model_dump(
+                    exclude_unset=True, exclude={"expected_quantity"}
+                ).keys()
+            ),
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -2900,6 +2969,8 @@ async def extend_checkout(
         )
 
     checkout.expected_return_at = extend_data.expected_return_at
+    # The new date is in the future, so the daily task's flag no longer holds.
+    checkout.is_overdue = False
     await db.commit()
 
     await log_audit_event(
@@ -2975,7 +3046,7 @@ async def get_active_checkouts(
     )
     return {
         "checkouts": [_build_checkout_response(c) for c in checkouts],
-        "total": len(checkouts),
+        "total": await service.count_checkouts(current_user.organization_id, user_id),
         "skip": skip,
         "limit": limit,
     }
@@ -3005,7 +3076,9 @@ async def get_overdue_checkouts(
     )
     return {
         "checkouts": [_build_checkout_response(c) for c in checkouts],
-        "total": len(checkouts),
+        "total": await service.count_checkouts(
+            current_user.organization_id, overdue_only=True
+        ),
         "skip": skip,
         "limit": limit,
     }
@@ -3175,7 +3248,7 @@ async def get_maintenance_due(
         days_ahead=days_ahead,
         exclude_item_types=_hidden_item_types(current_user),
     )
-    return items
+    return [_catalog_item(item, current_user) for item in items]
 
 
 @router.get("/maintenance/never-inspected", response_model=list[InventoryItemResponse])
@@ -3193,11 +3266,12 @@ async def get_never_inspected(
     **Requires permission: inventory.view**
     """
     service = InventoryService(db)
-    return await service.get_never_inspected(
+    items = await service.get_never_inspected(
         organization_id=current_user.organization_id,
         limit=limit,
         exclude_item_types=_hidden_item_types(current_user),
     )
+    return [_catalog_item(item, current_user) for item in items]
 
 
 # ============================================
@@ -3304,8 +3378,15 @@ async def get_low_stock_alerts(
         return []
 
     service = InventoryService(db)
+    # Medical supplies are named only to a holder of the medical permission, the
+    # way every other inventory list treats them.
     low_stock = await service.get_low_stock_items(
-        organization_id=current_user.organization_id
+        organization_id=current_user.organization_id,
+        exclude_item_types=(
+            None
+            if _has_permission("inventory.view_medical", user_perms)
+            else MEDICAL_ITEM_TYPES
+        ),
     )
     return low_stock
 
@@ -3662,15 +3743,17 @@ async def bulk_issue_from_impact_plan(
 )
 async def request_member_sizes(
     payload: ImpactPlannerRequest,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("inventory.manage")),
 ):
     """
     Ask members with no size on file to submit their equipment sizes.
 
-    Sends an in-app notification to each member who needs the item but has no
-    size on record, so the next plan run can size and cost them. Requires a
-    size field.
+    Sends an email and an in-app notification to each member who needs the
+    item but has no size on record, so the next plan run can size and cost
+    them. A member asked in the last week is not asked again. Requires a size
+    field.
 
     **Authentication required**
     **Requires permission: inventory.manage**
@@ -3705,6 +3788,13 @@ async def request_member_sizes(
         },
         user_id=str(current_user.id),
         organization_id=str(current_user.organization_id),
+    )
+    background_tasks.add_task(
+        send_size_request_emails,
+        str(current_user.organization_id),
+        [str(member["user_id"]) for member in result["members"]],
+        result["subject"],
+        result["message"],
     )
 
     return result
@@ -4433,76 +4523,34 @@ async def create_equipment_request(
     Create an equipment request, and tell the quartermaster.
 
     Any authenticated member can submit a request for checkout, issuance, or purchase.
-    Items with a rank restriction will be validated against the requester's rank.
+    An item restricted by rank or position is refused to a member who meets neither.
     """
-    # --- Rank & position access check ---
     if request_data.item_id:
-        # Scope the lookup to the caller's org: a referenced item_id must belong
-        # to the requester's organization, otherwise the restriction logic would
-        # run against a foreign item and a cross-tenant item_id would be stored.
-        item_result = await db.execute(
-            select(
-                InventoryItem.min_rank_order, InventoryItem.restricted_to_positions
-            ).where(
+        # Scoped to the caller's org: a cross-tenant item_id must not be stored.
+        # A retired item is off the shelf for good, so there is nothing to ask for.
+        item = await db.scalar(
+            select(InventoryItem).where(
                 InventoryItem.id == str(request_data.item_id),
                 InventoryItem.organization_id == str(current_user.organization_id),
+                InventoryItem.active.is_(True),
             )
         )
-        row = item_result.one_or_none()
-        if row is None:
+        if item is None:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Referenced item not found",
             )
-        min_rank, restricted_positions = row
-        has_rank_restriction = min_rank is not None
-        has_position_restriction = bool(restricted_positions)
-
-        if has_rank_restriction or has_position_restriction:
-            # Check rank qualification
-            passes_rank = False
-            if has_rank_restriction and current_user.rank:
-                rank_result = await db.execute(
-                    select(OperationalRank.sort_order).where(
-                        OperationalRank.organization_id
-                        == str(current_user.organization_id),
-                        OperationalRank.rank_code == current_user.rank,
-                    )
-                )
-                user_sort = rank_result.scalar_one_or_none()
-                if (
-                    min_rank is not None
-                    and user_sort is not None
-                    and user_sort <= min_rank
-                ):
-                    passes_rank = True
-            elif not has_rank_restriction:
-                passes_rank = True
-
-            # Check position qualification
-            passes_position = False
-            if has_position_restriction:
-                from app.models.user import user_positions
-
-                pos_result = await db.execute(
-                    select(Position.slug)
-                    .join(user_positions, Position.id == user_positions.c.position_id)
-                    .where(
-                        user_positions.c.user_id == str(current_user.id),
-                        Position.slug.in_(restricted_positions or []),
-                    )
-                )
-                if pos_result.first() is not None:
-                    passes_position = True
-            elif not has_position_restriction:
-                passes_position = True
-
-            # Either qualifier grants access (OR logic)
-            if not passes_rank and not passes_position:
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail="This item is restricted based on rank or position requirements",
-                )
+        # The rule the request catalog and the kiosk apply. This endpoint used to
+        # carry its own copy, which counted a restriction the item does not have
+        # as one the member meets: an item limited to a rank alone, or to a
+        # position alone, was open to everyone.
+        if not await InventoryService(db).member_clears_restrictions(
+            item, current_user.organization_id, current_user
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="This item is restricted based on rank or position requirements",
+            )
 
     # XC-1: the item above is resolved in-org, but a category-only request
     # names its category directly, and the fulfil path compares the chosen
@@ -4625,6 +4673,9 @@ async def list_equipment_requests(
         str(current_user.organization_id),
         list({r.item.id: r.item for r in requests if r.item}.values()),
     )
+    restriction_names = await InventoryService(db).restriction_namer(
+        str(current_user.organization_id), [r.item for r in requests if r.item]
+    )
 
     return {
         "requests": [
@@ -4660,6 +4711,7 @@ async def list_equipment_requests(
                         "size": InventoryService._item_stock_size_value(r.item),
                         "min_rank_order": r.item.min_rank_order,
                         "restricted_to_positions": r.item.restricted_to_positions,
+                        **restriction_names(r.item),
                     }
                     if r.item
                     else None
@@ -4757,10 +4809,15 @@ async def review_equipment_request(
     **Requires permission: inventory.manage**
     """
     result = await db.execute(
-        select(EquipmentRequest).where(
+        select(EquipmentRequest)
+        .where(
             EquipmentRequest.id == str(request_id),
             EquipmentRequest.organization_id == str(current_user.organization_id),
         )
+        # Two officers can open the same request. Without the lock both pass
+        # the pending check, and the member is told yes and no.
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     req = result.scalar_one_or_none()
 
@@ -4963,6 +5020,13 @@ async def list_storage_areas(
     )
     loc_names = {row.id: row.name for row in loc_result.all()}
 
+    parent_result = await db.execute(
+        select(StorageArea.id, StorageArea.name).where(
+            StorageArea.organization_id == str(current_user.organization_id)
+        )
+    )
+    area_names = {row.id: row.name for row in parent_result.all()}
+
     def build_response(area: StorageArea) -> dict:
         return _build_storage_area_response(
             area,
@@ -4970,6 +5034,7 @@ async def list_storage_areas(
             location_name=(
                 loc_names.get(area.location_id) if area.location_id else None
             ),
+            parent_name=area_names.get(area.parent_id) if area.parent_id else None,
         )
 
     # Use the same filtered row set for flat and tree responses. Previously the
@@ -4990,12 +5055,15 @@ async def list_storage_areas(
     for a in areas:
         resp = area_map[a.id]
         if a.parent_id and a.parent_id in area_map:
-            resp["parent_name"] = area_map[a.parent_id]["name"]
             area_map[a.parent_id]["children"].append(resp)
         else:
             roots.append(resp)
 
     return roots
+
+
+# Two shelves with one barcode, and a scan opens whichever comes back first.
+_AREA_BARCODE_TAKEN = "Another storage area or item already uses that barcode"
 
 
 @router.post(
@@ -5049,6 +5117,10 @@ async def create_storage_area(
     barcode = (data.barcode or "").strip() or None
     if barcode is None:
         barcode = await service.next_storage_area_barcode(current_user.organization_id)
+    elif await service.storage_area_barcode_in_use(
+        str(current_user.organization_id), barcode
+    ):
+        raise HTTPException(status_code=400, detail=_AREA_BARCODE_TAKEN)
 
     area = StorageArea(
         id=generate_uuid(),
@@ -5189,8 +5261,12 @@ async def update_storage_area(
             # an option the UI offers, and a blank arriving from an older
             # client must not strip the code already printed on the shelf.
             value = (value or "").strip() or None
-            if value is None:
+            if value is None or value == area.barcode:
                 continue
+            if await InventoryService(db).storage_area_barcode_in_use(
+                area.organization_id, value, exclude_area_id=area.id
+            ):
+                raise HTTPException(status_code=400, detail=_AREA_BARCODE_TAKEN)
         setattr(area, field, value)
 
     # Areas created before barcodes were mandatory pick one up on first edit.
@@ -5249,13 +5325,16 @@ async def put_away_items(
     **Requires permission: inventory.manage**
     """
     service = InventoryService(db)
-    result = await service.put_away_items(
-        area_id=area_id,
-        item_ids=request.item_ids,
-        organization_id=current_user.organization_id,
-        # A barcode put-away counts as seeing each item (Items Not Seen).
-        barcode_scanned_by=current_user.id,
-    )
+    try:
+        result = await service.put_away_items(
+            area_id=area_id,
+            item_ids=request.item_ids,
+            organization_id=current_user.organization_id,
+            # A barcode put-away counts as seeing each item (Items Not Seen).
+            barcode_scanned_by=current_user.id,
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     if result is None:
         raise HTTPException(status_code=404, detail="Storage area not found")
 
@@ -5545,6 +5624,29 @@ async def deactivate_vendor(
     )
 
 
+async def _audit_vendor_contact(
+    db: AsyncSession,
+    current_user: User,
+    action: str,
+    vendor_id: UUID,
+    contact_id: UUID | str,
+    **details: Any,
+) -> None:
+    await log_audit_event(
+        db=db,
+        event_type=f"inventory_vendor_contact_{action}",
+        event_category="inventory",
+        severity="info",
+        event_data={
+            "vendor_id": str(vendor_id),
+            "contact_id": str(contact_id),
+            **details,
+        },
+        user_id=str(current_user.id),
+        organization_id=str(current_user.organization_id),
+    )
+
+
 @router.post(
     "/vendors/{vendor_id}/contacts",
     response_model=InventoryVendorContactResponse,
@@ -5573,7 +5675,9 @@ async def add_vendor_contact(
         raise HTTPException(
             status_code=status_code, detail=sanitize_error_message(error)
         )
-    return InventoryVendorContactResponse.model_validate(contact)
+    payload = InventoryVendorContactResponse.model_validate(contact)
+    await _audit_vendor_contact(db, current_user, "added", vendor_id, payload.id)
+    return payload
 
 
 @router.patch(
@@ -5610,7 +5714,16 @@ async def update_vendor_contact(
         raise HTTPException(
             status_code=status_code, detail=sanitize_error_message(error)
         )
-    return InventoryVendorContactResponse.model_validate(contact)
+    payload = InventoryVendorContactResponse.model_validate(contact)
+    await _audit_vendor_contact(
+        db,
+        current_user,
+        "updated",
+        vendor_id,
+        contact_id,
+        fields_updated=sorted(data.model_dump(exclude_unset=True)),
+    )
+    return payload
 
 
 @router.delete(
@@ -5644,6 +5757,7 @@ async def delete_vendor_contact(
         raise HTTPException(
             status_code=status_code, detail=sanitize_error_message(error)
         )
+    await _audit_vendor_contact(db, current_user, "removed", vendor_id, contact_id)
 
 
 @router.post(
@@ -5923,18 +6037,22 @@ async def create_nfpa_compliance(
         raise HTTPException(status_code=404, detail="Item not found")
 
     # Verify category has NFPA tracking enabled
-    if item.category_id:
-        cat_result = await db.execute(
-            select(InventoryCategory.nfpa_tracking_enabled).where(
-                InventoryCategory.id == str(item.category_id)
-            )
+    if not item.category_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Give this item a category with NFPA tracking turned on first",
         )
-        nfpa_enabled = cat_result.scalar_one_or_none()
-        if not nfpa_enabled:
-            raise HTTPException(
-                status_code=400,
-                detail="NFPA tracking is not enabled for this item's category",
-            )
+    nfpa_enabled = await db.scalar(
+        select(InventoryCategory.nfpa_tracking_enabled).where(
+            InventoryCategory.id == str(item.category_id),
+            InventoryCategory.organization_id == str(current_user.organization_id),
+        )
+    )
+    if not nfpa_enabled:
+        raise HTTPException(
+            status_code=400,
+            detail="NFPA tracking is not enabled for this item's category",
+        )
 
     # Check for existing record
     existing = await db.execute(
@@ -6072,7 +6190,17 @@ async def list_exposure_records(
         )
         .order_by(NFPAExposureRecord.exposure_date.desc())
     )
-    return result.scalars().all()
+    records = [
+        NFPAExposureRecordResponse.model_validate(record)
+        for record in result.scalars().all()
+    ]
+    if not _is_quartermaster(current_user):
+        # The gear's exposure is the gear's business; which member was wearing it
+        # is not the whole department's.
+        for record in records:
+            if str(record.user_id) != str(current_user.id):
+                record.user_id = None
+    return records
 
 
 @router.post(
@@ -6152,6 +6280,76 @@ async def create_exposure_record(
     return record
 
 
+@router.post(
+    "/items/{item_id}/exposures/{exposure_id}/decon",
+    response_model=NFPAExposureRecordResponse,
+)
+async def complete_exposure_decon(
+    item_id: UUID,
+    exposure_id: UUID,
+    data: NFPAExposureDeconComplete,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("inventory.manage")),
+):
+    """Record that the decontamination an exposure called for was done.
+
+    An exposure is logged when it happens and the gear is cleaned later, so
+    this is the ordinary way a pending one is closed.
+
+    **Authentication required**
+    **Requires permission: inventory.manage**
+    """
+    org_id = str(current_user.organization_id)
+    record = (
+        await db.execute(
+            select(NFPAExposureRecord)
+            .where(
+                NFPAExposureRecord.id == str(exposure_id),
+                NFPAExposureRecord.item_id == str(item_id),
+                NFPAExposureRecord.organization_id == org_id,
+            )
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if not record:
+        raise HTTPException(status_code=404, detail="Exposure record not found")
+
+    problem = None
+    if not record.decon_required:
+        problem = "This exposure did not require decontamination."
+    elif record.decon_completed:
+        problem = "Decontamination is already recorded for this exposure."
+    elif data.decon_completed_date < record.exposure_date:
+        problem = "The decontamination date cannot be before the exposure."
+    elif data.decon_completed_date > await resolve_org_today(db, org_id):
+        problem = "The decontamination date cannot be in the future."
+    if problem:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=problem)
+
+    record.decon_completed = True
+    record.decon_completed_date = data.decon_completed_date
+    if data.decon_method:
+        record.decon_method = data.decon_method
+    await db.commit()
+    await db.refresh(record)
+
+    await log_audit_event(
+        db=db,
+        event_type="nfpa_exposure_decon_completed",
+        event_category="inventory",
+        severity="info",
+        event_data={
+            "item_id": str(item_id),
+            "exposure_id": str(exposure_id),
+            "decon_completed_date": str(data.decon_completed_date),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+    return record
+
+
 # --- NFPA Dashboard ---
 
 
@@ -6168,11 +6366,17 @@ async def get_nfpa_summary(
     from datetime import timedelta
 
     retirement_warning_date = today + timedelta(days=180)
+    # Retired gear is on none of the lists these totals sit above.
+    active_items = select(InventoryItem.id).where(
+        InventoryItem.organization_id == org_id,
+        InventoryItem.active.is_(True),
+    )
 
     # Total NFPA items
     total_result = await db.execute(
         select(sa_func.count(NFPAItemCompliance.id)).where(
-            NFPAItemCompliance.organization_id == org_id
+            NFPAItemCompliance.organization_id == org_id,
+            NFPAItemCompliance.item_id.in_(active_items),
         )
     )
     total_nfpa = total_result.scalar() or 0
@@ -6184,6 +6388,7 @@ async def get_nfpa_summary(
             NFPAItemCompliance.expected_retirement_date != None,  # noqa: E711
             NFPAItemCompliance.expected_retirement_date <= retirement_warning_date,
             NFPAItemCompliance.is_retired_by_age == False,  # noqa: E712
+            NFPAItemCompliance.item_id.in_(active_items),
         )
     )
     nearing_retirement = nearing_result.scalar() or 0
@@ -6210,6 +6415,7 @@ async def get_nfpa_summary(
             NFPAExposureRecord.organization_id == org_id,
             NFPAExposureRecord.decon_required == True,  # noqa: E712
             NFPAExposureRecord.decon_completed == False,  # noqa: E712
+            NFPAExposureRecord.item_id.in_(active_items),
         )
     )
     pending_decon = pending_decon_result.scalar() or 0
@@ -6219,6 +6425,7 @@ async def get_nfpa_summary(
         select(sa_func.count(sa_func.distinct(NFPAItemCompliance.ensemble_id))).where(
             NFPAItemCompliance.organization_id == org_id,
             NFPAItemCompliance.ensemble_id != None,  # noqa: E711
+            NFPAItemCompliance.item_id.in_(active_items),
         )
     )
     ensembles_count = ensemble_result.scalar() or 0
@@ -6420,24 +6627,30 @@ async def create_size_variants(
     **Requires permission: inventory.manage**
     """
     service = InventoryService(db)
-    items, variant_group_id, skipped_count = await service.create_size_variants(
-        organization_id=current_user.organization_id,
-        created_by=current_user.id,
-        base_name=data.base_name,
-        sizes=list(data.sizes),
-        colors=data.colors,
-        styles=list(data.styles) if data.styles is not None else None,
-        create_variant_group=data.create_variant_group,
-        category_id=data.category_id,
-        quantity_per_variant=data.quantity_per_variant,
-        replacement_cost=data.replacement_cost,
-        purchase_price=data.purchase_price,
-        unit_of_measure=data.unit_of_measure,
-        location_id=data.location_id,
-        storage_area_id=data.storage_area_id,
-        station=data.station,
-        notes=data.notes,
-    )
+    try:
+        items, variant_group_id, skipped_count = await service.create_size_variants(
+            organization_id=current_user.organization_id,
+            created_by=current_user.id,
+            base_name=data.base_name,
+            sizes=list(data.sizes),
+            colors=data.colors,
+            styles=list(data.styles) if data.styles is not None else None,
+            create_variant_group=data.create_variant_group,
+            category_id=data.category_id,
+            quantity_per_variant=data.quantity_per_variant,
+            replacement_cost=data.replacement_cost,
+            purchase_price=data.purchase_price,
+            unit_of_measure=data.unit_of_measure,
+            location_id=data.location_id,
+            storage_area_id=data.storage_area_id,
+            station=data.station,
+            notes=data.notes,
+        )
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=sanitize_error_message(str(e)),
+        )
 
     await log_audit_event(
         db=db,
@@ -6602,6 +6815,41 @@ async def create_allowance(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=safe_error_detail(e),
+        )
+
+    # One allowance per category and position. The category row is locked so two
+    # requests are judged in turn; the unique key alone does not cover "all
+    # members", whose position is NULL.
+    await db.execute(
+        select(InventoryCategory.id)
+        .where(
+            InventoryCategory.id == str(data.category_id),
+            InventoryCategory.organization_id == str(current_user.organization_id),
+        )
+        .with_for_update()
+    )
+    taken = await db.scalar(
+        select(IssuanceAllowance.id)
+        .where(
+            IssuanceAllowance.organization_id == str(current_user.organization_id),
+            IssuanceAllowance.category_id == str(data.category_id),
+            (
+                IssuanceAllowance.role_id == str(data.role_id)
+                if data.role_id
+                else IssuanceAllowance.role_id.is_(None)
+            ),
+        )
+        .limit(1)
+        .with_for_update()
+    )
+    if taken:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "This category already has an allowance for "
+                f"{'that position' if data.role_id else 'all members'}. "
+                "Edit that one instead."
+            ),
         )
 
     allowance = IssuanceAllowance(
@@ -7004,6 +7252,7 @@ async def review_return_request(
             "return_request_id": str(request_id),
             "decision": data.status,
             "observed_condition": data.observed_condition,
+            "received_quantity": data.received_quantity,
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -7186,7 +7435,8 @@ async def transition_reorder_request(
     )
     if error:
         raise HTTPException(
-            status_code=409 if "another user" in error else 400, detail=error
+            status_code=409 if "another user" in error else 400,
+            detail=sanitize_error_message(error),
         )
     await log_audit_event(
         db=db,
@@ -7226,7 +7476,8 @@ async def correct_reorder_status(
     )
     if error:
         raise HTTPException(
-            status_code=409 if "another user" in error else 400, detail=error
+            status_code=409 if "another user" in error else 400,
+            detail=sanitize_error_message(error),
         )
     await log_audit_event(
         db=db,
@@ -7266,7 +7517,7 @@ async def receive_reorder_stock(
     if error:
         raise HTTPException(
             status_code=409 if ("already" in error or "another user" in error) else 400,
-            detail=error,
+            detail=sanitize_error_message(error),
         )
     await log_audit_event(
         db=db,
@@ -7419,7 +7670,21 @@ async def create_variant_group(
         raise HTTPException(status_code=400, detail=sanitize_error_message(error))
     await db.commit()
     await db.refresh(group)
-    return ItemVariantGroupResponse.model_validate(group)
+    payload = ItemVariantGroupResponse.model_validate(group)
+    await log_audit_event(
+        db=db,
+        event_type="variant_group_created",
+        event_category="inventory",
+        severity="info",
+        event_data={
+            "resource_type": "variant_group",
+            "resource_id": str(payload.id),
+            "name": payload.name,
+        },
+        user_id=str(current_user.id),
+        organization_id=str(current_user.organization_id),
+    )
+    return payload
 
 
 @router.get(
@@ -7443,7 +7708,10 @@ async def get_variant_group(
     )
     if not group:
         raise HTTPException(status_code=404, detail="Variant group not found")
-    return ItemVariantGroupDetailResponse.model_validate(group)
+    response = ItemVariantGroupDetailResponse.model_validate(group)
+    # A retired size is not stock: it would sit in the matrix as a red zero.
+    response.items = [item for item in response.items if item.active]
+    return response
 
 
 @router.patch(
@@ -7584,7 +7852,23 @@ async def create_equipment_kit(
     kit = await service.get_equipment_kit_by_id(
         UUID(kit.id), current_user.organization_id
     )
-    return EquipmentKitDetailResponse.model_validate(kit)
+    payload = EquipmentKitDetailResponse.model_validate(kit)
+    payload.item_count = len(payload.line_items)
+    await log_audit_event(
+        db=db,
+        event_type="equipment_kit_created",
+        event_category="inventory",
+        severity="info",
+        event_data={
+            "resource_type": "equipment_kit",
+            "resource_id": str(payload.id),
+            "name": payload.name,
+            "item_count": payload.item_count,
+        },
+        user_id=str(current_user.id),
+        organization_id=str(current_user.organization_id),
+    )
+    return payload
 
 
 # Declared before /kits/{kit_id}: that route would otherwise claim the path and
@@ -7645,8 +7929,24 @@ async def update_equipment_kit(
     if error:
         raise HTTPException(status_code=400, detail=sanitize_error_message(error))
     await db.commit()
-    await db.refresh(kit)
-    return EquipmentKitResponse.model_validate(kit)
+    kit = await service.get_equipment_kit_by_id(kit_id, current_user.organization_id)
+    payload = EquipmentKitResponse.model_validate(kit)
+    payload.item_count = len(kit.line_items or []) if kit else 0
+    await log_audit_event(
+        db=db,
+        event_type="equipment_kit_updated",
+        event_category="inventory",
+        severity="info",
+        event_data={
+            "resource_type": "equipment_kit",
+            "resource_id": str(kit_id),
+            "name": payload.name,
+            "fields_updated": sorted(data.model_dump(exclude_unset=True)),
+        },
+        user_id=str(current_user.id),
+        organization_id=str(current_user.organization_id),
+    )
+    return payload
 
 
 @router.delete("/kits/{kit_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -7713,13 +8013,16 @@ async def issue_kit_to_member(
     Issue all items in a kit to a member.
 
     The body carries the quartermaster's size choices per line;
-    lines left out are issued in the member's recorded size.
+    lines left out are issued in the member's recorded size. It can also name
+    optional lines to skip. `lines_left_out` in the response names the optional
+    lines that could not be issued, such as one with no stock.
 
     **Authentication required**
     **Requires permission: inventory.manage**
     """
     service = InventoryService(db)
     selections = {str(line): str(item) for line, item in body.selections.items()}
+    left_out: list[str] = []
     items_issued, error = await service.issue_kit_to_member(
         kit_id=kit_id,
         user_id=user_id,
@@ -7727,6 +8030,8 @@ async def issue_kit_to_member(
         issued_by=UUID(current_user.id),
         selections=selections,
         idempotency_key=body.idempotency_key,
+        skipped_lines={str(line) for line in body.skipped_lines},
+        left_out=left_out,
     )
     if error:
         raise HTTPException(status_code=400, detail=sanitize_error_message(error))
@@ -7750,7 +8055,11 @@ async def issue_kit_to_member(
         organization_id=str(current_user.organization_id),
     )
 
-    return {"message": "Kit issued successfully", "items_issued": items_issued}
+    return {
+        "message": "Kit issued successfully",
+        "items_issued": items_issued,
+        "lines_left_out": left_out,
+    }
 
 
 # ============================================

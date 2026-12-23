@@ -28,6 +28,14 @@ from app.services.compliance_officer_service import (
 )
 from app.utils.csv_export import SafeCsvWriter
 
+_STANDING_WORDS = {
+    "compliant": "Compliant",
+    "at_risk": "At risk",
+    "non_compliant": "Non-compliant",
+    "not_applicable": "Not applicable",
+    "exempt": "Exempt",
+}
+
 router = APIRouter()
 
 
@@ -186,6 +194,8 @@ async def export_annual_report(
                 "Requirements Total",
                 "Expired Certs",
                 "Status",
+                "Former Member",
+                "Counted in Department Figures",
             ]
         )
 
@@ -203,7 +213,13 @@ async def export_annual_report(
                     member.get("requirements_met", 0),
                     member.get("requirements_total", 0),
                     member.get("expired_certifications", 0),
-                    member.get("status", ""),
+                    _STANDING_WORDS.get(
+                        member.get("status", ""), member.get("status", "")
+                    ),
+                    # Listed for the record, but the department percentages
+                    # beside this file leave them out.
+                    "Yes" if member.get("former") else "No",
+                    "Yes" if member.get("counted", True) else "No",
                 ]
             )
 

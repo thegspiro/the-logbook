@@ -966,6 +966,71 @@ class TestFifthRoundFindings:
         return items
 
     @pytest.mark.usefixtures("_use_test_session")
+    async def test_a_members_connection_sees_what_the_app_shows_them(
+        self, server, org_with_members, db_session
+    ):
+        """inventory.view browses the catalog. Who holds an item, what is
+        late, and the department's totals are inventory.manage's, as in the
+        app."""
+        org_id, admin_id, member_id = org_with_members
+        for name, holder in (("Coat A", admin_id), ("Coat B", member_id)):
+            db_session.add(
+                InventoryItem(
+                    organization_id=org_id, name=name, assigned_to_user_id=holder
+                )
+            )
+        await db_session.flush()
+        member = _principal(
+            org_id,
+            member_id,
+            auth_method="oauth",
+            member_permissions=frozenset({"inventory.view"}),
+        )
+
+        listed = await _call(server, member, "list_inventory_items")
+        assert {i["name"]: i["assigned_to_member_id"] for i in listed["items"]} == {
+            "Coat A": None,
+            "Coat B": member_id,
+        }
+        assert {i["name"]: i["assigned_to"] for i in listed["items"]}["Coat A"] is None
+
+        with bind_principal(member):
+            names = {t.name for t in await server.list_tools()}
+        assert "list_inventory_items" in names
+        assert names.isdisjoint(
+            {
+                "get_inventory_summary",
+                "list_low_stock_items",
+                "list_overdue_checkouts",
+            }
+        )
+
+        everyone = await _call(
+            server, _principal(org_id, admin_id), "list_inventory_items"
+        )
+        assert all(i["assigned_to"] for i in everyone["items"])
+
+    @pytest.mark.usefixtures("_use_test_session")
+    async def test_the_quantity_of_a_lot_stocked_item_is_its_lots(
+        self, server, org_with_members, db_session
+    ):
+        org_id, admin_id, _ = org_with_members
+        item = InventoryItem(organization_id=org_id, name="Batteries", quantity=0)
+        db_session.add(item)
+        await db_session.flush()
+        db_session.add(
+            InventoryLot(organization_id=org_id, inventory_item_id=item.id, quantity=12)
+        )
+        await db_session.flush()
+
+        listed = await _call(
+            server, _principal(org_id, admin_id), "list_inventory_items"
+        )
+
+        assert listed["items"][0]["quantity"] == 12
+        assert listed["items"][0]["counted_from_lots"] is True
+
+    @pytest.mark.usefixtures("_use_test_session")
     async def test_inventory_tools_never_show_medical_supplies(
         self, server, org_with_members, db_session
     ):

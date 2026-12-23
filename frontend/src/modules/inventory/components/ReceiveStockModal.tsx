@@ -67,6 +67,7 @@ const labelClass = 'text-theme-text-secondary mb-1 block text-xs';
 
 const ReceiveStockModal: React.FC<ReceiveStockModalProps> = ({ isOpen, onClose, onReceived }) => {
   const tz = useTimezone();
+  const localToday = getTodayLocalDate(tz);
   // A delivery arrives on one date, so it is asked once rather than per line.
   const [receivedDate, setReceivedDate] = useState(() => getTodayLocalDate(tz));
   const [lines, setLines] = useState<LineState[]>([emptyLine('l0')]);
@@ -143,7 +144,9 @@ const ReceiveStockModal: React.FC<ReceiveStockModalProps> = ({ isOpen, onClose, 
     const firstLine = lines[0];
     if (filledLines.length === 0 && firstLine) found[errorKey(firstLine.key, 'item')] = 'Pick an item for this line.';
     for (const l of filledLines) {
-      if (!(Number(l.quantity) >= 1)) found[errorKey(l.key, 'quantity')] = 'Enter a quantity of at least 1.';
+      const units = Number(l.quantity);
+      if (!(units >= 1)) found[errorKey(l.key, 'quantity')] = 'Enter a quantity of at least 1.';
+      else if (!Number.isInteger(units)) found[errorKey(l.key, 'quantity')] = 'Enter a whole number.';
     }
     // Only the lines with an item are sent, so one with a lot, expiry or
     // quantity typed and no item would vanish from the delivery unrecorded.
@@ -273,6 +276,7 @@ const ReceiveStockModal: React.FC<ReceiveStockModalProps> = ({ isOpen, onClose, 
                   <InventoryItemPicker
                     value={line.itemId || undefined}
                     placeholder="Search inventory…"
+                    clearLabel="Choose a different item"
                     controlProps={field}
                     onChange={(id, name) =>
                       updateLine(line.key, {
@@ -311,6 +315,11 @@ const ReceiveStockModal: React.FC<ReceiveStockModalProps> = ({ isOpen, onClose, 
                   id={controlId(line.key, 'expirationDate')}
                   labelClassName={labelClass}
                   error={errors[errorKey(line.key, 'expirationDate')]}
+                  hint={
+                    line.expirationDate && line.expirationDate < localToday
+                      ? 'This date has passed. The lot will count as expired.'
+                      : undefined
+                  }
                 >
                   {(field) => (
                     <input

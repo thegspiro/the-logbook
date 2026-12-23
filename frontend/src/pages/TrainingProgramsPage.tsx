@@ -510,7 +510,9 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                             {template.time_limit_days && (
                               <span className="flex items-center space-x-1">
                                 <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>{template.time_limit_days} days</span>
+                                <span>
+                                  {template.time_limit_days === 1 ? '1 day' : `${template.time_limit_days} days`}
+                                </span>
                               </span>
                             )}
                           </div>
@@ -580,7 +582,7 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                           }}
                           tabIndex={0}
                           role="link"
-                          aria-label={`${program.name}${program.target_position ? ` - ${departmentSeatLabel(program.target_position, departmentSeats) ?? program.target_position}` : ''} - ${program.structure_type}`}
+                          aria-label={`${program.name}${program.target_position ? ` - ${departmentSeatLabel(program.target_position, departmentSeats) ?? program.target_position}` : ''} - ${enumLabel(program.structure_type)}`}
                         >
                           <div className="flex items-start justify-between">
                             <div className="flex-1">
@@ -606,7 +608,9 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                                 {program.time_limit_days && (
                                   <div className="flex items-center space-x-1">
                                     <Calendar className="h-4 w-4" aria-hidden="true" />
-                                    <span>{program.time_limit_days} days</span>
+                                    <span>
+                                      {program.time_limit_days === 1 ? '1 day' : `${program.time_limit_days} days`}
+                                    </span>
                                   </div>
                                 )}
                                 <div className="flex items-center space-x-1">
@@ -698,7 +702,7 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                                           : 'bg-theme-surface-secondary text-theme-text-muted'
                                     }`}
                                   >
-                                    {req.source}
+                                    {enumLabel(req.source)}
                                   </span>
                                   {req.registry_name && (
                                     <span className="rounded-sm bg-purple-500/20 px-2 py-1 text-xs text-purple-700 dark:text-purple-400">

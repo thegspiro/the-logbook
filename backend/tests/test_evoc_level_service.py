@@ -348,7 +348,9 @@ class TestAutoAddOperators:
                 _scalars(all_levels),  # list_levels
                 _scalars(apps),  # target apparatus
                 _one(None),  # ap1 no existing operator
-                _one(SimpleNamespace(id="existing")),  # ap2 already an operator
+                _one(
+                    SimpleNamespace(id="existing", is_active=True, evoc_level=_level(3))
+                ),  # ap2 already an operator at this level
             ]
         )
         out = await EvocLevelService(db).auto_add_operators_for_evoc_completion(

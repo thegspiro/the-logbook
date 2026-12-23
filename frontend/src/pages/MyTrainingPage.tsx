@@ -44,6 +44,9 @@ import { FileRemovalNotice } from '../components/training/FileRemovalNotice';
 import { RequirementDetailCard } from '../components/training/RequirementDetailCard';
 import { OptionalRequirementsGroup } from '../components/training/OptionalRequirementsGroup';
 import { LeaveOfAbsenceSummary } from '../components/training/LeaveOfAbsenceSummary';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
+import { DEFAULT_COMPETENCY_LABELS } from '../modules/scheduling/constants/shiftReportConstants';
+import { countOf } from '../utils/countOf';
 import { UpcomingDueList } from '../components/training/UpcomingDueList';
 import { formatDate, getTodayLocalDate } from '../utils/dateFormatting';
 import { formatHours } from '../utils/hoursFormatting';
@@ -259,14 +262,6 @@ const RATING_SCALE_OPTIONS = [
   { value: 'custom', label: 'Custom Labels' },
 ];
 
-const DEFAULT_COMPETENCY_LABELS: Record<string, string> = {
-  '1': 'Unsatisfactory',
-  '2': 'Developing',
-  '3': 'Competent',
-  '4': 'Proficient',
-  '5': 'Exemplary',
-};
-
 const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTraining }) => {
   const [draft, setDraft] = useState<Partial<TMConfig>>({});
   const [saving, setSaving] = useState(false);
@@ -355,7 +350,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
           <p className="text-theme-text-muted mt-1 max-w-3xl text-sm">
             Control what training data members can see on their personal training page. Officers and administrators
             always see the full dataset regardless of these settings. Withheld fields are left out of the API response,
-            not merely hidden on screen, and the member export honours them too.
+            not merely hidden on screen, and the member export honors them too.
           </p>
         </div>
 
@@ -499,7 +494,7 @@ const ConfigEditor: React.FC<ConfigEditorProps> = ({ config, onSave, canManageTr
                   <input
                     type="text"
                     aria-label="Rating Label"
-                    value={getStringValue('rating_label') || 'Performance Rating'}
+                    value={getStringValue('rating_label') ?? ''}
                     onChange={(e) => edit({ rating_label: e.target.value })}
                     placeholder="Performance Rating"
                     className="form-input text-sm"
@@ -620,6 +615,16 @@ const MyTrainingPage: React.FC = () => {
   const canManageTraining = useAuthStore((state) => state.checkPermission('training.manage'));
   const canConfigureDisclosure = useAuthStore((state) => state.checkPermission('training.configure'));
   const canConfigure = canConfigureDisclosure || canManageTraining;
+  const [evaluationsFailed, setEvaluationsFailed] = useState(false);
+  const loadShiftEvaluations = useCallback(async () => {
+    try {
+      setShiftEvaluations(await shiftEvaluationService.listMine());
+      setEvaluationsFailed(false);
+    } catch {
+      setEvaluationsFailed(true);
+    }
+  }, []);
+
   const loadData = useCallback(async () => {
     try {
       setLoading(true);
@@ -629,11 +634,7 @@ const MyTrainingPage: React.FC = () => {
 
       // Caught on its own, like the settings below: an evaluation list that
       // fails to load must not replace the overview with a full-page error.
-      try {
-        setShiftEvaluations(await shiftEvaluationService.listMine());
-      } catch {
-        setShiftEvaluations([]);
-      }
+      await loadShiftEvaluations();
 
       if (canConfigure) {
         // Deliberately caught separately. This request only feeds the
@@ -654,7 +655,7 @@ const MyTrainingPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [canConfigure]);
+  }, [canConfigure, loadShiftEvaluations]);
 
   useEffect(() => {
     void loadData();
@@ -701,9 +702,13 @@ const MyTrainingPage: React.FC = () => {
   const handleConfigSave = async (updates: Partial<TMConfig>) => {
     const updated = await trainingModuleConfigService.updateConfig(updates);
     setConfig(updated);
-    // Reload the data to reflect visibility changes
-    const trainingData = await trainingModuleConfigService.getMyTraining();
-    setData(trainingData);
+    // Reload the data to reflect visibility changes. The settings are stored by
+    // now, so a failure here must not read as a failed save.
+    try {
+      setData(await trainingModuleConfigService.getMyTraining());
+    } catch {
+      toast.error('The settings are saved, but this page could not refresh. Reload it to see them.');
+    }
   };
 
   const v = data?.visibility;
@@ -954,7 +959,7 @@ const MyTrainingPage: React.FC = () => {
                           {r.course_name}
                         </td>
                         <td className="px-2.5 py-2" data-label="Type">
-                          {TRAINING_TYPE_LABELS[r.training_type] ?? r.training_type.replace('_', ' ')}
+                          {TRAINING_TYPE_LABELS[r.training_type] ?? r.training_type.replace(/_/g, ' ')}
                         </td>
                         <td className="px-2.5 py-2 whitespace-nowrap" data-label="Date">
                           {formatDate(r.completion_date, tz)}
@@ -1031,7 +1036,9 @@ const MyTrainingPage: React.FC = () => {
                           </span>
                         ) : c.days_until_expiry !== null && c.days_until_expiry <= 90 ? (
                           <span className="text-sm text-yellow-700 dark:text-yellow-400">
-                            Expires in {c.days_until_expiry} days
+                            {c.days_until_expiry === 0
+                              ? 'Expires today'
+                              : `Expires in ${countOf(c.days_until_expiry, 'day')}`}
                           </span>
                         ) : (
                           <span className="flex items-center space-x-1 text-sm text-green-700 dark:text-green-400">
@@ -1100,7 +1107,7 @@ const MyTrainingPage: React.FC = () => {
                         {e.requirements.map((r) => (
                           <div key={r.id} className="flex items-center justify-between text-xs">
                             <div className="flex items-center space-x-2">
-                              {r.status === 'completed' ? (
+                              {['completed', 'verified', 'waived'].includes(r.status) ? (
                                 <CheckCircle2 className="h-3.5 w-3.5 text-green-700 dark:text-green-400" />
                               ) : (
                                 <div className="border-theme-surface-border h-3.5 w-3.5 rounded-full border" />
@@ -1186,7 +1193,7 @@ const MyTrainingPage: React.FC = () => {
                       <p className="text-theme-text-primary text-sm font-medium">{formatDate(sr.shift_date, tz)}</p>
                       <div className="text-theme-text-muted flex items-center space-x-3 text-xs">
                         <span>{formatHours(sr.hours_on_shift)}h</span>
-                        <span>{sr.calls_responded} calls</span>
+                        <span>{countOf(sr.calls_responded, 'call')}</span>
                         {v?.show_performance_rating && sr.performance_rating && (
                           <span className="flex items-center space-x-1">
                             <Star className="h-3 w-3 fill-yellow-400 text-yellow-700 dark:text-yellow-400" />
@@ -1234,6 +1241,12 @@ const MyTrainingPage: React.FC = () => {
 
           {/* Shift Evaluations: behind the same switch as the shift reports,
               which they are filled out beside. */}
+          {v?.show_shift_reports && evaluationsFailed && (
+            <LoadFailedNotice
+              message="Your shift evaluations could not be loaded."
+              onRetry={() => void loadShiftEvaluations()}
+            />
+          )}
           {v?.show_shift_reports && shiftEvaluations.length > 0 && (
             <Section title="Shift Evaluations" icon={ClipboardCheck} defaultOpen={false}>
               <MyShiftEvaluationsList evaluations={shiftEvaluations} />
@@ -1257,7 +1270,7 @@ const MyTrainingPage: React.FC = () => {
                 className="rwd-table-container overflow-x-auto"
                 tabIndex={0}
                 role="region"
-                aria-label="Training records"
+                aria-label="Self-reported training"
               >
                 <table className="rwd-table rwd-table-narrow w-full text-left text-sm">
                   <thead className="text-theme-text-muted bg-theme-surface-secondary text-xs uppercase">

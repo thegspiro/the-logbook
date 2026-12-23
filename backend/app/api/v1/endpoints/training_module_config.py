@@ -8,7 +8,7 @@ GET  /my-training/records - Member's full training history, paginated and groupe
 GET  /members/{user_id}/requirements - training.manage: one member's requirements
 """
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
@@ -552,6 +552,8 @@ async def get_my_training_summary(
     # and for certification expiry below: one day for the whole page.
     today = await resolve_org_today(db, org_id)
     month_start = today.replace(day=1)
+    # The first of next month: day 1 plus 32 days is always inside it.
+    next_month_start = (month_start + timedelta(days=32)).replace(day=1)
     month_result = await db.execute(
         select(
             func.coalesce(func.sum(TrainingRecord.hours_completed), 0),
@@ -560,6 +562,7 @@ async def get_my_training_summary(
             TrainingRecord.user_id == user_id,
             TrainingRecord.status == TrainingStatus.COMPLETED,
             TrainingRecord.completion_date >= month_start,
+            TrainingRecord.completion_date < next_month_start,
         )
     )
     # The calendar year to date, which the member's landing tiles report. The

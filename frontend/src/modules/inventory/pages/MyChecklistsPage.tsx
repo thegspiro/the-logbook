@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { LoadErrorAlert } from '../components/LoadErrorAlert';
 import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
 import type {
   ShiftEquipmentCheckRecord,
@@ -210,6 +211,7 @@ export const MyChecklistsPage: React.FC = () => {
   // Takes the fixed mobile bottom bar off this overlay while it is open.
   useOverlaySurface(showTemplatePicker);
   const [availableTemplates, setAvailableTemplates] = useState<EquipmentCheckTemplate[]>([]);
+  const [templatesError, setTemplatesError] = useState<string | null>(null);
   const [templatesLoading, setTemplatesLoading] = useState(false);
   // A shared checklist picked outside a shift, waiting for its truck: nothing
   // but the member can say which one they are standing at.
@@ -468,11 +470,12 @@ export const MyChecklistsPage: React.FC = () => {
     setShowTemplatePicker(true);
     setTruckChoice(null);
     setTemplatesLoading(true);
+    setTemplatesError(null);
     try {
       const templates = await equipmentCheckService.getEquipmentCheckTemplates();
       setAvailableTemplates(crewVisibleTemplates(templates));
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Failed to load templates'));
+      setTemplatesError(getErrorMessage(err, 'Failed to load checklists'));
     } finally {
       setTemplatesLoading(false);
     }
@@ -1106,6 +1109,8 @@ export const MyChecklistsPage: React.FC = () => {
                       Not on an apparatus
                     </button>
                   </div>
+                ) : templatesError ? (
+                  <LoadErrorAlert message={templatesError} onRetry={() => void handleOpenTemplatePicker()} />
                 ) : availableTemplates.length === 0 ? (
                   <div className="py-8 text-center">
                     <ClipboardCheck className="text-theme-text-muted mx-auto h-10 w-10" />

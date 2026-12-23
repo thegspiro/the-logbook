@@ -84,7 +84,7 @@ const QualificationImport: React.FC = () => {
       <section className="card space-y-3 p-5">
         <h2 className="text-theme-text-primary text-lg font-semibold">Import qualifications</h2>
         <p className="text-theme-text-secondary text-sm">
-          Record the certifications members already hold — an EMT card, a Paramedic licence, Driver/Operator — without
+          Record the certifications members already hold — an EMT card, a Paramedic license, Driver/Operator — without
           inventing a training record for each. Shift eligibility reads these as of the shift date, so a member is
           offered the seats their qualifications clear them for.
         </p>
@@ -102,6 +102,9 @@ const QualificationImport: React.FC = () => {
             aria-label="Qualifications CSV file"
             onChange={(e) => {
               const chosen = e.target.files?.[0];
+              // Otherwise choosing the same file again, once corrected, is no
+              // change to the input and nothing happens.
+              e.target.value = '';
               if (chosen) void check(chosen);
             }}
           />

@@ -20,6 +20,9 @@ import {
 } from './skillsTestOfflineStore';
 import { localScoringCoversServer } from './skillsTestScoring';
 
+/** Expired session, request timeout, too early, too many requests. */
+const NOT_A_REFUSAL: readonly number[] = [401, 408, 425, 429];
+
 const BASE = '/training/skills-testing';
 
 /** Requests under `/api/v1`, answered with the test or rejected. */
@@ -62,6 +65,10 @@ async function markFailedOrRetry(
   err: unknown
 ): Promise<SkillsFlushOutcome> {
   const status = ctx.transport.statusOf(err);
+  // The server did not judge the evaluation: the session lapsed, it timed out
+  // or it is asking for fewer requests. The entry waits for the next drain,
+  // and none of these counts as a try.
+  if (status !== null && NOT_A_REFUSAL.includes(status)) return { kind: 'offline' };
   const message = ctx.transport.messageOf(err, 'The server refused this evaluation');
   const permanent = status !== null && status >= 400 && status < 500;
   let failedNow = permanent;

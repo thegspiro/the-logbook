@@ -463,6 +463,11 @@ async def import_member_qualifications(
             username=current_user.username,
         )
 
+    labels = await department_qualification_labels(
+        db,
+        str(current_user.organization_id),
+        [r.qualification_code for r in result.rows],
+    )
     return MemberQualificationImportResponse(
         dry_run=dry_run,
         total_rows=result.total_rows,
@@ -475,7 +480,7 @@ async def import_member_qualifications(
                 "user_id": r.user_id,
                 "member_name": r.member_name,
                 "qualification_code": r.qualification_code,
-                "label": qualification_label(r.qualification_code),
+                "label": qualification_label(r.qualification_code, labels),
                 "granted_on": r.granted_on,
                 "expires_on": r.expires_on,
                 "action": r.action,

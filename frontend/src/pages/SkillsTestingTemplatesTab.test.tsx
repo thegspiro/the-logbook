@@ -204,4 +204,18 @@ describe('SkillsTestingTemplatesTab archiving', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(mockToastError).not.toHaveBeenCalled();
   });
+
+  it('offers no Edit or Archive on an archived template, and says how to use one again', async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithRouter(<SkillsTestingTemplatesTab />);
+    await user.click(screen.getByTitle('Archive'));
+    expect(await screen.findByText(/cannot be brought back; duplicate it to use it again/)).toBeInTheDocument();
+    unmount();
+
+    storeState.templates = [{ ...structuredClone(template), status: 'archived' }];
+    renderWithRouter(<SkillsTestingTemplatesTab />);
+    expect(screen.getByTitle('Duplicate')).toBeInTheDocument();
+    expect(screen.queryByTitle('Edit')).not.toBeInTheDocument();
+    expect(screen.queryByTitle('Archive')).not.toBeInTheDocument();
+  });
 });

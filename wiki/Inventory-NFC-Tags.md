@@ -233,7 +233,7 @@ A move uses the **same rule as the barcode Put away panel** on Storage Areas:
 | List           | Means                                             | What happens                                                                      |
 | -------------- | ------------------------------------------------- | --------------------------------------------------------------------------------- |
 | **Missing**    | Recorded on this shelf, not tapped                | Listed only. **Never marked lost**: look for it, then update it yourself          |
-| **Unexpected** | Tapped here, recorded somewhere else (or nowhere) | Tick and **Move selected**: uses the put-away rule, so assigned items are refused |
+| **Unexpected** | Tapped here, recorded somewhere else (or nowhere), or recorded here but signed out or out of service | Tick and **Move selected**: uses the put-away rule, so assigned items are refused |
 | **Found**      | Recorded here, tapped                             | Nothing                                                                           |
 
 - The audit covers **exactly** the storage area tapped, not the bins inside
@@ -462,7 +462,7 @@ off.
 
 ### Last Seen
 
-The item page shows **Last Seen (NFC)** below the NFC Tags card: the ten most
+The item page shows **Last Seen** below the NFC Tags card: the ten most
 recent taps, with who tapped and where the item was put. The same list also
 shows when the item was added and its barcode put-aways.
 

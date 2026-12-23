@@ -103,6 +103,15 @@ describe('MedicalItemLotsModal', () => {
     expect(screen.getByText(/6 usable on hand across 2 lots/)).toBeInTheDocument();
   });
 
+  it('leaves a recalled lot out of the usable count, and says why', async () => {
+    mockGetItemLots.mockResolvedValue([lot(), lot({ id: 'lot-2', lot_number: 'GZ-10', quantity: 5, recalled: true })]);
+    renderModal();
+
+    expect(await screen.findByText(/6 usable on hand across 2 lots/)).toBeInTheDocument();
+    expect(screen.getByText(/Expired and recalled lots are not counted/)).toBeInTheDocument();
+    expect(screen.getByText('Recalled')).toBeInTheDocument();
+  });
+
   it('adds a lot with the quantity typed and omits blank fields', async () => {
     const user = userEvent.setup();
     renderModal();
