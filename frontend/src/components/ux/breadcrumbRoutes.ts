@@ -123,6 +123,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/learning': {},
   '/locations': {},
   '/medical-screening': { permissions: ['medical_screening.view'] },
+  '/medical-screening/first-annuals': { permissions: ['medical_screening.approve_gap'] },
   '/medical-supplies': { permissions: MEDICAL_VIEW_PERMISSIONS },
   '/members': {},
   '/messages': {},
@@ -167,7 +168,7 @@ export const BREADCRUMB_ROUTES: Record<string, BreadcrumbRoute> = {
   '/grants/donations': { permissions: ['fundraising.view'] },
   '/grants/opportunities': { permissions: ['fundraising.view'] },
   '/inventory/admin/checklists': { permissions: ['inventory.check_manage'] },
-  '/inventory/checklists': { permissions: ['inventory.check_view', 'scheduling.manage'] },
+  '/inventory/checklists': { permissions: ['inventory.check_view'] },
   // Registered for their labels, and so the hub-card agreement test covers
   // them: both are Inventory Administration cards sitting outside the hub's URL
   // space, and "checkouts" is not what either the card or the page calls this.

@@ -106,6 +106,21 @@ HISTORY_FOLDER_PERMISSIONS = ["history.manage"]
 #: but never rename, move or delete it.
 HISTORY_DOCUMENT_SOURCE_TYPE = "history_document"
 
+# Files and signatures given as form answers (owner decision, 2026-12-16).
+# forms.manage is what reading a submission takes, so it is what opening its
+# files takes. Answers to a question marked sensitive go in a sub-folder that
+# also asks for sensitive_answers.view.
+FORM_UPLOADS_FOLDER_PERMISSIONS = ["forms.manage"]
+SENSITIVE_FORM_UPLOADS_FOLDER_PERMISSIONS = ["sensitive_answers.view"]
+#: ``Document.source_type`` of a form answer's file; ``source_id`` is the
+#: submission. The answer links the document, so Documents may download one
+#: but never move or delete it: it goes with its submission.
+FORM_DOCUMENT_SOURCE_TYPE = "form_submission"
+#: Documents another module links to and answers for.
+MODULE_OWNED_SOURCE_TYPES = frozenset(
+    {HISTORY_DOCUMENT_SOURCE_TYPE, FORM_DOCUMENT_SOURCE_TYPE}
+)
+
 
 # System folders created automatically for each organization
 SYSTEM_FOLDERS = [
@@ -258,6 +273,15 @@ SYSTEM_FOLDERS = [
         "sort_order": 14,
         "icon": "stethoscope",
         "color": "text-sky-400",
+    },
+    {
+        "slug": "form-uploads",
+        "name": "Form Uploads",
+        "description": "Files and signatures sent with form responses",
+        "sort_order": 15,
+        "icon": "file-up",
+        "color": "text-teal-400",
+        "required_permissions": FORM_UPLOADS_FOLDER_PERMISSIONS,
     },
 ]
 

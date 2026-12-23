@@ -186,6 +186,11 @@ describe('useRSVPForm asking to be excused', () => {
     act(() => result.current.setRsvpStatus('going'));
 
     expect(result.current.excuse.withdrawsPendingRequest).toBe(true);
+
+    // A Maybe leaves the request waiting, and so must not say otherwise.
+    act(() => result.current.setRsvpStatus('maybe'));
+
+    expect(result.current.excuse.withdrawsPendingRequest).toBe(false);
   });
 });
 

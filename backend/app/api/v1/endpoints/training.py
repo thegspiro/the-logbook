@@ -108,10 +108,6 @@ from app.schemas.training import (
     grandfathering_error,
     moved_period_day_errors,
 )
-from app.services.integration_services.notification_dispatch import (
-    notify_entity_created,
-    notify_summary,
-)
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.qualification_service import (
@@ -130,14 +126,13 @@ from app.services.training_compliance import (
     STANDING_NOT_CURRENT_MEMBER,
     STANDING_NOT_CURRENT_MEMBER_LABEL,
     UNGRADED_STATUSES,
-    ComplianceGrading,
     OrgComplianceTally,
-    _load_compliance_config,
     credit_through,
     evaluate_member_requirement,
     get_requirement_date_window,
     grade_members,
     is_current_member,
+    load_compliance_grading,
     load_credited_shift_dates,
     load_evaluation_credits,
     load_graded_records,
@@ -251,9 +246,7 @@ async def get_training_dashboard_summary(
     # and their standing through classify_standing with the profile's
     # thresholds. This card links into the matrix, and used to grade every
     # applicable requirement at a fixed 100% instead (TR4-3).
-    grading = ComplianceGrading.from_config(
-        await _load_compliance_config(db, str(org_id))
-    )
+    grading = await load_compliance_grading(db, str(org_id))
     # Only the records the grader can read, plus the three lists this
     # response builds from the same rows below — not every record the
     # department ever logged (TR2-4).
@@ -355,15 +348,21 @@ async def get_training_dashboard_summary(
                 }
             )
 
+    # Which of them a later record has renewed is asked of the database: the
+    # renewal need not be among the rows loaded above.
+    current_ids = set(
+        await db.scalars(
+            select(TrainingRecord.id).where(
+                TrainingRecord.organization_id == str(org_id),
+                completed,
+                TrainingRecord.expiration_date.between(today, cutoff),
+                not_renewed(),
+            )
+        )
+    )
     # Soonest first: the card lists five, and they must be the five to act on.
     expiring_records = sorted(
-        (
-            r
-            for r in records
-            if r.status == TrainingStatus.COMPLETED
-            and r.expiration_date
-            and today <= r.expiration_date <= cutoff
-        ),
+        (r for r in records if r.id in current_ids),
         key=lambda r: r.expiration_date or date.max,
     )
     user_map = {str(m.id): m for m in members}
@@ -1305,7 +1304,6 @@ async def list_records(
 )
 async def create_record(
     record: TrainingRecordCreate,
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.manage")),
 ):
@@ -1415,27 +1413,6 @@ async def create_record(
         username=current_user.username,
     )
 
-    # Notify the org's chat integrations about the recorded training
-    # (background). The message says the member completed the course, so only
-    # a completed record is announced; a record defaults to scheduled, and a
-    # scheduled, cancelled or failed one posted a false completion (INT2-12).
-    record_status = getattr(new_record.status, "value", new_record.status)
-    if record_status == "completed":
-        notify_member = await db.get(User, str(new_record.user_id))
-        member_name = (
-            getattr(notify_member, "display_name", None) if notify_member else None
-        ) or "A member"
-        background_tasks.add_task(
-            notify_entity_created,
-            str(current_user.organization_id),
-            "training",
-            {
-                "member_name": member_name,
-                "course_name": new_record.course_name,
-                "hours": new_record.hours_completed,
-            },
-        )
-
     response = TrainingRecordResponse.model_validate(new_record)
     response_data = response.model_dump(mode="json")
     if dupes:
@@ -1498,7 +1475,6 @@ async def _check_duplicate_records(
 )
 async def create_records_bulk(
     payload: BulkTrainingRecordCreate,
-    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("training.manage")),
 ):
@@ -1517,7 +1493,6 @@ async def create_records_bulk(
     """
     org_id = str(current_user.organization_id)
     created = 0
-    completed = 0
     skipped = 0
     failed = 0
     duplicate_warnings: list[DuplicateWarning] = []
@@ -1657,9 +1632,6 @@ async def create_records_bulk(
             created_ids.append(str(new_record.id))
             created_records.append(new_record)
             created += 1
-            # The row's status was normalized by validate_enum_value above.
-            if record_data["status"] == TrainingStatus.COMPLETED.value:
-                completed += 1
         except Exception as e:
             errors.append(f"Row {idx + 1}: {safe_error_detail(e)}")
             failed += 1
@@ -1682,18 +1654,6 @@ async def create_records_bulk(
             },
             user_id=str(current_user.id),
             username=current_user.username,
-        )
-
-    # Bulk create → one summary notification, not one per record. It counts
-    # the completed records only, as a single record is announced only when
-    # completed (INT2-12): a batch of scheduled, cancelled or failed records
-    # is not news for a third-party channel.
-    if completed > 0:
-        background_tasks.add_task(
-            notify_summary,
-            org_id,
-            "🎓 Training recorded",
-            f"{completed} completed training record(s) were added.",
         )
 
     return BulkTrainingRecordResult(
@@ -2994,9 +2954,7 @@ async def get_compliance_summary(
     # profile narrows the set, then applicability by type, rank, position and
     # join date. One resolution, shared with the matrix and the dashboard
     # (CLAUDE.md pitfall 29).
-    grading = ComplianceGrading.from_config(
-        await _load_compliance_config(db, str(org_id))
-    )
+    grading = await load_compliance_grading(db, str(org_id))
     org_include_current = grading.include_current_month
     member_grading = grading.for_member(target_user, all_requirements)
     requirements = member_grading.requirements
@@ -3059,9 +3017,10 @@ async def get_compliance_summary(
     )
 
     # The colour is the matrix's standing, never the certificate counts. The
-    # counts include records a renewal has superseded
-    # (TrainingService.get_user_training_stats) and measure expiry against
-    # today, while the grader reads only the latest matching record and judges
+    # counts cover every certificate the member holds, required or not, and
+    # measure expiry against today
+    # (TrainingService.get_user_training_stats), while the grader reads the
+    # latest record matching a requirement and judges
     # it at the requirement's as-of cut-off, which with the current month left
     # out is the end of last month. A certificate the department grades
     # already lowers the tally through its requirement's "expired" status.
@@ -4562,9 +4521,7 @@ async def get_compliance_matrix(
     # would issue this same query — with the same selectinload of profiles —
     # so calling both cost every configured org a duplicate config+profile
     # round trip on each visit.
-    grading = ComplianceGrading.from_config(
-        await _load_compliance_config(db, str(org_id))
-    )
+    grading = await load_compliance_grading(db, str(org_id))
 
     viewer_is_chief = holds_chief_position(current_user)
 
@@ -4750,9 +4707,7 @@ async def get_member_period_status(
     # member, the thresholds and the current-month cut-off, as the matrix
     # resolves them (owner decision 2026-11-20, CLAUDE.md pitfall 29).
     # get_org_include_current_month() would repeat the same query.
-    grading = ComplianceGrading.from_config(
-        await _load_compliance_config(db, str(org_id))
-    )
+    grading = await load_compliance_grading(db, str(org_id))
     org_include_current = grading.include_current_month
 
     # The records the standing grades from, plus the selected period's

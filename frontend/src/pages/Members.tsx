@@ -675,13 +675,13 @@ const Members: React.FC = () => {
             </div>
 
             {/* Filter */}
-            <div className="flex items-center space-x-2">
-              <Filter className="text-theme-text-muted h-5 w-5" />
+            <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center md:w-auto">
+              <Filter className="text-theme-text-muted hidden h-5 w-5 shrink-0 sm:block" aria-hidden="true" />
               <select
                 aria-label="Filter by status"
                 value={filterStatus}
                 onChange={(e) => changeFilterStatus(e.target.value)}
-                className="form-input"
+                className="form-input sm:w-auto"
               >
                 {canManageMembers && <option value={CURRENT_MEMBERS_FILTER}>All Current</option>}
                 <option value="all">All Statuses</option>
@@ -696,7 +696,7 @@ const Members: React.FC = () => {
                 aria-label="Filter by member class"
                 value={filterClass}
                 onChange={(e) => setFilterClass(e.target.value)}
-                className="form-input"
+                className="form-input sm:w-auto"
               >
                 <option value="all">All Classes</option>
                 {(Object.values(MemberClass) as MemberClass[]).map((value) => (
@@ -710,7 +710,7 @@ const Members: React.FC = () => {
                 aria-label="Filter by membership status"
                 value={filterMemberStatus}
                 onChange={(e) => setFilterMemberStatus(e.target.value)}
-                className="form-input"
+                className="form-input col-span-2 sm:w-auto"
               >
                 <option value="all">All Membership Statuses</option>
                 {memberStatusOptions.map((opt) => (

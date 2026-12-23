@@ -133,6 +133,8 @@ have no screen yet, so no capture is queued for them.
 | 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Check `11-21-approvals-admin-view` |
 | 11 | The by-requirement table may show **Not linked to a requirement** (#5443) | Checked 2026-12-22: `11-38-screening-costs-report` |
 | 13 | Requirement cost section text unchanged; the requirement form's "Nothing is charged from them yet" is now stale copy (#5443) | Checked 2026-12-22: `13-51-requirement-cost-section` |
+| 13 | Requirement form: **Applies to Positions** and the position prices are now chosen from the department's positions, not typed (#5518) | Replace `13-05-add-requirement`, `13-51-requirement-cost-section` |
+| 13 | Medical Screening's four sections are described boxes, not underline tabs (#5518) | Replace every capture showing the top of `/medical-screening` |
 
 ## Queued by the December 18 – 20 documentation pass
 
@@ -892,7 +894,6 @@ The others passed the harness's own checks and were not opened.
 | `03-158-create-shift-custom-times`   | Create Shift on a night template with **Custom Times** 8:00 AM to 4:00 PM and "(same day)" (#4749). Placed by hand: its placeholder was indented in a list                                                                       |
 | `01-79-roster-time-in-seat`          | The roster filtered by **Time as Officer**, **This year**, with **Hours in seat** (#4739). The demo department has no finalized Driver/Operator seat time, so the shot takes the first seat anyone has time in; one member shows |
 | `05-158-inventory-items-tablet-sort` | The item list as cards at 820px with its **Sort:** row (#4760)                                                                                                                                                                   |
-| `07-52-clear-message-for-everyone`   | **Clear this message for everyone?** over My Updates (#4736)                                                                                                                                                                     |
 
 **Made wrong by this range, and replaced.**
 

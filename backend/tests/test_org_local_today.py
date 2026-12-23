@@ -386,14 +386,20 @@ class TestTrainingCertificationCsv:
 
 
 class TestTrainingStats:
-    async def test_a_cert_expiring_tomorrow_locally_is_not_counted_expired(self):
+    async def test_a_cert_on_its_expiry_day_locally_is_not_counted_expired(self):
+        from app.models.training import TrainingStatus
         from app.services.training_service import TrainingService
 
         cert = SimpleNamespace(
+            id="record-1",
+            user_id="user-1",
+            course_id=None,
+            course_name="CPR",
+            status=TrainingStatus.COMPLETED,
             certification_number="C-1",
-            # A cert counts as expired on its expiration date; this one is
-            # tomorrow for the department, which is already "today" in UTC.
-            expiration_date=LOCAL_TODAY + timedelta(days=1),
+            # Valid through its expiration date, which is today for the
+            # department and already yesterday in UTC.
+            expiration_date=LOCAL_TODAY,
             hours_completed=8,
             completion_date=date(2026, 1, 10),
             training_type=None,
@@ -701,6 +707,7 @@ class TestEquipmentChecks:
         db.execute = AsyncMock(side_effect=[_one(_org())])
         service = EquipmentCheckService(db)
         service._get_item_with_template = AsyncMock(return_value=(item, "tpl-1"))
+        service._is_shared = AsyncMock(return_value=False)
 
         result = await service.get_item_deployed_lots("ti-1", "org-1")
 

@@ -32,7 +32,6 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.v1.endpoints import training_module_config
 from app.api.v1.endpoints.training import (
     get_compliance_matrix,
     get_compliance_summary,
@@ -45,6 +44,7 @@ from app.mcp import db as mcp_db
 from app.mcp.principal import McpPrincipal, bind_principal
 from app.mcp.server import build_server
 from app.models.user import User
+from app.services import training_compliance
 from app.services.training_service import TrainingService
 from tests.clock_support import reread_each_test
 
@@ -395,14 +395,14 @@ class TestMyTrainingFollowsTheProfile:
 
     async def test_loads_the_compliance_config_once(self, db_session, monkeypatch):
         _, user_id, _, _ = await _company_profile_org(db_session)
-        real = training_module_config._load_compliance_config
+        real = training_compliance._load_compliance_config
         calls: list[str] = []
 
         async def counting(db, org_id):
             calls.append(org_id)
             return await real(db, org_id)
 
-        monkeypatch.setattr(training_module_config, "_load_compliance_config", counting)
+        monkeypatch.setattr(training_compliance, "_load_compliance_config", counting)
 
         await _my_training(db_session, user_id)
 

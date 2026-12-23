@@ -99,9 +99,9 @@ from app.services.shift_completion_service import ShiftCompletionService
 from app.services.shift_evaluation_service import ShiftEvaluationService
 from app.services.training_compliance import (
     ComplianceGrading,
-    _load_compliance_config,
     evaluate_member_requirement_detail,
     governing_attendance_requirement,
+    load_compliance_grading,
     load_credited_shift_dates,
     load_evaluation_credits,
     load_graded_records,
@@ -663,9 +663,7 @@ class EvaluationDataService:
             .scalars()
             .all()
         )
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, org_id)
-        )
+        grading = await load_compliance_grading(self.db, org_id)
         return loaded, requirements, grading
 
     async def _requirements_met(

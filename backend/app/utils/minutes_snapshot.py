@@ -209,7 +209,13 @@ def build_snapshot(
     }
     # The bar quorum was graded against, written only when recorded, so a
     # snapshot sealed before the bar was kept still verifies byte for byte.
-    for key in ("quorum_required", "quorum_basis"):
+    # The same goes for a result set by hand, which most minutes never have.
+    for key in (
+        "quorum_required",
+        "quorum_basis",
+        "quorum_override_reason",
+        "quorum_override_by_name",
+    ):
         value = getattr(minutes, key, None)
         if value is not None:
             snapshot[key] = value

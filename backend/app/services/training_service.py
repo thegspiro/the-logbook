@@ -38,6 +38,12 @@ from app.services.training_waiver_service import (
     month_waivers,
     total_months_in_period,
 )
+from app.utils.certification_currency import (
+    current_certificate,
+    is_certificate,
+    newest_per_card,
+    not_renewed,
+)
 from app.utils.hours import meets_required_hours
 from app.utils.org_timezone import resolve_org_today
 
@@ -125,8 +131,9 @@ class TrainingService:
             if r.completion_date and r.completion_date.year == current_year
         )
 
-        # Count certifications
-        certifications = [r for r in records if r.certification_number]
+        # The member's current card per course: a renewed certificate's old
+        # record is history, not an expired card (RPT2-59).
+        certifications = [r for r in newest_per_card(records) if is_certificate(r)]
         total_certifications = len(certifications)
 
         # Count active, expiring soon, and expired
@@ -243,6 +250,7 @@ class TrainingService:
         # Check requirement compliance
         requirements_met = []
         requirements_pending = []
+        tier_exemptions_unreadable = False
 
         # Graded as the profile card grades (get_compliance_summary, TR2-31,
         # pitfall #29): an exempt member like anyone else, and a member who is
@@ -251,7 +259,10 @@ class TrainingService:
         graded_member = None
         graded_through: Optional[date] = None
         if user_id:
-            from app.services.training_compliance import is_current_member
+            from app.services.training_compliance import (
+                is_current_member,
+                load_tier_exemptions,
+            )
 
             member_result = await self.db.execute(
                 select(User).where(
@@ -270,35 +281,11 @@ class TrainingService:
                 ).last_day_of_service_for(graded_member)
 
         if user_id and graded_member is not None:
-            # Check tier-based training exemptions
-            tier_exempt = False
-            tier_exempt_types: list = []
-            try:
-                from app.models.user import Organization as _Org
-                from app.services.membership_tier_service import (
-                    MembershipTierService,
-                )
-
-                _member = graded_member
-                if _member:
-                    org_result = await self.db.execute(
-                        select(_Org).where(_Org.id == str(organization_id))
-                    )
-                    _org = org_result.scalar_one_or_none()
-                    if _org:
-                        _tier_cfg = (_org.settings or {}).get("membership_tiers", {})
-                        _tiers = _tier_cfg.get("tiers", [])
-                        _tier_def = MembershipTierService.tier_for_member(
-                            _tiers, _member
-                        )
-                        if _tier_def:
-                            _benefits = _tier_def.get("benefits", {})
-                            tier_exempt = _benefits.get("training_exempt", False)
-                            tier_exempt_types = _benefits.get(
-                                "training_exempt_types", []
-                            )
-            except Exception:
-                pass  # Fail open — don't block training checks if tier lookup fails
+            # get_applicable_requirements applies the tier exemption; this says
+            # whether the tiers behind it could be read (TR2-35).
+            tier_exemptions_unreadable = (
+                await load_tier_exemptions(self.db, str(organization_id))
+            ).unreadable
 
             # Only the requirements that grade this member: a member a
             # requirement exempts — by membership type, role, or because they
@@ -397,18 +384,6 @@ class TrainingService:
                 knowledge_test_attempts = credit.knowledge_test_attempts
 
             for req in requirements:
-                # Tier-based exemption: treat requirement as met
-                if tier_exempt:
-                    requirements_met.append(req.id)
-                    continue
-                if tier_exempt_types and getattr(req, "training_type", None):
-                    req_type = str(
-                        getattr(req.training_type, "value", req.training_type)
-                    )
-                    if req_type in tier_exempt_types:
-                        requirements_met.append(req.id)
-                        continue
-
                 progress = await self.check_requirement_progress(
                     user_id,
                     req.id,
@@ -443,6 +418,7 @@ class TrainingService:
             records=records,
             requirements_met=requirements_met,
             requirements_pending=requirements_pending,
+            tier_exemptions_unreadable=tier_exemptions_unreadable,
         )
 
     @staticmethod
@@ -794,11 +770,12 @@ class TrainingService:
 
         # ---- CERTIFICATION ----
         elif req_type == RequirementType.CERTIFICATION.value:
-            matching = [r for r in completed if certification_record_matches(req, r)]
+            latest = current_certificate(
+                r for r in completed if certification_record_matches(req, r)
+            )
             base_required = 1
             adjusted_required = 1
-            if matching:
-                latest = max(matching, key=lambda r: r.completion_date or date.min)
+            if latest is not None:
                 certificate_expiry = latest.expiration_date
                 if latest.expiration_date and latest.expiration_date < real_today:
                     cert_expired = True
@@ -1834,13 +1811,10 @@ class TrainingService:
         # order a paged caller relies on; for_member returns the profile's
         # own id order instead.
         from app.services.training_compliance import (
-            ComplianceGrading,
-            _load_compliance_config,
+            load_compliance_grading,
         )
 
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, str(organization_id))
-        )
+        grading = await load_compliance_grading(self.db, str(organization_id))
         keep = {
             str(r.id) for r in grading.for_member(user, list(requirements)).requirements
         }
@@ -1869,6 +1843,7 @@ class TrainingService:
             .where(TrainingRecord.status == TrainingStatus.COMPLETED)
             .where(TrainingRecord.expiration_date.isnot(None))
             .where(TrainingRecord.expiration_date <= future_date)
+            .where(not_renewed())
             .order_by(TrainingRecord.expiration_date)
         )
         if user_id is not None:

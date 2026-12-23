@@ -58,9 +58,9 @@ from app.services.training_compliance import (
     HeldSession,
     KnowledgeTestCredits,
     MemberCompliance,
-    _load_compliance_config,
     certification_record_matches,
     grade_members,
+    load_compliance_grading,
     load_credited_shift_dates,
     load_evaluation_credits,
     load_held_sessions,
@@ -74,7 +74,7 @@ from app.services.training_record_source import (
 )
 from app.services.training_waiver_service import WaiverPeriod, fetch_org_waivers
 from app.utils import streamed_query
-from app.utils.certification_currency import not_renewed
+from app.utils.certification_currency import newest_per_card, not_renewed
 from app.utils.csv_export import SafeCsvChunks, collect_csv
 from app.utils.hours import round_hours_to_quarter, sum_hours_to_quarter
 from app.utils.model_updates import apply_updates
@@ -427,6 +427,7 @@ class RecertificationService:
                 .where(TrainingRecord.expiration_date.isnot(None))
                 .where(TrainingRecord.expiration_date <= window_start)
                 .where(TrainingRecord.expiration_date >= today)
+                .where(not_renewed())
             )
             result = await self.db.execute(expiring_query)
             expiring_records = [
@@ -1387,9 +1388,7 @@ class ReportExportService:
             start_date = date(end_date.year, 1, 1)
 
         users, requirements = await self._compliance_population(organization_id)
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, str(organization_id))
-        )
+        grading = await load_compliance_grading(self.db, str(organization_id))
         waivers_by_user = await fetch_org_waivers(self.db, str(organization_id))
         held_sessions = await load_held_sessions(
             self.db, str(organization_id), requirements
@@ -1612,9 +1611,7 @@ class ReportExportService:
         # Which requirements grade each member, their thresholds and the
         # department's current-month cut-off, as the compliance matrix
         # resolves them (owner decision 2026-11-20, CLAUDE.md pitfall 29).
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, str(organization_id))
-        )
+        grading = await load_compliance_grading(self.db, str(organization_id))
         include_current = grading.include_current_month
         # Full history: a rolling requirement's due date, which the at-risk
         # list below reads, anchors on the latest shift or evaluation however
@@ -1740,7 +1737,7 @@ class ReportExportService:
         thresholds. The at-risk list reads each graded requirement's due date,
         which only ``TrainingService.evaluate_requirement_detail`` computes; it
         decides no status here. ``expiring_certifications`` lists every
-        completed record expiring within 90 days, as information; it no longer
+        current certificate expiring within 90 days, as information; it no longer
         feeds the projections.
         """
         from app.services.training_service import TrainingService
@@ -1767,8 +1764,8 @@ class ReportExportService:
                 at_risk.append({"name": req.name, "days_until_due": due_in})
 
         expiring: List[Dict[str, Any]] = []
-        for r in records:
-            if r.expiration_date and today < r.expiration_date <= today + timedelta(
+        for r in newest_per_card(records):
+            if r.expiration_date and today <= r.expiration_date <= today + timedelta(
                 days=90
             ):
                 expiring.append(
@@ -1858,9 +1855,7 @@ class ReportExportService:
             start_date = date(end_date.year, 1, 1)
 
         users, requirements = await self._compliance_population(organization_id)
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, str(organization_id))
-        )
+        grading = await load_compliance_grading(self.db, str(organization_id))
         # The PDF is built in memory anyway, so the whole roster is graded in
         # one call.
         graded = await self._grade_batch(
