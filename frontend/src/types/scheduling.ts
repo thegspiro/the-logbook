@@ -67,6 +67,10 @@ export interface SwapRequest {
   requesting_shift_id?: string;
   target_user_id?: string;
   target_user_name?: string;
+  /** When the named colleague agreed to a two-way exchange. */
+  target_accepted_at?: string | null;
+  /** The exchange waits on that colleague; no officer may decide it yet. */
+  awaiting_target?: boolean;
   reason?: string;
   status: RequestStatus;
   reviewer_notes?: string;

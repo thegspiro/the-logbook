@@ -318,9 +318,6 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
     // Required fields
     if (!formData.firstName.trim()) newErrors.firstName = 'First name is required';
     if (!formData.lastName.trim()) newErrors.lastName = 'Last name is required';
-    if (!membershipIdPreview && !formData.membershipNumber.trim()) {
-      newErrors.membershipNumber = 'Membership number is required';
-    }
 
     // Address
     if (!formData.street.trim()) newErrors.street = 'Street address is required';
@@ -653,12 +650,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
                   htmlFor="add-membershipNumber"
                   className="text-theme-text-primary mb-2 block text-sm font-medium"
                 >
-                  Membership Number{' '}
-                  {!membershipIdPreview && (
-                    <span aria-hidden="true" className={FIELD_ERROR_CLASS}>
-                      *
-                    </span>
-                  )}
+                  Membership Number
                 </label>
                 <input
                   type="text"
@@ -666,20 +658,18 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
                   autoComplete="off"
                   maxLength={50}
                   {...fieldA11y('membershipNumber', {
-                    required: !membershipIdPreview,
-                    hintId: membershipIdPreview ? 'add-membershipNumber-hint' : undefined,
+                    hintId: 'add-membershipNumber-hint',
                   })}
                   value={formData.membershipNumber}
                   onChange={(e) => handleInputChange('membershipNumber', e.target.value)}
                   className={`form-input ${errors.membershipNumber ? 'border-red-500' : 'border-theme-input-border'}`}
                   placeholder={membershipIdPreview ?? 'FF-001'}
                 />
-                {membershipIdPreview && (
-                  <p id="add-membershipNumber-hint" className="text-theme-text-muted mt-1 text-xs">
-                    Leave blank to assign {membershipIdPreview} automatically, or enter one yourself (for example, a
-                    returning member&apos;s number).
-                  </p>
-                )}
+                <p id="add-membershipNumber-hint" className="text-theme-text-muted mt-1 text-xs">
+                  {membershipIdPreview
+                    ? `Leave blank to assign ${membershipIdPreview} automatically, or enter one yourself (for example, a returning member's number).`
+                    : 'Optional. The department does not number members automatically, so a blank stays blank.'}
+                </p>
                 {errors.membershipNumber && (
                   <p id="add-membershipNumber-error" className={`mt-1 text-sm ${FIELD_ERROR_CLASS}`}>
                     {errors.membershipNumber}

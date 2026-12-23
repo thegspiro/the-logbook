@@ -1619,6 +1619,11 @@ class ShiftSwapRequestResponse(UTCResponseBase):
     requesting_shift_id: Optional[UUID] = None
     requesting_shift_date: Optional[date] = None
     requesting_shift_start_time: Optional[str] = None
+    # Set once the named colleague agrees to a two-way exchange.
+    target_accepted_at: Optional[datetime] = None
+    # The exchange is still waiting on that colleague, so no officer may
+    # decide it yet.
+    awaiting_target: bool = False
     status: SwapRequestStatus
     reason: Optional[str] = None
     reviewed_by: Optional[UUID] = None

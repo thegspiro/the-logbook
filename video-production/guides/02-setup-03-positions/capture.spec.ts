@@ -37,7 +37,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * - Built-in ranks carry default permissions of their own (OPERATIONAL_RANKS),
  *   which the step's own notice says; only a rank the department adds reads
  *   "No default permissions".
- * - Every position the agency has starts selected (36 for a fire department),
+ * - Every position the agency has starts selected (37 for a fire department),
  *   unticking one removes it, and the permission rows are limited to the
  *   modules the department turned on.
  * - The Lieutenant already manages Training and Scheduling, so the example
@@ -614,7 +614,7 @@ test('capture 02-setup-03-positions', async ({ page }) => {
     });
 
     await shot('positions', async () => {
-      await expect(selectedCount).toHaveText('36');
+      await expect(selectedCount).toHaveText('37');
       await centre(page, main.getByRole('heading', { name: 'Available Position Templates' }));
       await page.waitForTimeout(1500);
       await centre(page, main.getByRole('heading', { name: 'Leadership', exact: true }));
@@ -670,7 +670,7 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       await centre(page, remove);
       await tap(page, remove);
       await expect(remove).toHaveCount(0);
-      await expect(selectedCount).toHaveText('35');
+      await expect(selectedCount).toHaveText('36');
       await page.waitForTimeout(1500);
       await tap(page, main.getByRole('button', { name: 'Create Custom Position' }));
       const dialog = page.getByRole('dialog', { name: 'Create Custom Position' });
@@ -679,7 +679,7 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       await retype('#custom-position-description', 'Offers support to members and their families');
       await tap(page, dialog.getByRole('button', { name: 'Create Position' }));
       await expect(page.getByText('Created custom position: Chaplain')).toBeVisible();
-      await expect(selectedCount).toHaveText('36');
+      await expect(selectedCount).toHaveText('37');
       const chaplain = positionCard('Chaplain');
       await expect(chaplain.getByText('Custom', { exact: true })).toBeVisible();
       await centre(page, chaplain);
@@ -691,7 +691,7 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       await page.waitForTimeout(1500);
       await tap(page, go);
       await expect(
-        page.getByText('Positions saved: 1 created, 35 updated, removed: Meeting Hall Coordinator')
+        page.getByText('Positions saved: 1 created, 36 updated, removed: Meeting Hall Coordinator')
       ).toBeVisible();
       await page.waitForURL('**/onboarding/stations');
       await page.getByRole('heading', { name: 'Your Stations' }).waitFor();
@@ -707,7 +707,7 @@ test('capture 02-setup-03-positions', async ({ page }) => {
         is_custom: boolean;
       }[];
       const byId = new Map(sent.map((p) => [p.id, p]));
-      expect(sent).toHaveLength(36);
+      expect(sent).toHaveLength(37);
       expect(byId.has('meeting_hall_coordinator')).toBe(false);
       for (const kept of ['it_manager', 'member', 'fire_chief', 'firefighter', 'emt'])
         expect(byId.has(kept)).toBe(true);

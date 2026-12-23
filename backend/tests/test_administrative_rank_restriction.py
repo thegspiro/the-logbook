@@ -72,6 +72,7 @@ def _target(*, rank=None, member_class=None, membership_type="active"):
         member_status=None,
         membership_type=membership_type,
         membership_type_changed_at=None,
+        emergency_contacts=None,
         # Every writer of the membership type also moves the account status
         # (membership drives status), so the mock carries one like a real row.
         status=UserStatus.ACTIVE,
@@ -654,6 +655,7 @@ class TestAutomaticTierAdvancement:
             member_status=None,
             membership_type=membership_type,
             membership_type_changed_at=None,
+            emergency_contacts=None,
             status=UserStatus.ACTIVE,
             status_changed_at=None,
             status_change_reason=None,

@@ -7,6 +7,7 @@ assignments, checkouts, maintenance, and reporting.
 
 import copy
 import json
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from io import BytesIO
@@ -37,14 +38,14 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import load_only, selectinload
 from sqlalchemy.sql import Select
 
 from app.core.audit import log_audit_event
+from app.core.utils import generate_uuid
 from app.models.apparatus import (
-    CheckItemDeployedLot,
     CheckTemplateCompartment,
     CheckTemplateItem,
     EquipmentCheckTemplate,
@@ -67,6 +68,7 @@ from app.models.inventory import (
     InventoryLot,
     InventoryLotRecall,
     InventoryNfcScanAction,
+    InventoryStockRequest,
     InventoryVendor,
     InventoryVendorContact,
     IssuanceAllowance,
@@ -88,12 +90,18 @@ from app.models.inventory import (
     ReturnRequest,
     ReturnRequestStatus,
     ReturnRequestType,
+    StockRequestKind,
     StorageArea,
     TrackingType,
     WriteOffReason,
     WriteOffRequest,
     WriteOffStatus,
     lot_key,
+)
+from app.models.inventory_stock_movement import (
+    InventoryStockMovement,
+    StockMovementReason,
+    note_stock_change,
 )
 from app.models.location import Location
 from app.models.notification import NotificationLog
@@ -110,6 +118,7 @@ from app.models.user import (
 from app.schemas.inventory import is_inspection_type
 from app.schemas.user import resolve_profile_visibility
 from app.services.inventory_sightings import add_sighting, record_creation_sightings
+from app.services.separation_of_duties import assert_different_person
 from app.utils.color_names import canonical_color, normalize_color
 from app.utils.election_pdf_style import department_identity
 from app.utils.garment_styles import (
@@ -175,6 +184,13 @@ _FORCED_CONDITION: dict[ItemStatus, ItemCondition] = {
 
 # Statuses that require assigned_to_user_id to be set
 _REQUIRES_ASSIGNED_USER = {ItemStatus.ASSIGNED}
+
+# INV2-26: approving one closed every member's issuance of the item, and a
+# write-off carries no quantity to say how many units were lost.
+_POOL_ITEM_NOT_WRITTEN_OFF = (
+    "Pool items cannot be written off whole. Return the units as damaged, or "
+    "correct the stock count."
+)
 
 _POOL_ITEM_IS_ISSUED = (
     "Pool items are issued from stock, not checked out or assigned whole. "
@@ -528,6 +544,41 @@ class CategoryHasItemsError(ValueError):
         )
 
 
+class LotHoldsUnitsError(ValueError):
+    """A stock lot still holding units cannot be deleted (INV2-14).
+
+    Deleting it removed the units from the count with no record of where they
+    went. Setting the quantity to 0 first is that record: the lot stays, with
+    the count an officer entered.
+    """
+
+    def __init__(self, quantity: int) -> None:
+        super().__init__(
+            f"This lot still holds {quantity} unit{'' if quantity == 1 else 's'}, "
+            "so it cannot be deleted. Set its quantity to 0 first."
+        )
+
+
+class LotQuantityChangedError(ValueError):
+    """The lot's count moved after the editor loaded it (INV2-11, a 409)."""
+
+    def __init__(self, current: int) -> None:
+        super().__init__(
+            f"This lot's quantity changed to {current} while you were editing. "
+            "Nothing was saved. Check the current count and try again."
+        )
+
+
+class IssuanceChargeChangedError(ValueError):
+    """The applied charge is not the one the officer was looking at (a 409)."""
+
+    def __init__(self, current: Decimal) -> None:
+        super().__init__(
+            f"This charge changed to ${current:,.2f} while you had it open. "
+            "Nothing was saved. Check the current charge and try again."
+        )
+
+
 class LotReceivedAgainstReorderError(ValueError):
     """A stock lot is the record of a reorder's receipt and cannot be deleted.
 
@@ -554,12 +605,20 @@ class StorageAreaNotEmptyError(ValueError):
     route catches it first to answer 409.
     """
 
-    def __init__(self, item_count: int, child_count: int) -> None:
+    def __init__(
+        self, item_count: int, child_count: int, missing_count: int = 0
+    ) -> None:
         self.item_count = item_count
         self.child_count = child_count
+        self.missing_count = missing_count
         parts = []
         if item_count:
             parts.append(f"{item_count} item{'' if item_count == 1 else 's'}")
+        if missing_count:
+            parts.append(
+                f"{missing_count} lost or stolen item"
+                f"{'' if missing_count == 1 else 's'}"
+            )
         if child_count:
             parts.append(f"{child_count} nested area{'' if child_count == 1 else 's'}")
         super().__init__(
@@ -682,11 +741,31 @@ def overdue_checkout_clause(now: datetime) -> Any:
     )
 
 
+class StockRequestKeyReusedError(ValueError):
+    """A client sent one change's key with another change."""
+
+
+@dataclass(frozen=True)
+class _StockClaim:
+    """The key row a stock change is being made under. The id alone, since a
+    rollback inside the change expires the row itself."""
+
+    id: str
+
+
+def _line_key(idempotency_key: Optional[str], line: int) -> Optional[str]:
+    """The key of one line of a batch, from the batch's own."""
+    return f"{idempotency_key}:{line}" if idempotency_key else None
+
+
 class InventoryService:
     """Service for inventory management"""
 
     def __init__(self, db: AsyncSession):
         self.db = db
+        # Set when a stock change was a resend: nothing moved, so the endpoint
+        # has nothing new to audit or announce.
+        self.repeated_request = False
         # Per-request memo for the requestable catalog's eligibility check.
         # The service is constructed per request, so this cannot outlive the
         # caller whose rank/positions it holds.
@@ -868,13 +947,11 @@ class InventoryService:
         """Close out a written-off item's outstanding records so it no longer
         appears in any member's equipment list.
 
-        For individual items the active assignment is ended and the item is
+        The active assignment is ended and the item is
         unassigned, and any open checkout is closed: a checkout does not set
         ``assigned_to_user_id``, and one left open kept counting as overdue
-        and, checked in later, returned the written-off item to service. For
-        pool items every open issuance is marked returned and
-        ``quantity_issued`` is reduced — but the units are NOT added back to
-        ``quantity`` because written-off stock is gone, not recovered.
+        and, checked in later, returned the written-off item to service. Pool
+        items never reach here: a write-off of one is refused (INV2-26).
         """
         now = datetime.now(timezone.utc)
 
@@ -903,21 +980,6 @@ class InventoryService:
             checkout.is_overdue = False
             checkout.checked_in_at = now
             checkout.return_condition = ItemCondition.OUT_OF_SERVICE
-
-        if item.tracking_type == TrackingType.POOL:
-            iss_result = await self.db.execute(
-                select(ItemIssuance).where(
-                    ItemIssuance.item_id == item.id,
-                    ItemIssuance.organization_id == str(organization_id),
-                    ItemIssuance.is_returned.is_(False),
-                )
-            )
-            for issuance in iss_result.scalars().all():
-                issuance.is_returned = True
-                issuance.returned_at = now
-                item.quantity_issued = max(
-                    0, (item.quantity_issued or 0) - issuance.quantity_issued
-                )
 
     # ------------------------------------------------------------------
     # Shared helpers
@@ -1372,7 +1434,7 @@ class InventoryService:
                 select(func.count(InventoryItem.id)).where(
                     InventoryItem.category_id == str(category_id),
                     InventoryItem.organization_id == str(organization_id),
-                    InventoryItem.active.is_(True),
+                    InventoryItem.is_findable,
                 )
             )
             if count_result.scalar():
@@ -1571,7 +1633,7 @@ class InventoryService:
             .group_by(InventoryItem.vendor_id)
         )
         for vendor_id, count, spend in item_rows.all():
-            entry = stats.get(vendor_id)
+            entry = stats.get(vendor_id) if vendor_id else None
             if entry is None:
                 continue
             # SUM() comes back as Decimal on MySQL even over an integer CASE.
@@ -2288,6 +2350,7 @@ class InventoryService:
             item = InventoryItem(
                 organization_id=organization_id, created_by=created_by, **item_data
             )
+            note_stock_change(item, StockMovementReason.ITEM_ADDED, actor_id=created_by)
             self.db.add(item)
             await record_creation_sightings(self.db, [item], str(created_by))
             await self.db.commit()
@@ -2958,7 +3021,10 @@ class InventoryService:
                 )
             )
 
-        if active_only:
+        # A lost or stolen item is outside the active set (INV2-31), so asking
+        # for that status names inactive rows: this list is where an officer
+        # finds one that turned up, to return it to service.
+        if active_only and status not in (ItemStatus.LOST, ItemStatus.STOLEN):
             query = query.where(InventoryItem.active.is_(True))
 
         # None means "either"; False is the "needs a label" worklist.
@@ -3812,8 +3878,11 @@ class InventoryService:
         organization_id: UUID | str,
         update_data: Dict[str, Any],
         required_item_types: Optional[Iterable[ItemType]] = None,
+        updated_by: Optional[str] = None,
     ) -> Tuple[Optional[InventoryItem], Optional[str]]:
         """Update an inventory item.
+
+        ``updated_by`` is named in the stock ledger when the count changes.
 
         ``required_item_types``, when given, re-validates under the item's
         lock that the item — and the category it is moving to, if any — is
@@ -3944,6 +4013,19 @@ class InventoryService:
                 if new_qty < 0:
                     return None, "Pool item quantity cannot be negative"
 
+            # INV2-14: an item with lots is counted from them and nothing reads
+            # this column, so accepting the edit would answer "saved" and
+            # change no count.
+            if (
+                "quantity" in update_data
+                and update_data["quantity"] != item.quantity
+                and await self._item_is_lot_stocked(str(item.id), str(organization_id))
+            ):
+                return None, (
+                    "This item is counted from its stock lots. Change the "
+                    "quantity on the lot instead."
+                )
+
             # Taking an item out of active inventory is retire_item's job
             # alone, never this method's — whether requested directly
             # (`active: false`) or via the equivalent `status`/`condition`
@@ -3975,9 +4057,13 @@ class InventoryService:
             # could be handed to a member while still hidden from active
             # inventory. Nothing in this codebase reactivates a retired
             # item, so there is no legitimate status/condition change to
-            # allow here while the item is inactive.
-            if not item.active and (
-                "status" in update_data or "condition" in update_data
+            # allow here while the item is inactive. A lost or stolen item is
+            # inactive too, but it can turn up: moving it to another status
+            # makes it active again (InventoryItem._leave_active_set).
+            if (
+                not item.active
+                and item.status not in (ItemStatus.LOST, ItemStatus.STOLEN)
+                and ("status" in update_data or "condition" in update_data)
             ):
                 return None, "Item is retired; status and condition cannot be changed"
 
@@ -4036,6 +4122,12 @@ class InventoryService:
                     update_data["color"], await self._known_colors(organization_id)
                 )
 
+            # Becoming a pool, or ceasing to be one, changes what can be issued
+            # even where the number stays.
+            if "quantity" in update_data or "tracking_type" in update_data:
+                note_stock_change(
+                    item, StockMovementReason.CORRECTED, actor_id=updated_by
+                )
             apply_updates(item, update_data, skip={"id", "organization_id"})
 
             # Keep current_value in sync when purchase_price changes
@@ -4513,7 +4605,13 @@ class InventoryService:
     # ============================================
 
     async def _consume_from_lots(
-        self, item_id: str, organization_id: str, quantity: int
+        self,
+        item_id: str,
+        organization_id: str,
+        quantity: int,
+        *,
+        issued_by: Optional[str] = None,
+        member_id: Optional[str] = None,
     ) -> Tuple[Optional[str], Dict[str, int]]:
         """Draw *quantity* ready units from an item's stock lots, or explain why not.
 
@@ -4577,6 +4675,12 @@ class InventoryService:
             take = min(lot.quantity or 0, remaining)
             if take <= 0:
                 continue
+            note_stock_change(
+                lot,
+                StockMovementReason.ISSUED,
+                actor_id=issued_by,
+                member_id=member_id,
+            )
             lot.quantity -= take
             taken[str(lot.id)] = take
             remaining -= take
@@ -4602,7 +4706,12 @@ class InventoryService:
         return result.scalar_one_or_none() is not None
 
     def _restore_without_allocations(
-        self, item_id: str, organization_id: str, quantity: int, returned_by: str
+        self,
+        item_id: str,
+        organization_id: str,
+        quantity: int,
+        returned_by: str,
+        member_id: Optional[str] = None,
     ) -> None:
         """Return units whose source lot was never recorded.
 
@@ -4618,15 +4727,20 @@ class InventoryService:
         stale residue rather than shelf stock, and turning that into a lot
         would invent units. See tests/test_lot_ledger_carry_forward.py.
         """
-        self.db.add(
-            InventoryLot(
-                organization_id=organization_id,
-                inventory_item_id=item_id,
-                created_by=returned_by,
-                quantity=quantity,
-                notes="Returned stock; original lot not recorded.",
-            )
+        lot = InventoryLot(
+            organization_id=organization_id,
+            inventory_item_id=item_id,
+            created_by=returned_by,
+            quantity=quantity,
+            notes="Returned stock; original lot not recorded.",
         )
+        note_stock_change(
+            lot,
+            StockMovementReason.RETURNED,
+            actor_id=returned_by,
+            member_id=member_id,
+        )
+        self.db.add(lot)
 
     async def _return_units_to_stock(
         self,
@@ -4671,16 +4785,33 @@ class InventoryService:
             # reader consults — issuance, low-stock and the checklist swap all
             # go to the lots — so returned gear simply disappeared from
             # available stock, permanently.
-            await self._restore_to_lots(issuance, organization_id, quantity)
+            await self._restore_to_lots(
+                issuance, organization_id, quantity, returned_by=returned_by
+            )
         elif await self._item_is_lot_stocked(str(item.id), organization_id):
             self._restore_without_allocations(
-                str(item.id), organization_id, quantity, returned_by
+                str(item.id),
+                organization_id,
+                quantity,
+                returned_by,
+                member_id=issuance.user_id,
             )
         else:
+            note_stock_change(
+                item,
+                StockMovementReason.RETURNED,
+                actor_id=returned_by,
+                member_id=issuance.user_id,
+            )
             item.quantity = (item.quantity or 0) + quantity
 
     async def _restore_to_lots(
-        self, issuance, organization_id: str, quantity: int
+        self,
+        issuance,
+        organization_id: str,
+        quantity: int,
+        *,
+        returned_by: Optional[str] = None,
     ) -> None:
         """Put returned units back into the lots the issuance drew them from.
 
@@ -4723,6 +4854,12 @@ class InventoryService:
                     # The lot row is gone. The units are not.
                     owed += give
                     continue
+                note_stock_change(
+                    lot,
+                    StockMovementReason.RETURNED,
+                    actor_id=returned_by,
+                    member_id=issuance.user_id,
+                )
                 lot.quantity = (lot.quantity or 0) + give
                 left = int(remaining.get(lot_id, 0)) - give
                 if left > 0:
@@ -4731,14 +4868,19 @@ class InventoryService:
                     remaining.pop(lot_id, None)
 
         if owed > 0:
-            self.db.add(
-                InventoryLot(
-                    organization_id=organization_id,
-                    inventory_item_id=str(issuance.item_id),
-                    quantity=owed,
-                    notes="Returned stock whose original lot no longer exists.",
-                )
+            lot = InventoryLot(
+                organization_id=organization_id,
+                inventory_item_id=str(issuance.item_id),
+                quantity=owed,
+                notes="Returned stock whose original lot no longer exists.",
             )
+            note_stock_change(
+                lot,
+                StockMovementReason.RETURNED,
+                actor_id=returned_by,
+                member_id=issuance.user_id,
+            )
+            self.db.add(lot)
 
         issuance.lot_allocations = remaining or None
 
@@ -4753,8 +4895,12 @@ class InventoryService:
         override_allowance: bool = False,
         *,
         commit: bool = True,
+        idempotency_key: Optional[str] = None,
     ) -> Tuple[Optional["ItemIssuance"], Optional[str]]:
         """Issue units from a pool-tracked item to a member.
+
+        ``idempotency_key``: a resend with a key already used answers with the
+        issuance the first one made and moves no stock (INV2-13).
 
         Enforces the member's per-category issuance allowance (e.g. "3 polos
         per year") unless *override_allowance* is set, which lets a
@@ -4762,6 +4908,43 @@ class InventoryService:
 
         ``commit=False`` behaves as on :meth:`assign_item_to_user`.
         """
+        try:
+            claim, prior = await self._claim_stock_request(
+                organization_id, StockRequestKind.POOL_ISSUE, idempotency_key, item_id
+            )
+        except StockRequestKeyReusedError as e:
+            return None, str(e)
+        if prior is not None:
+            issuance = await self._get_issuance(prior[0], organization_id)
+            return issuance, None if issuance else "Issuance record not found"
+        issuance, error = await self._issue_from_pool(
+            item_id,
+            user_id,
+            organization_id,
+            issued_by,
+            quantity,
+            reason,
+            override_allowance,
+            commit=commit,
+            claim=claim,
+        )
+        if error:
+            await self._release_stock_request(claim)
+        return issuance, error
+
+    async def _issue_from_pool(
+        self,
+        item_id: UUID,
+        user_id: UUID,
+        organization_id: UUID | str,
+        issued_by: UUID | str,
+        quantity: int,
+        reason: Optional[str],
+        override_allowance: bool,
+        *,
+        commit: bool,
+        claim: Optional[_StockClaim],
+    ) -> Tuple[Optional["ItemIssuance"], Optional[str]]:
         try:
             # Lock the item row to prevent concurrent issuance race
             # conditions. _get_item_locked, not an inline SELECT: see
@@ -4784,15 +4967,15 @@ class InventoryService:
                     "Item is not a pool-tracked item. Use assign for individual items.",
                 )
 
-            if not item.active:
-                return None, "Item is retired or inactive"
-
+            # Status first: a lost item is inactive too, and "lost" says more.
             if item.status in _UNISSUABLE_STATUSES:
                 return (
                     None,
                     f"Item is {item.status.value.replace('_', ' ')} and cannot "
                     f"be issued",
                 )
+            if not item.active:
+                return None, "Item is retired or inactive"
             if item.condition in _UNISSUABLE_CONDITIONS:
                 return (
                     None,
@@ -4830,11 +5013,21 @@ class InventoryService:
             allocations: Dict[str, int] = {}
             if lot_stocked:
                 lot_err, allocations = await self._consume_from_lots(
-                    str(item.id), str(organization_id), quantity
+                    str(item.id),
+                    str(organization_id),
+                    quantity,
+                    issued_by=str(issued_by),
+                    member_id=str(user_id),
                 )
                 if lot_err:
                     return None, lot_err
             else:
+                note_stock_change(
+                    item,
+                    StockMovementReason.ISSUED,
+                    actor_id=issued_by,
+                    member_id=user_id,
+                )
                 item.quantity = on_hand - quantity
             item.quantity_issued = (item.quantity_issued or 0) + quantity
 
@@ -4847,6 +5040,7 @@ class InventoryService:
 
             # Create issuance record
             issuance = ItemIssuance(
+                id=generate_uuid(),
                 organization_id=organization_id,
                 item_id=item_id,
                 user_id=user_id,
@@ -4861,6 +5055,7 @@ class InventoryService:
                 lot_allocations=allocations or None,
             )
             self.db.add(issuance)
+            await self._settle_stock_request(claim, [str(issuance.id)])
 
             # Queue notification
             await self._queue_inventory_notification(
@@ -4884,6 +5079,112 @@ class InventoryService:
             await self.db.rollback()
             return None, str(e)
 
+    async def _get_issuance(
+        self, issuance_id: str, organization_id: UUID | str
+    ) -> Optional[ItemIssuance]:
+        return (
+            await self.db.execute(
+                select(ItemIssuance).where(
+                    ItemIssuance.id == issuance_id,
+                    ItemIssuance.organization_id == str(organization_id),
+                )
+            )
+        ).scalar_one_or_none()
+
+    async def _claim_stock_request(
+        self,
+        organization_id: UUID | str,
+        kind: StockRequestKind,
+        idempotency_key: Optional[str],
+        target_id: Any = None,
+    ) -> Tuple[Optional[_StockClaim], Optional[List[str]]]:
+        """Take a client's key for one stock change (INV2-13).
+
+        Returns ``(claim, None)`` when the change is to be made, or ``(None,
+        ids)`` with what the first request made when this is a resend. Without
+        a key, ``(None, None)``: an internal caller that cannot be resent.
+
+        The key is inserted before anything is read, rather than looked up: two
+        copies arriving together would both find nothing, and a locking lookup
+        of a missing key takes a gap lock that deadlocks the insert. The second
+        insert waits for the first request to commit, then is refused.
+        """
+        if not idempotency_key:
+            return None, None
+        target = str(target_id) if target_id is not None else None
+        row = InventoryStockRequest(
+            id=generate_uuid(),
+            organization_id=str(organization_id),
+            kind=kind.value,
+            idempotency_key=idempotency_key,
+            target_id=target,
+        )
+        try:
+            async with self.db.begin_nested():
+                self.db.add(row)
+                await self.db.flush()
+            return _StockClaim(id=str(row.id)), None
+        except IntegrityError:
+            pass
+        # A locking read: this transaction's snapshot can predate the commit
+        # the insert just waited for.
+        first = (
+            await self.db.execute(
+                select(InventoryStockRequest)
+                .where(
+                    InventoryStockRequest.organization_id == str(organization_id),
+                    InventoryStockRequest.kind == kind.value,
+                    InventoryStockRequest.idempotency_key == idempotency_key,
+                )
+                .with_for_update()
+            )
+        ).scalar_one()
+        if first.target_id != target or not first.result_ids:
+            raise StockRequestKeyReusedError(
+                "This request key was already used for a different stock change"
+            )
+        self.repeated_request = True
+        return None, list(first.result_ids)
+
+    async def _stock_request_made(
+        self,
+        organization_id: UUID | str,
+        kind: StockRequestKind,
+        idempotency_key: Optional[str],
+    ) -> bool:
+        if not idempotency_key:
+            return False
+        found = await self.db.scalar(
+            select(InventoryStockRequest.id).where(
+                InventoryStockRequest.organization_id == str(organization_id),
+                InventoryStockRequest.kind == kind.value,
+                InventoryStockRequest.idempotency_key == idempotency_key,
+            )
+        )
+        return found is not None
+
+    async def _settle_stock_request(
+        self, claim: Optional[_StockClaim], result_ids: List[str]
+    ) -> None:
+        """Record what the change made, in the transaction that makes it."""
+        if claim is not None:
+            await self.db.execute(
+                update(InventoryStockRequest)
+                .where(InventoryStockRequest.id == claim.id)
+                .values(result_ids=result_ids)
+                .execution_options(synchronize_session=False)
+            )
+
+    async def _release_stock_request(self, claim: Optional[_StockClaim]) -> None:
+        """Give back the key of a change that was refused, so that nothing
+        committed later in this session keeps it."""
+        if claim is not None:
+            await self.db.execute(
+                delete(InventoryStockRequest)
+                .where(InventoryStockRequest.id == claim.id)
+                .execution_options(synchronize_session=False)
+            )
+
     async def return_to_pool(
         self,
         issuance_id: UUID,
@@ -4894,11 +5195,52 @@ class InventoryService:
         quantity_returned: Optional[int] = None,
         *,
         commit: bool = True,
+        idempotency_key: Optional[str] = None,
     ) -> Tuple[bool, Optional[str]]:
         """Return issued units back to the pool.
 
         ``commit=False`` behaves as on :meth:`unassign_item`.
+        ``idempotency_key``: a resend with a key already used succeeds and
+        moves no stock (INV2-13); part of an issuance stays open to return, so
+        a repeat would otherwise take back units nobody handed in.
         """
+        try:
+            claim, prior = await self._claim_stock_request(
+                organization_id,
+                StockRequestKind.POOL_RETURN,
+                idempotency_key,
+                issuance_id,
+            )
+        except StockRequestKeyReusedError as e:
+            return False, str(e)
+        if prior is not None:
+            return True, None
+        success, error = await self._return_to_pool(
+            issuance_id,
+            organization_id,
+            returned_by,
+            return_condition,
+            return_notes,
+            quantity_returned,
+            commit=commit,
+            claim=claim,
+        )
+        if error:
+            await self._release_stock_request(claim)
+        return success, error
+
+    async def _return_to_pool(
+        self,
+        issuance_id: UUID,
+        organization_id: UUID | str,
+        returned_by: UUID | str,
+        return_condition: Optional[ItemCondition],
+        return_notes: Optional[str],
+        quantity_returned: Optional[int],
+        *,
+        commit: bool,
+        claim: Optional[_StockClaim],
+    ) -> Tuple[bool, Optional[str]]:
         try:
             # item_id is immutable on an issuance once created, so a plain,
             # unlocked read of it is safe -- it exists only to say which item
@@ -5026,6 +5368,8 @@ class InventoryService:
                 quantity=qty,
                 performed_by=returned_by,
             )
+
+            await self._settle_stock_request(claim, [str(issuance.id)])
 
             if not commit:
                 return True, None
@@ -6569,7 +6913,7 @@ class InventoryService:
             .where(
                 InventoryItem.id == str(item_id),
                 InventoryItem.organization_id == org_id,
-                InventoryItem.active.is_(True),
+                InventoryItem.is_findable,
             )
             .options(selectinload(InventoryItem.category))
             .limit(1)
@@ -6607,7 +6951,7 @@ class InventoryService:
             select(InventoryItem)
             .where(
                 InventoryItem.organization_id == org_id,
-                InventoryItem.active.is_(True),
+                InventoryItem.is_findable,
                 or_(
                     InventoryItem.barcode == code,
                     InventoryItem.serial_number == code,
@@ -6669,7 +7013,7 @@ class InventoryService:
             select(InventoryItem)
             .where(
                 InventoryItem.organization_id == org_id,
-                InventoryItem.active.is_(True),
+                InventoryItem.is_findable,
                 or_(
                     *[
                         col.ilike(search_term, escape=LIKE_ESCAPE_CHAR)
@@ -6740,11 +7084,13 @@ class InventoryService:
         performed_by: UUID | str,
         items: List[Dict[str, Any]],
         reason: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Distribute scanned items using the explicitly requested operation for
         individual gear. Quantity-tracked stock always follows pool issuance
-        policy, independently of the requested duration.
+        policy, independently of the requested duration. Each line has a key of
+        its own, so a resend of the batch issues no pool units twice.
 
         Returns a summary with per-item results.
         """
@@ -6752,7 +7098,7 @@ class InventoryService:
         successful = 0
         failed = 0
 
-        for scan in items:
+        for line, scan in enumerate(items):
             code = scan["code"]
             quantity = scan.get("quantity", 1)
             scan_item_id = scan.get("item_id")
@@ -6787,6 +7133,7 @@ class InventoryService:
                         issued_by=performed_by,
                         quantity=quantity,
                         reason=reason,
+                        idempotency_key=_line_key(idempotency_key, line),
                     )
                     results.append(
                         self._batch_result(code, item, "issued", not err, err)
@@ -6969,8 +7316,19 @@ class InventoryService:
         organization_id: UUID | str,
         performed_by: UUID | str,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-        """Atomically close one custody record and open its successor."""
+        """Return an item from one member and hand it to another, in one step.
+
+        The old holding is closed by the same code as any other return, so the
+        holder's return notice is received, they are notified, and their
+        auto-archive check runs (INV2-27, owner decision 2026-12-16). An item
+        that comes back poor or damaged is quarantined for maintenance instead
+        of handed on: the result then carries no ``new_record_id``.
+        """
+        conflict = "Holding changed; rescan the item"
         try:
+            # The order every return path takes its locks in: the notices, the
+            # item, then the holding.
+            await self._lock_open_return_notices(organization_id, item_id)
             item = await self._get_item_locked(item_id, organization_id)
             if not item or item.tracking_type != TrackingType.INDIVIDUAL:
                 return None, "Individual item not found"
@@ -6979,13 +7337,11 @@ class InventoryService:
             if str(new_holder_id) == str(current_holder_id):
                 return None, "New holder must be different from current holder"
 
-            now = datetime.now(timezone.utc)
-            # The two custody ledgers have different columns, so each branch
-            # below narrows these to its own record type.
             old: ItemAssignment | CheckOutRecord | None
-            new: ItemAssignment | CheckOutRecord
+            new: ItemAssignment | CheckOutRecord | None = None
+            error: Optional[str] = None
             if holding_type == "assignment":
-                result = await self.db.execute(
+                old = await self.db.scalar(
                     select(ItemAssignment)
                     .where(
                         ItemAssignment.id == str(current_record_id),
@@ -6995,28 +7351,22 @@ class InventoryService:
                         ItemAssignment.is_active.is_(True),
                     )
                     .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
-                old = result.scalar_one_or_none()
                 if not old:
-                    return None, "Holding changed; rescan the item"
-                old.is_active = False
-                old.returned_date = now
-                old.returned_by = str(performed_by)
-                old.return_condition = return_condition
-                old.return_notes = transfer_reason
-                new = ItemAssignment(
-                    organization_id=str(organization_id),
-                    item_id=str(item_id),
-                    user_id=str(new_holder_id),
-                    assigned_by=str(performed_by),
-                    assignment_type=old.assignment_type,
-                    assignment_reason=transfer_reason,
-                    expected_return_date=old.expected_return_date,
-                    is_active=True,
+                    return None, conflict
+                returned, error = await self.unassign_item(
+                    item_id,
+                    organization_id,
+                    performed_by,
+                    return_condition=return_condition,
+                    return_notes=transfer_reason,
+                    expected_user_id=current_holder_id,
+                    assignment_id=current_record_id,
+                    commit=False,
                 )
-                item.status = ItemStatus.ASSIGNED
             else:
-                checkout_lookup = await self.db.execute(
+                old = await self.db.scalar(
                     select(CheckOutRecord)
                     .where(
                         CheckOutRecord.id == str(current_record_id),
@@ -7026,45 +7376,68 @@ class InventoryService:
                         CheckOutRecord.is_returned.is_(False),
                     )
                     .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
-                old = checkout_lookup.scalar_one_or_none()
                 if not old:
-                    return None, "Holding changed; rescan the item"
-                old.is_returned = True
-                old.checked_in_at = now
-                old.checked_in_by = str(performed_by)
-                old.return_condition = return_condition
-                old.damage_notes = transfer_reason
-                new = CheckOutRecord(
-                    organization_id=str(organization_id),
-                    item_id=str(item_id),
-                    user_id=str(new_holder_id),
-                    checked_out_by=str(performed_by),
-                    expected_return_at=old.expected_return_at,
-                    checkout_reason=transfer_reason,
-                    checkout_condition=return_condition,
-                    is_returned=False,
+                    return None, conflict
+                returned, error = await self.checkin_item(
+                    current_record_id,
+                    organization_id,
+                    performed_by,
+                    return_condition,
+                    damage_notes=transfer_reason,
+                    commit=False,
                 )
-                item.status = ItemStatus.CHECKED_OUT
-            self.db.add(new)
-            item.assigned_to_user_id = (
-                str(new_holder_id) if holding_type == "assignment" else None
-            )
-            item.assigned_date = now if holding_type == "assignment" else None
-            await self.db.flush()
+            if not returned:
+                await self.db.rollback()
+                return None, error or conflict
+
+            quarantined = item.status != ItemStatus.AVAILABLE
+            if not quarantined:
+                if isinstance(old, ItemAssignment):
+                    new, error = await self.assign_item_to_user(
+                        item_id,
+                        new_holder_id,
+                        organization_id,
+                        performed_by,
+                        assignment_type=old.assignment_type,
+                        reason=transfer_reason,
+                        expected_return_date=old.expected_return_date,
+                        commit=False,
+                    )
+                else:
+                    new, error = await self.checkout_item(
+                        item_id,
+                        new_holder_id,
+                        organization_id,
+                        performed_by,
+                        expected_return_at=old.expected_return_at,
+                        reason=transfer_reason,
+                        commit=False,
+                    )
+                if new is None:
+                    await self.db.rollback()
+                    return None, error or conflict
+
+            old_record_id = str(old.id)
+            new_record_id = str(new.id) if new is not None else None
             await log_audit_event(
                 db=self.db,
-                event_type="inventory_item_transferred",
+                event_type=(
+                    "inventory_item_transfer_quarantined"
+                    if quarantined
+                    else "inventory_item_transferred"
+                ),
                 event_category="inventory",
                 severity="warning",
                 event_data={
                     "item_id": str(item_id),
-                    "old_record_id": old.id,
-                    "new_record_id": new.id,
+                    "old_record_id": old_record_id,
+                    "new_record_id": new_record_id,
                     "old_holder_id": str(current_holder_id),
                     "new_holder_id": str(new_holder_id),
                     "holding_type": holding_type,
-                    "return_condition": return_condition.value,
+                    "return_condition": ItemCondition(return_condition).value,
                     "reason": transfer_reason,
                     "immediate": immediate,
                 },
@@ -7072,17 +7445,30 @@ class InventoryService:
                 organization_id=str(organization_id),
             )
             await self.db.commit()
-            return {
-                "item_id": str(item_id),
-                "old_record_id": old.id,
-                "new_record_id": new.id,
-                "old_holder_id": str(current_holder_id),
-                "new_holder_id": str(new_holder_id),
-                "holding_type": holding_type,
-            }, None
         except Exception as exc:
             await self.db.rollback()
             return None, str(exc)
+
+        # After the commit, as in unassign_item: a failure here must not report
+        # a transfer that is already saved as failed.
+        try:
+            from app.services.member_archive_service import check_and_auto_archive
+
+            await check_and_auto_archive(
+                self.db, str(current_holder_id), str(organization_id)
+            )
+        except Exception as e:
+            logger.warning("Auto-archive check failed after transfer: {}", e)
+
+        return {
+            "item_id": str(item_id),
+            "old_record_id": old_record_id,
+            "new_record_id": new_record_id,
+            "old_holder_id": str(current_holder_id),
+            "new_holder_id": str(new_holder_id),
+            "holding_type": holding_type,
+            "quarantined": quarantined,
+        }, None
 
     async def batch_return(
         self,
@@ -7091,18 +7477,22 @@ class InventoryService:
         performed_by: UUID | str,
         items: List[Dict[str, Any]],
         notes: Optional[str] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
         Process a batch of scanned items being returned by a member.
         Determines the correct return operation (unassign, check-in,
         or pool return) based on how the item is currently held.
+
+        Each line has a key of its own, so a resend of the batch takes no
+        pool units back twice.
         """
         results = []
         successful = 0
         failed = 0
         user_id_str = str(user_id)
 
-        for scan in items:
+        for line, scan in enumerate(items):
             code = scan["code"]
             condition_str = scan.get("return_condition", "good")
             damage_notes = scan.get("damage_notes")
@@ -7212,6 +7602,19 @@ class InventoryService:
                 # the order backwards. A stale id is caught by
                 # return_to_pool's own locked re-check.
                 if item.tracking_type == TrackingType.POOL:
+                    # Asked before choosing the issuance: the first send may
+                    # have closed it, and a resend must not fall through to
+                    # the member's next one.
+                    if await self._stock_request_made(
+                        organization_id,
+                        StockRequestKind.POOL_RETURN,
+                        _line_key(idempotency_key, line),
+                    ):
+                        results.append(
+                            self._batch_result(code, item, "returned_to_pool", True)
+                        )
+                        successful += 1
+                        continue
                     issuance_result = await self.db.execute(
                         select(ItemIssuance)
                         .where(
@@ -7232,6 +7635,7 @@ class InventoryService:
                             return_condition=condition,
                             return_notes=damage_notes or notes,
                             quantity_returned=quantity,
+                            idempotency_key=_line_key(idempotency_key, line),
                         )
                         results.append(
                             self._batch_result(
@@ -7360,6 +7764,7 @@ class InventoryService:
                 serial_number=item.serial_number if show_serial else None,
                 show_name=show_name,
                 extra=_build_extra_lines(item, extra_lines, area_paths) or None,
+                record_id=str(item.id),
             )
             for item in items
         ]
@@ -7596,20 +8001,35 @@ class InventoryService:
         clearance_id: Optional[str] = None,
         clearance_item_id: Optional[str] = None,
     ) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
-        """Create a write-off request for an inventory item."""
+        """Create a write-off request for an inventory item.
+
+        The item's row is locked so two requests for one item cannot both find
+        none pending (pitfall #27).
+        """
         try:
-            result = await self.db.execute(
-                select(InventoryItem).where(
-                    InventoryItem.id == item_id,
-                    InventoryItem.organization_id == organization_id,
-                )
-            )
-            item = result.scalar_one_or_none()
+            item = await self._get_item_locked(item_id, organization_id)
             if not item:
                 return None, "Item not found"
 
             if item.status == ItemStatus.RETIRED:
                 return None, "Item is already retired"
+            if item.status in (ItemStatus.LOST, ItemStatus.STOLEN):
+                return None, f"Item is already marked {item.status.value}"
+            if item.tracking_type == TrackingType.POOL:
+                return None, _POOL_ITEM_NOT_WRITTEN_OFF
+
+            pending = await self.db.scalar(
+                select(WriteOffRequest.id)
+                .where(
+                    WriteOffRequest.item_id == str(item_id),
+                    WriteOffRequest.organization_id == str(organization_id),
+                    WriteOffRequest.status == WriteOffStatus.PENDING,
+                )
+                .limit(1)
+                .with_for_update()
+            )
+            if pending:
+                return None, "This item already has a write-off request pending"
 
             valid_reasons = {
                 "lost",
@@ -7914,17 +8334,22 @@ class InventoryService:
                 return None, f"Request already {wo.status.value}"
 
             if decision == "approved":
+                # Denying your own request only withdraws it, so that is
+                # allowed; approving it would skip the second person.
+                assert_different_person(
+                    reviewed_by,
+                    wo.requested_by,
+                    action="approve",
+                    record="write-off request",
+                )
                 # Serialize approval with item mutations; the client snapshot below
                 # then acts as an optimistic precondition rather than stale UI data.
                 if wo.item_id:
-                    await self.db.execute(
-                        select(InventoryItem)
-                        .where(
-                            InventoryItem.id == wo.item_id,
-                            InventoryItem.organization_id == organization_id,
-                        )
-                        .with_for_update()
-                    )
+                    held = await self._get_item_locked(wo.item_id, organization_id)
+                    if held and held.tracking_type == TrackingType.POOL:
+                        return None, _POOL_ITEM_NOT_WRITTEN_OFF
+                    if held and held.status in (ItemStatus.LOST, ItemStatus.STOLEN):
+                        return None, f"Item is already marked {held.status.value}"
                 live = await self._write_off_item_detail(wo, organization_id)
                 if expected_item_status != live.get(
                     "current_status"
@@ -8362,10 +8787,15 @@ class InventoryService:
         targets: List[Dict[str, Any]],
         organization_id: UUID | str,
         issued_by: UUID | str,
+        idempotency_key: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
-        """Issue a pool item to multiple members at once."""
+        """Issue a pool item to multiple members at once.
+
+        Each member is their own change with a key of their own, so a resend
+        completes the ones that failed and repeats none that went through.
+        """
         results = []
-        for target in targets:
+        for line, target in enumerate(targets):
             user_id = target["user_id"]
             qty = target.get("quantity", 1)
             reason = target.get("issue_reason")
@@ -8377,6 +8807,7 @@ class InventoryService:
                 issued_by=issued_by,
                 quantity=qty,
                 reason=reason,
+                idempotency_key=_line_key(idempotency_key, line),
             )
             if error:
                 results.append({"user_id": user_id, "success": False, "error": error})
@@ -8730,6 +9161,7 @@ class InventoryService:
                 created_by=str(created_by),
                 active=True,
             )
+            note_stock_change(item, StockMovementReason.ITEM_ADDED, actor_id=created_by)
             self.db.add(item)
             items_created.append(item)
 
@@ -8750,28 +9182,96 @@ class InventoryService:
         organization_id: UUID | str,
         charge_status: str,
         charge_amount: Optional[Decimal] = None,
+        *,
+        reason: Optional[str] = None,
+        expected_amount: Optional[Decimal] = None,
+        actor: User,
     ) -> Tuple[bool, Optional[str]]:
-        """Update the charge status and amount on an issuance record."""
-        result = await self.db.execute(
-            select(ItemIssuance)
-            .where(ItemIssuance.id == str(issuance_id))
-            .where(ItemIssuance.organization_id == str(organization_id))
-        )
-        issuance = result.scalar_one_or_none()
-        if not issuance:
-            return False, "Issuance record not found"
+        """Set what a member is charged for an issuance, and audit it.
 
-        issuance.charge_status = ChargeStatus(charge_status)
-        if charge_amount is not None:
-            issuance.charge_amount = charge_amount
-        elif charge_status == "charged" and issuance.unit_cost_at_issuance:
-            # Default to the cost snapshot × quantity
-            issuance.charge_amount = (
-                issuance.unit_cost_at_issuance * issuance.quantity_issued
+        An applied charge may be reversed or corrected, with a reason (INV2-63,
+        owner decision 2026-12-16). The reason and the figures it replaced are
+        kept in the audit log, written in the same transaction as the change.
+
+        ``expected_amount`` is the applied charge the officer was shown. If the
+        charge is another amount by now, nothing is saved and
+        ``IssuanceChargeChangedError`` is raised: the reason was given for the
+        charge on screen, not for the one that replaced it.
+        """
+        try:
+            # Locked so the "was it already applied" check below is made on the
+            # row this call changes, not on one another officer just charged.
+            result = await self.db.execute(
+                select(ItemIssuance)
+                .where(ItemIssuance.id == str(issuance_id))
+                .where(ItemIssuance.organization_id == str(organization_id))
+                .with_for_update()
+                .execution_options(populate_existing=True)
             )
+            issuance = result.scalar_one_or_none()
+            if not issuance:
+                return False, "Issuance record not found"
 
-        await self.db.commit()
-        return True, None
+            new_status = ChargeStatus(charge_status)
+            new_amount: Optional[Decimal] = None
+            if new_status == ChargeStatus.CHARGED:
+                new_amount = charge_amount
+                if new_amount is None and issuance.unit_cost_at_issuance:
+                    # Default to the cost snapshot × quantity
+                    new_amount = (
+                        issuance.unit_cost_at_issuance * issuance.quantity_issued
+                    )
+                if not new_amount or new_amount <= 0:
+                    return False, (
+                        "Enter an amount above $0 to charge. To bill nothing, "
+                        "waive the charge instead."
+                    )
+
+            old_status = issuance.charge_status
+            old_amount = issuance.charge_amount
+            if old_status == new_status and old_amount == new_amount:
+                return True, None
+
+            was_applied = old_status == ChargeStatus.CHARGED
+            reason = (reason or "").strip() or None
+            if was_applied and not reason:
+                return False, "Give a reason for changing a charge already applied"
+            if was_applied and old_amount is not None and expected_amount is None:
+                return False, "Send the amount of the charge being changed"
+            if was_applied and old_amount is not None and expected_amount != old_amount:
+                raise IssuanceChargeChangedError(old_amount)
+
+            issuance.charge_status = new_status
+            # Only a charge carries an amount: a waived or reversed one that
+            # kept its old figure still read as money owed.
+            issuance.charge_amount = new_amount
+
+            await log_audit_event(
+                db=self.db,
+                event_type=(
+                    "inventory_issuance_charge_changed"
+                    if was_applied
+                    else "inventory_issuance_charged"
+                ),
+                event_category="inventory",
+                severity="warning" if was_applied else "info",
+                event_data={
+                    "issuance_id": str(issuance_id),
+                    "charge_status": new_status.value,
+                    "charge_amount": str(new_amount) if new_amount else None,
+                    "previous_status": old_status.value if old_status else None,
+                    "previous_amount": str(old_amount) if old_amount else None,
+                    "reason": reason,
+                },
+                user_id=str(actor.id),
+                username=actor.username,
+                organization_id=str(organization_id),
+            )
+            await self.db.commit()
+            return True, None
+        except Exception:
+            await self.db.rollback()
+            raise
 
     async def get_charges(
         self,
@@ -9147,6 +9647,7 @@ class InventoryService:
                             ItemIssuance.is_returned.is_(False),
                         )
                         .with_for_update()
+                        .execution_options(populate_existing=True)
                     )
                 ).scalar_one_or_none()
                 if not issuance:
@@ -9281,6 +9782,14 @@ class InventoryService:
         elif chosen == "charge_review":
             if req.return_type != ReturnRequestType.ISSUANCE or issuance is None:
                 raise ValueError("Charge review is only available for pool issuances")
+            # One issuance carries one charge. Reopening an applied one from
+            # here would take it back with no reason and no audit entry
+            # (INV2-63), and leaving it would lose this return's review.
+            if issuance.charge_status == ChargeStatus.CHARGED:
+                raise ValueError(
+                    "A charge is already applied to this issuance. Reverse it "
+                    "under Charges first, then send this return to charge review."
+                )
             issuance.charge_status = ChargeStatus.PENDING
         if follow:
             self.db.add(follow)
@@ -9337,6 +9846,7 @@ class InventoryService:
                             ItemIssuance.user_id == str(req.requester_id),
                         )
                         .with_for_update()
+                        .execution_options(populate_existing=True)
                     )
                 ).scalar_one_or_none()
 
@@ -9641,14 +10151,14 @@ class InventoryService:
 
     async def uncounted_positions(
         self, organization_id: str, item_ids: List[str]
-    ) -> Dict[str, List[str]]:
-        """``{item_id: [position ids]}`` for the positions no crew has counted.
+    ) -> Dict[str, List[Tuple[str, Optional[str]]]]:
+        """``{item_id: [positions]}`` for the positions no crew has counted.
 
         The positions ``apparatus_ready_stock`` tallies as ``uncounted``, by
         the same rule, so the list a screen offers to count holds exactly the
         positions its "uncounted" figure says there are.
         """
-        found: Dict[str, List[str]] = {}
+        found: Dict[str, List[Tuple[str, Optional[str]]]] = {}
         for position_id, item_id, _units, uncounted in await self._ready_positions(
             organization_id, item_ids
         ):
@@ -9661,45 +10171,24 @@ class InventoryService:
     ) -> List[str]:
         """Items of ``item_types`` carried on a position nobody has counted.
 
-        The candidates are every item linked to a position on an active
-        template; ``uncounted_positions`` then decides, so this cannot come to
-        disagree with the per-row figure.
+        ``uncounted_positions`` decides, so this cannot come to disagree with
+        the per-row figure.
         """
         org = str(organization_id)
         carried = (
-            (
-                await self.db.execute(
-                    select(CheckTemplateItem.inventory_item_id)
-                    .join(
-                        CheckTemplateCompartment,
-                        CheckTemplateCompartment.id == CheckTemplateItem.compartment_id,
-                    )
-                    .join(
-                        EquipmentCheckTemplate,
-                        EquipmentCheckTemplate.id
-                        == CheckTemplateCompartment.template_id,
-                    )
-                    .join(
-                        InventoryItem,
-                        InventoryItem.id == CheckTemplateItem.inventory_item_id,
-                    )
-                    .join(
-                        InventoryCategory,
-                        InventoryCategory.id == InventoryItem.category_id,
-                    )
-                    .where(
-                        EquipmentCheckTemplate.organization_id == org,
-                        EquipmentCheckTemplate.is_active.is_(True),
-                        InventoryItem.organization_id == org,
-                        InventoryCategory.organization_id == org,
-                        InventoryCategory.item_type.in_(list(item_types)),
-                    )
-                    .distinct()
+            await self.db.scalars(
+                select(InventoryItem.id)
+                .join(
+                    InventoryCategory,
+                    InventoryCategory.id == InventoryItem.category_id,
+                )
+                .where(
+                    InventoryItem.organization_id == org,
+                    InventoryCategory.organization_id == org,
+                    InventoryCategory.item_type.in_(list(item_types)),
                 )
             )
-            .scalars()
-            .all()
-        )
+        ).all()
         if not carried:
             return []
         found = await self.uncounted_positions(org, [str(i) for i in carried])
@@ -9707,11 +10196,15 @@ class InventoryService:
 
     async def _ready_positions(
         self, organization_id: str, item_ids: List[str]
-    ) -> List[Tuple[str, str, int, bool]]:
-        """``(position_id, item_id, in-date units, uncounted)`` per position.
+    ) -> List[Tuple[Tuple[str, Optional[str]], str, int, bool]]:
+        """``(position, item_id, in-date units, uncounted)`` per position.
 
-        Every position on an active checklist template linked to one of the
-        items. A position counts the way ``EquipmentCheckService._on_truck``
+        ``position`` is (checklist item id, apparatus id). The apparatus is
+        given only on a checklist several share, where each truck carries its
+        own stock at that item (EC2-49).
+
+        Every position linked to one of the items on a published checklist, or
+        on the published version of one being edited (EC2-41). A position counts the way ``EquipmentCheckService._on_truck``
         does — its in-stock deployed lots where it has any, else the last
         count, else the position's target, since an uncounted position is
         assumed full until a crew says otherwise (``uncounted`` marks those, so
@@ -9723,17 +10216,21 @@ class InventoryService:
         if not ids:
             return []
         org = str(organization_id)
-        positions = (
+        # Imported here: the truck stock and readiness services import this one.
+        from app.services.published_checklists import (
+            PublishedChecklists,
+            in_supply_use,
+            linked_to,
+            only,
+        )
+        from app.services.truck_stock_service import TruckPosition, TruckStockService
+
+        found = (
             await self.db.execute(
                 select(
-                    CheckTemplateItem.id,
-                    CheckTemplateItem.inventory_item_id,
-                    CheckTemplateItem.quantity_on_truck,
-                    CheckTemplateItem.required_quantity,
-                    CheckTemplateItem.expected_quantity,
-                    CheckTemplateItem.has_expiration,
-                    CheckTemplateItem.expiration_date,
-                    CheckTemplateItem.lot_number,
+                    CheckTemplateItem,
+                    EquipmentCheckTemplate.id,
+                    EquipmentCheckTemplate.apparatus_id,
                 )
                 .join(
                     CheckTemplateCompartment,
@@ -9744,74 +10241,85 @@ class InventoryService:
                     EquipmentCheckTemplate.id == CheckTemplateCompartment.template_id,
                 )
                 .where(
-                    CheckTemplateItem.inventory_item_id.in_(ids),
+                    linked_to(ids),
                     EquipmentCheckTemplate.organization_id == org,
-                    EquipmentCheckTemplate.is_active.is_(True),
+                    in_supply_use(),
                 )
             )
         ).all()
-        if not positions:
+        placed = [
+            row
+            for row in only(
+                await PublishedChecklists(self.db).as_published(
+                    [(item, str(tid)) for item, tid, _ in found]
+                ),
+                found,
+            )
+            if str(row[0].inventory_item_id) in ids
+        ]
+        if not placed:
             return []
         today = await resolve_org_today(self.db, org)
-        lot_rows = (
-            await self.db.execute(
-                select(
-                    CheckItemDeployedLot.template_item_id,
-                    CheckItemDeployedLot.quantity,
-                    CheckItemDeployedLot.expiration_date,
-                    CheckItemDeployedLot.lot_number,
-                ).where(
-                    CheckItemDeployedLot.organization_id == org,
-                    CheckItemDeployedLot.template_item_id.in_(
-                        [p[0] for p in positions]
-                    ),
-                    CheckItemDeployedLot.quantity > 0,
-                )
-            )
-        ).all()
-        recalled = await self.recalled_lot_keys(org, ids)
-        lots: Dict[str, List[Tuple[int, Optional[date], Optional[str]]]] = {}
-        for position_id, quantity, expires, number in lot_rows:
-            lots.setdefault(str(position_id), []).append(
-                (int(quantity), expires, number)
-            )
+        aboard = await TruckStockService(self.db).expand(
+            org, [(item, str(tid), on) for item, tid, on in placed]
+        )
+        recalled = await self.recalled_lot_keys(
+            org,
+            {
+                *ids,
+                *(
+                    str(lot.inventory_item_id)
+                    for held in aboard.values()
+                    for position in held
+                    for lot in position.deployed_lots
+                    if lot.inventory_item_id
+                ),
+            },
+        )
 
-        counted: List[Tuple[str, str, int, bool]] = []
-        for (
-            position_id,
-            item_id,
-            on_truck,
-            required,
-            expected,
-            has_expiration,
-            expires,
-            position_lot,
-        ) in positions:
-            key = (str(position_id), str(item_id))
-            aboard = lots.get(str(position_id))
-            if aboard:
+        counted: List[Tuple[Tuple[str, Optional[str]], str, int, bool]] = []
+        for position in (p for item, _, _ in placed for p in aboard[str(item.id)]):
+            item_id = str(position.inventory_item_id)
+            truck = (
+                str(position.apparatus_id)
+                if isinstance(position, TruckPosition)
+                else None
+            )
+            key = ((str(position.id), truck), item_id)
+            lots = [lot for lot in position.deployed_lots if lot.quantity > 0]
+            if lots:
                 in_date = sum(
-                    qty
-                    for qty, when, number in aboard
-                    if (when is None or when >= today)
-                    and (str(item_id), lot_key(number)) not in recalled
+                    int(lot.quantity)
+                    for lot in lots
+                    if (lot.expiration_date is None or lot.expiration_date >= today)
+                    and (
+                        str(lot.inventory_item_id or item_id),
+                        lot_key(lot.lot_number),
+                    )
+                    not in recalled
                 )
                 counted.append((*key, in_date, False))
                 continue
             # The position's own date and lot cover every unit when no lot is
             # recorded; past the date, or under a recall, nothing aboard is
             # usable.
-            if has_expiration and expires is not None and expires < today:
+            expires = position.expiration_date if position.has_expiration else None
+            if expires is not None and expires < today:
                 counted.append((*key, 0, False))
                 continue
-            if position_lot and (str(item_id), lot_key(position_lot)) in recalled:
+            if (
+                position.lot_number
+                and (item_id, lot_key(position.lot_number)) in recalled
+            ):
                 counted.append((*key, 0, False))
                 continue
-            if on_truck is not None:
-                counted.append((*key, int(on_truck), False))
+            if position.quantity_on_truck is not None:
+                counted.append((*key, int(position.quantity_on_truck), False))
                 continue
             # Par, as _target_quantity resolves it: the larger of the two.
-            target = max(required or 0, expected or 0)
+            target = max(
+                position.required_quantity or 0, position.expected_quantity or 0
+            )
             counted.append((*key, int(target), bool(target)))
         return counted
 
@@ -10034,14 +10542,47 @@ class InventoryService:
         return all(r.category_id for r in rows)
 
     async def _get_lot(
+        self, lot_id: str, organization_id: str, *, for_update: bool = False
+    ) -> Optional[InventoryLot]:
+        """Fetch a lot scoped to the organization, optionally locking its row."""
+        query = select(InventoryLot).where(
+            InventoryLot.id == lot_id,
+            InventoryLot.organization_id == organization_id,
+        )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        lot: Optional[InventoryLot] = await self.db.scalar(query)
+        return lot
+
+    async def get_lot_locked(
         self, lot_id: str, organization_id: str
     ) -> Optional[InventoryLot]:
-        """Fetch a lot scoped to the organization."""
+        """A lot re-read under lock, its item locked before it.
+
+        An issue holds the item while it waits for a lot, and writing the
+        stock ledger's row takes a lock on the item, so a path that held only
+        the lot would deadlock with it. A lot never changes items, so which
+        item to lock can be read without a lock.
+        """
+        found = await self._get_lot(lot_id, organization_id)
+        if found is None:
+            return None
+        await self.db.execute(
+            select(InventoryItem.id)
+            .where(
+                InventoryItem.id == found.inventory_item_id,
+                InventoryItem.organization_id == organization_id,
+            )
+            .with_for_update()
+        )
         lot: Optional[InventoryLot] = await self.db.scalar(
-            select(InventoryLot).where(
+            select(InventoryLot)
+            .where(
                 InventoryLot.id == lot_id,
                 InventoryLot.organization_id == organization_id,
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         return lot
 
@@ -10059,6 +10600,44 @@ class InventoryService:
             )
         )
         return list(result.scalars().all())
+
+    async def list_stock_movements(
+        self, item_id: str, organization_id: str, *, skip: int = 0, limit: int = 25
+    ) -> Tuple[List[Dict[str, Any]], int]:
+        """An item's stock ledger, newest first, with the names it refers to."""
+        scope = (
+            InventoryStockMovement.item_id == item_id,
+            InventoryStockMovement.organization_id == organization_id,
+        )
+        total = await self.db.scalar(
+            select(func.count(InventoryStockMovement.id)).where(*scope)
+        )
+        result = await self.db.execute(
+            select(InventoryStockMovement)
+            .where(*scope)
+            .options(
+                selectinload(InventoryStockMovement.member),
+                selectinload(InventoryStockMovement.actor),
+            )
+            .order_by(InventoryStockMovement.moved_at.desc(), InventoryStockMovement.id)
+            .offset(skip)
+            .limit(limit)
+        )
+        return [
+            {
+                "id": row.id,
+                "lot_id": row.lot_id,
+                "lot_number": row.lot_number,
+                "reason": row.reason,
+                "quantity_before": row.quantity_before,
+                "quantity_after": row.quantity_after,
+                "member_name": row.member.display_name if row.member else None,
+                "actor_name": row.actor.display_name if row.actor else None,
+                "detail": row.detail,
+                "moved_at": row.moved_at,
+            }
+            for row in result.scalars().all()
+        ], total or 0
 
     async def _carry_forward_column_stock(
         self, organization_id: str, item_ids: List[str], created_by: Optional[str]
@@ -10141,15 +10720,18 @@ class InventoryService:
         for item in items:
             if str(item.id) in already:
                 continue
-            self.db.add(
-                InventoryLot(
-                    organization_id=organization_id,
-                    inventory_item_id=str(item.id),
-                    created_by=created_by,
-                    quantity=item.quantity,
-                    notes="Opening balance carried from the item's stock count.",
-                )
+            opening_lot = InventoryLot(
+                organization_id=organization_id,
+                inventory_item_id=str(item.id),
+                created_by=created_by,
+                quantity=item.quantity,
+                notes="Opening balance carried from the item's stock count.",
             )
+            for row in (item, opening_lot):
+                note_stock_change(
+                    row, StockMovementReason.MOVED_TO_LOTS, actor_id=created_by
+                )
+            self.db.add(opening_lot)
             item.quantity = 0
 
     async def add_lot(
@@ -10159,18 +10741,28 @@ class InventoryService:
         data: Dict[str, Any],
         created_by: Optional[str] = None,
         required_item_types: Optional[Iterable[ItemType]] = None,
+        idempotency_key: Optional[str] = None,
     ) -> Optional[InventoryLot]:
         """Add a ready-stock lot to an item.
 
         ``required_item_types``: see ``_items_in_domain_locked``; a miss
         returns ``None``, the same as an unknown item.
+        ``idempotency_key``: a resend answers with the lot already added.
         """
+        claim, prior = await self._claim_stock_request(
+            organization_id, StockRequestKind.DELIVERY, idempotency_key, item_id
+        )
+        if prior is not None:
+            lots = await self._lots_by_ids(prior, organization_id)
+            return lots[0] if lots else None
         if required_item_types is not None and not await self._items_in_domain_locked(
             [item_id], organization_id, required_item_types
         ):
+            await self._release_stock_request(claim)
             return None
         item = await self._get_item(item_id, organization_id)
         if not item:
+            await self._release_stock_request(claim)
             return None
 
         await self._carry_forward_column_stock(
@@ -10178,15 +10770,37 @@ class InventoryService:
         )
 
         lot = InventoryLot(
+            id=generate_uuid(),
             organization_id=organization_id,
             inventory_item_id=item_id,
             created_by=created_by,
             **data,
         )
+        note_stock_change(lot, StockMovementReason.LOT_ADDED, actor_id=created_by)
         self.db.add(lot)
+        await self._settle_stock_request(claim, [str(lot.id)])
         await self.db.commit()
         await self.db.refresh(lot)
         return lot
+
+    async def _lots_by_ids(
+        self, lot_ids: List[str], organization_id: str
+    ) -> List[InventoryLot]:
+        """The lots a delivery made, in its order; one since deleted is left out."""
+        rows = (
+            (
+                await self.db.execute(
+                    select(InventoryLot).where(
+                        InventoryLot.id.in_(lot_ids),
+                        InventoryLot.organization_id == organization_id,
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        by_id = {str(lot.id): lot for lot in rows}
+        return [by_id[lot_id] for lot_id in lot_ids if lot_id in by_id]
 
     async def add_lots_bulk(
         self,
@@ -10194,6 +10808,7 @@ class InventoryService:
         entries: List[Dict[str, Any]],
         created_by: Optional[str] = None,
         required_item_types: Optional[Iterable[ItemType]] = None,
+        idempotency_key: Optional[str] = None,
     ) -> List[InventoryLot]:
         """Record a whole delivery at once — one lot per item line.
 
@@ -10209,10 +10824,18 @@ class InventoryService:
 
         All or nothing. A partially-applied delivery is worse than a rejected
         one: the officer has no way to tell which lines landed, and re-entering
-        the shipment would double-count whatever did.
+        the shipment would double-count whatever did. A resend with the same
+        ``idempotency_key`` answers with the lots already received.
         """
         if not entries:
             return []
+        # Every refusal below raises, which ends the request and rolls the
+        # claim back with it.
+        claim, prior = await self._claim_stock_request(
+            organization_id, StockRequestKind.DELIVERY, idempotency_key
+        )
+        if prior is not None:
+            return await self._lots_by_ids(prior, organization_id)
 
         # XC-1: every inventory_item_id here is client-supplied. Resolve them
         # in one org-scoped query rather than trusting the ids — an unchecked
@@ -10244,13 +10867,16 @@ class InventoryService:
         for entry in entries:
             data = {k: v for k, v in entry.items() if k != "inventory_item_id"}
             lot = InventoryLot(
+                id=generate_uuid(),
                 organization_id=organization_id,
                 inventory_item_id=str(entry["inventory_item_id"]),
                 created_by=created_by,
                 **data,
             )
+            note_stock_change(lot, StockMovementReason.LOT_ADDED, actor_id=created_by)
             self.db.add(lot)
             lots.append(lot)
+        await self._settle_stock_request(claim, [str(lot.id) for lot in lots])
 
         await self.db.commit()
         for lot in lots:
@@ -10334,6 +10960,7 @@ class InventoryService:
             item = InventoryItem(
                 organization_id=organization_id, created_by=created_by, **data
             )
+            note_stock_change(item, StockMovementReason.ITEM_ADDED, actor_id=created_by)
             self.db.add(item)
             items.append(item)
 
@@ -10448,8 +11075,15 @@ class InventoryService:
         organization_id: str,
         data: Dict[str, Any],
         required_item_types: Optional[Iterable[ItemType]] = None,
+        updated_by: Optional[str] = None,
     ) -> Optional[InventoryLot]:
         """Update a stock lot.
+
+        A quantity is written only over the one the editor loaded, sent as
+        ``expected_quantity``: units a crew drew while the form was open would
+        otherwise come back as stock that does not exist. A stale edit saves
+        nothing and raises ``LotQuantityChangedError`` (INV2-11).
+        ``updated_by`` is named in the stock ledger when the count changes.
 
         Raises ``ValueError`` if `data` sends an explicit null against a
         NOT NULL column (`quantity`) — callers already catch `ValueError`
@@ -10466,6 +11100,20 @@ class InventoryService:
             [lot.inventory_item_id], organization_id, required_item_types
         ):
             return None
+        expected = data.pop("expected_quantity", None)
+        # Re-read under its lock: the ledger records this count as the one
+        # being corrected, so it must be the committed one and not a copy an
+        # issue has since drawn down.
+        lot = await self.get_lot_locked(lot_id, organization_id)
+        if not lot:
+            return None
+        # An explicit null is left for apply_updates to refuse by name.
+        if data.get("quantity") is not None:
+            if lot.quantity != expected:
+                current = lot.quantity
+                await self.db.rollback()
+                raise LotQuantityChangedError(current)
+            note_stock_change(lot, StockMovementReason.CORRECTED, actor_id=updated_by)
         apply_updates(lot, data, skip={"id", "organization_id", "inventory_item_id"})
         await self.db.commit()
         await self.db.refresh(lot)
@@ -10476,14 +11124,18 @@ class InventoryService:
         lot_id: str,
         organization_id: str,
         required_item_types: Optional[Iterable[ItemType]] = None,
+        deleted_by: Optional[str] = None,
     ) -> bool:
         """Delete a stock lot.
+
+        ``deleted_by`` is named in the stock ledger if the item's own count is
+        cleared with its last lot.
 
         ``required_item_types``: the lot's item is re-validated under lock
         (``_items_in_domain_locked``); a miss returns ``False``.
 
-        Raises ``LotReceivedAgainstReorderError`` for a lot a reorder receipt
-        points at.
+        Raises ``LotHoldsUnitsError`` for a lot that still holds units, and
+        ``LotReceivedAgainstReorderError`` for one a reorder receipt points at.
         """
         lot = await self._get_lot(lot_id, organization_id)
         if not lot:
@@ -10491,6 +11143,12 @@ class InventoryService:
         if required_item_types is not None and not await self._items_in_domain_locked(
             [lot.inventory_item_id], organization_id, required_item_types
         ):
+            return False
+        # The item is locked before its lot, and both are re-read, so the ledger
+        # records what the lot really held.
+        item = await self._get_item_locked(lot.inventory_item_id, organization_id)
+        lot = await self._get_lot(lot_id, organization_id, for_update=True)
+        if not lot:
             return False
         receipt = (
             await self.db.execute(
@@ -10509,7 +11167,23 @@ class InventoryService:
             if po_number:
                 label += f" (PO {po_number})"
             raise LotReceivedAgainstReorderError(label)
+        if lot.quantity:
+            raise LotHoldsUnitsError(lot.quantity)
         await self.db.delete(lot)
+        await self.db.flush()
+        # Without its last lot the item is counted from its own quantity again,
+        # and whatever that column last held would reappear as stock.
+        if item and not await self._item_is_lot_stocked(
+            str(item.id), str(organization_id)
+        ):
+            if item.quantity:
+                note_stock_change(
+                    item,
+                    StockMovementReason.LOT_DELETED,
+                    actor_id=deleted_by,
+                    detail="Count from before the item had lots, cleared",
+                )
+            item.quantity = 0
         await self.db.commit()
         return True
 
@@ -10519,8 +11193,10 @@ class InventoryService:
         """Deactivate (soft-delete) a storage area, or None if not in the org.
 
         Raises ``StorageAreaNotEmptyError`` while active items are stored in it
-        or active areas are nested under it — the same two counts the storage
-        areas page shows, so the server refuses exactly what the page does.
+        or active areas are nested under it, the two counts the storage areas
+        page shows. A lost or stolen item recorded there blocks it too, and is
+        named separately because the page does not list it: when it is found it
+        comes back with this area on it.
         """
         area = (
             await self.db.execute(
@@ -10542,6 +11218,16 @@ class InventoryService:
             )
             or 0
         )
+        missing_count = (
+            await self.db.scalar(
+                select(func.count(InventoryItem.id))
+                .where(InventoryItem.organization_id == organization_id)
+                .where(InventoryItem.storage_area_id == area.id)
+                .where(InventoryItem.active.is_(False))
+                .where(InventoryItem.is_findable)
+            )
+            or 0
+        )
         child_count = (
             await self.db.scalar(
                 select(func.count(StorageArea.id))
@@ -10551,8 +11237,8 @@ class InventoryService:
             )
             or 0
         )
-        if item_count or child_count:
-            raise StorageAreaNotEmptyError(item_count, child_count)
+        if item_count or child_count or missing_count:
+            raise StorageAreaNotEmptyError(item_count, child_count, missing_count)
 
         area.is_active = False
         await self.db.commit()
@@ -11479,6 +12165,14 @@ class InventoryService:
             unit_cost=data["unit_cost"],
             created_by=current_user_id,
         )
+        note_stock_change(
+            lot,
+            StockMovementReason.RECEIVED,
+            actor_id=current_user_id,
+            detail=(
+                f"PO {row.purchase_order_number}" if row.purchase_order_number else None
+            ),
+        )
         self.db.add(lot)
         await self.db.flush()
         receipt = ReorderReceipt(
@@ -12094,16 +12788,43 @@ class InventoryService:
         organization_id: UUID | str,
         issued_by: UUID,
         selections: Optional[Dict[str, str]] = None,
-    ) -> Tuple[Optional[List[ItemIssuance | ItemAssignment]], Optional[str]]:
+        idempotency_key: Optional[str] = None,
+    ) -> Tuple[int, Optional[str]]:
         """Issue all items in a kit to a member. A deleted kit is not found.
 
         ``selections`` maps a line id to the row the quartermaster chose for
         it, which must be a size of that line's own product. A size-selectable
         line with no selection falls back to the member's recorded size, then
-        to the row stored on the line -- the behaviour callers had before
-        sizes were resolved, so an API client that sends no body is unchanged
-        apart from now getting the member's size where one is on file.
+        to the row stored on the line.
+
+        Returns how many items were issued. A resend with the same
+        ``idempotency_key`` answers with the first one's count.
         """
+        try:
+            claim, prior = await self._claim_stock_request(
+                organization_id, StockRequestKind.KIT_ISSUE, idempotency_key, kit_id
+            )
+        except StockRequestKeyReusedError as e:
+            return 0, str(e)
+        if prior is not None:
+            return len(prior), None
+        issuances, error = await self._issue_kit_to_member(
+            kit_id, user_id, organization_id, issued_by, selections, claim
+        )
+        if error or issuances is None:
+            await self._release_stock_request(claim)
+            return 0, error or "The kit could not be issued"
+        return len(issuances), None
+
+    async def _issue_kit_to_member(
+        self,
+        kit_id: UUID,
+        user_id: UUID,
+        organization_id: UUID | str,
+        issued_by: UUID,
+        selections: Optional[Dict[str, str]],
+        claim: Optional[_StockClaim],
+    ) -> Tuple[Optional[List[ItemIssuance | ItemAssignment]], Optional[str]]:
         try:
             kit = await self.get_equipment_kit_by_id(
                 kit_id, organization_id, active_only=True
@@ -12206,6 +12927,7 @@ class InventoryService:
                 if result:
                     issuances.append(result)
 
+            await self._settle_stock_request(claim, [str(row.id) for row in issuances])
             await self.db.commit()
             return issuances, None
         except Exception as e:

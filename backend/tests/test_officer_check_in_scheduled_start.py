@@ -18,6 +18,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
+from app.models.event import RSVPStatus
 from app.services.event_service import EventService
 
 pytestmark = pytest.mark.unit
@@ -50,6 +51,7 @@ def _event(start, end, **overrides):
 
 def _rsvp():
     return SimpleNamespace(
+        status=RSVPStatus.GOING,
         checked_in=False,
         checked_in_at=None,
         checked_out_at=None,

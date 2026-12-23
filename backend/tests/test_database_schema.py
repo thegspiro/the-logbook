@@ -581,6 +581,9 @@ class TestColumnConstraints:
             # short_link_clicks: the row is the click, stamped when it
             # happened and never updated.
             "clicked_at",
+            # inventory_stock_movements: the row is the movement, stamped when
+            # the count changed and never updated.
+            "moved_at",
         }
         missing_timestamp = []
         for table_name, table in _tables.items():

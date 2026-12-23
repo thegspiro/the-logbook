@@ -110,7 +110,10 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   skill row pinned on top; member names wrap within a 7rem column instead of
   truncating
 - **Expiring Certifications** — Tiered alerts at 90/60/30/7 days with
-  escalation for expired certs
+  escalation for expired certs. The in-app half of an escalation goes out once;
+  if its email fails it is tried again on each of the next three days, then
+  given up _(2026-12-22, #5578, NOTIF2-12)_. Before, everyone was alerted
+  again every day while mail was down
 - **Monthly Training Emails** _(2026-12-09, #5095)_ — a member summary to
   every graded member, an out-of-compliance report to the training officer's
   positions, and a chief's escalation of members past a requirement's limit.
@@ -162,8 +165,8 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   which it leaves out and why, and warns when they would pass the member's
   limit _(2026-12-05, #4973)_. The event's **Attendance** tab shows
   **Excuse pending**, **Excused**, **Excuse denied** or **Excuse expired**
-  beside a decliner, never the reason. A decliner who has not asked is reminded once, 24 hours
-  before the deadline, in the app and by email (Training and certification
+  beside a decliner, never the reason. A decliner who has not asked is reminded once for each deadline
+  (a moved session is reminded about again, MM7-10, 2026-12-22), 24 hours before it, in the app and by email (Training and certification
   reminders). With the policy off, the event page says the department does
   not take requests instead of showing nothing; a request's history names the
   officer whose move or cancellation reopened or voided it _(2026-12-02,
@@ -1337,6 +1340,11 @@ and `calls` stays fed by shift reports only, so nothing is counted twice. The
 shared table is `EVALUATION_REQUIREMENT_TARGETS` in
 `app/services/shift_evaluation_rules.py`.
 
+- **Every change to a submitted evaluation is kept** (2026-12-22, SCH2-42,
+  migration `f3a8d15c7e42`). `ShiftEvaluationService._save` locks the row and
+  writes the replaced answers to `shift_evaluation_versions` (encrypted) with
+  the person and time; `evaluation_changes` turns them into the before-and-after
+  list on the detail response.
 - **Frozen at shift end** (#4312, migration `611204dcf8d1`). After a department
   shift ends, `ShiftEvaluationService._requirements` stores each crew member's
   requirements in `shifts.evaluation_requirements` (nullable JSON, NULL = not
@@ -1788,7 +1796,7 @@ full-screen, with an `sr-only` heading on each screen.
 - **Flagged for the owner** (`docs/KNOWN_LIMITATIONS.md`): TR2-33 (Shift
   Compliance and training rolling windows start on different days), TR2-34
   (reversing an approval commits partway), TR2-35 (a broken tier setting is
-  ignored without a log).
+  now logged and named on the report, 2026-12-22).
 
 **App review B22 pass 8** (#4981; `docs/app-review/compliance-skills.md`):
 
@@ -1803,9 +1811,8 @@ full-screen, with an `sr-only` heading on each screen.
   History** show a failed load with **Try again** instead of "No published
   templates found", "isn't one of yours" or "No reports generated yet"; four
   compliance officer dashboard sections gain **Try again** (CS8-F1 to F5).
-- **Flagged** (CS8-5): a **Quarterly** auto report covers the last month of
-  the quarter, not the quarter. Owner decision 2026-12-16: it will cover the
-  whole quarter; not yet built.
+- **Built 2026-12-22** (CS8-5): a **Quarterly** auto report covers the whole
+  quarter, and a missed report is caught up later that month (CS6-8).
 
 ---
 
@@ -1853,8 +1860,7 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
   day with a half-open end, as `admin_hours_service` does, not UTC.
 - **Check it yourself:** CS7-10, "Email this report to…" also sends to
   `report_email_recipients` (owner decision 2026-12-16: only the addresses
-  typed; not yet built); CS7-11, `POST /training/skills-testing/tests`
-  accepts a candidate who is not a current member.
+  typed; not yet built).
 
 ---
 
@@ -2198,16 +2204,17 @@ template may have left since.
   edit (Update, Cancel, or deleting that submission) empties the form, so the
   next Submit does not file a second copy.
 - **Member Visibility Settings.** A refused save now says why.
-- **Decided, not yet built** (TR2-5 to TR2-9, owner decisions 2026-12-15, in
+- **Built 2026-12-22** (TR2-6, TR2-7, TR2-9; owner decisions 2026-12-15): the
+  tier's "Exempt from training requirements" applies everywhere members are
+  graded (`TierExemptions` in `training_compliance.py`); a self-report any
+  active requirement would credit goes to review even under auto-approve; My
+  Training shows the newest certificate per course and the server leaves voided
+  records out.
+- **Decided, not built in this change** (TR2-5, TR2-8, in
   `docs/KNOWN_LIMITATIONS.md` → "Training — Decisions From App Review B18
   Pass 6"): remove the one-month floor on leave proration so a fully excused
-  period counts as met; apply the tier's "Exempt from training requirements"
-  everywhere members are graded; send a self-report any active requirement
-  would credit to review even under auto-approve; require a second officer
-  for an officer's own created, imported or edited record (qualifications
-  included); show the newest certificate per course on My Training and leave
-  voided records out on the server. Until built, the behaviour described
-  above stands.
+  period counts as met; require a second officer for an officer's own created,
+  imported or edited record (qualifications included).
 
 ## Certification expiry on the matrix, its CSV and printout _(2026-11-23)_
 

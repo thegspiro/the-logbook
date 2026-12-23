@@ -22,9 +22,11 @@ from app.models.membership_pipeline import (
     ActionType,
     PipelineStepType,
     ProspectStatus,
+    ReferenceOutcome,
 )
 from app.schemas.base import UTCDateTime, UTCResponseBase
 from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.utils.phone_numbers import validate_contact_phone
 
 # step_type / action_type / status map to strict MySQL ENUM columns, but were
 # typed as free str and inserted raw (create_step/update_step, update_prospect's
@@ -378,6 +380,13 @@ class RecruitmentPauseRequest(BaseModel):
             "is made inactive; null keeps it until recruitment re-opens"
         ),
     )
+    expect_paused: Optional[bool] = Field(
+        None,
+        description=(
+            "Whether the caller last saw recruitment paused. When that is no "
+            "longer so, the request is refused with 409 and changes nothing"
+        ),
+    )
 
 
 class RecruitmentStatusResponse(UTCResponseBase):
@@ -561,6 +570,7 @@ class StepProgressResponse(UTCResponseBase):
     prospect_id: UUID
     step_id: UUID
     status: str
+    entered_at: Optional[datetime] = None
     completed_at: Optional[datetime] = None
     completed_by: Optional[UUID] = None
     notes: Optional[str] = None
@@ -942,6 +952,16 @@ class TransferProspectRequest(BaseModel):
     emergency_contacts: Optional[List[Dict[str, Any]]] = Field(
         None, description="Emergency contacts for the new member"
     )
+
+    @field_validator("emergency_contacts")
+    @classmethod
+    def _valid_contact_phones(
+        cls, v: Optional[List[Dict[str, Any]]]
+    ) -> Optional[List[Dict[str, Any]]]:
+        for contact in v or []:
+            contact["phone"] = validate_contact_phone(str(contact.get("phone") or ""))
+        return v
+
     membership_type: Optional[str] = Field(
         None,
         description=(
@@ -973,6 +993,13 @@ class TransferProspectRequest(BaseModel):
         None,
         max_length=2000,
         description="Coordinator's notes on the conversion, kept in the activity log",
+    )
+    confirm_name_match: bool = Field(
+        default=False,
+        description=(
+            "The officer has checked that a member with the same name is a "
+            "different person. A matching email is refused regardless"
+        ),
     )
 
     @model_validator(mode="after")
@@ -1043,6 +1070,7 @@ class ProspectDocumentResponse(UTCResponseBase):
     file_size: int = 0
     mime_type: Optional[str] = None
     uploaded_by: Optional[UUID] = None
+    uploaded_by_applicant: bool = False
     created_at: datetime
 
     model_config = _response_config
@@ -1192,6 +1220,89 @@ class InterviewResponse(UTCResponseBase):
     model_config = _response_config
 
 
+# --- Reference Schemas ---
+
+
+class ReferenceCreate(BaseModel):
+    """A person asked about the applicant.
+
+    ``outcome`` and ``contacted_on`` stay empty until they are contacted.
+    """
+
+    name: str = Field(..., min_length=1, max_length=200)
+    reference_type: Optional[str] = Field(None, max_length=100)
+    contact_info: Optional[str] = Field(None, max_length=500)
+    contacted_on: Optional[date] = None
+    outcome: Optional[ReferenceOutcome] = None
+    notes: Optional[str] = Field(None, max_length=5000)
+
+    @field_validator("name")
+    @classmethod
+    def _name_is_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Enter the reference's name")
+        return value.strip()
+
+
+class ReferenceUpdate(BaseModel):
+    """A partial update: an absent field is left alone, null clears it."""
+
+    name: Optional[str] = Field(None, min_length=1, max_length=200)
+    reference_type: Optional[str] = Field(None, max_length=100)
+    contact_info: Optional[str] = Field(None, max_length=500)
+    contacted_on: Optional[date] = None
+    outcome: Optional[ReferenceOutcome] = None
+    notes: Optional[str] = Field(None, max_length=5000)
+
+    @field_validator("name")
+    @classmethod
+    def _name_is_not_blank(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and not value.strip():
+            raise ValueError("Enter the reference's name")
+        return value.strip() if value is not None else None
+
+
+class ReferenceResponse(UTCResponseBase):
+    """A recorded reference"""
+
+    id: UUID
+    prospect_id: UUID
+    step_id: Optional[UUID] = None
+    name: str
+    reference_type: Optional[str] = None
+    contact_info: Optional[str] = None
+    contacted_on: Optional[date] = None
+    outcome: Optional[ReferenceOutcome] = None
+    notes: Optional[str] = None
+    recorded_by_name: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = _response_config
+
+
+class ReferenceCheckProgress(BaseModel):
+    """Where the applicant's current Reference Check stage stands.
+
+    ``complete`` is the server's own grading: it counts references with an
+    outcome, leaving out anyone who could not be reached.
+    """
+
+    step_id: str
+    required_count: int
+    answered_count: int
+    unfavorable_count: int
+    required_before_advance: bool
+    complete: bool
+
+
+class ProspectReferencesResponse(BaseModel):
+    """An applicant's references, and the current stage's progress if it is one."""
+
+    references: List[ReferenceResponse] = []
+    stage: Optional[ReferenceCheckProgress] = None
+
+
 # --- Follow-up Form Schemas ---
 
 # Bounds for what a public follow-up request may carry. The field-by-field
@@ -1291,15 +1402,19 @@ class InterviewPositionProgress(BaseModel):
 class InterviewRequirementProgress(BaseModel):
     """Where the applicant's current Interview Requirement stage stands.
 
-    ``recommendation_met`` is None when the stage asks for no recommendation,
-    and also for a caller who sees only their own interview: whether another
-    interviewer recommended the applicant is part of their assessment.
+    ``recorded_count`` is how many different members have interviewed, and
+    ``recommended_count`` how many of them gave the recommendation the stage
+    asks for. ``recommended_count`` and ``recommendation_met`` are None when
+    the stage asks for no recommendation, and also for a caller who sees only
+    their own interview: whether another interviewer recommended the applicant
+    is part of their assessment.
     """
 
     step_id: str
     required_count: int
     recorded_count: int
     required_recommendation: Optional[str] = None
+    recommended_count: Optional[int] = None
     recommendation_met: Optional[bool] = None
     positions: List[InterviewPositionProgress] = []
     complete: bool
@@ -1317,6 +1432,9 @@ class FollowUpAnswer(BaseModel):
     field_id: str
     label: str
     answer: Optional[str] = None
+    # The answer is a file or signature, downloaded through the interview
+    # route's ``/answers/{field_id}/file``.
+    has_file: bool = False
     is_sensitive: bool = False
     withheld: bool = False
 

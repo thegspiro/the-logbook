@@ -10,8 +10,9 @@ the end of the month *before* the date it is given, so those requirements are
 graded with the 1st of the next month and merged in (:func:`grade_as_of`).
 
 **"Out since".** For each unmet requirement the lapse is dated by what the
-data already holds (:func:`lapse_since`): a certificate's expiry date; the day
-after a rolling requirement was last seen met; a passed catch-up deadline. A
+data already holds (:func:`lapse_since`), always as the first day out: the day
+after a certificate's expiry date, after a rolling requirement was last seen
+met, or after a passed catch-up deadline. A
 requirement unmet with none of those is dated by the first month-end it was
 seen unmet, kept in ``training_unmet_since`` and cleared in the first month its
 lapse is no longer reported (met, or not applying for a while). A
@@ -49,12 +50,12 @@ from app.services.training_compliance import (
     CATCH_UP_STATUS,
     NOT_YET_HELD_STATUS,
     UNGRADED_STATUSES,
-    ComplianceGrading,
     MemberCompliance,
     RequirementEvaluation,
     catch_up_deadline,
     counted_through,
     grade_org_members,
+    load_compliance_grading,
     member_join_date,
     requirement_as_of,
     tally_standing,
@@ -199,7 +200,7 @@ def lapse_since(
     if ev.status == _EXPIRED:
         expired_on = _iso(ev.expiry_date)
         if expired_on is not None:
-            return expired_on
+            return expired_on + timedelta(days=1)
     if is_rolling(req) and last_met is not None and last_met < as_of:
         return last_met + timedelta(days=1)
     cutoff = getattr(req, "new_member_cutoff_date", None)
@@ -214,7 +215,7 @@ def lapse_since(
         and deadline < as_of
         and (window_start is None or deadline >= window_start)
     ):
-        return deadline
+        return deadline + timedelta(days=1)
     return unmet_since
 
 
@@ -306,7 +307,7 @@ async def grade_as_of(
     later = {
         str(g.member.id): {str(req.id): ev for req, ev in g.evaluations} for g in second
     }
-    grading = ComplianceGrading.from_config(config)
+    grading = await load_compliance_grading(db, org_id, config)
     merged: list[MemberCompliance] = []
     for graded in first:
         theirs = later.get(str(graded.member.id), {})

@@ -236,6 +236,10 @@ class TestCollidingPositionAndBallotItemRequireBothEligibility:
         under BOTH the item and the plain position must still be able to
         vote and see the candidate."""
         data = setup_colliding_election
+        await db_session.execute(
+            text("UPDATE elections SET position_eligibility = NULL WHERE id = :id"),
+            {"id": data["election_id"]},
+        )
         svc = ElectionService(db_session)
         token, raw = await svc._generate_voting_token(
             user_id=uuid.UUID(data["voter_id"]),

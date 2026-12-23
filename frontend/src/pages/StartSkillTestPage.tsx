@@ -596,7 +596,7 @@ export const StartSkillTestPage: React.FC = () => {
               <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <p className="text-sm">
                 This skill sheet is for assigned members only, so only an officer can test someone else on it. You can
-                still practise it yourself.
+                still practice it yourself.
               </p>
             </div>
           )}

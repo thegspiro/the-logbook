@@ -86,29 +86,33 @@ export const ScanCodeField: React.FC<ScanCodeFieldProps> = ({ viewportId, label,
         <label htmlFor={inputId} className="form-label">
           {label}
         </label>
-        <div className="flex gap-2">
-          <input
-            id={inputId}
-            className="form-input"
-            value={value}
-            onChange={(e) => setValue(e.target.value)}
-            autoComplete="off"
-            // A handheld scanner types into whatever has focus.
-            autoFocus
-          />
-          <button type="submit" className="btn-secondary btn-sm inline-flex items-center gap-1.5">
-            <ScanLine className="h-3.5 w-3.5" /> {submitLabel}
-          </button>
-          <button
-            type="button"
-            onClick={() => void toggleCamera()}
-            disabled={cameraUnavailable !== null}
-            title={cameraUnavailable ?? undefined}
-            className="btn-secondary btn-sm inline-flex items-center gap-1.5"
-          >
-            {scanning ? <CameraOff className="h-3.5 w-3.5" /> : <Camera className="h-3.5 w-3.5" />}
-            {scanning ? 'Stop camera' : 'Camera'}
-          </button>
+        <div className="flex flex-wrap gap-2">
+          <div className="field-min flex-1">
+            <input
+              id={inputId}
+              className="form-input"
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              autoComplete="off"
+              // A handheld scanner types into whatever has focus.
+              autoFocus
+            />
+          </div>
+          <div className="flex shrink-0 gap-2">
+            <button type="submit" className="btn-secondary btn-sm inline-flex items-center gap-1.5">
+              <ScanLine className="h-3.5 w-3.5" /> {submitLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => void toggleCamera()}
+              disabled={cameraUnavailable !== null}
+              title={cameraUnavailable ?? undefined}
+              className="btn-secondary btn-sm inline-flex items-center gap-1.5"
+            >
+              {scanning ? <CameraOff className="h-3.5 w-3.5" /> : <Camera className="h-3.5 w-3.5" />}
+              {scanning ? 'Stop camera' : 'Camera'}
+            </button>
+          </div>
         </div>
       </form>
       <div className={`relative overflow-hidden rounded-lg ${scanning ? '' : 'hidden'}`}>

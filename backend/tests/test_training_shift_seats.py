@@ -32,6 +32,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.models.operational_rank import OperationalRank
 from app.models.qualification import MemberQualification
 from app.models.training import (
     BasicApparatus,
@@ -1587,6 +1588,19 @@ class TestNobodyRidesWithoutASeat:
         self, db_session, dept, free
     ):
         svc = SchedulingService(db_session)
+        db_session.add(
+            OperationalRank(
+                organization_id=dept.org,
+                rank_code="officer_rank",
+                display_name="Officer Rank",
+                eligible_positions=["officer", "firefighter"],
+            )
+        )
+        await db_session.execute(
+            sa.update(User)
+            .where(User.id == dept.users["olive"])
+            .values(rank="officer_rank")
+        )
         rig = await _rig(db_session, dept, ENGINE)
         shift, err = await _on_rig(svc, dept, rig, training=IN_A_FIREFIGHTERS_SEAT)
         assert err is None, err

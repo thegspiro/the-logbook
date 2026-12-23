@@ -4,11 +4,11 @@ Meeting Minutes Models
 Database models for meeting minutes, motions, action items, and templates.
 """
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Optional
 
-from sqlalchemy import JSON, Boolean, DateTime
+from sqlalchemy import JSON, Boolean, Date, DateTime
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import Float, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -626,6 +626,22 @@ class MeetingMinutes(Base):
     # rather than one rebuilt from today's roster.
     quorum_required: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     quorum_basis: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    # A result an officer set by hand in place of the calculated one, with who
+    # and why (MM6-20). While the reason is set, quorum_met is that officer's
+    # answer; the count and the bar beside it are still calculated. The name
+    # is kept as text so the record survives the account.
+    quorum_override_reason: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True
+    )
+    quorum_override_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    quorum_override_by_name: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True
+    )
+    quorum_override_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     # Quorum configuration for this meeting
     # quorum_type: "count" (absolute headcount) or "percentage" (of active members)
@@ -996,6 +1012,24 @@ class ActionItem(Base):
     # reminder task reads it to send each reminder once, and to space repeat
     # reminders on an overdue item.
     last_reminded_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # The department-local day the due-date reminder last went to the bell, so
+    # a second run that day adds nothing (MM6-22, pitfall #36).
+    reminder_bell_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # Who was emailed that this item is theirs, and when. Re-approving
+    # reopened minutes emails only an assignee this does not already name, so
+    # an item handed to somebody else in the correction is still announced.
+    assignment_emailed_to: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_minutes_action_items_assignment_emailed_to",
+        ),
+        nullable=True,
+    )
+    assignment_emailed_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
 
