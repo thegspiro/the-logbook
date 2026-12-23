@@ -260,6 +260,14 @@ attendance, the Secretary's attendance dashboard, evaluation snapshots and
 session-attendance requirements read every meeting, so figures do not change
 with who is reading.
 
+**Busy blocks on the calendar.** A member outside the audience sees, on the
+Events calendar, a "Private meeting" entry on each day a restricted meeting
+holds a room: its start, end and room name, and nothing else. It does not
+open. A virtual meeting, a meeting with only a typed-in place and a cancelled
+or draft meeting hold no room and show nothing. `events.manage` holders see
+the meeting itself instead. There is no separate room-schedule page; the room
+tablet display leaves restricted meetings out.
+
 **Refused on a restricted event** (400):
 
 - A request to be excused: "This business meeting is restricted to an

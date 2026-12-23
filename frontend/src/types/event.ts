@@ -1348,6 +1348,16 @@ export type VenuePreference = 'their_location' | 'our_station' | 'either';
  * (GET /events/outreach-calendar). A fill pair is null when the event has no
  * live signup sheet, or no apparatus crew, so "none" never reads as "empty".
  */
+/**
+ * A room a restricted meeting holds, as a member outside its audience sees it:
+ * the time and the room, nothing that names the meeting.
+ */
+export interface EventBusyBlock {
+  start_datetime: string;
+  end_datetime: string;
+  location_name: string;
+}
+
 export interface OutreachCalendarItem {
   event_id: string;
   title: string;

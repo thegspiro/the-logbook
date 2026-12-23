@@ -332,6 +332,18 @@ export const eventService = {
     return asArray(response.data);
   },
 
+  /**
+   * The rooms restricted meetings hold in [start, end) that the caller is not
+   * invited to: time and room only. Empty for an events manager, who sees the
+   * meetings themselves. At most 93 days.
+   */
+  async getBusyBlocks(start: string, end: string): Promise<import('../types/event').EventBusyBlock[]> {
+    const response = await api.get<import('../types/event').EventBusyBlock[]>('/events/busy-blocks', {
+      params: { start, end },
+    });
+    return asArray(response.data);
+  },
+
   /** The volunteer signup sheet staffing an outreach event (events.manage). */
   async getStaffing(eventId: string): Promise<import('../types/event').EventStaffing> {
     const response = await api.get<import('../types/event').EventStaffing>(`/events/${eventId}/staffing`);

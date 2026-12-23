@@ -75,6 +75,7 @@ from app.schemas.event import (
     EligibleMemberResponse,
     EndEventResponse,
     EventAttendeeResponse,
+    EventBusyBlock,
     EventCancel,
     EventCreate,
     EventListItem,
@@ -1894,6 +1895,29 @@ async def get_outreach_calendar(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
     return [OutreachCalendarItem(**row) for row in rows]
+
+
+@router.get("/busy-blocks", response_model=list[EventBusyBlock])
+async def list_busy_blocks(
+    start: datetime = Query(...),
+    end: datetime = Query(...),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    The rooms restricted meetings hold in a date range, for a member outside
+    their audience: start, end and room only. At most 93 days. Empty for a
+    viewer who sees every event.
+
+    **Authentication required**
+    """
+    try:
+        rows = await EventService(db).list_busy_blocks(
+            current_user.organization_id, start, end
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
+    return [EventBusyBlock(**row) for row in rows]
 
 
 @router.get("/{event_id}", response_model=EventResponse)
