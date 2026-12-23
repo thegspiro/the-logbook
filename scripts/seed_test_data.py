@@ -6,7 +6,7 @@ Usage:
     python scripts/seed_test_data.py
 
 Environment variables (or edit the defaults below):
-    BASE_URL        — Backend API base URL (default: http://localhost:8000)
+    BASE_URL        — Backend API base URL (default: http://localhost:3001)
     ADMIN_USERNAME  — Admin account username
     ADMIN_PASSWORD  — Admin account password
 
@@ -29,7 +29,7 @@ except ImportError:
     sys.exit("ERROR: 'requests' package not found. Install with: pip install requests")
 
 # ─── Configuration ────────────────────────────────────────────────────
-BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000").rstrip("/")
+BASE_URL = os.environ.get("BASE_URL", "http://localhost:3001").rstrip("/")
 API = f"{BASE_URL}/api/v1"
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "")
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
@@ -135,8 +135,18 @@ created_users: list[dict] = []
 course_ids: dict[str, str] = {}
 
 
+def send_csrf_token(response, *_args, **_kwargs):
+    """Repeat the CSRF cookie as the header every change must carry."""
+    token = session.cookies.get("csrf_token") or response.cookies.get("csrf_token")
+    if token:
+        session.headers["X-CSRF-Token"] = token
+
+
+session.hooks["response"].append(send_csrf_token)
+
+
 def login():
-    """Authenticate and store the access token."""
+    """Sign in. The session is kept in cookies, as it is in the browser."""
     resp = session.post(f"{API}/auth/login", json={
         "username": ADMIN_USERNAME,
         "password": ADMIN_PASSWORD,
@@ -144,8 +154,10 @@ def login():
     if resp.status_code != 200:
         print(f"Login failed ({resp.status_code}): {resp.text}")
         sys.exit(1)
-    token = resp.json()["access_token"]
-    session.headers["Authorization"] = f"Bearer {token}"
+    if resp.json().get("mfa_required"):
+        sys.exit(
+            "ERROR: this account needs a two-factor code. Use an account without one."
+        )
     print(f"  Logged in as {ADMIN_USERNAME}")
 
 
@@ -277,8 +289,9 @@ def create_member(idx: int) -> Optional[dict]:
         return None
 
 
-def create_training_records(user: dict):
-    """Create 3-8 training records for a member."""
+def create_training_records(user: dict) -> int:
+    """Create 3-8 training records for a member; return how many were saved."""
+    saved = 0
     hire_date = date.fromisoformat(user["hire_date"])
     num_records = random.randint(3, 8)
 
@@ -363,8 +376,11 @@ def create_training_records(user: dict):
             payload["course_id"] = course_ids[tc["name"]]
 
         resp = session.post(f"{API}/training/records", json=payload)
-        if resp.status_code not in (200, 201):
+        if resp.status_code in (200, 201):
+            saved += 1
+        else:
             print(f"    WARN: Training record for {user['name']} / {tc['name']} failed ({resp.status_code}): {resp.text[:100]}")
+    return saved
 
 
 # ─── Main ─────────────────────────────────────────────────────────────
@@ -407,10 +423,8 @@ def main():
         user = create_member(i)
         if user:
             created_users.append(user)
-            create_training_records(user)
+            total_records += create_training_records(user)
             success += 1
-            # Count approximate records
-            total_records += random.randint(3, 8)  # rough estimate
             if i % 10 == 0:
                 print(f"  ... {i}/100 members processed ({success} created)")
         else:
@@ -422,7 +436,7 @@ def main():
     print("  Done!")
     print(f"  Members created:  {success}/100")
     print(f"  Courses available: {len(course_ids)}")
-    print(f"  Training records:  ~{total_records} (3-8 per member)")
+    print(f"  Training records:  {total_records}")
     print("=" * 60)
 
     # Rank breakdown

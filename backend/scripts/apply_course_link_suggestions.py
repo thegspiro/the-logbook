@@ -24,7 +24,9 @@ of these tiers:
   * ``contains-name`` — a course's full name appears inside the stored text, as
                         in "ICS-100: Introduction to the Incident Command
                         System" carrying the library's "ICS-100". The stored
-                        text is a verbose spelling of that course.
+                        text is a verbose spelling of that course. The name
+                        must stand on its own there: "EMR" is not in
+                        "EMResponder".
 
 Two tiers are deliberately **never** applied, only reported:
 
@@ -79,6 +81,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import sys
 from datetime import datetime, timezone
 
@@ -127,7 +130,7 @@ def _candidates(text: str, courses):
 
         if needle == name or (code and needle == code):
             found.append((course, "exact"))
-        elif name and name in needle:
+        elif name and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", needle):
             # Stored text spells out this course's name in full.
             found.append((course, "contains-name"))
         elif name and needle in name:
@@ -352,8 +355,8 @@ async def _apply(db, plan, rollback_path):
     if not rollback:
         return 0
 
-    await db.commit()
-
+    # Before the commit: a path that cannot be written must stop the run while
+    # there is still nothing to undo. --restore skips a change that never landed.
     if rollback_path:
         payload = {
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -364,6 +367,8 @@ async def _apply(db, plan, rollback_path):
             json.dump(payload, handle, indent=2)
         print(f"\nRollback written to {rollback_path} ({len(rollback)} requirement(s))")
         print("  Undo with: --restore " + rollback_path)
+
+    await db.commit()
 
     return len(rollback)
 
