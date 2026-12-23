@@ -2,6 +2,7 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import {
   buildAdminHoursClockInUrl,
   buildEventCheckInUrl,
+  parseEventCheckInCode,
   buildInventoryTagUrl,
   buildRoomCheckInUrl,
   buildShiftCheckInUrl,
@@ -109,6 +110,15 @@ describe('parseNfcTagPath — event check-in', () => {
 
   it('tolerates a trailing slash and surrounding whitespace', () => {
     expect(parseNfcTagPath(`  ${ORIGIN}/events/abc123/check-in/  `, ORIGIN)?.path).toBe('/events/abc123/check-in');
+  });
+
+  it('keeps a check-in code and drops one that is not a plausible code', () => {
+    expect(parseNfcTagPath(`${ORIGIN}/events/abc123/check-in?code=eKey&next=//evil.com`, ORIGIN)?.path).toBe(
+      '/events/abc123/check-in?code=eKey'
+    );
+    expect(parseNfcTagPath(`${ORIGIN}/events/abc123/check-in?code=//evil.com`, ORIGIN)?.path).toBe(
+      '/events/abc123/check-in'
+    );
   });
 
   it('rejects a deeper events route the tag has no business naming', () => {
@@ -260,12 +270,23 @@ describe('parseNfcTagPath — hostile payloads', () => {
 
 describe('tag URL builders round-trip through the parser', () => {
   it('builds and parses an event check-in URL', () => {
-    const url = buildEventCheckInUrl('abc123', ORIGIN);
-    expect(url).toBe(`${ORIGIN}/events/abc123/check-in`);
+    const url = buildEventCheckInUrl('abc123', 'eKey-1', ORIGIN);
+    expect(url).toBe(`${ORIGIN}/events/abc123/check-in?code=eKey-1`);
     expect(parseNfcTagPath(url, ORIGIN)).toEqual({
       target: NfcTagTarget.EVENT_CHECK_IN,
-      path: '/events/abc123/check-in',
+      path: '/events/abc123/check-in?code=eKey-1',
     });
+  });
+
+  it('reads the event and code out of a scanned event code, and nothing else', () => {
+    expect(parseEventCheckInCode(`${ORIGIN}/events/abc123/check-in?code=qNow`, ORIGIN)).toEqual({
+      eventId: 'abc123',
+      code: 'qNow',
+    });
+    expect(parseEventCheckInCode(`${ORIGIN}/events/abc123/check-in`, ORIGIN)).toBeNull();
+    expect(parseEventCheckInCode(`${ORIGIN}/locations/room-7/check-in?code=rKey`, ORIGIN)).toBeNull();
+    expect(parseEventCheckInCode('https://evil.com/events/abc123/check-in?code=qNow', ORIGIN)).toBeNull();
+    expect(parseEventCheckInCode('0012345', ORIGIN)).toBeNull();
   });
 
   it('builds and parses an admin hours clock-in URL', () => {
@@ -281,11 +302,11 @@ describe('tag URL builders round-trip through the parser', () => {
   });
 
   it('builds and parses a room check-in URL', () => {
-    const url = buildRoomCheckInUrl('room-7', ORIGIN);
-    expect(url).toBe(`${ORIGIN}/locations/room-7/check-in`);
+    const url = buildRoomCheckInUrl('room-7', 'rKey-1', ORIGIN);
+    expect(url).toBe(`${ORIGIN}/locations/room-7/check-in?code=rKey-1`);
     expect(parseNfcTagPath(url, ORIGIN)).toEqual({
       target: NfcTagTarget.ROOM_CHECK_IN,
-      path: '/locations/room-7/check-in',
+      path: '/locations/room-7/check-in?code=rKey-1',
     });
   });
 

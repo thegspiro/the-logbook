@@ -131,6 +131,7 @@ itself is the real UI; only the data behind it is substituted:
 | `events-waitlist`           | One unanswered event reported as full                                      |
 | `scheduling-not-eligible`   | The eligibility answer replaced with "not cleared"                         |
 | `scheduling-pick-up`        | One open swap from another member                                          |
+| `events-check-in-page`      | A scanned code's pass added to the real QR data, as after a scan           |
 | `events-check-out`          | The member's own check-in time added to the real QR data                   |
 | `events-page-check-in`      | The event's check-in window set around now, so the Check In button shows   |
 | `events-page-checked-in`    | The same event reported as attended, so the You're checked in badge shows  |

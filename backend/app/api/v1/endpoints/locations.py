@@ -7,6 +7,7 @@ Endpoints for location management including CRUD operations and event queries.
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -18,6 +19,7 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, handle_service_errors, safe_error_detail
+from app.models.location import Location
 from app.models.user import User
 from app.schemas.location import (
     LocationBadgeCheckInUpdate,
@@ -27,6 +29,7 @@ from app.schemas.location import (
     LocationResponse,
     LocationUpdate,
 )
+from app.services.event_check_in_code import room_tag_key
 from app.services.location_display import build_location_display
 from app.services.location_service import LocationInUseError, LocationService
 from app.utils.nfc_integration import nfc_id_cards_enabled
@@ -152,6 +155,30 @@ async def create_location(
     return _location_to_response(
         location, include_display_code=can_view_kiosk_display_codes(current_user)
     )
+
+
+@router.get("/check-in-tag-keys", response_model=dict[str, str])
+async def get_check_in_tag_keys(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("locations.manage_nfc_tags")),
+):
+    """
+    The code to write on each room's NFC tag, by location id
+
+    A tag without its room's code still opens the check-in page, but the member
+    is then asked to scan the event's QR code. The codes do not expire.
+
+    **Authentication required**
+    **Permissions required:** locations.manage_nfc_tags
+    """
+    organization_id = str(current_user.organization_id)
+    ids = await db.scalars(
+        select(Location.id).where(Location.organization_id == organization_id)
+    )
+    return {
+        str(location_id): room_tag_key(organization_id, str(location_id))
+        for location_id in ids
+    }
 
 
 @router.get("/{location_id}", response_model=LocationResponse)

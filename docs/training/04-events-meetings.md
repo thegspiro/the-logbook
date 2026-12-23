@@ -711,7 +711,20 @@ they leave. The usual way is a QR code shown at the door.
    events has no More menu and finds **View QR Code** beside the title. It is
    not offered on a draft, or once check-in can no longer succeed (see
    [After an event has ended](#after-an-event-has-ended)).
-3. Show the code on a screen, or print it for the entrance.
+3. Leave that page open on a screen at the entrance: a laptop, a tablet or a
+   room display.
+
+_(2026-12-22)_ **The check-in code changes every minute and cannot be
+printed.** It used to be one fixed code, so a member could keep a photo of it
+and check in from home. A member now needs the code that is on the screen at
+the event. Each code keeps working for two to three minutes after it appears,
+which is enough time to scan it, sign in and check in. **Print QR Code** is
+gone from this page. The guest code is still printed, because guests have no
+account to sign in with.
+
+If the page loses its connection, it says that the code may stop working. If
+you have no screen to put up, use an [NFC tag](#nfc-tags--a-second-way-in) or
+check members in yourself with **Check In**.
 
 ![Event QR code display page for member self check-in, its check-in window open](./images/04-04-event-qr-code.png)
 
@@ -743,15 +756,24 @@ meant to be put up at the door. The optional RSVP button on an event that does
 not require a response reads **Going**. The attendee list is requested only when
 your department shares it.
 
+_(2026-12-22)_ **Checking in needs a scan at the event.** The **Check In**
+button on the event page opens the check-in page, which asks you to **Scan the
+Event's Code**. It opens your phone's camera there, so you do not have to
+leave The Logbook. The code is good for 15 minutes once you have scanned it.
+If the page says _"That code is no longer good"_, scan the one on the screen
+now. If your camera does not work, ask whoever is running the event to check
+you in. Checking out never needs a scan.
+
 ![A member's event detail page while check-in is open: the Check In button beside the event's details](./images/04-79-event-check-in-open.png)
 
 ![An event's page after the member has checked in: You're checked in in place of the Check In button, and Your RSVP reading Going](./images/04-80-event-checked-in.png)
 
-1. Scan the QR code with your phone's camera.
+1. Scan the QR code on the screen at the event with your phone's camera.
 2. Sign in if you are not already. The self check-in page opens.
 3. Tap **Check In to This Event**. The confirmation reads **You're Checked
    In**.
-4. When you leave, scan again and tap **Check Out of This Event** (**You're
+4. When you leave, open the event's check-in page again (scan, or **Check In**
+   on the event page) and tap **Check Out of This Event** (**You're
    Checked Out**). _(2026-12-22)_ Once the event has ended there is no need:
    the page says so instead of offering the button, and your attendance counts
    to the end of the event.
@@ -836,7 +858,7 @@ How early check-ins are credited is covered under
 
 ### NFC Tags — a second way in
 
-A QR code has to be reprinted for every event and needs a working camera. In a
+A QR code needs a screen to show it and a working camera to read it. In a
 dark apparatus bay, or with gloves on, the camera is the part that fails.
 
 An **NFC tag** is a reusable sticker you write once and mount on the wall. A
@@ -846,6 +868,14 @@ code opens.
 **Writing one (officers who can manage events):** open the event's QR code
 page and select **Set up an NFC tag**. Select **Write tag** and hold a blank
 tag to the back of the phone. Writing replaces whatever the tag held before.
+_(2026-12-22)_ An event tag works for that event only, and only while its
+check-in is open. The link on it can be copied, so a tag proves less than the
+code on the screen. Take the tag down after the event.
+
+> **Tags written before 2026-12-22 must be written again.** An older event or
+> room tag still opens the check-in page, but the page then asks for a scan.
+> Every event and room tag also has to be written again if your administrator
+> changes the server's `SECRET_KEY`.
 
 **Tapping one (members):** with The Logbook closed, Android opens the link by
 itself. With The Logbook already open on screen, Android does _not_ pass the
@@ -1202,8 +1232,8 @@ at an outside venue had no guest code at all. An event now has its own. Anyone
 with **events.manage** sees **Guest check-in QR code** on the event's QR page
 and on its detail page's **Staffing & outreach** tab. It is created the first time you open it. **Reset** issues a
 new one and stops any printed copy from working. Guests who scan it reach the
-same sign-in page as the kiosk's guest code. The QR page can print either code
-on its own. Members who are not managers never receive the code.
+same sign-in page as the kiosk's guest code. The QR page can print the guest
+code. The member code on the same page is never printed. Members who are not managers never receive the code.
 
 **The guest code waits for check-in to open** _(2026-10-28)_. Like the member
 code, it is not shown before the check-in window opens or after it closes, so

@@ -313,9 +313,11 @@ function BadgeCheckInSwitch({
 
 function RoomTagList({
   rooms,
+  tagUrl,
   renderSwitch,
 }: {
   rooms: Location[];
+  tagUrl: (room: Location) => string | undefined;
   renderSwitch?: ((room: Location) => ReactNode) | undefined;
 }) {
   return (
@@ -329,15 +331,18 @@ function RoomTagList({
       </p>
       {isNfcSupported() ? (
         <ul className="card divide-theme-surface-border divide-y py-1">
-          {rooms.map((room) => (
-            <li key={room.id} className="flex items-center justify-between gap-3 py-1">
-              <span className="text-theme-text-primary min-w-0 text-sm break-words">{locationTitle(room)}</span>
-              <span className="flex shrink-0 items-center gap-3">
-                {renderSwitch?.(room)}
-                <NfcTagWriteButton url={buildRoomCheckInUrl(room.id)} label={locationTitle(room)} />
-              </span>
-            </li>
-          ))}
+          {rooms.map((room) => {
+            const url = tagUrl(room);
+            return (
+              <li key={room.id} className="flex items-center justify-between gap-3 py-1">
+                <span className="text-theme-text-primary min-w-0 text-sm break-words">{locationTitle(room)}</span>
+                <span className="flex shrink-0 items-center gap-3">
+                  {renderSwitch?.(room)}
+                  {url && <NfcTagWriteButton url={url} label={locationTitle(room)} />}
+                </span>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="text-theme-text-muted text-sm">
@@ -371,6 +376,7 @@ export default function RoomQRCodesPage() {
   const [isLocationsLoading, setIsLocationsLoading] = useState(true);
   const [isApparatusLoading, setIsApparatusLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [roomTagKeys, setRoomTagKeys] = useState<Record<string, string>>({});
   const [layout, setLayout] = useState<'grid' | 'signs'>('grid');
 
   const canManage = checkPermission('locations.edit') || checkPermission('locations.manage');
@@ -415,9 +421,22 @@ export default function RoomQRCodesPage() {
   const badgeSwitch = (location: Location) =>
     canSwitchBadgeCheckIn ? <BadgeCheckInSwitch location={location} onToggle={handleBadgeToggle} /> : undefined;
 
-  const roomTagUrl = (location: Location) => (canWriteRoomTags ? buildRoomCheckInUrl(location.id) : undefined);
+  // A tag written without its room's code would send members to a page that
+  // asks them to scan, so no Write button is offered until the codes are here.
+  const roomTagUrl = (location: Location) => {
+    const key = roomTagKeys[location.id];
+    return canWriteRoomTags && key ? buildRoomCheckInUrl(location.id, key) : undefined;
+  };
   const apparatusTagUrl = (a: ApparatusListItem) =>
     canWriteApparatusTags ? buildShiftCheckInUrl({ apparatusId: a.id }) : undefined;
+  useEffect(() => {
+    if (!canWriteRoomTags) return;
+    locationsService
+      .getCheckInTagKeys()
+      .then(setRoomTagKeys)
+      .catch(() => toast.error('Room tags cannot be written right now. Reload the page to try again.'));
+  }, [canWriteRoomTags]);
+
   const canLoadApparatus =
     !modulesLoading &&
     isModuleOn('apparatus') &&
@@ -637,7 +656,9 @@ export default function RoomQRCodesPage() {
           {filteredApparatus.map((a) => (
             <QRCard key={a.id} {...apparatusCardProps(a)} nfcUrl={apparatusTagUrl(a)} variant="sign" />
           ))}
-          {tagOnlyRooms.length > 0 && <RoomTagList rooms={tagOnlyRooms} renderSwitch={badgeSwitch} />}
+          {tagOnlyRooms.length > 0 && (
+            <RoomTagList rooms={tagOnlyRooms} tagUrl={roomTagUrl} renderSwitch={badgeSwitch} />
+          )}
         </div>
       ) : (
         <div className="space-y-8">
@@ -677,7 +698,9 @@ export default function RoomQRCodesPage() {
               </div>
             </section>
           )}
-          {tagOnlyRooms.length > 0 && <RoomTagList rooms={tagOnlyRooms} renderSwitch={badgeSwitch} />}
+          {tagOnlyRooms.length > 0 && (
+            <RoomTagList rooms={tagOnlyRooms} tagUrl={roomTagUrl} renderSwitch={badgeSwitch} />
+          )}
         </div>
       )}
 

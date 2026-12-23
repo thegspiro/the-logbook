@@ -32,6 +32,7 @@ from app.models.location import Location
 from app.models.user import Organization
 from app.schemas.event import QRCheckInData
 from app.schemas.location import LocationDisplayInfo
+from app.services import event_check_in_code
 from app.services.event_service import EventService
 from app.utils.nfc_integration import nfc_id_cards_enabled
 
@@ -42,6 +43,7 @@ async def build_location_display(
     events: Sequence[Event],
     *,
     recheck_window: bool,
+    show_check_in_codes: bool = False,
 ) -> LocationDisplayInfo:
     """Build the display payload for ``location`` from its in-window ``events``.
 
@@ -60,6 +62,11 @@ async def build_location_display(
     - ``False`` (authenticated room page) reports both as ``True``: the
       selection already applied the strict window, and the permissive rule
       admits a superset of it, so anything listed can be checked into.
+
+    ``show_check_in_codes`` puts each event's current code in the payload, for
+    the screen that displays it. Never for the authenticated room page: any
+    member can read that from anywhere, which is what the code exists to stop
+    (EV2-10).
     """
     now = datetime.now(timezone.utc)
     event_service = EventService(db) if recheck_window else None
@@ -94,6 +101,13 @@ async def build_location_display(
                 location_name=location.name,
                 require_checkout=event.require_checkout or False,
                 allow_guest_check_in=event.allow_guest_check_in or False,
+                check_in_code=(
+                    event_check_in_code.display_code(
+                        str(location.organization_id), str(event.id), now=now
+                    )
+                    if show_check_in_codes
+                    else None
+                ),
             ).model_dump()
         )
 

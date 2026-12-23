@@ -13049,7 +13049,18 @@ check-in also makes a "going" RSVP on a full event without a capacity check.
 **The decision:** whether self check-in needs a rotating code, a location, or
 an officer's confirmation, and whether it should respect capacity.
 
-✅ **Owner decision 2026-12-16: self check-in uses a rotating QR code, and capacity is respected.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: self check-in uses a rotating QR code, and capacity is respected.** The rotating code is built 2026-12-22 (#5597); capacity is built in #5587.
+
+What the code does and does not prove, as built:
+
+- A member needs the code on a screen at the event. It changes every minute
+  and each one works for two to three minutes, so one sent on by phone at once
+  still works.
+- An NFC tag cannot change, so its key is fixed for that event or room and can
+  be copied. It works only while check-in is open.
+- A room's public kiosk page shows the current code to anyone who holds its
+  link. **Regenerate** on Check-In QR Codes ends a link that has got out.
+- Changing `SECRET_KEY` ends every event and room tag.
 
 ### EV2-11 — Bulk add overwrites existing responses
 

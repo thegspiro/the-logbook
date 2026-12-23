@@ -1175,6 +1175,15 @@ class SelfCheckInRequest(BaseModel):
     """Schema for self check-in/check-out via QR code"""
 
     is_checkout: bool = Field(default=False, description="Set to true for check-out")
+    check_in_pass: Optional[str] = Field(
+        default=None,
+        max_length=64,
+        description=(
+            "Required to check in: the `check_in_pass` that "
+            "`GET /events/{id}/qr-check-in-data` returned for a scanned code. "
+            "Not needed to check out."
+        ),
+    )
 
 
 class ManagerAddAttendee(BaseModel):
@@ -1351,6 +1360,20 @@ class QRCheckInData(BaseModel):
             "Whether that credit waits for a training officer's approval after "
             "attendance is finalized"
         ),
+    )
+
+    # EV2-10. The first two are shown only to people running the event (and the
+    # code on a room's public kiosk); the pass only for a code that was good.
+    check_in_code: Optional[str] = Field(
+        default=None,
+        description="The code to put in the displayed QR code; changes every minute",
+    )
+    nfc_tag_key: Optional[str] = Field(
+        default=None, description="The lasting code to write on this event's NFC tag"
+    )
+    check_in_pass: Optional[str] = Field(
+        default=None,
+        description="Lets this member check in for 15 minutes after a good scan",
     )
 
     # The scanning member's own record, so the page can offer check-out to

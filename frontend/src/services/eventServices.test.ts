@@ -338,9 +338,21 @@ describe('eventService', () => {
     it('should POST self-check-in with isCheckout=true', async () => {
       mockPost.mockResolvedValueOnce({ data: {} });
 
-      await eventService.selfCheckIn('e1', true);
+      await eventService.selfCheckIn('e1', { isCheckout: true });
 
       expect(mockPost).toHaveBeenCalledWith('/events/e1/self-check-in', { is_checkout: true }, undefined);
+    });
+
+    it('sends the pass a scan was answered with', async () => {
+      mockPost.mockResolvedValueOnce({ data: {} });
+
+      await eventService.selfCheckIn('e1', { checkInPass: '99.sig', override: true });
+
+      expect(mockPost).toHaveBeenCalledWith(
+        '/events/e1/self-check-in',
+        { is_checkout: false, check_in_pass: '99.sig' },
+        { params: { override: true } }
+      );
     });
   });
 
@@ -358,6 +370,17 @@ describe('eventService', () => {
 
       expect(mockGet).toHaveBeenCalledWith('/events/e1/qr-check-in-data', { _skipCache: true });
       expect(result).toEqual(qrData);
+    });
+
+    it('sends the scanned code', async () => {
+      mockGet.mockResolvedValueOnce({ data: {} });
+
+      await eventService.getQRCheckInData('e1', { scan: true, code: 'qNow' });
+
+      expect(mockGet).toHaveBeenCalledWith('/events/e1/qr-check-in-data', {
+        _skipCache: true,
+        params: { scan: true, code: 'qNow' },
+      });
     });
   });
 
