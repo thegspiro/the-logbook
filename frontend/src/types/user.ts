@@ -442,6 +442,8 @@ export interface MemberReactivationResponse {
   reactivated_at: string;
   reason: string;
   service_credit: RejoinServiceCredit;
+  /** Their old rank and roles went beyond the officer's access, so they came back without them. */
+  access_removed?: boolean;
 }
 
 /**
@@ -810,6 +812,8 @@ export interface MemberStatusChangeResponse {
   user_id: string;
   previous_status: string;
   new_status: string;
+  /** Their old rank and roles went beyond the officer's access, so they came back without them. */
+  access_removed?: boolean;
   property_return_report?: {
     member_name: string;
     drop_type: string;

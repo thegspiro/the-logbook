@@ -42,6 +42,7 @@ from app.services.admin_continuity_service import (
     assert_rank_change_retains_administrator,
     lock_administrator_continuity,
 )
+from app.services.event_service import EventService
 from app.services.history_member_sync import HistoryMemberSync
 from app.services.ip_security_service import ip_security_service
 from app.services.member_service_history_service import (
@@ -55,6 +56,7 @@ from app.services.member_shift_release_service import (
 )
 from app.services.membership_tier_service import MembershipTierService
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
+from app.services.rejoin_access_service import RemovedAccess, return_within_ceiling
 from app.services.suspension_policy import load_suspension_policy
 from app.utils.held_positions import holds_any_position
 from app.utils.membership import (
@@ -228,6 +230,40 @@ class MemberStatusChangeResponse(BaseModel):
     email_sent: bool | None = None
     # The status change stands even when its paperwork could not be made.
     property_return_error: str | None = None
+    #: A returning member's old rank and roles went beyond the officer's own
+    #: access, so they came back as a regular member without them.
+    access_removed: bool = False
+
+
+async def _limit_returning_access(
+    db: AsyncSession, member: User, officer: User
+) -> RemovedAccess | None:
+    try:
+        return await return_within_ceiling(db, member, officer)
+    except PermissionError as e:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=safe_error_detail(e)
+        )
+
+
+async def _finish_removed_access(
+    db: AsyncSession, user_id: UUID, officer: User, removed: RemovedAccess
+) -> None:
+    """After the commit: settle meeting seats and record what was taken away."""
+    await EventService(db).settle_seats_after_position_changes()
+    await log_audit_event(
+        db=db,
+        event_type="member_access_removed_on_return",
+        event_category="user_management",
+        severity="warning",
+        event_data={
+            "target_user_id": str(user_id),
+            "rank_removed": removed.rank,
+            "roles_removed": removed.positions,
+        },
+        user_id=str(officer.id),
+        username=officer.username,
+    )
 
 
 async def _send_property_return_email(
@@ -379,6 +415,10 @@ async def change_member_status(
     in History, linked to their account, when that module is on; one who
     returns has the new period of service added to it.
 
+    A member returning from dropped or retired whose old rank and roles go
+    beyond the caller's own access comes back without them, as a regular
+    member (`access_removed`).
+
     When the new status is `dropped_voluntary` or `dropped_involuntary`:
       1. A formal property-return report is generated listing all assigned items
       2. The report is saved to the Documents module (Reports folder)
@@ -423,14 +463,16 @@ async def change_member_status(
     # A status change can take an account out of service (or put one back),
     # so it gets the same ceiling as deleting or resetting it: a member
     # manager may not change the status of someone holding permissions they
-    # lack.
-    await _enforce_account_reset_ceiling(
-        current_user,
-        member,
-        db,
-        action="member-status-change",
-        detail="You cannot change the status of a member with privileges beyond your own.",
-    )
+    # lack. A return is the exception: it goes ahead without the rank and
+    # positions that reach further (owner decision 2026-12-21), removed below.
+    if not is_separated(member.status) or is_separated(new_status):
+        await _enforce_account_reset_ceiling(
+            current_user,
+            member,
+            db,
+            action="member-status-change",
+            detail="You cannot change the status of a member with privileges beyond your own.",
+        )
 
     previous_status = (
         member.status.value
@@ -486,6 +528,7 @@ async def change_member_status(
     today = await resolve_org_today(db, current_user.organization_id)
     separation_date = None
     history_person_id = None
+    removed_access = None
     if not is_separated(previous) and is_separated(new_status):
         separation_date = request.separation_date or today
         if separation_date > today:
@@ -509,6 +552,7 @@ async def change_member_status(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
             )
     elif is_separated(previous) and not is_separated(new_status):
+        removed_access = await _limit_returning_access(db, member, current_user)
         service_credit = request.service_credit or await history.get_rejoin_default(
             str(current_user.organization_id)
         )
@@ -559,6 +603,8 @@ async def change_member_status(
     if closed_ip_exceptions:
         await ip_security_service.clear_exception_caches()
     await db.refresh(member)
+    if removed_access:
+        await _finish_removed_access(db, user_id, current_user, removed_access)
 
     # Audit log
     await log_audit_event(
@@ -619,6 +665,7 @@ async def change_member_status(
         user_id=str(user_id),
         previous_status=previous_status,
         new_status=new_status.value,
+        access_removed=removed_access is not None,
     )
 
     # --- Auto-generate property return report for drops ---
@@ -921,11 +968,7 @@ async def _load_member(
         .options(selectinload(User.positions))
     )
     if for_update:
-        query = (
-            query.with_for_update()
-            .execution_options(populate_existing=True)
-            .options(selectinload(User.positions))
-        )
+        query = query.with_for_update().execution_options(populate_existing=True)
     member: User | None = (await db.execute(query)).scalar_one_or_none()
     return ensure_found(member, "Member")
 
@@ -1261,6 +1304,9 @@ async def reactivate_member(
     their account restored. The member's full profile history is
     preserved during archiving, so all prior data is still accessible.
 
+    Where their old rank and roles go beyond the caller's own access they
+    come back without them, as a regular member (`access_removed`).
+
     Requires `members.manage` permission.
     """
     from app.services.member_archive_service import reactivate_member as do_reactivate
@@ -1268,16 +1314,17 @@ async def reactivate_member(
     member = await _load_member(
         db, user_id, current_user.organization_id, for_update=True
     )
-    await _enforce_account_reset_ceiling(
-        current_user,
-        member,
-        db,
-        action="member-reactivate",
-        detail="You cannot reactivate a member with privileges beyond your own.",
+    # Removed in the same transaction the reactivation commits, under the row
+    # lock taken here. A member who turns out not to be archived is refused
+    # below, and nothing is saved.
+    removed_access = (
+        await _limit_returning_access(db, member, current_user)
+        if member.status == UserStatus.ARCHIVED
+        else None
     )
 
     async with handle_service_errors("Failed to reactivate member"):
-        result = await do_reactivate(
+        outcome = await do_reactivate(
             db=db,
             user_id=str(user_id),
             organization_id=str(current_user.organization_id),
@@ -1288,7 +1335,9 @@ async def reactivate_member(
             previous_service_end=request.previous_service_end,
         )
 
-    return result
+    if removed_access:
+        await _finish_removed_access(db, user_id, current_user, removed_access)
+    return {**outcome, "access_removed": removed_access is not None}
 
 
 @router.get("/archived")

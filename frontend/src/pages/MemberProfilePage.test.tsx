@@ -87,6 +87,10 @@ const anonymizeMember = vi.fn();
 const getServiceHistory = vi.fn();
 const getSupervisor = vi.fn();
 const changeStatus = vi.fn();
+const toastSuccess = vi.fn();
+vi.mock('react-hot-toast', () => ({
+  default: { success: (...args: unknown[]) => toastSuccess(...args) as unknown, error: vi.fn() },
+}));
 // No recorded change by default, so the reason control stays out of the way of
 // tests that are not about it.
 const getStatusChange = vi.fn<typeof memberStatusService.getStatusChange>(() =>
@@ -1013,6 +1017,30 @@ describe('MemberProfilePage membership and privacy', () => {
       expect(shown).toHaveBeenCalledWith('The status was changed, but the property return letter could not be created.')
     );
     shown.mockRestore();
+  });
+
+  it('says when a retired officer came back without their old rank and roles', async () => {
+    const user = userEvent.setup();
+    grantedPermissions = ['members.manage'];
+    toastSuccess.mockReset();
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.RETIRED });
+    changeStatus.mockResolvedValue({
+      user_id: TARGET_ID,
+      previous_status: 'retired',
+      new_status: 'active',
+      access_removed: true,
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    await user.click(await screen.findByTitle('Change member status'));
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'New Status' }), UserStatus.ACTIVE);
+    const update = screen.getByRole('button', { name: 'Update Status' });
+    await waitFor(() => expect(update).toBeEnabled());
+    await user.click(update);
+
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith(expect.stringMatching(/old rank and roles/), expect.anything())
+    );
   });
 
   it('names both fields of the status dialog and sends the reason typed', async () => {

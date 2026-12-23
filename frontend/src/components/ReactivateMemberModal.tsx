@@ -14,6 +14,7 @@ import { Modal } from './Modal';
 import { memberStatusService } from '../services/api';
 import { getErrorMessage } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
+import { ACCESS_REMOVED_NOTICE } from '../utils/rejoinAccess';
 import { RejoinServiceFields } from './RejoinServiceFields';
 import { useRejoinServiceOptions } from '../hooks/useRejoinServiceOptions';
 
@@ -51,17 +52,23 @@ export const ReactivateMemberModal: React.FC<ReactivateMemberModalProps> = ({
     if (!member || submitting || rejoin.loading || rejoin.hasInvalidDates) return;
     setSubmitting(true);
     setError(null);
+    let accessRemoved = false;
     try {
-      await memberStatusService.reactivateMember(member.id, {
+      const result = await memberStatusService.reactivateMember(member.id, {
         reason: reason.trim() || undefined,
         ...rejoin.options,
       });
+      accessRemoved = result.access_removed === true;
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Unable to reactivate the member. Try again.'));
       setSubmitting(false);
       return;
     }
-    toast.success(`${member.name} has been reactivated`);
+    if (accessRemoved) {
+      toast.success(`${member.name} is back as a regular member. ${ACCESS_REMOVED_NOTICE}`, { duration: 10000 });
+    } else {
+      toast.success(`${member.name} has been reactivated`);
+    }
     try {
       await onReactivated();
     } catch {
