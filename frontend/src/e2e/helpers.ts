@@ -6132,6 +6132,16 @@ const routes = ({
       member_counts: { active: 2 },
     }),
   ],
+  // Who is copied on the property return email. Without this the catch-all's
+  // `{}` reaches the Leaving Members section, which reads both lists.
+  [
+    '**/api/v1/organization/settings/member-drop-notifications',
+    () => ({
+      cc_roles: ['quartermaster'],
+      cc_emails: ['records@example.com'],
+      include_personal_email: true,
+    }),
+  ],
   // Leave settings with requests on and a vacant approver position, so the
   // section's picker, rule choice and vacancy warning are all on screen.
   [
