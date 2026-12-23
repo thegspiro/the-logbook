@@ -21,10 +21,13 @@ from app.services.inventory_service import InventoryService
 
 
 def _service(org, *exists_results):
-    """Service whose first scalar() returns the org (FOR UPDATE) and whose
-    later scalar() calls answer the existence checks."""
+    """Service whose execute() returns the locked org row and whose scalar()
+    calls answer the existence checks."""
     db = MagicMock()
-    db.scalar = AsyncMock(side_effect=[org, *exists_results])
+    db.execute = AsyncMock(
+        return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=org))
+    )
+    db.scalar = AsyncMock(side_effect=exists_results)
     db.flush = AsyncMock()
     return InventoryService(db), db
 
