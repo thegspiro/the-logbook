@@ -32,7 +32,7 @@ from app.models.medical_screening import (
 )
 from app.services.medical_screening_service import (
     MedicalScreeningService,
-    _effective_expiration,
+    screening_deadline,
 )
 
 pytestmark = [pytest.mark.integration]
@@ -220,19 +220,18 @@ def test_months_are_calendar_months_clamped_to_the_month_end(
     completed, months, expected
 ):
     record = SimpleNamespace(expiration_date=None, completed_date=completed)
-    linked = SimpleNamespace(frequency_months=months)
+    linked = SimpleNamespace(frequency_months=months, grace_period_days=0)
 
-    assert _effective_expiration(record, linked) == (expected, True)
+    deadline = screening_deadline(record, linked)
+    assert (deadline.due, deadline.from_frequency) == (expected, True)
 
 
 @pytest.mark.parametrize("months", [0, -3, None])
 def test_a_frequency_that_is_not_positive_derives_nothing(months):
     record = SimpleNamespace(expiration_date=None, completed_date=date(2026, 1, 1))
 
-    assert _effective_expiration(record, SimpleNamespace(frequency_months=months)) == (
-        None,
-        False,
-    )
+    deadline = screening_deadline(record, SimpleNamespace(frequency_months=months))
+    assert (deadline.due, deadline.from_frequency) == (None, False)
 
 
 class TestSupersededRecords:

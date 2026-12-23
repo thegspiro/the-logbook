@@ -23,7 +23,7 @@ import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { DEMO_MEMBER_CREDENTIALS } from "./manifest.mjs";
+import { DEMO_MEMBER_CREDENTIALS, demoApparatusCrew } from "./manifest.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = resolve(HERE, "../../frontend/public/lesson-images");
@@ -107,6 +107,93 @@ const settle = async (page) => {
  * the top `height` pixels of that region, below `top`. A lesson column is
  * ~700px wide, so a full-length page is trimmed to the part the step is about.
  */
+/** The demo department has no apparatus events, so both lessons' data is served. */
+const demoCrewTemplates = async (page) => {
+  // The coordinator lesson's screen, without signing in as an administrator:
+  // the member's own profile is returned with the two grants added.
+  await page.route("**/api/v1/auth/me", async (route) => {
+    const response = await route.fetch();
+    const me = await response.json();
+    await route.fulfill({
+      response,
+      json: {
+        ...me,
+        permissions: [
+          ...(me.permissions ?? []),
+          "events.manage",
+          "apparatus_events.manage",
+        ],
+      },
+    });
+  });
+  await page.route("**/api/v1/apparatus-events/options", (route) =>
+    route.fulfill({
+      json: {
+        apparatus: [
+          {
+            id: "demo-engine",
+            unit_number: "Engine 1",
+            name: "Engine 1",
+            required_evoc_level_name: "EVOC",
+            status_name: "In Service",
+            is_available: true,
+          },
+        ],
+        categories: [{ id: "demo-outreach", name: "Community outreach" }],
+        mapped_event_types: [],
+      },
+    }),
+  );
+  const seat = (id, name, count, seat_type, is_essential) => ({
+    id,
+    name,
+    count,
+    seat_type,
+    is_essential,
+    note: null,
+  });
+  await page.route("**/api/v1/apparatus-events/templates", (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: "demo-santamobile",
+          name: "Santamobile — Full",
+          description: null,
+          event_type: "public_education",
+          default_start_time: "18:00",
+          duration_minutes: 210,
+          location: "Oakville neighborhood route",
+          admin_hours_category_id: "demo-outreach",
+          admin_hours_category_name: "Community outreach",
+          evoc_mode: "enforce",
+          allow_self_signup: true,
+          require_signup_approval: false,
+          show_on_schedule: true,
+          duplicated_from_id: null,
+          duplicated_from_name: null,
+          total_seats: 6,
+          nights_scheduled: 0,
+          last_scheduled_at: null,
+          units: [
+            {
+              id: "demo-unit",
+              apparatus_id: "demo-engine",
+              unit_number: "Engine 1",
+              apparatus_name: "Engine 1",
+              required_evoc_level_name: "EVOC",
+              seats: [
+                seat("driver", "Driver", 1, "driver", true),
+                seat("spotter", "Spotter", 2, "general", true),
+                seat("elf", "Elf", 3, "general", false),
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+  );
+};
+
 const shots = [
   {
     id: "getting-started-dashboard",
@@ -161,6 +248,12 @@ const shots = [
     route: "/training/submit",
     clip: (page) =>
       page.getByText("Recent Submissions").first().locator("xpath=../.."),
+  },
+  {
+    id: "training-knowledge-test",
+    route: "/training/knowledge-tests",
+    clip: (page) => page.locator("main").first(),
+    crop: { top: 0, height: 420 },
   },
   {
     id: "scheduling-my-shifts",
@@ -456,6 +549,41 @@ const shots = [
         .getByRole("button", { name: /^Pick up/ })
         .first()
         .locator("xpath=ancestor::section[1]"),
+  },
+  {
+    id: "apparatus-events-take-seat",
+    route: "/events",
+    freshPage: true,
+    beforeNavigate: demoApparatusCrew(false, { asMember: true }),
+    prepare: async (page) => {
+      const list = await (
+        await page.context().request.get(`${BASE_URL}/api/v1/events?limit=100`)
+      ).json();
+      const events = Array.isArray(list)
+        ? list
+        : (list.items ?? list.events ?? []);
+      const event = events.find((e) => e.title === "Monthly Business Meeting");
+      if (!event) throw new Error("the demo has no Monthly Business Meeting");
+      await page.goto(`${BASE_URL}/events/${event.id}?tab=staffing`, {
+        waitUntil: "domcontentloaded",
+      });
+      await page
+        .getByRole("button", { name: /^Sign myself up as/ })
+        .first()
+        .waitFor();
+    },
+    clip: (page) => page.locator('[aria-labelledby="crew-heading"]'),
+  },
+  {
+    id: "apparatus-events-template",
+    route: "/events/admin?tab=apparatus_events",
+    freshPage: true,
+    beforeNavigate: demoCrewTemplates,
+    prepare: async (page) => {
+      await page.getByRole("button", { name: /^Edit/ }).first().click();
+      await page.getByRole("region", { name: "Engine 1" }).waitFor();
+    },
+    clip: (page) => page.getByRole("region", { name: "Engine 1" }),
   },
   {
     id: "gear-issued",

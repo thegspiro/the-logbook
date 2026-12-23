@@ -114,7 +114,9 @@ const BudgetRequestReviewPage: React.FC = () => {
     () => ({
       requested: sumAmounts(shown.map((r) => r.requestedAmount)),
       lastYear: sumAmounts(shown.map((r) => r.lastYearBudgeted)),
-      approved: sumAmounts(shown.map((r) => r.approvedAmount)),
+      // What each request stands at: leadership's amount once it has set one,
+      // which is what the draft line holds, and the Treasurer's until then.
+      approved: sumAmounts(shown.map((r) => r.reviewAmount ?? r.approvedAmount)),
     }),
     [shown]
   );

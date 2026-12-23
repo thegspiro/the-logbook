@@ -77,7 +77,7 @@ from app.models.user import (
 from app.schemas.election import VALID_VICTORY_CONDITIONS
 from app.schemas.membership_pipeline import resolve_conversion_outcome
 from app.services import file_storage_service as file_storage
-from app.services import pending_file_deletions
+from app.services import form_files, pending_file_deletions
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -89,6 +89,7 @@ from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
 )
 from app.services.prospect_assignment_service import ProspectAssignmentService
+from app.services.prospect_reference_service import reference_check_progress
 from app.utils.membership import (
     ADMINISTRATIVE_RANK_MESSAGE,
     DEACTIVATED_EMAIL_MESSAGE,
@@ -114,6 +115,43 @@ from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 CONVERSION_STARTING_STATUSES = frozenset(
     {MemberStatus.PROBATIONARY, MemberStatus.REGULAR}
 )
+
+
+def normalize_document_type(value: Any) -> str:
+    """The form two document type labels are compared in.
+
+    Labels are coordinator-defined free text, so the configured ones and the
+    filed ones are both graded through this, while what is shown keeps the
+    configured spelling.
+    """
+    return unicodedata.normalize("NFKC", str(value)).strip().casefold()
+
+
+def applicant_document_types(step: Any) -> List[str]:
+    """The documents this stage lets the applicant upload themselves.
+
+    ``applicant_document_types`` in the stage's config, less anything the
+    stage no longer requires. Empty for any other kind of stage, and for one
+    whose documents are signed through Documenso. A stage that names none
+    takes no uploads from the applicant.
+    """
+    config = getattr(step, "config", None) or {}
+    if (
+        effective_step_type(step) != PipelineStepType.DOCUMENT_UPLOAD
+        or config.get("signing_provider") == "documenso"
+    ):
+        return []
+    offered = config.get("applicant_document_types")
+    required = config.get("required_document_types")
+    if not isinstance(offered, list) or not isinstance(required, list):
+        return []
+    allowed = {normalize_document_type(name) for name in offered}
+    found: Dict[str, str] = {}
+    for name in required:
+        key = normalize_document_type(name)
+        if key and key in allowed:
+            found.setdefault(key, str(name).strip())
+    return list(found.values())
 
 
 def prospect_document_path(file_path: Any, organization_id: Any) -> Optional[str]:
@@ -194,6 +232,23 @@ ELECTION_PACKAGE_CALLER_STATUSES = frozenset({"draft", "ready"})
 ELECTION_PACKAGE_SYSTEM_STATUSES = frozenset(
     {"added_to_ballot", "elected", "not_elected"}
 )
+
+
+# The parts of a stage's stored result that vouch for the applicant: a
+# Multi-Signer Approval stage's signatures and a checklist stage's ticks.
+_SIGN_OFF_KEYS = frozenset({"approvals", "completed_items"})
+
+# Best last, so a stage's minimum accepts anything at or above it.
+_RECOMMENDATION_RANK: Dict[str, int] = {
+    InterviewRecommendation.DO_NOT_RECOMMEND.value: 0,
+    InterviewRecommendation.UNDECIDED.value: 1,
+    InterviewRecommendation.RECOMMEND_WITH_RESERVATIONS.value: 2,
+    InterviewRecommendation.RECOMMEND.value: 3,
+}
+
+
+def _recommendation_label(value: Any) -> str:
+    return str(value or "").replace("_", " ").capitalize()
 
 
 class ElectionStageAmbiguousError(ValueError):
@@ -735,6 +790,20 @@ def _vote_stage_percentage(value: Any) -> Optional[int]:
     return value
 
 
+def _assert_document_stage_config(step_type: Any, config: Any) -> None:
+    """Refuse a required document whose name no upload could be filed under."""
+    if (
+        getattr(step_type, "value", step_type) != PipelineStepType.DOCUMENT_UPLOAD.value
+        or not isinstance(config, dict)
+        or not isinstance(config.get("required_document_types"), list)
+    ):
+        return
+    limit = ProspectDocument.document_type.type.length
+    for name in config["required_document_types"]:
+        if len(str(name).strip()) > limit:
+            raise ValueError(f"A document name can be up to {limit} characters long.")
+
+
 def _assert_vote_stage_config(step_type: Any, config: Any) -> None:
     """Refuse a vote stage config whose pass rule no ballot item can carry.
 
@@ -748,6 +817,15 @@ def _assert_vote_stage_config(step_type: Any, config: Any) -> None:
         return
     if isinstance(config, dict) and config.get("victory_condition") == "supermajority":
         _vote_stage_percentage(config.get("victory_percentage"))
+
+
+def _stage_entry_time() -> datetime:
+    """Now, to the whole second.
+
+    MySQL rounds a DATETIME to the nearest second, so the raw time could be
+    stored up to half a second ahead and read back as -1 days in stage.
+    """
+    return datetime.now(timezone.utc).replace(microsecond=0)
 
 
 class MembershipPipelineService:
@@ -1143,6 +1221,7 @@ class MembershipPipelineService:
         )
         await self._assert_form_in_org(data.get("config"), organization_id)
         _assert_vote_stage_config(data.get("step_type"), data.get("config"))
+        _assert_document_stage_config(data.get("step_type"), data.get("config"))
 
         # Determine sort_order if not provided — or if the one provided would
         # collide. sort_order is not just display order: "the next stage" is
@@ -1252,6 +1331,9 @@ class MembershipPipelineService:
         if "config" in data:
             await self._assert_form_in_org(data.get("config"), organization_id)
             _assert_vote_stage_config(
+                data.get("step_type") or step.step_type, data.get("config")
+            )
+            _assert_document_stage_config(
                 data.get("step_type") or step.step_type, data.get("config")
             )
 
@@ -1397,20 +1479,11 @@ class MembershipPipelineService:
                 # drawer filters out of the history entirely — so the progress
                 # track disagreed with the Current Stage panel either way.
                 if fallback_step is not None:
-                    row = progress_by_prospect.get(str(prospect.id))
-                    if row is None:
-                        self.db.add(
-                            ProspectStepProgress(
-                                id=generate_uuid(),
-                                prospect_id=prospect.id,
-                                step_id=fallback_step.id,
-                                status=StepProgressStatus.IN_PROGRESS,
-                            )
-                        )
-                    else:
-                        row.status = StepProgressStatus.IN_PROGRESS
-                        row.completed_at = None
-                        row.completed_by = None
+                    self._mark_stage_entered(
+                        prospect,
+                        fallback_step,
+                        progress_by_prospect.get(str(prospect.id)),
+                    )
                     await self.ensure_election_package_on_entry(prospect, fallback_step)
                     await self._send_follow_up_on_entry(prospect, fallback_step)
                     await self._notify_case_managers_on_entry(prospect, fallback_step)
@@ -1812,7 +1885,7 @@ class MembershipPipelineService:
         if prospect.current_step_id and prospect.step_progress:
             for sp in prospect.step_progress:
                 if sp.step_id == prospect.current_step_id:
-                    stage_entered_at = sp.created_at
+                    stage_entered_at = sp.entered_at
                     break
         if stage_entered_at is None:
             stage_entered_at = prospect.created_at
@@ -1969,7 +2042,7 @@ class MembershipPipelineService:
                 "membership_number": m.membership_number,
                 "archived_at": m.archived_at.isoformat() if m.archived_at else None,
                 "match_type": (
-                    "email" if m.email and m.email.lower() == email.lower() else "name"
+                    "email" if m.email_hash in email_fingerprints(email) else "name"
                 ),
             }
             for m in matches
@@ -1983,6 +2056,7 @@ class MembershipPipelineService:
         *,
         reject_duplicate: bool = False,
         bypass_recruitment_pause: bool = False,
+        hold_when_closed: bool = False,
     ) -> ProspectiveMember:
         """Create a new prospective member.
 
@@ -1993,6 +2067,12 @@ class MembershipPipelineService:
         officer adding an applicant by hand, which a pause does not stop. It
         defaults to False so a new caller is held by a pause unless it says
         otherwise.
+
+        ``hold_when_closed=True`` keeps the application on file in ``closed``
+        mode too. It is for a form submission that is already stored: the form
+        refuses one before storing it, so one that gets here lost a race with
+        the officer who closed recruitment, and its sender was thanked. Held,
+        it is on the pipeline board where a coordinator sees it.
 
         If an active prospect with the same email already exists in this
         organization, a duplicate notification email is sent to the
@@ -2073,6 +2153,7 @@ class MembershipPipelineService:
             if (
                 paused_pipeline.recruitment_pause_mode
                 == RecruitmentPauseMode.CLOSED.value
+                and not hold_when_closed
             ):
                 raise RecruitmentPausedError(paused_pipeline)
             # A second application from an address the pause already holds
@@ -2373,8 +2454,13 @@ class MembershipPipelineService:
             target_status = self._parse_status(getattr(raw_status, "value", raw_status))
             if target_status.value != previous_status:
                 self._stamp_lifecycle(prospect, previous_status, target_status, None)
+                await self._take_off_ballot_if_closed(
+                    prospect, target_status, updated_by
+                )
                 # As in _apply_status_change.
-                prospect.recruitment_hold = None
+                prospect.recruitment_hold = self._hold_after_status_change(
+                    held, target_status
+                )
 
         changes: Dict[str, Dict[str, Any]] = {}
         for key in written:
@@ -2425,8 +2511,8 @@ class MembershipPipelineService:
 
         The stored row is only ever written by complete_step itself, so a
         gate that graded the stored value alone rejected every first
-        legitimate completion of a checklist / multi-approval /
-        reference-check stage. Submitted keys win so the caller's payload is
+        legitimate completion of a checklist or multi-approval
+        stage. Submitted keys win so the caller's payload is
         what gets graded; stored keys survive so any previously recorded
         progress is not lost.
         """
@@ -2479,13 +2565,15 @@ class MembershipPipelineService:
             recorded = progress["recorded_count"]
             if recorded < required_count:
                 raise ValueError(
-                    f"This step requires at least {required_count} "
-                    f"interview(s); only {recorded} recorded."
+                    f"This step requires interviews by at least {required_count} "
+                    f"different member(s); only {recorded} recorded."
                 )
             if progress["recommendation_met"] is False:
                 raise ValueError(
-                    f"At least one interview must have a "
-                    f"'{progress['required_recommendation']}' recommendation."
+                    f"This step requires {required_count} interviewer(s) with a "
+                    f"'{_recommendation_label(progress['required_recommendation'])}' "
+                    f"recommendation or better; only "
+                    f"{progress['recommended_count']} so far."
                 )
             missing_positions = [
                 p["label"] for p in progress["positions"] if not p["satisfied"]
@@ -2548,28 +2636,27 @@ class MembershipPipelineService:
                     )
 
         elif step_type == PipelineStepType.REFERENCE_CHECK:
-            required_count = config.get("required_count", 1)
-            require_all = config.get("require_all_before_advance", True)
-            if require_all:
-                references = self._effective_action_result(
-                    prospect, step, action_result
-                ).get("references", [])
-                if len(references) < required_count:
-                    raise ValueError(
-                        f"This step requires at least {required_count} "
-                        f"reference(s); only {len(references)} received."
-                    )
+            # The recorded rows, never a list sent with the request: a
+            # reference counts once somebody has recorded when it was
+            # contacted and what was said (MP2-18).
+            standing = await reference_check_progress(self.db, prospect, step)
+            if standing["required_before_advance"] and not standing["complete"]:
+                raise ValueError(
+                    f"This step requires at least {standing['required_count']} "
+                    f"reference(s); only {standing['answered_count']} recorded "
+                    "with an outcome."
+                )
+            # An unfavorable reference is for a person to weigh, so it stops
+            # the paths nobody weighs it on. A coordinator can still advance.
+            if automated and standing["unfavorable_count"]:
+                raise ValueError(
+                    "A reference was unfavorable. Review it on the applicant's "
+                    "page and advance them from there."
+                )
 
         elif step_type == PipelineStepType.DOCUMENT_UPLOAD:
             required_document_types = config.get("required_document_types", [])
             if required_document_types:
-                # Document type labels are coordinator-defined free text. Grade
-                # both configured labels and uploaded values using the same
-                # Unicode/case/whitespace normalization, while retaining the
-                # configured spelling in the error shown to the coordinator.
-                def normalize_document_type(value: Any) -> str:
-                    return unicodedata.normalize("NFKC", str(value)).strip().casefold()
-
                 result = await self.db.execute(
                     select(ProspectDocument).where(
                         and_(
@@ -2585,7 +2672,9 @@ class MembershipPipelineService:
                 missing = [
                     str(document_type)
                     for document_type in required_document_types
-                    if normalize_document_type(document_type) not in uploaded_types
+                    # A row left blank in the editor names nothing to upload.
+                    if normalize_document_type(document_type)
+                    and normalize_document_type(document_type) not in uploaded_types
                 ]
                 if missing:
                     raise ValueError(
@@ -2653,6 +2742,11 @@ class MembershipPipelineService:
             "Reject or withdraw the application, or hold a new vote."
         ),
     }
+    _REVOTE_PENDING_REASON = (
+        "was not elected by the membership vote, and the new election package "
+        "has not been voted on yet. Put it on a ballot, then advance once "
+        "that vote is recorded."
+    )
 
     async def _election_block_reason(
         self, prospect: ProspectiveMember
@@ -2675,9 +2769,23 @@ class MembershipPipelineService:
         in the applicant drawer — latest by ``created_at``, not filtered by
         ``step_id``. Re-deriving "which package counts" differently here would
         let the drawer read "was not elected" beside an action that works.
+
+        A package that has not reached a ballot decides nothing, so it does
+        not undo an earlier "not elected" vote: only a new, decided ballot
+        does (owner decision, MP2-19).
         """
-        status = await self._latest_election_package_status(prospect)
-        return self._ELECTION_BLOCK_REASON.get(str(status or ""))
+        rows = await self.db.execute(
+            select(ProspectElectionPackage.status)
+            .where(ProspectElectionPackage.prospect_id == prospect.id)
+            .order_by(ProspectElectionPackage.created_at.desc())
+        )
+        statuses = [str(status) for status in rows.scalars().all()]
+        if not statuses:
+            return None
+        if statuses[0] in ELECTION_PACKAGE_CALLER_STATUSES:
+            decided = next((s for s in statuses if s in ("elected", "not_elected")), "")
+            return self._REVOTE_PENDING_REASON if decided == "not_elected" else None
+        return self._ELECTION_BLOCK_REASON.get(statuses[0])
 
     async def _latest_election_package_status(
         self, prospect: ProspectiveMember
@@ -2941,6 +3049,21 @@ class MembershipPipelineService:
             if progress and isinstance(progress.action_result, dict)
             else {}
         )
+        # One member, one required position (owner decision, MP2-23): two
+        # offices held by the same person are not two approvals. Signing the
+        # same position again only refreshes it.
+        for signed in stored.get("approvals") or []:
+            for new in action_result.get("approvals") or []:
+                if (
+                    isinstance(signed, dict)
+                    and signed.get("approved_by") == new["approved_by"]
+                    and str(signed.get("role", "")).casefold() != new["role"].casefold()
+                ):
+                    raise ValueError(
+                        "You have already signed this stage as "
+                        f"{office_label(str(signed.get('role')))}. Another member "
+                        f"has to sign as {office_label(new['role'])}."
+                    )
         merged: Dict[str, Dict[str, Any]] = {}
         for approval in list(stored.get("approvals") or []) + list(
             action_result.get("approvals") or []
@@ -3066,6 +3189,13 @@ class MembershipPipelineService:
                 for a in stored.get("approvals") or []
                 if isinstance(a, dict)
             }
+            # Having signed one position here, the member may not sign another
+            # (see _accumulate_approvals), so nothing is waiting on them.
+            if any(
+                isinstance(a, dict) and a.get("approved_by") == str(user_id)
+                for a in stored.get("approvals") or []
+            ):
+                continue
             to_sign = [
                 r
                 for r in required
@@ -3362,6 +3492,12 @@ class MembershipPipelineService:
                     else {}
                 )
                 progress.action_result = {**stored, **action_result}
+
+        # Whoever completes the first stage has done the work a released
+        # application still owed. Cleared in this commit so the hourly task
+        # cannot do it again.
+        if prospect.recruitment_hold == RecruitmentHold.STARTING.value:
+            prospect.recruitment_hold = None
 
         activity_action = "step_skipped" if skip_requirements else "step_completed"
         await self._log_activity(
@@ -3671,19 +3807,7 @@ class MembershipPipelineService:
             (p for p in prospect.step_progress if str(p.step_id) == str(step.id)),
             None,
         )
-        if progress is None:
-            self.db.add(
-                ProspectStepProgress(
-                    id=generate_uuid(),
-                    prospect_id=prospect.id,
-                    step_id=step.id,
-                    status=StepProgressStatus.IN_PROGRESS,
-                )
-            )
-        else:
-            progress.status = StepProgressStatus.IN_PROGRESS
-            progress.completed_at = None
-            progress.completed_by = None
+        self._mark_stage_entered(prospect, step, progress)
 
         await self.ensure_election_package_on_entry(prospect, step, assigned_by)
         await self._send_follow_up_on_entry(prospect, step)
@@ -4141,6 +4265,80 @@ class MembershipPipelineService:
         ):
             prospect.reactivated_at = now
 
+    async def _take_off_ballot_if_closed(
+        self,
+        prospect: ProspectiveMember,
+        target: ProspectStatus,
+        changed_by: Optional[str],
+    ) -> None:
+        """Call off a withdrawn or rejected applicant's membership vote.
+
+        Owner decision (MP2-23): off the ballot before voting opens, left out
+        of the tally once it has. The caller holds the prospect lock and
+        commits, so the status and the ballot change together.
+        """
+        if target not in (ProspectStatus.WITHDRAWN, ProspectStatus.REJECTED):
+            return
+        # Election before package, the order a closing election takes them in.
+        # The package read is the locking one: it is what sees an assignment
+        # or a decision that committed while this waited (pitfall #27).
+        await self.db.execute(
+            select(Election.id)
+            .where(Election.organization_id == prospect.organization_id)
+            .where(
+                Election.id.in_(
+                    select(ProspectElectionPackage.election_id).where(
+                        ProspectElectionPackage.prospect_id == prospect.id,
+                        ProspectElectionPackage.status == "added_to_ballot",
+                    )
+                )
+            )
+            .order_by(Election.id)
+            .with_for_update(of=Election)
+        )
+        on_ballot = await self.db.execute(
+            select(ProspectElectionPackage)
+            .where(ProspectElectionPackage.prospect_id == prospect.id)
+            .where(ProspectElectionPackage.status == "added_to_ballot")
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        from app.services.election_service import ElectionService
+
+        for package in on_ballot.scalars().all():
+            election = await ElectionService(self.db).take_applicant_off_ballot(
+                package, prospect.organization_id
+            )
+            if election is None:
+                continue
+            await self._log_activity(
+                prospect_id=str(prospect.id),
+                action="election_package_withdrawn",
+                details={
+                    "package_id": str(package.id),
+                    "election_id": str(election.id),
+                    "election_title": election.title,
+                    "voting_was_open": election.status == ElectionStatus.OPEN,
+                },
+                performed_by=changed_by,
+            )
+
+    @staticmethod
+    def _hold_after_status_change(
+        held: Optional[str], target: ProspectStatus
+    ) -> Optional[str]:
+        """What ``recruitment_hold`` becomes when the status changes.
+
+        An application that arrived during a pause still has its entry work to
+        do when it goes active, so it is marked as starting in the same commit
+        that activates it. Without the marker, a worker that stopped between
+        the two left it on its first stage for good, and nothing could tell it
+        from an application waiting on a coordinator.
+        """
+        if held == RecruitmentHold.NEW.value and target == ProspectStatus.ACTIVE:
+            return RecruitmentHold.STARTING.value
+        return None
+
     async def _apply_status_change(
         self,
         prospect: ProspectiveMember,
@@ -4192,8 +4390,11 @@ class MembershipPipelineService:
         # A status somebody chose supersedes the pause's hold: re-opening
         # must not reactivate an applicant a coordinator has since rejected,
         # nor email one they already took off hold.
-        prospect.recruitment_hold = None
+        prospect.recruitment_hold = self._hold_after_status_change(
+            prospect.recruitment_hold, target
+        )
         self._stamp_lifecycle(prospect, previous, target, reason)
+        await self._take_off_ballot_if_closed(prospect, target, changed_by)
         details: Dict[str, Any] = {
             "from": previous,
             "to": target.value,
@@ -4323,30 +4524,36 @@ class MembershipPipelineService:
             current_progress.status = StepProgressStatus.PENDING
             current_progress.completed_at = None
             current_progress.completed_by = None
+            current_progress.entered_at = None
 
-        # Reset the previous step's progress to in_progress
+        # Reopening the previous step un-completes it. Without this the stage
+        # the applicant is *currently sitting on* kept its completion stamp, so
+        # the drawer counted it in "N of 6 stages completed" and drew it
+        # with a green tick — an applicant at stage four reading as four
+        # stages done, and a Back click that visibly changed nothing.
         prev_progress = next(
             (p for p in prospect.step_progress if str(p.step_id) == str(prev_step.id)),
             None,
         )
-        if prev_progress:
-            prev_progress.status = StepProgressStatus.IN_PROGRESS
-            # Reopening a step un-completes it. Without this the stage the
-            # applicant is *currently sitting on* kept its completion stamp, so
-            # the drawer counted it in "N of 6 stages completed" and drew it
-            # with a green tick — an applicant at stage four reading as four
-            # stages done, and a Back click that visibly changed nothing.
-            prev_progress.completed_at = None
-            prev_progress.completed_by = None
-        else:
-            self.db.add(
-                ProspectStepProgress(
-                    id=generate_uuid(),
-                    prospect_id=prospect_id,
-                    step_id=prev_step.id,
-                    status=StepProgressStatus.IN_PROGRESS,
-                )
-            )
+        self._mark_stage_entered(prospect, prev_step, prev_progress)
+
+        # Signatures and ticks vouch for the applicant as they stood. Moving
+        # back reopens this stage and everything after it, so each is signed
+        # and ticked again (owner decision, MP2-23). Uploaded documents,
+        # references and the rest of the stage's record are kept.
+        reopened_ids = {str(s.id) for s in sorted_steps[current_idx - 1 :]}
+        cleared: List[str] = []
+        for progress in prospect.step_progress:
+            result = progress.action_result
+            if str(progress.step_id) not in reopened_ids or not isinstance(
+                result, dict
+            ):
+                continue
+            kept = {k: v for k, v in result.items() if k not in _SIGN_OFF_KEYS}
+            if len(kept) != len(result):
+                # A new dict: the plain JSON column does not see a mutation.
+                progress.action_result = kept
+                cleared.append(str(progress.step_id))
 
         await self.ensure_election_package_on_entry(prospect, prev_step, regressed_by)
         await self._send_follow_up_on_entry(prospect, prev_step)
@@ -4359,6 +4566,7 @@ class MembershipPipelineService:
                 "to_step_id": str(prev_step.id),
                 "to_step_name": prev_step.name,
                 "notes": notes,
+                "sign_offs_cleared_step_ids": cleared,
             },
             performed_by=regressed_by,
         )
@@ -4399,7 +4607,8 @@ class MembershipPipelineService:
             next_step = sorted_steps[current_idx + 1]
             prospect.current_step_id = next_step.id
 
-            # Mark next step as in_progress
+            # A stage added to the pipeline after this applicant applied has no
+            # progress row yet, so arriving on it is what creates one.
             next_progress = next(
                 (
                     p
@@ -4408,8 +4617,7 @@ class MembershipPipelineService:
                 ),
                 None,
             )
-            if next_progress:
-                next_progress.status = StepProgressStatus.IN_PROGRESS
+            self._mark_stage_entered(prospect, next_step, next_progress)
 
             # Auto-link event if the new step requires meeting attendance
             await self._auto_link_event_for_step(prospect, next_step)
@@ -4467,6 +4675,7 @@ class MembershipPipelineService:
         member_class: Optional[str] = None,
         member_status: Optional[str] = None,
         notes: Optional[str] = None,
+        confirm_name_match: bool = False,
     ) -> Optional[Dict[str, Any]]:
         """Transfer a prospect to a full User record"""
         # Serialize on the prospect row: without the lock, two concurrent
@@ -4507,6 +4716,7 @@ class MembershipPipelineService:
             member_class=member_class,
             member_status=member_status,
             notes=notes,
+            confirm_name_match=confirm_name_match,
         )
 
     async def _target_role_setter_may_grant(self, prospect: ProspectiveMember) -> bool:
@@ -4659,6 +4869,7 @@ class MembershipPipelineService:
         member_class: Optional[str] = None,
         member_status: Optional[str] = None,
         notes: Optional[str] = None,
+        confirm_name_match: bool = False,
     ) -> Dict[str, Any]:
         """Internal method to perform the actual transfer.
 
@@ -4793,13 +5004,35 @@ class MembershipPipelineService:
                     "message": ADMINISTRATIVE_RANK_MESSAGE,
                 }
 
-        # Check for existing users with the same email (prevents duplicates)
+        # The same email is the same person and always refused. The same name
+        # alone is a warning: two members may share one, so an officer who has
+        # checked can go ahead (owner decision, MP2-23).
         existing_matches = await self.check_existing_members(
             organization_id=prospect.organization_id,
             email=prospect.email,
             first_name=prospect.first_name,
             last_name=prospect.last_name,
         )
+        email_matches = [m for m in existing_matches if m["match_type"] == "email"]
+        if existing_matches and not email_matches:
+            if not confirm_name_match:
+                match = existing_matches[0]
+                return {
+                    "success": False,
+                    "existing_member_match": match,
+                    "name_match_only": True,
+                    "message": (
+                        f"A member with this name already exists: "
+                        f"{match['name']} (status: {match['status']})."
+                    ),
+                }
+            await self._log_activity(
+                prospect_id=str(prospect.id),
+                action="name_match_confirmed",
+                details={"matched_user_ids": [m["user_id"] for m in existing_matches]},
+                performed_by=transferred_by,
+            )
+        existing_matches = email_matches
         if existing_matches:
             archived = [m for m in existing_matches if m["status"] == "archived"]
             active_or_other = [m for m in existing_matches if m["status"] != "archived"]
@@ -6525,6 +6758,32 @@ class MembershipPipelineService:
         step = result.scalars().first()
         return step.id if step else None
 
+    def _mark_stage_entered(
+        self,
+        prospect: ProspectiveMember,
+        step: MembershipPipelineStep,
+        progress: Optional[ProspectStepProgress],
+    ) -> None:
+        """Record that ``prospect`` has just moved onto ``step``.
+
+        Every move to another stage goes through here, so the stage they
+        land on always reads as in progress, with no completion left over from
+        an earlier visit, and is dated from this arrival.
+
+        ``progress`` is the existing row for the stage, if there is one. It is
+        the caller's to look up: ``delete_step`` moves many applicants at once
+        and does not have their ``step_progress`` loaded.
+        """
+        if progress is None:
+            progress = ProspectStepProgress(
+                id=generate_uuid(), prospect_id=prospect.id, step_id=step.id
+            )
+            self.db.add(progress)
+        progress.status = StepProgressStatus.IN_PROGRESS
+        progress.completed_at = None
+        progress.completed_by = None
+        progress.entered_at = _stage_entry_time()
+
     async def _initialize_step_progress(
         self, prospect_id: str, pipeline_id: str, first_step_id: Optional[str]
     ):
@@ -6538,16 +6797,17 @@ class MembershipPipelineService:
         steps = result.scalars().all()
 
         for step in steps:
-            status = (
-                StepProgressStatus.IN_PROGRESS
-                if str(step.id) == str(first_step_id)
-                else StepProgressStatus.PENDING
-            )
+            is_first = str(step.id) == str(first_step_id)
             progress = ProspectStepProgress(
                 id=generate_uuid(),
                 prospect_id=prospect_id,
                 step_id=step.id,
-                status=status,
+                status=(
+                    StepProgressStatus.IN_PROGRESS
+                    if is_first
+                    else StepProgressStatus.PENDING
+                ),
+                entered_at=_stage_entry_time() if is_first else None,
             )
             self.db.add(progress)
 
@@ -6699,6 +6959,9 @@ class MembershipPipelineService:
         )
         prospects = list(result.scalars().all())
         for prospect in prospects:
+            # Released by the last re-opening but not started yet: it goes back
+            # to being a new application, so the next re-opening starts it.
+            not_started = prospect.recruitment_hold == RecruitmentHold.STARTING.value
             await self._apply_status_change(
                 prospect,
                 ProspectStatus.ON_HOLD,
@@ -6706,7 +6969,11 @@ class MembershipPipelineService:
                 "Recruitment paused",
                 bulk=True,
             )
-            prospect.recruitment_hold = RecruitmentHold.IN_PROGRESS.value
+            prospect.recruitment_hold = (
+                RecruitmentHold.NEW.value
+                if not_started
+                else RecruitmentHold.IN_PROGRESS.value
+            )
         return len(prospects)
 
     async def release_recruitment_hold(
@@ -6752,6 +7019,8 @@ class MembershipPipelineService:
         if (
             prospect is None
             or not prospect.recruitment_hold
+            # Already released; only its start is still owed.
+            or prospect.recruitment_hold == RecruitmentHold.STARTING.value
             or paused
             # Moved to another pipeline since: that pipeline's release
             # decides, not this one.
@@ -6799,9 +7068,25 @@ class MembershipPipelineService:
         completing it (the applicant was on hold), so that stage is completed
         now, which sends the pipeline's next email. Any other first stage gets
         what :meth:`create_prospect` does on entry.
+
+        The application carries the ``starting`` marker until the commit that
+        records this work, so one that fails or is interrupted is found and
+        finished by the hourly task. The marker is read under the row lock:
+        of two runs that meet on one application, the second finds it cleared
+        and does nothing.
         """
-        prospect = await self.get_prospect(prospect_id, organization_id)
-        if prospect is None or prospect.current_step is None:
+        prospect = await self.get_prospect(
+            prospect_id, organization_id, lock_for_update=True
+        )
+        if (
+            prospect is None
+            or prospect.recruitment_hold != RecruitmentHold.STARTING.value
+        ):
+            await self.db.commit()
+            return
+        if prospect.current_step is None:
+            prospect.recruitment_hold = None
+            await self.db.commit()
             return
         step = prospect.current_step
         if effective_step_type(step) == PipelineStepType.FORM_SUBMISSION:
@@ -6831,13 +7116,47 @@ class MembershipPipelineService:
                         prospect_id,
                         e,
                     )
-            return
-        if await self.ensure_election_package_on_entry(prospect, step, None):
+                    prospect = await self.get_prospect(
+                        prospect_id, organization_id, lock_for_update=True
+                    )
+                else:
+                    return
+            if prospect is not None:
+                prospect.recruitment_hold = None
             await self.db.commit()
-            prospect = await self.get_prospect(prospect_id, organization_id)
-        if prospect is not None and prospect.current_step is not None:
-            if await self._send_follow_up_on_entry(prospect, prospect.current_step):
-                await self.db.commit()
+            return
+        await self.ensure_election_package_on_entry(prospect, step, None)
+        await self._send_follow_up_on_entry(prospect, step)
+        prospect.recruitment_hold = None
+        await self.db.commit()
+
+    async def finish_starting_applications(self, organization_id: str) -> int:
+        """Start the released applications whose start did not finish.
+
+        Run hourly. Not limited to open pipelines: one paused again without
+        its freeze lets released applicants carry on. Returns how many were
+        started; one that fails keeps its marker for the next run.
+        """
+        found = await self.db.execute(
+            select(ProspectiveMember.id)
+            .where(
+                ProspectiveMember.organization_id == organization_id,
+                ProspectiveMember.status == ProspectStatus.ACTIVE,
+                ProspectiveMember.recruitment_hold == RecruitmentHold.STARTING.value,
+            )
+            .order_by(ProspectiveMember.created_at)
+        )
+        started = 0
+        for prospect_id in [str(row) for row in found.scalars().all()]:
+            try:
+                await self.start_held_application(prospect_id, organization_id)
+                started += 1
+            except Exception as e:
+                await self.db.rollback()
+                logger.error(
+                    "Could not start released application {}: {}", prospect_id, e
+                )
+        return started
 
     async def _notify_duplicate_application(
         self, existing_prospect: ProspectiveMember, organization_id: str
@@ -7463,6 +7782,9 @@ class MembershipPipelineService:
             .all()
         )
         if follow_up_submissions:
+            await form_files.delete_for_submissions(
+                self.db, [str(s) for s in follow_up_submissions], organization_id
+            )
             await self.db.execute(
                 delete(FormSubmission).where(
                     FormSubmission.id.in_(list(follow_up_submissions)),
@@ -7825,6 +8147,7 @@ class MembershipPipelineService:
         mime_type: Optional[str] = None,
         step_id: Optional[str] = None,
         uploaded_by: Optional[str] = None,
+        by_applicant: bool = False,
     ) -> Optional[ProspectDocument]:
         """Add a document to a prospect"""
         import os
@@ -7866,13 +8189,18 @@ class MembershipPipelineService:
             file_size=file_size,
             mime_type=mime_type,
             uploaded_by=uploaded_by,
+            uploaded_by_applicant=by_applicant,
         )
         self.db.add(doc)
 
         await self._log_activity(
             prospect_id=prospect_id,
             action="document_uploaded",
-            details={"document_type": document_type, "file_name": safe_file_name},
+            details={
+                "document_type": document_type,
+                "file_name": safe_file_name,
+                **({"by_applicant": True} if by_applicant else {}),
+            },
             performed_by=uploaded_by,
         )
 
@@ -7903,6 +8231,117 @@ class MembershipPipelineService:
                 )
 
         return doc
+
+    async def applicant_upload_target(
+        self, token: str, document_type: str, stage_id: str, *, lock: bool = False
+    ) -> Optional[Tuple[ProspectiveMember, str]]:
+        """The applicant behind ``token`` and the document they may upload now.
+
+        None wherever the status page would not open or would not offer the
+        document, so the endpoint answers 404 and says nothing the page does
+        not. ``stage_id`` is the stage whose card the applicant used: a page left
+        open while they were moved on must not file under a later stage that
+        asks for the same document. Raises ValueError when the document is already on file: one of
+        each, because nobody but the department can take a file back out.
+
+        With ``lock`` the applicant's row is held until the caller commits, so
+        two uploads of the same document cannot both find it missing. Anything
+        pending is committed first: the lock is then the transaction's first
+        read, and the count of what is on file sees an upload that finished
+        while this one waited. A locking count would see it too, but its gap
+        lock on ``prospect_id`` can deadlock two different applicants.
+        """
+        if lock:
+            await self.db.commit()
+        prospect = await self._load_prospect_for_status_page(token, lock=lock)
+        if prospect is None or prospect.status != ProspectStatus.ACTIVE:
+            return None
+        step = prospect.current_step
+        if (
+            step is None
+            or str(step.id) != stage_id
+            or not self._current_stage_shown(prospect)
+        ):
+            return None
+        wanted = normalize_document_type(document_type)
+        name = next(
+            (
+                offered
+                for offered in applicant_document_types(step)
+                if normalize_document_type(offered) == wanted
+            ),
+            None,
+        )
+        if name is None:
+            return None
+        if wanted in await self._filed_document_types(prospect, step):
+            raise ValueError(
+                "The department already has this document. "
+                "Contact them if you need to replace it."
+            )
+        return prospect, name
+
+    async def _filed_document_types(
+        self, prospect: ProspectiveMember, step: Any
+    ) -> set[str]:
+        """What is on file for this stage, as :func:`normalize_document_type`."""
+        result = await self.db.execute(
+            select(ProspectDocument.document_type).where(
+                ProspectDocument.prospect_id == prospect.id,
+                ProspectDocument.step_id == step.id,
+            )
+        )
+        return {normalize_document_type(name) for name in result.scalars()}
+
+    async def notify_applicant_document(
+        self, prospect: ProspectiveMember, document_type: str
+    ) -> None:
+        """Email the coordinators and case managers that a document came in.
+
+        The people a follow-up form's notice reaches. After the commit and
+        best-effort: the document is on file whether or not this goes out.
+        """
+        from app.core.config import settings
+        from app.services.email_service import EmailService
+        from app.services.prospect_assignment_service import ATTENTION_EVENTS
+
+        told: List[str] = []
+        try:
+            org = await self.db.get(Organization, prospect.organization_id)
+            if org is None:
+                return
+            recipients = recipients_for(
+                await self._withdrawal_notice_recipients(str(org.id)),
+                EmailKind.MEMBERSHIP_ADMIN,
+                department_required_kinds(org),
+            )
+            if not recipients:
+                logger.warning(
+                    "No coordinator to notify of a document from prospect {}",
+                    prospect.id,
+                )
+            email_service = EmailService(org)
+            for user in recipients:
+                if await email_service.send_applicant_needs_attention_email(
+                    to_email=user.email,
+                    recipient_name=user.full_name,
+                    applicant_name=prospect.full_name,
+                    event_summary=ATTENTION_EVENTS["document_received"].format(
+                        applicant=prospect.full_name, detail=document_type
+                    ),
+                    applicant_url=f"{settings.FRONTEND_URL}/prospective-members",
+                    db=self.db,
+                    organization_id=str(org.id),
+                ):
+                    told.append(str(user.id))
+        except Exception:
+            logger.exception(
+                "Failed to notify coordinators of a document from prospect {}",
+                prospect.id,
+            )
+        await ProspectAssignmentService(self.db).notify_case_managers(
+            prospect, "document_received", detail=document_type, already_told=told
+        )
 
     async def delete_prospect_document(
         self,
@@ -8737,6 +9176,14 @@ class MembershipPipelineService:
         runs against that locked read rather than a plain SELECT taken
         before the lock.
         """
+        # The applicant first: withdrawing or rejecting them locks that row
+        # and then looks for a package on a ballot, so without this an
+        # assignment landing in between put a closed application to a vote.
+        prospect = await self.get_prospect(
+            prospect_id, organization_id, lock_for_update=True
+        )
+        if not prospect:
+            raise ValueError("Prospect not found")
         pkg = await self.get_election_package(
             prospect_id, organization_id, lock_for_update=True
         )
@@ -8747,9 +9194,6 @@ class MembershipPipelineService:
         # the applicant reached the election stage, and it stays "ready" after
         # the application is closed. Without this, a rejected applicant could
         # still be added to a ballot and voted on.
-        prospect = await self.get_prospect(prospect_id, organization_id)
-        if not prospect:
-            raise ValueError("Prospect not found")
         _assert_open(prospect, "added to a ballot")
 
         if pkg.status != "ready":
@@ -9233,6 +9677,26 @@ class MembershipPipelineService:
 
         return None
 
+    async def _document_upload_action(
+        self, prospect: ProspectiveMember
+    ) -> Optional[Dict[str, Any]]:
+        """The status page's upload card: each document, and whether it is in."""
+        step = prospect.current_step
+        names = applicant_document_types(step)
+        if step is None or not names:
+            return None
+        filed = await self._filed_document_types(prospect, step)
+        return {
+            "type": "document_upload",
+            "stage_id": str(step.id),
+            "label": "Upload Your Documents",
+            "message": "Send these to the department from this page.",
+            "documents": [
+                {"name": name, "received": normalize_document_type(name) in filed}
+                for name in names
+            ],
+        }
+
     async def _status_page_meeting(
         self,
         prospect: ProspectiveMember,
@@ -9361,10 +9825,29 @@ class MembershipPipelineService:
         )
         return "next-meeting.ics", body
 
+    @staticmethod
+    def _current_stage_shown(prospect: ProspectiveMember) -> bool:
+        """Whether the status page names the applicant's current stage.
+
+        Its action card, and what that card lets them do, go with it.
+        """
+        pipeline = prospect.pipeline
+        step = prospect.current_step
+        return bool(
+            pipeline is not None
+            and pipeline.public_show_future_stages is not False
+            and step is not None
+            and step.public_visible
+        )
+
     async def _load_prospect_for_status_page(
-        self, token: str
+        self, token: str, *, lock: bool = False
     ) -> Optional[ProspectiveMember]:
-        """The applicant a status token opens, or None if the page is off."""
+        """The applicant a status token opens, or None if the page is off.
+
+        ``lock`` holds the row, for a write that depends on the stage the
+        applicant is on.
+        """
         query = (
             select(ProspectiveMember)
             .where(
@@ -9381,6 +9864,8 @@ class MembershipPipelineService:
                 ),
             )
         )
+        if lock:
+            query = query.with_for_update().execution_options(populate_existing=True)
         result = await self.db.execute(query)
         prospect = result.scalars().first()
         if not prospect or not self._status_token_usable(prospect):
@@ -9475,11 +9960,7 @@ class MembershipPipelineService:
         # card goes with it: the card is labelled by the stage it belongs to.
         current_stage_name = None
         current_stage_action = None
-        if (
-            show_future
-            and prospect.current_step
-            and str(prospect.current_step.id) in public_step_ids
-        ):
+        if prospect.current_step and self._current_stage_shown(prospect):
             current_stage_name = prospect.current_step.name
             current_stage_action = self._build_current_stage_action(
                 prospect.current_step
@@ -9494,6 +9975,11 @@ class MembershipPipelineService:
                 current_stage_action = await FollowUpFormService(
                     self.db
                 ).status_page_action(prospect)
+            if (
+                current_stage_action is None
+                and prospect.status == ProspectStatus.ACTIVE
+            ):
+                current_stage_action = await self._document_upload_action(prospect)
 
         next_meeting = None
         found = await self._status_page_meeting(prospect, public_step_ids, show_future)
@@ -9947,6 +10433,13 @@ class MembershipPipelineService:
         refuses on exactly what this reports as unmet, and the applicant's
         page shows this, so the two cannot disagree about what is missing.
         Only interviews logged against this stage count.
+
+        Interviewers are counted, not interviews: a second interview by the
+        same member is not a second opinion. Where the stage asks for a
+        recommendation, each interviewer it counts has to have given one that
+        good, and an interviewer's latest recommendation is the one that
+        stands (owner decision, MP2-20). Interviews whose interviewer's
+        account was deleted cannot be told apart, so together they count once.
         """
         config = step.config or {}
         try:
@@ -9960,12 +10453,22 @@ class MembershipPipelineService:
             if str(i.step_id) == str(step.id)
         ]
 
+        interviewers = {str(i.interviewer_id or "") for i in interviews}
+        recommended_count: Optional[int] = None
         recommendation_met: Optional[bool] = None
         if required_rec:
-            recommendation_met = any(
-                i.recommendation and i.recommendation.value == required_rec
-                for i in interviews
-            )
+            standing: Dict[str, int] = {}
+            for i in sorted(
+                (i for i in interviews if i.recommendation),
+                key=lambda i: (i.created_at, str(i.id)),
+            ):
+                standing[str(i.interviewer_id or "")] = _RECOMMENDATION_RANK.get(
+                    i.recommendation.value, 0
+                )
+            bar = _RECOMMENDATION_RANK.get(str(required_rec), len(_RECOMMENDATION_RANK))
+            recommended_count = sum(1 for rank in standing.values() if rank >= bar)
+            # At least one even where the stage asks for no number, as before.
+            recommendation_met = recommended_count >= max(required_count, 1)
 
         required_positions = _required_interviewer_positions(config)
         positions: List[Dict[str, Any]] = []
@@ -9990,11 +10493,12 @@ class MembershipPipelineService:
         return {
             "step_id": str(step.id),
             "required_count": required_count,
-            "recorded_count": len(interviews),
+            "recorded_count": len(interviewers),
             "required_recommendation": required_rec,
+            "recommended_count": recommended_count,
             "recommendation_met": recommendation_met,
             "positions": positions,
-            "complete": len(interviews) >= required_count
+            "complete": len(interviewers) >= required_count
             and recommendation_met is not False
             and all(p["satisfied"] for p in positions),
         }

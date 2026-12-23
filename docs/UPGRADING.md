@@ -173,6 +173,77 @@ names another application's database, point it at an empty one.
 used, so it never limited anything. A `.env` that still sets it starts, with a
 warning asking for the line to be removed.
 
+### Duplicate dues, candidates and check results are settled (2026-12-22)
+
+Migration `2d48f7a99f89` adds five unique keys. It settles stored duplicates
+first, and one kind of duplicate stops the upgrade.
+
+- **Can block startup: a member with two dues records on one schedule, both
+  with money.** If each carries a payment, a waiver or a linked online payment,
+  the migration stops with `member_dues holds more than one paid or waived
+record for the same member and schedule` and lists the record ids. Which
+  record should hold the payments is the treasurer's decision. On the previous
+  version, move the payments onto one record, delete the other, and upgrade
+  again. To look first:
+
+  ```sql
+  SELECT dues_schedule_id, user_id, COUNT(*) FROM member_dues
+  GROUP BY dues_schedule_id, user_id HAVING COUNT(*) > 1;
+  ```
+
+- **Settled without asking.** An extra dues record nothing was paid on is
+  deleted. An extra candidate row for the same member and position is deleted if
+  it has no votes; one with votes is merged, so its votes count for the row that
+  is kept. Two results for one line of an equipment check become one, keeping
+  the fault if either was a fault, and the photos and notes of both.
+- **Added.** Every organization without a **Medical Screening** document folder
+  gets one.
+- **Rolling back.** The downgrade drops the keys and columns. It does not bring
+  back the deleted duplicates or remove the new folders.
+
+### Form answers are stored as typed; uploads and signatures become documents (2026-12-22)
+
+Nothing blocks a restart, provided `ENCRYPTION_KEY` is set as it already must
+be: migration `c91b7e3a5d20` rewrites encrypted answers as well as plain ones.
+
+- **Stored answers are unescaped once**, with the submitter's name and email
+  and the event requests copied from a form (`O&#x27;Brien` becomes
+  `O'Brien`). It runs in one transaction, so a failure changes nothing. The
+  downgrade escapes them again.
+- **A program that reads answers through the API must escape them itself**
+  before putting them in a web page. They used to arrive already escaped.
+- **File and signature answers sent before this version stay as text.** New
+  ones are filed in a **Form Uploads** document folder, made when first needed.
+  Rolling back leaves those documents and folders; the previous version shows
+  such an answer as a list of the link's fields.
+
+### The quartermaster is emailed about new inventory requests (2026-12-22)
+
+Nothing blocks a restart.
+
+- **Schema.** Migration `5a0c7e93d1b6` (on `d3a96f0c57e2`) adds
+  `inventory_request_submitted` to the enums of `notification_rules.trigger`,
+  `email_templates.template_type` and `scheduled_emails.template_type`. No
+  existing row changes.
+- **Behaviour.** A new gear request or return notice now emails the
+  quartermaster and leaves a bell notice. It is on from the upgrade; to stop
+  it, add an **Inventory Request Submitted** rule under **Notifications →
+  Notification Rules** and switch it off.
+- **Rolling back.** The downgrade deletes rows carrying the new value before
+  narrowing each enum: a rule for this trigger, or an edited template.
+
+### Physicals Coordinator position (2026-12-21)
+
+Nothing blocks a restart, and nobody's access changes. Migration
+`5d1a7c93e0b4` inserts a **Physicals Coordinator** position for every
+department that has none under the slug `physicals_coordinator`, holding the
+baseline member permissions and the three `medical_screening` permissions. It is
+assigned to nobody. A position the department already has under that slug is left
+alone. The downgrade keeps the position, so nothing linked to it is lost.
+
+Whoever is given the position must sign in with multi-factor authentication, as
+for any position that can read medical screenings.
+
 ### Waiver requests: the last-day escalation waits five minutes (2026-12-20)
 
 Nothing blocks a restart. No migration.
@@ -907,7 +978,7 @@ the times without a restart.
   whose time has passed, including those that ran at their time that morning.
   A task that does not record what it sent, such as the low-stock alert
   email, sends it a second time that day. The same happens when another
-  worker takes over the scheduler.
+  worker takes over the scheduler. _(No longer so since #5573.)_
 - **Medical screening appointment reminders are hourly now** (#5093). The
   `medical_screening_appointment_reminders` task is checked every hour and
   sends only between 06:00 and 12:00 on the department's clock; repeat runs
@@ -2100,6 +2171,52 @@ every authentication and public endpoint at once.
 
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
+
+### Stock keys, payments over approval and scheduled sends (2026-12-22)
+
+Nothing blocks a restart (#5578). Migration `a1d7e40c95b2` adds columns to
+six tables and creates two, `inventory_stock_requests` and
+`equipment_check_template_revisions`. It drops two foreign keys on equipment
+check results. No existing row is changed.
+
+- **Stock API calls need an `idempotency_key`.** Adding a lot or a delivery,
+  issuing from or returning to a pool, issuing a kit, and the scanned
+  distribute and return batches answer `422` without one. The web app sends it.
+  A script of your own must send a new value for each change and repeat it only
+  when it resends the same one. A browser tab left open through the upgrade
+  has to be reloaded before it can move stock.
+- **A payment more than 10% over the approved amount is not recorded.** Marking
+  the purchase request paid sends it back for approval at the new amount. A
+  script that calls the mark-paid endpoint gets a `200` whose `status` is
+  `pending_approval`.
+- **External crontab.** Scheduled reports that did not reach someone are retried
+  hourly by a new task, `saved_report_retries` (minute 55 in the sample
+  crontab). The in-process scheduler runs it with no setup. An installation that
+  runs tasks from its own crontab needs that line, or failed recipients wait for
+  the next scheduled date.
+- **Scheduled emails go out at most once.** One interrupted by a restart is
+  marked **Failed**, saying it may have gone out, instead of being sent again.
+- **Going back to the previous version** needs the backup from before the
+  upgrade, or `alembic downgrade`, which drops the new columns and marks any
+  email caught mid-send as failed.
+
+### Unraid and ARM databases keep binary logs and flush every commit (2026-12-22)
+
+Nothing blocks a restart, and there is no migration (#5573). This applies to
+`unraid/docker-compose-unraid.yml`,
+`unraid/docker-compose-build-from-source.yml` and `docker-compose.arm.yml`.
+
+- **What changed.** The Unraid stacks ran MySQL without binary logs and flushed
+  about once a second, so a power cut could lose the last second of saved
+  work. They now flush every commit and keep binary logs, as
+  `docker-compose.prod.yml` does. The ARM override now keeps binary logs too.
+- **The database container is recreated** the first time you run
+  `docker compose up -d` with the new file. Take the usual backup first.
+- **It uses more disk.** Binary logs are kept for 7 days beside the database;
+  on Unraid that is `/mnt/user/appdata/the-logbook/mysql`. Set
+  `MYSQL_BINLOG_EXPIRE_SECONDS` in `.env` to keep fewer (259200 is 3 days).
+- **A stack in Unraid's Compose Manager** keeps its own copy of the file. Copy
+  the new `command:` lines of the `db` service into it.
 
 ### Salesforce webhooks must send a signed timestamp (2026-12-16)
 
@@ -4504,7 +4621,8 @@ sees them start working at the upgrade:
   `training.recorded`. A webhook's settings pick which; **none ticked means
   all**, so a webhook connected earlier starts receiving every event at its
   URL. Check that the receiving URL is still yours, or tick the events you
-  want, before upgrading. Each delivery is recorded in the integration's run
+  want, before upgrading. (`training.recorded` was retired on 2026-12-22: training
+  is no longer sent to webhooks or chat.) Each delivery is recorded in the integration's run
   history.
 - Migration `f90b1124e6f4` only creates the empty `weather_alerts` table. The
   downgrade drops it, so alerts still active after a later re-upgrade are

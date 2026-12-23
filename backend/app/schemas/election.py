@@ -374,6 +374,14 @@ class BallotItem(BaseModel):
         max_length=MAX_OVERRIDE_REASON_LENGTH,
         description="Why this item's voter rules differ from the defaults",
     )
+    withdrawn_at: Optional[str] = Field(
+        default=None,
+        description=(
+            "When this membership vote was called off because the applicant "
+            "withdrew or was rejected after voting opened. Set by the server; "
+            "ignored on input"
+        ),
+    )
 
     @field_validator("type")
     @classmethod
@@ -1505,6 +1513,16 @@ class ManualBallotsRequest(BaseModel):
             "Bypass the plausibility checks (per-position total ballots and "
             "the attested physical ballot count, each vs eligible voters). "
             "The override is recorded in the audit log."
+        ),
+    )
+    client_batch_key: Optional[str] = Field(
+        None,
+        min_length=8,
+        max_length=64,
+        pattern=r"^[A-Za-z0-9_-]+$",
+        description=(
+            "Chosen by the client for one stack of ballots and repeated on "
+            "every resend, so a retried request records the stack once."
         ),
     )
 

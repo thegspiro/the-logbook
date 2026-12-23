@@ -147,7 +147,8 @@ const grantApplication = {
   createdAt: '2026-01-20T00:00:00Z',
   updatedAt: '2026-06-01T00:00:00Z',
   allowedNextStatuses: [],
-  totalExpended: '693003.00',
+  // $120,500 more than the lines hold, so the Uncharged row shows too.
+  totalExpended: '813503.00',
   overspentBy: null,
   budgetItems: GRANT_BUDGET_CATEGORIES.map((category, i) => ({
     id: `budget-item-${i}`,

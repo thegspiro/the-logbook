@@ -703,16 +703,15 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   not apply to it. For turnout from uncounted paper batches in a multi-vote
   election, a motion's Approve and Deny add (they are distinct sheets); the
   bound is the largest motion, never a sum across motions.
-- **Yes/No ties** _(2026-12-16, #5368; ELEC2-40 in part)_ — a single-seat
-  Approve/Deny item never has two winners: tied under `most_votes` with
-  `co_winners`, or both clearing a bar of 50% or less, it declares none, so
+- **Yes/No ties** _(2026-12-16, #5368, #5568; ELEC2-40)_ — a single-seat
+  Approve/Deny item never has two winners: tied under `most_votes` with any
+  tie policy, or both clearing a bar of 50% or less, it declares none, so
   the motion fails and the package sync marks the applicant not elected. The
   results screen reads "Tie for … — the motion fails; a tied question does
   not carry.", the close report's tie line "Tie — the motion fails; a tied
   question does not carry" with **Motion failed**, and the certified PDF the
-  same. Candidate races keep co-winners. Under `runoff` / `revote` /
-  `chair_decides` a tied motion still reads as a tie for that policy, and
-  "No valid vote (quorum not met)" (ELEC2-41) is not built.
+  same. Candidate races keep co-winners. Under a failed quorum a motion's
+  verdict reads "No valid vote (quorum not met)" (ELEC2-41).
 - **Tie policy** — Under `co_winners` tied candidates all win and the result
   is still flagged `is_tie`. The other policies declare no winner on a tie,
   flag it in results and the UI, and audit `election_tie_detected` at close.
@@ -852,10 +851,11 @@ link and leaves the earlier one working; each member still votes only once.
   emailed link, and always travels in a POST body, never a query string or
   path.
 - Each token snapshots the voter's eligible ballot items
-  (`eligible_item_ids`) and positions (`eligible_positions`). The lookup
-  returns only those items, positions and candidates, in a minimal view with
-  no roster or PII fields; submission enforces the same sets. A token with no
-  snapshot (`NULL`) is unrestricted, bounded by token expiry.
+  (`eligible_item_ids`) and positions (`eligible_positions`) as a record of
+  the send. The lookup and the submission judge the holder live instead
+  (`live_token_scope`, _#5568, ELEC2-30_), by the rules of the in-app vote,
+  and return a minimal view with no roster or PII fields. Only a test token is
+  held to its snapshot.
 - Votes are method-aware: approval allows one vote per candidate,
   ranked-choice takes unique ranks per candidate (submitted as `rankings`),
   multi-select submits `candidate_ids`.
@@ -1143,18 +1143,19 @@ ballots count. A disputed batch is voided with a reason.
   ballots copy count and **Physical ballots in this stack** (at least 1, or
   blank). A bad entry is named and holds the record button. Escape does not
   close the dialog while a batch is recording.
-- A retried request records the batch again: `record_manual_ballots` takes no
-  idempotency key (ELEC2-31; owner decision 2026-12-16 to add a
-  client-supplied batch key, not yet built). The over-count guard and **Void Batch**
-  limit the damage.
+- A retried request records the batch once _(2026-12-22, ELEC2-31)_. The form
+  sends a `client_batch_key`, new each time it is opened and repeated on every
+  retry; the server answers a repeat with the batch already stored, even after
+  the polls close. The same key with different counts, or for a batch voided
+  since, is refused.
 - Merge, void and batch-void remain allowed after close. _(2026-11-24,
   ELEC2-15)_ The panel now offers **Void Batch** after close too (it hid the
   button once voting ended); **Attest Count** stays open-only.
 - _(2026-11-24, ELEC2-13)_ The membership-package sync at close reads the
   Approve row's `is_winner` from `get_election_results` instead of
   re-counting Approve against Deny, so it follows the item's victory
-  condition, quorum and write-in merges. A post-close correction still does
-  not re-run it (ELEC2-20, in KNOWN_LIMITATIONS).
+  condition, quorum and write-in merges. A post-close void re-runs it and the
+  runoff check _(#5568, ELEC2-20)_; a post-close merge does not.
 - **Results are recomputed on every read**, not snapshotted at close. The
   2026-11-24 tally fixes therefore change what an affected past election
   displays, without a revision stamp (owner-approved).
@@ -1186,6 +1187,9 @@ are evaluated on every close, including an early close.
 
 <!-- video: 12f-runoffs-vertical.mp4 -->
 <!-- /video -->
+
+A runoff is created for a tie or a missing majority only _(#5568, ELEC2-20)_:
+never after a failed quorum or for unfilled seats.
 
 Auto-created runoffs inherit the parent's rules — quorum, position
 eligibility, the meeting/event link, attendees, voter overrides, tie policy,
@@ -1623,38 +1627,10 @@ no meeting, and prints the time zone. An edited template keeps its own text.
 
 ## Known Limitations
 
-- **Emailed links use the eligibility frozen at send time** (ELEC2-30). The
-  app judges a vote live against the item's rules; a link uses the token's
-  `eligible_item_ids`, so a member checked in after the send cannot vote an
-  attendance-required item by link, and one removed from attendance after it
-  still can. Owner decision 2026-12-16, not yet built: links re-check
-  eligibility live.
-- **A tied motion under `runoff`, `revote` or `chair_decides`** (ELEC2-40,
-  partly built). Since #5368 (2026-12-16) a tied Approve/Deny item fails
-  under the default `co_winners` policy, but under the other three it still
-  reads as a tie for that policy to settle. Owner decisions of 2026-12-16,
-  not yet built: a tie on an Approve/Deny item always fails whatever the tie
-  policy, and a motion under a failed quorum reads "No valid vote (quorum not
-  met)" (ELEC2-41).
-  Both are in
-  `docs/KNOWN_LIMITATIONS.md` under "Elections — Decisions From App Review B5
-  Pass 9 (2026-12-05)".
-- **An older election's quorum count ignores tier attendance** (ELEC2-32).
-  With no frozen roll and no election rules, `_count_eligible_voters` leaves
-  out a tier's attendance threshold, which the vote check enforces. Elections
-  opened normally use the frozen roll and agree. Owner decision 2026-12-16,
-  not yet built: correct the count.
-- **Races left open by app review B5 pass 9** (2026-12-10): two officers
-  attesting one paper batch at once can leave it pending with both
-  attestations on file (ELEC2-47); two concurrent nominations of the same
-  member can both be stored (ELEC2-48); **Add Candidate** ignores the frozen
-  slate and an open ballot (ELEC2-49); a merge chain stored before ELEC2-42
-  still loses votes (ELEC2-50). The owner decided all four on 2026-12-16:
-  a locking read of the attestation count, a unique key on election, member
-  and position, refusing **Add Candidate** once the slate is frozen, and
-  closing ELEC2-50 with no change; the first three are not yet built. All
-  four are in `docs/KNOWN_LIMITATIONS.md`
-  under "Elections — Decisions From App Review B5 Pass 9 (2026-12-10)".
+- **A merge chain stored before ELEC2-42 still loses votes** (ELEC2-50). The
+  owner closed it on 2026-12-16 with no change, since no stored chain exists.
+  It is in `docs/KNOWN_LIMITATIONS.md` under "Elections — Decisions From App
+  Review B5 Pass 9 (2026-12-10)".
 - Owner decisions still open are tabled in `docs/KNOWN_LIMITATIONS.md` under
   "Elections — Owner Decisions From the W50 Drive".
 

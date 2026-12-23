@@ -20,7 +20,7 @@ from pydantic import (
 
 from app.schemas.base import RefusesNull, UTCResponseBase
 from app.utils.membership import MemberClass, MemberStatus, canonical_member_status
-from app.utils.phone_numbers import validate_member_phone
+from app.utils.phone_numbers import validate_contact_phone, validate_member_phone
 
 _response_config = ConfigDict(from_attributes=True)
 
@@ -196,6 +196,19 @@ class EmergencyContact(BaseModel):
     phone: str = Field(..., max_length=20)
     email: Optional[EmailStr] = None
     is_primary: bool = False
+
+
+class NewEmergencyContact(EmergencyContact):
+    """A contact on a member being created: its phone is always a new write.
+
+    Apart from ``EmergencyContact`` because responses use that one, and a
+    member whose stored number predates the rule must still load.
+    """
+
+    @field_validator("phone")
+    @classmethod
+    def _valid_phone(cls, v: str) -> str:
+        return validate_contact_phone(v)
 
 
 class _UserBaseFields(BaseModel):
@@ -388,7 +401,7 @@ class AdminUserCreate(MembershipClassificationFields):
     address_country: Optional[str] = Field(default="USA", max_length=100)
 
     # Emergency contacts
-    emergency_contacts: List[EmergencyContact] = Field(default_factory=list)
+    emergency_contacts: List[NewEmergencyContact] = Field(default_factory=list)
 
     # Admin options
     password: Optional[str] = Field(

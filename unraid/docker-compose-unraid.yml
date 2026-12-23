@@ -38,6 +38,10 @@ services:
     # TLS: with certificates in the tls/mysql folder (scripts/tls-setup.sh) the
     # wrapper adds the --ssl-* flags; without them MySQL starts as before.
     entrypoint: ["sh", "/tls-entrypoint.sh"]
+    # Every commit is flushed to disk, and binary logs are kept 7 days for
+    # point-in-time recovery (MYSQL_BINLOG_EXPIRE_SECONDS in .env). The logs use
+    # disk in the mysql folder: see "Disk used by the database" in
+    # UNRAID-INSTALLATION.md.
     command: >
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_unicode_ci
@@ -46,8 +50,9 @@ services:
       --innodb_buffer_pool_size=512M
       --innodb_redo_log_capacity=134217728
       --skip-name-resolve
-      --skip-log-bin
-      --innodb_flush_log_at_trx_commit=2
+      --innodb_flush_log_at_trx_commit=1
+      --sync_binlog=1
+      --binlog_expire_logs_seconds=${MYSQL_BINLOG_EXPIRE_SECONDS:-604800}
     volumes:
       - /mnt/user/appdata/the-logbook/mysql:/var/lib/mysql
       - ./database/healthcheck.sh:/healthcheck.sh:ro

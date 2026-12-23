@@ -23,6 +23,7 @@ from typing import (
     List,
     Optional,
     Sequence,
+    Set,
     Tuple,
 )
 
@@ -63,6 +64,7 @@ from app.services.notifications_service import NotificationsService
 from app.services.separation_of_duties import assert_different_person
 from app.services.storefront_notification_service import StorefrontNotificationService
 from app.utils.csv_export import SafeCsvChunks, collect_csv
+from app.utils.document_locks import ReferenceRowBusy, read_referencing_rows_nowait
 from app.utils.embroidery import (
     normalize_personalization_method,
     normalize_thread_color,
@@ -149,6 +151,18 @@ _UNRESOLVED_PAYMENT_STATUSES = (
 # Orders in these states are no longer claiming stock or counting against a
 # member's per-product limit.
 _INACTIVE_ORDER_STATUSES = (StoreOrderStatus.CANCELLED,)
+
+
+def cancelled_with_money_criteria() -> Tuple[Any, ...]:
+    """Cancelled orders still holding a recorded payment: money to give back.
+
+    One definition for the admin hub's count and the order list it links to.
+    """
+    return (
+        StoreOrder.status == StoreOrderStatus.CANCELLED,
+        StoreOrder.amount_paid > 0,
+    )
+
 
 # Fulfillment states from which an order can still be edited or cancelled by
 # the member who placed it.
@@ -270,6 +284,15 @@ def _money(value: Any) -> Decimal:
     which charged 0.10 tax on a cart the preview had shown at 0.11.
     """
     return Decimal(value or 0).quantize(_CENTS, rounding=ROUND_HALF_UP)
+
+
+def _units_by_id(units: Iterable[Tuple[Optional[str], int]]) -> Dict[str, int]:
+    """Units per catalog row, leaving out lines with no row and none to move."""
+    totals: Dict[str, int] = {}
+    for row_id, quantity in units:
+        if row_id and quantity:
+            totals[row_id] = totals.get(row_id, 0) + int(quantity)
+    return totals
 
 
 def _payment_gate_error(
@@ -746,7 +769,11 @@ class StorefrontService:
                 current.label = payload.get("label", current.label)
                 current.sku = payload.get("sku")
                 current.price_delta = _money(payload.get("price_delta"))
-                current.stock_quantity = payload.get("stock_quantity")
+                # Left out means left alone. Orders move this count between
+                # the form opening and its save, so an editor who did not
+                # touch it must not write back the figure they were shown.
+                if "stock_quantity" in payload:
+                    current.stock_quantity = payload["stock_quantity"]
                 current.is_active = payload.get("is_active", True)
                 # Server-owned: ``_ordered_variants`` has already put the list
                 # in size order, so the client's row index is not consulted.
@@ -1329,6 +1356,7 @@ class StorefrontService:
             self._mark_order_cancelled(
                 order, organization_id, actor_id, self._WINDOW_CANCEL_REASON
             )
+        await self._restock_orders(organization_id, order_ids)
         window.status = StoreWindowStatus.CANCELLED
         window.cancelled_at = _utcnow()
         await self.db.commit()
@@ -1596,9 +1624,7 @@ class StorefrontService:
             for variant in product.variants:
                 if not variant.is_active:
                     continue
-                variant_remaining = self._variant_remaining(
-                    variant, window_totals, available
-                )
+                variant_remaining = self._variant_remaining(variant, available)
                 variants.append(
                     {
                         "id": variant.id,
@@ -1606,7 +1632,7 @@ class StorefrontService:
                         "price": _money(price + _money(variant.price_delta)),
                         "available_quantity": variant_remaining,
                         "stock_available": self._variant_remaining(
-                            variant, window_totals, stock_available
+                            variant, stock_available
                         ),
                         "is_available": variant_remaining is None
                         or variant_remaining > 0,
@@ -1661,14 +1687,19 @@ class StorefrontService:
         member_totals: Dict[Tuple[Optional[str], Optional[str]], int],
         max_per_member: Optional[int],
     ) -> Optional[int]:
-        """Tightest of stock / window cap / per-member cap; None means unlimited."""
+        """Tightest of stock / window cap / per-member cap; None means unlimited.
+
+        ``stock_quantity`` is units on hand and an order has already lowered it
+        (`_take_stock`), so nothing ordered is taken off it again here. The two
+        limits below are a window's own, and do count that window's orders.
+        """
         caps: List[int] = []
 
         product_ordered = sum(
             qty for (pid, _vid), qty in window_totals.items() if pid == product.id
         )
         if product.track_stock and product.stock_quantity is not None:
-            caps.append(max(product.stock_quantity - product_ordered, 0))
+            caps.append(max(product.stock_quantity, 0))
         if offering is not None and offering.quantity_limit is not None:
             caps.append(max(offering.quantity_limit - product_ordered, 0))
         if max_per_member is not None:
@@ -1682,15 +1713,11 @@ class StorefrontService:
     def _variant_remaining(
         self,
         variant: StoreProductVariant,
-        window_totals: Dict[Tuple[Optional[str], Optional[str]], int],
         product_remaining: Optional[int],
     ) -> Optional[int]:
         if variant.stock_quantity is None:
             return product_remaining
-        ordered = sum(
-            qty for (_pid, vid), qty in window_totals.items() if vid == variant.id
-        )
-        remaining: int = max(variant.stock_quantity - ordered, 0)
+        remaining: int = max(variant.stock_quantity, 0)
         if product_remaining is None:
             return remaining
         return min(remaining, product_remaining)
@@ -1912,6 +1939,12 @@ class StorefrontService:
 
         await self._flush_with_unique_number(order, organization_id)
 
+        counted_products, counted_variants = await self._move_stock(
+            organization_id,
+            _units_by_id((line["product_id"], line["quantity"]) for line in lines),
+            _units_by_id((line["variant_id"], line["quantity"]) for line in lines),
+            direction=-1,
+        )
         for line in lines:
             self.db.add(
                 StoreOrderItem(
@@ -1928,6 +1961,16 @@ class StorefrontService:
                     personalization_method=line["personalization_method"],
                     unit_price=line["unit_price"],
                     quantity=line["quantity"],
+                    product_stock_taken=(
+                        line["quantity"]
+                        if line["product_id"] in counted_products
+                        else 0
+                    ),
+                    variant_stock_taken=(
+                        line["quantity"]
+                        if line["variant_id"] in counted_variants
+                        else 0
+                    ),
                     line_total=line["line_total"],
                 )
             )
@@ -1960,6 +2003,95 @@ class StorefrontService:
                 full_order, settings, organization
             )
         return full_order
+
+    async def _move_stock(
+        self,
+        organization_id: str,
+        per_product: Dict[str, int],
+        per_variant: Dict[str, int],
+        direction: int,
+    ) -> Tuple[Set[str], Set[str]]:
+        """Take ordered units off the shelf, or put a cancelled order's back.
+
+        ``stock_quantity`` is units on hand across every window (owner
+        decision, W67b-1), so an order lowers it and a cancellation raises it.
+        Only counts being kept are moved: a product with stock tracking off, or
+        an option with no count, has no figure to correct. Rows are locked
+        products first, then options, each in id order, as checkout locks them.
+
+        Returns the ids of the products and of the options whose count moved.
+        """
+        moved_products: Set[str] = set()
+        moved_variants: Set[str] = set()
+        if per_product:
+            products = await self.db.scalars(
+                select(StoreProduct)
+                .where(
+                    StoreProduct.id.in_(per_product),
+                    StoreProduct.organization_id == str(organization_id),
+                )
+                .order_by(StoreProduct.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            for product in products.all():
+                if product.track_stock and product.stock_quantity is not None:
+                    product.stock_quantity = max(
+                        product.stock_quantity + direction * per_product[product.id], 0
+                    )
+                    moved_products.add(product.id)
+        if per_variant:
+            variants = await self.db.scalars(
+                select(StoreProductVariant)
+                .where(
+                    StoreProductVariant.id.in_(per_variant),
+                    StoreProductVariant.organization_id == str(organization_id),
+                )
+                .order_by(StoreProductVariant.id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+            for variant in variants.all():
+                if variant.stock_quantity is not None:
+                    variant.stock_quantity = max(
+                        variant.stock_quantity + direction * per_variant[variant.id], 0
+                    )
+                    moved_variants.add(variant.id)
+        return moved_products, moved_variants
+
+    async def _restock_orders(
+        self, organization_id: str, order_ids: Sequence[str]
+    ) -> None:
+        """Put back on the shelf what these orders took off it.
+
+        Not every ordered unit: an order placed while a product or an option
+        kept no count took nothing from it, and counting started since then
+        never missed those units.
+        """
+        if not order_ids:
+            return
+        result = await self.db.execute(
+            select(
+                StoreOrderItem.product_id,
+                StoreOrderItem.variant_id,
+                StoreOrderItem.product_stock_taken,
+                StoreOrderItem.variant_stock_taken,
+            ).where(
+                StoreOrderItem.order_id.in_([str(oid) for oid in order_ids]),
+                StoreOrderItem.organization_id == str(organization_id),
+            )
+            # A locking read, as the orders were: a checkout that committed
+            # while this waited for the window is newer than the snapshot a
+            # plain read answers from, and its units would stay off the shelf.
+            .with_for_update()
+        )
+        rows = result.all()
+        await self._move_stock(
+            organization_id,
+            _units_by_id((pid, taken) for pid, _, taken, _ in rows),
+            _units_by_id((vid, taken) for _, vid, _, taken in rows),
+            direction=1,
+        )
 
     async def _lock_products(
         self, product_ids: Sequence[str], organization_id: str
@@ -2145,6 +2277,23 @@ class StorefrontService:
                 StoreProduct.id.in_({product_id for product_id, _v, _t in merged}),
                 StoreProduct.organization_id == str(organization_id),
             )
+            # Locking reads, both of them: stock is read here and lowered by
+            # `_take_stock`, and a plain SELECT would answer from a snapshot
+            # older than the order this one waited behind (pitfall #27).
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        await self.db.execute(
+            select(StoreProductVariant)
+            .where(
+                StoreProductVariant.product_id.in_(
+                    {product_id for product_id, _v, _t in merged}
+                ),
+                StoreProductVariant.organization_id == str(organization_id),
+            )
+            .order_by(StoreProductVariant.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         products_by_id = {
             product.id.lower(): product for product in product_result.scalars().all()
@@ -2239,9 +2388,7 @@ class StorefrontService:
                 )
 
             if variant is not None and variant.stock_quantity is not None:
-                variant_remaining = self._variant_remaining(
-                    variant, window_totals, None
-                )
+                variant_remaining = self._variant_remaining(variant, None)
                 variant_requested = requested_per_variant[(product.id, variant.id)]
                 if (
                     variant_remaining is not None
@@ -2340,6 +2487,7 @@ class StorefrontService:
         submitted_within_hours: Optional[int] = None,
         open_only: bool = False,
         exclude_cancelled: bool = False,
+        cancelled_with_money: bool = False,
         page: int = 1,
         page_size: int = 25,
     ) -> Tuple[List[StoreOrder], int]:
@@ -2377,6 +2525,8 @@ class StorefrontService:
             # handing over before the money settles can have. `open_only` would
             # hide those, leaving the linked list short of its own headline.
             filters.append(StoreOrder.status != StoreOrderStatus.CANCELLED)
+        if cancelled_with_money:
+            filters.extend(cancelled_with_money_criteria())
         if search:
             pattern = like_pattern(search)
             filters.append(
@@ -3044,25 +3194,89 @@ class StorefrontService:
         notify_member: bool = True,
         user_id: Optional[str] = None,
     ) -> StoreOrder:
-        """Cancel an order. ``user_id`` restricts this to the member's own order."""
-        order = await self.get_order(order_id, organization_id, user_id=user_id)
+        """Cancel an order. ``user_id`` restricts this to the member's own order.
+
+        A member may not cancel once money is recorded or reported (owner
+        decision, W67b-2): cancelling leaves ``amount_paid`` alone, so the
+        money would leave every collected and outstanding total with nobody
+        told. Staff still can, and are the ones who refund it.
+        """
+        # Locked in checkout's order, settings before the order and the order
+        # before its products: a payment or a second cancel arriving at the
+        # same moment is seen here or waits, so stock goes back once.
+        await self.db.execute(
+            select(StoreSettings.id)
+            .where(StoreSettings.organization_id == str(organization_id))
+            .with_for_update()
+        )
+        order = await self.get_order(
+            order_id, organization_id, user_id=user_id, for_update=True
+        )
         if not order:
             raise ValueError("Order not found")
         if order.status == StoreOrderStatus.CANCELLED:
+            # Nothing changes; the commit only releases the locks.
+            await self.db.commit()
             return order
         if user_id and order.status not in _MEMBER_CANCELLABLE_STATUSES:
             raise ValueError(
                 "This order is already being fulfilled — contact the "
                 "quartermaster to cancel it"
             )
+        if user_id and await self._money_is_in(order):
+            raise ValueError(
+                "A payment has been recorded or reported on this order, so it "
+                "cannot be cancelled here. Contact the quartermaster, who can "
+                "cancel it and arrange a refund."
+            )
 
+        # Units already handed over are with the member. If they come back, the
+        # quartermaster adds them to the count.
+        handed_over = order.status == StoreOrderStatus.FULFILLED
         self._mark_order_cancelled(order, organization_id, actor_id, reason)
+        if not handed_over:
+            await self._restock_orders(organization_id, [order.id])
         await self.db.commit()
 
         refreshed = await self.get_order(order_id, organization_id, reload=True)
         if refreshed and notify_member:
             await self._send_cancellation_notices([order_id], organization_id, reason)
+        if refreshed and user_id:
+            await self.notifications.send_admin_order_cancelled(
+                refreshed, await self.get_settings(organization_id)
+            )
         return refreshed or order
+
+    async def _money_is_in(self, order: StoreOrder) -> bool:
+        """Whether money for this order is recorded, or said to be on its way.
+
+        Said by the member (a payment report waiting to be checked) or by the
+        provider (a capture matched to the order that nobody has settled).
+
+        The caller holds the order's lock. The provider's rows are read with a
+        lock too, so a capture matched while this waited for the order is seen.
+        Settling one locks the payment first and then the order, the other way
+        round, so this never waits for a payment row: one that is locked is
+        being settled now, which is an answer already.
+        """
+        if (
+            _money(order.amount_paid) > 0
+            or order.payment_status == StorePaymentStatus.PENDING_VERIFICATION
+        ):
+            return True
+        try:
+            waiting = await read_referencing_rows_nowait(
+                self.db,
+                select(StorePaymentEvent.status).where(
+                    StorePaymentEvent.organization_id == order.organization_id,
+                    StorePaymentEvent.matched_order_id == order.id,
+                ),
+                "A payment on this order is being recorded right now.",
+                exclusive=False,
+            )
+        except ReferenceRowBusy:
+            return True
+        return any(status in _UNRESOLVED_PAYMENT_STATUSES for (status,) in waiting)
 
     def _mark_order_cancelled(
         self,
@@ -3282,7 +3496,11 @@ class StorefrontService:
         already: Optional[StorePaymentEvent] = existing.scalar_one_or_none()
         if already is not None:
             # Providers retry until they get a 2xx, so redelivery is normal
-            # traffic rather than an error — acknowledge without re-applying.
+            # traffic rather than an error. An applied row is only
+            # acknowledged. One that was recorded and never applied — the
+            # first delivery failed between the two commits — is applied now.
+            if auto_apply and already.status == StorePaymentEventStatus.MATCHED:
+                return await self._apply_redelivered_event(already.id, organization_id)
             return already
 
         amount = _money(capture.get("amount"))
@@ -3312,6 +3530,12 @@ class StorefrontService:
             capture.get("note"),
         )
 
+        if order is not None:
+            # Locked and read again before the match is written: a member
+            # cancelling holds this lock while checking for payments, so either
+            # the match is there to be seen or the order is already cancelled.
+            order = await self.get_order(order.id, organization_id, for_update=True)
+
         if order is None:
             event.note = "No order number found in the payment reference."
         else:
@@ -3325,6 +3549,9 @@ class StorefrontService:
             if order.status == StoreOrderStatus.CANCELLED:
                 event.status = StorePaymentEventStatus.AMBIGUOUS
                 event.note = f"Order {order.order_number} is cancelled."
+            elif order.payment_status == StorePaymentStatus.WAIVED:
+                event.status = StorePaymentEventStatus.AMBIGUOUS
+                event.note = f"Payment on order {order.order_number} was waived."
             elif (event.currency or "USD").upper() != store_currency:
                 # A capture whose currency differs from the store currency must
                 # never auto-settle: the numeric amount can equal the balance
@@ -3380,6 +3607,49 @@ class StorefrontService:
                 event.id, organization_id, actor_id=None
             )
         return event
+
+    async def _apply_redelivered_event(
+        self, event_id: str, organization_id: str
+    ) -> StorePaymentEvent:
+        """Settle a matched payment whose first delivery stopped short.
+
+        Time has passed since it was matched, so the order is asked again:
+        staff may have settled it by hand meanwhile, and applying the capture
+        on top would record the same money twice. A payment that no longer
+        fits is left for a person, with the reason. Both rows are locked in
+        ``apply_payment_event``'s order and stay locked until it commits.
+        """
+        event = await self.get_payment_event(event_id, organization_id, for_update=True)
+        if event is None:
+            raise ValueError("Payment not found")
+        if event.status != StorePaymentEventStatus.MATCHED:
+            await self.db.commit()
+            return event
+        order = (
+            await self.get_order(
+                event.matched_order_id, organization_id, for_update=True
+            )
+            if event.matched_order_id
+            else None
+        )
+        if (
+            order is not None
+            and order.status != StoreOrderStatus.CANCELLED
+            and order.payment_status != StorePaymentStatus.WAIVED
+            and _money(Decimal(order.total or 0) - Decimal(order.amount_paid or 0))
+            == _money(event.amount)
+        ):
+            return await self.apply_payment_event(
+                event_id, organization_id, actor_id=None
+            )
+        event.status = StorePaymentEventStatus.AMBIGUOUS
+        event.note = (
+            "The order changed after this payment was matched to it. Check what "
+            "is owed before applying it."
+        )
+        await self.db.commit()
+        refreshed = await self.get_payment_event(event_id, organization_id)
+        return refreshed or event
 
     async def apply_payment_event(
         self,

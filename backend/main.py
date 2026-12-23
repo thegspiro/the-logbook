@@ -10,7 +10,7 @@ import os
 import signal
 import time
 from contextlib import asynccontextmanager, contextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Optional
 from zoneinfo import ZoneInfo
 
@@ -65,6 +65,7 @@ from app.mcp.constants import MCP_MOUNT_PATH
 from app.mcp.server import build_server as build_mcp_server
 from app.mcp.server import create_session_manager as create_mcp_session_manager
 from app.mcp.transport import McpEndpoint
+from app.services.notification_push import register as register_notification_push
 
 setup_logging(
     log_level=settings.LOG_LEVEL,
@@ -1563,6 +1564,8 @@ async def lifespan(app: FastAPI):
     )
     validate_security_configuration()
 
+    register_notification_push()
+
     # Connect to database
     startup_status.set_phase(
         "database",
@@ -1962,6 +1965,7 @@ async def lifespan(app: FastAPI):
         reminders, etc.) so they work out-of-the-box without external cron."""
         from app.core.database import async_session_factory
         from app.services.scheduled_task_timetable import (
+            apply_recorded_days,
             build_timetable,
             department_timezone,
             rebase_timetable,
@@ -2010,9 +2014,42 @@ async def lifespan(app: FastAPI):
             async with async_session_factory() as db:
                 tz = await department_timezone(db, tz)
             rebase_timetable(task_schedule, datetime.now(tz))
+            apply_recorded_days(
+                task_schedule,
+                await _recorded_task_days(
+                    [e.name for e in task_schedule if e.set_time is not None]
+                ),
+            )
             tz = await _run_scheduled_task_cycles(
                 task_schedule, TASK_RUNNERS, check_interval, claim_ttl, tz
             )
+
+    async def _recorded_task_days(task_names: list[str]) -> dict[str, date]:
+        """The day each set-time task last covered, as far as Redis knows.
+
+        Without an answer every task passed today is caught up, as it was
+        before the days were recorded: a repeated reminder is a nuisance, and
+        one never sent is not.
+        """
+        from app.core.background_claim import read_last_run_days
+
+        if not (cache_manager.is_connected and cache_manager.redis_client):
+            return {}
+        try:
+            return await read_last_run_days(cache_manager.redis_client, task_names)
+        except Exception as e:
+            logger.warning(f"Could not read when scheduled tasks last ran: {e}")
+            return {}
+
+    async def _record_task_day(task_name: str, day: date) -> None:
+        from app.core.background_claim import record_last_run_day
+
+        if not (cache_manager.is_connected and cache_manager.redis_client):
+            return
+        try:
+            await record_last_run_day(cache_manager.redis_client, task_name, day)
+        except Exception as e:
+            logger.warning(f"Could not record that '{task_name}' ran: {e}")
 
     async def _run_scheduled_task_cycles(
         task_schedule: list,
@@ -2026,9 +2063,13 @@ async def lifespan(app: FastAPI):
         Returns on claim loss, which sends the caller back to waiting for it,
         with the department's timezone as last read.
         """
+        from app.core.background_claim import claim_kept_alive
         from app.core.database import async_session_factory
         from app.services.scheduled_task_timetable import department_timezone
-        from app.services.scheduled_tasks import result_activity_total
+        from app.services.scheduled_tasks import (
+            result_activity_total,
+            result_reports_error,
+        )
 
         while True:
             # Read each pass, so a timezone changed in settings moves the set
@@ -2047,8 +2088,17 @@ async def lifespan(app: FastAPI):
                 if not runner:
                     continue
 
+                finished = False
                 try:
-                    async with async_session_factory() as db:
+                    async with (
+                        claim_kept_alive(
+                            lambda: _renew_background_task_claim(
+                                "scheduled_task_loop", claim_ttl
+                            ),
+                            claim_ttl / 3,
+                        ),
+                        async_session_factory() as db,
+                    ):
                         result = await runner(db)
                         log_msg = (
                             f"Scheduled task '{task_name}' completed: " f"{result}"
@@ -2056,10 +2106,16 @@ async def lifespan(app: FastAPI):
                         # Only log if something happened
                         if result_activity_total(result) > 0:
                             logger.info(log_msg)
+                    finished = not result_reports_error(result)
                 except Exception as e:
                     logger.error(f"Scheduled task '{task_name}' failed: {e}")
 
                 entry.mark_run(now, now_local)
+                # After the run, so one cut short by a shutdown is caught up,
+                # and only a clean one: a restart after a failed run gives the
+                # task its other chance that day.
+                if finished and entry.last_slot_day is not None:
+                    await _record_task_day(task_name, entry.last_slot_day)
 
                 # Many tasks can be due on one pass (the first after startup,
                 # or a busy morning). Renew inside the batch: the full set can

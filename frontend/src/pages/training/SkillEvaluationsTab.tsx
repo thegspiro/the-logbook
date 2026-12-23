@@ -20,6 +20,7 @@ import { skillEvaluationService } from '../../services/skillEvaluationService';
 import { useMemberSearch } from '../../hooks/useMemberSearch';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { describeEvaluators } from '../../utils/skillEvaluators';
+import { PendingSkillSignoffs } from '../../components/training/PendingSkillSignoffs';
 import { LoadFailedNotice } from '../../components/training/LoadFailedNotice';
 import type { Role } from '../../types/role';
 import type {
@@ -294,7 +295,8 @@ const SkillEvaluationsTab: React.FC = () => {
           <h2 className="text-theme-text-primary text-lg font-semibold">Skill Evaluations</h2>
           <p className="text-theme-text-secondary text-sm">
             Skills that need a sign-off. A skill score on a shift report counts toward competency and pipeline progress
-            only when its name matches a skill here (capitals don&apos;t matter).
+            only when its name matches a skill here (capitals don&apos;t matter). When a skill names its evaluators, a
+            score recorded by anyone else waits for one of them.
           </p>
         </div>
         <button type="button" className="btn-primary inline-flex items-center gap-2" onClick={openNew}>
@@ -302,6 +304,8 @@ const SkillEvaluationsTab: React.FC = () => {
           Add skill
         </button>
       </div>
+
+      <PendingSkillSignoffs />
 
       <label className="text-theme-text-secondary touch:min-h-11 inline-flex items-center gap-2 text-sm">
         <input
@@ -479,7 +483,7 @@ const SkillEvaluationsTab: React.FC = () => {
             <legend className="form-label">Who can sign this skill off</legend>
             {(
               [
-                ['default', 'Anyone with training management (default)'],
+                ['default', 'Whoever files the shift report (default)'],
                 ['roles', 'Members holding these positions'],
                 ['specific_users', 'These named members'],
               ] as const

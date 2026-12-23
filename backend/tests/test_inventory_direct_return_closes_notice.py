@@ -282,7 +282,7 @@ class TestLockOrder:
     the same notice deadlocks."""
 
     @pytest.mark.parametrize(
-        "method", ["unassign_item", "return_to_pool", "checkin_item"]
+        "method", ["unassign_item", "_return_to_pool", "checkin_item"]
     )
     def test_the_notice_is_locked_before_the_item(self, method):
         source = inspect.getsource(getattr(InventoryService, method))

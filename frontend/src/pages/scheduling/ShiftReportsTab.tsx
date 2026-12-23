@@ -75,6 +75,7 @@ import { ReportContentDisplay } from '../../modules/scheduling/components/Report
 import { CallTypeChips } from '../../modules/scheduling/components/CallTypeChips';
 import { labelCallTypeChoices, orgCallTypeChoices } from '../../modules/scheduling/components/callTypeChoices';
 import { callTypesAreOrgSlugs, useOrgCallTypes } from '../../modules/scheduling/hooks/useCallTypeLabels';
+import { PendingSkillSignoffs } from '../../components/training/PendingSkillSignoffs';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { blankToNull } from '../../utils/formValues';
 import { saveDraft, loadDraft, deleteDraft, type ShiftReportDraft } from '../../utils/shiftReportDrafts';
@@ -95,6 +96,9 @@ const shiftReportLabel = (shift: ShiftRecord): string => {
 };
 
 type ViewMode = 'my-reports' | 'filed-by-me' | 'department' | 'create' | 'pending-review' | 'flagged' | 'drafts';
+
+/** Crew a report can still be filed for. */
+const canReportOn = (m: ShiftCrewMember): boolean => !m.has_existing_report && !m.attendance_missing;
 
 export const ShiftReportsTab: React.FC = () => {
   const { user, checkPermission } = useAuthStore();
@@ -189,6 +193,7 @@ export const ShiftReportsTab: React.FC = () => {
   const [officerOnly, setOfficerOnly] = useState(false);
   // Per-member calls the officer typed over the derived figure, as typed.
   const [memberCalls, setMemberCalls] = useState<Record<string, string>>({});
+  const [memberHours, setMemberHours] = useState<Record<string, string>>({});
   const [selectedCrewIds, setSelectedCrewIds] = useState<Set<string>>(new Set());
   const [traineeEvals, setTraineeEvals] = useState<Record<string, CrewMemberEvaluation>>({});
   const [expandedTraineeId, setExpandedTraineeId] = useState<string | null>(null);
@@ -388,11 +393,12 @@ export const ShiftReportsTab: React.FC = () => {
         // this one's, and the server would skip every member of it.
         if (rosterFor.current !== shiftId) return;
         setCrewMembers(crew);
-        const eligible = crew.filter((m) => !m.has_existing_report);
+        const eligible = crew.filter(canReportOn);
         setSelectedCrewIds(new Set(eligible.map((m) => m.user_id)));
         setTraineeEvals({});
         setCrewRemarks({});
         setMemberCalls({});
+        setMemberHours({});
         setExpandedTraineeId(null);
       } catch {
         if (rosterFor.current !== shiftId) return;
@@ -523,6 +529,33 @@ export const ShiftReportsTab: React.FC = () => {
 
   const offeredShifts = officerOnly ? shiftList.filter((s) => s.shift_officer_id === userId) : shiftList;
 
+  // The picker's rows. Newest first: the list endpoint answers oldest first,
+  // and the report an officer comes to write is nearly always for the shift
+  // that just ended, which that order left at the foot of a scrolling box.
+  // Each row carries the date as it is written and the start time, so a day
+  // and a night shift on one rig can be told apart, and the search reads the
+  // same words the row shows plus the unit number.
+  const pickerShifts = useMemo(() => {
+    const q = shiftSearchQuery.trim().toLowerCase();
+    return [...offeredShifts]
+      .sort((a, b) => (b.start_time || b.shift_date || '').localeCompare(a.start_time || a.shift_date || ''))
+      .map((shift) => {
+        const title = outreachTitle(shift) ?? (shift.apparatus_name || 'Shift');
+        const when = [
+          formatCalendarDate(shift.shift_date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
+          shift.start_time ? formatTime(shift.start_time, tz) : null,
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        const haystack = [title, shift.apparatus_unit_number, when, shift.shift_date, shift.shift_officer_name]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return { shift, title, when, haystack };
+      })
+      .filter((row) => !q || row.haystack.includes(q));
+  }, [offeredShifts, shiftSearchQuery, tz]);
+
   // Load recent shifts when entering create mode without a linked shift
   useEffect(() => {
     if (viewMode !== 'create' || linkedShiftId) return;
@@ -555,6 +588,7 @@ export const ShiftReportsTab: React.FC = () => {
           traineeEvals,
           crewRemarks,
           memberCalls,
+          memberHours,
           savedAt: Date.now(),
         }
       : null;
@@ -566,7 +600,17 @@ export const ShiftReportsTab: React.FC = () => {
       if (currentDraft.current) saveDraft({ ...currentDraft.current, savedAt: Date.now() });
     }, 1000);
     return () => clearTimeout(timer);
-  }, [viewMode, form, selectedCrewIds, traineeEvals, crewRemarks, memberCalls, linkedShiftLabel, draftableShiftId]);
+  }, [
+    viewMode,
+    form,
+    selectedCrewIds,
+    traineeEvals,
+    crewRemarks,
+    memberCalls,
+    memberHours,
+    linkedShiftLabel,
+    draftableShiftId,
+  ]);
 
   // And at once when the report closes: an officer who taps a trainee's
   // evaluation link leaves inside the one-second wait above, and the
@@ -591,7 +635,9 @@ export const ShiftReportsTab: React.FC = () => {
     if (draft.crewSelections.length > 0) {
       // A draft saved before the author was left off the list can still name
       // them.
-      setSelectedCrewIds(new Set(draft.crewSelections.filter((id) => id !== userId)));
+      // Nor someone the shift has since been closed out without.
+      const closedOutWithout = new Set(crewMembers.filter((m) => m.attendance_missing).map((m) => m.user_id));
+      setSelectedCrewIds(new Set(draft.crewSelections.filter((id) => id !== userId && !closedOutWithout.has(id))));
     }
     if (draft.crewRemarks && Object.keys(draft.crewRemarks).length > 0) {
       setCrewRemarks(draft.crewRemarks);
@@ -606,6 +652,8 @@ export const ShiftReportsTab: React.FC = () => {
     if (Object.keys(evals).length > 0) setTraineeEvals(evals);
     const calls = Object.fromEntries(Object.entries(draft.memberCalls ?? {}).filter(([id]) => onShift.has(id)));
     if (Object.keys(calls).length > 0) setMemberCalls(calls);
+    const hours = Object.fromEntries(Object.entries(draft.memberHours ?? {}).filter(([id]) => onShift.has(id)));
+    if (Object.keys(hours).length > 0) setMemberHours(hours);
     setForm((prev) => ({
       ...prev,
       ...(draft.formData as Partial<ShiftCompletionReportCreate>),
@@ -780,6 +828,20 @@ export const ShiftReportsTab: React.FC = () => {
       if (n !== (m.calls_responded ?? 0)) callCorrections[m.user_id] = n;
     }
 
+    // The same for hours. A cleared box is no correction: the recorded hours
+    // stand, or the shift's length for a member with none.
+    const hoursCorrections: Record<string, number> = {};
+    for (const m of crewMembers) {
+      const typed = memberHours[m.user_id];
+      if (!selectedCrewIds.has(m.user_id) || typed === undefined || typed.trim() === '') continue;
+      const n = Number.parseFloat(typed);
+      if (Number.isNaN(n) || n <= 0 || n > 48) {
+        toast.error(`Enter hours between 0 and 48 for ${m.user_name}`);
+        return;
+      }
+      if (n !== (m.hours_on_shift ?? form.hours_on_shift)) hoursCorrections[m.user_id] = n;
+    }
+
     const payload: BatchShiftReportCreate = {
       shift_id: form.shift_id || '',
       shift_date: form.shift_date || '',
@@ -790,6 +852,7 @@ export const ShiftReportsTab: React.FC = () => {
       ...(form.officer_narrative?.trim() ? { officer_narrative: form.officer_narrative.trim() } : {}),
       crew_member_ids: Array.from(selectedCrewIds),
       ...(Object.keys(callCorrections).length > 0 ? { member_call_counts: callCorrections } : {}),
+      ...(Object.keys(hoursCorrections).length > 0 ? { member_hours: hoursCorrections } : {}),
       ...(allEvaluations.length > 0 ? { trainee_evaluations: allEvaluations } : {}),
       save_as_draft: asDraft,
     };
@@ -817,6 +880,7 @@ export const ShiftReportsTab: React.FC = () => {
       setTraineeEvals({});
       setCrewRemarks({});
       setMemberCalls({});
+      setMemberHours({});
       setCrewLoadError(false);
       setExpandedTraineeId(null);
       // "Written by me" is a training.manage view; an acting Shift Officer
@@ -1718,6 +1782,7 @@ export const ShiftReportsTab: React.FC = () => {
 
   return (
     <div className="space-y-6">
+      <PendingSkillSignoffs />
       {/* A member without training.manage has exactly one view, and a
           segmented control with one segment is a button that does nothing —
           it read as a control with no information behind it. Say what the
@@ -1913,7 +1978,7 @@ export const ShiftReportsTab: React.FC = () => {
                   autoCorrect="off"
                   spellCheck={false}
                   type="text"
-                  placeholder="Search shifts by apparatus or date..."
+                  placeholder="Search shifts by apparatus, date or officer..."
                   value={shiftSearchQuery}
                   onChange={(e) => setShiftSearchQuery(e.target.value)}
                   className="form-input pr-3 pl-9 text-sm focus:ring-violet-500"
@@ -1925,45 +1990,40 @@ export const ShiftReportsTab: React.FC = () => {
                 </div>
               ) : (
                 <div className="max-h-60 space-y-1 overflow-y-auto">
-                  {offeredShifts
-                    .filter((s) => {
-                      if (!shiftSearchQuery) return true;
-                      const q = shiftSearchQuery.toLowerCase();
-                      return (
-                        (s.apparatus_name ?? '').toLowerCase().includes(q) ||
-                        (s.shift_date ?? '').includes(q) ||
-                        (s.shift_officer_name ?? '').toLowerCase().includes(q)
-                      );
-                    })
-                    .map((shift) => (
-                      <button
-                        key={shift.id}
-                        type="button"
-                        onClick={() => {
-                          void handleSelectShift(shift);
-                        }}
-                        className="hover:bg-theme-surface-hover flex w-full items-center justify-between rounded-lg border border-transparent px-4 py-3 text-left text-sm transition-colors hover:border-violet-500/20"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10">
-                            <FileText className="h-4 w-4 text-violet-500" />
-                          </div>
-                          <div>
-                            <p className="text-theme-text-primary font-medium">
-                              {outreachTitle(shift) ?? (shift.apparatus_name || 'Shift')} — {shift.shift_date}
-                            </p>
-                            <p className="text-theme-text-muted text-xs">
-                              {shift.attendee_count} member{shift.attendee_count !== 1 ? 's' : ''}
-                              {shift.call_count > 0
-                                ? ` · ${shift.call_count} call${shift.call_count !== 1 ? 's' : ''}`
-                                : ''}
-                              {shift.total_hours ? ` · ${formatHours(shift.total_hours)}h` : ''}
-                            </p>
-                          </div>
+                  {pickerShifts.map(({ shift, title, when }) => (
+                    <button
+                      key={shift.id}
+                      type="button"
+                      onClick={() => {
+                        void handleSelectShift(shift);
+                      }}
+                      className="hover:bg-theme-surface-hover flex w-full items-center justify-between rounded-lg border border-transparent px-4 py-3 text-left text-sm transition-colors hover:border-violet-500/20"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-500/10">
+                          <FileText className="h-4 w-4 text-violet-500" />
                         </div>
-                        <ChevronDown className="text-theme-text-muted h-4 w-4 -rotate-90" />
-                      </button>
-                    ))}
+                        <div>
+                          <p className="text-theme-text-primary font-medium">
+                            {title} — {when}
+                          </p>
+                          <p className="text-theme-text-muted text-xs">
+                            {shift.attendee_count} member{shift.attendee_count !== 1 ? 's' : ''}
+                            {shift.call_count > 0
+                              ? ` · ${shift.call_count} call${shift.call_count !== 1 ? 's' : ''}`
+                              : ''}
+                            {shift.total_hours ? ` · ${formatHours(shift.total_hours)}h` : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <ChevronDown className="text-theme-text-muted h-4 w-4 -rotate-90" />
+                    </button>
+                  ))}
+                  {offeredShifts.length > 0 && pickerShifts.length === 0 && (
+                    <p className="text-theme-text-muted py-6 text-center text-sm">
+                      No recent shifts match “{shiftSearchQuery.trim()}”.
+                    </p>
+                  )}
                   {offeredShifts.length === 0 && (
                     <p className="text-theme-text-muted py-6 text-center text-sm">
                       {officerOnly
@@ -2037,7 +2097,8 @@ export const ShiftReportsTab: React.FC = () => {
                   />
                 </div>
                 <p className="text-theme-text-muted self-end text-xs">
-                  Calls are counted per member below — from the shift&apos;s call log or its close-out.
+                  Each member&apos;s hours and calls are below, from their attendance and the shift&apos;s call log or
+                  close-out. The hours here are used for a member with none recorded.
                 </p>
               </div>
 
@@ -2061,7 +2122,7 @@ export const ShiftReportsTab: React.FC = () => {
                   Crew Members
                   {crewMembers.length > 0 && (
                     <span className="text-theme-text-muted ml-2 text-xs font-normal">
-                      ({selectedCrewIds.size} of {crewMembers.filter((m) => !m.has_existing_report).length} selected)
+                      ({selectedCrewIds.size} of {crewMembers.filter(canReportOn).length} selected)
                     </span>
                   )}
                 </label>
@@ -2137,6 +2198,19 @@ export const ShiftReportsTab: React.FC = () => {
                         );
                       }
 
+                      if (member.attendance_missing) {
+                        return (
+                          <div key={member.user_id} className="bg-theme-surface-hover rounded-lg px-4 py-3">
+                            <p className="text-theme-text-primary text-sm font-medium">{member.user_name}</p>
+                            <p className="text-theme-text-muted text-xs">
+                              The shift was closed out with no attendance for this member. If they worked it, correct
+                              the close-out first, then file the report.
+                            </p>
+                            {evaluationLines}
+                          </div>
+                        );
+                      }
+
                       return (
                         <div
                           key={member.user_id}
@@ -2149,7 +2223,7 @@ export const ShiftReportsTab: React.FC = () => {
                           }`}
                         >
                           {/* Member header row */}
-                          <div className="flex items-center gap-3 px-4 py-3">
+                          <div className="flex flex-wrap items-center gap-3 px-4 py-3">
                             <input
                               type="checkbox"
                               checked={isSelected}
@@ -2170,6 +2244,27 @@ export const ShiftReportsTab: React.FC = () => {
                                 )}
                               </div>
                             </div>
+                            {isSelected && (
+                              <label className="flex shrink-0 items-center gap-1.5 text-xs">
+                                <span className="text-theme-text-muted">Hours</span>
+                                <input
+                                  type="number"
+                                  min={0.01}
+                                  max={48}
+                                  step="any"
+                                  inputMode="decimal"
+                                  className="form-input w-20 px-2 py-1 text-right text-sm tabular-nums"
+                                  aria-label={`Hours for ${member.user_name}`}
+                                  value={
+                                    memberHours[member.user_id] ??
+                                    String(member.hours_on_shift ?? (form.hours_on_shift || ''))
+                                  }
+                                  onChange={(e) =>
+                                    setMemberHours((prev) => ({ ...prev, [member.user_id]: e.target.value }))
+                                  }
+                                />
+                              </label>
+                            )}
                             {isSelected && (
                               <label className="flex shrink-0 items-center gap-1.5 text-xs">
                                 <span className="text-theme-text-muted">Calls</span>

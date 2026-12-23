@@ -503,9 +503,8 @@ export interface MemberHoursReport {
   total_members: number;
 }
 
-// The coverage and call-volume report endpoints return a bare array of
-// per-period entries (see backend get_shift_coverage_report /
-// get_call_volume_report), not a wrapper object.
+// The coverage report endpoint returns a bare array of per-period entries (see
+// backend get_shift_coverage_report), not a wrapper object.
 export interface CoverageReportEntry {
   date: string;
   total_shifts: number;
@@ -518,7 +517,13 @@ export interface CallVolumeReportEntry {
   period: string;
   total_calls: number;
   by_type: Record<string, number>;
-  avg_response_seconds?: number;
+  avg_response_seconds?: number | null;
+}
+
+export interface CallVolumeReport {
+  periods: CallVolumeReportEntry[];
+  /** Over every call in the range, not the average of the periods' averages. */
+  avg_response_seconds: number | null;
 }
 
 export interface AvailabilityRecord {

@@ -25,6 +25,7 @@ from app.models.grant import (
     GrantOpportunity,
     PaymentStatus,
 )
+from app.services.dues_terms import dues_cutoff
 from app.services.finance_service import dues_overdue_clause
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
 
@@ -155,7 +156,6 @@ class DashboardWidgetService:
 
     async def finance(self, organization_id: str, period: str) -> dict:
         _, start, end = await self._period(organization_id, period)
-        now = datetime.now(timezone.utc)
         paid = await self.db.scalar(
             select(func.coalesce(func.sum(DuesPayment.amount), 0)).where(
                 DuesPayment.organization_id == organization_id,
@@ -188,7 +188,7 @@ class DashboardWidgetService:
         overdue = await self.db.scalar(
             select(func.count(MemberDues.id)).where(
                 MemberDues.organization_id == organization_id,
-                dues_overdue_clause(now),
+                dues_overdue_clause(await dues_cutoff(self.db, organization_id)),
             )
         )
         budget = (
