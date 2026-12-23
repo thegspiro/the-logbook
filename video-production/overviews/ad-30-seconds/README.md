@@ -22,7 +22,7 @@ The app screens are the stills filmed for
 That video's rules about what never to say or show apply here too. `crop` is the
 part of a still to show: left, top and width in page pixels.
 
-Only two moments flash, more than 20 seconds apart. Keep it so: more than three
+Only the logo and the closing address flash white, 22 seconds apart. More than three
 flashes in a second can harm a viewer with photosensitive epilepsy.
 
 ## Rendering

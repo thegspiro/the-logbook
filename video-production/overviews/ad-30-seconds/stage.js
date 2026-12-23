@@ -378,7 +378,7 @@
     if (crossing) {
       const k = (t - crossing.from + 0.17) / 0.34;
       style(wipe, {
-        background: crossing.colour ? crossing.colour.light : '#fff',
+        background: crossing.colour ? crossing.colour.light : '#1e3a8a',
         transform: `translateX(${mix(-150, 150, k) * (TALL ? 1.1 : 1)}%) skewX(-18deg)`,
       });
     }
