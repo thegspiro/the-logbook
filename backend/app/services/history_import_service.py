@@ -52,9 +52,29 @@ from app.services.history_service import (
     service_years,
     title_key,
 )
+from app.utils.counted import counted
 
 #: Owner decision (2026-11-03): an untouched draft is deleted after 30 days.
 DRAFT_LIFETIME = timedelta(days=30)
+
+_NAME_AND_BADGE = (
+    "first_name",
+    "middle_name",
+    "last_name",
+    "suffix",
+    "nickname",
+    "badge_number",
+)
+_VALUE_LABELS = {
+    "first_name": "First name",
+    "middle_name": "Middle name",
+    "last_name": "Last name",
+    "suffix": "Suffix",
+    "nickname": "Nickname",
+    "badge_number": "Badge number",
+    "birth_date": "Birth date",
+    "death_date": "Death date",
+}
 
 _PRIMARY = (
     HistoryImportDecision.MATCH,
@@ -310,10 +330,13 @@ class HistoryImportService:
         row = await self._row(draft, row_id)
         if "edits" in values:
             edits = dict(row.edits or {})
+            # What the file says, a Name column split into its parts: clearing
+            # a part the file never had a column for is still a correction.
+            originals = engine.effective_values(row.cells, None)
             for key, value in (values["edits"] or {}).items():
                 if key not in engine.FIELDS:
                     raise ValueError(f"{key} is not a column the import reads")
-                original = row.cells.get(key, "")
+                original = originals.get(key, "")
                 text = (value or "").strip()
                 if text == original:
                     edits.pop(key, None)
@@ -612,13 +635,21 @@ class HistoryImportService:
         unresolved = sum(1 for t in titles if t["status"] == "unresolved")
         blockers = []
         if undecided:
-            blockers.append(f"{undecided} row(s) still need a decision")
+            blockers.append(
+                f"{counted(undecided, 'row')} still "
+                f"{'needs' if undecided == 1 else 'need'} a decision"
+            )
         if with_problems:
             blockers.append(
-                f"{with_problems} row(s) have a problem to correct, or can be skipped"
+                f"{counted(with_problems, 'row')} "
+                f"{'has' if with_problems == 1 else 'have'} a problem to correct, "
+                "or can be skipped"
             )
         if unresolved:
-            blockers.append(f"{unresolved} title(s) still need an answer")
+            blockers.append(
+                f"{counted(unresolved, 'title')} still "
+                f"{'needs' if unresolved == 1 else 'need'} an answer"
+            )
         if states and all(s.row.decision == HistoryImportDecision.SKIP for s in states):
             blockers.append("Every row is skipped: there is nothing to import")
         return blockers
@@ -828,17 +859,22 @@ class HistoryImportService:
         periods: list[dict[str, Any]],
     ) -> None:
         """Add each period, folding an exact repeat of one already held into it
-        so importing the same file twice does not double anyone's service."""
+        so importing the same file twice does not double anyone's service, and
+        two lines for the same years give one period with both titles."""
         order = len(person.service_periods)
+        known = [
+            (period, {t.title_id for t in period.titles})
+            for period in person.service_periods
+        ]
         for values in periods:
-            existing = next(
-                (p for p in person.service_periods if self._same_span(p, values)),
-                None,
+            existing, held = next(
+                (entry for entry in known if self._same_span(entry[0], values)),
+                (None, set()),
             )
             if existing is not None:
-                held = {t.title_id for t in existing.titles}
                 for title_id in values["title_ids"]:
                     if title_id not in held:
+                        held.add(title_id)
                         self.db.add(
                             HistoricalMemberPeriodTitle(
                                 period_id=existing.id, title_id=title_id
@@ -857,6 +893,7 @@ class HistoryImportService:
                 sort_order=order,
             )
             order += 1
+            known.append((period, set(values["title_ids"])))
             self.db.add(period)
             await self.db.flush()
             for title_id in values["title_ids"]:
@@ -868,17 +905,7 @@ class HistoryImportService:
     @staticmethod
     def _person_values(parsed: engine.ParsedRow) -> dict[str, Any]:
         values = parsed.values
-        out: dict[str, Any] = {
-            key: values.get(key)
-            for key in (
-                "first_name",
-                "middle_name",
-                "last_name",
-                "suffix",
-                "nickname",
-                "badge_number",
-            )
-        }
+        out: dict[str, Any] = {key: values.get(key) for key in _NAME_AND_BADGE}
         out["research_notes"] = values.get("notes")
         if parsed.birth.value:
             out["birth_date"] = parsed.birth.value
@@ -895,6 +922,56 @@ class HistoryImportService:
             out["is_memorial"] = True
         return out
 
+    def _group_values(self, group: list[RowState]) -> dict[str, Any]:
+        """One person's values from every line about them.
+
+        The first line leads and later ones fill what it left empty. A later
+        line's different badge number or date is kept as a research note, so
+        nothing the roster says is dropped without a word; notes are joined.
+        """
+        first, *others = group
+        out = self._person_values(first.parsed)
+        notes = [out["research_notes"]] if out["research_notes"] else []
+        for state in others:
+            more = self._person_values(state.parsed)
+            differs = []
+            for key in _NAME_AND_BADGE:
+                if not more[key]:
+                    continue
+                if not out[key]:
+                    out[key] = more[key]
+                elif more[key].casefold() != out[key].casefold():
+                    differs.append(f"{_VALUE_LABELS[key]} {more[key]}")
+            for key in ("birth_date", "death_date"):
+                if more.get(key) is None:
+                    continue
+                dated = {k: v for k, v in more.items() if k.startswith(key)}
+                if out.get(key) is None:
+                    out.update(dated)
+                elif any(out[k] != v for k, v in dated.items()):
+                    differs.append(f"{_VALUE_LABELS[key]} {state.parsed.values[key]}")
+            if more.get("is_line_of_duty_death"):
+                out["is_line_of_duty_death"] = True
+                out["is_memorial"] = True
+            note = more["research_notes"]
+            if note and note not in notes:
+                notes.append(note)
+            if differs:
+                notes.append(
+                    f"Line {state.row.line_number} of the imported file also "
+                    f"gives: {'; '.join(differs)}"
+                )
+        out["research_notes"] = "\n".join(notes) or None
+        return out
+
+    def _settle(self, person: HistoricalMember, line_number: int) -> None:
+        """Dates that are each fine on their own line can still contradict the
+        record or another line: say which line, so it can be corrected."""
+        try:
+            self.history._settle_dates(person)
+        except ValueError as exc:
+            raise ImportNotReady(f"Line {line_number}: {exc}") from exc
+
     async def _create_record(
         self,
         organization_id: str,
@@ -905,7 +982,7 @@ class HistoryImportService:
         note: str,
         actor_id: str,
     ) -> HistoricalMember:
-        values = self._person_values(state.parsed)
+        values = self._group_values(group)
         person = HistoricalMember(
             organization_id=str(organization_id),
             user_id=state.row.target_user_id,
@@ -919,7 +996,7 @@ class HistoryImportService:
         for key, value in values.items():
             if value is not None:
                 setattr(person, key, value)
-        self.history._settle_dates(person)
+        self._settle(person, state.row.line_number)
         self.db.add(person)
         await self.db.flush()
         loaded = await self.history.get_person(organization_id, person.id)
@@ -968,8 +1045,7 @@ class HistoryImportService:
                 f"The record line {state.row.line_number} matched no longer exists"
             )
         # Fill only what is empty: the Historian's own entries always win.
-        parsed = state.parsed
-        values = self._person_values(parsed)
+        values = self._group_values(group)
         for key in (
             "first_name",
             "middle_name",
@@ -980,18 +1056,14 @@ class HistoryImportService:
         ):
             if values.get(key) and not getattr(person, key):
                 setattr(person, key, values[key])
-        if parsed.birth.value and person.birth_date is None:
-            person.birth_date = parsed.birth.value
-            person.birth_date_precision = parsed.birth.precision
-            person.birth_date_circa = parsed.birth.circa
-        if parsed.death.value and person.death_date is None:
-            person.death_date = parsed.death.value
-            person.death_date_precision = parsed.death.precision
-            person.death_date_circa = parsed.death.circa
-        if parsed.line_of_duty_death and not person.is_line_of_duty_death:
+        for key in ("birth_date", "death_date"):
+            if values.get(key) and getattr(person, key) is None:
+                for field in (key, f"{key}_precision", f"{key}_circa"):
+                    setattr(person, field, values[field])
+        if values.get("is_line_of_duty_death") and not person.is_line_of_duty_death:
             person.is_line_of_duty_death = True
             person.is_memorial = True
-        self.history._settle_dates(person)
+        self._settle(person, state.row.line_number)
         person.updated_by = actor_id
         await self.db.flush()
         periods = [

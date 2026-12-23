@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from typing import Any, Iterable, Optional
 
-from sqlalchemy import and_, delete, exists, func, or_, select, update
+from sqlalchemy import and_, case, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -167,6 +167,25 @@ _WHITESPACE = re.compile(r"\s+")
 
 def clean_title_name(name: str) -> str:
     return _WHITESPACE.sub(" ", name).strip()
+
+
+#: The order the steps of one revision happen in.
+_STEP_ORDER = {
+    kind: position
+    for position, kind in enumerate(
+        (
+            RevisionKind.CREATED,
+            RevisionKind.MINOR,
+            RevisionKind.SUBSTANTIAL,
+            RevisionKind.WITHDRAWN,
+            RevisionKind.SUBMITTED,
+            RevisionKind.RETURNED,
+            RevisionKind.CLEARED,
+            RevisionKind.PUBLISHED,
+            RevisionKind.UNPUBLISHED,
+        )
+    )
+}
 
 
 def title_key(name: str) -> str:
@@ -789,7 +808,15 @@ class HistoryService:
                 HistoryRevision.record_type == record_type,
                 HistoryRevision.record_id == str(record_id),
             )
-            .order_by(HistoryRevision.created_at.desc(), HistoryRevision.id)
+            # Times are kept to the second, and sending, clearing and
+            # publishing one revision can share one: the revision, then where
+            # the step comes in a record's life, settles those.
+            .order_by(
+                HistoryRevision.created_at.desc(),
+                HistoryRevision.revision_number.desc(),
+                case(_STEP_ORDER, value=HistoryRevision.kind).desc(),
+                HistoryRevision.id,
+            )
         )
         return list(result.scalars().all())
 
@@ -930,6 +957,34 @@ class HistoryService:
             raise ValueError("Member not found")
         return str(found)
 
+    async def _claimed_user_id(
+        self,
+        organization_id: str,
+        user_id: Optional[str],
+        person_id: Optional[str] = None,
+    ) -> Optional[str]:
+        """*user_id*, once it is an account of the department that no other
+        record is linked to: one person has one record. The account is locked
+        and the records re-read under it, so two people adding one member at
+        the same moment cannot both succeed (CLAUDE.md pitfall #27)."""
+        found = await self._validated_user_id(organization_id, user_id)
+        if found is None:
+            return None
+        await self.db.execute(
+            select(User.id)
+            .where(User.id == found, User.organization_id == str(organization_id))
+            .with_for_update()
+        )
+        query = select(HistoricalMember.id).where(
+            HistoricalMember.organization_id == str(organization_id),
+            HistoricalMember.user_id == found,
+        )
+        if person_id is not None:
+            query = query.where(HistoricalMember.id != person_id)
+        if await self.db.scalar(query.limit(1).with_for_update()):
+            raise ValueError("That member already has a history record")
+        return found
+
     @staticmethod
     def _clean(values: dict[str, Any]) -> dict[str, Any]:
         """Trim text and settle partial dates to their canonical stored form."""
@@ -947,6 +1002,13 @@ class HistoryService:
         person.death_date = normalize_partial_date(
             person.death_date, person.death_date_precision
         )
+        if ends_before_it_starts(
+            person.birth_date,
+            person.birth_date_precision,
+            person.death_date,
+            person.death_date_precision,
+        ):
+            raise ValueError("The death date is before the birth date")
 
     def _snapshot(self, person: HistoricalMember) -> dict[str, Any]:
         """The whole record as it stands, for the change history."""
@@ -1043,7 +1105,7 @@ class HistoryService:
         values = self._clean(values)
         if not values.get("last_name"):
             raise ValueError("Enter a last name")
-        user_id = await self._validated_user_id(
+        user_id = await self._claimed_user_id(
             organization_id, values.pop("user_id", None)
         )
         person = HistoricalMember(
@@ -1104,8 +1166,8 @@ class HistoryService:
     ) -> HistoricalMember:
         values = self._clean(values)
         if "user_id" in values:
-            values["user_id"] = await self._validated_user_id(
-                person.organization_id, values["user_id"]
+            values["user_id"] = await self._claimed_user_id(
+                person.organization_id, values["user_id"], person.id
             )
         apply_updates(
             person,

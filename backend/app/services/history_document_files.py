@@ -27,12 +27,13 @@ Owner decisions (2026-11-14, phase 4):
 
 import io
 import threading
+import zlib
 from dataclasses import dataclass
 from typing import Any, Optional
 
 from pypdf import PdfReader, PdfWriter
-from pypdf.errors import PdfReadError
-from pypdf.generic import ArrayObject, DictionaryObject, NameObject
+from pypdf.errors import PyPdfError
+from pypdf.generic import ArrayObject, DictionaryObject, NameObject, StreamObject
 
 from app.services.file_storage_service import FileRules
 from app.services.history_media_files import (
@@ -164,31 +165,77 @@ def _filters(stream: Any) -> list[str]:
     return [str(raw)]
 
 
-def _clean_xobjects(resources: Any, seen: set[int]) -> None:
-    """Strip metadata from every image a page draws, through nested forms."""
+def _strip_image(image: Any) -> None:
+    """Remove the camera's data from an image stored as a JPEG.
+
+    The raw stream of a DCT-only image is the JPEG file itself; rewriting it
+    keeps every byte of picture data. Some writers deflate the JPEG again, so
+    that one is undone, stripped and deflated afresh.
+    """
+    filters = _filters(image)
+    if filters == ["/DCTDecode"]:
+        image._data = strip_jpeg(image._data)
+    elif filters == ["/FlateDecode", "/DCTDecode"]:
+        # Never more than an upload may be: a small stream can inflate to
+        # gigabytes, and one that does is not a photograph.
+        inflater = zlib.decompressobj()
+        try:
+            jpeg = inflater.decompress(image._data, DOCUMENT_MAX_BYTES)
+        except zlib.error as exc:
+            raise ValueError("An image in this PDF is damaged") from exc
+        if inflater.unconsumed_tail:
+            raise ValueError("An image in this PDF is too large")
+        image._data = zlib.compress(strip_jpeg(jpeg))
+
+
+def _clean_drawing(ref: Any, seen: set[int]) -> None:
+    """Strip metadata from an image, or from every image a form, a pattern or
+    an appearance draws."""
+    obj = ref.get_object()
+    if not isinstance(obj, DictionaryObject) or id(obj) in seen:
+        return
+    seen.add(id(obj))
+    if NameObject("/Metadata") in obj:
+        del obj[NameObject("/Metadata")]
+    if obj.get("/Subtype") == "/Image":
+        _strip_image(obj)
+        for mask in ("/SMask", "/Mask"):
+            if mask in obj:
+                _clean_drawing(obj[mask], seen)
+    else:
+        _clean_resources(obj.get("/Resources"), seen)
+
+
+def _clean_resources(resources: Any, seen: set[int]) -> None:
+    """Strip metadata from every image reached from a page's resources."""
+    if resources is None:
+        return
+    resources = resources.get_object()
     if not isinstance(resources, DictionaryObject):
         return
-    xobjects = resources.get("/XObject")
-    if xobjects is None:
+    for kind in ("/XObject", "/Pattern"):
+        drawn = resources.get(kind)
+        if drawn is not None:
+            for ref in list(drawn.get_object().values()):
+                _clean_drawing(ref, seen)
+
+
+def _clean_appearances(annot: Any, seen: set[int]) -> None:
+    """The pictures an annotation is drawn with: one per state (normal,
+    pressed, pointed at), each either a form or a set of named forms."""
+    appearances = annot.get("/AP")
+    if appearances is None:
         return
-    xobjects = xobjects.get_object()
-    for ref in list(xobjects.values()):
-        obj = ref.get_object()
-        if id(obj) in seen:
-            continue
-        seen.add(id(obj))
-        if NameObject("/Metadata") in obj:
-            del obj[NameObject("/Metadata")]
-        subtype = obj.get("/Subtype")
-        if subtype == "/Image" and _filters(obj) == ["/DCTDecode"]:
-            # The raw stream of a DCT-only image is the JPEG file itself;
-            # rewriting it keeps every byte of picture data.
-            obj._data = strip_jpeg(obj._data)
-        elif subtype == "/Form":
-            _clean_xobjects(obj.get("/Resources"), seen)
+    for ref in list(appearances.get_object().values()):
+        state = ref.get_object()
+        if isinstance(state, StreamObject):
+            _clean_drawing(ref, seen)
+        elif isinstance(state, DictionaryObject):
+            for named in list(state.values()):
+                _clean_drawing(named, seen)
 
 
-def _clean_annotations(page: Any) -> None:
+def _clean_annotations(page: Any, seen: set[int]) -> None:
     annots = page.get("/Annots")
     if annots is None:
         return
@@ -213,6 +260,7 @@ def _clean_annotations(page: Any) -> None:
         action = annot.get("/A")
         if action is not None and action.get_object().get("/S") not in _KEPT_ACTIONS:
             del annot[NameObject("/A")]
+        _clean_appearances(annot, seen)
         kept.append(ref)
     page[NameObject("/Annots")] = kept
 
@@ -228,8 +276,8 @@ def _rebuild(reader: PdfReader) -> bytes:
         for key in _DROPPED_PAGE_KEYS:
             if NameObject(key) in page:
                 del page[NameObject(key)]
-        _clean_annotations(page)
-        _clean_xobjects(page.get("/Resources"), seen)
+        _clean_annotations(page, seen)
+        _clean_resources(page.get("/Resources"), seen)
         writer.add_page(page)
     # pypdf writes its own name as the producer unless told not to.
     writer.metadata = None
@@ -310,11 +358,20 @@ def make_pdf_copies(content: bytes) -> PdfCopies:
         if page_count == 0:
             raise UnreadableDocument("This PDF has no pages")
         cleaned = _rebuild(reader)
+        text, truncated = _read_text(cleaned)
     except UnreadableDocument:
         raise
-    except (PdfReadError, ValueError, KeyError, TypeError, AttributeError) as exc:
+    except (
+        PyPdfError,
+        ValueError,
+        LookupError,
+        TypeError,
+        AttributeError,
+        RecursionError,
+    ) as exc:
+        # A damaged file can trip the reader almost anywhere; every one of
+        # these means the same to the person uploading it.
         raise UnreadableDocument("This PDF could not be read") from exc
-    text, truncated = _read_text(cleaned)
     return PdfCopies(
         cleaned=cleaned,
         preview=_preview(cleaned),

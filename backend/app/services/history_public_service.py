@@ -51,6 +51,7 @@ from app.models.history import (
 from app.services import history_public_links as links
 from app.services.history_timeline_service import (
     RECORD_START,
+    decade_counts,
     order_timeline,
     station_fate_text,
     today_days,
@@ -1146,7 +1147,7 @@ class HistoryPublicService:
                 )
             if not people_on:
                 continue
-            for period in snap.get("service_periods") or []:
+            for index, period in enumerate(snap.get("service_periods") or []):
                 for held in (period or {}).get("titles") or []:
                     title = title_names.get(str((held or {}).get("title_id")))
                     if title is None:
@@ -1159,16 +1160,12 @@ class HistoryPublicService:
                         held.get("held_from_precision"),
                         held.get("held_from_circa"),
                         f"{name} became {title}",
-                        key_suffix=f":{held.get('title_id')}",
+                        key_suffix=f":{index}:{held.get('title_id')}",
                     )
         return order_timeline(entries)
 
     async def decades(self, records: PublicRecords) -> list[dict[str, int]]:
-        counts: dict[int, int] = {}
-        for item in await self.timeline_entries(records):
-            decade = item["date"].year // 10 * 10
-            counts[decade] = counts.get(decade, 0) + 1
-        return [{"decade": d, "count": counts[d]} for d in sorted(counts)]
+        return decade_counts(await self.timeline_entries(records))
 
     async def timeline(
         self, records: PublicRecords, decade: int

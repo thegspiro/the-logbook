@@ -18,6 +18,7 @@ inside the caller's department before it is stored (CLAUDE.md pitfall #14).
 """
 
 import copy
+import re
 from datetime import date
 from typing import Any, Optional
 
@@ -267,7 +268,7 @@ class HistoryApparatusService(PublishedRecordService[HistoryApparatus]):
                     ),
                     *(
                         [HistoryApparatus.year == int(search.strip())]
-                        if search.strip().isdigit()
+                        if re.fullmatch(r"[0-9]{4}", search.strip())
                         else []
                     ),
                 )

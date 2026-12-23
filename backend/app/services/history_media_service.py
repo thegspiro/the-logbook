@@ -70,6 +70,7 @@ from app.services.history_service import (
     display_name,
     normalize_partial_date,
 )
+from app.utils.counted import counted
 from app.utils.model_updates import apply_updates
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
@@ -952,7 +953,8 @@ class HistoryMediaService:
         await self.db.flush()
         note = f"Published to {level.value}"
         if warnings:
-            note += f"; {len(warnings)} tagged person(s) had not granted photo use"
+            people = counted(len(warnings), "tagged person", "tagged people")
+            note += f"; {people} had not granted photo use"
         await self._log(item, RevisionKind.PUBLISHED, actor_id, note)
         return item, warnings
 

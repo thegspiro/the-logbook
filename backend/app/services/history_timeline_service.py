@@ -178,6 +178,20 @@ def _entry(
     return entry
 
 
+def decade_counts(entries: Iterable[dict[str, Any]]) -> list[dict[str, int]]:
+    """How many entries each decade lists, oldest first. An event running on
+    past the decade it began in is listed in each decade it reaches, so it
+    counts in each, as the decade's own list does."""
+    counts: dict[int, int] = {}
+    for entry in entries:
+        first = entry["date"].year // 10 * 10
+        end = entry["end_date"]
+        last = end.year // 10 * 10 if end is not None else first
+        for decade in range(first, max(first, last) + 10, 10):
+            counts[decade] = counts.get(decade, 0) + 1
+    return [{"decade": d, "count": counts[d]} for d in sorted(counts)]
+
+
 def order_timeline(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """Oldest first, with each record's end after its start.
 
@@ -577,11 +591,7 @@ class HistoryTimelineService:
         entries = await self._department(
             viewer, _Window(), self._kinds(kinds), event_type_id
         )
-        counts: dict[int, int] = {}
-        for entry in entries:
-            decade = entry["date"].year // 10 * 10
-            counts[decade] = counts.get(decade, 0) + 1
-        return [{"decade": d, "count": counts[d]} for d in sorted(counts)]
+        return decade_counts(entries)
 
     async def decade(
         self,
