@@ -2209,7 +2209,9 @@ class AdminHoursService:
         await self.db.flush()
 
     @staticmethod
-    def _active_mappings(organization_id: str, *columns: Any) -> Select[Any]:
+    def _active_mappings(
+        organization_id: str, *columns: Any
+    ) -> Select[*Tuple[Any, ...]]:
         """Mappings that credit hours: active, onto an active category.
 
         The one definition of "this event type is mapped", shared by

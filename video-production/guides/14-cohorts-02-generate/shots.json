@@ -35,7 +35,7 @@
     },
     {
       "id": "room",
-      "say": "Set the cohort's room once, and it's booked for every class that doesn't have a room of its own."
+      "say": "Set the cohort's room once. Every class without a room of its own will meet there."
     },
     {
       "id": "preview",
