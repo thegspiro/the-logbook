@@ -9,7 +9,7 @@
  * be the one the next notice went to.
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Plus, Trash2 } from 'lucide-react';
 import { organizationService } from '../../services/api';
@@ -104,17 +104,20 @@ const ITContactsSection: React.FC = () => {
   // Errors appear once a save is tried, then follow what is typed.
   const [showErrors, setShowErrors] = useState(false);
   const lastKey = useRef(0);
-  const nextKey = () => {
+  const nextKey = useCallback(() => {
     lastKey.current += 1;
     return lastKey.current;
-  };
+  }, []);
 
-  const apply = (stored: ITTeamSettings) => {
-    const next = toDraft(stored, nextKey);
-    setDraft(next);
-    setSaved(JSON.stringify(toPayload(next)));
-    setShowErrors(false);
-  };
+  const apply = useCallback(
+    (stored: ITTeamSettings) => {
+      const next = toDraft(stored, nextKey);
+      setDraft(next);
+      setSaved(JSON.stringify(toPayload(next)));
+      setShowErrors(false);
+    },
+    [nextKey]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -133,7 +136,7 @@ const ITContactsSection: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, apply]);
 
   const head = (
     <SettingsPanelHead
