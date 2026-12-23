@@ -483,7 +483,7 @@ const DuesManagementPage: React.FC = () => {
                               type="button"
                               onClick={() => setDialog({ kind: 'exempt', dues: md })}
                               className="btn-secondary"
-                              aria-label={`Mark ${label} exempt from these dues`}
+                              aria-label={`Mark exempt from these dues: ${label}`}
                             >
                               Mark exempt
                             </button>
