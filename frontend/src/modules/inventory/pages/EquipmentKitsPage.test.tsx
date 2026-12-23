@@ -222,7 +222,7 @@ describe('EquipmentKitsPage', () => {
     await user.click(await screen.findByRole('button', { name: 'pick-member' }));
     await user.click(await screen.findByRole('button', { name: 'Issue to Picked' }));
 
-    await waitFor(() => expect(mockIssueKitToMember).toHaveBeenCalledWith('k-1', 'u-9', {}));
+    await waitFor(() => expect(mockIssueKitToMember).toHaveBeenCalledWith('k-1', 'u-9', {}, []));
     expect(mockToastSuccess).toHaveBeenCalledWith('Issued 3 items from "Recruit Kit"');
   });
 
@@ -349,7 +349,7 @@ describe('EquipmentKitsPage', () => {
     await user.selectOptions(size, 'j-m');
     await user.click(within(dialog).getByRole('button', { name: 'Issue to Picked' }));
 
-    await waitFor(() => expect(mockIssueKitToMember).toHaveBeenCalledWith('k-1', 'u-9', { 'li-1': 'j-m' }));
+    await waitFor(() => expect(mockIssueKitToMember).toHaveBeenCalledWith('k-1', 'u-9', { 'li-1': 'j-m' }, []));
   });
 
   it('asks for a size when the member has none on file', async () => {
@@ -369,6 +369,27 @@ describe('EquipmentKitsPage', () => {
 
     await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Size for Blauer Jacket' }), 'j-m');
     expect(issue).toBeEnabled();
+  });
+
+  it('lets an optional line with no size on file be left out', async () => {
+    mockGetEquipmentKits.mockResolvedValue([makeKit({ active: true })]);
+    mockGetKitIssuePlan.mockResolvedValue(makePlan({ optional: true, member_size: null, selected_item_id: null }));
+    mockIssueKitToMember.mockResolvedValue({ message: 'ok', items_issued: 2, lines_left_out: ['Gloves'] });
+    const user = userEvent.setup();
+    renderWithRouter(<EquipmentKitsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Issue Recruit Kit to a member' }));
+    await user.click(await screen.findByRole('button', { name: 'pick-member' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Issue Recruit Kit?' });
+    const issue = within(dialog).getByRole('button', { name: 'Issue to Picked' });
+    expect(issue).toBeDisabled();
+    await user.click(within(dialog).getByRole('checkbox', { name: 'Leave this item out: Blauer Jacket' }));
+    expect(dialog).toHaveTextContent('Issue 0 items');
+    await user.click(issue);
+
+    await waitFor(() => expect(mockIssueKitToMember).toHaveBeenCalledWith('k-1', 'u-9', {}, ['li-1']));
+    // An optional line the server could not issue is named, not passed over.
+    expect(mockToastError).toHaveBeenCalledWith('Not issued: Gloves');
   });
 
   it('hides management actions without the manage permission', async () => {

@@ -607,12 +607,13 @@ A kit must have at least one item.
 2. In **Issue "_kit_" — Select a Member**, choose the member.
 3. A review lists every line of the kit with the size The Logbook resolved for
    that member from their size preferences. Change a line's size from its
-   list if the quartermaster knows better. Select **Issue to _member_**, or
+   list if the quartermaster knows better. Tick **Leave this item out** on an
+   optional line the member does not need. Select **Issue to _member_**, or
    **Don't issue** to back out.
 
 Each item in the kit is then given to the member on its own record: tracked
 items as assignments, counted items as issuances. The message says how many
-were issued.
+were issued. A second message names any optional item that could not be.
 
 ![The Issue New Recruit PPE Kit? review after picking Rafael Duarte: Structural Coat resolved to M from his size on file (Member's size: M), the single-size lines asking for a choice, and Don't issue and Issue to Rafael Duarte](./images/05-95-kit-issue-confirm.png)
 

@@ -7693,13 +7693,16 @@ async def issue_kit_to_member(
     Issue all items in a kit to a member.
 
     The body carries the quartermaster's size choices per line;
-    lines left out are issued in the member's recorded size.
+    lines left out are issued in the member's recorded size. It can also name
+    optional lines to skip. `lines_left_out` in the response names the optional
+    lines that could not be issued, such as one with no stock.
 
     **Authentication required**
     **Requires permission: inventory.manage**
     """
     service = InventoryService(db)
     selections = {str(line): str(item) for line, item in body.selections.items()}
+    left_out: list[str] = []
     items_issued, error = await service.issue_kit_to_member(
         kit_id=kit_id,
         user_id=user_id,
@@ -7707,6 +7710,8 @@ async def issue_kit_to_member(
         issued_by=UUID(current_user.id),
         selections=selections,
         idempotency_key=body.idempotency_key,
+        skipped_lines={str(line) for line in body.skipped_lines},
+        left_out=left_out,
     )
     if error:
         raise HTTPException(status_code=400, detail=sanitize_error_message(error))
@@ -7730,7 +7735,11 @@ async def issue_kit_to_member(
         organization_id=str(current_user.organization_id),
     )
 
-    return {"message": "Kit issued successfully", "items_issued": items_issued}
+    return {
+        "message": "Kit issued successfully",
+        "items_issued": items_issued,
+        "lines_left_out": left_out,
+    }
 
 
 # ============================================

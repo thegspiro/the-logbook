@@ -136,6 +136,7 @@ const EquipmentKitsPage: React.FC = () => {
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [issueReview, setIssueReview] = useState<IssueReview | null>(null);
   const [sizeSelections, setSizeSelections] = useState<Record<string, string>>({});
+  const [skippedLines, setSkippedLines] = useState<string[]>([]);
   const [isIssuing, setIsIssuing] = useState(false);
   const [categories, setCategories] = useState<InventoryCategory[]>([]);
 
@@ -395,6 +396,7 @@ const EquipmentKitsPage: React.FC = () => {
         if (line.size_selectable && line.selected_item_id) initial[line.line_id] = line.selected_item_id;
       }
       setSizeSelections(initial);
+      setSkippedLines([]);
       setIssueReview({ kit, userId, memberName, plan });
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to prepare kit issue'));
@@ -407,12 +409,17 @@ const EquipmentKitsPage: React.FC = () => {
   };
 
   // Every sized line needs a size before anything is issued: a member with no
-  // size on file gets an explicit choice, never an arbitrary default.
+  // size on file gets an explicit choice, never an arbitrary default. An
+  // optional line can be left out instead.
   const missingSizes = issueReview
-    ? issueReview.plan.lines.filter((l) => l.issuable && l.size_selectable && !sizeSelections[l.line_id])
+    ? issueReview.plan.lines.filter(
+        (l) => l.issuable && l.size_selectable && !sizeSelections[l.line_id] && !skippedLines.includes(l.line_id)
+      )
     : [];
   const linesToIssue = issueReview
-    ? issueReview.plan.lines.filter((l) => l.issuable || sizeSelections[l.line_id]).length
+    ? issueReview.plan.lines.filter(
+        (l) => !skippedLines.includes(l.line_id) && (l.issuable || sizeSelections[l.line_id])
+      ).length
     : 0;
 
   const confirmIssueKit = async () => {
@@ -420,8 +427,12 @@ const EquipmentKitsPage: React.FC = () => {
     const { kit, userId } = issueReview;
     setIsIssuing(true);
     try {
-      const res = await inventoryService.issueKitToMember(kit.id, userId, sizeSelections);
+      const sizes = Object.fromEntries(Object.entries(sizeSelections).filter(([id]) => !skippedLines.includes(id)));
+      const res = await inventoryService.issueKitToMember(kit.id, userId, sizes, skippedLines);
       toast.success(`Issued ${res.items_issued} item${res.items_issued !== 1 ? 's' : ''} from "${kit.name}"`);
+      // An optional line with no stock does not stop the kit, so it is named:
+      // the review the quartermaster just confirmed listed it.
+      if (res.lines_left_out?.length) toast.error(`Not issued: ${res.lines_left_out.join(', ')}`);
       closeIssueReview();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to issue kit'));
@@ -929,6 +940,22 @@ const EquipmentKitsPage: React.FC = () => {
                         {line.optional && ' · Optional'}
                       </span>
                     </div>
+                    {line.optional && line.issuable && (
+                      <label className="text-theme-text-secondary touch:min-h-11 flex cursor-pointer items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          className="form-checkbox"
+                          aria-label={`Leave this item out: ${line.item_name}`}
+                          checked={skippedLines.includes(line.line_id)}
+                          onChange={(e) =>
+                            setSkippedLines((prev) =>
+                              e.target.checked ? [...prev, line.line_id] : prev.filter((id) => id !== line.line_id)
+                            )
+                          }
+                        />
+                        Leave this item out
+                      </label>
+                    )}
                     {!line.issuable ? (
                       <p className="text-theme-text-muted text-xs">
                         Not linked to a catalog item — hand it out separately.

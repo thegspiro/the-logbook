@@ -1538,10 +1538,15 @@ export const inventoryService = {
   async issueKitToMember(
     kitId: string,
     userId: string,
-    selections?: Record<string, string>
-  ): Promise<{ message: string; items_issued: number }> {
+    selections?: Record<string, string>,
+    /** Optional lines this member does not need. */
+    skippedLines: string[] = []
+  ): Promise<{ message: string; items_issued: number; lines_left_out?: string[] }> {
     const url = `/inventory/kits/${kitId}/issue/${userId}`;
-    const response = await postOnce<{ message: string; items_issued: number }>(url, selections ? { selections } : {});
+    const response = await postOnce<{ message: string; items_issued: number; lines_left_out?: string[] }>(url, {
+      selections: selections ?? {},
+      skipped_lines: skippedLines,
+    });
     return response.data;
   },
 

@@ -148,3 +148,58 @@ class TestKitIssueIsAllOrNothing:
         assert await _issued(db_session, user_id) == [polo.id]
         assert await _on_hand(db_session, polo.id) == 7
         assert await _on_hand(db_session, boots.id) == 0
+
+    async def test_an_optional_line_that_could_not_go_out_is_named(
+        self, db_session, org_and_member
+    ):
+        org_id, user_id = org_and_member
+        svc = InventoryService(db_session)
+        gloves = await _pool_item(svc, org_id, user_id, "Gloves", 5)
+        hood = await _pool_item(svc, org_id, user_id, "Hood", 0)
+        kit = await _kit(svc, org_id, user_id, [(gloves, 1, False), (hood, 1, True)])
+
+        left_out: list[str] = []
+        issued, err = await svc.issue_kit_to_member(
+            kit_id=uuid.UUID(kit.id),
+            user_id=uuid.UUID(user_id),
+            organization_id=uuid.UUID(org_id),
+            issued_by=uuid.UUID(user_id),
+            left_out=left_out,
+        )
+
+        assert err is None
+        assert issued == 1
+        assert left_out == ["Hood"]
+
+    async def test_only_an_optional_line_can_be_skipped(
+        self, db_session, org_and_member
+    ):
+        org_id, user_id = org_and_member
+        svc = InventoryService(db_session)
+        gloves = await _pool_item(svc, org_id, user_id, "Gloves", 5)
+        hood = await _pool_item(svc, org_id, user_id, "Hood", 5)
+        kit = await _kit(svc, org_id, user_id, [(gloves, 1, False), (hood, 1, True)])
+        stored = await svc.get_equipment_kit_by_id(uuid.UUID(kit.id), org_id)
+        assert stored is not None
+        required, optional = (
+            next(li.id for li in stored.line_items if li.item_name == name)
+            for name in ("Gloves", "Hood")
+        )
+
+        async def issue(skipped):
+            return await svc.issue_kit_to_member(
+                kit_id=uuid.UUID(kit.id),
+                user_id=uuid.UUID(user_id),
+                organization_id=uuid.UUID(org_id),
+                issued_by=uuid.UUID(user_id),
+                skipped_lines=skipped,
+            )
+
+        gloves_id = gloves.id
+        refused, err = await issue({required})
+        assert refused == 0
+        assert err == "Only an optional line of this kit can be left out"
+
+        _, err = await issue({optional})
+        assert err is None
+        assert await _issued(db_session, user_id) == [gloves_id]
