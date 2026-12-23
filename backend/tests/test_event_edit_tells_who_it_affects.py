@@ -19,6 +19,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
+from fastapi import BackgroundTasks
 
 from app.api.v1.endpoints import events as events_endpoint
 from app.models.event import RSVPStatus
@@ -84,6 +85,7 @@ async def _edit(update: EventUpdate, after):
         patch.object(events_endpoint, "user_has_permission", return_value=True),
     ):
         await events_endpoint.update_event(
+            background_tasks=BackgroundTasks(),
             event_id=uuid4(),
             event_data=update,
             db=MagicMock(),

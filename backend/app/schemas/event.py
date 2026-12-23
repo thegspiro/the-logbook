@@ -15,6 +15,7 @@ from pydantic import (
     ConfigDict,
     EmailStr,
     Field,
+    StringConstraints,
     field_validator,
     model_validator,
 )
@@ -660,10 +661,17 @@ class EventUpdate(_AudienceRequest):
         return self
 
 
+# Stripped before it is measured: ten spaces are not a reason, and members are
+# sent it word for word.
+ChangeReason = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=10, max_length=500)
+]
+
+
 class EventCancel(BaseModel):
     """Schema for cancelling an event"""
 
-    cancellation_reason: str = Field(..., min_length=10, max_length=500)
+    cancellation_reason: ChangeReason
     send_notifications: bool = Field(
         default=False, description="Send cancellation notifications to RSVPs"
     )
@@ -679,7 +687,7 @@ class EventPostpone(BaseModel):
 
     new_start_datetime: datetime
     new_end_datetime: datetime
-    reason: str = Field(..., min_length=10, max_length=500)
+    reason: ChangeReason
     send_notifications: bool = Field(
         default=True,
         description="Tell members who RSVP'd Going or Maybe, in-app and by email",

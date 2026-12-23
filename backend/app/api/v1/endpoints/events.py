@@ -8,7 +8,7 @@ import copy
 import uuid as uuid_lib
 from datetime import date, datetime, timedelta
 from datetime import timezone as dt_timezone
-from typing import Any, Dict, List, Optional, Sequence, Set
+from typing import Annotated, Any, Dict, List, Optional, Sequence, Set
 from uuid import UUID
 
 from fastapi import (
@@ -24,7 +24,7 @@ from fastapi import (
     status,
 )
 from loguru import logger
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -1022,8 +1022,11 @@ async def list_missed_mandatory_events(
     )
 
 
-def _announce_new_event(
-    background_tasks: BackgroundTasks, organization_id: Any, event: Event
+async def _announce_new_event(
+    db: AsyncSession,
+    background_tasks: BackgroundTasks,
+    organization_id: Any,
+    event: Event,
 ) -> None:
     """Fan a new event out to the org's chat integrations (Slack/Discord/
     Teams) and webhooks after the response — best-effort, in its own DB
@@ -1050,7 +1053,11 @@ def _announce_new_event(
             "start_time": (
                 event.start_datetime.isoformat() if event.start_datetime else "TBD"
             ),
-            "location": event.location or "",
+            # A picked location is stored by id, with no text of its own.
+            "location": await EventService(db).event_location_name(
+                event, organization_id
+            )
+            or "",
         },
     )
 
@@ -1150,7 +1157,9 @@ async def create_event(
         if not event.is_draft:
             event = await _open_planned_sheet(db, current_user, event)
 
-        _announce_new_event(background_tasks, current_user.organization_id, event)
+        await _announce_new_event(
+            db, background_tasks, current_user.organization_id, event
+        )
 
         return _build_event_response(event)
     except ValueError as e:
@@ -1203,7 +1212,9 @@ async def publish_event(
         event = await _open_planned_sheet(db, current_user, event)
 
         # A draft was not announced when it was created; it is now.
-        _announce_new_event(background_tasks, current_user.organization_id, event)
+        await _announce_new_event(
+            db, background_tasks, current_user.organization_id, event
+        )
 
         return _build_event_response(event)
     except ValueError as e:
@@ -2152,6 +2163,7 @@ async def get_event(
 async def update_event(
     event_id: UUID,
     event_data: EventUpdate,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -2226,6 +2238,10 @@ async def update_event(
 
         if publishing:
             event = await _open_planned_sheet(db, current_user, event)
+            # Publish announces an event kept quiet as a draft, so this does.
+            await _announce_new_event(
+                db, background_tasks, current_user.organization_id, event
+            )
 
         await log_audit_event(
             db=db,
@@ -2786,6 +2802,7 @@ async def cancel_event_series(
             organization_id=current_user.organization_id,
             reason=cancel_data.cancellation_reason,
             cancel_future_only=cancel_future_only,
+            send_notifications=cancel_data.send_notifications,
             actor_id=current_user.id,
         )
 
@@ -4793,7 +4810,8 @@ async def create_recurring_event(
     # Once per series, not per occurrence: a year of weekly drills would
     # otherwise post fifty-two messages to the department's channels.
     if events:
-        _announce_new_event(
+        await _announce_new_event(
+            db,
             background_tasks,
             current_user.organization_id,
             min(events, key=lambda e: e.start_datetime),
@@ -5199,12 +5217,22 @@ async def get_event_folder(
 # ============================================
 
 
-class ExternalAttendeeCreate(BaseModel):
-    name: str
-    email: str | None = None
-    phone: str | None = None
-    organization_name: str | None = None
-    notes: str | None = None
+_GuestName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+]
+
+
+class _GuestDetails(BaseModel):
+    """The limits of the columns these land in; a longer value was a 500."""
+
+    email: str | None = Field(default=None, max_length=255)
+    phone: str | None = Field(default=None, max_length=50)
+    organization_name: str | None = Field(default=None, max_length=255)
+    notes: str | None = Field(default=None, max_length=5000)
+
+
+class ExternalAttendeeCreate(_GuestDetails):
+    name: _GuestName
 
 
 class ExternalAttendeeResponse(BaseModel):
@@ -5316,12 +5344,8 @@ async def add_external_attendee(
     )
 
 
-class ExternalAttendeeUpdate(BaseModel):
-    name: str | None = None
-    email: str | None = None
-    phone: str | None = None
-    organization_name: str | None = None
-    notes: str | None = None
+class ExternalAttendeeUpdate(_GuestDetails):
+    name: _GuestName | None = None
 
 
 @router.patch(
@@ -5412,7 +5436,8 @@ async def check_in_external_attendee(
         raise HTTPException(status_code=404, detail="External attendee not found")
 
     attendee.checked_in = True
-    attendee.checked_in_at = datetime.now(dt_timezone.utc)
+    # A second tap keeps the time they arrived.
+    attendee.checked_in_at = attendee.checked_in_at or datetime.now(dt_timezone.utc)
 
     # Resolved in the caller's organization rather than trusted from the path
     # id. Both the link and the pipeline hook below need it.

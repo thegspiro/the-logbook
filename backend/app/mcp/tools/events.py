@@ -86,7 +86,8 @@ def _event(event: Any, counts: Optional[dict] = None) -> dict:
         "description_truncated": cut,
         "event_type": iso(event.event_type),
         "custom_category": event.custom_category,
-        "location": event.location,
+        # A picked location is stored by id, with no text of its own.
+        "location": (event.location_obj.name if event.location_obj else event.location),
         "location_details": location_details,
         "location_details_truncated": location_cut,
         "location_id": event.location_id,

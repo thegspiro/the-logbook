@@ -27,7 +27,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 
 from app.api.attendance_lock import attendance_lock_http_error
 from app.api.v1.endpoints import course_cohorts, events, training_sessions
@@ -130,6 +130,7 @@ def _event_route_calls():
             "PATCH /events/{id}",
             "update_event",
             lambda db: events.update_event(
+                background_tasks=BackgroundTasks(),
                 event_id=event_id,
                 event_data=EventUpdate(description="Bring gloves"),
                 db=db,

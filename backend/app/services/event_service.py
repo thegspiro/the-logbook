@@ -157,6 +157,9 @@ if TYPE_CHECKING:
     from app.services.training_session_service import SessionDetailsPlan
 
 DEFAULT_ALLOWED_RSVP_STATUSES = ["going", "not_going"]
+# The words the RSVP form uses for each answer (getRSVPStatusLabel).
+RSVP_ANSWER_LABELS = {"going": "Going", "not_going": "Not Going", "maybe": "Maybe"}
+REMINDER_AFTER_END = "This event has already ended, so it has nothing to remind about."
 
 # Which member email switch governs each kind of notice an organizer sends
 # from an event's Notify action. An announcement is a department message, so
@@ -2243,6 +2246,10 @@ class EventService:
             .where(Event.id == str(event_id))
             .where(Event.organization_id == str(organization_id))
             .options(selectinload(Event.location_obj))
+            # Two Publish taps would otherwise both find a draft and announce
+            # the event twice.
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         event: Optional[Event] = result.scalar_one_or_none()
 
@@ -2251,6 +2258,8 @@ class EventService:
 
         if not event.is_draft:
             raise ValueError("Event is already published")
+        if event.is_cancelled:
+            raise ValueError("This event is cancelled, so it cannot be published")
 
         event.is_draft = False
         await self.db.commit()
@@ -3160,7 +3169,7 @@ class EventService:
         with_address = [user for user in users if user.email]
         return org, recipients_for(with_address, kind, department_required_kinds(org))
 
-    async def _event_location_name(
+    async def event_location_name(
         self, event: Event, organization_id: UUID | str
     ) -> Optional[str]:
         """The named room when the event has one, else its free-text location."""
@@ -3389,7 +3398,19 @@ class EventService:
         if not recipients:
             return 0
 
-        location_name = await self._event_location_name(event, organization_id)
+        location_name = await self.event_location_name(event, organization_id)
+        when = format_in_org_timezone(event.start_datetime, org)
+        if event.end_datetime:
+            day = "%Y-%m-%d"
+            same_day = format_in_org_timezone(
+                event.start_datetime, org, day
+            ) == format_in_org_timezone(event.end_datetime, org, day)
+            if same_day:
+                when += " to " + format_in_org_timezone(
+                    event.end_datetime, org, "%I:%M %p"
+                )
+            else:
+                when += " to " + format_in_org_timezone(event.end_datetime, org)
         url = f"{settings.FRONTEND_URL}/events/{event.id}"
         if postponed_from is not None:
             intro = (
@@ -3435,10 +3456,11 @@ class EventService:
             + [f"{label}: {value}" for label, value in facts]
             + ["", f"View Event: {url}"]
         )
+        chip = "Postponed" if postponed_from is not None else "Updated"
         success, _ = await EmailService(organization=org).send_email(
             to_emails=[user.email for user in recipients],
-            subject=f"Event Updated: {event.title}",
-            html_body=wrap_email_body(org, "Event Updated", body_html, chip="Updated"),
+            subject=f"Event {chip}: {event.title}",
+            html_body=wrap_email_body(org, f"Event {chip}", body_html, chip=chip),
             text_body=text_body,
             db=self.db,
             template_type="event_update",
@@ -3452,11 +3474,16 @@ class EventService:
         reason: str,
         cancel_future_only: bool = False,
         *,
+        send_notifications: bool = False,
         actor_id: UUID | str | None = None,
     ) -> int:
         """Cancel all events in a recurring series.
 
         Returns the number of events cancelled.
+
+        With ``send_notifications``, each member who answered an occurrence
+        that has not ended gets one notice naming the dates they answered,
+        rather than one notice per date.
 
         ``actor_id`` is the officer acting, named on the waiver requests the
         change closes (``_void_waiver_requests``); omitted on automated paths.
@@ -3503,7 +3530,17 @@ class EventService:
             list(events), organization_id, "cancelled", actor_id=actor_id
         )
 
-        sheet_ids = self._own_sheet_ids(events)
+        # Read before the commit expires the occurrences.
+        told = (
+            await self._series_members_to_tell(events, organization_id)
+            if send_notifications
+            else {}
+        )
+        sheets = [
+            (sheet_id, told.get(str(event.id), []))
+            for event in events
+            for sheet_id in self._own_sheet_ids([event])
+        ]
         now = datetime.now(dt_timezone.utc)
         cancelled_count = 0
         for event in events:
@@ -3524,12 +3561,187 @@ class EventService:
                 pending_reversals, organization_id
             )
             await self._send_waiver_notices(waiver_notices, organization_id)
-            for sheet_id in sheet_ids:
+            for sheet_id, told_by_event in sheets:
                 await self._stand_down_own_staffing(
-                    sheet_id, organization_id, CANCELLED_SHEET_REASON
+                    sheet_id,
+                    organization_id,
+                    CANCELLED_SHEET_REASON,
+                    told_by_event=told_by_event,
+                )
+            if told:
+                await self._notify_series_cancellation(
+                    list(told), told, organization_id, reason
                 )
 
         return cancelled_count
+
+    async def _series_members_to_tell(
+        self, events: Sequence[Event], organization_id: UUID | str
+    ) -> Dict[str, List[str]]:
+        """Who is told of each occurrence's cancellation, by event id.
+
+        The members one occurrence's own cancellation tells: current members
+        who answered Going or Maybe or are waiting, inside its audience. An
+        occurrence that has ended is left out, since nobody needs telling
+        that a night they already attended is off.
+        """
+        upcoming = {str(e.id): e for e in events if not self._is_over(e)}
+        if not upcoming:
+            return {}
+        rows = (
+            await self.db.execute(
+                select(EventRSVP.event_id, EventRSVP.user_id)
+                .where(EventRSVP.organization_id == str(organization_id))
+                .where(EventRSVP.event_id.in_(list(upcoming)))
+                .where(EventRSVP.status.in_(TOLD_OF_A_CHANGE))
+            )
+        ).all()
+        answered: Dict[str, List[str]] = {}
+        for event_id, user_id in rows:
+            answered.setdefault(str(event_id), []).append(str(user_id))
+        told: Dict[str, List[str]] = {}
+        for event_id, user_ids in answered.items():
+            kept = await self.current_member_ids(
+                user_ids, organization_id, event=upcoming[event_id]
+            )
+            if kept:
+                told[event_id] = kept
+        return told
+
+    async def _notify_series_cancellation(
+        self,
+        event_ids: List[str],
+        told: Dict[str, List[str]],
+        organization_id: UUID | str,
+        reason: str,
+    ) -> None:
+        """Bell, then email, one of each per member, each non-fatal: the
+        series is cancelled and committed, and a failed notice must not turn
+        that into an error response."""
+        try:
+            events = (
+                (
+                    await self.db.execute(
+                        select(Event)
+                        .where(Event.organization_id == str(organization_id))
+                        .where(Event.id.in_(event_ids))
+                        .order_by(Event.start_datetime, Event.id)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            org = await self.db.scalar(
+                select(Organization).where(Organization.id == str(organization_id))
+            )
+            # Members who answered the same dates share one notice.
+            dates_by_member: Dict[str, List[Event]] = {}
+            for event in events:
+                for user_id in told.get(str(event.id), []):
+                    dates_by_member.setdefault(user_id, []).append(event)
+            groups: Dict[Tuple[str, ...], List[str]] = {}
+            for user_id, mine in dates_by_member.items():
+                groups.setdefault(tuple(str(e.id) for e in mine), []).append(user_id)
+            by_id = {str(e.id): e for e in events}
+            notices = [
+                (
+                    user_ids,
+                    ids[0],
+                    by_id[ids[0]].title,
+                    [format_in_org_timezone(by_id[i].start_datetime, org) for i in ids],
+                )
+                for ids, user_ids in groups.items()
+            ]
+        except Exception as e:
+            logger.error("Failed to prepare series cancellation notices: {}", e)
+            return
+
+        for user_ids, first_id, title, dates in notices:
+            noun = "Event" if len(dates) == 1 else "Events"
+            subject = f"{noun} Cancelled: {title}"
+            try:
+                notifications_service = NotificationsService(self.db)
+                for uid in user_ids:
+                    await notifications_service.log_notification(
+                        organization_id=organization_id,
+                        log_data={
+                            "channel": NotificationChannel.IN_APP,
+                            "category": "event_cancellation",
+                            "recipient_id": uid,
+                            "subject": subject,
+                            "message": (
+                                f'"{title}" has been cancelled on '
+                                f"{'; '.join(dates)}. Reason: {reason}"
+                            ),
+                            "action_url": f"/events/{first_id}",
+                        },
+                    )
+            except Exception as e:
+                logger.error(
+                    "Failed to notify series cancellation from event {}: {}",
+                    first_id,
+                    e,
+                )
+            # Email is the channel of record (CLAUDE.md pitfall 18), gated by
+            # the member's "Event changes and cancellations" switch.
+            try:
+                await self._email_series_cancellation(
+                    user_ids, organization_id, subject, title, dates, reason, first_id
+                )
+            except Exception as e:
+                logger.error(
+                    "Failed to email series cancellation from event {}: {}",
+                    first_id,
+                    e,
+                )
+
+    async def _email_series_cancellation(
+        self,
+        user_ids: List[str],
+        organization_id: UUID | str,
+        subject: str,
+        title: str,
+        dates: List[str],
+        reason: str,
+        event_id: str,
+    ) -> int:
+        """Email one group of members the dates of theirs that are cancelled.
+
+        Built inline, as ``email_event_change`` is: the Event Cancelled
+        template has room for one date only. Returns how many were accepted.
+        """
+        from app.services.email_service import EmailService, wrap_email_body
+
+        org, recipients = await self._event_email_recipients(
+            user_ids, organization_id, EmailKind.EVENT_CHANGES
+        )
+        if not recipients:
+            return 0
+        url = f"{settings.FRONTEND_URL}/events/{event_id}"
+        intro = f'"{title}" has been cancelled on:'
+        items = "".join(f"<li>{_html.escape(date)}</li>" for date in dates)
+        body_html = (
+            f"<p>{_html.escape(intro)}</p><ul>{items}</ul>"
+            f"<p><strong>Reason:</strong> {_html.escape(reason)}</p>"
+            '<p style="text-align: center;">'
+            f'<a href="{_html.escape(url)}" class="button" role="link">'
+            "View Event</a></p>"
+        )
+        text_body = "\n".join(
+            [intro, *(f"- {date}" for date in dates), ""]
+            + [f"Reason: {reason}", "", f"View Event: {url}"]
+        )
+        success, _ = await EmailService(organization=org).send_email(
+            to_emails=[user.email for user in recipients],
+            subject=subject,
+            html_body=wrap_email_body(
+                org, subject.split(":")[0], body_html, chip="Cancelled"
+            ),
+            text_body=text_body,
+            db=self.db,
+            template_type="event_cancellation",
+        )
+        return success
 
     async def _end_series_at_kept(
         self,
@@ -4504,8 +4716,11 @@ class EventService:
         if rsvp_data.status not in allowed_statuses:
             return (
                 None,
-                f"RSVP status '{rsvp_data.status}' is not allowed. "
-                f"Allowed statuses: {', '.join(allowed_statuses)}",
+                "This event does not take "
+                f"{RSVP_ANSWER_LABELS.get(rsvp_data.status, rsvp_data.status)} "
+                "as an answer. Choose one of: "
+                + ", ".join(RSVP_ANSWER_LABELS.get(s, s) for s in allowed_statuses)
+                + ".",
             )
 
         # allow_guests has existed on the model since the beginning and was read
@@ -5208,6 +5423,11 @@ class EventService:
             moved = True
         return moved and self._may_admit(event)
 
+    def _is_over(self, event: Event) -> bool:
+        """Whether the event has ended, by its recorded end when it has one."""
+        ended_at = self._as_utc(self.effective_end(event))
+        return ended_at is not None and ended_at <= datetime.now(dt_timezone.utc)
+
     @classmethod
     def _attendance_open(cls, event: Event) -> bool:
         """Whether the event is still to finish, by its recorded end if it has
@@ -5525,7 +5745,7 @@ class EventService:
         ):
             return False
 
-        location_name = await self._event_location_name(event, organization_id)
+        location_name = await self.event_location_name(event, organization_id)
 
         return await EmailService(organization=org).send_waitlist_promotion_email(
             to_email=user.email,
@@ -5915,7 +6135,10 @@ class EventService:
         # Bounded by the waitlist, as admit_from_waitlist is.
         for _ in range(await self._waitlist_size(event_id, organization_id)):
             if not await self.promote_from_waitlist(
-                event_id, organization_id, passing_over=passing_over
+                event_id,
+                organization_id,
+                passing_over=passing_over,
+                upcoming_only=True,
             ):
                 break
 
@@ -6344,10 +6567,13 @@ class EventService:
 
         # Auto-promote from waitlist if a "going" attendee was removed. Looped
         # as on the RSVP path: removing a party of four frees four seats, and
-        # one promotion left three idle.
+        # one promotion left three idle. Not once the event is over: tidying
+        # the roster afterwards told the next in line they were now confirmed.
         if was_going and event.max_attendees:
             for _ in range(MAX_WAITLIST_PROMOTIONS_PER_RELEASE):
-                if not await self.promote_from_waitlist(event_id, organization_id):
+                if not await self.promote_from_waitlist(
+                    event_id, organization_id, upcoming_only=True
+                ):
                     break
 
         return None
@@ -8470,19 +8696,27 @@ class EventService:
         rsvps_with_users = rsvp_result.all()
 
         # Get total eligible members in organization
-        eligible_members_result = await self.db.execute(
-            select(func.count(User.id))
-            .where(User.organization_id == str(organization_id))
-            .where(User.deleted_at.is_(None))
-            .where(
-                User.status.in_(
-                    (
-                        await load_suspension_policy(self.db, organization_id)
-                    ).event_statuses()
-                )
-            )
+        member_scope = (
+            User.organization_id == str(organization_id),
+            User.deleted_at.is_(None),
+            User.status.in_(
+                (
+                    await load_suspension_policy(self.db, organization_id)
+                ).event_statuses()
+            ),
         )
-        total_eligible_members = eligible_members_result.scalar() or 0
+        if event.is_restricted:
+            # Measured against the members it is for: all seven of a board
+            # read as a few percent of the department.
+            member_ids = await self.db.scalars(select(User.id).where(*member_scope))
+            total_eligible_members = len(
+                await EventAudienceService(self.db).keep_audience(event, member_ids)
+            )
+        else:
+            eligible_members_result = await self.db.execute(
+                select(func.count(User.id)).where(*member_scope)
+            )
+            total_eligible_members = eligible_members_result.scalar() or 0
 
         # Calculate stats
         total_rsvps = len(rsvps_with_users)
@@ -9606,7 +9840,11 @@ class EventService:
 
         Normalizes header names to lowercase with underscores.
         """
-        text = file_content.decode("utf-8-sig")
+        try:
+            text = file_content.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            # What Excel on Windows writes for "CSV (Comma delimited)".
+            text = file_content.decode("cp1252", errors="replace")
         reader = csv.DictReader(io.StringIO(text))
         rows: List[Dict[str, str]] = []
         for raw_row in reader:
@@ -9654,6 +9892,8 @@ class EventService:
         if event.is_draft:
             # The scheduled reminders skip drafts; members cannot see one yet.
             return [], "Cannot send reminders for an unpublished event"
+        if self._is_over(event):
+            return [], REMINDER_AFTER_END
 
         # Get all active members in the organization
         members_result = await self.db.execute(
@@ -9985,6 +10225,8 @@ class EventService:
                 raise ValueError(
                     "A missed event notice can be sent once the event has ended."
                 )
+        elif notification_type == "reminder" and self._is_over(event):
+            raise ValueError(REMINDER_AFTER_END)
 
         # Fetch all active members
         members_result = await self.db.execute(

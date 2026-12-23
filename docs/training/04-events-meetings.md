@@ -3107,9 +3107,11 @@ On a recurring event, **More → Cancel Entire Series** cancels the whole
 series, with **Only cancel future events (keep past events)**. Cancelling only
 the future ends the series at its last kept event, so a series set to keep
 going no longer brings the cancelled dates back overnight _(2026-11-21)_. Its buttons are
-**Cancel Series** and **Keep Series**. It shows the same **Notify** box, but
-notifies no one even when it is ticked. **Cancel Selected** notifies no one
-either.
+**Cancel Series** and **Keep Series**. With its **Notify** box ticked, each
+member who answered **Going** or **Maybe**, or is on a waitlist, gets one
+notice in the app and one email listing the dates they answered _(2026-12-23;
+before, the box did nothing)_. Dates that have already passed are left out.
+**Cancel Selected** notifies no one.
 
 **Changing an event.** When you change an event's title, start or end time, or
 location, members who answered **Going** or **Maybe**, and _(2026-12-16)_
