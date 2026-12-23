@@ -19,7 +19,12 @@ from app.models.training import TrainingStatus as ModelTrainingStatus
 from app.models.training import TrainingType as ModelTrainingType
 from app.schemas.base import RefusesNull, UTCResponseBase, refuse_attachment_writes
 from app.schemas.checklist import ChecklistItem, coerce_checklist_items
-from app.schemas.column_bounds import FLOAT32_MAX, INT32_MAX, INT32_MIN
+from app.schemas.column_bounds import (
+    FLOAT32_MAX,
+    INT32_MAX,
+    INT32_MIN,
+    MAX_VALIDITY_MONTHS,
+)
 from app.schemas.enum_validation import validate_enum_value
 from app.services.qualification_service import QUALIFICATIONS, is_department_code
 from app.utils.email_providers import REDACTED_SECRET
@@ -153,7 +158,7 @@ class TrainingCourseBase(BaseModel):
     duration_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     credit_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     prerequisites: Optional[List[str]] = None
-    expiration_months: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    expiration_months: Optional[int] = Field(None, ge=0, le=MAX_VALIDITY_MONTHS)
     instructor: Optional[str] = Field(None, max_length=255)
     max_participants: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     materials_required: Optional[List[str]] = None
@@ -187,7 +192,7 @@ class TrainingCourseUpdate(RefusesNull):
     duration_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     credit_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     prerequisites: Optional[List[str]] = None
-    expiration_months: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    expiration_months: Optional[int] = Field(None, ge=0, le=MAX_VALIDITY_MONTHS)
     instructor: Optional[str] = Field(None, max_length=255)
     max_participants: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     materials_required: Optional[List[str]] = None

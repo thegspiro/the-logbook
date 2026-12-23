@@ -11,6 +11,7 @@ from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -21,6 +22,8 @@ from app.api.dependencies import (
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import safe_error_detail
+from app.models.training import EvaluationLevel, RenewalTaskStatus
+from app.models.user import User
 from app.schemas.training_enhancements import (
     CompetencyHeatmapResponse,
     CompetencyMatrixCreate,
@@ -73,6 +76,24 @@ from app.utils.training_attachments import (
 router = APIRouter()
 
 
+async def _audit_write(
+    db: AsyncSession, current_user: User, event_type: str, row_id: str, data: BaseModel
+) -> None:
+    """Record who set up or changed a training rule, and which fields."""
+    event_data: dict[str, object] = {"id": str(row_id)}
+    if event_type.endswith("_updated"):
+        event_data["fields_updated"] = sorted(data.model_fields_set)
+    await log_audit_event(
+        db=db,
+        event_type=event_type,
+        event_category="training",
+        severity="info",
+        event_data=event_data,
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+
 # ============================================
 # Recertification Pathways
 # ============================================
@@ -109,6 +130,9 @@ async def create_recertification_pathway(
             str(current_user.id),
         )
         await db.commit()
+        await _audit_write(
+            db, current_user, "recertification_pathway_created", pathway.id, data
+        )
         return pathway
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -136,6 +160,9 @@ async def update_recertification_pathway(
             data.model_dump(exclude_unset=True),
         )
         await db.commit()
+        await _audit_write(
+            db, current_user, "recertification_pathway_updated", pathway.id, data
+        )
         return pathway
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -146,7 +173,7 @@ async def update_recertification_pathway(
 
 @router.get("/recertification/tasks/me", response_model=List[RenewalTaskResponse])
 async def get_my_renewal_tasks(
-    status: Optional[str] = Query(None),
+    status: Optional[RenewalTaskStatus] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
@@ -208,6 +235,9 @@ async def create_competency_matrix(
             str(current_user.id),
         )
         await db.commit()
+        await _audit_write(
+            db, current_user, "competency_matrix_created", matrix.id, data
+        )
         return matrix
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -234,6 +264,9 @@ async def update_competency_matrix(
             data.model_dump(exclude_unset=True),
         )
         await db.commit()
+        await _audit_write(
+            db, current_user, "competency_matrix_updated", matrix.id, data
+        )
         return matrix
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -330,6 +363,9 @@ async def create_instructor_qualification(
             str(current_user.id),
         )
         await db.commit()
+        await _audit_write(
+            db, current_user, "instructor_qualification_created", qual.id, data
+        )
         return qual
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -357,6 +393,9 @@ async def update_instructor_qualification(
             data.model_dump(exclude_unset=True),
         )
         await db.commit()
+        await _audit_write(
+            db, current_user, "instructor_qualification_updated", qual.id, data
+        )
         return qual
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -435,7 +474,7 @@ async def create_effectiveness_evaluation(
 async def get_effectiveness_evaluations(
     course_id: Optional[str] = Query(None),
     session_id: Optional[str] = Query(None),
-    level: Optional[str] = Query(None),
+    level: Optional[EvaluationLevel] = Query(None),
     db: AsyncSession = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
@@ -523,6 +562,9 @@ async def create_multi_agency_exercise(
             str(current_user.id),
         )
         await db.commit()
+        await _audit_write(
+            db, current_user, "multi_agency_exercise_created", exercise.id, data
+        )
         return exercise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))
@@ -547,6 +589,9 @@ async def update_multi_agency_exercise(
             data.model_dump(exclude_unset=True),
         )
         await db.commit()
+        await _audit_write(
+            db, current_user, "multi_agency_exercise_updated", exercise.id, data
+        )
         return exercise
     except ValueError as e:
         raise HTTPException(status_code=400, detail=safe_error_detail(e))

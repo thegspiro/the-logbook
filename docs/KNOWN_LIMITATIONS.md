@@ -31,6 +31,18 @@ section to `KNOWN_LIMITATIONS_RESOLVED.md`. **If it is still unfixed on
 2027-01-21**, the gate goes red again. Keeping the exception after that date
 needs a new owner decision with new dates.
 
+## EVOC — Higher Training Raises a Driver's Level (Owner Decision, 2026-12-23)
+
+Completing a program linked to an EVOC level added the member as an operator of
+each vehicle the level covers, but skipped a vehicle they were already listed
+on. Their new level reached no vehicle, and scheduling could still refuse them.
+
+✅ **Owner decision 2026-12-23: raise the level automatically on the vehicles
+they already drive.** Restrictions stay, a higher level is never lowered, and
+an operator an officer made inactive is left alone. If the training is later
+voided, an officer lowers the level by hand. A lapsed certificate at the _same_
+level is not renewed by this; an officer updates its dates.
+
 ## Historical Import — Business Meetings and the Department's Time Zone (Owner Decisions, 2026-12-20)
 
 The historical import brings in past business meetings for voting eligibility

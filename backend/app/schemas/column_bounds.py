@@ -13,6 +13,9 @@ from decimal import Decimal
 
 INT32_MIN = -(2**31)  # Integer
 INT32_MAX = 2**31 - 1  # Integer
+# A validity period in months. A century: past the year 9999 the date
+# arithmetic fails when a record is completed.
+MAX_VALIDITY_MONTHS = 1200
 
 
 def decimal_max(precision: int, scale: int) -> Decimal:
