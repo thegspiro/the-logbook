@@ -70,7 +70,7 @@ describe('StockLotsPanel', () => {
   it('does not count an expired lot as ready stock', async () => {
     renderWithRouter(<StockLotsPanel itemId="item-1" canManage={false} />);
     const summary = await screen.findByText(/ready unit/);
-    expect(summary).toHaveTextContent('3 ready units across 2 lots · 2 expired');
+    expect(summary).toHaveTextContent('3 ready units across 1 lot · 2 expired');
   });
 
   it('does not count a recalled lot as ready stock', async () => {
@@ -79,7 +79,7 @@ describe('StockLotsPanel', () => {
       lot({ id: 'a', lot_number: 'TQ-A', expiration_date: '2026-10-10', quantity: 3 }),
     ]);
     renderWithRouter(<StockLotsPanel itemId="item-1" canManage={false} />);
-    expect(await screen.findByText(/ready unit/)).toHaveTextContent('3 ready units across 2 lots · 4 recalled');
+    expect(await screen.findByText(/ready unit/)).toHaveTextContent('3 ready units across 1 lot · 4 recalled');
     expect(screen.getByText('Recalled')).toBeInTheDocument();
   });
 

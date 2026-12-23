@@ -268,6 +268,7 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
     (sum, l) => (!l.recalled && expiryState(l) === 'expired' ? sum + l.quantity : sum),
     0
   );
+  const readyLots = lots.filter((l) => l.quantity > 0 && !l.recalled && expiryState(l) !== 'expired').length;
   const lotName = (lot: InventoryLot): string => (lot.lot_number ? `lot ${lot.lot_number}` : 'unnumbered lot');
 
   const daysLeftLabel = (d: number): string => (d < 0 ? `${Math.abs(d)}d ago` : d === 0 ? 'today' : `${d}d left`);
@@ -285,7 +286,7 @@ const StockLotsPanel: React.FC<StockLotsPanelProps> = ({ itemId, canManage }) =>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-theme-text-muted text-sm">
           <span className="text-theme-text-primary font-semibold">{totalReady}</span> ready unit
-          {totalReady !== 1 ? 's' : ''} across {lots.length} lot{lots.length !== 1 ? 's' : ''}
+          {totalReady !== 1 ? 's' : ''} across {readyLots} lot{readyLots !== 1 ? 's' : ''}
           {totalExpired > 0 && ` · ${totalExpired} expired`}
           {totalRecalled > 0 && ` · ${totalRecalled} recalled`}
         </div>
