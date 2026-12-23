@@ -3875,6 +3875,12 @@ item picker and **Catalog Links** allow for this:
   check log straight away. A failed item puts the rig in **Needs attention**
   that evening. The board shows it as a column after today. Only a shift with a
   check already filed is pulled forward, up to a week ahead.
+- **A failed check leaves Critical exceptions once it is fixed** _(2026-12-23)_.
+  On the dashboard's **My Department** tab, **Failed equipment checks** counts
+  each failed or unfinished check until a later check of the same unit and
+  checklist passes. A fault nobody has fixed stays, however old it is. Opening
+  the figure lists exactly those checks. A checklist taken out of use and a unit
+  no longer in the fleet hold nothing there.
 
 ---
 

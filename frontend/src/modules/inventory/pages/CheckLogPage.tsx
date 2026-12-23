@@ -147,11 +147,24 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
    */
   const findingsOnly = ['1', 'true'].includes((searchParams.get('findings') ?? '').toLowerCase());
 
+  /**
+   * `?unresolved=1` lists every failed or unfinished check that no later check
+   * of the same unit and checklist has passed — the dashboard's Failed
+   * equipment checks figure, by the server's own rule.
+   *
+   * Not a filter over the loaded window like the ones above: a fault nobody
+   * has fixed can be months older than any window, so the server is asked for
+   * the list itself, and the window control and the window's own summary are
+   * withdrawn while it shows.
+   */
+  const unresolvedOnly = ['1', 'true'].includes((searchParams.get('unresolved') ?? '').toLowerCase());
+
   const clearStatusFilter = useCallback(() => {
     const next = new URLSearchParams(searchParams);
     next.delete('status');
     next.delete('submitted');
     next.delete('findings');
+    next.delete('unresolved');
     // replace: the filter came from a link on another page, so backing out of
     // it should return there rather than stepping through filter states.
     setSearchParams(next, { replace: true });
@@ -161,6 +174,8 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
     setView('log');
   }, [searchParams, setSearchParams]);
 
+  // Leaving the unresolved list asks for the window while the first request
+  // may still be running; the older answer must not replace the newer one.
   const loadSeq = useRef(0);
   const load = useCallback(async () => {
     const seq = ++loadSeq.current;
@@ -168,10 +183,9 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
     setLoadError(null);
     try {
       const result = await equipmentCheckService.getCheckLog({
-        dates: windowDates,
+        ...(unresolvedOnly ? { unresolved: true } : { dates: windowDates }),
         ...(apparatusId ? { apparatus_id: apparatusId } : {}),
       });
-      // A slower answer for the window just left must not replace this one.
       if (seq !== loadSeq.current) return;
       setData(result);
       // A member scoped to their own checks gets no grid, so the toggle would
@@ -184,7 +198,7 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
     } finally {
       if (seq === loadSeq.current) setLoading(false);
     }
-  }, [windowDates, apparatusId]);
+  }, [windowDates, apparatusId, unresolvedOnly]);
 
   useEffect(() => {
     void load();
@@ -215,7 +229,7 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
    * matrix under a "Showing only" banner that now contradicted it — the
    * toggle is withdrawn while filtering and the rendered view is derived.
    */
-  const isFiltered = hasStatusFilter || submittedOnly || findingsOnly;
+  const isFiltered = hasStatusFilter || submittedOnly || findingsOnly || unresolvedOnly;
   // Nor can it honour the search box, which used to do nothing over the grid.
   const showsLog = isFiltered || search.trim() !== '';
   const canShowGrid = data?.scope === 'fleet' && data.rows.length > 0 && !showsLog;
@@ -268,26 +282,30 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
 
       {/* Window + view controls */}
       <div className="flex flex-wrap items-center gap-2">
-        <div
-          className="border-theme-surface-border bg-theme-surface flex items-center gap-0.5 rounded-lg border p-0.5"
-          role="group"
-          aria-label="Window length"
-        >
-          <CalendarDays className="text-theme-text-muted ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
-          {WINDOW_OPTIONS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              onClick={() => setWindowDates(option)}
-              aria-pressed={windowDates === option}
-              className={`touch:min-h-11 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                windowDates === option ? 'bg-red-800 text-white' : 'text-theme-text-muted hover:text-theme-text-primary'
-              }`}
-            >
-              Last {option}
-            </button>
-          ))}
-        </div>
+        {!unresolvedOnly && (
+          <div
+            className="border-theme-surface-border bg-theme-surface flex items-center gap-0.5 rounded-lg border p-0.5"
+            role="group"
+            aria-label="Window length"
+          >
+            <CalendarDays className="text-theme-text-muted ml-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            {WINDOW_OPTIONS.map((option) => (
+              <button
+                key={option}
+                type="button"
+                onClick={() => setWindowDates(option)}
+                aria-pressed={windowDates === option}
+                className={`touch:min-h-11 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  windowDates === option
+                    ? 'bg-red-800 text-white'
+                    : 'text-theme-text-muted hover:text-theme-text-primary'
+                }`}
+              >
+                Last {option}
+              </button>
+            ))}
+          </div>
+        )}
 
         {canShowGrid && (
           <div
@@ -368,6 +386,11 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
               checks that found a problem
             </span>
           )}
+          {unresolvedOnly && (
+            <span className="badge border border-amber-500/40 text-amber-700 dark:text-amber-400">
+              failed or unfinished checks not passed since
+            </span>
+          )}
           <button
             type="button"
             onClick={clearStatusFilter}
@@ -382,7 +405,7 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
       {/* Summary — one line, so the grid or the list starts above the fold
           on a phone. The two counts worth acting on are chips that open the
           list narrowed to them; a chip with nothing behind it is left out. */}
-      {summary && (
+      {summary && !unresolvedOnly && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-testid="check-log-summary">
           <p className="text-theme-text-secondary text-sm">
             <span className="text-theme-text-primary font-bold tabular-nums">{formatRate(summary.completionRate)}</span>{' '}
@@ -428,13 +451,15 @@ export const CheckLogPage: React.FC<CheckLogPageProps> = ({ apparatusId, showHea
       ) : !data || (data.entries.length === 0 && data.rows.length === 0) ? (
         <EmptyState
           icon={ClipboardList}
-          title="Nothing in this window"
+          title={unresolvedOnly ? 'No unresolved checks' : 'Nothing in this window'}
           description={
-            data?.scope === 'own'
-              ? 'You performed no checks over these duty days.'
-              : apparatusId
-                ? 'No checks were expected on this apparatus over these duty days. Check templates are set up per apparatus or apparatus type.'
-                : 'No checks were expected on any apparatus over these duty days. Check templates are set up per apparatus or apparatus type.'
+            unresolvedOnly
+              ? 'Every failed or unfinished check has been passed by a later check of the same unit and checklist.'
+              : data?.scope === 'own'
+                ? 'You performed no checks over these duty days.'
+                : apparatusId
+                  ? 'No checks were expected on this apparatus over these duty days. Check templates are set up per apparatus or apparatus type.'
+                  : 'No checks were expected on any apparatus over these duty days. Check templates are set up per apparatus or apparatus type.'
           }
         />
       ) : effectiveView === 'grid' && canShowGrid ? (
@@ -707,7 +732,7 @@ const CheckEntries: React.FC<{ entries: CheckLogEntry[]; tz: string; scoped: boo
           </h2>
           {group.entries.map((entry) => (
             <div
-              key={`${entry.shiftId}-${entry.templateId}`}
+              key={entry.shiftId ? `${entry.shiftId}-${entry.templateId}` : entry.checkId}
               className={`bg-theme-surface border-theme-surface-border flex flex-col gap-2 rounded-lg border border-l-[3px] px-3 py-2.5 sm:flex-row sm:items-center ${
                 OUTCOME_STRIPE[entry.status]
               }`}
@@ -715,7 +740,9 @@ const CheckEntries: React.FC<{ entries: CheckLogEntry[]; tz: string; scoped: boo
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   {!scoped && (
-                    <span className="text-theme-text-primary font-mono text-xs font-bold">{entry.unitLabel}</span>
+                    <span className="text-theme-text-primary font-mono text-xs font-bold">
+                      {entry.unitLabel || 'No unit'}
+                    </span>
                   )}
                   <span className="text-theme-text-primary text-sm font-medium">{entry.templateName}</span>
                   <span

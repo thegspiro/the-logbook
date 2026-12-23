@@ -1374,7 +1374,8 @@ export interface CheckLogRow {
 export interface CheckLogEntry {
   /** Null for a check that was expected and never submitted. */
   checkId?: string;
-  shiftId: string;
+  /** Null for a check run on demand, which only the unresolved list holds. */
+  shiftId: string | null;
   shiftDate: string;
   apparatusId: string;
   unitLabel: string;

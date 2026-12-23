@@ -48,7 +48,6 @@ from app.models.minute import (
 from app.models.notification import NotificationLog
 from app.models.training import (
     Shift,
-    ShiftEquipmentCheck,
     ShiftStatus,
     TrainingRecord,
     TrainingStatus,
@@ -73,6 +72,7 @@ from app.services.dashboard_widget_service import (
     DashboardWidgetService,
     counted_outreach_clause,
 )
+from app.services.equipment_readiness_service import EquipmentReadinessService
 from app.services.facilities_service import (
     FACILITY_COMPLIANCE_DUE_DAYS,
     FACILITY_INSPECTION_DUE_DAYS,
@@ -82,6 +82,7 @@ from app.services.facilities_service import (
 from app.services.inventory_service import InventoryService, overdue_checkout_clause
 from app.services.meetings_service import member_visible_meeting
 from app.services.minutes_record_service import OPEN_ITEM_STATUSES
+from app.services.notifications_service import FAILED_DELIVERY_DAYS, recent_failures
 from app.services.organization_service import OrganizationService
 from app.services.training_compliance import (
     compute_org_compliance_pct,
@@ -1036,12 +1037,8 @@ async def get_operations_dashboard(
     if "inventory" in enabled and user_has_permission(
         current_user, "inventory.check_manage"
     ):
-        count, oldest = await _count_and_oldest(
-            db,
-            ShiftEquipmentCheck,
-            ShiftEquipmentCheck.organization_id == org_id,
-            ShiftEquipmentCheck.overall_status.in_(["fail", "incomplete"]),
-            date_column=ShiftEquipmentCheck.checked_at,
+        count, oldest = await EquipmentReadinessService(db).count_unresolved_checks(
+            str(org_id)
         )
         exception_items.append(
             OperationsItem(
@@ -1050,27 +1047,11 @@ async def get_operations_dashboard(
                 severity="critical" if count else "ok",
                 count=count,
                 oldest_age_days=_age_days(oldest, local_today, org_tz),
-                most_urgent="Oldest failed check" if count else None,
-                # All three outcomes this count can become, and only rows a
-                # crew actually submitted.
-                #
-                # _status_for_check collapses a submitted check to one
-                # outcome: an ``incomplete`` one reads as ``partial``, and any
-                # check holding an out-of-service item reads as
-                # ``out_of_service`` whatever its overall status. Linking with
-                # ``failed`` alone hid records this card had just counted, and
-                # showed an empty log to a department whose exceptions were
-                # all incomplete checks.
-                #
-                # ``submitted=1`` is the other half. ``_build_occasions`` also
-                # assigns ``out_of_service`` to a day the rig was unavailable
-                # and *no check exists*, which this count — persisted
-                # ShiftEquipmentCheck rows only — never included. Without it
-                # the link padded the number with "in the shop" rows.
-                href=(
-                    "/inventory/checklists/log"
-                    "?status=failed,partial,out_of_service&submitted=1"
-                ),
+                most_urgent="Oldest unresolved equipment check" if count else None,
+                # The check log's own window is a few duty days, so an old
+                # fault nobody has fixed needs this list, which has none and
+                # is built from the rule this counts by.
+                href="/inventory/checklists/log?unresolved=1",
             )
         )
     if "notifications" in enabled and user_has_permission(
@@ -1080,8 +1061,8 @@ async def get_operations_dashboard(
             db,
             NotificationLog,
             NotificationLog.organization_id == org_id,
-            NotificationLog.error.is_not(None),
-            date_column=NotificationLog.created_at,
+            *recent_failures(),
+            date_column=NotificationLog.sent_at,
         )
         exception_items.append(
             OperationsItem(
@@ -1094,7 +1075,7 @@ async def get_operations_dashboard(
                 # `/notifications/manage` is not a route — the notifications
                 # module declares `/notifications` only, so this bounced off
                 # the catch-all.
-                href="/notifications?status=failed",
+                href=f"/notifications?status=failed&days={FAILED_DELIVERY_DAYS}",
             )
         )
     if exception_items:

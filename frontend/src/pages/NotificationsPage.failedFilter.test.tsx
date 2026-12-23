@@ -144,6 +144,30 @@ describe('NotificationsPage — ?status=failed', () => {
     expect(screen.queryByRole('button', { name: /mark all as read/i })).not.toBeInTheDocument();
   });
 
+  it('asks for the same days the dashboard counted, and keeps them when the tab is reselected', async () => {
+    const user = userEvent.setup();
+    renderAt('/notifications?status=failed&days=30');
+
+    expect(await screen.findByText(/Sent in the last 30 days\./)).toBeInTheDocument();
+    const filtered = { scope: NotificationLogScope.ORGANIZATION, failed: true, days: 30, limit: 50 };
+    expect(notificationsService.getLogs).toHaveBeenCalledWith(filtered);
+
+    await user.click(screen.getByRole('tab', { name: /Send Log/ }));
+    expect(location).toBe('/notifications?tab=log&status=failed&days=30');
+    expect(notificationsService.getLogs).toHaveBeenLastCalledWith(filtered);
+  });
+
+  it.each(['0', '-3', '2.5', '9999', 'soon'])('ignores a number of days the server would refuse: %s', async (days) => {
+    renderAt(`/notifications?status=failed&days=${days}`);
+
+    await screen.findByText('Shift swap approved');
+    expect(notificationsService.getLogs).toHaveBeenCalledWith({
+      scope: NotificationLogScope.ORGANIZATION,
+      failed: true,
+      limit: 50,
+    });
+  });
+
   it("falls back to the caller's own failed deliveries without notifications.manage", async () => {
     mockCheckPermission.mockReturnValue(false);
     renderAt('/notifications?status=failed');
