@@ -426,7 +426,7 @@ class DataExportService:
         and nothing else, so holding an officer position does not lift the
         policy from their own result.
         """
-        rows: Result[Any] = await self.db.execute(
+        rows = await self.db.execute(
             select(SkillTest, SkillTemplate)
             .outerjoin(SkillTemplate, SkillTemplate.id == SkillTest.template_id)
             .where(
