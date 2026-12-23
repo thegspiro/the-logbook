@@ -1108,6 +1108,10 @@ class StorefrontService:
             if sent:
                 window.open_notice_sent_at = _utcnow()
                 await self.db.commit()
+                # The stamp expires updated_at, which the response reads; left
+                # expired, that lazy load raises MissingGreenlet and an opened,
+                # announced window is reported to the officer as a 500.
+                await self.db.refresh(window)
         return window
 
     async def record_vendor_order(
@@ -1257,6 +1261,8 @@ class StorefrontService:
                 if sent:
                     window.close_notice_sent_at = _utcnow()
                     await self.db.commit()
+                    # As in open_window: the response reads updated_at.
+                    await self.db.refresh(window)
         return window
 
     _WINDOW_CANCEL_REASON = "The order window was cancelled"

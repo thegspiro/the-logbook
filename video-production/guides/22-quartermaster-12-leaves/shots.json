@@ -1,0 +1,72 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 12",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 12",
+  "title": "When a Member Leaves",
+  "callout": "Retiring? Check their gear yourself.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "It starts without you",
+      "say": "Somebody's leaving. There are handshakes, maybe a cake. And in a closet at their house there's a coat, a helmet, a pager, and a set of keys to your station."
+    },
+    {
+      "id": "email",
+      "say": "When an officer marks a member as dropped, The Logbook writes up everything they still have. That's called a departure clearance. You're copied on the email that asks for it back.",
+      "speak": "When an officer marks a member as dropped, The Log Book writes up everything they still have. That's called a departure clearance. You're copied on the email that asks for it back."
+    },
+    {
+      "id": "waiting",
+      "say": "And the clearance shows up in Waiting for action."
+    },
+    {
+      "id": "retire",
+      "say": "That happens for a member who's dropped. If somebody retires, it doesn't. So when you hear about a retirement, go look up their gear yourself."
+    },
+    {
+      "id": "list",
+      "section": "Work the list",
+      "say": "Press Review, and you'll see a line for each thing. As each one comes in, press Resolve, and say what happened. Returned. Returned damaged. Written off. Or waived, if the chief says let it go."
+    },
+    {
+      "id": "returned",
+      "say": "When you choose Returned, that takes it off their record. You don't need to do it again on the Members page."
+    },
+    {
+      "id": "differ",
+      "section": "Written off or waived",
+      "say": "Written off and waived are different. They settle the line, but the gear stays on that person's record. For something with its own serial number, unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and the reminders may keep going out."
+    },
+    {
+      "id": "never",
+      "say": "And if it's never coming back, tick it on the Items list, press Change Status, and pick Lost, so nobody goes looking for it on the shelf."
+    },
+    {
+      "id": "counted",
+      "say": "Don't do that for counted things, like shirts. Marking those lost would lock up every shirt you still have. Just write a note on the line."
+    },
+    {
+      "id": "complete",
+      "section": "Close it",
+      "say": "Every line settled? Press Complete clearance."
+    },
+    {
+      "id": "incomplete",
+      "say": "If something is never coming back, and everybody agrees, you can close it incomplete. Just don't do that to make the list look tidy."
+    },
+    {
+      "id": "call",
+      "say": "And call them. An email about property sounds like a bill. A phone call sounds like the department they gave ten years to. You'll get more gear back, too."
+    }
+  ]
+}

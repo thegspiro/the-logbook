@@ -1,0 +1,52 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 6",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 6",
+  "title": "Label Everything",
+  "callout": "Scale 100%. Not Fit to page.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Why label it",
+      "say": "A record in a computer and a radio on a shelf don't know about each other until you put a sticker on it. Every item you add gets a barcode number for free. You just have to print it."
+    },
+    {
+      "id": "menu",
+      "section": "Pick what to print",
+      "say": "On the items list, open Print Labels. You can print this list, pick a category or a place, or take my favorite: Items that need a label. That one only prints what hasn't been labeled yet."
+    },
+    {
+      "id": "settings",
+      "section": "Pick the label",
+      "say": "Open Settings, and choose the label you actually have in the printer."
+    },
+    {
+      "id": "style",
+      "say": "Regular barcodes are fine for most things. On a tiny square tag, use a QR code instead, because the stripes won't fit.",
+      "speak": "Regular barcodes are fine for most things. On a tiny square tag, use a Q R code instead, because the stripes won't fit."
+    },
+    {
+      "id": "scale",
+      "say": "Before it prints, it tells you which paper size and scale to choose. Follow it. Nearly every bad label comes from the printer shrinking the page to fit."
+    },
+    {
+      "id": "truth",
+      "section": "Tell it the truth",
+      "say": "Then it asks if the labels printed correctly. Go and look. If the roll jammed, say Not yet."
+    },
+    {
+      "id": "mark",
+      "say": "If they're good, mark them as labelled, and they drop off your list. That's how you'll know what's left to do next Saturday."
+    }
+  ]
+}

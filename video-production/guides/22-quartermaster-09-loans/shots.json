@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 9",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 9",
+  "title": "Loans That Come Back",
+  "callout": "Want it back? Make it a loan.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Lend it",
+      "say": "Every department has a loaner radio. And every department has lost one, to somebody who meant to bring it back."
+    },
+    {
+      "id": "lend",
+      "say": "When you hand it over, pick Temporary loan, and set the day it's due."
+    },
+    {
+      "id": "notthat",
+      "say": "Not Temporary assignment. That sounds the same, but it doesn't send reminders. If you want it back, make it a loan."
+    },
+    {
+      "id": "nag",
+      "section": "Let it nag",
+      "say": "Once it's late, The Logbook emails them every morning until it's back. You didn't have to be the bad guy. It was the computer.",
+      "speak": "Once it's late, The Log Book emails them every morning until it's back. You didn't have to be the bad guy. It was the computer."
+    },
+    {
+      "id": "tabs",
+      "say": "You can see all of it on Temporary Loans. One tab is everything that's out. The other is what's overdue."
+    },
+    {
+      "id": "checkin",
+      "section": "Check it in",
+      "say": "When the radio comes back, turn it on. Then press Check In, and choose the condition it's really in. If the clip's broken, say so in the notes."
+    },
+    {
+      "id": "extend",
+      "section": "Or give them longer",
+      "say": "If they still need it, press Extend, and pick a new date."
+    },
+    {
+      "id": "ignore",
+      "say": "That beats an overdue list full of loans you already said were okay. Once people learn to ignore that list, it's no use to anybody."
+    }
+  ]
+}

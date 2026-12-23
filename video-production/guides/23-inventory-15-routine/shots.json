@@ -1,0 +1,63 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/23-inventory-manager-guide.md — EPISODE 15",
+  "series": "The Inventory Manager's Guide",
+  "chapter": "Episode 15",
+  "title": "Your Weekly, Monthly and Yearly Routine",
+  "callout": "Weekly: receive, put away, order.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "week",
+      "section": "Every week",
+      "say": "You don't have to live in the storeroom. You need a routine. Once a week, open Waiting for action, and work down the list. Receive what came in. Put away what's on the table. Order what's low."
+    },
+    {
+      "id": "shelf",
+      "section": "Every month",
+      "say": "Once a month, count one shelf. Just one."
+    },
+    {
+      "id": "trucks",
+      "say": "Look at what's expiring on the trucks."
+    },
+    {
+      "id": "due",
+      "say": "Look at what's due for inspection, and get it on somebody's calendar."
+    },
+    {
+      "id": "labels",
+      "say": "Print labels for anything that still needs one."
+    },
+    {
+      "id": "export",
+      "section": "Every year",
+      "say": "Once a year, get ready for the budget. Group your items by category, and export the list. That's a spreadsheet of what you own, for the insurance, the auditor and the chief."
+    },
+    {
+      "id": "retiring",
+      "say": "Look at the gear that's reaching retirement, so the replacements make it into next year's budget."
+    },
+    {
+      "id": "unseen",
+      "say": "And find out what nobody touched all year."
+    },
+    {
+      "id": "keys",
+      "section": "Handing it over",
+      "say": "One day, somebody else gets the keys to that closet. They won't have to guess what's in it. They'll open the door, and it'll match the screen."
+    },
+    {
+      "id": "done",
+      "say": "You did that. Good work."
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/22-quartermaster-guide.md — EPISODE 15",
+  "series": "The Quartermaster's Guide",
+  "chapter": "Episode 15",
+  "title": "Your Weekly, Monthly and Yearly Routine",
+  "callout": "Weekly: what's waiting, what you owe, what's overdue.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Every week",
+      "say": "This job gets big when you save it up. Here's how to keep it small."
+    },
+    {
+      "id": "weekly",
+      "say": "Once or twice a week, open the Overview and clear Waiting for action. Nobody emails you when a request comes in, so this is how you find out."
+    },
+    {
+      "id": "owe",
+      "say": "Then two quick looks. Gear Requests, set to Approved: that's gear you promised."
+    },
+    {
+      "id": "overdue",
+      "say": "And Temporary Loans, set to Overdue: that's gear promised to you."
+    },
+    {
+      "id": "monthly",
+      "section": "Every month",
+      "say": "Once a month, sort the Members page by overdue, and call whoever's on top. A real call."
+    },
+    {
+      "id": "charges",
+      "say": "Then finish any charges you haven't decided on. Somebody's waiting to hear about those."
+    },
+    {
+      "id": "spot",
+      "say": "And pick three members. Ask them if what's on their record is really what they have. You'll find something. You always do."
+    },
+    {
+      "id": "limits",
+      "section": "Every year",
+      "say": "Once a year, ask everybody to check their sizes. Read your allowances, and see if they still make sense."
+    },
+    {
+      "id": "kits",
+      "say": "And open your recruit kit before the next class starts, not the morning of."
+    },
+    {
+      "id": "someday",
+      "section": "Handing it over",
+      "say": "And one day, somebody else will have this job. They won't get a clipboard and a shrug."
+    },
+    {
+      "id": "radio",
+      "say": "They'll look up radio fourteen, and there'll be a name next to it, and it'll be the right one."
+    },
+    {
+      "id": "good",
+      "say": "You did that. Good work, quartermaster."
+    }
+  ]
+}

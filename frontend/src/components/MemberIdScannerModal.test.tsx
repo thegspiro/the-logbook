@@ -109,7 +109,7 @@ describe('MemberIdScannerModal', () => {
     });
     await waitFor(() => {
       expect(mockStart).toHaveBeenCalledWith(
-        { facingMode: { ideal: 'environment' } },
+        { facingMode: 'environment' },
         expect.any(Object),
         expect.any(Function),
         expect.any(Function)
