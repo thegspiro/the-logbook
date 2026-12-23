@@ -58,6 +58,7 @@ class NotificationTrigger(str, enum.Enum):
     EQUIPMENT_REQUEST_UPDATE = "equipment_request_update"
     MEDICAL_SCREENING_EXPIRY = "medical_screening_expiry"
     MEDICAL_CLEARANCE_DIGEST = "medical_clearance_digest"
+    INVENTORY_REQUEST_SUBMITTED = "inventory_request_submitted"
 
 
 # Triggers whose senders actually consult the rules table. A rule for anything
@@ -74,6 +75,7 @@ ENFORCED_TRIGGERS = frozenset(
         NotificationTrigger.EQUIPMENT_REQUEST_UPDATE,
         NotificationTrigger.MEDICAL_SCREENING_EXPIRY,
         NotificationTrigger.MEDICAL_CLEARANCE_DIGEST,
+        NotificationTrigger.INVENTORY_REQUEST_SUBMITTED,
     }
 )
 
@@ -272,6 +274,10 @@ class NotificationLog(Base):
         DateTime(timezone=True), server_default=func.now()
     )
 
+    # Not a column. Set on a row whose sender queues its own web push, so the
+    # row is not pushed twice (see app/services/notification_push.py).
+    sends_own_push = False
+
     # Relationships
     # `rule` is eager (lazy="joined") like `recipient` because the rule_name
     # property below reads self.rule during response serialization: for a log
@@ -408,6 +414,14 @@ class DepartmentMessage(Base):
         Boolean, default=False
     )
 
+    # How many times members were told this published message needs
+    # acknowledging: once when that became required, and once each time an
+    # editor asked again. Numbers each request's emails, so a second request
+    # is not mistaken for a repeat of the first.
+    ack_requests: Mapped[int] = mapped_column(
+        Integer, default=0, nullable=False, server_default="0"
+    )
+
     # Lifecycle
     posted_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -445,9 +459,11 @@ class DepartmentMessage(Base):
     )
 
     if TYPE_CHECKING:
-        # Not columns. MessagingService flags a message that an update published or
-        # newly targeted so the endpoint can notify. Declared only for the type
-        # checker: an annotation SQLAlchemy sees would have to be mapped.
+        # Not columns. MessagingService flags a message that an update published,
+        # newly targeted or asked to have acknowledged so the endpoint can
+        # notify. Declared only for the type checker: an annotation SQLAlchemy
+        # sees would have to be mapped.
+        _ack_requested: bool
         _published_by_update: bool
         _newly_targeted: Any
 
@@ -585,6 +601,17 @@ class DepartmentMessageRecipient(Base):
         DateTime(timezone=True), nullable=True
     )
     acknowledged_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # The acknowledgment this member had given when an editor asked for a fresh
+    # one. Moved here rather than dropped: it is evidence of what they agreed
+    # to before the change, and no longer counts as acknowledging the message.
+    previous_acknowledged_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    # When this member took a standing message off their own dashboard. It
+    # stays in their Messages list, and on everyone else's dashboard.
+    cleared_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
     # Set when a published message's audience was narrowed and this member

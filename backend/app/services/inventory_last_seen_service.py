@@ -94,7 +94,7 @@ class InventoryLastSeenService:
         limit: int = 500,
         now: Optional[datetime] = None,
     ) -> Dict[str, Any]:
-        """Active items not seen in ``days`` days, never-seen first, then oldest.
+        """Items not seen in ``days`` days, never-seen first, then oldest.
 
         Returns ``{"items", "total", "cutoff"}``; ``total`` counts every match
         even when ``items`` is cut to ``limit``.
@@ -107,7 +107,8 @@ class InventoryLastSeenService:
             select(InventoryItem)
             .where(
                 InventoryItem.organization_id == org_id,
-                InventoryItem.active.is_(True),
+                # Lost and stolen items stay listed: not seeing them is the point.
+                InventoryItem.is_findable,
                 # A retired item is not expected to be seen again.
                 InventoryItem.status != ItemStatus.RETIRED,
             )

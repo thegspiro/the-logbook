@@ -77,7 +77,7 @@ async def test_list_endpoint_returns_service_total_and_requested_window(
         "status_filter": None,
         "pagination": PaginationParams(skip=20, limit=10),
         "db": object(),
-        "current_user": SimpleNamespace(organization_id="org-1"),
+        "current_user": SimpleNamespace(id="officer-1", organization_id="org-1"),
     }
     if endpoint is scheduling.list_time_off_requests:
         kwargs["user_id"] = None

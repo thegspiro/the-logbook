@@ -7,6 +7,10 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
+vi.mock('../services/api', () => ({
+  medicalScreeningService: { listPositions: () => Promise.resolve([]) },
+}));
+
 import { ScreeningRequirementForm } from './ScreeningRequirementForm';
 import type { ScreeningRequirement } from '../types';
 
@@ -15,6 +19,7 @@ const requirement: ScreeningRequirement = {
   organization_id: 'org-1',
   name: 'Annual Physical',
   screening_type: 'physical_exam',
+  due_basis: 'after_visit',
   frequency_months: 12,
   is_active: true,
   grace_period_days: 30,

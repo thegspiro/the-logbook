@@ -18,6 +18,7 @@ from app.models.apparatus import Apparatus, ApparatusOperator, EvocLevel
 from app.models.training import BasicApparatus, TrainingProgram
 from app.schemas.apparatus import EvocLevelCreate, EvocLevelUpdate
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import resolve_org_today
 
@@ -74,12 +75,13 @@ class EvocLevelService:
         the next read — the same trade-off the rank list makes, and the reason
         the UI offers deactivation alongside deletion.
         """
-        result = await self.db.execute(
-            select(func.count(EvocLevel.id)).where(
-                EvocLevel.organization_id == organization_id,
-            )
-        )
-        if (result.scalar() or 0) > 0:
+        if await self._has_levels(organization_id):
+            return []
+        # Two first reads (two tabs, or a page issuing parallel loads) both
+        # find an empty ladder, and the second insert fails on the unique
+        # level number. Look again once this request alone may seed it.
+        await lock_organization_scope(self.db, organization_id, FIRST_USE_DEFAULTS)
+        if await self._has_levels(organization_id, lock=True):
             return []
 
         levels = []
@@ -106,6 +108,14 @@ class EvocLevelService:
         for level in levels:
             await self.db.refresh(level, attribute_names=["created_at", "updated_at"])
         return levels
+
+    async def _has_levels(self, organization_id: str, *, lock: bool = False) -> bool:
+        query = select(func.count(EvocLevel.id)).where(
+            EvocLevel.organization_id == organization_id
+        )
+        if lock:
+            query = query.with_for_update()
+        return bool((await self.db.execute(query)).scalar())
 
     # ------------------------------------------------------------------
     # CRUD

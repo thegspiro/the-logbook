@@ -725,7 +725,7 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
     if (!conflict || !transferResult?.item_id || !holderConfirmed || !transferReason.trim()) return;
     setSubmitting(true);
     try {
-      await inventoryService.transferItem({
+      const transfer = await inventoryService.transferItem({
         item_id: transferResult.item_id,
         new_holder_id: userId,
         current_holder_id: conflict.holder_id,
@@ -744,7 +744,14 @@ export const InventoryScanModal: React.FC<InventoryScanModalProps> = ({
           current?.map((item) => {
             if (item !== transferResult) return item;
             const { error: _error, conflict: _conflict, ...completed } = item;
-            return { ...completed, success: true, action: 'transferred' };
+            return transfer.quarantined
+              ? {
+                  ...completed,
+                  success: false,
+                  action: 'none',
+                  error: `Returned and sent to maintenance because of its condition. It was not given to ${memberName}.`,
+                }
+              : { ...completed, success: true, action: 'transferred' };
           }) ?? null
       );
       closeTransfer();

@@ -123,6 +123,7 @@ def first_send_pauses(monkeypatch):
                 if len(sends) == 1:
                     sending.set()
                     await asyncio.sleep(_HOLD_SECONDS)
+                kwargs["results_out"][:] = [True] * len(to_emails)
                 return len(to_emails), 0
 
         return _Service()

@@ -90,7 +90,7 @@ committed.
 ## Approaches considered
 
 - **A. Derive "out since" from dates the grader already returns (chosen).**
-  Expiry date for a lapsed certification; last-met date
+  The day after the expiry date for a lapsed certification (TR2-55); last-met date
   (`rolling_requirement_last_met`, made to be recorded for every department —
   see below) for a rolling requirement; the passed catch-up deadline
   (`existing_member_deadline`); the window end for a missed period. Where a requirement is unmet with no such date, store
@@ -206,13 +206,13 @@ officer amber, chief red), with a plain-text alternative, and link into the app.
 For a requirement the grader reports unmet (`status` not completed and not in
 `UNGRADED_STATUSES`) as of month end:
 
-| Case                                                         | Start date                                                                 |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| Certification lapsed (`expired`)                             | `expiry_date`                                                              |
-| Rolling requirement short                                    | day after `rolling_requirement_last_met.last_met_on`                       |
-| Catch-up deadline passed                                     | `existing_member_deadline` (member joined before `new_member_cutoff_date`) |
-| Periodic window ended unmet (as-of date is the window's end) | none — reported once as "Missed" (Owner decision 1)                        |
-| Anything else unmet                                          | `training_unmet_since.unmet_since` (written on first sight)                |
+| Case                                                         | Start date                                                                    |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Certification lapsed (`expired`)                             | day after `expiry_date`                                                       |
+| Rolling requirement short                                    | day after `rolling_requirement_last_met.last_met_on`                          |
+| Catch-up deadline passed                                     | day after `existing_member_deadline` (joined before `new_member_cutoff_date`) |
+| Periodic window ended unmet (as-of date is the window's end) | none — reported once as "Missed" (Owner decision 1)                           |
+| Anything else unmet                                          | `training_unmet_since.unmet_since` (written on first sight)                   |
 
 A periodic requirement whose window has not ended at the as-of date is "in
 progress" with its deadline ahead: it counts as unmet in the member's standing

@@ -20,7 +20,12 @@ from pydantic import (
 )
 
 from app.models.event_request import STAFF_ENTERED_SOURCES
-from app.schemas.base import SUBMISSION_KEY_PATTERN, UTCResponseBase, as_utc
+from app.schemas.base import (
+    SUBMISSION_KEY_PATTERN,
+    UTCResponseBase,
+    as_utc,
+    check_event_length,
+)
 from app.schemas.member_audience import MemberAudiencePayload
 from app.schemas.membership_pipeline import PublicFollowUpFormField
 from app.services.member_audience import AudienceFilter
@@ -266,6 +271,7 @@ class EventRequestSchedule(BaseModel):
             # `EventRequestPostpone._new_window_ordered`.
             if self.event_end_date <= self.event_date:
                 raise ValueError("event_end_date must be after event_date")
+            check_event_length(self.event_date, self.event_end_date)
         return self
 
 
@@ -442,8 +448,10 @@ class EventRequestPostpone(BaseModel):
             self.new_event_end_date = as_utc(self.new_event_end_date)
             # new_event_date is set here — the first check refuses an end
             # without a start — but the narrowing does not reach this line.
-            if self.new_event_date and self.new_event_end_date <= self.new_event_date:
-                raise ValueError("new_event_end_date must be after new_event_date")
+            if self.new_event_date:
+                if self.new_event_end_date <= self.new_event_date:
+                    raise ValueError("new_event_end_date must be after new_event_date")
+                check_event_length(self.new_event_date, self.new_event_end_date)
         return self
 
 

@@ -129,20 +129,18 @@ class TestRecurringEventRsvpDeadline:
         stored = await _stored(db_session, ids)
         assert [deadline for _, deadline in stored] == [None, None, None]
 
-    async def test_a_deadline_after_the_start_keeps_its_offset(self, db_session, dept):
+    async def test_a_deadline_after_the_start_is_refused(self, db_session, dept):
+        """It kept its offset on every occurrence until the owner decided,
+        2026-12-16 (EV2-99), that a deadline must come before the start."""
         org_id, user_id = dept
-        ids = await _create_series(
-            db_session,
-            org_id,
-            user_id,
-            requires_rsvp=False,
-            rsvp_deadline=FIRST_START + timedelta(hours=1),
-        )
-
-        stored = await _stored(db_session, ids)
-        assert [deadline for _, deadline in stored] == [
-            start + timedelta(hours=1) for start in STARTS
-        ]
+        with pytest.raises(AssertionError, match="deadline must be before"):
+            await _create_series(
+                db_session,
+                org_id,
+                user_id,
+                requires_rsvp=False,
+                rsvp_deadline=FIRST_START + timedelta(hours=1),
+            )
 
 
 class TestRecurringTrainingSessionRsvpDeadline:

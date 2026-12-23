@@ -5,13 +5,14 @@ import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
 const mockGetComplianceReport = vi.fn();
+const mockGetCallVolumeReport = vi.fn();
 vi.mock('../modules/scheduling/services/api', () => ({
   schedulingService: {
     getMemberHoursReport: vi
       .fn()
       .mockResolvedValue({ members: [], period_start: '2026-09-01', period_end: '2026-09-29' }),
     getCoverageReport: vi.fn().mockResolvedValue([]),
-    getCallVolumeReport: vi.fn().mockResolvedValue([]),
+    getCallVolumeReport: (...a: unknown[]) => mockGetCallVolumeReport(...a) as unknown,
     getAvailability: vi.fn().mockResolvedValue([]),
     getComplianceReport: (...a: unknown[]) => mockGetComplianceReport(...a) as unknown,
   },
@@ -48,6 +49,8 @@ const requirement = (overrides: Record<string, unknown>) => ({
 });
 
 beforeEach(() => {
+  mockGetCallVolumeReport.mockReset();
+  mockGetCallVolumeReport.mockResolvedValue({ periods: [], avg_response_seconds: null });
   mockGetComplianceReport.mockReset();
   mockGetComplianceReport.mockResolvedValue({
     requirements: [
@@ -150,5 +153,26 @@ describe('SchedulingReportsPage shift compliance', () => {
     const row = await screen.findByRole('button', { name: /Probationary Shifts/ });
     expect(row).toHaveTextContent('All shifts on record');
     expect(row).not.toHaveTextContent('N/A');
+  });
+});
+
+describe('SchedulingReportsPage call volume', () => {
+  it("shows the server's average over every call, not the average of the days", async () => {
+    // Nine calls at 300 seconds one day and one at 900 the next is 6 minutes
+    // a call; the two daily averages would come to 10.
+    mockGetCallVolumeReport.mockResolvedValue({
+      periods: [
+        { period: '2026-09-01', total_calls: 9, by_type: {}, avg_response_seconds: 300 },
+        { period: '2026-09-02', total_calls: 1, by_type: {}, avg_response_seconds: 900 },
+      ],
+      avg_response_seconds: 360,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<SchedulingReportsPage />);
+
+    await user.click(screen.getByRole('tab', { name: /Call Volume/ }));
+    await user.click(await screen.findByRole('button', { name: 'Generate Report' }));
+
+    expect(await screen.findByText('6m 0s')).toBeInTheDocument();
   });
 });

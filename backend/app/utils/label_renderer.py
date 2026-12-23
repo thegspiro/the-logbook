@@ -318,7 +318,8 @@ class LabelSpec:
     ``serial_number`` are shown as "Asset:"/"S/N:" sub-identifiers only when they
     differ from the barcode value. ``show_name`` False leaves the name line off
     altogether, giving its height to the code on a small tag; the name is still
-    used in error messages.
+    used in error messages. ``record_id`` is the record the label is for, which
+    the print page sends back; it is never printed.
     """
 
     name: str
@@ -328,6 +329,7 @@ class LabelSpec:
     extra: Optional[str] = None
     meta: Dict[str, Any] = field(default_factory=dict)
     show_name: bool = True
+    record_id: Optional[str] = None
 
 
 # Avery 5160: the only sheet format, and the one the print pages lay out.

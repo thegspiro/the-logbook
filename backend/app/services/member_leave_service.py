@@ -7,10 +7,10 @@ the training and shift modules to exclude months from
 rolling-period requirement calculations.
 """
 
-from datetime import date, datetime, timezone
-from typing import Dict, List, Optional
+from datetime import date, datetime, timedelta, timezone
+from typing import Dict, List, Optional, Tuple
 
-from sqlalchemy import or_, select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_audit_event
@@ -19,6 +19,59 @@ from app.models.training import TrainingWaiver, TrainingWaiverType
 from app.models.user import LeaveType, MemberLeaveOfAbsence, User
 from app.utils.model_updates import apply_updates
 from app.utils.separation_of_duties import is_own_grant
+
+#: A leave's first and last day; ``None`` as the end is an open-ended leave.
+LeaveDays = Tuple[date, Optional[date]]
+
+
+def days_overlap(
+    a_start: date, a_end: Optional[date], b_start: date, b_end: Optional[date]
+) -> bool:
+    """Whether two date ranges share a day. ``None`` as an end is open."""
+    return (b_end is None or a_start <= b_end) and (a_end is None or b_start <= a_end)
+
+
+def days_within(
+    start: date, end: Optional[date], outer_start: date, outer_end: Optional[date]
+) -> bool:
+    """Whether ``[start, end]`` lies entirely inside the outer range."""
+    if start < outer_start:
+        return False
+    if outer_end is None:
+        return True
+    return end is not None and end <= outer_end
+
+
+def newly_covered_days(
+    before: Optional[LeaveDays], after: LeaveDays
+) -> List[LeaveDays]:
+    """The ranges ``after`` covers and ``before`` did not.
+
+    ``before`` is None when the leave covered nothing: it is new, or was
+    inactive.
+    """
+    if before is None or not days_overlap(*before, *after):
+        return [after]
+    one_day = timedelta(days=1)
+    added: List[LeaveDays] = []
+    if after[0] < before[0]:
+        added.append((after[0], before[0] - one_day))
+    if before[1] is not None and (after[1] is None or after[1] > before[1]):
+        added.append((before[1] + one_day, after[1]))
+    return added
+
+
+def covering_day(day: date) -> ColumnElement[bool]:
+    """Active leaves whose dates include ``day``: who is on leave that day
+    (owner decision 2026-12-15, ORU2-6), whatever the account's status says."""
+    return and_(
+        MemberLeaveOfAbsence.active.is_(True),
+        MemberLeaveOfAbsence.start_date <= day,
+        or_(
+            MemberLeaveOfAbsence.end_date.is_(None),
+            MemberLeaveOfAbsence.end_date >= day,
+        ),
+    )
 
 
 class MemberLeaveService:
@@ -224,6 +277,106 @@ class MemberLeaveService:
         await self.db.commit()
         await self.db.refresh(leave)
         return leave
+
+    async def leaves_touching(
+        self,
+        organization_id: str,
+        user_id: str,
+        start: date,
+        end: Optional[date],
+        *,
+        for_update: bool = False,
+    ) -> List[MemberLeaveOfAbsence]:
+        """The member's active leaves that new dates would extend: they share
+        a day with them, or end the day before they start."""
+        query = select(MemberLeaveOfAbsence).where(
+            MemberLeaveOfAbsence.organization_id == organization_id,
+            MemberLeaveOfAbsence.user_id == user_id,
+            MemberLeaveOfAbsence.active.is_(True),
+        )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        leaves = (await self.db.scalars(query)).all()
+        return [
+            leave
+            for leave in leaves
+            if days_overlap(start, end, leave.start_date, leave.end_date)
+            or (
+                leave.end_date is not None
+                and start == leave.end_date + timedelta(days=1)
+            )
+        ]
+
+    async def record_leave(
+        self,
+        organization_id: str,
+        user_id: str,
+        start_date: date,
+        end_date: Optional[date] = None,
+        granted_by: Optional[str] = None,
+        **details,
+    ) -> Tuple[MemberLeaveOfAbsence, Optional[LeaveDays]]:
+        """An officer records a leave. Returns it with the dates it had before
+        when an existing one was extended instead of a new one written.
+
+        Dates touching a leave the member is already on move that leave's
+        dates, as an approved request does (owner decision 2026-12-15,
+        ORU2-7). Its type, reason and training setting stay as they are. A
+        repeat of the same request therefore finds its own leave and changes
+        nothing. ``details`` is what :meth:`create_leave` takes.
+        """
+        if is_own_grant(granted_by, user_id):
+            raise ValueError(
+                "You cannot grant your own leave of absence. Submit a leave "
+                "request, or ask another officer."
+            )
+        if end_date is not None and end_date < start_date:
+            raise ValueError("end_date must be on or after start_date")
+        # The member's row serializes two officers, or a double click; the
+        # locking read of the leaves then sees what the first one committed.
+        await self.db.execute(
+            select(User.id)
+            .where(User.id == user_id, User.organization_id == organization_id)
+            .with_for_update()
+        )
+        touching = await self.leaves_touching(
+            organization_id, user_id, start_date, end_date, for_update=True
+        )
+        if len(touching) > 1:
+            raise ValueError(
+                "These dates touch more than one of this member's leaves. Edit "
+                "one of them to cover the dates, and remove the other."
+            )
+        if not touching:
+            leave = await self.create_leave(
+                organization_id=organization_id,
+                user_id=user_id,
+                start_date=start_date,
+                end_date=end_date,
+                granted_by=granted_by,
+                **details,
+            )
+            return leave, None
+        existing = touching[0]
+        had = (existing.start_date, existing.end_date)
+        if days_within(start_date, end_date, *had):
+            # Ends the transaction, and the locks with it.
+            await self.db.commit()
+            await self.db.refresh(existing)
+            return existing, had
+        extended = await self.update_leave(
+            organization_id=organization_id,
+            leave_id=str(existing.id),
+            start_date=min(existing.start_date, start_date),
+            end_date=(
+                None
+                if end_date is None or existing.end_date is None
+                else max(existing.end_date, end_date)
+            ),
+        )
+        if extended is None:  # pragma: no cover - locked above
+            raise ValueError("Leave of absence not found")
+        return extended, had
 
     async def list_leaves(
         self,
