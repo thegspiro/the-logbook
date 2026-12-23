@@ -12482,7 +12482,7 @@ alert (and push) every day until it is fixed.
 **The decision:** mark the in-app escalation as sent on its own, and decide
 whether a failed email is retried the next day or dropped.
 
-✅ **Owner decision 2026-12-16: mark the in-app escalation sent on its own; a failed email is retried the next day, at most three times.** Built in #5578.
+✅ **Owner decision 2026-12-16: mark the in-app escalation sent on its own; a failed email is retried the next day, at most three times.** Built in #5578. The 90, 60, 30 and 7-day reminders follow the same rule.
 
 ### NOTIF2-13 — Certification alerts after a renewal
 

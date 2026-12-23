@@ -157,6 +157,11 @@ def _spelled(day: date) -> str:
     return f"{day:%B} {day.day}, {day.year}"
 
 
+def class_length_minutes(own: Optional[int], cohort_default: Optional[int]) -> int:
+    """A class's own length, else the cohort's default, else the fallback."""
+    return max(1, int(own or cohort_default or DEFAULT_DURATION_MINUTES))
+
+
 def resolve_class_datetimes(
     start_date: date,
     day_offset: int,
@@ -200,12 +205,7 @@ def resolve_class_datetimes(
         )
 
     clock = parse_hhmm(start_time, default_start_time or DEFAULT_START_TIME)
-    minutes = (
-        int(duration_minutes)
-        if duration_minutes
-        else int(default_duration_minutes or DEFAULT_DURATION_MINUTES)
-    )
-    minutes = max(1, minutes)
+    minutes = class_length_minutes(duration_minutes, default_duration_minutes)
 
     local_start = datetime.combine(rolled, clock, tzinfo=tz)
     local_end = local_start + timedelta(minutes=minutes)

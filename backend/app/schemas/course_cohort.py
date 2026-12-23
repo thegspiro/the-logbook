@@ -65,7 +65,12 @@ class CourseClassBase(BaseModel):
     start_time: Optional[str] = Field(
         None, description="Local wall-clock start time, HH:MM"
     )
-    duration_minutes: int = Field(60, ge=1, le=1440)
+    duration_minutes: Optional[int] = Field(
+        None,
+        ge=1,
+        le=1440,
+        description="Class length; blank uses the cohort's default",
+    )
     credit_hours: Optional[float] = Field(None, ge=0, le=FLOAT32_MAX)
     instructor_id: Optional[UUID] = None
     instructor: Optional[str] = Field(None, max_length=255)
