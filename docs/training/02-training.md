@@ -4996,14 +4996,15 @@ reopening a shift and the three-step wizard some departments use — see
 scheduling guide.
 
 **Driver and officer trainees on a training shift** _(2026-12-10)_. A member
-in a driver or officer program can ride a **Driver/Operator (training)** or
-**Officer (training)** seat beside the qualified member, who should be a
+in a driver or officer program can ride a **Driving Candidate** or **Officer
+Candidate** seat beside the qualified member, who should be a
 designated **Driver Trainer** or **Officer Trainer**. Only a member with an
 active enrollment in a program for that seat may take it, and the trainee's
 own program is recorded on the seat, so the draft made at close-out is filed
 against it. Once the trainer is seated, an officer is offered **Make … the
 evaluator for …'s report** when that trainer could finish the report. The
-trainee does not count toward the crew. See
+trainee counts toward the crew only when they use a crew seat they are cleared
+for. See
 [Training shifts](./03-scheduling.md#training-shifts-a-training-seat-for-the-driver-or-officer)
 in the scheduling guide; give trainers their qualification on the member's
 profile.
@@ -7213,6 +7214,9 @@ The print is useful for:
 ---
 
 ## Realistic Example: Completing a Probationary Training Program
+
+<!-- video: 09-pipelines-officer-06-journey.mp4 -->
+<!-- /video -->
 
 This walkthrough follows **FF Alex Rivera**, a probationary firefighter at
 Oakville Fire Department, through a 6-month training program run by **Capt.

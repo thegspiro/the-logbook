@@ -10,7 +10,7 @@
  */
 
 import { formatDateCustom } from '../../../utils/dateFormatting';
-import type { PositionSlot, ShiftRecord, ShiftRosterSeat } from '../services/api';
+import type { PositionSlot, ShiftRecord, ShiftRosterSeat, TrainingSeat } from '../services/api';
 
 /**
  * The states a shift can be in, in precedence order.
@@ -58,10 +58,11 @@ export interface ShiftSeat {
    */
   outreachRole?: string | null;
   outreachRoleLabel?: string | null;
+  /** A trainee rides beside this seat, so it is the trainer's. */
+  besideTrainee?: boolean;
   /**
-   * A training seat: an extra seat beside the crew for a member in the
-   * program for it. Never one of the crew's seats, so it is not a staffing
-   * gap when open and not crew strength when filled.
+   * A training seat, for a member in the program for it. Only they can take
+   * it, so it is not a vacancy a crew member could be put in.
    */
   isTraining?: boolean;
 }
@@ -76,6 +77,12 @@ export interface ShiftStatusInfo {
    * always 0 on a closed shift, whose empty seats can no longer be filled.
    */
   openSeats: number;
+  /**
+   * How far the crew is below capacity. More than `openSeats` when a trainee
+   * who is not cleared for the crew seat they ride in is using it: the crew is
+   * short, but there is no seat to offer anybody.
+   */
+  shortBy: number;
   /** True when the current member holds a seat, whatever the staffing. */
   isMine: boolean;
   /** False once the shift is cancelled, finalized, or in the past. */
@@ -521,6 +528,63 @@ export const rosterLocked = (
   return now.getTime() > deadline;
 };
 
+/** One seat as a shift's crew list draws it. */
+export interface SeatRow {
+  /** What a member in it is assigned under: the seat, or a training seat's token. */
+  position: string;
+  required: boolean;
+  /** A trainee rides beside this seat, so it is the trainer's. */
+  besideTrainee: boolean;
+  isTraining: boolean;
+}
+
+/**
+ * The seats of a shift in riding order: each training seat straight after the
+ * seat it trains for, and none of the crew seats trainees are using.
+ *
+ * Officer, Driver Trainer, Driving Candidate, Firefighter is what a training
+ * shift reads as (owner decision, 2026-12-22). Which crew seats are used is
+ * the server's answer (`in_place_of`); of several with one name, an optional
+ * one goes first, as `crew_slots_left` in `backend/app/utils/positions.py`
+ * decides it.
+ */
+export const seatLayout = (
+  slots: readonly PositionSlot[],
+  trainingSeats: readonly Pick<TrainingSeat, 'position' | 'seat' | 'in_place_of'>[]
+): SeatRow[] => {
+  const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+  const crew = [...slots];
+  for (const { in_place_of: used } of trainingSeats) {
+    if (!used) continue;
+    const optional = crew.findIndex((slot) => same(slot.position, used) && !slot.required);
+    const index =
+      optional === -1 ? crew.map((slot) => slot.position.toLowerCase()).lastIndexOf(used.toLowerCase()) : optional;
+    if (index !== -1) crew.splice(index, 1);
+  }
+
+  const unplaced = [...trainingSeats];
+  const candidate = (seat: Pick<TrainingSeat, 'seat'>): SeatRow => ({
+    position: seat.seat,
+    required: true,
+    besideTrainee: false,
+    isTraining: true,
+  });
+  const rows = crew.flatMap((slot): SeatRow[] => {
+    const beside = unplaced.filter((seat) => same(seat.position, slot.position));
+    for (const seat of beside) unplaced.splice(unplaced.indexOf(seat), 1);
+    return [
+      {
+        position: slot.position,
+        required: slot.required,
+        besideTrainee: beside.length > 0,
+        isTraining: false,
+      },
+      ...beside.map(candidate),
+    ];
+  });
+  return [...rows, ...unplaced.map(candidate)];
+};
+
 /**
  * The seat list, named seats first and in order, open seats last.
  *
@@ -531,8 +595,13 @@ export const rosterLocked = (
  */
 export const buildSeats = (shift: ShiftRecord, currentUserId?: string | null): ShiftSeat[] => {
   const positions: PositionSlot[] = shift.positions ?? shift.apparatus_positions ?? [];
-  // Trainees are set aside first: they sit beside the crew, so they must not
-  // use up the crew's unnamed seats or count towards its size.
+  const tokens = trainingSeatTokens(shift).map((token) => token.toLowerCase());
+  const layout = seatLayout(
+    positions,
+    (shift.training_positions ?? []).filter((seat) => tokens.includes(seat.seat.toLowerCase()))
+  );
+  // Trainees are set aside first: they must not use up the crew's unnamed
+  // seats.
   const trainees = activeSeats(shift).filter((seat) => isTrainee(shift, seat));
   const unseated = activeSeats(shift).filter((seat) => !isTrainee(shift, seat));
   const seats: ShiftSeat[] = [];
@@ -547,11 +616,18 @@ export const buildSeats = (shift: ShiftRecord, currentUserId?: string | null): S
     return unseated.splice(index, 1)[0] ?? null;
   };
 
-  for (const slot of positions) {
-    const member = take(slot.position);
+  const takeTrainee = (token: string): ShiftRosterSeat | null => {
+    const index = trainees.findIndex((seat) => (seat.position ?? '').toLowerCase() === token.toLowerCase());
+    return index === -1 ? null : (trainees.splice(index, 1)[0] ?? null);
+  };
+
+  for (const slot of layout) {
+    const member = slot.isTraining ? takeTrainee(slot.position) : take(slot.position);
     seats.push({
       position: slot.position,
       member,
+      besideTrainee: slot.besideTrainee,
+      isTraining: slot.isTraining,
       isMine: !!member && !!currentUserId && String(member.user_id) === String(currentUserId),
     });
   }
@@ -568,23 +644,14 @@ export const buildSeats = (shift: ShiftRecord, currentUserId?: string | null): S
   // Pad out to the stated crew size. A shift that states none gets no padding
   // — the list is exactly who is on it, with no invented empty chairs.
   const capacity = shiftCapacity(shift);
-  if (capacity !== null) {
-    while (seats.length < capacity) {
+  if (capacity !== null && positions.length === 0) {
+    let crewSeats = seats.filter((seat) => !seat.isTraining).length;
+    for (; crewSeats < capacity; crewSeats += 1) {
       seats.push({ position: null, member: null, isMine: false });
     }
   }
-  // Training seats last, after the crew and its open seats, each with its
-  // trainee or open for a member in the program to claim.
-  for (const token of trainingSeatTokens(shift)) {
-    const index = trainees.findIndex((seat) => (seat.position ?? '').toLowerCase() === token.toLowerCase());
-    const member = index === -1 ? null : (trainees.splice(index, 1)[0] ?? null);
-    seats.push({
-      position: token,
-      member,
-      isMine: !!member && !!currentUserId && String(member.user_id) === String(currentUserId),
-      isTraining: true,
-    });
-  }
+  // With no named seat to sit beside, a trainee is listed after the crew.
+  if (positions.length === 0) seats.sort((a, b) => Number(!!a.isTraining) - Number(!!b.isTraining));
   if (shift.is_outreach) {
     // Open seats are handed the roles still needed, in the order the sheet
     // lists them. Which open seat gets which role is arbitrary, but the counts
@@ -617,16 +684,21 @@ export const shiftStatusInfo = (
   // attendee_count is the server's own tally and is present even on responses
   // served before the roster field existed, so it is the more reliable count
   // whenever the two disagree.
-  // A trainee in a training seat is on the roster but is not crew: counting
-  // one would report a shift as staffed while its driver seat is still empty.
-  const crew = seated.filter((seat) => !isTrainee(shift, seat));
+  // A trainee is crew only where the server says they fill the crew seat they
+  // ride in: counting any other would report a shift as staffed while it is
+  // short.
+  const crew = seated.filter((seat) => !isTrainee(shift, seat) || seat.counts_as_crew === true);
+  const seatsUsedByOthers = seated.filter(
+    (seat) => isTrainee(shift, seat) && !!seat.crew_seat && seat.counts_as_crew !== true
+  ).length;
   const filled = Math.max(crew.length, shift.attendee_count ?? 0);
   // A shift that started twenty minutes ago has the same empty chairs a
   // cancelled one does: nothing anybody browsing the board can do about them,
   // so they are not a shortage and must not colour the day red.
   const isOpen = isShiftClaimable(shift, window, today);
   const isCancelled = shift.status === 'cancelled';
-  const openSeats = capacity === null || !isOpen ? 0 : Math.max(capacity - filled, 0);
+  const shortBy = capacity === null || !isOpen ? 0 : Math.max(capacity - filled, 0);
+  const openSeats = Math.max(shortBy - seatsUsedByOthers, 0);
   const isMine = !!currentUserId && seated.some((seat) => String(seat.user_id) === String(currentUserId));
 
   let status: ShiftStatus;
@@ -636,11 +708,11 @@ export const shiftStatusInfo = (
   if (isMine) status = ShiftStatus.MINE;
   else if (!isOpen) status = ShiftStatus.CLOSED;
   else if (capacity === null) status = ShiftStatus.UNKNOWN;
-  else if (openSeats >= 2) status = ShiftStatus.CRITICAL;
-  else if (openSeats === 1) status = ShiftStatus.SHORT;
+  else if (shortBy >= 2) status = ShiftStatus.CRITICAL;
+  else if (shortBy === 1) status = ShiftStatus.SHORT;
   else status = ShiftStatus.FULL;
 
-  return { status, capacity, filled, openSeats, isMine, isOpen, isCancelled };
+  return { status, capacity, filled, openSeats, shortBy, isMine, isOpen, isCancelled };
 };
 
 /** "2 open" / "Full 4/4" / "You + 2/4" / "3 on" — the calendar chip's text. */
@@ -654,6 +726,7 @@ export const chipLabel = (info: ShiftStatusInfo): string => {
     return info.isMine ? `You + ${Math.max(info.filled - 1, 0)}` : `${info.filled} on`;
   }
   if (info.isMine) return `You + ${Math.max(info.filled - 1, 0)}/${info.capacity}`;
+  if (info.shortBy > 0 && info.openSeats === 0) return `Short ${info.filled}/${info.capacity}`;
   if (info.openSeats === 0) return `Full ${info.filled}/${info.capacity}`;
   return `${info.openSeats} open`;
 };
@@ -666,6 +739,7 @@ export const statusBadgeLabel = (info: ShiftStatusInfo): string => {
   if (info.capacity === null) {
     return `${info.filled} on the crew · size not set`;
   }
+  if (info.shortBy > 0 && info.openSeats === 0) return `Crew short by ${info.shortBy}, no open seats`;
   if (info.openSeats === 0) return 'Fully staffed';
   return `${info.openSeats} of ${info.capacity} seat${info.openSeats === 1 ? '' : 's'} open`;
 };

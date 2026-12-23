@@ -2,7 +2,19 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
 import { DEFAULT_SETTINGS } from '../../../frontend/src/modules/scheduling/types/shiftSettings';
-import { SCALE, ZONE, centre, dayKey, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
+import {
+  SCALE,
+  ZONE,
+  centre,
+  choose,
+  dayKey,
+  prepare,
+  recordShots,
+  settle,
+  tap,
+  zoneDay,
+  zoned,
+} from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -11,15 +23,16 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * landscape tablet.
  *
  * Signed in as Capt. Robin Castillo, the shift's own officer, holding
- * scheduling.assign. Engine 2's day shift three days out has its officer and
- * two firefighters seated and the driver's seat open. The officer opens it
- * and ticks Driver/Operator training seat (PUT .../training-seats body
- * asserted). From that moment the shift's response carries trainer_needed on
- * the seat, as `_add_training_trainers` sets it for a seat with a trainer card
- * and no card holder in the real seat, so the amber note shows on the empty
- * training seat. Casey Morgan, who holds Driver Trainer, is assigned to the
- * driver's seat (POST body asserted); the shift then names Casey as the
- * trainer and the note clears.
+ * scheduling.assign. Engine 2 seats four. Its day shift three days out has its
+ * officer and two firefighters seated and the driver's seat open. The officer
+ * ticks Driver/Operator training seat; the engine has no spare seat
+ * (`spare_seats` 0), so the panel asks which crew seat the trainee uses and,
+ * both firefighters' seats being held, who comes off. Lee Nakamura does (PUT
+ * .../training-seats body asserted), and the board reads Officer, Driver
+ * Trainer, Driving Candidate, Firefighter. From then on the shift carries
+ * trainer_needed on the seat, as `_add_training_trainers` sets it, until Casey
+ * Morgan, who holds Driver Trainer, takes the trainer's seat (POST body
+ * asserted).
  *
  * Drew Larson, who is not enrolled in a program for the seat, is refused the
  * training seat with the backend's own words (`_not_in_training_refusal`,
@@ -27,7 +40,8 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * enrolled in the Driver/Operator program, takes it; the assignment comes
  * back as a training slot carrying Jamie's own program, which is what
  * `_settle_training_seat` writes whatever the form sent. Then Scheduling
- * Settings → General → Seat trainers, at the server's defaults.
+ * Settings → General → Seat trainers, at the server's defaults. Jamie is a cleared
+ * firefighter, so counts as crew in the seat given up (`counts_as_crew`).
  *
  * Scheduling schemas serialize snake_case (no alias generator); the shift
  * settings envelope is camelCase, as DEFAULT_SETTINGS is. Every name is
@@ -116,12 +130,17 @@ interface Seated {
 }
 
 const state = {
-  trainingSeats: [] as string[],
+  trainingSeats: [] as { position: string; in_place_of?: string }[],
   assignments: [
     { id: 'a-robin', person: ROBIN, position: 'officer' },
     { id: 'a-sam', person: SAM, position: 'firefighter' },
     { id: 'a-lee', person: LEE, position: 'firefighter' },
-  ].map((a) => ({ ...a, is_training: false, training_program_id: null, training_program_name: null })) as Seated[],
+  ].map((a) => ({
+    ...a,
+    is_training: false,
+    training_program_id: null,
+    training_program_name: null,
+  })) as Seated[],
 };
 const seatBodies: unknown[] = [];
 const assignBodies: Record<string, unknown>[] = [];
@@ -158,11 +177,12 @@ const assignmentOf = (a: Seated) => ({
  * finish the report.
  */
 function trainingPositions() {
-  return state.trainingSeats.map((position) => {
+  return state.trainingSeats.map(({ position, in_place_of }) => {
     const trainer = state.assignments.find((a) => a.position === position && DRIVER_TRAINERS.has(a.person.id));
     return {
       position,
       seat: `training:${position}`,
+      in_place_of: in_place_of ?? null,
       trainer_needed: !trainer,
       trainer_user_id: trainer ? trainer.person.id : null,
       trainer_name: trainer ? nameOf(trainer.person) : null,
@@ -172,7 +192,6 @@ function trainingPositions() {
 }
 
 function shiftOf() {
-  const crew = state.assignments.filter((a) => !a.is_training);
   return {
     id: SHIFT_ID,
     organization_id: ORG,
@@ -187,6 +206,7 @@ function shiftOf() {
     positions: null,
     apparatus_positions: SEATS,
     training_positions: trainingPositions(),
+    spare_seats: 0,
     min_staffing: 4,
     template_id: null,
     late_signup_until: null,
@@ -200,7 +220,7 @@ function shiftOf() {
     outreach_roles: [],
     outreach_title: null,
     duty_type: 'in_station',
-    attendee_count: crew.length,
+    attendee_count: state.assignments.length,
     roster: state.assignments.map((a) => ({
       assignment_id: a.id,
       user_id: a.person.id,
@@ -210,6 +230,8 @@ function shiftOf() {
       outreach_role_label: null,
       status: 'confirmed',
       is_training: a.is_training,
+      crew_seat: a.is_training ? 'firefighter' : null,
+      counts_as_crew: true,
     })),
     call_count: 0,
     total_hours: null,
@@ -251,7 +273,11 @@ async function mock(page: Page) {
   await page.route('**/api/v1/scheduling/eligibility/positions**', (route) => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/bulk')) return json(route, { [SHIFT_ID]: [] });
-    return json(route, { positions: [], open_positions: [], is_excluded: false });
+    return json(route, {
+      positions: [],
+      open_positions: [],
+      is_excluded: false,
+    });
   });
   await page.route('**/api/v1/training/programs/programs**', (route) => json(route, []));
   await page.route(`**/api/v1/scheduling/shifts/${SHIFT_ID}/unavailable-members`, (route) =>
@@ -263,7 +289,8 @@ async function mock(page: Page) {
   await page.route(`**/api/v1/scheduling/shifts/${SHIFT_ID}/training-seats`, (route) => {
     const sent = body(route.request());
     seatBodies.push(sent);
-    state.trainingSeats = Array.isArray(sent.positions) ? sent.positions.map(String) : [];
+    state.trainingSeats = sent.positions as typeof state.trainingSeats;
+    state.assignments = state.assignments.filter((a) => a.id !== sent.remove_assignment_id);
     return json(route, shiftOf());
   });
   await page.route(`**/api/v1/scheduling/shifts/${SHIFT_ID}/assignments`, (route) => {
@@ -315,11 +342,14 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
 
   const panel = page.getByRole('dialog').filter({ hasText: 'Crew Board' }).first();
   const seats = panel.locator('section').filter({ has: page.getByRole('heading', { name: 'Training seats' }) });
-  const trainingRow = (text: string) => seats.locator('div.space-y-1').filter({ hasText: text }).first();
+  const onBoard = (person: Person) => panel.getByText(nameOf(person)).first();
   const note = seats.getByText('Driver/Operator trainer needed.');
   const search = panel.getByRole('textbox', { name: 'Search members' });
   const picker = panel.getByRole('listbox', { name: 'Select a member' });
-  const assignButton = panel.getByRole('button', { name: 'Assign', exact: true });
+  const assignButton = panel.getByRole('button', {
+    name: 'Assign',
+    exact: true,
+  });
 
   const pickMember = async (person: Person) => {
     await tap(page, search);
@@ -345,14 +375,44 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
     });
 
     await shot('tick', async () => {
-      const box = seats.getByRole('checkbox', { name: 'Driver/Operator training seat' });
+      const box = seats.getByRole('checkbox', {
+        name: 'Driver/Operator training seat',
+      });
       await page.waitForTimeout(600);
       await tap(page, box);
       await expect(box).toBeChecked();
-      expect(seatBodies).toEqual([{ positions: ['driver'] }]);
-      const open = trainingRow('Open to members in the program');
-      await open.getByText('Driver/Operator (training)', { exact: true }).waitFor();
-      await centre(page, open);
+      await centre(page, seats.getByText('This apparatus has no spare seat.'));
+    });
+
+    await shot('give', async () => {
+      await choose(page, seats.getByLabel('The trainee uses'), 'firefighter');
+      await page.waitForTimeout(1500);
+      await choose(page, seats.getByLabel('That seat is taken. Who comes off the shift?'), 'a-lee');
+    });
+
+    await shot('confirm', async () => {
+      await tap(page, seats.getByRole('button', { name: 'Add the training seat' }));
+      const agree = page.getByRole('button', { name: 'Take them off' });
+      await agree.waitFor();
+      await page.waitForTimeout(1500);
+      await tap(page, agree);
+      await agree.waitFor({ state: 'hidden' });
+      expect(seatBodies).toEqual([
+        {
+          positions: [{ position: 'driver', in_place_of: 'firefighter' }],
+          remove_assignment_id: 'a-lee',
+        },
+      ]);
+    });
+
+    await shot('board', async () => {
+      const candidate = panel.getByRole('button', {
+        name: 'Assign someone as Driving Candidate',
+        exact: true,
+      });
+      await candidate.waitFor();
+      await expect(panel.getByText(nameOf(LEE))).toHaveCount(0);
+      await centre(page, candidate);
     });
 
     await shot('needed', async () => {
@@ -362,14 +422,20 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
     });
 
     await shot('rule', async () => {
-      const driverSeat = panel.getByRole('button', { name: 'Assign someone as Driver/Operator', exact: true });
+      const driverSeat = panel.getByRole('button', {
+        name: 'Assign someone as Driver Trainer',
+        exact: true,
+      });
       await centre(page, driverSeat);
       await page.waitForTimeout(1200);
       await centre(page, note);
     });
 
     await shot('assign', async () => {
-      const driverSeat = panel.getByRole('button', { name: 'Assign someone as Driver/Operator', exact: true });
+      const driverSeat = panel.getByRole('button', {
+        name: 'Assign someone as Driver Trainer',
+        exact: true,
+      });
       await centre(page, driverSeat);
       await tap(page, driverSeat);
       await expect(panel.locator('#assign-position')).toHaveValue('driver');
@@ -387,17 +453,28 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
       await centre(page, trainer);
     });
 
-    await shot('refused', async () => {
-      const assignTrainee = seats.getByRole('button', { name: 'Assign someone as Driver/Operator (training)' });
-      await centre(page, assignTrainee);
-      await tap(page, assignTrainee);
-      await expect(panel.locator('#assign-position')).toHaveValue('training:driver');
-      await pickMember(DREW);
-      await page.getByText(REFUSAL).first().waitFor();
-      const sent = assignBodies.at(-1);
-      if (sent?.user_id !== DREW.id || sent.position !== 'training:driver')
-        throw new Error(`refused assignment ${JSON.stringify(sent)}`);
-    });
+    await shot(
+      'refused',
+      async () => {
+        const assignTrainee = panel.getByRole('button', {
+          name: 'Assign someone as Driving Candidate',
+          exact: true,
+        });
+        await centre(page, assignTrainee);
+        await tap(page, assignTrainee);
+        await expect(panel.locator('#assign-position')).toHaveValue('training:driver');
+        await pickMember(DREW);
+        await page.getByText(REFUSAL).first().waitFor();
+        const sent = assignBodies.at(-1);
+        if (sent?.user_id !== DREW.id || sent.position !== 'training:driver')
+          throw new Error(`refused assignment ${JSON.stringify(sent)}`);
+      },
+      // A refusal stays up until it is closed, and would cover the crew board.
+      async () => {
+        await page.getByRole('button', { name: 'Close this notice' }).first().click();
+        await page.getByText(REFUSAL).first().waitFor({ state: 'hidden' });
+      }
+    );
 
     await shot('enrolled', async () => {
       await page.waitForTimeout(600);
@@ -406,19 +483,21 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
       const sent = assignBodies.at(-1);
       if (sent?.user_id !== JAMIE.id || sent.position !== 'training:driver')
         throw new Error(`trainee assignment ${JSON.stringify(sent)}`);
-      const row = trainingRow(nameOf(JAMIE));
-      await row.getByText('(training)').waitFor();
-      await centre(page, row);
+      await centre(page, onBoard(JAMIE));
+    });
+
+    await shot('counts', async () => {
+      const filled = panel.getByText('4 assigned');
+      await filled.first().waitFor();
+      await centre(page, filled.first());
+      await page.waitForTimeout(3500);
+      await centre(page, onBoard(JAMIE));
     });
 
     await shot(
       'program',
       async () => {
-        const row = trainingRow(nameOf(JAMIE));
-        const badge = row.getByText('Training', { exact: true });
-        await expect(badge).toHaveAttribute('title', `Training slot — ${PROGRAM.name}`);
-        await page.waitForTimeout(1500);
-        const offer = row.getByRole('button', {
+        const offer = seats.getByRole('button', {
           name: `Make ${nameOf(CASEY)} the evaluator for ${nameOf(JAMIE)}’s report`,
         });
         await centre(page, offer);
@@ -441,8 +520,12 @@ test('capture 09-pipelines-officer-05-training-seats', async ({ page }) => {
     });
 
     await shot('cards', async () => {
-      const driverCard = page.getByRole('combobox', { name: 'Driver/Operator trainer card' });
-      const officerCard = page.getByRole('combobox', { name: 'Officer trainer card' });
+      const driverCard = page.getByRole('combobox', {
+        name: 'Driver/Operator trainer card',
+      });
+      const officerCard = page.getByRole('combobox', {
+        name: 'Officer trainer card',
+      });
       await expect(driverCard).toHaveValue('driver_trainer');
       await expect(officerCard).toHaveValue('officer_trainer');
       await centre(page, page.getByText('Choose the qualification that makes a member a designated trainer'));

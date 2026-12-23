@@ -574,9 +574,9 @@ collide.
 
 | Guide | Screen | Action |
 | --- | --- | --- |
-| 03 | A future shift's **Training seats** section: **Make this a training shift**, an open **Driver/Operator (training)** seat, the Move form (#5120) | Captured in `03-631-training-seats-section` |
-| 03 | A trainee row with the amber "Driver/Operator trainer needed." note (#5131, #5139) | Captured in `03-632-training-seat-trainer-needed` |
-| 03 | **Driver/Operator trainer:** with a name, and **Make … the evaluator for …'s report** (#5131) | Captured in `03-633-training-seat-trainer-evaluator` |
+| 03 | A future shift's **Training seats** section: **Make this a training shift**, an open **Driver/Operator (training)** seat, the Move form (#5120) | Captured in `03-631-training-seats-section`; **re-capture**, the seats read Driver Trainer and Driving Candidate since 2026-12-22 |
+| 03 | A trainee row with the amber "Driver/Operator trainer needed." note (#5131, #5139) | Captured in `03-632-training-seat-trainer-needed`; **re-capture**, the seats read Driver Trainer and Driving Candidate since 2026-12-22 |
+| 03 | **Driver/Operator trainer:** with a name, and **Make … the evaluator for …'s report** (#5131) | Captured in `03-633-training-seat-trainer-evaluator`; **re-capture**, the seats read Driver Trainer and Driving Candidate since 2026-12-22 |
 | 02 | The three **Monthly training emails** cards on the **Thresholds** tab (#5095) | Captured in `02-203-monthly-training-emails-settings` |
 | 02 | The requirement form's **Tell the chief after this many days out of compliance** field (#5095) | Captured in `02-204-requirement-escalation-limit` |
 | 02 | Waiver decision with **Waivers used** "3 of 3 … (0 left)" and the warning in **Decide** (#5127) | Captured in `02-205-waiver-decision-limit-reached` |

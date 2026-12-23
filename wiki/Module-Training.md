@@ -800,6 +800,9 @@ reversing an approval un-applies that credit and voids the spawned record.
 
 ## Training Programs (Pipelines)
 
+<!-- video: 09-pipelines-officer-06-journey.mp4 -->
+<!-- /video -->
+
 Training programs run as **pipelines**: a program is broken into ordered
 **phases**, each phase holds **requirements** (hours, courses, shifts, calls,
 skills evaluation, certification, checklist, or knowledge test) and optional

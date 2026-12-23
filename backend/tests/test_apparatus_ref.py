@@ -49,6 +49,7 @@ def _full_apparatus(apparatus_id="app-1", type_name="Engine", **kwargs):
         unit_number=kwargs.get("unit_number", "Engine 3"),
         name=kwargs.get("name", "Old Reliable"),
         min_staffing=kwargs.get("min_staffing", 4),
+        seating_capacity=kwargs.get("seating_capacity", 6),
         crew_positions=kwargs.get("crew_positions", None),
         apparatus_type=(
             SimpleNamespace(name=type_name) if type_name is not None else None
@@ -252,6 +253,7 @@ class TestDisplayMap:
         assert set(result) == {"app-1", "basic-1"}
         assert result["app-1"].apparatus_type == "engine"
         assert result["app-1"].min_staffing == 4
+        assert result["app-1"].seating_capacity == 6
         assert result["basic-1"].min_staffing == 3
 
     async def test_skips_the_second_query_when_the_first_resolved_everything(self):

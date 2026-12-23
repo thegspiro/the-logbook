@@ -4,6 +4,7 @@ from datetime import date, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+from app.services.scheduling_service import SchedulingService
 from app.services.scheduling_widget_service import (
     SchedulingWidgetService,
     organization_window,
@@ -66,8 +67,10 @@ async def test_overnight_shift_counts_for_today_and_finalized_shift_is_closed():
         activities={},
     )
     assignment = SimpleNamespace(
+        id="assignment-1",
         shift_id="shift-1",
         user_id="user-1",
+        position="officer",
         assignment_status="assigned",
     )
     db.execute = AsyncMock(
@@ -138,12 +141,14 @@ async def test_a_trainee_does_not_fill_a_crew_gap():
         activities={},
     )
     crew = SimpleNamespace(
+        id="assignment-2",
         shift_id="shift-1",
         user_id="user-1",
         position="firefighter",
         assignment_status="assigned",
     )
     trainee = SimpleNamespace(
+        id="assignment-3",
         shift_id="shift-1",
         user_id="user-2",
         position="training:driver",
@@ -161,3 +166,74 @@ async def test_a_trainee_does_not_fill_a_crew_gap():
     )
     assert result["open_slots"] == 1
     assert result["future_coverage_gaps"] == 1
+
+
+async def test_a_trainee_cleared_for_the_seat_they_ride_in_fills_it(monkeypatch):
+    """Owner decision, 2026-12-22: a firefighter learning to drive still fills
+    the firefighter's seat they gave up to the training seat."""
+    db = MagicMock()
+    db.get = AsyncMock(
+        return_value=SimpleNamespace(timezone="UTC", settings={"modules": {}})
+    )
+    shift = SimpleNamespace(
+        id="shift-1",
+        start_time=datetime(2099, 8, 21, 8),
+        end_time=datetime(2099, 8, 21, 20),
+        positions=[
+            {"position": "driver", "required": True},
+            {"position": "firefighter", "required": True},
+        ],
+        training_positions=[{"position": "driver", "in_place_of": "firefighter"}],
+        min_staffing=2,
+        is_finalized=False,
+        activities={},
+    )
+    trainee = SimpleNamespace(
+        id="trainee",
+        shift_id="shift-1",
+        user_id="user-2",
+        position="training:driver",
+        assignment_status="confirmed",
+    )
+
+    async def cleared(_self, _org, _shifts, _assignments):
+        return {"trainee": "firefighter"}
+
+    monkeypatch.setattr(SchedulingService, "trainee_crew_seats", cleared)
+    for position, missing in ((None, 1), ("firefighter", 0), ("driver", 1)):
+        db.execute = AsyncMock(side_effect=[_rows([shift]), _rows([trainee])])
+        result = await SchedulingWidgetService(db).summarize(
+            "org-1", date(2099, 8, 20), date(2099, 8, 27), position=position
+        )
+        assert result["open_slots"] == missing, position
+
+
+async def test_a_member_in_an_optional_seat_does_not_fill_a_required_one():
+    db = MagicMock()
+    db.get = AsyncMock(
+        return_value=SimpleNamespace(timezone="UTC", settings={"modules": {}})
+    )
+    shift = SimpleNamespace(
+        id="shift-1",
+        start_time=datetime(2099, 8, 21, 8),
+        end_time=datetime(2099, 8, 21, 20),
+        positions=[
+            {"position": "driver", "required": True},
+            {"position": "firefighter", "required": False},
+        ],
+        min_staffing=1,
+        is_finalized=False,
+        activities={},
+    )
+    rider = SimpleNamespace(
+        id="rider",
+        shift_id="shift-1",
+        user_id="user-1",
+        position="firefighter",
+        assignment_status="confirmed",
+    )
+    db.execute = AsyncMock(side_effect=[_rows([shift]), _rows([rider])])
+    result = await SchedulingWidgetService(db).summarize(
+        "org-1", date(2099, 8, 20), date(2099, 8, 27)
+    )
+    assert result["open_slots"] == 1

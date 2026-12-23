@@ -155,8 +155,16 @@ POST   /assignments/{id}/move-to-training # Move a seated member into a training
 
 **Training seats** _(2026-12-10, #5120, #5131)_. `shifts.training_positions`
 lists the seats; a trainee's assignment is `training:<seat>` with
-`is_training` set, so seat counts, required coverage, the shift-officer
-designation and the driver check never read a trainee as crew. Only an ACTIVE
+`is_training` set, so the shift-officer designation and the driver check
+never read a trainee as crew. _(2026-12-22)_ An entry's `in_place_of` names
+the crew seat the trainee uses; without it they use a spare seat, and
+`_fitted_training_seats` refuses the change when `seat_balance` finds none.
+`crew_slots_left` takes given-up seats out of what a crew member can claim.
+`trainee_crew_seats` is the one answer to whether a trainee fills that crew
+seat (they must be cleared for it), read by the shift list, open-shift filter,
+coverage report, dashboard widgets and printed roster.
+`remove_assignment_id` on the PUT names who comes off a seat that is held.
+`ShiftCreate.training_positions` takes the same entries. Only an ACTIVE
 enrollment in a program targeting the seat grants the token, and a seat
 override does not bypass it. Each entry of `ShiftResponse.training_positions`
 is a `TrainingSeat` carrying `trainer_needed`, `trainer_user_id`,

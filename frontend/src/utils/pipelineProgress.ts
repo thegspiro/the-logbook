@@ -106,7 +106,9 @@ export interface PhaseGroup {
 /**
  * Group progress records under their phase, using the program's
  * requirement→phase links. Records not tied to a phase fall into a trailing
- * "Program-level" group. Empty groups are dropped.
+ * "Program-level" group. Empty groups are dropped. Within a group, records
+ * follow the order the officer gave the requirements, which is the order
+ * `programReqs` arrives in; the records themselves arrive in none.
  */
 export function groupRecordsByPhase(
   records: RequirementProgressRecord[],
@@ -115,14 +117,17 @@ export function groupRecordsByPhase(
 ): PhaseGroup[] {
   const reqPhase = new Map<string, string | undefined>();
   programReqs.forEach((pr) => reqPhase.set(pr.requirement_id, pr.phase_id));
+  const place = new Map(programReqs.map((pr, index) => [pr.requirement_id, index]));
+  const placeOf = (r: RequirementProgressRecord) => place.get(r.requirement_id) ?? programReqs.length;
+  const inOrder = [...records].sort((a, b) => placeOf(a) - placeOf(b));
 
   const ordered = [...phases].sort((a, b) => a.phase_number - b.phase_number);
   const groups: PhaseGroup[] = ordered.map((phase) => ({
     phase,
-    records: records.filter((r) => reqPhase.get(r.requirement_id) === phase.id),
+    records: inOrder.filter((r) => reqPhase.get(r.requirement_id) === phase.id),
   }));
 
-  const programLevel = records.filter((r) => {
+  const programLevel = inOrder.filter((r) => {
     const pid = reqPhase.get(r.requirement_id);
     return !pid || !ordered.some((p) => p.id === pid);
   });

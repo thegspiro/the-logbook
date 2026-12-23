@@ -35,6 +35,8 @@ import TimeQuarterHour from '../components/ux/TimeQuarterHour';
 import { SkeletonText } from '../components/ux/Skeleton';
 import { SchedulingPageHeader } from '../components/scheduling/SchedulingPageHeader';
 import ShiftBoard from './scheduling/board/ShiftBoard';
+import { TrainingShiftFields } from './scheduling/TrainingShiftFields';
+import { ORDINARY_SHIFT, trainingSeatRequests } from '../modules/scheduling/utils/trainingShift';
 import { StatGrid } from '../components/ux/StatGrid';
 import { getCachedShiftSettings } from '../modules/scheduling/services/shiftSettingsApi';
 import { newShiftCrew } from '../modules/scheduling/utils/newShiftCrew';
@@ -419,6 +421,7 @@ const SchedulingPage: React.FC = () => {
     shift_officer_id: '',
     customStartTime: '',
     customEndTime: '',
+    training: ORDINARY_SHIFT,
   });
 
   // The template the form is on: the one picked, or the default while none is.
@@ -435,6 +438,14 @@ const SchedulingPage: React.FC = () => {
     ? computeEndDate(shiftForm.startDate, selectedTemplate, shiftForm.customStartTime, shiftForm.customEndTime)
     : '';
   const shownEndDate = shiftForm.endDate ?? automaticEndDate;
+
+  // The seats the new shift will have, for the training shift's seat list.
+  const newShiftSeats = useMemo(() => {
+    const apparatus = apparatusList.find((a) => a.id === shiftForm.apparatus_id);
+    const slots = newShiftCrew(selectedTemplate, apparatus).seats;
+    const onApparatus = apparatus?.seating_capacity || apparatus?.positions?.length || null;
+    return { slots, hasSpare: onApparatus === null || onApparatus > slots.length };
+  }, [apparatusList, selectedTemplate, shiftForm.apparatus_id]);
 
   // A custom time can move the end across midnight, so the end date follows it.
   const setCustomTimes = (times: { customStartTime?: string; customEndTime?: string }) => {
@@ -525,6 +536,7 @@ const SchedulingPage: React.FC = () => {
 
       const selectedApparatus = apparatusList.find((a) => a.id === shiftForm.apparatus_id);
       const crew = newShiftCrew(template, selectedApparatus);
+      const trainingPositions = trainingSeatRequests(shiftForm.training);
 
       // The fallback templates exist only in this file, so their ids name no
       // row the backend could resolve; only a stored template carries the
@@ -541,6 +553,7 @@ const SchedulingPage: React.FC = () => {
         ...(shiftForm.shift_officer_id ? { shift_officer_id: shiftForm.shift_officer_id } : {}),
         ...(template.color ? { color: template.color } : {}),
         ...(crew.seats.length > 0 ? { positions: crew.seats } : {}),
+        ...(trainingPositions.length > 0 ? { training_positions: trainingPositions } : {}),
         ...(crew.minStaffing ? { min_staffing: crew.minStaffing } : {}),
       });
 
@@ -562,6 +575,7 @@ const SchedulingPage: React.FC = () => {
         shift_officer_id: '',
         customStartTime: '',
         customEndTime: '',
+        training: ORDINARY_SHIFT,
       });
       setShowCreateShift(false);
     } catch (err: unknown) {
@@ -612,6 +626,7 @@ const SchedulingPage: React.FC = () => {
     shiftForm.endDate ||
     shiftForm.notes ||
     shiftForm.apparatus_id ||
+    shiftForm.training.position ||
     shiftForm.shift_officer_id ||
     shiftForm.customStartTime ||
     shiftForm.customEndTime
@@ -855,6 +870,7 @@ const SchedulingPage: React.FC = () => {
                                 tmpl?.apparatus_id && apparatusList.some((a) => a.id === tmpl.apparatus_id)
                                   ? tmpl.apparatus_id
                                   : prev.apparatus_id,
+                              training: ORDINARY_SHIFT,
                             }));
                           }}
                           className="form-input focus:ring-violet-500"
@@ -1109,6 +1125,8 @@ const SchedulingPage: React.FC = () => {
                                   setShiftForm({
                                     ...shiftForm,
                                     apparatus_id: e.target.value,
+                                    // It named a seat on the last crew's rig.
+                                    training: ORDINARY_SHIFT,
                                   });
                                 }}
                                 className="form-input focus:ring-violet-500"
@@ -1155,6 +1173,14 @@ const SchedulingPage: React.FC = () => {
                           })()}
                         </div>
                       )}
+
+                      <TrainingShiftFields
+                        slots={newShiftSeats.slots}
+                        hasSpare={newShiftSeats.hasSpare}
+                        apparatusChosen={shiftForm.apparatus_id !== ''}
+                        value={shiftForm.training}
+                        onChange={(training) => setShiftForm((prev) => ({ ...prev, training }))}
+                      />
 
                       {/* Collapsible additional options */}
                       <div className="border-theme-surface-border overflow-hidden rounded-lg border">

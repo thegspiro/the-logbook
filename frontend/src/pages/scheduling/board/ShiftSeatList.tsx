@@ -27,7 +27,7 @@ import {
 } from '../../../modules/scheduling/utils/shiftBoard';
 import { useSignupWindow } from '../../../modules/scheduling/hooks/useSignupWindow';
 import OutreachTag from '../../../modules/scheduling/components/OutreachTag';
-import { positionLabel } from '../../../modules/scheduling/utils/positionLabels';
+import { shiftSeatLabel } from '../../../modules/scheduling/utils/positionLabels';
 import { formatTime } from '../../../utils/dateFormatting';
 import { STATUS_STYLES } from './statusStyles';
 
@@ -141,7 +141,9 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
       <ul className="mb-3 flex flex-col gap-1.5">
         {seats.map((seat, index) => {
           const key = seat.member?.assignment_id ?? `open-${index}`;
-          const named = seat.outreachRoleLabel ?? (seat.position ? positionLabel(seat.position) : null);
+          const named =
+            seat.outreachRoleLabel ??
+            (seat.position ? shiftSeatLabel({ position: seat.position, besideTrainee: seat.besideTrainee }) : null);
           const label = named ?? 'Open seat';
 
           if (seat.member) {
@@ -315,7 +317,9 @@ export const ShiftSeatList: React.FC<ShiftSeatListProps> = ({
         )
       ) : info.capacity !== null && info.openSeats === 0 && !claimable ? (
         <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-3 text-center text-[13px]">
-          This crew is full. Nothing to claim here.
+          {info.shortBy > 0
+            ? 'Every seat is taken, and the crew is short: a trainee is using a seat they are not cleared for.'
+            : 'This crew is full. Nothing to claim here.'}
         </p>
       ) : unavailableReason ? (
         <p className="text-theme-text-muted border-theme-surface-border rounded-lg border border-dashed px-3 py-3 text-center text-[13px]">

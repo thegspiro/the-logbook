@@ -4040,7 +4040,7 @@ saved".]**
 > "Scroll down and tap the Save Settings button."
 
 **[0:28 — SCREEN: Rescue 1's day shift, **Training seats**; **Rescue Swimmer
-training seat** ticked; a **Rescue Swimmer (training)** seat appears with
+training seat** ticked; a **Rescue Swimmer Candidate** seat appears with
 "Rescue Swimmer trainer needed. No designated trainer is in the Rescue Swimmer
 seat."]**
 

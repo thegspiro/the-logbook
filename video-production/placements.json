@@ -4696,6 +4696,16 @@
       "heading": "### The shift detail panel"
     }
   ],
+  "09-pipelines-officer-06-journey": [
+    {
+      "file": "docs/training/02-training.md",
+      "heading": "## Realistic Example: Completing a Probationary Training Program"
+    },
+    {
+      "file": "wiki/Module-Training.md",
+      "heading": "## Training Programs (Pipelines)"
+    }
+  ],
   "04-chief-23-grant-finance": [
     {
       "file": "docs/training/11-finance.md",

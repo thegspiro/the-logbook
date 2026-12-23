@@ -25,7 +25,7 @@ import { useTimezone } from '../../hooks/useTimezone';
 import { formatCalendarDate, formatTime } from '../../utils/dateFormatting';
 import { formatHours, formatHoursExact } from '../../utils/hoursFormatting';
 import { ASSIGNMENT_STATUS_COLORS } from '../../constants/enums';
-import { SeatName } from '../../modules/scheduling/components/SeatName';
+import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import OutreachTag from '../../modules/scheduling/components/OutreachTag';
 import { outreachTitle } from '../../modules/scheduling/utils/shiftBoard';
 import {
@@ -194,9 +194,7 @@ const ShiftRow: React.FC<{
             {assignment.outreach_role_label ? (
               `Role: ${assignment.outreach_role_label}`
             ) : (
-              <>
-                Position: <SeatName position={assignment.position} />
-              </>
+              <>Position: {positionLabel(assignment.position)}</>
             )}
           </span>
           <span className={`rounded-full border px-2 py-0.5 text-xs font-medium capitalize sm:hidden ${statusColor}`}>

@@ -1481,6 +1481,49 @@ describe('ShiftDetailPanel crew count while loading', () => {
     expect(await screen.findByRole('button', { name: /Fill All Open \(2\)/ })).toBeInTheDocument();
   });
 
+  it('still lists a member whose seat a trainee has taken over', async () => {
+    vi.mocked(schedulingService.getShiftAssignments).mockResolvedValueOnce([
+      { ...member, position: 'firefighter' },
+    ] as never);
+    const shortened = {
+      ...sized,
+      positions: [
+        { position: 'driver', required: true },
+        { position: 'firefighter', required: true },
+      ],
+      training_positions: [{ position: 'driver', seat: 'training:driver', in_place_of: 'firefighter' }],
+    };
+    renderWithRouter(<ShiftDetailPanel shift={shortened as never} onClose={vi.fn()} />);
+
+    const extra = await screen.findByRole('heading', { name: 'Additional Crew' });
+    // The only mention of the member is the row under that heading, not one in the seats above it.
+    const name = screen.getByText(member.user_name);
+    expect(extra.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it('counts the seats this shift names, not the usual ones for its apparatus', async () => {
+    const shortened = {
+      ...sized,
+      positions: [
+        { position: 'officer', required: true },
+        { position: 'driver', required: true },
+        { position: 'firefighter', required: true },
+      ],
+      apparatus_positions: [
+        { position: 'officer', required: true },
+        { position: 'driver', required: true },
+        { position: 'firefighter', required: true },
+        { position: 'firefighter', required: true },
+      ],
+    };
+    renderWithRouter(<ShiftDetailPanel shift={shortened as never} onClose={vi.fn()} />);
+
+    expect(await screen.findByText(/3 open/)).toBeInTheDocument();
+    expect(screen.queryByText(/4 open/)).not.toBeInTheDocument();
+  });
+
   it('still reports an empty crew as zero once the roster has loaded', async () => {
     renderWithRouter(<ShiftDetailPanel shift={sized as never} onClose={vi.fn()} />);
 

@@ -1,10 +1,10 @@
 # Script 9: Training Pipelines — An Officer's Guide
 
 **Video Type:** Feature Deep Dive (Medium-Form)
-**Estimated Length:** 21–26 minutes
+**Estimated Length:** 25–30 minutes
 **Target Audience:** Training Officers, Recruit/Field Training Officers, Compliance Officers
 **Roles Covered:** training_officer, safety_officer
-**Chapters:** 8 (each designed as a standalone clip)
+**Chapters:** 9 (each designed as a standalone clip)
 **Prerequisite viewing:** Script 5 (Training Officer, Part 1 — Building Your Training Program). Part 2 (Script 16) is useful but not required for this one.
 
 > **Companion videos:** Script 11 is a focused, click-by-click walkthrough of
@@ -146,23 +146,25 @@ that require confirmation. Narration only — the callout still works.]**
 
 **[SCREEN: A shift's details panel, Training seats section: Make this a
 training shift with Driver/Operator training seat ticked, a driver candidate
-in the Driver/Operator (training) seat, and Driver/Operator trainer: with the
+in the Driving Candidate seat, and Driver/Operator trainer: with the
 trainer's name under them.]**
 
 > "For a driver or officer candidate, put them on a **training shift**. Open the
 > shift, tick **Driver/Operator training seat** under **Make this a training
-> shift**, and the candidate gets a seat of their own beside the real driver —
-> who should be one of your designated driver trainers. Only a member enrolled
+> shift**, and the candidate rides beside the real driver — who should be one
+> of your designated driver trainers. If the engine has no spare seat, you
+> choose which crew seat the candidate uses. Only a member enrolled
 > in that program can take it, their program rides with the seat, and at
-> close-out their report is drafted against it. They don't count toward the
-> crew."
+> close-out their report is drafted against it. They count toward the crew
+> only if they're already cleared for the seat they use."
 
 **[PRODUCTION NOTE — 2026-12-11. New beat, about 25 seconds; re-time Chapter 3.
 Training seats are #5120, the designated trainer #5131. The demo trainer needs
 the Driver Trainer qualification on their profile, or the panel shows the
 amber "Driver/Operator trainer needed." note instead — film that too if the
-take wants it. The marker reads "(training)" in lower case everywhere since
-#5139; do not use footage showing "(Training)". Details:
+take wants it. Since 2026-12-22 the seats read **Driver Trainer** and
+**Driving Candidate**; do not use footage showing "(training)", or a trainee
+as a fifth person on a four-seat engine. Details:
 docs/training/03-scheduling.md, "Training shifts".]**
 
 **[PRODUCTION NOTE — 2026-12-12. Re-shoot check for the beat above (#5155).
@@ -178,14 +180,18 @@ now also name EMT, Paramedic and the department's own seats. Details:
 docs/training/03-scheduling.md, "Trainers for other seats".]**
 
 **[PRODUCTION NOTE — 2026-12-18, as filmed (`09-pipelines-officer-05-training-seats`,
-a standalone cut of this beat). Ticking the box adds an empty seat reading
+a standalone cut of this beat). Re-filmed 2026-12-22 on the seat rules of that
+date: Engine 2 is full, so the officer picks a firefighter's seat for the
+trainee and Lee Nakamura comes off the shift, and the board then reads Officer,
+Driver Trainer, Driving Candidate, Firefighter. With a spare seat, ticking the
+box adds an empty seat reading
 "Open to members in the program"; the candidate still signs up or is
-assigned. The real seat is held for a designated trainer, so the narration
+assigned. The trainer's seat is held for a designated trainer, so the narration
 says "held for a designated trainer" rather than "should be". The seat is
 open to any member with an active enrollment in a program whose Target
 Position is that seat, and the program is recorded with the assignment, shown
 on screen only as the **Training** badge's tooltip — so the narration says
-"the seat records Jamie's own program".]**
+the report is made "against Jamie's own program".]**
 
 > "**Three — skills tests.** Pass a skills test that's linked to a requirement,
 > and that requirement is complete."
@@ -488,6 +494,163 @@ enrollment with the Reopen action.]**
 
 ---
 
+## CHAPTER 9: One Trainee's Journey (22:45 – 27:00)
+
+Added 2026-12-22: one trainee, followed from the classroom to the driver's
+seat, to show a pipeline counting coursework first and shifts after it.
+Rendered as `video-production/guides/09-pipelines-officer-06-journey`, from the
+application's own answers for an invented department, recorded once
+(`video-production/demo/seed_trainee.py` says how).
+
+### THE PROGRAM
+
+**[SCREEN: Jamie Ortiz's program page, October 24, scrolling from phase one to
+phase two.]**
+
+> "This is Jamie Ortiz's page. Jamie is a firefighter learning to drive the
+> engine, and the department's driver program has three phases: classes, then
+> training shifts, then a road test. Let's follow Jamie all the way through."
+
+> "Phase one is the classroom. Three of the four classes are done, so that's
+> twelve hours of sixteen. The written exam is still to come."
+
+> "Phase two doesn't count classes at all. It wants four training shifts, and
+> ten emergency calls. Nobody has to keep that tally by hand. It comes from the
+> shifts Jamie works."
+
+### CLASSES COUNT FIRST
+
+**[SCREEN: The fourth class in Events, then its attendance finalized; then the
+exam's settings, Jamie taking it, and Jamie's program page.]**
+
+> "The fourth class has just ended. Avery Whitfield, the training officer,
+> opens it in Events and finalizes the attendance."
+
+> "The class was linked to the program when it was scheduled, so everyone who
+> attended gets their four hours. That makes sixteen."
+
+> "The written exam is a knowledge test, taken online. Avery built it earlier,
+> and under Counts toward requirements, picked the Written Exam in Jamie's
+> program. That one link is what carries the score over."
+
+> "Jamie opens Knowledge Tests, under Training, and starts the exam."
+
+> "Jamie answers the questions, and presses Submit."
+
+> "It's graded on the spot. Jamie scores one hundred percent, and only needed
+> eighty to pass."
+
+> "And the score is already in Jamie's program. Nobody typed it in. Phase one is
+> finished, and Jamie moves on to Training Shifts automatically. If your exam is
+> on paper, a training officer can enter the score instead."
+
+### A SEAT ON THE ENGINE
+
+**[SCREEN: Saturday's shift on Engine 2: the captain ticks the training seat and
+picks the seat it uses; the schedule's list of seats; then Jamie signs up from
+that list and appears in it.]**
+
+> "Now for the schedule. Captain Robin Castillo opens Saturday's shift on
+> Engine 2. The engine has four seats, and Robin wants Jamie in one of them, so
+> Robin ticks Driver Operator training seat."
+
+> "There's no spare seat on Engine 2, so The Logbook asks which seat the trainee
+> will use. Robin picks the open firefighter seat. If somebody were already in
+> it, Robin would choose who comes off the shift."
+
+> "Now the schedule reads Officer, Driver Trainer, Driving Candidate, and
+> Firefighter. That's still four seats. Casey Morgan, a driver trainer, stays at
+> the wheel."
+
+> "On Jamie's screen, that seat is open, because Jamie is enrolled in the
+> program for it. One press, and Jamie is on the schedule with the rest of the
+> crew."
+
+> "Four seats, and four people. Jamie is already cleared as a firefighter, so
+> Jamie counts toward the crew. A trainee who isn't cleared for the seat they
+> use doesn't count."
+
+### THE SHIFT IS WORKED
+
+**[SCREEN: The three close-out steps: hours, calls, credit.]**
+
+> "Saturday evening, the shift is over, and Robin closes it out. First, the
+> hours, which come from everyone's check-in."
+
+> "Then the calls. Engine 2 ran three: two medical, and one alarm."
+
+> "Everyone aboard is credited with those three calls, Jamie included. Robin
+> closes out the shift, and The Logbook starts a report on Jamie by itself."
+
+### THE SHIFT REPORT
+
+**[SCREEN: Shift Reports: the captain completes the draft, then the training
+officer approves it.]**
+
+> "That draft is waiting under Shift Reports, with the hours and the calls
+> already filled in. Robin adds a rating, and a line about how Jamie did."
+
+> "Then Robin submits it. In this department, a training officer reads every
+> report first, so nothing has counted yet."
+
+> "Avery finds it in the Review Queue, reads it, and approves it. If your
+> department has that review turned off, a report counts as soon as it's
+> submitted."
+
+### THE SHIFT COUNTS
+
+**[SCREEN: Jamie's program page on November 7, and again on December 5.]**
+
+> "And here it is on Jamie's page: one shift of four, and three calls of ten.
+> One approved report is one shift, and it's never counted twice."
+
+> "Three more Saturdays go the same way. Sign up, ride, report, approve. By
+> December, Jamie has all four shifts, and eleven calls."
+
+### THE FINAL SIGN-OFF
+
+**[SCREEN: Jamie's progress as the training officer sees it: Advance to next
+phase, then the road test.]**
+
+> "Jamie still hasn't moved on, though. This phase is set to Manual
+> advancement, so a training officer has the last word. Avery is happy with
+> those reports, and presses Advance to next phase."
+
+> "Then comes the road test. Jamie passes, and Avery marks it complete. That
+> was the last requirement, so the whole program is complete."
+
+### BEHIND THE WHEEL
+
+**[SCREEN: The schedule for December 12, with the driver's seat open.]**
+
+> "And here's what it was all for. Next Saturday, Engine 2 needs a driver.
+> Finishing the driver program clears Jamie for the real seat, so this time,
+> Jamie takes it."
+
+> "Classes first, then shifts, and one program keeping count of both. To give
+> your own trainees the same path, build the program, link your classes to it,
+> and add a training seat to their shifts."
+
+**Facts this chapter relies on** (checked in the application on 2026-12-22):
+
+- Shift and call credit goes to every unfinished shift, call and shift-hour
+  requirement in the member's program, in any phase, not only the current one.
+  A trainee who rides early keeps the credit. The narration says what each
+  phase asks for, and never that a shift is refused before its phase.
+- An online test's score reaches the program by itself only when the test's
+  **Counts toward requirements** names that requirement and nothing in the test
+  waits for an officer to grade it.
+- A trainee uses a spare seat first. With none, the captain picks one of the
+  crew's, so the shift never holds more people than the engine has seats.
+- A report counts on approval only where **report review** is on in the training
+  settings; it is off by default, and a report then counts when submitted.
+- Only an officer who may file trainee reports can be the evaluator, so the
+  captain, not the driver trainer, writes this one.
+- Completing a program whose target position is the driver's seat clears the
+  member for that seat on the schedule.
+
+---
+
 ## Clip Extraction Guide
 
 | Clip                   | Timecode    | Standalone Title                                |
@@ -500,3 +663,4 @@ enrollment with the Reopen action.]**
 | Recertification Cycles | 12:45–15:15 | "Setting Up Automatic Recert Cycles"            |
 | Fixing Mistakes        | 16:15–18:15 | "Void a Record & Reverse an Approval"           |
 | Falling-Behind Alerts  | 18:45–20:45 | "Automatic Alerts for Members Behind Schedule"  |
+| One Trainee's Journey  | 22:45–27:00 | "A Trainee's Journey: Classes, Then Shifts"     |
