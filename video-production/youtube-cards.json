@@ -119,6 +119,11 @@
       "name": "Historian Guide",
       "tag": "Historian",
       "description": "Keeping the people, photos and papers"
+    },
+    "21": {
+      "name": "Physicals Coordinator Guide",
+      "tag": "Physicals",
+      "description": "Booking physicals, keeping results private, and knowing who's cleared"
     }
   },
   "thumbnails": {
@@ -397,6 +402,42 @@
     "18-historian-14-routine": {
       "title": "Your Historian Routine",
       "shot": "left"
+    },
+    "21-physicals-01-job": {
+      "shot": "tabs"
+    },
+    "21-physicals-02-who-sees": {
+      "shot": "assign"
+    },
+    "21-physicals-03-require": {
+      "shot": "parts"
+    },
+    "21-physicals-04-cleared": {
+      "shot": "seats"
+    },
+    "21-physicals-05-page": {
+      "shot": "save"
+    },
+    "21-physicals-06-members-book": {
+      "shot": "badge"
+    },
+    "21-physicals-07-book": {
+      "shot": "invite"
+    },
+    "21-physicals-08-result": {
+      "shot": "passed"
+    },
+    "21-physicals-09-behind": {
+      "shot": "hook"
+    },
+    "21-physicals-10-applicants": {
+      "shot": "stage"
+    },
+    "21-physicals-11-cost": {
+      "shot": "treasurer"
+    },
+    "21-physicals-12-routine": {
+      "shot": "sixty"
     }
   }
 }

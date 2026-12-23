@@ -5321,6 +5321,9 @@ To stop needing the override, grant the seat: a rank, a certification under
 <!-- video: 8ce-medical-clearance-seats-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 21-physicals-04-cleared.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage schedules.
 
 Your department can require a member to be **medically cleared for duty**
