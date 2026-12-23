@@ -404,10 +404,10 @@ export const MemberAdminEditPage: React.FC = () => {
       const contactsChanged =
         JSON.stringify(form.emergency_contacts) !== JSON.stringify(initialForm.emergency_contacts);
       if (contactsChanged) {
-        // `EmergencyContact` requires a name and relationship and types the
+        // `EmergencyContact` requires a name, relationship and phone and types the
         // email as `EmailStr | None`, so an untouched Email box (`''`) was a
         // 422 that discarded the whole save. Blank emails are omitted, and
-        // the two required fields are checked here, before anything is sent.
+        // the required fields are checked here, before anything is sent.
         const contacts = form.emergency_contacts.map((c) => ({
           name: c.name.trim(),
           relationship: c.relationship.trim(),
@@ -415,14 +415,15 @@ export const MemberAdminEditPage: React.FC = () => {
           email: c.email?.trim() || undefined,
           is_primary: c.is_primary,
         }));
-        const incomplete = contacts.findIndex((c) => !c.name || !c.relationship);
+        const incomplete = contacts.findIndex((c) => !c.name || !c.relationship || !c.phone);
         if (incomplete >= 0) {
           // The list is one value on the server, so it is left out whole and
           // the stored contacts are kept until this one is complete.
-          contactMessage = `Emergency contact ${incomplete + 1} needs a name and a relationship.`;
+          contactMessage = `Emergency contact ${incomplete + 1} needs a name, a relationship and a phone number.`;
           contacts.forEach((c, i) => {
             if (!c.name) refused[contactKey(i, 'name')] = 'Enter a name.';
             if (!c.relationship) refused[contactKey(i, 'relationship')] = 'Enter a relationship.';
+            if (!c.phone) refused[contactKey(i, 'phone')] = 'Enter a phone number.';
           });
         } else {
           profileUpdate.emergency_contacts = contacts;
@@ -920,7 +921,7 @@ export const MemberAdminEditPage: React.FC = () => {
                           key={field}
                           label={label}
                           id={contactKey(index, field)}
-                          required={field === 'name' || field === 'relationship'}
+                          required={field !== 'email'}
                           error={fieldErrors[contactKey(index, field)]}
                           maxLength={CONTACT_FIELDS[field].maxLength}
                           count={value.length}

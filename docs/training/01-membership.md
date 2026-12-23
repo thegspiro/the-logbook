@@ -1270,7 +1270,7 @@ save and tells you what to fix. Either give the stint its own start date in
 Service History, or correct the stint's end date if that is what is wrong.
 
 **Emergency contacts** can be saved without an email. A contact missing its
-name or relationship is pointed out on the page before you save.
+name, relationship or phone number is pointed out on the page before you save.
 
 **Changing a rank asks you to confirm it&rsquo;s you.** Saving a rank change
 opens **Confirm it&rsquo;s you** (so does adding or removing a position with
