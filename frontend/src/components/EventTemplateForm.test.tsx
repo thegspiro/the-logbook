@@ -1037,3 +1037,31 @@ describe('EventTemplateForm audience rank mirrors', () => {
     expect((onSubmit.mock.calls[0]?.[0] as EventTemplateCreate).audience_position_ids).toEqual(['pos-trustee']);
   });
 });
+
+describe('EventTemplateForm mandatory attendance and check-in', () => {
+  it('opens the reminders it switches on, and switches none on when unticked', async () => {
+    const user = userEvent.setup();
+    render(<EventTemplateForm onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: /rsvp & attendance/i }));
+    const mandatory = screen.getByLabelText('Mandatory attendance');
+
+    await user.click(mandatory);
+    const reminders = await screen.findByLabelText('Send reminders');
+    expect(reminders).toBeChecked();
+
+    await user.click(reminders);
+    await user.click(mandatory);
+    expect(screen.getByLabelText('Send reminders')).not.toBeChecked();
+  });
+
+  it('takes the minutes before the start for a flexible window too', async () => {
+    const user = userEvent.setup();
+    render(<EventTemplateForm onSubmit={vi.fn()} onCancel={vi.fn()} />);
+    await user.click(screen.getByRole('button', { name: /check-in/i }));
+
+    await user.selectOptions(screen.getByLabelText(/check-in window/i), 'flexible');
+
+    expect(screen.getByLabelText('Minutes Before Start')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Minutes After End')).not.toBeInTheDocument();
+  });
+});

@@ -5,7 +5,7 @@
  * distribution chart, monthly trend chart, and top events table.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router';
 import { BarChart3, Calendar, CheckCircle, Clock, TrendingUp, Users } from 'lucide-react';
 import { eventService } from '../services/api';
@@ -187,7 +187,12 @@ export const EventAnalyticsPage: React.FC = () => {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
+  // Only the newest period's answer is shown: a slow one for a period the
+  // viewer has left would otherwise replace the figures they asked for.
+  const latestRequest = useRef(0);
+
   const fetchData = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoading(true);
     setError(null);
     try {
@@ -196,11 +201,11 @@ export const EventAnalyticsPage: React.FC = () => {
       if (endDate) params['end_date'] = endDate;
 
       const resp = await eventService.getAnalyticsSummary(params);
-      setData(mapSummary(resp));
+      if (request === latestRequest.current) setData(mapSummary(resp));
     } catch {
-      setError('Failed to load analytics data.');
+      if (request === latestRequest.current) setError('Failed to load analytics data.');
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [startDate, endDate]);
 
@@ -357,7 +362,7 @@ export const EventAnalyticsPage: React.FC = () => {
                           <div
                             className="relative w-full rounded-t bg-blue-500 transition-all"
                             style={{ height: `${heightPct}%` }}
-                            title={`${monthLabel(m.month)}: ${m.count} events`}
+                            title={`${monthLabel(m.month)}: ${m.count} ${m.count === 1 ? 'event' : 'events'}`}
                           >
                             <span className="text-theme-text-primary absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-xs font-medium">
                               {m.count}
@@ -404,7 +409,7 @@ export const EventAnalyticsPage: React.FC = () => {
                       Date
                     </th>
                     <th scope="col" className="pr-4 pb-2 text-right">
-                      RSVPs
+                      Going
                     </th>
                     <th scope="col" className="pr-4 pb-2 text-right">
                       Checked In
@@ -431,7 +436,7 @@ export const EventAnalyticsPage: React.FC = () => {
                       <td data-label="Date" className="text-theme-text-secondary py-2 pr-4">
                         {formatDate(e.startDatetime, tz)}
                       </td>
-                      <td data-label="RSVPs" className="text-theme-text-primary py-2 pr-4 text-right">
+                      <td data-label="Going" className="text-theme-text-primary py-2 pr-4 text-right">
                         {e.goingCount}
                       </td>
                       <td data-label="Checked In" className="text-theme-text-primary py-2 pr-4 text-right">

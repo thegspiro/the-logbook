@@ -1,0 +1,40 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { CalendarView } from './CalendarView';
+
+const renderCalendar = (timezone: string) =>
+  render(
+    <MemoryRouter>
+      <CalendarView events={[]} timezone={timezone} />
+    </MemoryRouter>
+  );
+
+describe('CalendarView', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // Still 31 October in Los Angeles, already 1 November in Auckland.
+    vi.setSystemTime(new Date('2026-11-01T03:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("opens on the department's month, not the browser's", () => {
+    const { unmount } = renderCalendar('America/Los_Angeles');
+    expect(screen.getByRole('heading', { name: 'October 2026' })).toBeInTheDocument();
+    unmount();
+
+    renderCalendar('Pacific/Auckland');
+    expect(screen.getByRole('heading', { name: 'November 2026' })).toBeInTheDocument();
+  });
+
+  it('steps over a year end one year at a time', () => {
+    renderCalendar('UTC');
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('heading', { name: 'January 2027' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(screen.getByRole('heading', { name: 'December 2026' })).toBeInTheDocument();
+  });
+});

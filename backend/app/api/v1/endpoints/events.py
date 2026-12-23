@@ -54,6 +54,7 @@ from app.models.event import (
 from app.models.forms import Form as FeedbackFormModel
 from app.models.forms import FormStatus
 from app.models.historical_import import ImportedRecordKind
+from app.models.location import Location
 from app.models.notification import NotificationChannel
 from app.models.user import Organization, Position, User
 from app.schemas.base import as_utc
@@ -521,6 +522,15 @@ async def _audit_training_details_created(
     )
 
 
+def _street_address(location: Location | None) -> str | None:
+    """The location's address on one line, or None when it has no street."""
+    if location is None or not (location.address or "").strip():
+        return None
+    state_zip = " ".join(p.strip() for p in (location.state, location.zip) if p)
+    parts = (location.address, location.city, state_zip)
+    return ", ".join(p.strip() for p in parts if p and p.strip())
+
+
 def _build_event_response(event: Event, **extra_fields) -> EventResponse:
     """Build an EventResponse from an Event model, including location and allowed_rsvp_statuses."""
     location_name = None
@@ -556,6 +566,7 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         location_id=event.location_id,
         location=event.location,
         location_name=location_name,
+        location_address=_street_address(event.location_obj),
         location_details=event.location_details,
         start_datetime=event.start_datetime,
         end_datetime=event.end_datetime,

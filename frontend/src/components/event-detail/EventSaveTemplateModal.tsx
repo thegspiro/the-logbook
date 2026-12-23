@@ -70,6 +70,11 @@ const EventSaveTemplateModal: React.FC<EventSaveTemplateModalProps> = ({
             placeholder="Brief description of this template..."
           />
         </div>
+        {/* What event_templates has no column for (EventTemplate model). */}
+        <p className="text-theme-text-muted text-sm">
+          Not kept in a template: the date, your own event category, which membership types it is mandatory for, the
+          RSVP answers offered, guest sign-in, and attached files. Set those on each event you create from it.
+        </p>
       </div>
     </Modal>
   );

@@ -7,6 +7,7 @@ import type { QRCheckInData } from '../types/event';
 import { getErrorMessage, toAppError } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatShortDateTime } from '../utils/dateFormatting';
+import { getEventTypeLabel } from '../utils/eventHelpers';
 import { NfcTagWriter } from '../components/nfc/NfcTagWriter';
 import { NfcTapHint } from '../components/nfc/NfcTapHint';
 import { useAuthStore } from '../stores/authStore';
@@ -169,8 +170,8 @@ const EventQRCodePage: React.FC = () => {
 
           <div className="text-theme-text-secondary space-y-2">
             {qrData.event_type && (
-              <p className="capitalize">
-                <span className="font-medium">Type:</span> {qrData.event_type.replace('_', ' ')}
+              <p>
+                <span className="font-medium">Type:</span> {getEventTypeLabel(qrData.event_type)}
               </p>
             )}
 
@@ -273,7 +274,7 @@ const EventQRCodePage: React.FC = () => {
                 <p className="text-theme-alert-warning-title font-semibold">
                   {formatShortDateTime(qrData.check_in_start, tz)} - {formatShortDateTime(qrData.check_in_end, tz)}
                 </p>
-                {qrData.actual_end_time && (
+                {qrData.actual_end_time && new Date(qrData.actual_end_time) < new Date(qrData.end_datetime) && (
                   <p className="text-theme-alert-warning-text mt-2 text-sm">This event was ended early.</p>
                 )}
               </div>

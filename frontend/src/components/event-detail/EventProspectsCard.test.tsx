@@ -140,3 +140,13 @@ describe('EventProspectsCard', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 });
+
+it('says the applicants could not be loaded instead of that nobody came', async () => {
+  mockCheckPermission.mockReturnValue(true);
+  mockGetApplicants.mockReset();
+  mockGetApplicants.mockRejectedValue(new Error('offline'));
+
+  renderWithRouter(<EventProspectsCard eventId="evt-1" createsProspects />);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+});

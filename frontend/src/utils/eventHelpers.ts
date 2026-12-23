@@ -32,6 +32,26 @@ export const getEventTypeLabel = (type: string): string => {
 };
 
 /**
+ * What an event is called: its own category's name where it has one, else its
+ * type's. An event in a department category is stored under a base type
+ * (usually Other), which is not what anyone picked. A category since removed
+ * from settings has no name to show, so the type stands in.
+ */
+export const getEventKindLabel = (
+  event: { event_type: string; custom_category?: string | null | undefined },
+  categoryLabels: Record<string, string>
+): string => (event.custom_category && categoryLabels[event.custom_category]) || getEventTypeLabel(event.event_type);
+
+/**
+ * The answers an event accepts. None stored means the default pair, as the
+ * server reads it (`allowed_rsvp_statuses or DEFAULT_ALLOWED_RSVP_STATUSES`),
+ * and an empty list is none stored: every option can have been unticked.
+ */
+export const acceptedRsvpStatuses = (event: {
+  allowed_rsvp_statuses?: RSVPStatus[] | null | undefined;
+}): RSVPStatus[] => (event.allowed_rsvp_statuses?.length ? event.allowed_rsvp_statuses : ['going', 'not_going']);
+
+/**
  * Get Tailwind CSS classes for event type badge
  */
 export const getEventTypeBadgeColor = (type: string): string => {
@@ -72,29 +92,6 @@ export const getRSVPStatusColor = (status: RSVPStatus): string => {
     waitlisted: 'bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-300',
   };
   return colors[status];
-};
-
-/**
- * Get expiration status for certifications/trainings
- */
-export const getExpirationStatus = (expirationDate: string): { status: string; color: string } => {
-  const today = new Date();
-  const expDate = new Date(expirationDate);
-  if (isNaN(expDate.getTime())) {
-    return { status: 'Unknown', color: 'text-gray-600 bg-gray-50' };
-  }
-  const daysUntilExpiry = Math.floor((expDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-
-  if (daysUntilExpiry < 0) {
-    return { status: 'Expired', color: 'text-red-600 bg-red-50' };
-  }
-  if (daysUntilExpiry <= 30) {
-    return { status: `${daysUntilExpiry} days`, color: 'text-red-600 bg-red-50' };
-  }
-  if (daysUntilExpiry <= 60) {
-    return { status: `${daysUntilExpiry} days`, color: 'text-yellow-700 dark:text-yellow-600 bg-yellow-50' };
-  }
-  return { status: `${daysUntilExpiry} days`, color: 'text-green-700 dark:text-green-600 bg-green-50' };
 };
 
 /**
@@ -294,7 +291,9 @@ export function getEventUrgency(
   // known" and produces no `missed`.
   if (hasEnded && event.is_mandatory && event.user_attended === false && !onLeave) return 'missed';
 
-  if (!hasEnded && !event.user_rsvp_status) {
+  // Past its RSVP deadline the server refuses every answer, so there is
+  // nothing left for the member to clear.
+  if (!event.user_rsvp_status && !isRsvpClosed(event, now)) {
     // A deadline about to pass outranks the window: a mandatory event whose
     // RSVP closes in two days needs the answer now, however far off it starts.
     if (

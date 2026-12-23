@@ -41,7 +41,11 @@ const EventGuestHeadcountCard: React.FC<EventGuestHeadcountCardProps> = ({ event
     try {
       const updated = await eventService.setGuestHeadcount(event.id, value);
       onSaved(updated);
-      toast.success(value == null ? 'Headcount cleared.' : `Headcount saved: ${formatNumber(value)} guests.`);
+      toast.success(
+        value == null
+          ? 'Headcount cleared.'
+          : `Headcount saved: ${formatNumber(value)} ${value === 1 ? 'guest' : 'guests'}.`
+      );
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Could not save the headcount'));
     } finally {

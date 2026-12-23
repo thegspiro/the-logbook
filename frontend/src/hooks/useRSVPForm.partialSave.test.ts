@@ -116,12 +116,11 @@ describe('useRSVPForm after the RSVP saved but its request did not', () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
-  it('saves a changed note and guest count instead of retrying only the request', async () => {
+  it('saves a changed note instead of retrying only the request', async () => {
     const { result } = await declineAndFailTheRequest();
 
     act(() => {
       result.current.setRsvpNotes('Covering at Station 2');
-      result.current.setGuestCount(1);
     });
     await act(async () => {
       await result.current.handleSubmit(submitEvent);
@@ -130,7 +129,7 @@ describe('useRSVPForm after the RSVP saved but its request did not', () => {
     expect(mockCreateOrUpdateRSVP).toHaveBeenCalledTimes(2);
     expect(mockCreateOrUpdateRSVP).toHaveBeenLastCalledWith(
       'e1',
-      expect.objectContaining({ status: 'not_going', notes: 'Covering at Station 2', guest_count: 1 })
+      expect.objectContaining({ status: 'not_going', notes: 'Covering at Station 2' })
     );
   });
 

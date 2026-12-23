@@ -15,6 +15,7 @@ import {
   getSeriesPhaseGateWarning,
   type PhaseGateOccurrence,
 } from '../utils/errorHandling';
+import { acceptedRsvpStatuses } from '../utils/eventHelpers';
 import { useTimezone } from './useTimezone';
 import { formatDateTime } from '../utils/dateFormatting';
 
@@ -296,6 +297,10 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
       resetExcuse();
     } else {
       resetForm();
+      // The first answer the event accepts: Going is refused where it is not
+      // one of them, and no radio would show it was what Submit would send.
+      const accepted = event ? acceptedRsvpStatuses(event) : [];
+      if (accepted[0] && !accepted.includes(RSVPStatusEnum.GOING)) setRsvpStatus(accepted[0]);
     }
     setAskToBeExcused(!excuseEligibility?.on_leave);
     setShowRSVPModal(true);
@@ -352,7 +357,9 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
           const asksDietary = event?.ask_dietary_restrictions === true;
           const rsvpPayload = {
             status: rsvpStatus,
-            guest_count: guestCount,
+            // Guests are asked for with Going alone, so a count typed before
+            // the answer changed goes with neither other answer.
+            guest_count: rsvpStatus === RSVPStatusEnum.GOING ? guestCount : 0,
             // Always sent, with an explicit null to clear: the modal prefills
             // notes from the existing RSVP, so a blank box here means the
             // member actually deleted it, not "unknown" (contrast the two
@@ -407,8 +414,9 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
             }
             toast.success(`RSVP applied to ${result.rsvp_count} events in the series`);
           } else {
+            let saved: { status?: RSVPStatus } | undefined;
             try {
-              await eventService.createOrUpdateRSVP(eventId, rsvpPayload);
+              saved = await eventService.createOrUpdateRSVP(eventId, rsvpPayload);
             } catch (err) {
               // Soft pipeline phase gate — confirm, then retry with override.
               const warning = getPhaseGateWarning(err);
@@ -425,9 +433,15 @@ export const useRSVPForm = ({ eventId, event, onSuccess, excuse, declineNoteDefa
                 setSubmitting(false);
                 return;
               }
-              await eventService.createOrUpdateRSVP(eventId, rsvpPayload, true);
+              saved = await eventService.createOrUpdateRSVP(eventId, rsvpPayload, true);
             }
-            toast.success('RSVP submitted successfully');
+            // The server's answer, not the one asked for: Going to a full
+            // event is a place in the queue, not a seat.
+            if (saved?.status === RSVPStatusEnum.WAITLISTED) {
+              toast.success("This event is full. You're on the waitlist.");
+            } else {
+              toast.success('RSVP submitted successfully');
+            }
           }
           setRsvpChangedSinceSave(false);
         }

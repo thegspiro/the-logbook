@@ -36,7 +36,8 @@ import { eventService } from '../services/api';
 import { eventService as eventServiceDirect } from '../services/eventServices';
 import type { CSVImportRowError } from '../services/eventServices';
 import type { EventListItem, EventType, EventCategoryConfig, RSVPCreate, EventTemplate } from '../types/event';
-import { getEventTypeLabel, getEventUrgency, isUrgentEventState } from '../utils/eventHelpers';
+import { getEventKindLabel, getEventTypeLabel, getEventUrgency, isUrgentEventState } from '../utils/eventHelpers';
+import { loadAllEvents } from '../utils/loadAllEvents';
 import { EventListCard } from '../components/events/EventListCard';
 import { NeedsYouBand } from '../components/events/NeedsYouBand';
 import { useAuthStore } from '../stores/authStore';
@@ -133,6 +134,10 @@ export const EventsPage: React.FC = () => {
   const [visibleTypes, setVisibleTypes] = useState<EventType[]>(ALL_EVENT_TYPES);
   const [mandatoryRsvpWindowDays, setMandatoryRsvpWindowDays] = useState(EVENT_MANDATORY_RSVP_WINDOW_DAYS);
   const [customCategories, setCustomCategories] = useState<EventCategoryConfig[]>([]);
+  const categoryLabels = useMemo(
+    () => Object.fromEntries(customCategories.map((c) => [c.value, c.label])),
+    [customCategories]
+  );
   const [visibleCustomCategories, setVisibleCustomCategories] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
@@ -381,8 +386,13 @@ export const EventsPage: React.FC = () => {
    * shown, because the RSVP itself succeeded and the only casualty is a
    * slightly stale seat count.
    */
+  // Only the newest load may fill the grid: a slow answer for the tab the
+  // member just left would otherwise land under the one they chose.
+  const latestLoad = React.useRef(0);
   const fetchEvents = useCallback(
     async (background = false) => {
+      const load = ++latestLoad.current;
+      const isLatest = () => load === latestLoad.current;
       try {
         if (!background) {
           setLoading(true);
@@ -400,15 +410,15 @@ export const EventsPage: React.FC = () => {
             include_drafts: seesDrafts,
             limit: 500,
           });
+          if (!isLatest()) return;
           const end = new Date(range.end).getTime();
           setEvents(data.filter((e) => new Date(e.start_datetime).getTime() < end));
           return;
         }
-        const params = showPastEvents
-          ? { end_before: new Date().toISOString(), include_drafts: seesDrafts }
-          : { end_after: new Date().toISOString(), include_drafts: seesDrafts };
-        const data = await eventService.getEvents(params);
-        setEvents(data);
+        const data = showPastEvents
+          ? await eventService.getEvents({ end_before: new Date().toISOString(), include_drafts: seesDrafts })
+          : await loadAllEvents({ end_after: new Date().toISOString(), include_drafts: seesDrafts });
+        if (isLatest()) setEvents(data);
       } catch (err: unknown) {
         if (background) {
           errorTracker.logError(
@@ -417,9 +427,11 @@ export const EventsPage: React.FC = () => {
           );
           return;
         }
-        setError('Failed to load events.');
+        if (isLatest()) setError('Failed to load events.');
       } finally {
-        if (!background) setLoading(false);
+        // A background refresh can overtake the first load, and then it is the
+        // one that ends the skeletons.
+        if (isLatest()) setLoading(false);
       }
     },
     [showPastEvents, seesDrafts, nextThirtyDays, tz]
@@ -665,7 +677,7 @@ export const EventsPage: React.FC = () => {
       const headers = ['Title', 'Type', 'Date', 'Location', 'Mandatory', 'Cancelled', 'Source'];
       const rows = events.map((e) => [
         e.title,
-        getEventTypeLabel(e.event_type),
+        getEventKindLabel(e, categoryLabels),
         formatShortDateTime(e.start_datetime, tz),
         // A listed location is held as location_name, with location null.
         e.location_name || e.location || '',
@@ -675,7 +687,7 @@ export const EventsPage: React.FC = () => {
       ]);
       downloadCsv(buildCsv([headers, ...rows]), filename);
     },
-    [tz]
+    [tz, categoryLabels]
   );
 
   const handleExportCSV = useCallback(() => {
@@ -712,8 +724,8 @@ export const EventsPage: React.FC = () => {
         const newEvent = await eventService.duplicateEvent(eventId);
         toast.success('Event duplicated as a draft');
         void navigate(`/events/${newEvent.id}`);
-      } catch {
-        toast.error('Failed to duplicate event');
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, 'Failed to duplicate event'));
       }
     },
     [navigate]
@@ -744,6 +756,8 @@ export const EventsPage: React.FC = () => {
     if (selected.length === 0) return;
     exportEventsToCsv(selected, `events-selected-${getTodayLocalDate(tz)}.csv`);
   }, [exportEventsToCsv, sortedEvents, selectedEvents, tz]);
+
+  const cancellableCount = sortedEvents.filter((e) => selectedEvents.has(e.id) && !e.is_cancelled).length;
 
   const handleCancelSelected = useCallback(async () => {
     const selected = sortedEvents.filter((e) => selectedEvents.has(e.id) && !e.is_cancelled);
@@ -812,8 +826,8 @@ export const EventsPage: React.FC = () => {
       if (result.errors.length > 0 && result.imported_count === 0) {
         toast.error('No events were imported. Check the errors below.');
       }
-    } catch {
-      toast.error('Failed to import CSV file');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to import CSV file'));
     } finally {
       setImportLoading(false);
     }
@@ -1298,7 +1312,7 @@ export const EventsPage: React.FC = () => {
 
         {/* Events: Calendar or List View */}
         {viewMode === 'calendar' ? (
-          <CalendarView events={sortedEvents} timezone={tz} />
+          <CalendarView events={sortedEvents} timezone={tz} categoryLabels={categoryLabels} />
         ) : paginatedEvents.length === 0 ? (
           showEmptyState ? (
             <EmptyState
@@ -1373,6 +1387,7 @@ export const EventsPage: React.FC = () => {
                   onQuickRSVP={handleQuickRSVPAction}
                   onStartChangeRsvp={handleStartChangeRsvp}
                   onCancelChangeRsvp={handleCancelChangeRsvp}
+                  categoryLabels={categoryLabels}
                 />
               ))}
             </div>
@@ -1614,10 +1629,14 @@ export const EventsPage: React.FC = () => {
             className="modal-panel-scroll relative mx-4 w-full max-w-md p-6"
           >
             <h3 id="cancel-events-title" className="text-theme-text-primary mb-2 text-lg font-medium">
-              Cancel {selectedEvents.size} Event{selectedEvents.size !== 1 ? 's' : ''}?
+              Cancel {cancellableCount} Event{cancellableCount !== 1 ? 's' : ''}?
             </h3>
             <p className="text-theme-text-secondary mb-4 text-sm">
               The selected events will be cancelled without notifying members. You can&apos;t undo this.
+              {selectedEvents.size > cancellableCount &&
+                ` ${selectedEvents.size - cancellableCount} of the ${selectedEvents.size} selected ${
+                  selectedEvents.size - cancellableCount === 1 ? 'is' : 'are'
+                } already cancelled.`}
             </p>
             <div className="flex justify-end gap-3">
               <button

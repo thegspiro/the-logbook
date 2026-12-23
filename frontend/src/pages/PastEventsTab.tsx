@@ -8,8 +8,9 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { eventService } from '../services/api';
+import { useEventCategoryLabels } from '../hooks/useEventCategoryLabels';
 import type { EventListItem } from '../types/event';
-import { getEventTypeLabel, getEventTypeBadgeColor } from '../utils/eventHelpers';
+import { getEventKindLabel, getEventTypeLabel, getEventTypeBadgeColor } from '../utils/eventHelpers';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatShortDateTime } from '../utils/dateFormatting';
 import { EventType as EventTypeEnum } from '../constants/enums';
@@ -21,6 +22,7 @@ const PastEventsTab: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const tz = useTimezone();
+  const categoryLabels = useEventCategoryLabels(events.some((e) => Boolean(e.custom_category)));
 
   useEffect(() => {
     void fetchPastEvents();
@@ -177,7 +179,7 @@ const PastEventsTab: React.FC = () => {
                       <span
                         className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getEventTypeBadgeColor(event.event_type)}`}
                       >
-                        {getEventTypeLabel(event.event_type)}
+                        {getEventKindLabel(event, categoryLabels)}
                       </span>
                       {event.is_mandatory && (
                         <span className="inline-flex items-center rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-medium text-orange-800 dark:bg-orange-500/20 dark:text-orange-400">

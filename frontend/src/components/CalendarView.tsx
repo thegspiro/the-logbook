@@ -10,13 +10,17 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { Link } from 'react-router';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 import type { EventListItem } from '../types/event';
-import { getEventTypeLabel, getEventTypeBadgeColor } from '../utils/eventHelpers';
+import { getEventKindLabel, getEventTypeBadgeColor } from '../utils/eventHelpers';
 import { formatCalendarDate, formatTime } from '../utils/dateFormatting';
 
 interface CalendarViewProps {
   events: EventListItem[];
   timezone?: string;
+  /** The department's own event categories, value to name. */
+  categoryLabels?: Record<string, string>;
 }
+
+const NO_CATEGORIES: Record<string, string> = {};
 
 const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
@@ -93,13 +97,15 @@ const isoToDateKey = (iso: string, timezone?: string): string => {
   return new Intl.DateTimeFormat('en-CA', opts).format(date);
 };
 
-export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone }) => {
-  const today = useMemo(() => new Date(), []);
-  const [currentYear, setCurrentYear] = useState(today.getFullYear());
-  const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone, categoryLabels = NO_CATEGORIES }) => {
+  // The department's date, as the events are keyed: a viewer elsewhere, or in
+  // the evening here, would otherwise see the ring on the wrong day.
+  const todayKey = isoToDateKey(new Date().toISOString(), timezone);
+  const todayYear = Number(todayKey.slice(0, 4));
+  const todayMonth = Number(todayKey.slice(5, 7)) - 1;
+  const [shown, setShown] = useState({ year: todayYear, month: todayMonth });
+  const { year: currentYear, month: currentMonth } = shown;
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-
-  const todayKey = toDateKey(today);
 
   // Build a map from date key -> events on that day
   const eventsByDate = useMemo(() => {
@@ -120,32 +126,19 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone }) 
   const calendarDays = useMemo(() => getCalendarDays(currentYear, currentMonth), [currentYear, currentMonth]);
 
   const goToPreviousMonth = useCallback(() => {
-    setCurrentMonth((prev) => {
-      if (prev === 0) {
-        setCurrentYear((y) => y - 1);
-        return 11;
-      }
-      return prev - 1;
-    });
+    setShown(({ year, month }) => (month === 0 ? { year: year - 1, month: 11 } : { year, month: month - 1 }));
     setSelectedDate(null);
   }, []);
 
   const goToNextMonth = useCallback(() => {
-    setCurrentMonth((prev) => {
-      if (prev === 11) {
-        setCurrentYear((y) => y + 1);
-        return 0;
-      }
-      return prev + 1;
-    });
+    setShown(({ year, month }) => (month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 }));
     setSelectedDate(null);
   }, []);
 
   const goToToday = useCallback(() => {
-    setCurrentYear(today.getFullYear());
-    setCurrentMonth(today.getMonth());
+    setShown({ year: todayYear, month: todayMonth });
     setSelectedDate(todayKey);
-  }, [today, todayKey]);
+  }, [todayYear, todayMonth, todayKey]);
 
   const selectedEvents = useMemo(() => {
     if (!selectedDate) return [];
@@ -293,7 +286,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ events, timezone }) 
                       <span
                         className={`inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-medium ${getEventTypeBadgeColor(event.event_type)}`}
                       >
-                        {getEventTypeLabel(event.event_type)}
+                        {getEventKindLabel(event, categoryLabels)}
                       </span>
                       <span className="text-theme-text-muted text-xs">
                         {formatTime(event.start_datetime, timezone)}

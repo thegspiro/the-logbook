@@ -101,7 +101,10 @@ export const GuestCheckInQRCard: React.FC<GuestCheckInQRCardProps> = ({
       eventService
         .getGuestCheckInLink(eventId)
         .then((value) => {
-          if (!cancelled && value.guest_token) setLink(value);
+          if (!cancelled && value.guest_token) {
+            setLink(value);
+            setFailed(null);
+          }
         })
         .catch(() => undefined);
     }, REFRESH_INTERVAL_MS);

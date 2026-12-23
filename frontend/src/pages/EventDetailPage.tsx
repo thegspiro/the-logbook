@@ -28,7 +28,14 @@ import { useAuthStore } from '../stores/authStore';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { EventTypeBadge } from '../components/EventTypeBadge';
 import { RSVPStatusBadge } from '../components/RSVPStatusBadge';
-import { downloadICSFile, SHARED_REQUEST_NOTE, standingRequests } from '../utils/eventHelpers';
+import {
+  downloadICSFile,
+  getEventKindLabel,
+  getRSVPStatusLabel,
+  SHARED_REQUEST_NOTE,
+  standingRequests,
+} from '../utils/eventHelpers';
+import { useEventCategoryLabels } from '../hooks/useEventCategoryLabels';
 import {
   formatDate,
   formatDateTime,
@@ -42,7 +49,7 @@ import { useTimezone } from '../hooks/useTimezone';
 import { useRSVPForm } from '../hooks/useRSVPForm';
 import { useEventNotifications } from '../hooks/useEventNotifications';
 import { useOverrideAttendance } from '../hooks/useOverrideAttendance';
-import { EventType as EventTypeEnum, RSVPStatus as RSVPStatusEnum } from '../constants/enums';
+import { EventType as EventTypeEnum, RSVPStatus as RSVPStatusEnum, TRAINING_TYPE_LABELS } from '../constants/enums';
 import { declineNoteDefault, hasAttendanceWaivers } from '../utils/attendanceWaivers';
 import {
   BookOpen,
@@ -74,7 +81,7 @@ import { EventRecurrenceInfo } from '../components/event-detail/EventRecurrenceI
 import { EventNotificationPanel } from '../components/event-detail/EventNotificationPanel';
 import { errorTracker } from '../services/errorTracking';
 import { getErrorDetail, getErrorMessage } from '../utils/errorHandling';
-import { EventRSVPSection } from '../components/event-detail/EventRSVPSection';
+import { EventRSVPSection, RSVP_HISTORY_LIMIT } from '../components/event-detail/EventRSVPSection';
 import { EventAttendeesCard } from '../components/event-detail/EventAttendeesCard';
 import { EventDetailTabs } from '../components/event-detail/EventDetailTabs';
 import { EventSummaryStrip } from '../components/event-detail/EventSummaryStrip';
@@ -299,6 +306,7 @@ export const EventDetailPage: React.FC = () => {
 
   const { checkPermission, user: currentUser } = useAuthStore();
   const tz = useTimezone();
+  const categoryLabels = useEventCategoryLabels(Boolean(event?.custom_category));
   const canManage = checkPermission('events.manage');
   // The attendance tools (roster, add, check in, remove) also reach
   // training.manage on a Training event and the event's own organizer pair.
@@ -550,7 +558,7 @@ export const EventDetailPage: React.FC = () => {
     if (!eventId) return;
 
     try {
-      const data = await eventService.getRSVPHistory(eventId, 50);
+      const data = await eventService.getRSVPHistory(eventId, RSVP_HISTORY_LIMIT);
       setRsvpHistory(data);
     } catch {
       // Silently fail — history is supplementary info
@@ -580,7 +588,10 @@ export const EventDetailPage: React.FC = () => {
   const printRoster = () => {
     if (!rsvps || !event) return;
     const printWindow = window.open('', '_blank');
-    if (!printWindow) return;
+    if (!printWindow) {
+      toast.error('Your browser blocked the roster window. Allow pop-ups for this site and try again.');
+      return;
+    }
 
     const esc = (s: string) =>
       s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -589,7 +600,7 @@ export const EventDetailPage: React.FC = () => {
         (r) => `
       <tr>
         <td style="padding:8px;border:1px solid #ddd">${esc(r.user_name ?? '')}</td>
-        <td style="padding:8px;border:1px solid #ddd">${esc(r.status)}</td>
+        <td style="padding:8px;border:1px solid #ddd">${esc(getRSVPStatusLabel(r.status))}</td>
         <td style="padding:8px;border:1px solid #ddd">${r.checked_in ? 'Yes' : 'No'}</td>
         <td style="padding:8px;border:1px solid #ddd">${r.guest_count ?? 0}</td>
         <td style="padding:8px;border:1px solid #ddd"></td>
@@ -1168,7 +1179,8 @@ export const EventDetailPage: React.FC = () => {
   const editInHeader = !(isOngoing && !isAttendanceFinalized);
   // Not on a draft: the API refuses reminders for an unpublished event,
   // which members cannot see yet.
-  const canSendReminders = !event.is_cancelled && !isAttendanceFinalized && !event.is_draft;
+  // Gone with the event itself: a reminder that it is coming up is refused then.
+  const canSendReminders = !event.is_cancelled && !isAttendanceFinalized && !event.is_draft && !isEventOver;
   const menuItemClass =
     'text-theme-text-secondary hover:bg-theme-surface-hover w-full px-4 py-2.5 text-left text-sm disabled:opacity-50';
   const menuGroupClass = 'text-theme-text-muted px-4 pt-2 pb-1 text-xs font-semibold';
@@ -1299,7 +1311,7 @@ export const EventDetailPage: React.FC = () => {
           subtitle={
             <>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <EventTypeBadge type={event.event_type} size="sm" />
+                <EventTypeBadge type={event.event_type} label={getEventKindLabel(event, categoryLabels)} size="sm" />
                 {event.is_draft && (
                   <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700 dark:bg-gray-500/20 dark:text-gray-300">
                     Draft
@@ -1824,7 +1836,7 @@ export const EventDetailPage: React.FC = () => {
                               <p className="text-theme-text-muted mt-1 text-sm">{event.location_details}</p>
                             )}
                             <a
-                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location_name || event.location || '')}`}
+                              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location_address || event.location_name || event.location || '')}`}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="touch:min-h-11 mt-1 inline-flex items-center gap-1 text-sm text-red-600 hover:text-red-700 dark:text-red-400"
@@ -1906,7 +1918,9 @@ export const EventDetailPage: React.FC = () => {
                       <div className="mb-4 flex items-center">
                         <BookOpen className="mr-2 h-5 w-5" aria-hidden="true" />
                         <h2 className="text-theme-text-primary text-lg font-medium">
-                          {event.event_type === EventTypeEnum.TRAINING ? 'Training Session Details' : 'Event Details'}
+                          {event.event_type === EventTypeEnum.TRAINING
+                            ? 'Training Session Details'
+                            : 'Additional Details'}
                         </h2>
                       </div>
 
@@ -1939,10 +1953,9 @@ export const EventDetailPage: React.FC = () => {
                             {!trainingSessionReported && event.custom_fields.training_type && (
                               <div>
                                 <p className="text-theme-text-secondary text-sm font-medium">Training Type</p>
-                                <p className="text-theme-text-primary text-sm capitalize">
-                                  {typeof event.custom_fields.training_type === 'string'
-                                    ? event.custom_fields.training_type.replace('_', ' ')
-                                    : event.custom_fields.training_type}
+                                <p className="text-theme-text-primary text-sm">
+                                  {TRAINING_TYPE_LABELS[String(event.custom_fields.training_type)] ??
+                                    event.custom_fields.training_type}
                                 </p>
                               </div>
                             )}

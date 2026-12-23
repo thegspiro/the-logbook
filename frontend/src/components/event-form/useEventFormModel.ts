@@ -71,6 +71,8 @@ const deadlineOnTheClock = (deadlineWallMs: number, startWallMs: number, startLo
   return formatForDateTimeInput(new Date(deadlineWallMs <= startWallMs ? Math.min(instant, start) : instant), tz);
 };
 
+const START_DATE_FIRST = 'Set a start date first';
+
 export const useEventFormModel = ({
   initialData,
   onSubmit,
@@ -251,7 +253,7 @@ export const useEventFormModel = ({
     });
   };
 
-  // Conflict detection: check if the selected time range overlaps with user's existing events.
+  // Conflict detection: check if the selected time range overlaps with another upcoming event.
   // Form values are datetime-local strings in the org's timezone; userEvents have UTC ISO strings.
   // Convert form values to UTC before comparing.
   const conflicts = useMemo(() => {
@@ -428,6 +430,7 @@ export const useEventFormModel = ({
   };
 
   const handleStartDateChange = (startDate: string) => {
+    if (startDate) setError((shown) => (shown === START_DATE_FIRST ? null : shown));
     const changes: Partial<EventCreate> = { start_datetime: startDate };
     if (!formData.end_datetime && startDate) {
       // Auto-set end date to 2 hours later if not already set
@@ -461,7 +464,7 @@ export const useEventFormModel = ({
 
   const setDuration = (hours: number) => {
     if (!formData.start_datetime) {
-      setError('Set a start date first');
+      setError(START_DATE_FIRST);
       return;
     }
     const startUtc = localToUTC(formData.start_datetime, tz);
@@ -491,7 +494,10 @@ export const useEventFormModel = ({
     if (checked) {
       update({ allowed_rsvp_statuses: [...statuses, status] });
     } else {
-      update({ allowed_rsvp_statuses: statuses.filter((s) => s !== status) });
+      const left = statuses.filter((s) => s !== status);
+      // An event with no answers is one nobody can answer, and the server
+      // reads an empty list as its default pair.
+      if (left.length > 0) update({ allowed_rsvp_statuses: left });
     }
   };
 

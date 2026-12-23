@@ -5,6 +5,7 @@ import type { QRCheckInData, RSVP } from '../types/event';
 import { toAppError, getPhaseGateWarning } from '../utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
 import { formatDateTime, formatTime } from '../utils/dateFormatting';
+import { getEventTypeLabel } from '../utils/eventHelpers';
 import { EventType as EventTypeEnum } from '../constants/enums';
 
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -411,7 +412,7 @@ const EventSelfCheckInPage: React.FC = () => {
             {qrData?.event_type && (
               <p className="flex items-start">
                 <span className="w-24 font-medium">Type:</span>
-                <span className="flex-1 capitalize">{qrData.event_type.replace('_', ' ')}</span>
+                <span className="flex-1">{getEventTypeLabel(qrData.event_type)}</span>
               </p>
             )}
 

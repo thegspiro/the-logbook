@@ -260,6 +260,39 @@ describe('EventDetailPage', () => {
     });
   });
 
+  describe('what the page names and offers', () => {
+    const open = async (event: Partial<Event>) => {
+      mockCheckPermission.mockReturnValue(true);
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...mockEvent, ...event });
+      vi.mocked(eventService.getEventRSVPs).mockResolvedValue([]);
+      vi.mocked(eventService.getEventStats).mockResolvedValue(mockStats);
+      const view = renderWithRouter(<EventDetailPage />);
+      await screen.findByRole('heading', { level: 1 });
+      return view;
+    };
+
+    it('sends the street address to the map, not only the name of the place', async () => {
+      await open({ location_id: 'loc-1', location_name: 'Station 1', location_address: '6950 Main St, Springfield' });
+
+      expect(screen.getByRole('link', { name: /get directions/i })).toHaveAttribute(
+        'href',
+        expect.stringContaining(encodeURIComponent('6950 Main St, Springfield'))
+      );
+    });
+
+    it('offers reminders only until the event is over', async () => {
+      const { unmount } = await open({});
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'More' }));
+      expect(screen.getByRole('button', { name: 'Remind Non-respondents' })).toBeInTheDocument();
+      unmount();
+
+      await open({ start_datetime: '2020-04-15T18:00:00Z', end_datetime: '2020-04-15T20:00:00Z' });
+      await user.click(screen.getByRole('button', { name: 'More' }));
+      expect(screen.queryByRole('button', { name: 'Remind Non-respondents' })).not.toBeInTheDocument();
+    });
+  });
+
   describe('Loading State', () => {
     it('should display loading spinner initially', () => {
       vi.mocked(eventService.getEvent).mockImplementation(() => new Promise(() => {}));

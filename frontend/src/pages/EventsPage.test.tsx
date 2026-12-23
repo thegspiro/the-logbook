@@ -125,6 +125,27 @@ describe('EventsPage', () => {
     });
   });
 
+  describe('Cancelling several at once', () => {
+    it('counts only the events there are left to cancel', async () => {
+      mockAuthState.checkPermission = vi.fn().mockReturnValue(true);
+      vi.mocked(eventService.getEvents).mockReset();
+      vi.mocked(eventService.getEvents).mockResolvedValue(mockEvents);
+      const user = userEvent.setup();
+      renderWithRouter(<EventsPage />);
+      await screen.findByText('CPR Training');
+
+      await user.click(screen.getByRole('button', { name: /More/ }));
+      await user.click(screen.getByRole('button', { name: 'Select Events' }));
+      await user.click(screen.getByRole('button', { name: 'Select CPR Training' }));
+      await user.click(screen.getByRole('button', { name: 'Select Annual Fundraiser Gala' }));
+      await user.click(screen.getByRole('button', { name: 'Cancel Selected' }));
+
+      const dialog = await screen.findByRole('dialog');
+      expect(dialog).toHaveTextContent('Cancel 1 Event?');
+      expect(dialog).toHaveTextContent('1 of the 2 selected is already cancelled.');
+    });
+  });
+
   describe('Error State', () => {
     it('should display error message when API call fails', async () => {
       vi.mocked(eventService.getEvents).mockRejectedValue(new Error('Network error'));
@@ -1019,6 +1040,8 @@ describe('EventsPage', () => {
         expect(eventService.getEvents).toHaveBeenLastCalledWith({
           end_after: '2026-11-01T03:00:00.000Z',
           include_drafts: true,
+          skip: 0,
+          limit: 500,
         })
       );
       expect(screen.queryByRole('button', { name: 'Clear filter: next 30 days' })).not.toBeInTheDocument();
@@ -1032,6 +1055,8 @@ describe('EventsPage', () => {
       expect(eventService.getEvents).toHaveBeenCalledWith({
         end_after: '2026-11-01T03:00:00.000Z',
         include_drafts: true,
+        skip: 0,
+        limit: 500,
       });
       expect(screen.queryByRole('button', { name: 'Clear filter: next 30 days' })).not.toBeInTheDocument();
     });

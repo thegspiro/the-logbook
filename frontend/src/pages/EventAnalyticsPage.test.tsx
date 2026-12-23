@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { expect, it, vi } from 'vitest';
 
@@ -47,4 +47,31 @@ it('labels each month of the trend on two lines, so neither part is cut off', as
   expect(within(chart).getByText('Jan')).toBeInTheDocument();
   expect(within(chart).getByText('Feb')).toBeInTheDocument();
   expect(within(chart).getAllByText('2026')).toHaveLength(2);
+});
+
+it('keeps the newest period on the screen when an older answer arrives last', async () => {
+  let answerFirst: (summary: Record<string, unknown>) => void = () => undefined;
+  const first = new Promise<Record<string, unknown>>((resolve) => {
+    answerFirst = resolve;
+  });
+  vi.mocked(eventService.getAnalyticsSummary).mockReset();
+  vi.mocked(eventService.getAnalyticsSummary)
+    .mockReturnValueOnce(first)
+    .mockResolvedValue({ monthly_event_counts: [{ month: '2026-02', count: 1 }] });
+  render(
+    <MemoryRouter>
+      <EventAnalyticsPage />
+    </MemoryRouter>
+  );
+  fireEvent.change(screen.getByLabelText('Start date'), { target: { value: '2026-02-01' } });
+  await screen.findByText('Feb');
+
+  await act(async () => {
+    answerFirst({ monthly_event_counts: [{ month: '2025-11', count: 4 }] });
+    await first;
+  });
+
+  expect(screen.getByText('Feb')).toBeInTheDocument();
+  expect(screen.queryByText('Nov')).not.toBeInTheDocument();
+  expect(screen.getByTitle(/: 1 event$/)).toBeInTheDocument();
 });

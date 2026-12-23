@@ -182,6 +182,10 @@ class RequestPipelineUpdate(BaseModel):
 # request without an explicit end time. 30 days clears any real event (a
 # multi-day fair included) by a wide margin, so nothing legitimate is refused.
 MAX_EVENT_DURATION_MINUTES = 30 * 24 * 60
+# A check-in window opens or stays open a day at most. One limit for an event,
+# a series, a template and the department's defaults: a template saved with more
+# made events that were refused.
+MAX_CHECK_IN_MARGIN_MINUTES = 1440
 
 # The most occurrences one recurring series may have; create_recurring_events
 # refuses more. The waiver series submission takes this many, as the form
@@ -204,8 +208,12 @@ class EventDefaultsUpdate(BaseModel):
 
     event_type: Optional[str] = Field(None, max_length=100)
     check_in_window_type: Optional[str] = Field(None, max_length=50)
-    check_in_minutes_before: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    check_in_minutes_after: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    check_in_minutes_before: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
+    check_in_minutes_after: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
     require_checkout: Optional[bool] = None
     requires_rsvp: Optional[bool] = None
     allowed_rsvp_statuses: Optional[List[str]] = None
@@ -411,13 +419,13 @@ class EventBase(BaseModel):
     check_in_minutes_before: Optional[int] = Field(
         default=60,
         ge=0,
-        le=1440,
+        le=MAX_CHECK_IN_MARGIN_MINUTES,
         description="Minutes before event start to allow check-in",
     )
     check_in_minutes_after: Optional[int] = Field(
         default=15,
         ge=0,
-        le=1440,
+        le=MAX_CHECK_IN_MARGIN_MINUTES,
         description="For 'window' type: minutes after event start",
     )
     require_checkout: bool = Field(
@@ -615,8 +623,12 @@ class EventUpdate(_AudienceRequest):
     reminder_target: Optional[str] = Field(None, pattern="^(going|all|none)$")
     reminder_schedule: Optional[List[ReminderLeadHours]] = None
     check_in_window_type: Optional[str] = None
-    check_in_minutes_before: Optional[int] = Field(None, ge=0, le=1440)
-    check_in_minutes_after: Optional[int] = Field(None, ge=0, le=1440)
+    check_in_minutes_before: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
+    check_in_minutes_after: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
     # Omitted leaves it alone; null or 0 clears it. Changing it moves the
     # event's volunteer signup sheet, as changing the start does.
     volunteer_setup_minutes: Optional[int] = Field(
@@ -924,6 +936,9 @@ class EventResponse(EventBase, UTCResponseBase):
     # stored (owner decision 2026-12-01).
     user_on_leave: bool = False
     location_name: Optional[str] = None  # Name of the location if location_id is set
+    # The picked location's street address, for directions: its name ("Station 1")
+    # finds any station anywhere. None when no address is recorded.
+    location_address: Optional[str] = None
 
     # Waitlist standing for the calling member. Both are per-request rather
     # than per-event, so they are supplied by the endpoint, not read off the
@@ -1711,7 +1726,9 @@ class EventTemplateCreate(BaseModel):
     default_location_id: Optional[UUID] = None
     default_location: Optional[str] = Field(None, max_length=300)
     default_location_details: Optional[str] = None
-    default_duration_minutes: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_duration_minutes: Optional[int] = Field(
+        None, ge=1, le=MAX_EVENT_DURATION_MINUTES
+    )
     # The volunteer setup time an event made from the template starts with.
     default_volunteer_setup_minutes: Optional[int] = Field(
         None, ge=0, le=MAX_VOLUNTEER_SETUP_MINUTES
@@ -1723,8 +1740,12 @@ class EventTemplateCreate(BaseModel):
     ask_dietary_restrictions: bool = False
     attendee_visibility: Optional[str] = Field(None, max_length=20)
     check_in_window_type: Optional[str] = None
-    check_in_minutes_before: Optional[int] = Field(default=60, ge=0, le=INT32_MAX)
-    check_in_minutes_after: Optional[int] = Field(default=15, ge=0, le=INT32_MAX)
+    check_in_minutes_before: Optional[int] = Field(
+        default=60, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
+    check_in_minutes_after: Optional[int] = Field(
+        default=15, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
     require_checkout: bool = False
     send_reminders: bool = True
     reminder_target: str = Field(default="going", pattern="^(going|all|none)$")
@@ -1770,7 +1791,9 @@ class EventTemplateUpdate(BaseModel):
     default_location_id: Optional[UUID] = None
     default_location: Optional[str] = Field(None, max_length=300)
     default_location_details: Optional[str] = None
-    default_duration_minutes: Optional[int] = Field(None, ge=1, le=INT32_MAX)
+    default_duration_minutes: Optional[int] = Field(
+        None, ge=1, le=MAX_EVENT_DURATION_MINUTES
+    )
     default_volunteer_setup_minutes: Optional[int] = Field(
         None, ge=0, le=MAX_VOLUNTEER_SETUP_MINUTES
     )
@@ -1781,8 +1804,12 @@ class EventTemplateUpdate(BaseModel):
     ask_dietary_restrictions: Optional[bool] = None
     attendee_visibility: Optional[str] = Field(None, max_length=20)
     check_in_window_type: Optional[str] = None
-    check_in_minutes_before: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    check_in_minutes_after: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    check_in_minutes_before: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
+    check_in_minutes_after: Optional[int] = Field(
+        None, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
     require_checkout: Optional[bool] = None
     send_reminders: Optional[bool] = None
     reminder_target: Optional[str] = Field(None, pattern="^(going|all|none)$")
@@ -2045,8 +2072,12 @@ class RecurringEventCreate(_AudienceRequest):
     reminder_target: str = Field(default="going", pattern="^(going|all|none)$")
     reminder_schedule: List[ReminderLeadHours] = Field(default=[24])
     check_in_window_type: Optional[str] = Field(default="flexible")
-    check_in_minutes_before: Optional[int] = Field(default=60, ge=0, le=INT32_MAX)
-    check_in_minutes_after: Optional[int] = Field(default=15, ge=0, le=INT32_MAX)
+    check_in_minutes_before: Optional[int] = Field(
+        default=60, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
+    check_in_minutes_after: Optional[int] = Field(
+        default=15, ge=0, le=MAX_CHECK_IN_MARGIN_MINUTES
+    )
     require_checkout: bool = False
     allow_guest_check_in: bool = False
     guest_check_in_creates_prospect: bool = False

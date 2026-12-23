@@ -106,3 +106,12 @@ describe('LinkedEventsSection switching applicant', () => {
     expect(screen.getByText('Drill Night')).toBeInTheDocument();
   });
 });
+
+it('says linked events could not be loaded instead of that there are none', async () => {
+  mockGetLinkedEvents.mockReset();
+  mockGetLinkedEvents.mockRejectedValue(new Error('offline'));
+
+  renderSection();
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Linked events could not be loaded.');
+});

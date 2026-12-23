@@ -28,6 +28,7 @@ vi.mock('./useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
 
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
+import toast from 'react-hot-toast';
 import { useRSVPForm } from './useRSVPForm';
 import type { Event } from '../types/event';
 
@@ -114,5 +115,48 @@ describe('useRSVPForm series phase gate (EV-23)', () => {
 
     expect(mockConfirm).not.toHaveBeenCalled();
     expect(result.current.submitError).toBe('Event not found');
+  });
+});
+
+describe('useRSVPForm answers', () => {
+  const submitEvent = { preventDefault: vi.fn() } as unknown as React.FormEvent;
+  const open = (event: Partial<Event>) => {
+    const onSuccess = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() => useRSVPForm({ eventId: 'e1', event: event as Event, onSuccess }));
+    act(() => result.current.openModal());
+    return result;
+  };
+
+  beforeEach(() => {
+    mockCreateOrUpdateRSVP.mockReset();
+    mockCreateOrUpdateRSVP.mockResolvedValue({ id: 'r1', status: 'going' });
+    vi.mocked(toast.success).mockReset();
+  });
+
+  it('starts on an answer the event accepts', () => {
+    expect(open({ id: 'e1', allowed_rsvp_statuses: ['maybe', 'not_going'] }).current.rsvpStatus).toBe('maybe');
+    expect(open({ id: 'e1' }).current.rsvpStatus).toBe('going');
+  });
+
+  it('sends no guests with an answer that brings none', async () => {
+    const result = open({ id: 'e1', allow_guests: true });
+    act(() => result.current.setGuestCount(3));
+    act(() => result.current.setRsvpStatus('not_going'));
+
+    await act(() => result.current.handleSubmit(submitEvent));
+
+    expect(mockCreateOrUpdateRSVP).toHaveBeenCalledWith(
+      'e1',
+      expect.objectContaining({ status: 'not_going', guest_count: 0 })
+    );
+  });
+
+  it('says a full event put the member on the waitlist', async () => {
+    mockCreateOrUpdateRSVP.mockResolvedValue({ id: 'r1', status: 'waitlisted' });
+    const result = open({ id: 'e1' });
+
+    await act(() => result.current.handleSubmit(submitEvent));
+
+    expect(toast.success).toHaveBeenCalledWith("This event is full. You're on the waitlist.");
   });
 });
