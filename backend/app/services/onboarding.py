@@ -41,6 +41,7 @@ from app.services.organization_service import OrganizationService
 from app.services.suggestion_service import SuggestionService
 from app.utils.minutes_attendance import NEW_DEPARTMENT_ATTENDANCE_LISTING
 from app.utils.minutes_settings import ATTENDANCE_LISTING_FLAG, MINUTES_SETTINGS_KEY
+from app.utils.org_locks import lock_organization_row
 from app.utils.positions import normalize_stored_positions
 
 # ── Modules the setup wizard offers ───────────────────────────────────────

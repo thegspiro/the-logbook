@@ -23,6 +23,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import Organization
+from app.utils.org_locks import lock_organization_row
 
 MemberView = Literal["determination", "standing", "full"]
 
@@ -61,13 +62,7 @@ async def set_member_view(
     """
     if view not in MEMBER_VIEWS:
         raise ValueError("Unknown member view")
-    org = (
-        await db.execute(
-            select(Organization)
-            .where(Organization.id == str(organization_id))
-            .with_for_update()
-        )
-    ).scalar_one_or_none()
+    org = await lock_organization_row(db, organization_id)
     if org is None:
         raise LookupError("Organization not found")
     settings: dict[str, Any] = copy.deepcopy(org.settings or {})  # pitfall #12

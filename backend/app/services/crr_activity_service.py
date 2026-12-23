@@ -55,6 +55,7 @@ from app.services.crr_catalogue_service import (
 from app.services.dashboard_widget_service import is_outreach_event
 from app.services.zip_lookup import lookup_zip, normalize_zip
 from app.utils.address_match import address_key
+from app.utils.org_locks import lock_organization_row
 
 #: Fields only crr.view_contact holders see or change.
 RESIDENT_FIELDS = (
@@ -751,9 +752,7 @@ class CrrActivityService:
                 f"Keep resident details between {MIN_RETENTION_MONTHS} and "
                 f"{MAX_RETENTION_MONTHS} months"
             )
-        org = await self.db.scalar(
-            select(Organization).where(Organization.id == str(organization_id))
-        )
+        org = await lock_organization_row(self.db, organization_id)
         if org is None:
             raise LookupError("Organization not found")
         settings = copy.deepcopy(org.settings or {})  # pitfall #12

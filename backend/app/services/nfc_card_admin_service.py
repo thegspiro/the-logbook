@@ -33,6 +33,7 @@ from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.services.nfc_card_status_sync import BLOCKED_MEMBER_STATUSES
 from app.services.nfc_tag_service import NfcTagService
 from app.utils.member_names import format_display_name
+from app.utils.org_locks import lock_organization_row
 from app.utils.sql_results import rows_affected
 
 SETTINGS_KEY = "nfc_id_cards"
@@ -553,7 +554,9 @@ class NfcCardAdminService:
     async def update_settings(
         self, organization_id: str, *, tap_retention_months: int
     ) -> Dict[str, Any]:
-        org = await self._org(organization_id)
+        org = await lock_organization_row(self.db, organization_id)
+        if org is None:
+            raise ValueError("Organization not found")
         # Deep copy, then reassign and flag: the section is a nested dict, and
         # a shallow copy would share it with SQLAlchemy's committed state and
         # turn the write into a silent no-op (Pitfall #12).

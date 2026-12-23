@@ -57,6 +57,7 @@ from app.services.security_monitoring import (
     ThreatLevel,
     security_monitor,
 )
+from app.utils.org_locks import lock_organization_row
 from app.utils.streamed_query import iter_row_batches
 
 router = APIRouter()
@@ -1224,7 +1225,9 @@ async def update_weekly_report_settings(
     """Turn the weekly security report on or off and choose its day and hour."""
     from app.services.security_weekly_report import write_schedule
 
-    organization = await _load_own_organization(db, current_user)
+    organization = await lock_organization_row(db, current_user.organization_id)
+    if organization is None:
+        raise HTTPException(status_code=404, detail="Organization not found")
     write_schedule(
         organization, enabled=data.enabled, weekday=data.weekday, hour=data.hour
     )

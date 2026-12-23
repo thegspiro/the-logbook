@@ -142,7 +142,11 @@ from app.utils.label_renderer import (
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates, reject_null_for_required
 from app.utils.name_matching import best_matches, normalize_name
-from app.utils.org_locks import INVENTORY_CATEGORY_NAMES, lock_organization_scope
+from app.utils.org_locks import (
+    INVENTORY_CATEGORY_NAMES,
+    lock_organization_row,
+    lock_organization_scope,
+)
 from app.utils.org_scoping import assert_in_org, is_in_org
 from app.utils.org_timezone import resolve_org_today, scheduling_timezone
 from app.utils.sql_results import rows_affected
@@ -792,9 +796,7 @@ class InventoryService:
         *exists* answers for the series being drawn from.
         """
         org_id = str(organization_id)
-        org = await self.db.scalar(
-            select(Organization).where(Organization.id == org_id).with_for_update()
-        )
+        org = await lock_organization_row(self.db, org_id)
         if org is None:
             raise ValueError("Organization not found")
 

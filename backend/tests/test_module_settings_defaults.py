@@ -261,6 +261,7 @@ def _legacy_service(enabled_modules: list[str]) -> OrganizationService:
             scalars=lambda: SimpleNamespace(first=lambda: status)
         )
     )
+    service.get_organization = AsyncMock()
     return service
 
 
@@ -274,7 +275,7 @@ async def test_the_legacy_record_leaves_unasked_modules_at_their_default():
     on by default — came out off, and after the 289504a34d3c backfill had
     already run there was nothing left to turn it back on.
     """
-    org = SimpleNamespace(settings={}, name="Old FD")
+    org = SimpleNamespace(id="org-1", settings={}, name="Old FD")
 
     resolved = await _legacy_service(
         ["members", "events", "training"]
@@ -294,7 +295,7 @@ async def test_the_legacy_record_keeps_a_module_it_named_that_setup_no_longer_of
     # An older wizard offered modules today's does not. A department that
     # enabled one then keeps it, and the legacy "documents" id still means
     # Custom Forms.
-    org = SimpleNamespace(settings={}, name="Old FD")
+    org = SimpleNamespace(id="org-1", settings={}, name="Old FD")
 
     resolved = await _legacy_service(
         ["members", "communications", "documents"]

@@ -66,6 +66,7 @@ from app.services.outreach_feedback_notice_service import (
     is_low_rating,
     low_rating_clause,
 )
+from app.utils.org_locks import lock_organization_row
 
 FORM_SETTING = "feedback_form_id"
 
@@ -230,13 +231,9 @@ class OutreachFeedbackService:
         setting already names a form it still has gets that form back, so a
         double click makes one form, not two.
         """
-        org = (
-            await self.db.execute(
-                select(Organization)
-                .where(Organization.id == str(organization.id))
-                .with_for_update()
-            )
-        ).scalar_one()
+        org = await lock_organization_row(self.db, organization.id)
+        if org is None:
+            raise ValueError("Organization not found")
         existing = await self._form(
             str(org.id), get_pipeline_settings(org).get(FORM_SETTING)
         )

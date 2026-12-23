@@ -212,6 +212,7 @@ from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
 from app.utils.contact_visibility import load_contact_policy
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import lock_organization_row
 from app.utils.org_scoping import assert_current_members, assert_in_org
 from app.utils.org_timezone import resolve_scheduling_timezone
 from app.utils.outreach_reminders import DEFAULTS as OUTREACH_REMINDER_DEFAULTS
@@ -1596,10 +1597,7 @@ async def update_event_settings(
     **Authentication required**
     **Requires permission: events.manage**
     """
-    result = await db.execute(
-        select(Organization).where(Organization.id == current_user.organization_id)
-    )
-    org = result.scalar_one_or_none()
+    org = await lock_organization_row(db, current_user.organization_id)
     if not org:
         raise HTTPException(status_code=404, detail="Organization not found")
 

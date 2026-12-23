@@ -175,7 +175,7 @@ class MemberIdCardService:
     async def _organization(self, organization_id, for_update: bool = False):
         query = select(Organization).where(Organization.id == str(organization_id))
         if for_update:
-            query = query.with_for_update()
+            query = query.with_for_update().execution_options(populate_existing=True)
         org = await self.db.scalar(query)
         if org is None:
             raise ValueError("Organization not found")
