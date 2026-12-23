@@ -48,7 +48,6 @@ onboarding/
 │   ├── LoadingOverlay.tsx
 │   └── index.ts
 ├── hooks/               # Custom React hooks
-│   ├── useOnboardingStorage.ts
 │   ├── useOnboardingSession.ts
 │   ├── useApiRequest.ts
 │   ├── useUnsavedChanges.ts  # NEW: Warns before leaving with unsaved changes
@@ -66,7 +65,7 @@ onboarding/
 ├── types/               # TypeScript type definitions
 │   └── index.ts
 ├── utils/               # Utility functions
-│   ├── storage.ts       # Session storage helpers
+│   ├── storage.ts       # Clears secrets older builds stored
 │   ├── validation.ts    # Form validation
 │   └── index.ts
 ├── routes.tsx           # Route definitions
@@ -199,25 +198,6 @@ import { AutoSaveNotification } from './modules/onboarding';
 
 ## Hooks
 
-### useOnboardingStorage
-
-Access onboarding data from Zustand store (persisted to localStorage):
-
-```tsx
-import { useOnboardingStorage } from './modules/onboarding';
-
-function MyComponent() {
-  const { onboardingData, departmentName, logoPreview, refreshData } = useOnboardingStorage();
-
-  return (
-    <div>
-      <h1>{departmentName}</h1>
-      <img src={logoPreview} alt="Logo" />
-    </div>
-  );
-}
-```
-
 ### useUnsavedChanges (NEW)
 
 Warns users before leaving a page with unsaved changes:
@@ -274,44 +254,10 @@ function MyForm() {
 
 ## Utilities
 
-### Storage Functions
-
-```tsx
-import {
-  saveDepartmentInfo,
-  saveNavigationLayout,
-  saveEmailPlatform,
-  saveEmailConfig,
-  saveAdminUser,
-  getOnboardingData,
-  clearOnboardingData,
-} from './modules/onboarding';
-
-// Save department info
-saveDepartmentInfo('Springfield Fire Dept', 'data:image/png;base64,...');
-
-// Get all onboarding data
-const data = getOnboardingData();
-
-// Clear all onboarding data
-clearOnboardingData();
-```
-
 ### Validation Functions
 
 ```tsx
-import {
-  checkPasswordStrength,
-  isValidEmail,
-  isValidUsername,
-  isValidImageFile,
-  isValidPort,
-  isValidHost,
-} from './modules/onboarding';
-
-// Check password strength
-const strength = checkPasswordStrength('MyP@ssw0rd123');
-// Returns: { checks: {...}, passedChecks: 5 }
+import { isValidEmail, isValidImageFile, isValidPhoneNumber, isValidPort } from './modules/onboarding';
 
 // Validate email
 const valid = isValidEmail('user@example.com'); // true
@@ -324,28 +270,14 @@ const result = isValidImageFile(file);
 ## Types
 
 ```tsx
-import {
-  OnboardingData,
-  EmailConfig,
-  AdminUser,
-  OnboardingStatus,
-  OnboardingStep,
-  PasswordStrength,
-} from './modules/onboarding';
+import { EmailConfig, AdminUser, OnboardingStatus, OnboardingStep } from './modules/onboarding';
 ```
 
-## Session Storage Keys
+## Browser Storage
 
-The module uses the following session storage keys:
-
-- `departmentName`: Department name
-- `hasLogo`: Boolean indicating if logo was uploaded
-- `logoData`: Base64-encoded logo image
-- `navigationLayout`: Layout choice ('top' or 'left')
-- `emailPlatform`: Email platform choice
-- `emailConfig`: JSON-encoded email configuration
-- `emailConfigMethod`: Email auth method ('oauth' or 'apppassword')
-- `adminUser`: JSON-encoded admin user data
+Settings, passwords and keys go straight to the server. The browser keeps only
+the setup progress in the Zustand store (`store/onboardingStore.ts`) and the
+chosen navigation layout.
 
 ## API Integration
 
