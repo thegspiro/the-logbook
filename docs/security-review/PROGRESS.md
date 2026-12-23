@@ -20,6 +20,23 @@ feature. The rotation cannot outrun its own review queue.
 `claude/security-review-equipment-check-shifts-p22`, open, not yet CI-checked
 at the time of this note.
 
+**Watchdog tend (2026-12-23, ~19:42 UTC):** no other open `claude/security-review-*`
+PR (re-verified via `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`,
+filtered to that prefix: only #5745). `mergeable: true`, `mergeable_state:
+blocked` — not a merge conflict. The `CI` workflow run on the current head
+(`8669c0e8`) had three jobs (`Backend Unit Tests`, both `Frontend Tests`
+shards) and the dependent `CI Success` sit in `queued`/`in_progress` for
+25–39 minutes before coming back `cancelled` with no failing assertion in
+any of them — not a code failure, an infra stall. Re-ran via `gh api -X POST
+.../actions/runs/51403823320/rerun-failed-jobs` (attempt 2); the three jobs
+were re-queued. Review threads: none open — the only PR comment is
+`chatgpt-codex-connector[bot]` reporting its own review attempt failed
+(usage limit) on the now-superseded commit `0d5353f`, not a code or
+security finding. Still a draft PR; still needs CI to finish green before
+auto-merge can be armed per Step 0.5. Dedicated `/loop 30m /security-review`
+session still unreachable. Re-check `gh api .../pulls/5745` and the `CI`
+run fresh on the next pass rather than trusting this note.
+
 Re-verified fresh via `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
 (paginated through all 148, then 150+ open PRs across this watchdog's two
 back-to-back iterations), filtered to `claude/security-review-*` heads: zero
