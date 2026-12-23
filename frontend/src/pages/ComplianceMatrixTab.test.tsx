@@ -239,7 +239,7 @@ describe('ComplianceMatrixTab', () => {
 
     it('filters to the members who are behind and says it did', async () => {
       renderWithRouter(<ComplianceMatrixTab />);
-      expect(await screen.findByText('Non-compliant + at risk only')).toBeInTheDocument();
+      expect(await screen.findByText('Only members with something open')).toBeInTheDocument();
       expect(screen.getByText('2 members')).toBeInTheDocument();
 
       const rail = within(screen.getByRole('navigation', { name: 'Compliance queue' }));
@@ -271,19 +271,20 @@ describe('ComplianceMatrixTab', () => {
     it('narrows the requirement axis to requirements someone is behind on', async () => {
       const user = userEvent.setup();
       renderWithRouter(<ComplianceMatrixTab />);
-      await screen.findByText('Non-compliant + at risk only');
+      await screen.findByText('Only members with something open');
 
       await user.click(screen.getByRole('tab', { name: 'By requirement' }));
 
       // SCBA Fit Test has one member behind; both requirements stay. Clearing
       // the filter must not change the department-wide percentages.
       expect(await screen.findByText('2 requirements')).toBeInTheDocument();
+      expect(screen.getByText('Only requirements someone is behind on')).toBeInTheDocument();
     });
 
     it('restores the full roster when the chip is cleared', async () => {
       const user = userEvent.setup();
       renderWithRouter(<ComplianceMatrixTab />);
-      await screen.findByText('Non-compliant + at risk only');
+      await screen.findByText('Only members with something open');
 
       await user.click(screen.getByRole('button', { name: 'Show all members' }));
 
@@ -305,7 +306,7 @@ describe('ComplianceMatrixTab', () => {
     it('shows the whole roster rather than hiding members nobody asked to hide', async () => {
       renderWithRouter(<ComplianceMatrixTab />);
       expect(await screen.findByText('3 members')).toBeInTheDocument();
-      expect(screen.queryByText('Non-compliant + at risk only')).not.toBeInTheDocument();
+      expect(screen.queryByText('Only members with something open')).not.toBeInTheDocument();
     });
   });
 
@@ -410,6 +411,39 @@ describe('ComplianceMatrixTab', () => {
       expect(filename).toBe('compliance-matrix.csv');
       expect(contents).toContain('Doherty, Sean');
       expect(contents).toContain('Non-compliant');
+    });
+
+    it('exports the members the filter and the search leave on screen', async () => {
+      const user = userEvent.setup();
+      setUrl('?status=noncompliant');
+      renderWithRouter(<ComplianceMatrixTab />);
+      await screen.findByRole('heading', { name: 'Doherty, Sean' });
+
+      await user.click(screen.getByRole('button', { name: /Export CSV/ }));
+      const [behind] = downloadCsv.mock.calls[0] as [string, string];
+      expect(behind).toContain('Doherty, Sean');
+      expect(behind).toContain('Halloran, Britt');
+      expect(behind).not.toContain('Alvarez, Marisol');
+
+      await user.type(screen.getByRole('textbox'), 'hall');
+      await user.click(screen.getByRole('button', { name: /Export CSV/ }));
+      const [searched] = downloadCsv.mock.calls[1] as [string, string];
+      expect(searched).toContain('Halloran, Britt');
+      expect(searched).not.toContain('Doherty, Sean');
+    });
+
+    it('exports the whole roster from the requirement view, whose search is by requirement', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<ComplianceMatrixTab />);
+      await screen.findByRole('heading', { name: 'Doherty, Sean' });
+      await user.click(screen.getByRole('tab', { name: 'By requirement' }));
+      await user.type(screen.getByRole('textbox'), 'SCBA');
+
+      await user.click(screen.getByRole('button', { name: /Export CSV/ }));
+
+      const [contents] = downloadCsv.mock.calls[0] as [string, string];
+      expect(contents).toContain('Doherty, Sean');
+      expect(contents).toContain('Alvarez, Marisol');
     });
 
     it('adds an expiry column for each certification requirement', async () => {

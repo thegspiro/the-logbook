@@ -9,6 +9,7 @@ from datetime import date
 from typing import Any, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import EmailStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import (
@@ -460,7 +461,7 @@ async def delete_compliance_report(
 @router.post("/reports/{report_id}/email")
 async def email_compliance_report(
     report_id: str,
-    recipients: List[str],
+    recipients: List[EmailStr],
     db: AsyncSession = Depends(get_db),
     current_user=Depends(require_permission("compliance.manage")),
 ):

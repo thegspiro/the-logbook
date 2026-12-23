@@ -253,9 +253,13 @@ const progressLabelOf = (cell: ComplianceMatrixCell, tone: CellTone, today: stri
   }
   const days = daysUntilExpiry(cell, today);
   if (tone === CellTone.LAPSED) {
-    return days === null ? 'Lapsed' : `Lapsed ${num(Math.abs(days))} days ago`;
+    if (days === null) return 'Lapsed';
+    const ago = Math.abs(days);
+    return `Lapsed ${num(ago)} day${ago === 1 ? '' : 's'} ago`;
   }
   if (days !== null) {
+    if (days === 0) return 'Expires today';
+    if (days === 1) return 'Expires tomorrow';
     return days <= COMPLIANCE_EXPIRING_SOON_DAYS ? `Expires in ${num(days)} days` : `Valid for ${num(days)} more days`;
   }
   if (MET_STATUSES.has(cell.status)) return 'On file · no expiry';

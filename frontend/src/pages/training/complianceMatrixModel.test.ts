@@ -145,6 +145,16 @@ describe('evaluateCell', () => {
     expect(result.progressLabel).toBe('Lapsed 41 days ago');
   });
 
+  it.each([
+    [-1, 'expired', 'Lapsed 1 day ago'],
+    [0, 'completed', 'Expires today'],
+    [1, 'completed', 'Expires tomorrow'],
+    [2, 'completed', 'Expires in 2 days'],
+  ])('reads as a sentence %s days from expiry', (days, status, label) => {
+    const result = evaluateCell(cell({ status, expiry_date: dateOffset(days) }), requirement(), AS_OF);
+    expect(result.progressLabel).toBe(label);
+  });
+
   it('falls back to "Nothing recorded" when there is neither a count nor a date', () => {
     const result = evaluateCell(cell({ status: 'not_started' }), requirement({ target: null }), AS_OF);
     expect(result.progressLabel).toBe('Nothing recorded');

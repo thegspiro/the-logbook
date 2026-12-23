@@ -357,19 +357,21 @@ def officer_sections(
                         (req, f"In progress: {progress}" if progress else "In progress")
                     )
             out_rows.append(OfficerRow(member, tuple(items)))
-            continue
-        misses = tuple(
-            (lapse.requirement, _lapse_detail(lapse, report.as_of))
-            for lapse in month.lapses
-            if lapse.missed_period
-        )
-        if misses:
-            missed_rows.append(OfficerRow(member, misses))
+        else:
+            misses = tuple(
+                (lapse.requirement, _lapse_detail(lapse, report.as_of))
+                for lapse in month.lapses
+                if lapse.missed_period
+            )
+            if misses:
+                missed_rows.append(OfficerRow(member, misses))
+        # Everyone's, including a member already out of compliance: this is
+        # the list an officer renews from.
         for req, ev in month.graded.evaluations:
             if ev.status != _COMPLETED:
                 continue
             expires = _iso(ev.expiry_date)
-            if expires is not None and report.as_of < expires <= report.next_as_of:
+            if expires is not None and report.as_of <= expires <= report.next_as_of:
                 expiring.append((member, req, expires))
 
     back = [
@@ -618,8 +620,15 @@ def render_officer_report(
             _officer_table(sections.out_of_compliance, "Unmet requirements", text)
         )
     else:
-        body.append(_para("Every graded member is in compliance."))
-        text.append("Every graded member is in compliance.")
+        at_risk = sum(1 for m in report.members if m.graded.standing == "at_risk")
+        nobody_out = (
+            f"No member is out of compliance. {_plural(at_risk, 'member')} "
+            f"{'is' if at_risk == 1 else 'are'} at risk."
+            if at_risk
+            else "Every graded member is in compliance."
+        )
+        body.append(_para(nobody_out))
+        text.append(nobody_out)
     text.append("")
 
     if sections.missed_periods:

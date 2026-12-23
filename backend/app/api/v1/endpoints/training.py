@@ -108,6 +108,7 @@ from app.schemas.training import (
     grandfathering_error,
     moved_period_day_errors,
 )
+from app.services.cert_alert_service import restart_expiry_alerts
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.qualification_service import (
@@ -1750,6 +1751,7 @@ async def update_record(
             raise HTTPException(status_code=404, detail="Training category not found")
 
     before = snapshot(record)
+    expiry_before = record.expiration_date
     for field, value in update_fields.items():
         setattr(record, field, value)
 
@@ -1783,6 +1785,8 @@ async def update_record(
         record.expiration_date = QualificationService._course_expiry(
             record.completion_date, months
         )
+    if record.expiration_date != expiry_before:
+        restart_expiry_alerts(record)
 
     await db.commit()
     await db.refresh(record)

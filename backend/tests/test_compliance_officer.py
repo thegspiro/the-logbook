@@ -1120,7 +1120,7 @@ class TestInstructorSummary:
         today = date(2025, 6, 15)
         result = await service._get_instructor_summary("org-1", today)
 
-        assert result["total_qualified"] == 0
+        assert result["active_qualifications"] == 0
         assert result["active_instructors"] == 0
         assert result["expiring_qualifications"] == 0
 
@@ -1155,8 +1155,9 @@ class TestInstructorSummary:
         service = AnnualComplianceReportService(mock_db)
         result = await service._get_instructor_summary("org-1", today)
 
-        assert result["total_qualified"] == 4
-        assert result["active_instructors"] == 3  # q1, q2, q4
+        # The inactive and the lapsed one are neither.
+        assert result["active_qualifications"] == 2  # q1, q2
+        assert result["active_instructors"] == 2
         assert result["expiring_qualifications"] == 1  # only q2
 
     async def test_expiring_boundary_90_days(self):
@@ -1475,12 +1476,8 @@ class TestContributedHoursService:
         admin_result = MagicMock()
         admin_result.__iter__ = MagicMock(return_value=iter([]))
 
-        # Fourth call: admin by category (none)
-        cat_result = MagicMock()
-        cat_result.__iter__ = MagicMock(return_value=iter([]))
-
         mock_db.execute = AsyncMock(
-            side_effect=[members_result, training_result, admin_result, cat_result]
+            side_effect=[members_result, training_result, admin_result]
         )
 
         service = ContributedHoursService(mock_db)
@@ -1521,11 +1518,8 @@ class TestContributedHoursService:
         admin_result = MagicMock()
         admin_result.__iter__ = MagicMock(return_value=iter([]))
 
-        cat_result = MagicMock()
-        cat_result.__iter__ = MagicMock(return_value=iter([]))
-
         mock_db.execute = AsyncMock(
-            side_effect=[members_result, training_result, admin_result, cat_result]
+            side_effect=[members_result, training_result, admin_result]
         )
 
         service = ContributedHoursService(mock_db)
@@ -1560,15 +1554,21 @@ class TestContributedHoursService:
         admin_result = MagicMock()
         admin_result.__iter__ = MagicMock(
             return_value=iter(
-                [(uuid.UUID("11111111-1111-1111-1111-111111111111"), 480)]
-            )  # 480 min = 8h
+                # member, category id and name, minutes, entries; 480 min = 8h
+                [
+                    (
+                        uuid.UUID("11111111-1111-1111-1111-111111111111"),
+                        "cat-1",
+                        "Station",
+                        480,
+                        1,
+                    )
+                ]
+            )
         )
 
-        cat_result = MagicMock()
-        cat_result.__iter__ = MagicMock(return_value=iter([]))
-
         mock_db.execute = AsyncMock(
-            side_effect=[members_result, training_result, admin_result, cat_result]
+            side_effect=[members_result, training_result, admin_result]
         )
 
         service = ContributedHoursService(mock_db)

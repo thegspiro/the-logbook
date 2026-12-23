@@ -4462,7 +4462,7 @@ worked out and shown to members, see
 5. Select **Save Configuration**.
 
 The **Status Preview** under the fields restates the three bands in the numbers
-you entered ("Compliant: ≥ 100% · At Risk: 75% – 99% · Non-Compliant: < 75%").
+you entered ("Compliant: ≥ 100% · At Risk: ≥ 75% and < 100% · Non-Compliant: < 75%").
 Check it before you save.
 
 ![Changing the department’s Compliant threshold to 85% is refused because the Interior Firefighter profile has a 90% At-Risk override](./images/08-178-compliance-threshold-profile-refusal.png)
@@ -4477,7 +4477,8 @@ by it.
   requirements they have not met.
 - **Reminder Days Before Deadline** — for example `30, 14, 7`. A member who has
   not yet met a requirement is emailed that many days before its deadline.
-  Leave it empty to send no reminders.
+  Leave it empty to send no reminders. An entry that is not a whole number is
+  refused when you save, and the message names it.
 
 Members are judged the way the Training dashboard judges them. A member who has
 turned off training reminders in their own email settings is not sent these.
