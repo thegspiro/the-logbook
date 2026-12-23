@@ -55,8 +55,8 @@
     {
       "id": "complete",
       "section": "Setup complete",
-      "say": "Oakville Fire Department is set up, and your administrator account is active. What you configured sums it up: ten modules, thirty-six positions, sign-in with a username and password, email through SMTP, local file storage, and two IT contacts.",
-      "speak": "Oakville Fire Department is set up, and your administrator account is active. What you configured sums it up: ten modules, thirty-six positions, sign-in with a username and password, email through S M T P, local file storage, and two I.T. contacts."
+      "say": "Oakville Fire Department is set up, and your administrator account is active. What you configured sums it up: ten modules, thirty-seven positions, sign-in with a username and password, email through SMTP, local file storage, and two IT contacts.",
+      "speak": "Oakville Fire Department is set up, and your administrator account is active. What you configured sums it up: ten modules, thirty-seven positions, sign-in with a username and password, email through S M T P, local file storage, and two I.T. contacts."
     },
     {
       "id": "whats-left",

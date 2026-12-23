@@ -203,7 +203,11 @@ describe('InventoryShelfAuditPage without signal', () => {
       storage_area_id: 'area-1',
       tapped: [{ item_id: 'item-1', tag_id: 't-1' }],
       taps: [],
+      // The id the online send used: the server may have saved that one.
+      client_submission_id: (service.createNfcAudit.mock.calls[0]?.[0] as { client_submission_id: string })
+        .client_submission_id,
     });
+    expect((queuedAudit() as { client_submission_id: string }).client_submission_id).toMatch(/^audit-/);
   });
 
   it('keeps a read that loses signal mid-request instead of dropping it', async () => {

@@ -161,3 +161,21 @@ def listed_attendees(
         for e in (entries or [])
         if isinstance(e, Mapping) and is_listed(derive_status(e), listing)
     ]
+
+
+def quorum_text(minutes: Any, counted_as: str) -> Optional[str]:
+    """The quorum line of printed and published minutes; None with no result.
+
+    ``counted_as`` names the head-count ("present", "members"). A result an
+    officer set by hand says so, with who and why (MM6-20).
+    """
+    if minutes.quorum_met is None:
+        return None
+    text = "Quorum met" if minutes.quorum_met else "Quorum NOT met"
+    if minutes.quorum_count:
+        text += f" ({minutes.quorum_count} {counted_as})"
+    reason = getattr(minutes, "quorum_override_reason", None)
+    if reason:
+        by = getattr(minutes, "quorum_override_by_name", None) or "an officer"
+        text += f". Set by {by}: {reason}"
+    return text

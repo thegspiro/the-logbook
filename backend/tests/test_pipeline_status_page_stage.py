@@ -148,7 +148,7 @@ class TestStatusPageStageEnables:
 
 
 def _service():
-    db = SimpleNamespace(flush=AsyncMock())
+    db = SimpleNamespace(add=MagicMock(), flush=AsyncMock())
     svc = MembershipPipelineService(db)
     svc._auto_link_event_for_step = AsyncMock()
     svc._send_status_page_link_email = AsyncMock(return_value=True)

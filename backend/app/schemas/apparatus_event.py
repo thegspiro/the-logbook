@@ -430,6 +430,9 @@ class SeatAssignmentRequest(BaseModel):
     """``user_id`` null clears the seat."""
 
     user_id: Optional[str] = Field(None, max_length=36)
+    # The coordinator has seen that the member crews another night at the same
+    # time and wants them here anyway (AP2-23).
+    override_overlap: bool = False
 
     @field_validator("user_id")
     @classmethod

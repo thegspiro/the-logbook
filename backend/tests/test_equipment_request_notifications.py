@@ -271,6 +271,21 @@ class TestDelivery:
 
         assert len(await _bell_entries(db_session, dept["member"])) == 1
 
+    async def test_a_failed_bell_entry_does_not_lose_the_email(
+        self, db_session, dept, delivered, monkeypatch
+    ):
+        # The rollback expires the member; reading the address afterwards
+        # raised, and the email went with the bell entry.
+        await db_session.commit()
+
+        async def _refuse():
+            raise RuntimeError("deadlock")
+
+        monkeypatch.setattr(db_session, "commit", _refuse)
+        await send_equipment_request_notice(dept["org"], dept["request"].id, "approved")
+
+        assert len(delivered) == 1
+
 
 @pytest.mark.integration
 class TestReviewEndpoint:

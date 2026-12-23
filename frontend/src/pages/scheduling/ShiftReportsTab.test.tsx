@@ -515,6 +515,58 @@ describe('ShiftReportsTab — calls are counted per member', () => {
     expect(mockBatchCreate).toHaveBeenCalledTimes(1);
     const [payload] = mockBatchCreate.mock.calls[0] as [Record<string, unknown>];
     expect(payload).not.toHaveProperty('member_call_counts');
+    expect(payload).not.toHaveProperty('member_hours');
+  });
+
+  it('shows recorded hours, and sends an officer correction to them', async () => {
+    mockGetShiftCrewStatus.mockResolvedValue([
+      {
+        user_id: 'u2',
+        user_name: 'Sam Ortiz',
+        has_active_enrollment: false,
+        has_existing_report: false,
+        hours_on_shift: 10.25,
+      },
+      {
+        user_id: 'u3',
+        user_name: 'Lee Park',
+        has_active_enrollment: false,
+        has_existing_report: false,
+        hours_on_shift: null,
+      },
+    ]);
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    renderWithRouter(<ShiftReportsTab />);
+
+    const sam = await screen.findByLabelText('Hours for Sam Ortiz');
+    expect(sam).toHaveValue(10.25);
+    // None recorded: the shift's own length stands in.
+    expect(screen.getByLabelText('Hours for Lee Park')).toHaveValue(12);
+    await userEvent.clear(sam);
+    await userEvent.type(sam, '8');
+    await userEvent.click(screen.getByRole('button', { name: /Submit Reports \(2\)/ }));
+
+    expect(mockBatchCreate).toHaveBeenCalledWith(expect.objectContaining({ member_hours: { u2: 8 } }));
+  });
+
+  it('offers no report on a member the shift was closed out without', async () => {
+    mockGetShiftCrewStatus.mockResolvedValue([
+      { user_id: 'u2', user_name: 'Sam Ortiz', has_active_enrollment: false, has_existing_report: false },
+      {
+        user_id: 'u3',
+        user_name: 'Lee Park',
+        has_active_enrollment: false,
+        has_existing_report: false,
+        attendance_missing: true,
+      },
+    ]);
+    searchParams = new URLSearchParams('view=create&shift=sh1');
+    renderWithRouter(<ShiftReportsTab />);
+
+    expect(await screen.findByText(/closed out with no attendance for this member/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Hours for Lee Park')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Submit Report/ }));
+    expect(mockBatchCreate).toHaveBeenCalledWith(expect.objectContaining({ crew_member_ids: ['u2'] }));
   });
 });
 

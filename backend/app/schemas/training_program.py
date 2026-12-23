@@ -1082,6 +1082,24 @@ class SkillEvaluatorCheckResponse(BaseModel):
     reason: str
 
 
+class SkillSignoffPending(BaseModel):
+    """A shift-report sign-off waiting for one of the skill's evaluators."""
+
+    id: UUID
+    skill_id: UUID
+    skill_name: str
+    member_id: UUID
+    member_name: str
+    recorded_by_name: Optional[str] = None
+    recorded_at: Optional[datetime] = None
+    notes: Optional[str] = None
+    can_sign: bool
+
+
+class SkillSignoffDecision(BaseModel):
+    passed: bool
+
+
 # Comprehensive Program Details
 
 

@@ -495,6 +495,13 @@ def route_rows(rows: Sequence[RowInput], settings: Settings) -> List[RowRouting]
     return [route_row(r, settings) for r in rows]
 
 
+# AH2-27 (owner decision, 2026-12-16). An administrative row may summarise a
+# long period, so the 24-hour cap on a typed entry does not apply; these catch
+# a mistyped cell instead.
+ADMIN_ROW_CONFIRM_HOURS = 1_000
+ADMIN_ROW_MAX_HOURS = 10_000
+
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

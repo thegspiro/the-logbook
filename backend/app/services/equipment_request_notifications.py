@@ -216,6 +216,7 @@ async def _record_in_app(
             action_url=REQUESTS_PATH,
             expires_at=datetime.now(timezone.utc) + timedelta(days=NOTICE_EXPIRY_DAYS),
             delivered=True,
+            sends_own_push=True,
         )
     )
     try:
@@ -224,6 +225,9 @@ async def _record_in_app(
         # The email still carries the notice; a failed bell insert must not
         # take it down too.
         await session.rollback()
+        # The rollback expired the row, and an expired attribute cannot
+        # lazy-load on an async session.
+        await session.refresh(member)
         logger.warning("Equipment request in-app notification failed: {}", exc)
 
 
