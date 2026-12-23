@@ -16,7 +16,7 @@ const mockGetSettings = vi.fn();
 const mockGetConfig = vi.fn();
 const mockGetSkillNames = vi.fn();
 const mockUpdateConfig = vi.fn();
-const mockGetBasicApparatus = vi.fn();
+const mockGetApparatusOptions = vi.fn();
 const mockUpdateSettings = vi.fn();
 
 vi.mock('../../../services/api', () => ({
@@ -36,7 +36,7 @@ vi.mock('../../../services/trainingServices', () => ({
 
 vi.mock('../services/api', () => ({
   schedulingService: {
-    getBasicApparatus: (...args: unknown[]) => mockGetBasicApparatus(...args) as unknown,
+    getApparatusOptions: (...args: unknown[]) => mockGetApparatusOptions(...args) as unknown,
   },
 }));
 
@@ -76,13 +76,13 @@ beforeEach(() => {
   mockGetConfig.mockReset();
   mockGetSkillNames.mockReset();
   mockUpdateConfig.mockReset();
-  mockGetBasicApparatus.mockReset();
+  mockGetApparatusOptions.mockReset();
   mockUpdateSettings.mockReset();
   mockUpdateSettings.mockResolvedValue({});
 
   mockGetSettings.mockResolvedValue({});
   mockGetSkillNames.mockResolvedValue([]);
-  mockGetBasicApparatus.mockResolvedValue([]);
+  mockGetApparatusOptions.mockResolvedValue({ options: [], source: 'basic' });
   mockGetConfig.mockResolvedValue({
     shift_reports_enabled: true,
     shift_review_default_skills: ['Alpha', 'Bravo', 'Charlie'],
@@ -391,5 +391,17 @@ describe('ShiftReportsSettingsPanel — full review 2026-12-23', () => {
     expect(mockUpdateSettings).toHaveBeenCalledTimes(1);
     const [sent] = mockUpdateSettings.mock.calls[0] as [{ shift_reports: ShiftReportSettings }];
     expect(sent.shift_reports.post_shift_validation.validation_window_hours).toBe(12);
+  });
+
+  it("offers the types on the department's fleet, whichever apparatus list it keeps", async () => {
+    mockGetApparatusOptions.mockResolvedValue({
+      options: [{ name: 'FB-1', apparatus_type: 'fireboat', source: 'apparatus' }],
+      source: 'apparatus',
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ShiftReportsSettingsPanel />);
+    await openSection(user, /Apparatus Skills/);
+
+    expect(await screen.findByText(/fireboat/i)).toBeInTheDocument();
   });
 });

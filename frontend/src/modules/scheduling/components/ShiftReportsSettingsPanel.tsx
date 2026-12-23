@@ -246,9 +246,9 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
 
   useEffect(() => {
     schedulingService
-      .getBasicApparatus({ is_active: true })
-      .then((list) => {
-        const fromApi = list.map((a) => a.apparatus_type);
+      .getApparatusOptions()
+      .then(({ options }) => {
+        const fromApi = options.map((a) => a.apparatus_type);
         const sampleTypes = Object.keys(SAMPLE_APPARATUS_SKILLS);
         const merged = [...new Set([...fromApi, ...sampleTypes])];
         merged.sort();
