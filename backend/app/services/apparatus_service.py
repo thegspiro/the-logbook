@@ -855,6 +855,8 @@ class ApparatusService:
             apparatus.status_changed_at = datetime.now(timezone.utc)
             apparatus.status_changed_by = updated_by
 
+        old_unit_number = apparatus.unit_number
+
         # Track station change
         if (
             apparatus_data.primary_station_id
@@ -879,8 +881,6 @@ class ApparatusService:
                 created_by=updated_by,
             )
             self.db.add(location_history)
-
-        old_unit_number = apparatus.unit_number
 
         # Track mileage/hours updates
         if apparatus_data.current_mileage is not None:
