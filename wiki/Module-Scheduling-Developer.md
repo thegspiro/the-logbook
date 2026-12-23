@@ -600,15 +600,14 @@ is the per-attendee credit step finalize and the mirror share.
 General.
 
 `/dashboard/widgets` takes `start_date`, `end_date` and optional
-`station_id`, `platoon`, `shift_type` and `position`. An inverted window,
+`platoon`, `shift_type` and `position`. An inverted window,
 or one whose end is 93 or more days after its start, is a `422`.
-`station_id` and `platoon` are validated against the organization's own
-lists, and an unknown value is a `422` rather than an empty result.
+`platoon` is validated against the organization's own
+list, and an unknown value is a `422` rather than an empty result.
 Preferences are stored per member and per widget, one entry for each of the
-seven tiles (`today_staffing`, `future_coverage_gaps`, `open_slots`,
-`pending_staffing_changes`, `incomplete_closeouts`, `workload_balance`,
-`special_operations`); an unknown widget key on save is a `422`, and a
-saved station or platoon that no longer exists is dropped on read.
+six tiles (`today_staffing`, `future_coverage_gaps`, `open_slots`,
+`pending_staffing_changes`, `incomplete_closeouts`, `workload_balance`); an unknown widget key on save is a `422`, and a
+saved platoon that no longer exists is dropped on read.
 
 **Member shift history** _(2026-11-20, #4394)_. `my-shift-history` and
 `members/{id}/shift-history` take `?year=` and return `MemberShiftHistoryResponse`:

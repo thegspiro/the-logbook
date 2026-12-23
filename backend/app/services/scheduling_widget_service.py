@@ -78,7 +78,6 @@ class SchedulingWidgetService:
         organization_id: str,
         start: date,
         end: date,
-        station_id: str | None = None,
         platoon: str | None = None,
         shift_type: str | None = None,
         position: str | None = None,
@@ -97,8 +96,6 @@ class SchedulingWidgetService:
             Shift.start_time < window_end,
             Shift.end_time > window_start,
         )
-        if station_id:
-            query = query.where(Shift.station_id == station_id)
         if platoon:
             query = query.where(Shift.platoon == platoon)
         shifts = list((await self.db.execute(query)).scalars().all())
@@ -186,14 +183,6 @@ class SchedulingWidgetService:
             if item.assignment_status in ACTIVE_ASSIGNMENTS
         )
         imbalance = (max(loads.values()) - min(loads.values())) if len(loads) > 1 else 0
-        special = sum(
-            (
-                bool((shift.activities or {}).get("special_operations"))
-                if isinstance(shift.activities, dict)
-                else False
-            )
-            for shift in shifts
-        )
         return {
             "timezone": timezone_name,
             "window_start": window_start,
@@ -204,7 +193,6 @@ class SchedulingWidgetService:
             "pending_staffing_changes": pending,
             "incomplete_closeouts": incomplete,
             "workload_imbalance": imbalance,
-            "special_operations": special,
             "scheduling_enabled": True,
         }
 
@@ -220,6 +208,5 @@ class SchedulingWidgetService:
             "pending_staffing_changes": 0,
             "incomplete_closeouts": 0,
             "workload_imbalance": 0,
-            "special_operations": 0,
             "scheduling_enabled": enabled,
         }
