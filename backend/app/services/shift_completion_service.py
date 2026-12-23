@@ -7,13 +7,14 @@ including automatic pipeline requirement progress updates.
 
 import copy
 from datetime import date, datetime, timezone
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from uuid import UUID
 
 from loguru import logger
-from sqlalchemy import desc, func, or_, select
+from sqlalchemy import delete, desc, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.models.apparatus import Apparatus, EquipmentCheckTemplate
 from app.models.call_tracking import (
@@ -53,12 +54,18 @@ from app.services.call_tracking_service import CallTrackingService
 from app.services.shift_eligibility_service import (
     ShiftEligibilityService,
 )
+from app.services.skill_signoff_service import (
+    PASSED,
+    PENDING,
+    named_evaluator_decision,
+)
 from app.services.training_module_config_service import (
     TrainingModuleConfigService,
     get_practical_skills_method,
 )
 from app.services.training_program_service import TrainingProgramService
 from app.utils.call_type_matching import matching_call_types
+from app.utils.edit_window import as_utc
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import reject_null_for_required
 from app.utils.org_scoping import assert_all_in_org, assert_current_members
@@ -415,10 +422,11 @@ class ShiftCompletionService:
                 ShiftAttendance.user_id == trainee_id,
             )
         )
-        duration: Optional[int] = result.scalar_one_or_none()
-        if duration and duration > 0:
-            return round(duration / 60.0, 2)
-        return None
+        return self._attendance_hours(result.scalar_one_or_none())
+
+    @staticmethod
+    def _attendance_hours(minutes: Optional[int]) -> Optional[float]:
+        return round(minutes / 60.0, 2) if minutes and minutes > 0 else None
 
     async def _assert_task_checks_in_org(
         self, tasks_performed: Optional[list], organization_id: UUID | str
@@ -451,7 +459,7 @@ class ShiftCompletionService:
         officer_id: UUID | str,
         trainee_id: str,
         shift_date: date,
-        hours_on_shift: float,
+        hours_on_shift: Optional[float] = None,
         calls_responded: Optional[int] = None,
         call_types: Optional[list] = None,
         shift_id: Optional[str] = None,
@@ -546,6 +554,25 @@ class ShiftCompletionService:
                         "Trainee has no attendance or "
                         "assignment record for this shift"
                     )
+                # A finalized shift with no attendance for them says they did
+                # not attend, or that close-out missed them; either way the
+                # report may not decide it (owner decision 2026-12-15,
+                # SCH2-39). Read under a share lock, so a close-out committing
+                # now is seen and one still to come waits for this report.
+                finalized = await self.db.scalar(
+                    select(Shift.is_finalized)
+                    .where(
+                        Shift.id == shift_id,
+                        Shift.organization_id == str(organization_id),
+                    )
+                    .with_for_update(read=True)
+                )
+                if finalized:
+                    raise ValueError(
+                        "This shift is finalized and has no attendance for this "
+                        "member. If they worked it, add their hours by "
+                        "correcting the close-out first, then file the report"
+                    )
                 attendance = ShiftAttendance(
                     shift_id=shift_id,
                     user_id=trainee_id,
@@ -600,11 +627,15 @@ class ShiftCompletionService:
                     else CALL_TYPES_FROM_ORG_CALLS
                 )
 
+            # The hours follow the call count's rule (owner decision
+            # 2026-12-15, SCH2-43): attendance fills what the officer left
+            # blank, and a figure they entered is their correction and stays.
             actual_hours = await self._get_trainee_hours_from_shift(
                 shift_id, trainee_id
             )
-            if actual_hours:
+            if hours_on_shift is None:
                 hours_on_shift = actual_hours
+            if actual_hours and hours_on_shift == actual_hours:
                 data_sources["hours_on_shift"] = "shift_attendance"
 
             if tasks_performed is None:
@@ -616,6 +647,12 @@ class ShiftCompletionService:
                 if equipment_check_tasks:
                     tasks_performed = equipment_check_tasks
                     data_sources["tasks_performed"] = "shift_equipment_checks"
+
+        if not hours_on_shift:
+            raise ValueError(
+                "No hours are recorded for this member on this shift. Enter the "
+                "hours they worked"
+            )
 
         # `None` only ever meant "the officer did not supply one"; past this
         # point it is a number that gets stored and counted against call-type
@@ -781,6 +818,9 @@ class ShiftCompletionService:
         - enrollment_id (str or None)
         - program_name (str or None)
         - has_existing_report (bool)
+        - attendance_missing (bool): the shift is finalized without them, so a
+          report is refused until the close-out is corrected (SCH2-39)
+        - hours_on_shift (float or None): what a report filed now would carry
         """
         from app.models.training import TrainingProgram
         from app.models.user import User
@@ -866,6 +906,17 @@ class ShiftCompletionService:
         )
         reported_ids = set(str(tid) for tid in existing_reports)
 
+        attended = {
+            str(uid): minutes
+            for uid, minutes in (
+                await self.db.execute(
+                    select(
+                        ShiftAttendance.user_id, ShiftAttendance.duration_minutes
+                    ).where(ShiftAttendance.shift_id == str(shift_id))
+                )
+            ).all()
+        }
+
         # Each member's calls as a report filed now would derive them — the
         # same function create_report uses, so the number the form shows is the
         # number that gets stored unless the officer changes it (CLAUDE.md
@@ -892,6 +943,9 @@ class ShiftCompletionService:
                     "has_existing_report": uid in reported_ids,
                     "calls_responded": calls,
                     "calls_source": calls_source,
+                    "hours_on_shift": self._attendance_hours(attended.get(uid)),
+                    "attendance_missing": bool(shift.is_finalized)
+                    and uid not in attended,
                 }
             )
 
@@ -911,6 +965,7 @@ class ShiftCompletionService:
         trainee_evaluations: Optional[List[Dict]],
         review_status: str = "approved",
         member_call_counts: Optional[Dict[str, int]] = None,
+        member_hours: Optional[Dict[str, float]] = None,
     ) -> Dict:
         """Create shift reports for all crew members in one transaction.
 
@@ -918,8 +973,9 @@ class ShiftCompletionService:
         Trainees get full evaluation data.
 
         ``member_call_counts`` carries the officer's per-member corrections to
-        the calls derived from the shift. A member it does not name keeps the
-        derived figure.
+        the calls derived from the shift, and ``member_hours`` to their hours.
+        A member they do not name keeps the derived figure. On a linked shift
+        ``hours_on_shift`` is used only for a member with no recorded hours.
         """
         eval_map: Dict[str, Dict] = {}
         if trainee_evaluations:
@@ -959,7 +1015,13 @@ class ShiftCompletionService:
             evaluation = eval_map.get(member_id, {})
             member_calls: Optional[int] = None
             member_types: Optional[list] = None
+            hours: Optional[float] = hours_on_shift
             if shift_id:
+                hours = (
+                    (member_hours or {}).get(member_id)
+                    or await self._get_trainee_hours_from_shift(shift_id, member_id)
+                    or hours_on_shift
+                )
                 override = (member_call_counts or {}).get(member_id)
                 if override is not None:
                     derived, _types = await self._get_trainee_call_data_from_shift(
@@ -983,7 +1045,7 @@ class ShiftCompletionService:
                     officer_id=officer_id,
                     trainee_id=member_id,
                     shift_date=shift_date,
-                    hours_on_shift=hours_on_shift,
+                    hours_on_shift=hours,
                     # A linked shift never uses the shift-level count: handing
                     # one number to every report would credit every rider with
                     # every run. Each member gets the figure derived from the
@@ -1247,7 +1309,24 @@ class ShiftCompletionService:
         if method != "shift_signoffs":
             return []
 
-        demonstrated = [
+        demonstrated = self._demonstrated(skills_observed)
+        matched = await self._record_skill_checkoffs(
+            organization_id, trainee_id, officer_id, demonstrated, report_id
+        )
+        if restate and report_id:
+            # Every skill still listed, not only those counted: a pending or
+            # refused sign-off is not in ``matched`` and must survive an edit.
+            listed = await self._resolve_skill_evaluations(
+                organization_id, self._skill_names(demonstrated)
+            )
+            await self._remove_stale_report_checkoffs(
+                organization_id, trainee_id, report_id, set(listed.values())
+            )
+        return matched
+
+    @staticmethod
+    def _demonstrated(skills_observed: Optional[list]) -> list:
+        return [
             s
             for s in (skills_observed or [])
             if (
@@ -1256,14 +1335,17 @@ class ShiftCompletionService:
                 else getattr(s, "demonstrated", False)
             )
         ]
-        matched = await self._record_skill_checkoffs(
-            organization_id, trainee_id, officer_id, demonstrated, report_id
-        )
-        if restate and report_id:
-            await self._remove_stale_report_checkoffs(
-                organization_id, trainee_id, report_id, set(matched)
+
+    @staticmethod
+    def _skill_names(skills: list) -> List[str]:
+        return [
+            (
+                s.get("skill_name", "")
+                if isinstance(s, dict)
+                else getattr(s, "skill_name", "")
             )
-        return matched
+            for s in skills
+        ]
 
     async def _remove_stale_report_checkoffs(
         self,
@@ -1271,13 +1353,29 @@ class ShiftCompletionService:
         trainee_id: str,
         report_id: str,
         keep_skill_ids: set,
+        pending_only: bool = False,
     ) -> None:
-        """Delete this report's sign-offs for skills it no longer lists."""
-        for checkoff in await self._report_checkoffs(
-            organization_id, trainee_id, report_id
-        ):
-            if str(checkoff.skill_evaluation_id) not in keep_skill_ids:
-                await self.db.delete(checkoff)
+        """Delete this report's sign-offs for skills it no longer lists.
+
+        ``pending_only`` keeps the ones an evaluator has already decided. The
+        delete itself asks, because one may be decided after the read here.
+        """
+        stale = [
+            str(checkoff.id)
+            for checkoff in await self._report_checkoffs(
+                organization_id, trainee_id, report_id
+            )
+            if str(checkoff.skill_evaluation_id) not in keep_skill_ids
+        ]
+        if not stale:
+            return
+        removal = delete(SkillCheckoff).where(
+            SkillCheckoff.id.in_(stale),
+            SkillCheckoff.organization_id == str(organization_id),
+        )
+        if pending_only:
+            removal = removal.where(SkillCheckoff.status == PENDING)
+        await self.db.execute(removal)
 
     async def _report_checkoffs(
         self, organization_id: UUID | str, trainee_id: str, report_id: str
@@ -1309,33 +1407,34 @@ class ShiftCompletionService:
         if not demonstrated:
             return []
 
-        names = [
-            (
-                s.get("skill_name", "")
-                if isinstance(s, dict)
-                else getattr(s, "skill_name", "")
-            )
-            for s in demonstrated
-        ]
-        skill_map = await self._resolve_skill_evaluations(organization_id, names)
+        skill_map = await self._resolve_skill_evaluations(
+            organization_id, self._skill_names(demonstrated)
+        )
         if not skill_map:
             return []
 
-        already_signed_off: set = set()
+        may_sign = await self._skills_officer_may_sign(
+            organization_id, officer_id, set(skill_map.values())
+        )
+
+        # This report's earlier sign-offs, by skill: each keeps the status it
+        # has, which a named evaluator may since have decided.
+        already_recorded: Dict[str, str] = {}
         if report_id:
             prior = await self.db.execute(
                 select(
                     SkillCheckoff.skill_evaluation_id,
                     SkillCheckoff.evaluation_results,
+                    SkillCheckoff.status,
                 ).where(
                     SkillCheckoff.organization_id == str(organization_id),
                     SkillCheckoff.user_id == trainee_id,
                     SkillCheckoff.skill_evaluation_id.in_(set(skill_map.values())),
                 )
             )
-            already_signed_off = {
-                str(eval_id)
-                for eval_id, results in prior.all()
+            already_recorded = {
+                str(eval_id): str(status)
+                for eval_id, results, status in prior.all()
                 if isinstance(results, dict)
                 and results.get(SHIFT_REPORT_CHECKOFF_KEY) == str(report_id)
             }
@@ -1365,17 +1464,21 @@ class ShiftCompletionService:
             eval_id = skill_map.get(name.lower())
             if not eval_id:
                 continue
-            matched_ids.append(eval_id)
-            if eval_id in already_signed_off:
+            if eval_id in already_recorded:
+                if already_recorded[eval_id] == PASSED:
+                    matched_ids.append(eval_id)
                 continue
-            already_signed_off.add(eval_id)
+            status = PASSED if eval_id in may_sign else PENDING
+            already_recorded[eval_id] = status
+            if status == PASSED:
+                matched_ids.append(eval_id)
 
             checkoff = SkillCheckoff(
                 organization_id=str(organization_id),
                 user_id=trainee_id,
                 skill_evaluation_id=eval_id,
                 evaluator_id=str(officer_id) if officer_id else None,
-                status="passed",
+                status=status,
                 score=float(score) if score is not None else None,
                 notes=comment or notes or None,
                 evaluation_results=(
@@ -1383,6 +1486,10 @@ class ShiftCompletionService:
                 ),
             )
             self.db.add(checkoff)
+            if status == PENDING:
+                # From outside the skill's evaluator list: recorded, and worth
+                # nothing until a named evaluator confirms it.
+                continue
 
             await self._update_member_competency(
                 organization_id=organization_id,
@@ -1393,6 +1500,47 @@ class ShiftCompletionService:
             )
 
         return matched_ids
+
+    async def _skills_officer_may_sign(
+        self,
+        organization_id: UUID | str,
+        officer_id: UUID | str | None,
+        skill_ids: set,
+    ) -> set:
+        """Those of ``skill_ids`` the filing officer may sign off.
+
+        A skill that names no evaluators is signed off by whoever files the
+        report. A filing officer whose account is gone is on nobody's list.
+        """
+        from app.models.user import User
+
+        skills = (
+            await self.db.scalars(
+                select(SkillEvaluation).where(
+                    SkillEvaluation.id.in_(skill_ids),
+                    SkillEvaluation.organization_id == str(organization_id),
+                )
+            )
+        ).all()
+        officer = None
+        if officer_id and any(skill.allowed_evaluators for skill in skills):
+            officer = await self.db.scalar(
+                select(User)
+                .options(selectinload(User.positions))
+                .where(
+                    User.id == str(officer_id),
+                    User.organization_id == str(organization_id),
+                )
+            )
+        allowed = set()
+        for skill in skills:
+            if not skill.allowed_evaluators:
+                allowed.add(str(skill.id))
+            elif officer is not None:
+                decision = named_evaluator_decision(skill, officer)
+                if decision is not None and decision[0]:
+                    allowed.add(str(skill.id))
+        return allowed
 
     async def _update_member_competency(
         self,
@@ -1472,6 +1620,7 @@ class ShiftCompletionService:
         matched_skill_ids: Optional[List[str]] = None,
         source_id: Optional[str] = None,
         prior_entries: Optional[list] = None,
+        restored_progress: Optional[Dict[str, datetime]] = None,
     ) -> list:
         """
         Find active enrollment requirements for the trainee and
@@ -1493,6 +1642,11 @@ class ShiftCompletionService:
         An entry with no ledger row was credited before the ledger existed
         (or is a linked requirement that keeps no ledger): its units cannot be
         measured, so it is left alone rather than credited a second time.
+
+        ``restored_progress`` holds the requirements a flag took this
+        report's credit off (see ``_credit_a_flag_withdrew``). They have no
+        ledger row now, so without this an enrollment or requirement that was
+        already complete would be passed over and never get its credit back.
         """
         requirements_progressed = []
         credited_units: Dict[str, float] = {}
@@ -1531,13 +1685,16 @@ class ShiftCompletionService:
 
         # Find active enrollments for this trainee, and any this report
         # already credited (its credit may have completed one).
+        withdrawn_at = restored_progress or {}
+        restored = set(withdrawn_at)
+        revisited = list(set(credited_units) | restored)
         enrollment_open = ProgramEnrollment.status == EnrollmentStatus.ACTIVE
-        if credited_units:
+        if revisited:
             enrollment_open = or_(
                 enrollment_open,
                 ProgramEnrollment.id.in_(
                     select(RequirementProgress.enrollment_id).where(
-                        RequirementProgress.id.in_(list(credited_units))
+                        RequirementProgress.id.in_(revisited)
                     )
                 ),
             )
@@ -1559,6 +1716,7 @@ class ShiftCompletionService:
         program_service = TrainingProgramService(self.db)
 
         for enrollment in enrollments:
+            cycle_start = as_utc(enrollment.cycle_started_at)
             # Get requirement progress records for this enrollment
             progress_result = await self.db.execute(
                 select(RequirementProgress, TrainingRequirement)
@@ -1577,7 +1735,7 @@ class ShiftCompletionService:
                                 RequirementProgressStatus.IN_PROGRESS,
                             ]
                         ),
-                        RequirementProgress.id.in_(list(credited_units)),
+                        RequirementProgress.id.in_(revisited),
                     ),
                 )
             )
@@ -1585,6 +1743,11 @@ class ShiftCompletionService:
 
             for progress, requirement in progress_entries:
                 if str(progress.id) in unledgered:
+                    continue
+                flagged_at = withdrawn_at.get(str(progress.id))
+                if flagged_at and cycle_start and cycle_start > flagged_at:
+                    # A recertification reset has reused this row since. The
+                    # credit belonged to the cycle that ended.
                     continue
                 has_credit = str(progress.id) in credited_units
                 value_to_add = 0.0
@@ -1695,8 +1858,16 @@ class ShiftCompletionService:
                                 progress_notes=notes if notes else None,
                                 # A completed requirement being restated keeps
                                 # its status; only a fresh credit starts one.
-                                mark_in_progress=not has_credit,
+                                mark_in_progress=not has_credit
+                                and progress.status
+                                in (
+                                    RequirementProgressStatus.NOT_STARTED,
+                                    RequirementProgressStatus.IN_PROGRESS,
+                                ),
                                 restate=True,
+                                keep_enrollment_completion=(
+                                    str(progress.id) in restored
+                                ),
                             )
                         )
                     else:
@@ -1937,6 +2108,7 @@ class ShiftCompletionService:
             }
         )
         content_changed = bool(changed_fields)
+        hours_before = report.hours_on_shift
 
         for field, value in updates.items():
             if field in UPDATABLE_FIELDS:
@@ -1965,8 +2137,16 @@ class ShiftCompletionService:
             if sources.pop("call_types", None) is not None:
                 report.data_sources = sources or None
 
+        # The same for the hours: a corrected figure is no longer attendance's.
+        if "hours_on_shift" in updates and updates["hours_on_shift"] != hours_before:
+            sources = copy.deepcopy(report.data_sources or {})
+            if sources.pop("hours_on_shift", None) is not None:
+                report.data_sources = sources or None
+
         if content_changed:
             await self._return_edited_report_to_review(report, organization_id)
+        if "skills_observed" in changed_fields:
+            await self._drop_unlisted_pending_signoffs(report)
 
         # Training credit is earned only when an officer releases the report.
         # Pending review is still provisional and may be flagged or corrected.
@@ -2140,9 +2320,50 @@ class ShiftCompletionService:
             matched_skill_ids=matched_skill_ids,
             source_id=str(report.id),
             prior_entries=report.requirements_progressed,
+            restored_progress=self._credit_a_flag_withdrew(report),
         )
         if requirements_progressed or report.requirements_progressed:
             report.requirements_progressed = requirements_progressed or None
+
+    @staticmethod
+    def _credit_a_flag_withdrew(
+        report: ShiftCompletionReport,
+    ) -> Dict[str, datetime]:
+        """Progress ids flagging took credit off since the last approval, and
+        when it did."""
+        history = [e for e in (report.review_history or []) if isinstance(e, dict)]
+        # review_report records its decision before it credits, so the last
+        # entry is the approval being carried out.
+        if history and history[-1].get("status") == "approved":
+            history.pop()
+        withdrawn: Dict[str, datetime] = {}
+        for entry in reversed(history):
+            if entry.get("status") == "approved":
+                break
+            for progress_id in entry.get("credit_withdrawn") or []:
+                withdrawn[str(progress_id)] = datetime.fromisoformat(entry["timestamp"])
+        return withdrawn
+
+    async def _drop_unlisted_pending_signoffs(
+        self, report: ShiftCompletionReport
+    ) -> None:
+        """Remove sign-offs still waiting for a skill the report no longer lists.
+
+        Otherwise a named evaluator could confirm, and raise the trainee's
+        competency on, a skill the filing officer has withdrawn. Decided
+        sign-offs stay: they are somebody's answer.
+        """
+        listed = await self._resolve_skill_evaluations(
+            report.organization_id,
+            self._skill_names(self._demonstrated(report.skills_observed)),
+        )
+        await self._remove_stale_report_checkoffs(
+            report.organization_id,
+            str(report.trainee_id),
+            str(report.id),
+            set(listed.values()),
+            pending_only=True,
+        )
 
     async def shift_unit_labels(
         self, shift_ids: set[str], organization_id: UUID | str
@@ -2426,6 +2647,8 @@ class ShiftCompletionService:
             for field in redact_fields:
                 if field in REDACTABLE_FIELDS and hasattr(report, field):
                     setattr(report, field, None)
+            if "skills_observed" in redact_fields:
+                await self._drop_unlisted_pending_signoffs(report)
 
         now = datetime.now(timezone.utc)
         report.review_status = review_status
@@ -2434,13 +2657,17 @@ class ShiftCompletionService:
         if reviewer_notes:
             report.reviewer_notes = reviewer_notes
 
-        history_entry = {
+        history_entry: Dict[str, Any] = {
             "status": review_status,
             "reviewer_id": reviewer_id,
             "reviewer_name": reviewer_name,
             "notes": reviewer_notes,
             "timestamp": now.isoformat(),
         }
+        if was_released and review_status == "flagged":
+            # What the next approval has to give back, complete or not.
+            withdrawn = await self._report_credit_units(str(report.id))
+            history_entry["credit_withdrawn"] = sorted(withdrawn)
         existing_history = copy.deepcopy(report.review_history or [])
         existing_history.append(history_entry)
         report.review_history = existing_history
@@ -2455,6 +2682,23 @@ class ShiftCompletionService:
                 # even when the officer's account has since been deleted.
                 str(report.officer_id) if report.officer_id else None,
             )
+        elif was_released and review_status == "flagged":
+            # Owner decision 2026-12-15 (SCH2-44): flagging takes back the
+            # credit the approval released, and approving it again restores
+            # it. The sign-offs stay on file: they credit nothing by
+            # themselves, and keeping them is what stops the next approval
+            # raising the trainee's competency a second time.
+            from app.services.training_program_service import (
+                TrainingProgramService,
+            )
+
+            await TrainingProgramService(self.db).reverse_credits_for_source(
+                organization_id,
+                str(report.id),
+                source_type=ProgressCreditSource.SHIFT_REPORT,
+                verified_by=reviewer_id,
+            )
+            report.requirements_progressed = None
 
         await self.db.commit()
         await self.db.refresh(report)

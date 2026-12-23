@@ -64,6 +64,15 @@ def _member(status, **kw):
 
 
 @pytest.fixture(autouse=True)
+def history_record_sync(monkeypatch):
+    """The past-member record is updated from the database, which these tests
+    script call by call; test_history_member_sync.py covers it for real."""
+    returned = AsyncMock()
+    monkeypatch.setattr(svc.HistoryMemberSync, "member_returned", returned)
+    return returned
+
+
+@pytest.fixture(autouse=True)
 def _quiet_side_effects(monkeypatch):
     """Neutralise the audit-log and email collaborators for every test."""
     import app.core.audit as audit

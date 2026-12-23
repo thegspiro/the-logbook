@@ -47,7 +47,8 @@ def register(server: Any) -> None:
         db: AsyncSession, principal: McpPrincipal, member_id: str
     ) -> dict:
         """Whether a member is current on each active screening requirement:
-        compliant or not, last screening date, expiration and days left.
+        compliant or not, last screening date, expiration and days left, and
+        the day of a visit still waiting on the doctor's answer.
         Status only — no results."""
         member = await require_member(db, principal.organization_id, member_id)
         summary = await MedicalScreeningService(db).get_compliance_status(
@@ -76,6 +77,7 @@ def register(server: Any) -> None:
                     "expiration_date": iso(item.expiration_date),
                     "days_until_expiration": item.days_until_expiration,
                     "due_by_frequency": item.expiration_from_frequency,
+                    "waiting_on_doctor_since": iso(item.awaiting_result_since),
                     "in_grace_period": item.in_grace_period,
                     "grace_period_ends": iso(item.grace_period_ends),
                     "self_recorded": item.self_recorded,

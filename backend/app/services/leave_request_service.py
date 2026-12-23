@@ -69,7 +69,13 @@ from app.schemas.leave_of_absence import (
     LeaveSettingsResponse,
     settings_from,
 )
-from app.services.member_leave_service import MemberLeaveService
+from app.services.member_leave_service import (
+    LeaveDays,
+    MemberLeaveService,
+    days_overlap,
+    days_within,
+    newly_covered_days,
+)
 from app.utils.held_positions import member_holds_position
 from app.utils.org_scoping import assert_all_in_org
 from app.utils.org_timezone import resolve_org_today
@@ -84,24 +90,6 @@ class LeaveRequestNotFound(Exception):
 
 class LeaveRequestForbidden(Exception):
     """The caller may see the request but not do this to it."""
-
-
-def _overlaps(
-    a_start: date, a_end: Optional[date], b_start: date, b_end: Optional[date]
-) -> bool:
-    """Whether two date ranges share a day. ``None`` as an end is open."""
-    return (b_end is None or a_start <= b_end) and (a_end is None or b_start <= a_end)
-
-
-def _within(
-    start: date, end: Optional[date], outer_start: date, outer_end: Optional[date]
-) -> bool:
-    """Whether ``[start, end]`` lies entirely inside the outer range."""
-    if start < outer_start:
-        return False
-    if outer_end is None:
-        return True
-    return end is not None and end <= outer_end
 
 
 # ----------------------------------------------------------------------
@@ -788,33 +776,14 @@ class LeaveRequestService:
         for other in waiting:
             if str(other.id) == str(exclude_request_id or ""):
                 continue
-            if _overlaps(start, end, other.start_date, other.end_date):
+            if days_overlap(start, end, other.start_date, other.end_date):
                 raise LeaveRequestForbidden(
                     "These dates overlap another of your requests that is still "
                     "waiting. Withdraw that one, or wait for its answer."
                 )
-        leaves = (
-            (
-                await self.db.execute(
-                    select(MemberLeaveOfAbsence).where(
-                        MemberLeaveOfAbsence.organization_id == org_id,
-                        MemberLeaveOfAbsence.user_id == user_id,
-                        MemberLeaveOfAbsence.active.is_(True),
-                    )
-                )
-            )
-            .scalars()
-            .all()
+        touching = await MemberLeaveService(self.db).leaves_touching(
+            org_id, user_id, start, end
         )
-        touching = [
-            leave
-            for leave in leaves
-            if _overlaps(start, end, leave.start_date, leave.end_date)
-            or (
-                leave.end_date is not None
-                and start == leave.end_date + timedelta(days=1)
-            )
-        ]
         if not touching:
             return None
         if len(touching) > 1:
@@ -823,7 +792,7 @@ class LeaveRequestService:
                 "who manages leave to change them."
             )
         leave = touching[0]
-        if _within(start, end, leave.start_date, leave.end_date):
+        if days_within(start, end, leave.start_date, leave.end_date):
             raise LeaveRequestForbidden(
                 "Your current leave already covers these dates."
             )
@@ -1156,6 +1125,7 @@ class LeaveRequestService:
             await self.db.refresh(request)
             return request
 
+        extended_from: Optional[LeaveDays] = None
         if outcome == LeaveRequestStatus.APPROVED:
             extends = await self._extension_target(
                 org_id,
@@ -1169,6 +1139,7 @@ class LeaveRequestService:
             request.decided_by = decider_id
             leaves = MemberLeaveService(self.db)
             if extends is not None:
+                extended_from = (extends.start_date, extends.end_date)
                 new_start = min(extends.start_date, request.start_date)
                 new_end = (
                     None
@@ -1227,7 +1198,7 @@ class LeaveRequestService:
         await self.db.commit()
         await self.db.refresh(request)
         if outcome == LeaveRequestStatus.APPROVED:
-            await self._drop_assignments(request)
+            await self._drop_assignments(request, extended_from)
         return request
 
     # ------------------------------------------------------------------
@@ -1538,17 +1509,22 @@ class LeaveRequestService:
                 )
         return settled
 
-    async def _drop_assignments(self, request: LeaveRequest) -> None:
-        """Free the member's shifts during the leave, as an officer's
-        recording does. Best-effort: the leave is already committed."""
+    async def _drop_assignments(
+        self, request: LeaveRequest, extended_from: Optional[LeaveDays]
+    ) -> None:
+        """Free the member's shifts on the days the approval adds to their
+        leave, as an officer's recording does. ``extended_from`` is the dates
+        an extended leave had before. Best-effort: the leave is already
+        committed."""
         from app.services.scheduling_service import SchedulingService
 
         try:
-            await SchedulingService(self.db).cancel_member_assignments_in_range(
+            await SchedulingService(self.db).release_seats_for_leave(
                 request.organization_id,
                 str(request.user_id),
-                request.start_date,
-                request.end_date,
+                newly_covered_days(
+                    extended_from, (request.start_date, request.end_date)
+                ),
             )
         except Exception as exc:  # pragma: no cover - defensive
             logger.warning(

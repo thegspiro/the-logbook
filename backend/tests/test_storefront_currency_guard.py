@@ -12,7 +12,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from app.models.storefront import StoreOrderStatus, StorePaymentEventStatus
+from app.models.storefront import (
+    StoreOrderStatus,
+    StorePaymentEventStatus,
+    StorePaymentStatus,
+)
 from app.services.storefront_service import StorefrontService
 
 
@@ -21,6 +25,7 @@ def _order():
         id="order-1",
         order_number="ORD-1001",
         status=StoreOrderStatus.AWAITING_PAYMENT,
+        payment_status=StorePaymentStatus.UNPAID,
         total=Decimal("45.00"),
         amount_paid=Decimal("0.00"),
     )
@@ -37,6 +42,8 @@ def _service(store_currency="USD"):
     db.refresh = AsyncMock()
     svc = StorefrontService(db)
     svc.find_order_by_reference = AsyncMock(return_value=_order())
+    # The matched order is read again under its lock.
+    svc.get_order = AsyncMock(return_value=_order())
     svc.get_settings = AsyncMock(return_value=SimpleNamespace(currency=store_currency))
     svc.apply_payment_event = AsyncMock(return_value=SimpleNamespace())
     return svc

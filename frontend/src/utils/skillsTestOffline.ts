@@ -29,6 +29,7 @@
 import type { AxiosInstance } from 'axios';
 import { isNetworkError, toAppError, getErrorMessage } from './errorHandling';
 import { currentQueueOwner, isOwnedByCurrentMember, requireQueueOwner } from './offlineQueueOwner';
+import type { SentScoring } from './skillsTestScoring';
 import type { SkillTemplate, SkillTest, SkillTestUpdate } from '../types/skillsTesting';
 import { flushSkillsEntry, type SkillsTransport } from './skillsTestFlush';
 import { requestBackgroundSync } from './backgroundSyncRegistration';
@@ -147,26 +148,51 @@ export function mergeUpdates(older: SkillTestUpdate | undefined, newer: SkillTes
 
 // ---------------------------------------------------------------- queue
 
+function mergedEntry(
+  existing: SkillsPendingEntry | undefined,
+  test: { id: string; label: string; version?: number | undefined },
+  update: SkillTestUpdate
+): SkillsPendingEntry {
+  const entry = existing ?? fresh(test.id, test.label);
+  return {
+    ...entry,
+    label: test.label || entry.label,
+    update: mergeUpdates(entry.update, update),
+    // The version the first unsent save was made against. Later saves pile
+    // onto the same entry, so they share it.
+    baseVersion: entry.baseVersion ?? update.expected_version ?? test.version,
+    rev: entry.rev + 1,
+    updatedAt: Date.now(),
+    failed: undefined,
+    retries: 0,
+  };
+}
+
 /** Queue a save for a test, merged into whatever is already waiting. */
 export async function enqueueSkillsUpdate(
   test: { id: string; label: string; version?: number | undefined },
   update: SkillTestUpdate
 ): Promise<SkillsPendingEntry | null> {
-  return queueStep(test.id, (existing) => {
-    const entry = existing ?? fresh(test.id, test.label);
-    return {
-      ...entry,
-      label: test.label || entry.label,
-      update: mergeUpdates(entry.update, update),
-      // The version the first unsent save was made against. Later saves pile
-      // onto the same entry, so they share it.
-      baseVersion: entry.baseVersion ?? update.expected_version ?? test.version,
-      rev: entry.rev + 1,
-      updatedAt: Date.now(),
-      failed: undefined,
-      retries: 0,
-    };
-  });
+  return queueStep(test.id, (existing) => mergedEntry(existing, test, update));
+}
+
+/**
+ * Queue a save made while an older one is still in flight.
+ *
+ * No background sync is asked for: sent before the older save it would take
+ * the version that one carries. The caller asks once that has settled.
+ * `sent` is what lets the drain tell this device's own save, landed without
+ * its answer being heard, from another examiner's (see flushSkillsEntry).
+ */
+export async function holdSkillsUpdate(
+  test: { id: string; label: string; version?: number | undefined },
+  update: SkillTestUpdate,
+  sent: SentScoring | null
+): Promise<SkillsPendingEntry | null> {
+  return mutatePending(test.id, (existing) => ({
+    ...mergedEntry(existing, test, update),
+    sentScoring: sent ?? undefined,
+  }));
 }
 
 /** Queue the creation of a test started with no signal. */

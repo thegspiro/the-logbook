@@ -51,6 +51,8 @@ def _record(days_until, **fields):
         "alert_30_sent_at": None,
         "alert_7_sent_at": None,
         "escalation_sent_at": None,
+        "escalation_in_app_sent_at": None,
+        "escalation_email_attempts": 0,
     }
     base.update(fields)
     return SimpleNamespace(**base)
@@ -474,6 +476,67 @@ class TestExpiredEscalation:
         # No recipients (email disabled, no officers) -> marked processed, no email.
         assert record.escalation_sent_at is not None
         assert out["escalations_sent"] == 0
+
+    async def _run(self, monkeypatch, record, accepted):
+        """One day's run: the bell entries it made and the emails it tried."""
+        bell = AsyncMock()
+        send_email = AsyncMock(return_value=(accepted, None))
+        monkeypatch.setattr(
+            "app.services.cert_alert_service.NotificationsService",
+            lambda db: SimpleNamespace(log_notification=bell),
+        )
+        monkeypatch.setattr(
+            "app.services.cert_alert_service.EmailService",
+            lambda org: SimpleNamespace(send_email=send_email),
+        )
+        scripted = [
+            _one(_org({"enabled": True})),  # config
+            _scalars([]),  # no notification rules -> enabled
+            _one(_org({"enabled": True})),  # process org
+            _scalars([]),  # expiring: none
+            _scalars([record]),  # expired
+            _one(_member()),
+        ]
+        if record.escalation_in_app_sent_at is None:
+            scripted.append(_scalars([]))  # escalation officers, for the bell
+        scripted += [_scalars([]), _scalars([])]  # training, compliance emails
+        db = MagicMock()
+        db.execute = AsyncMock(side_effect=scripted)
+        db.commit = AsyncMock()
+        await CertAlertService(db).process_alerts("org-1")
+        return bell.await_count, send_email.await_count
+
+    async def test_while_mail_is_down_the_bell_rings_once(self, monkeypatch):
+        """It rang every day the email failed (owner decision NOTIF2-12)."""
+        record = _record(-10)
+
+        first = await self._run(monkeypatch, record, accepted=0)
+        second = await self._run(monkeypatch, record, accepted=0)
+
+        assert first == (1, 1)
+        assert second == (0, 1)
+        assert record.escalation_sent_at is None
+
+    async def test_the_email_is_given_up_after_three_retries(self, monkeypatch):
+        record = _record(-10)
+
+        for _ in range(3):
+            await self._run(monkeypatch, record, accepted=0)
+            assert record.escalation_sent_at is None
+        await self._run(monkeypatch, record, accepted=0)
+
+        assert record.escalation_email_attempts == 4
+        # Closed, so the next day's search does not find it again.
+        assert record.escalation_sent_at is not None
+
+    async def test_a_retry_that_is_accepted_ends_it(self, monkeypatch):
+        record = _record(-10)
+        await self._run(monkeypatch, record, accepted=0)
+
+        await self._run(monkeypatch, record, accepted=1)
+
+        assert record.escalation_sent_at is not None
+        assert record.escalation_email_attempts == 2
 
 
 if __name__ == "__main__":  # pragma: no cover

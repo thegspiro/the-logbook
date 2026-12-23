@@ -107,9 +107,11 @@ const EvaluationsPage: React.FC = () => {
   const { confirm } = useConfirm();
   const canConfigure = useAuthStore((state) => state.checkPermission('evaluations.configure'));
   const canManage = useAuthStore((state) => state.checkPermission('evaluations.manage'));
-  // The Email Templates route asks for settings.manage, which neither
-  // evaluations grant carries; linking without it leads to an access-denied page.
-  const canEditEmails = useAuthStore((state) => state.checkPermission('settings.manage'));
+  // The Email Templates route's own gate, which neither evaluations grant
+  // carries; linking without it leads to an access-denied page.
+  const canEditEmails = useAuthStore(
+    (state) => state.checkPermission('settings.manage') || state.checkPermission('organization.update_settings')
+  );
   // Matches the conduct list's route gate: a setup-only grant is refused there.
   const canOpenConductList = useAuthStore(
     (state) =>

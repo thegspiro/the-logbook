@@ -565,6 +565,11 @@ whatever the boxes say. The narration's list was already short of Community
 Outreach Manager and Historian; if the line is re-recorded, say "and the
 outreach, history and youth firesetter positions" rather than naming each.]**
 
+**[PRODUCTION NOTE (2026-12-21): the list also shows **Physicals Coordinator**,
+after Youth Firesetter Interventionist. It is the only position besides the IT
+Manager that opens Medical Screening, and like the one above it its extra
+grants have no checkbox here. A fire department now starts with 37 positions.]**
+
 ### CUSTOMIZING PERMISSIONS (15:00 – 15:30)
 
 > "You can customize which positions get 'view' versus 'manage' access for each

@@ -70,12 +70,13 @@ const MESSAGE_FIELD_KEYS: Record<MessageField, readonly string[]> = {
   expires_at: ['expires_at'],
 };
 
+/**
+ * Only the statuses a message reaches: it is delivered to current members, so
+ * leave, inactive and retired would post it to nobody (MSG2-13).
+ */
 const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: UserStatus.ACTIVE, label: 'Active' },
   { value: UserStatus.PROBATIONARY, label: 'Probationary' },
-  { value: UserStatus.LEAVE, label: 'Leave' },
-  { value: UserStatus.INACTIVE, label: 'Inactive' },
-  { value: UserStatus.RETIRED, label: 'Retired' },
 ];
 
 const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSaved, onCancel }) => {
@@ -86,11 +87,19 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
   const [priority, setPriority] = useState<string>(message?.priority ?? 'normal');
   const [targetType, setTargetType] = useState<TargetType>(message?.target_type ?? 'all');
   const [targetRoles, setTargetRoles] = useState<string[]>(message?.target_roles ?? []);
-  const [targetStatuses, setTargetStatuses] = useState<string[]>(message?.target_statuses ?? []);
+  const [targetStatuses, setTargetStatuses] = useState<string[]>(() =>
+    // A status no longer offered cannot be shown or unticked, so it is dropped.
+    (message?.target_statuses ?? []).filter((status) => STATUS_OPTIONS.some((option) => option.value === status))
+  );
   const [targetMembers, setTargetMembers] = useState<string[]>(message?.target_member_ids ?? []);
   const [isPinned, setIsPinned] = useState(message?.is_pinned ?? false);
   const [isPersistent, setIsPersistent] = useState(message?.is_persistent ?? false);
   const [requiresAck, setRequiresAck] = useState(message?.requires_acknowledgment ?? false);
+  const [askAgain, setAskAgain] = useState(false);
+  // What the server holds now, which a partial save moves on from the record.
+  const [savedRequiresAck, setSavedRequiresAck] = useState(message?.requires_acknowledgment ?? false);
+  const isPublished = isEditing && !message?.scheduled_at;
+  const canAskAgain = isPublished && savedRequiresAck && requiresAck;
   // As loaded, to tell a changed expiry or schedule from one merely re-sent.
   const loadedExpiresAt = message?.expires_at ? formatForDateTimeInput(message.expires_at, tz) : '';
   const loadedScheduledAt = message?.scheduled_at ? formatForDateTimeInput(message.scheduled_at, tz) : '';
@@ -196,6 +205,7 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
           is_pinned: isPinned,
           is_persistent: isPersistent,
           requires_acknowledgment: requiresAck,
+          ...(canAskAgain && askAgain ? { ask_again: true } : {}),
           // Sent only when changed (null when cleared). The server checks the
           // expiry whenever it is present, so re-sending a past one refused
           // every edit of an expired message, even a typo fix (MSG2-7).
@@ -308,6 +318,10 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
       sent = without();
       await messagesService.updateMessage(messageId, sent);
     }
+    setSavedRequiresAck(requiresAck);
+    // Asked once: the form can stay open on a refused field, and saving that
+    // must not ask everyone a second time.
+    setAskAgain(false);
     if ('scheduled_at' in sent) setSavedScheduledAt(scheduledAt);
     if ('expires_at' in sent) setSavedExpiresAt(expiresAt);
     if (Object.keys(refused).length > 0) {
@@ -573,7 +587,30 @@ const MessageComposeForm: React.FC<MessageComposeFormProps> = ({ message, onSave
           />
           Require acknowledgment
         </label>
+        {canAskAgain && (
+          <label className="touch:min-h-11 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className={checkboxClass}
+              checked={askAgain}
+              aria-describedby="msg-ask-again-hint"
+              onChange={(e) => setAskAgain(e.target.checked)}
+            />
+            Ask everyone to acknowledge again
+          </label>
+        )}
       </div>
+      {canAskAgain && (
+        <p id="msg-ask-again-hint" className="text-theme-text-secondary text-sm">
+          Leave this off for a small correction: acknowledgments already given still count. Turn it on when members need
+          to agree to what changed. They are emailed, and the earlier acknowledgments stay on record.
+        </p>
+      )}
+      {isPublished && !savedRequiresAck && requiresAck && (
+        <p className="text-theme-text-secondary text-sm">
+          Members who already have this message are emailed that it now needs their acknowledgment.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {canSchedule && (

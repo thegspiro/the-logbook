@@ -480,6 +480,21 @@ export const SEEDED_POSITION_GRANTS: Readonly<Record<string, SeededPositionGrant
     view: ['members', 'events', 'storefront', 'notifications', 'positions', 'settings'],
     manage: ['members', 'prospective_members'],
   },
+  physicals_coordinator: {
+    view: [
+      'members',
+      'events',
+      'documents',
+      'forms',
+      'training',
+      'inventory',
+      'scheduling',
+      'storefront',
+      'elections',
+      'minutes',
+    ],
+    manage: [],
+  },
   president: {
     view: [
       'members',
