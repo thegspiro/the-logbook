@@ -472,7 +472,22 @@ describe('MemberAdminEditPage — emergency contacts', () => {
     await user.type(screen.getAllByRole('textbox', { name: /^name$/i })[1] ?? document.body, 'Sam Reyes');
     await user.click(screen.getByRole('button', { name: /save/i }));
 
-    expect(await screen.findByText('Emergency contact 2 needs a name and a relationship.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Emergency contact 2 needs a name, a relationship and a phone number.')
+    ).toBeInTheDocument();
+    expect(mockUpdateUserProfile).not.toHaveBeenCalled();
+  });
+
+  it('refuses a contact with no phone number, as the member’s own editor does', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByRole('button', { name: /add contact/i }));
+    await user.type(screen.getAllByRole('textbox', { name: /^name$/i })[1] ?? document.body, 'Sam Reyes');
+    await user.type(screen.getAllByRole('textbox', { name: /relationship/i })[1] ?? document.body, 'Brother');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    expect(await screen.findByText('Enter a phone number.')).toBeInTheDocument();
     expect(mockUpdateUserProfile).not.toHaveBeenCalled();
   });
 

@@ -1571,6 +1571,7 @@ class MembershipPipelineService:
             .execution_options(populate_existing=True)
         )
         stranded = list(stranded_result.scalars().all())
+        fallback_step: Optional[MembershipPipelineStep] = None
 
         if stranded:
             sorted_steps = locked_steps
@@ -1624,8 +1625,6 @@ class MembershipPipelineService:
                         progress_by_prospect.get(str(prospect.id)),
                     )
                     await self.ensure_election_package_on_entry(prospect, fallback_step)
-                    await self._send_follow_up_on_entry(prospect, fallback_step)
-                    await self._notify_case_managers_on_entry(prospect, fallback_step)
                 await self._log_activity(
                     prospect_id=prospect.id,
                     action="step_deleted_auto_moved",
@@ -1669,7 +1668,62 @@ class MembershipPipelineService:
         if form_id:
             await self._cleanup_orphaned_form_integration(form_id, organization_id)
 
+        if fallback_step is not None:
+            await self._announce_moved_prospects(
+                stranded, fallback_step, organization_id
+            )
+
         return True
+
+    async def _announce_moved_prospects(
+        self,
+        prospects: List[ProspectiveMember],
+        step: MembershipPipelineStep,
+        organization_id: str,
+    ) -> None:
+        """Send the arrival emails for applicants a stage deletion moved.
+
+        Runs after the deletion is committed. Sent inside it, a deletion that
+        then failed had already emailed applicants a follow-up link that no
+        longer existed and told case managers of a move that never happened,
+        and the pipeline stayed locked while every email went out.
+
+        Each applicant is committed on their own, and a failure is logged
+        rather than raised: the stage is already gone, so an error here must
+        not report the deletion as failed.
+        """
+        step_id = str(step.id)
+        for prospect_id in [str(p.id) for p in prospects]:
+            try:
+                # Read again: a coordinator may have moved the applicant on
+                # since the locks were released.
+                prospect = (
+                    await self.db.execute(
+                        select(ProspectiveMember)
+                        .where(
+                            ProspectiveMember.id == prospect_id,
+                            ProspectiveMember.organization_id == str(organization_id),
+                            ProspectiveMember.current_step_id == step_id,
+                        )
+                        .execution_options(populate_existing=True)
+                    )
+                ).scalar_one_or_none()
+                if prospect is None:
+                    continue
+                # A savepoint, not a rollback of the session: that would expire
+                # every loaded row, the caller's signed-in user included, and
+                # reading an expired row fails under the async driver.
+                async with self.db.begin_nested():
+                    await self._send_follow_up_on_entry(prospect, step)
+                    await self._notify_case_managers_on_entry(prospect, step)
+                await self.db.commit()
+            except Exception as e:
+                logger.error(
+                    "Stage-arrival emails failed for prospect {} moved to stage {}: {}",
+                    prospect_id,
+                    step_id,
+                    e,
+                )
 
     async def _load_steps_for_update(
         self, pipeline_id: str

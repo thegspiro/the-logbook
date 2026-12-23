@@ -820,21 +820,9 @@ class MemberDropNotificationSettings(BaseModel):
 class MembershipTierBenefits(BaseModel):
     """Benefits granted at a specific membership tier.
 
-    ``extra="allow"`` is load-bearing. Until the tier config endpoint started
-    validating, it stored the submitted dict verbatim, so a department could
-    hold benefit keys this class never named -- the frontend type declares
-    ``discount_percentage``, ``voting_rights`` and an open index signature, and
-    a department that set one had it round-trip. Validating with Pydantic's
-    default ``extra="ignore"`` and dumping the result back would drop those on
-    the first save of an unrelated field: an irreversible loss, reported as
-    success. Allowing them keeps every named field validated exactly as before
-    and lets the rest survive.
-
-    ``custom_benefits`` remains the place to put a *new* department-specific
-    key; this is what keeps the ones already stored.
+    Every field here has a reader. A key it does not name is dropped on save:
+    a benefit nothing reads would look granted and do nothing.
     """
-
-    model_config = ConfigDict(extra="allow")
 
     training_exempt: bool = Field(
         default=False,
@@ -867,10 +855,6 @@ class MembershipTierBenefits(BaseModel):
     can_hold_office: bool = Field(
         default=True,
         description="Whether members at this tier are eligible to hold elected office",
-    )
-    custom_benefits: Dict[str, Any] = Field(
-        default_factory=dict,
-        description="Extensible key-value map for department-specific benefits",
     )
 
 

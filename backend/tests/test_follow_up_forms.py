@@ -801,3 +801,72 @@ class TestPurge:
         db_session.expire_all()
         assert await db_session.get(FormSubmission, submission_id) is None
         assert await db_session.get(ProspectiveMember, seed.prospect_id) is None
+
+
+class TestDeletingAStageOntoAFollowUpForm:
+    """Deleting the stage before a Follow-up Form stage lands the applicant on
+    it. The link goes out once the deletion is saved, never before."""
+
+    async def _delete_first_stage(self, db, seed):
+        prospect = await db.get(ProspectiveMember, seed.prospect_id)
+        return await MembershipPipelineService(db).delete_step(
+            seed.step_ids[0], str(prospect.pipeline_id), seed.org_id
+        )
+
+    async def test_the_link_is_sent_after_the_deletion_is_saved(self, db_session):
+        seed = await _seed(db_session)
+        order = []
+        commit = db_session.commit
+
+        async def committing():
+            order.append("commit")
+            await commit()
+
+        async def sending(*_args, **_kwargs):
+            order.append("email")
+            return True
+
+        with (
+            patch.object(db_session, "commit", committing),
+            patch.object(EmailService, "send_follow_up_form_email", sending),
+        ):
+            assert await self._delete_first_stage(db_session, seed)
+
+        assert order == ["commit", "email", "commit"]
+        request = (
+            await db_session.execute(
+                select(ProspectFormRequest).where(
+                    ProspectFormRequest.prospect_id == seed.prospect_id
+                )
+            )
+        ).scalar_one()
+        assert str(request.step_id) == seed.step_ids[1]
+        assert request.first_sent_at is not None
+
+    async def test_a_deletion_that_cannot_be_saved_emails_nobody(self, db_session):
+        seed = await _seed(db_session)
+        send = AsyncMock(return_value=True)
+
+        with (
+            patch.object(
+                db_session, "commit", AsyncMock(side_effect=RuntimeError("lost"))
+            ),
+            patch.object(EmailService, "send_follow_up_form_email", send),
+            pytest.raises(RuntimeError, match="lost"),
+        ):
+            await self._delete_first_stage(db_session, seed)
+
+        send.assert_not_awaited()
+
+    async def test_an_email_failure_does_not_undo_the_deletion(self, db_session):
+        seed = await _seed(db_session)
+
+        with patch.object(
+            FollowUpFormService,
+            "send_for_stage",
+            AsyncMock(side_effect=RuntimeError("mail is down")),
+        ):
+            assert await self._delete_first_stage(db_session, seed)
+
+        prospect = await db_session.get(ProspectiveMember, seed.prospect_id)
+        assert str(prospect.current_step_id) == seed.step_ids[1]

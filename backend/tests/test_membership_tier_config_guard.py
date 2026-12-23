@@ -452,20 +452,10 @@ class TestAnOrderThatWouldDemote:
         assert len(result["tiers"]) == len(MembershipTierSettings().tiers)
 
 
-class TestBenefitKeysThisModelNeverNamed:
-    """Validation must not become a data-loss path.
+class TestBenefitKeysNothingReads:
+    """A stored benefit no code reads looks granted and does nothing."""
 
-    Before the endpoint validated, it stored the submitted dict verbatim, so a
-    department could hold benefit keys the model never named — the frontend type
-    declares `discount_percentage`, `voting_rights` and an open index signature.
-    Validating with Pydantic's default `extra="ignore"` and dumping the result
-    back would drop them on the first save of an unrelated field, irreversibly,
-    and report success.
-    """
-
-    async def test_an_unknown_benefit_key_survives_a_save(
-        self, db_session: AsyncSession
-    ):
+    async def test_an_unknown_benefit_key_is_not_stored(self, db_session: AsyncSession):
         org = await _org(db_session)
 
         result = await update_membership_tier_config(
@@ -473,19 +463,21 @@ class TestBenefitKeysThisModelNeverNamed:
                 _tier(
                     "active",
                     "Active",
-                    voting_eligible=True,
+                    voting_eligible=False,
                     discount_percentage=15,
+                    custom_benefits={"parking": True},
                 )
             ),
             db_session,
             _caller(org),
         )
 
-        assert result["tiers"][0]["benefits"]["discount_percentage"] == 15
+        benefits = result["tiers"][0]["benefits"]
+        assert benefits["voting_eligible"] is False
+        assert "discount_percentage" not in benefits
+        assert "custom_benefits" not in benefits
 
     async def test_the_named_fields_are_still_validated(self, db_session: AsyncSession):
-        # Allowing extras must not turn off the checks that made this endpoint
-        # worth hardening.
         org = await _org(db_session)
 
         with pytest.raises(HTTPException) as exc:

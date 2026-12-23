@@ -475,7 +475,6 @@ export interface OverdueMember {
 }
 
 export interface MembershipTierBenefits {
-  voting_rights?: boolean;
   voting_eligible?: boolean;
   voting_requires_meeting_attendance?: boolean;
   voting_min_attendance_pct?: number;
@@ -483,9 +482,6 @@ export interface MembershipTierBenefits {
   can_hold_office?: boolean;
   training_exempt?: boolean;
   training_exempt_types?: string[];
-  discount_percentage?: number;
-  custom_benefits?: Record<string, unknown>;
-  [key: string]: unknown;
 }
 
 /**
