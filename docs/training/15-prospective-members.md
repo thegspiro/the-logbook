@@ -488,12 +488,17 @@ file or is closed, as the pause says; see
 
 ### Duplicate Detection
 
-The Logbook checks for existing members or applicants with the same email
-address:
+When you add an applicant, The Logbook checks for an existing member or
+applicant first:
 
-- An **active member** has that email → a warning with the member's details
-- An **archived member** has it → a suggestion to reactivate them instead
-- Another **applicant** has it → a warning with the applicant's details
+- A **member** has that email, or the same first and last name → **This may be
+  a duplicate**, which says how many members match. **Go back** returns you to
+  the form, and **Create anyway** adds the applicant
+- An **archived member** matches → adding the applicant is refused, with a
+  message to reactivate the member instead
+- Another active **applicant** has that email → **Already an applicant**, which
+  names their pipeline and stage. **Open existing applicant** takes you to
+  them, and nothing is created
 
 ![The Already an applicant warning: the person is already an active applicant with this email, naming their pipeline and stage, with Go back and Open existing applicant](./images/15-30-duplicate-applicant.png)
 
@@ -503,8 +508,8 @@ address:
 
 | Situation                                          | What happens                                                                                                                                                                                      |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The email belongs to an active member              | Refused. Use a different email, or reactivate the existing member                                                                                                                                 |
-| The email belongs to an archived member            | A warning, with the option to reactivate                                                                                                                                                          |
+| The email or name matches a current member         | A warning, with the choice to go back or create anyway                                                                                                                                            |
+| The email or name matches an archived member       | Refused. Reactivate the archived member instead                                                                                                                                                   |
 | The email belongs to an active applicant           | A warning naming the applicant, their pipeline and stage, with the choice to go back or open them. Nothing is created and no email is sent. (It used to say "Applicant added" and create nothing) |
 | No email                                           | Required — you cannot add an applicant without one                                                                                                                                                |
 | **The referring member is not in your department** | Refused with a clear message. It is deliberately vague: it will not say whether the person exists in another department, because that would let someone probe another department's roster         |
@@ -1945,7 +1950,7 @@ Alex Rivera is now a full member of the Oakville Fire Department.
 | An applicant never got their follow-up form              | Open the drawer's **Follow-up Forms** section. **Not sent** means the email failed: check the department's email settings and the applicant's address, then select **Send now**. Otherwise select **Resend** — it is the same link.                                                                                                               |
 | An applicant was not reminded about their follow-up form | Reminders go seven days after the last contact, which a **Resend** or a saved draft moves back, and only between 09:00 and 20:00 in the department's time zone. None go once three have been sent, or if the **Application Follow-up Form Reminder** template is switched off. The drawer's **Follow-up Forms** section shows how many have gone. |
 | An applicant is stuck on an automated email stage        | The email did not send. Check the department's email settings and the applicant's address, then advance the stage by hand.                                                                                                                                                                                                                        |
-| Duplicate detection warns about an old member            | If the existing member is archived or dropped, you can add the new applicant and note the connection.                                                                                                                                                                                                                                             |
+| Duplicate detection warns about an old member            | If the member was dropped, select **Create anyway** and note the connection. If they are archived, the applicant is refused: reactivate the member instead.                                                                                                                                                                                       |
 | The status page shows the wrong stage                    | The applicant may be using another applicant's link. Re-send the link from the right applicant's record.                                                                                                                                                                                                                                          |
 | The inactivity warning never appears                     | Check the pipeline's Inactivity Timeout settings. If they are right, ask your IT administrator to check that The Logbook's nightly jobs are running.                                                                                                                                                                                              |
 | Documents do not download                                | Check the document finished uploading. If it did, ask your IT administrator to check file storage.                                                                                                                                                                                                                                                |

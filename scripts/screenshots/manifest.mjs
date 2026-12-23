@@ -454,6 +454,32 @@ async function openValidationStack(page) {
     .click({ timeout: 20_000 });
 }
 
+/**
+ * Serve five unread attendance validations in the inbox.
+ *
+ * Events are finalized as other shots run, and a stack needs at least two
+ * unread notices, so the inbox cannot be relied on to still hold them.
+ */
+const serveAttendanceValidations = (page) =>
+  page.route(/\/api\/v1\/notifications\/my(?:\?.*)?$/, async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const body = await response.json();
+    const seed = body.logs.find((log) => log.subject?.includes("Validate attendance"));
+    if (!seed) throw new Error("The demo inbox has no attendance validation to copy");
+    const titles = [
+      "Driver Training Classroom", "Thursday Skills Review", "Fall Recruitment Open House",
+      "Volunteer Interest Night", "Wednesday Evening Drill",
+    ];
+    const copies = titles.map((title, index) => ({
+      ...seed, id: `demo-validation-${index}`, read: false, read_at: null, pinned: false,
+      subject: `Action Required: Validate attendance for ${title}`,
+      message: `Your event "${title}" has ended. 8 of 8 attendees checked in. Please review and confirm the attendance records and event timing before finalizing.`,
+    }));
+    const others = body.logs.filter((log) => !log.subject?.includes("Validate attendance"));
+    return route.fulfill({ response, json: { ...body, logs: [...copies, ...others] } });
+  });
+
 async function unpinAllNotifications(page) {
   await page.evaluate(async () => {
     const listed = await fetch("/api/v1/notifications/my?limit=100", {
@@ -2059,6 +2085,80 @@ async function withdrawLeaveRequest() {
   } finally {
     if (filed.context) await filed.context.close();
   }
+}
+
+/**
+ * The real "Approver cover" board with one cover or one suggestion added.
+ * Mocked because a cover takes effect at once: the demo admin could not then
+ * decide the leave requests the other shots picture.
+ */
+function serveApproverCoverBoard(page, edit) {
+  return page.route(/\/api\/v1\/users\/leave-requests\/covers$/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const board = await response.json();
+    return route.fulfill({ response, json: edit(board) });
+  });
+}
+
+/** This month's real leave calendar with one entry of each kind the key names. */
+function serveLeaveCalendar(page) {
+  return page.route(
+    /\/api\/v1\/users\/leave-requests\/calendar(\?.*)?$/,
+    async (route) => {
+      const response = await route.fetch();
+      const calendar = await response.json();
+      const day = (n) =>
+        `${calendar.month_start.slice(0, 8)}${String(n).padStart(2, "0")}`;
+      return route.fulfill({
+        response,
+        json: {
+          ...calendar,
+          entries: [
+            {
+              id: "demo-leave",
+              kind: "leave",
+              member_id: "demo-leave-member",
+              member_name: "Jonah Whitfield",
+              leave_type: "leave_of_absence",
+              start_date: day(6),
+              end_date: day(17),
+            },
+            {
+              id: "demo-request",
+              kind: "request",
+              member_id: "demo-request-member",
+              member_name: "Bram Hollis",
+              leave_type: "personal",
+              start_date: day(15),
+              end_date: day(19),
+            },
+          ],
+          covers: [
+            {
+              id: "demo-cover",
+              approver_id: "demo-approver",
+              approver_name: "Marcus Bell",
+              stand_in_id: "demo-stand-in",
+              stand_in_name: "Dana Ruiz",
+              start_date: day(22),
+              end_date: day(26),
+            },
+          ],
+        },
+      });
+    },
+  );
+}
+
+/** Leave Requests with its Calendar view chosen. */
+async function openLeaveCalendar(page) {
+  await page
+    .getByRole("button", { name: "Calendar", exact: true })
+    .click({ timeout: 20_000 });
+  await page.locator("#leave-export-start").waitFor({ timeout: 20_000 });
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(500);
 }
 
 /** A calendar date this many days from today, in the department's zone. */
@@ -5385,7 +5485,18 @@ const openTrainingAttendance = openFirstFromApi("/events?event_type=training&lim
 const attendanceRoster = 'div.card:has(> div > h2:has-text("Attendance ("))';
 
 function attendanceFixture(excuses) {
-  return (page) => page.route(/\/api\/v1\/events\/([^/?]+)\/rsvps$/, (route) => {
+  return async (page) => {
+    // The picture shows a dietary request, so the event has to ask for one.
+    await page.route(/\/api\/v1\/events\/[^/?]+$/, async (route) => {
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+      const event = await response.json();
+      return route.fulfill({
+        response,
+        json: event.id ? { ...event, ask_dietary_restrictions: true } : event,
+      });
+    });
+    await page.route(/\/api\/v1\/events\/([^/?]+)\/rsvps(?:\?.*)?$/, (route) => {
     const eventId = new URL(route.request().url()).pathname.split("/").at(-2);
     const names = excuses ? ["Jordan Avery", "Riley Chen", "Morgan Patel"] : ["Jordan Avery"];
     const timestamp = new Date().toISOString();
@@ -5400,6 +5511,7 @@ function attendanceFixture(excuses) {
       }),
     })) });
   });
+  };
 }
 
 function demoYouthCase(page) {
@@ -7346,6 +7458,22 @@ export const SHOTS = [
       await cover.locator("option", { hasText: "Vehicle Maintenance" }).waitFor({ state: "attached", timeout: 15_000 });
       await cover.evaluate((el) => el.scrollIntoView({ block: "center" }));
     },
+  },
+  {
+    id: "11-43-cover-approvals", doc: "11-finance.md", line: 1083,
+    anchor: "11-43-cover-approvals.png",
+    alt: "Approvals as a budget-line owner who only raises requests: Cover approvals, what approving and denying do, and one card with the request's title, number, requester and full amount, and Approve and Deny",
+    route: "/finance/approvals", auth: "member",
+    viewport: { width: 1280, height: 800 },
+    expect: "Cover approvals",
+    // The demo's budget lines have no owner, so none of its requests can wait
+    // on one.
+    beforeNavigate: (page) => page.route("**/api/v1/finance/cover-approvals/pending", (route) =>
+      route.fulfill({ json: [{
+        id: "demo-cover", status: "pending", entityType: "purchase_request", entityId: "demo-request",
+        coverBudgetId: "demo-equipment", overridden: false, entityTitle: "Thermal imaging camera replacement",
+        entityNumber: "PR-2026-0042", entityAmount: "9800.00", requesterName: "Jordan Avery",
+      }] })),
   },
   {
     id: "11-44-covered-request-detail", doc: "11-finance.md", line: 1736,
@@ -10066,7 +10194,7 @@ export const SHOTS = [
     selector: 'div.card:has(button:text-is("Respond anyway"))',
     expect: "Respond anyway",
     alt: "The business meeting card shows On leave and Respond anyway instead of asking for an RSVP",
-    prepare: (page) => page.getByRole("button", { name: "Respond anyway", exact: true }).waitFor(),
+    prepare: (page) => page.getByRole("button", { name: /^Respond anyway/ }).first().waitFor(),
   }),
   eventScreenshot("04-141-event-detail-on-leave", 161, {
     route: "/events", auth: "member", beforeNavigate: meetingOnLeave,
@@ -10240,9 +10368,10 @@ export const SHOTS = [
     selector: '[role="dialog"]',
     alt: "A past shift's details show a crew loading error and Try again instead of seats or the Close out shift action",
     expect: "The crew could not be loaded",
-    allowPageError: "could not be loaded",
+    allowPageError: "Failed to load",
     allowEmptyState: true,
     prepare: async (page) => {
+      await setCallTracking("detailed")(page);
       const result = await apiFromPage(page, "GET", "/scheduling/shifts/needing-closeout?limit=100");
       if (result.status !== 200) throw new Error(`Close-out queue: HTTP ${result.status}`);
       const shift = result.body.shifts.find((item) => item.apparatus_positions?.length);
@@ -10850,21 +10979,21 @@ export const SHOTS = [
     route: "/documents",
     viewport: { width: 1600, height: 1100 },
     alt: "Published business meeting minutes open in a Documents preview with a Close button",
-    expect: "September business meeting",
+    expect: { selector: 'iframe[title^="Preview of"]' },
     allowEmptyState: "The Meeting Minutes folder has no subfolders.",
     prepare: async (page) => {
       const { body } = await apiFromPage(page, "GET", "/documents?limit=100");
       const minutes = body?.documents?.find(
-        (document) => document.source_type === "meeting_minutes" && document.has_file && document.name === "September business meeting",
+        (document) => document.source_type === "meeting_minutes" && document.has_file,
       );
-      if (!minutes) throw new Error("Published September business meeting demo minutes not found");
+      if (!minutes) throw new Error("No published demo minutes found");
       await page.route(
         (url) => url.pathname === "/api/v1/documents" && url.searchParams.has("folder_id"),
         (route) => route.fulfill({ json: { documents: [minutes], total: 1 } }),
       );
       await page.getByText("Meeting Minutes", { exact: true }).first().click();
-      await page.getByRole("button", { name: "September business meeting", exact: true }).click();
-      await page.frameLocator('iframe[title="Preview of September business meeting"]').getByText("September business meeting", { exact: true }).first().waitFor();
+      await page.getByRole("button", { name: minutes.name, exact: true }).click();
+      await page.frameLocator('iframe[title^="Preview of"]').getByText(minutes.name, { exact: true }).first().waitFor();
     },
   },
   {
@@ -15995,7 +16124,9 @@ export const SHOTS = [
       // zeros that reads as "deleting a member costs nothing".
       const row = page.locator("tr").filter({ hasText: "Nadia Belhaj" });
       await row.first().waitFor({ timeout: 15_000 });
-      await row.locator('button[title="Delete"]').first().click();
+      await row
+        .getByRole("button", { name: "Remove Nadia Belhaj" })
+        .click();
       await page.waitForTimeout(800);
       // The permanent-deletion warning and the typed confirmation this
       // section is about are on the second tab; the dialog opens on the
@@ -16461,9 +16592,11 @@ export const SHOTS = [
     route: "/members",
     prepare: async (page) => {
       await openFirstFromApi(
-        "/users?limit=1",
+        "/users?limit=100",
         (id) => `/members/${id}`,
         "users",
+        // Archived members come back too, and they have no Change status.
+        (user) => user.status === "active",
       )(page);
       const badge = page
         .locator('button[title="Change status"]:visible')
@@ -16476,9 +16609,9 @@ export const SHOTS = [
       // selection still matches the member's current status.
       await page
         .locator("select")
-        .filter({ hasText: "Dropped Voluntary" })
+        .filter({ hasText: "Dropped (voluntary)" })
         .first()
-        .selectOption({ label: "Dropped Voluntary" });
+        .selectOption({ label: "Dropped (voluntary)" });
       await page.waitForTimeout(400);
     },
     // Clipped to the dialog: the profile behind it is a different section's
@@ -16548,6 +16681,10 @@ export const SHOTS = [
       await page
         .getByRole("combobox", { name: "Filter by status" })
         .selectOption("archived", { timeout: 15_000 });
+      // The history import archives other former members above this one.
+      await page
+        .getByPlaceholder("Search by name or membership number...")
+        .fill("Harlan Pryce");
       // :visible -- the phone card list renders the same row, hidden.
       await page
         .locator('button[aria-label="Reactivate Harlan Pryce"]:visible')
@@ -16832,7 +16969,7 @@ export const SHOTS = [
       await page.waitForTimeout(600);
       await page
         .locator("select")
-        .filter({ hasText: "Dropped Voluntary" })
+        .filter({ hasText: "Dropped (voluntary)" })
         .first()
         .selectOption({ label: "Active" });
       await page.getByText("Restart at zero").waitFor({ timeout: 10_000 });
@@ -18060,8 +18197,9 @@ export const SHOTS = [
     line: 250,
     anchor:
       "Screenshot of the EventTemplatesPage showing a list of templates with name, type,",
-    alt: "Event Templates page listing templates with type and active state",
+    alt: "Event Templates page: the starter templates, then the department's own templates with their type and active state",
     route: "/events/templates",
+    fullPage: true,
   },
   {
     id: "04-167-event-templates-starter-gallery",
@@ -18790,9 +18928,8 @@ export const SHOTS = [
     anchor:
       'Manage Events → Event settings → Attendance → the "Attendance requests" block',
     alt: "Event settings, Attendance: the Attendance requests block with one position select per event type, each on Default (Secretary)",
-    route: "/events/admin?tab=settings",
+    route: "/events/admin?tab=settings&section=attendance",
     prepare: async (page) => {
-      await clickByName(/^Attendance/)(page);
       const heading = page.getByRole("heading", {
         name: "Attendance requests",
       });
@@ -18806,6 +18943,20 @@ export const SHOTS = [
     // Not the "Default (Secretary)" text: it is a native <option>, which
     // Playwright never reports visible.
     expect: { selector: "#fallback-position-training" },
+  },
+  {
+    id: "04-216-mandatory-event-responses",
+    doc: "04-events-meetings.md",
+    line: 3216,
+    anchor: "__placed-by-hand-04-216__",
+    alt: "Event settings, Attendance: Mandatory event responses with Ask for a response set to 60 days before the event",
+    route: "/events/admin?tab=settings&section=attendance",
+    prepare: async (page) => {
+      await page.locator("#mandatory-rsvp-window").waitFor({ timeout: 15_000 });
+      await page.waitForTimeout(500);
+    },
+    selector: "div.border-t:has(> h3:has-text('Mandatory event responses'))",
+    expect: { selector: "#mandatory-rsvp-window" },
   },
   {
     // A seeded business meeting finalized four days ago. Nothing is saved.
@@ -19269,6 +19420,8 @@ export const SHOTS = [
     id: "08-11-error-monitor",
     // 'No errors found' is the healthy state this page should show
     allowEmptyState: true,
+    // A listed error's own message can read "Failed to load".
+    allowPageError: "Failed to load",
     doc: "08-admin-reports.md",
     line: 367,
     anchor:
@@ -20392,7 +20545,8 @@ export const SHOTS = [
     alt: "Inventory admin hub on a phone with grouped card sections stacked vertically",
     route: "/inventory/admin",
     viewport: "mobile",
-    expect: "Inventory Administration",
+    // The heading, not the hidden desktop menu entry of the same name.
+    expect: { selector: "h1:has-text('Inventory Administration')" },
     fullPage: true,
   },
 
@@ -20403,12 +20557,11 @@ export const SHOTS = [
     line: 93,
     anchor:
       "The Finance Dashboard showing budget health summary cards at the top (total",
-    alt: "The Finance dashboard: four summary figures, Budget Health bars, the counts awaiting approval and Quick Links",
+    alt: "The Finance dashboard inside Finance Administration: the headline figures and area cards, Budget Health bars, the requests pending by type, and links to the four request lists",
     route: "/finance",
-    // The Treasurer holds finance.approve, so the Approvals quick link and the
-    // linked Pending Approvals card both show.
+    // The Treasurer holds finance.manage, so the hub's headline figures show.
     auth: "treasurer",
-    expect: "Budgets, spending, and requests at a glance",
+    expect: "Budget Health",
     fullPage: true,
   },
   {
@@ -20565,7 +20718,7 @@ export const SHOTS = [
       "The Dues Management page showing the summary cards at the top (total",
     alt: "Dues management page with collection summary cards and the member dues table",
     route: "/finance/dues",
-    expect: "What members owe and have paid, by dues schedule",
+    expect: "Collected",
     fullPage: true,
   },
 
@@ -22085,7 +22238,10 @@ export const SHOTS = [
       "/finance/budgets",
       (id) => `/finance/budgets/${id}`,
       "budgets",
+      // The seed also holds a $0 line in a switched-off category.
+      (budget) => Number(budget.amountBudgeted) > 0,
     ),
+    allowEmptyState: "A line nobody has amended says so under Amendments.",
     fullPage: true,
   },
   {
@@ -24978,6 +25134,7 @@ export const SHOTS = [
     alt: "Calls and runs logged against a shift",
     route: "/scheduling",
     prepare: async (page) => {
+      await setCallTracking("detailed")(page);
       // Non-finalized, so the section carries its Log Call control. Clipped to
       // the Calls block: the drawer scrolls internally now, so a full-page
       // frame stops at the crew board and never reaches the calls at all.
@@ -25001,6 +25158,8 @@ export const SHOTS = [
     alt: "Inline log call form with incident type and times",
     route: "/scheduling",
     prepare: async (page) => {
+      // Count-only tracking hides Log Call, and other shots switch to it.
+      await setCallTracking("detailed")(page);
       // Not the finalized shift: a closed-out shift locks its actions, so the
       // Log Call button never renders there — and the oldest called shift,
       // which this filter reaches first, is exactly the one the seeder
@@ -25009,8 +25168,15 @@ export const SHOTS = [
         (shift) => (shift.call_count ?? 0) > 0 && !shift.is_finalized,
       )(page);
       await clickByName(/log call/i)(page);
+      await page.waitForTimeout(1_000);
+      // The dialog scrolls inside itself, so bring the whole form into view.
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Save Call" })
+        .evaluate((el) => el.scrollIntoView({ block: "end" }));
+      await page.waitForTimeout(500);
     },
-    fullPage: true,
+    selector: '[role="dialog"]',
   },
   {
     id: "03-05-assignment-form",
@@ -31510,6 +31676,7 @@ export const SHOTS = [
     anchor: "closed election results showing manual paper-ballot count and its",
     alt: "Record Paper Ballots refusing a 24-ballot tally for Captain when only 8 members are eligible to vote in that race, with the override checkbox it offers instead",
     route: "/elections",
+    viewport: { width: 1440, height: 1000 },
     prepare: async (page) => {
       await openFirstFromApi(
         "/elections?limit=50",
@@ -31524,7 +31691,7 @@ export const SHOTS = [
       await dialog.getByLabel(/Dana Ruiz/).fill("14");
       await dialog.getByLabel(/Emeka Adeyemi/).fill("10");
       await dialog
-        .getByRole("button", { name: /^Record 24 Ballots$/ })
+        .getByRole("button", { name: /^Record 24 Votes$/ })
         .click({ timeout: 10_000 });
       // The override checkbox renders only once the server has answered with a
       // message containing "over-count", so waiting for the alert is waiting
@@ -32012,6 +32179,8 @@ export const SHOTS = [
     anchor: 'collapsed into a stack showing "N attendance validations"',
     alt: 'The notifications inbox with nothing pinned: unread notifications of one kind folded into stacks, such as "5 attendance validations" with its Latest line, unread badge and Mark all read, beside an ordinary single card',
     route: "/notifications?tab=inbox",
+    allowEmptyState: "No equipment checklists are assigned for this shift.",
+    beforeNavigate: serveAttendanceValidations,
     expect: "attendance validations",
     prepare: async (page) => {
       await unpinAllNotifications(page);
@@ -32026,6 +32195,8 @@ export const SHOTS = [
     anchor: "__placed-by-hand-00-30__",
     alt: "The same inbox with the attendance-validations stack expanded to its individual cards; Mark all read not pressed",
     route: "/notifications?tab=inbox",
+    allowEmptyState: "No equipment checklists are assigned for this shift.",
+    beforeNavigate: serveAttendanceValidations,
     expect: "Validate attendance for",
     prepare: async (page) => {
       await unpinAllNotifications(page);
@@ -32106,7 +32277,7 @@ export const SHOTS = [
     alt: "The Member Directory as an ordinary member: name, rank, member number and status only, with no usernames, no hire-date column, no Actions column and no selection checkboxes",
     route: "/members",
     auth: "member",
-    expect: "Member Directory",
+    expect: "Find and contact department members",
   },
   {
     id: "02-106-course-library-member",
@@ -36353,6 +36524,7 @@ export const SHOTS = [
     alt: "The category settings dialog for Officer brass with Who can charge these lines set to Only the owner and the positions chosen below, and the positions ticked under Also allow these positions",
     route: "/finance/settings",
     expect: "Also allow these positions",
+    allowEmptyState: "Categories with no owner say so in the list behind the dialog.",
     viewport: { width: 1280, height: 1300 },
     // Opened and photographed; never saved.
     prepare: async (page) => {
@@ -38109,6 +38281,86 @@ export const SHOTS = [
         throw new Error(`the escalation is ${value} days, not the 21 pictured`);
       }
     }),
+  },
+  {
+    id: "01-63-leave-approver-cover",
+    doc: "01-membership.md",
+    line: 2974,
+    anchor: "`01-63-leave-approver-cover.png`",
+    alt: "The Approver cover card on Leave Requests: Dana Ruiz stands in for Marcus Bell, in effect now, with End cover, above the form for Approver who is away, Stand-in, First day away and Last day away",
+    route: "/members/leave-requests",
+    beforeNavigate: (page) =>
+      serveApproverCoverBoard(page, (board) => ({
+        ...board,
+        covers: [
+          {
+            id: "demo-cover",
+            approver_id: "demo-approver",
+            approver_name: "Marcus Bell",
+            stand_in_id: "demo-stand-in",
+            stand_in_name: "Dana Ruiz",
+            start_date: departmentDate(-2),
+            end_date: departmentDate(9),
+            active: true,
+            can_clear: true,
+          },
+        ],
+        suggested: [],
+      })),
+    expect: "in effect now",
+    selector: "section[aria-labelledby='approver-cover-heading']",
+    prepare: withLeaveRequestsOn(),
+    cleanup: restoreLeaveRequests,
+  },
+  {
+    id: "01-68-leave-calendar",
+    doc: "01-membership.md",
+    line: 2951,
+    anchor: "`01-68-leave-calendar.png`",
+    alt: "Leave Requests with Calendar chosen: a month with Jonah Whitfield on leave, Bram Hollis's request marked (requested) and Dana Ruiz covers Marcus Bell, under a key to the three",
+    route: "/members/leave-requests",
+    beforeNavigate: serveLeaveCalendar,
+    expect: "stand-in for an approver",
+    selector: "section[aria-labelledby='leave-calendar-heading']",
+    prepare: withLeaveRequestsOn(openLeaveCalendar),
+    cleanup: restoreLeaveRequests,
+  },
+  {
+    id: "01-69-leave-export",
+    doc: "01-membership.md",
+    line: 2951,
+    anchor: "`01-69-leave-export.png`",
+    alt: "The Export leave records card under the leave calendar: From and To set to the month on screen, and Download CSV",
+    route: "/members/leave-requests",
+    beforeNavigate: serveLeaveCalendar,
+    expect: "Export leave records",
+    selector: "section[aria-labelledby='leave-export-heading']",
+    prepare: withLeaveRequestsOn(openLeaveCalendar),
+    cleanup: restoreLeaveRequests,
+  },
+  {
+    id: "01-70-leave-cover-prompt",
+    doc: "01-membership.md",
+    line: 2951,
+    anchor: "`01-70-leave-cover-prompt.png`",
+    alt: "The Approver cover card for an approver on approved leave: the note that they decide leave requests and are on leave, asking them to name an officer, with Use these dates, above the form",
+    route: "/members/leave-requests",
+    beforeNavigate: (page) =>
+      serveApproverCoverBoard(page, (board) => ({
+        ...board,
+        covers: [],
+        suggested: [
+          {
+            leave_id: "demo-leave",
+            start_date: departmentDate(12),
+            end_date: departmentDate(26),
+          },
+        ],
+      })),
+    expect: "Use these dates",
+    selector: "section[aria-labelledby='approver-cover-heading']",
+    prepare: withLeaveRequestsOn(),
+    cleanup: restoreLeaveRequests,
   },
   {
     id: "01-58-member-class-status",

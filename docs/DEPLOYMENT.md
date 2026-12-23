@@ -525,7 +525,7 @@ openssl rand -hex 32
 openssl rand -hex 16
 
 # Generate Database Password
-openssl rand -base64 32
+openssl rand -base64 24 | tr -d '=+/'
 ```
 
 **Important:** The `ENCRYPTION_SALT` must be unique for each installation and is used for secure key derivation. Never share this value between installations. Never change it once the installation is in use: it invalidates every encryption key, and every registered NFC tag and ID card stops matching, because their UIDs are stored only as hashes peppered with it (see [KEY_ROTATION.md](./KEY_ROTATION.md)).
@@ -611,7 +611,8 @@ SMTP_FROM_EMAIL=noreply@yourdomain.com
 
 **Quarterly:**
 
-- Rotate secrets and passwords
+- Review who holds the secrets, and rotate one if it may have been exposed
+  ([KEY_ROTATION.md](./KEY_ROTATION.md)); never change `ENCRYPTION_SALT`
 - Security audit
 - Performance review
 - Capacity planning
@@ -712,7 +713,7 @@ npm run build
 2. **Verify database connection:**
 
    ```bash
-   docker compose exec mysql mysql -u${DB_USER} -p${DB_PASSWORD} -e "SELECT 1;"
+   docker compose exec mysql sh -c 'mysql -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" -e "SELECT 1;"'
    ```
 
 3. **Check ports:**
@@ -729,7 +730,8 @@ npm run build
    # or
    sudo systemctl status mysql
    ```
-3. Test connection manually:
+3. Test the connection by hand (traditional install only; under Docker the
+   database port is not published on the host, so use the command above):
    ```bash
    mysql -h localhost -u intranet_user -p
    ```
@@ -737,14 +739,13 @@ npm run build
 ### Permission Issues
 
 ```bash
-# Fix permissions for uploads directory
-sudo chown -R $USER:$USER uploads/
-chmod -R 755 uploads/
-
-# Fix Docker permissions
+# "permission denied" from docker itself
 sudo usermod -aG docker $USER
 # Log out and back in
 ```
+
+For uploads that fail with a `PermissionError` in the backend log, see
+[Troubleshooting](./TROUBLESHOOTING.md#local-uploads-fail-with-permissionerror-under-appuploads).
 
 ### SSL Certificate Issues
 
@@ -776,7 +777,7 @@ sudo nginx -t
 
 3. **Clear Redis cache:**
    ```bash
-   docker compose exec redis redis-cli FLUSHALL
+   docker compose exec redis sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-auth-warning FLUSHALL'
    ```
 
 ### Getting Help
@@ -815,4 +816,5 @@ For HIPAA, GDPR, and other compliance requirements, see [COMPLIANCE.md](./COMPLI
 - [ ] Review [Security Best Practices](../SECURITY.md) and [Compliance](./COMPLIANCE.md)
 - [ ] Train your team on platform usage
 
-**Need help?** Don't hesitate to reach out to support!
+**Need help?** Open a [GitHub Issue](https://github.com/thegspiro/the-logbook/issues)
+or ask in [Discussions](https://github.com/thegspiro/the-logbook/discussions).

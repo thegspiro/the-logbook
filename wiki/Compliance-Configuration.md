@@ -55,6 +55,7 @@ saved** — the Profiles tab says so.
 | Compliant         | 100        | 0–100    | At or above this percentage of graded requirements: **compliant**           |
 | At-Risk           | 75         | 0–100    | At or above this, below Compliant: **at risk**; below it: **non-compliant** |
 | Evaluation Period | Counted    | on / off | Whether the in-progress month counts — see below                            |
+| Months on leave   | Full month | 3 rules  | How a month partly on leave reduces an hours, shift or call target          |
 
 **At-Risk may not be higher than Compliant.** The save is refused with the
 server's reason — "at_risk_threshold must be less than or equal to

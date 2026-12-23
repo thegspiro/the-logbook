@@ -17,9 +17,9 @@ The Salesforce integration enables bidirectional synchronization between The Log
 - **Graceful Field Handling** — Custom fields the org has not created yet are dropped at write time (and reported) instead of failing the record, so a half-configured org still receives data
 - **Bidirectional Sync** — Push Logbook data to Salesforce and pull Salesforce changes back. Sync direction configurable: push-only, pull-only, or bidirectional
 - **Automatic Scheduled Sync** — Opt in with `auto_sync_enabled` and the background scheduler runs the org's sync (per its direction) every 30 minutes, on top of the manual sync buttons and inbound webhook
-- **Configurable Field Mappings** — Map Logbook fields to Salesforce fields per object type (members↔contacts, training→tasks, events→events)
+- **Built-in Field Mapping** — A fixed mapping per object type (members↔contacts, training→tasks, events→events), listed under [Data Mapping](#data-mapping). There is no setting to change it
 - **Real-Time Webhooks** — Receive Salesforce outbound messages via HMAC-validated webhook for immediate updates
-- **Sync History** — Full audit trail of sync operations with created/updated/adopted/failed counts
+- **Sync History** — The last 50 runs, each with its counts or its error, on the integration's **Details** page
 - **Settings on a connected card** — Contact matching, sync direction, field handling and auto-sync can be changed without disconnecting, and the stored token re-authorized. The instance URL and environment are read-only there: to change org, disconnect and connect again
 
 ---
@@ -74,7 +74,7 @@ the single-use attempt stored on the integration.
 ### Public Webhook
 
 ```
-POST   /public/v1/webhooks/salesforce/{integration_id}   # Salesforce outbound message receiver
+POST   /api/public/v1/webhooks/salesforce/{integration_id}   # Salesforce outbound message receiver
 ```
 
 Rate limited: 30 requests/minute per IP (60-second sliding window, no
@@ -218,7 +218,7 @@ Set the strategy in the integration config, e.g. `{ "match_strategy": "email_las
 
 ```
 1. Salesforce fires outbound message on Contact change
-2. POST /public/v1/webhooks/salesforce/{integration_id}
+2. POST /api/public/v1/webhooks/salesforce/{integration_id}
 3. Timestamp checked (±5 min) and HMAC-SHA256 of `"{timestamp}." + body` validated against integration webhook_secret
 4. Contact payload parsed and mapped to Logbook member fields
 5. Matched to an existing member (Logbook external ID, then email)
@@ -364,8 +364,7 @@ Salesforce configuration is stored in the `integrations` table with `integration
   "sync_types": ["members", "training", "events"],
   "match_strategy": "email",
   "graceful_fields": true,
-  "auto_sync_enabled": false,
-  "field_mappings": { ... }
+  "auto_sync_enabled": false
 }
 ```
 
@@ -377,7 +376,6 @@ plaintext `config`.
 
 ## Permissions
 
-| Permission            | Required For                                               |
-| --------------------- | ---------------------------------------------------------- |
-| `integrations.manage` | Connect/disconnect, configure field mappings, trigger sync |
-| `settings.manage`     | Access the Integrations page                               |
+| Permission            | Required For                                         |
+| --------------------- | ---------------------------------------------------- |
+| `integrations.manage` | Open the Integrations page, connect/disconnect, sync |

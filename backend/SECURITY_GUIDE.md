@@ -103,16 +103,16 @@ of options is in `.env.example.full`.
 
 You do not need to build or enable any of this — it ships on:
 
-| Control                                                                                  | Where                                     |
-| ---------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Argon2id password hashing, with automatic rehash on parameter change                     | `app/core/security.py`                    |
-| AES-256 encryption of sensitive columns                                                  | `app/core/security.py`                    |
-| Tamper-evident audit log (keyed HMAC hash chain)                                         | `app/core/audit.py`                       |
-| Auth via **httpOnly cookies**, with CSRF double-submit on state-changing requests        | `app/core/`, and the frontend axios layer |
-| MFA — TOTP with backup codes                                                             | `app/services/auth.py`                    |
-| Rate limiting, security headers (including `frame-ancestors 'none'`), input sanitization | `app/core/security_middleware.py`         |
-| Account lockout, suspicious-IP throttling, breached-password checks, CAPTCHA             | see **Attack Protection** in `CLAUDE.md`  |
-| Server-side onboarding sessions, sensitive data encrypted server-side                    | `OnboardingSessionManager`                |
+| Control                                                                                  | Where                                                |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Argon2id password hashing, with automatic rehash on parameter change                     | `app/core/security.py`                               |
+| AES-256 encryption of sensitive columns                                                  | `app/core/security.py`                               |
+| Tamper-evident audit log (keyed HMAC hash chain)                                         | `app/core/audit.py`                                  |
+| Auth via **httpOnly cookies**, with CSRF double-submit on state-changing requests        | `app/core/`, and the frontend axios layer            |
+| MFA — TOTP with backup codes                                                             | `app/services/mfa_service.py`                        |
+| Rate limiting, security headers (including `frame-ancestors 'none'`), input sanitization | `app/core/security_middleware.py`                    |
+| Account lockout, suspicious-IP throttling, breached-password checks, CAPTCHA             | see **Attack Protection** in `CLAUDE.md`             |
+| Server-side onboarding sessions, sensitive data encrypted server-side                    | `OnboardingSessionModel`, `app/api/v1/onboarding.py` |
 
 **Tokens are not returned to the browser.** Authentication is httpOnly cookies
 plus a CSRF double-submit header; nothing stores a JWT in `localStorage` and

@@ -18,7 +18,7 @@ which asks `GET /api/v1/onboarding/status` once per page load and redirects to
   authority; a first-run install must never be locked out of its own setup by a
   failed check.
 - **One question per session.** A definite answer is kept in memory
-  (`utils/onboardingGateState.ts`), so the thirteen steps do not each hit the
+  (`utils/onboardingGateState.ts`), so the steps do not each hit the
   rate-limited status endpoint. A successful `completeOnboarding()` records
   "closed" so a Back press after the last step does not show a stale form.
 - **`/onboarding` and `/onboarding/complete` are outside the gate.** The first
@@ -62,13 +62,19 @@ cannot fall out of step with this.
 │  every step below runs against a real account rather than an
 │  anonymous session, and a lapsed session is recoverable.
 └─ v
-┌─ 3. Module Overview ─────────────────── /onboarding/modules
+┌─ 3. Encryption Key ──────────────────── /onboarding/encryption-key REQUIRED
+│  GET  /onboarding/session/key-custody
+│  POST /onboarding/session/key-custody
+│  Confirms that ENCRYPTION_KEY and ENCRYPTION_SALT are stored somewhere
+│  other than the server and its backups. There is no skip.
+└─ v
+┌─ 4. Modules ─────────────────────────── /onboarding/modules
 │  POST /onboarding/session/modules
-│  Per module: "Enable" (in place), "Later", or "Skip".
+│  Per module: "Enable" (in place) or "Skip".
 │  Continue reads "Continue to Ranks & Positions".
 │  Asked before positions so permissions are set against a known set.
 └─ v
-┌─ 4. Ranks & Positions ───────────────── /onboarding/positions
+┌─ 5. Ranks & Positions ───────────────── /onboarding/positions
 │  GET/POST/PATCH/DELETE /operational-ranks   (the rank ladder)
 │  PATCH /users/{id}/profile                  (the System Owner's own rank)
 │  POST /onboarding/session/positions         (the positions)
@@ -77,44 +83,45 @@ cannot fall out of step with this.
 │  (view / manage) across position templates: leadership, officers,
 │  administrative, specialized, member.
 └─ v
-┌─ 5. Stations ────────────────────────── /onboarding/stations
+┌─ 6. Stations ────────────────────────── /onboarding/stations
 │  POST /onboarding/session/stations
 │  Stations beyond HQ. Skippable — many departments have one.
 │  CREATES Facility + Location per station.
 └─ v
-┌─ 6. Apparatus ───────────────────────── /onboarding/apparatus
+┌─ 7. Apparatus ───────────────────────── /onboarding/apparatus
 │  POST /onboarding/session/apparatus
 │  Unit number, type, minimum staffing, riding positions. Skippable.
 │  CREATES BasicApparatus per unit.
 └─ v
-┌─ 7. IT & Backup Contacts ────────────── /onboarding/it-team      optional
+┌─ 8. IT & Backup Contacts ────────────── /onboarding/it-team      optional
 │  POST /onboarding/session/it-team
 │  IT contacts and backup access, each with an optional operational rank.
 │  "Skip for now" saves an empty step (2026-09-27).
 │  Contacts become user accounts at completion, with must_change_password
 │  set and the rank applied if it still resolves.
 └─ v
-┌─ 8. Email Platform ──────────────────── /onboarding/email-platform
-│  None / Google Workspace / Microsoft 365 / SMTP / Cloudflare
-│  "None" skips ahead to file storage.
+┌─ 9. Email Platform ──────────────────── /onboarding/email-platform
+│  Google Workspace or Gmail / Microsoft 365 / SMTP / Cloudflare /
+│  Skip for now, which goes straight to file storage.
 └─ v
-┌─ 8a. Email Configuration ────────────── /onboarding/email-config
+┌─ 9a. Email Configuration ───────────── /onboarding/email-config
 │  POST /onboarding/session/email  (credentials encrypted server-side)
 │  POST /onboarding/test/email     (verifies the connection)
 └─ v
-┌─ 9. File Storage Choice ─────────────── /onboarding/file-storage
-│  Local / Google Drive / OneDrive / S3
+┌─ 10. File Storage Choice ────────────── /onboarding/file-storage
+│  Local / Google Drive / OneDrive / S3 / Configure Later
 └─ v
-┌─ 9a. File Storage Configuration ─────── /onboarding/file-storage-config
+┌─ 10a. File Storage Configuration ────── /onboarding/file-storage-config
 │  POST /onboarding/session/file-storage  (secrets encrypted server-side)
 │  Per-platform credential form. Skipping stores the platform choice
 │  without credentials rather than discarding the step.
 └─ v
-┌─ 10. Sign-In Method ─────────────────── /onboarding/authentication
-│  Local password / Google / Microsoft / Authentik (Authentik has no
-│  sign-in behind it — W01-11, KNOWN_LIMITATIONS)
+┌─ 11. Sign-In Method ─────────────────── /onboarding/authentication
+│  Local passwords / Google / Microsoft Entra ID / Authentik. A provider
+│  works once its settings are in the server's environment; until then
+│  members sign in with passwords.
 └─ v
-┌─ 11. Navigation Choice ──────────────── /onboarding/navigation-choice
+┌─ 12. Navigation Choice ──────────────── /onboarding/navigation-choice
 │  Top bar or left sidebar, saved to the organization as
 │  navigation_layout (Settings → Profile → Navigation Layout later).
 │  Last step, so this is where POST /onboarding/complete is called.
@@ -133,49 +140,8 @@ cannot fall out of step with this.
 > auth cookies, which is what makes a setup whose 30-minute onboarding session
 > lapsed recoverable rather than terminal. And the steps that need credentials
 > from elsewhere (email, file storage, sign-in) sit at the end, because those
-> are the ones that send an operator away mid-flow. Only steps 1 and 2 are
-> required; `complete_onboarding` enforces exactly those two.
-
-## Changes from the September 2026 workflow review and copy pass
-
-The wizard was driven in a browser on three fresh installs (workflow review
-W01, 2026-09-27; `docs/workflow-review/W01-onboarding.md`) and its copy was
-rewritten in plain language (2026-09-29). What a reader of the sections below
-needs to know:
-
-- **Headings renamed:** Authentication → **Sign-In Method** (_"How should
-  members sign in?"_); IT Team & Backup Access → **IT & Backup Contacts**; the
-  System Owner step's subtitle is _"This is your administrator account"_.
-  "Smart Recommendation" panels read **Recommended for you**.
-- **Optional steps say so plainly** — _"This step is optional. You can skip
-  it."_ — instead of "Skip is a complete answer".
-- **The administrator password checklist lists every server rule**, including
-  no runs (123, abc) and no character three times in a row. Before, a password
-  that ticked every listed rule could still be refused with "Password cannot
-  contain sequential characters" and both fields cleared (W01-2).
-- **Apparatus can ride the same position twice** — an engine with two
-  firefighters — and seats are removed one at a time (W01-6).
-- **No sideways scroll on a phone.** The progress strip's hidden labels
-  widened every step by ~1,450px at 390px (W01-8).
-- **Organization Setup** shows the ZIP error beside the field and ties every
-  error to its field for screen readers (W01-1).
-- **The completion page** reports a skipped email step as **Not set up yet** and
-  a deferred storage step as **Local storage (set up later)**, where both read
-  "Other" (W01-9).
-- **Reset Progress** clears the session cookies and no longer leaves the
-  organization step hammering the server — see [Reset Onboarding](#reset-onboarding).
-- **The email test** _(copy)_ says what it does: _"Checks that The Logbook can
-  connect and sign in. No email is sent."_
-- **Local file storage's configuration page** describes itself — _"Choose
-  where on the server documents, photos, and attachments are kept."_ — and its
-  skip button reads **Use the default folder** (was "I'll add these later"),
-  confirmed by _"Using the server's default storage folder"_ rather than a
-  warning about missing credentials.
-
-Still open from the review: Authentik is offered with no sign-in behind it
-(W01-11, `docs/KNOWN_LIMITATIONS.md`), a backup recovery email identical to the
-administrator's is accepted (W01-12), and the Modules step's card buttons and
-the Ranks & Positions row controls are under 44px on a phone (W01-13).
+> are the ones that send an operator away mid-flow. Steps 1, 2 and 3 are
+> required; `complete_onboarding` refuses to finish without all three.
 
 ## Page-by-Page Navigation Details
 
@@ -293,8 +259,8 @@ Its two lists are derived from `ONBOARDING_STEPS` (`optional: false` vs
    - **Member numbers** — whether members carry a badge/roster number, and if
      so its prefix and where the sequence starts. Asked here rather than on a
      members screen because the counter only numbers members created after it
-     is switched on: the System Owner arrives at step 9 and the IT team at step
-     10, so a department that answered later ended up with its first accounts
+     is switched on: the System Owner arrives at step 2 and the IT team at step
+     8, so a department that answered later ended up with its first accounts
      holding no number and the roster import starting at the number they should
      have had. Omitted from the payload when the answer is no, which leaves the
      shipped default (`enabled: false`) rather than writing an explicit one —
@@ -306,7 +272,7 @@ Its two lists are derived from `ONBOARDING_STEPS` (`optional: false` vs
 
 7. **Organization Logo**:
    - Drag-and-drop upload
-   - Supports PNG, JPG, WebP (max 5MB)
+   - PNG or JPG, max 5 MB. WebP is refused
 
 **API Call**:
 
@@ -484,20 +450,20 @@ main menu go?"_ and says _"You can change this later in Settings."_ — under
 
 **Options**:
 
-- None (Skip email integration)
-- Google Workspace
+- Google Workspace or Gmail
 - Microsoft 365
-- SMTP (Generic)
+- Any other provider, or your own mail server (SMTP)
 - Cloudflare Email Service
+- Skip for now
 
 **Navigation**:
 
-- If "None" → `/onboarding/file-storage`
-- If service selected → `/onboarding/email-config`
+- **Skip for now** → `/onboarding/file-storage`
+- A service → `/onboarding/email-config`
 
 **Data Storage**: Zustand store (persisted to localStorage)
 
-- `emailPlatform` = "none" | "gmail" | "microsoft" | "selfhosted" | "cloudflare" | "other"
+- `emailPlatform` = "gmail" | "microsoft" | "selfhosted" | "cloudflare" | "other"
 
 ---
 
@@ -530,8 +496,7 @@ after that.
 - SMTP Host
 - SMTP Port
 - Encryption (TLS/SSL/None)
-- Username
-- Password
+- Username and Password (leave both blank for a relay that needs no sign-in)
 - From Email
 - From Name
 
@@ -578,7 +543,7 @@ Body: {
 
 **Navigation**:
 
-- Button: "Save & Continue" → `/onboarding/file-storage`
+- Button: "Continue" → `/onboarding/file-storage`
 - Button: "Skip for Now" → `/onboarding/file-storage`
 
 ---
@@ -593,27 +558,25 @@ them:
 - `local` — Local Storage (server filesystem)
 - `googledrive` — Google Drive
 - `onedrive` — OneDrive / SharePoint
-- `s3` — Amazon S3, or any S3-compatible endpoint
+- `s3` — Amazon S3, or an S3-compatible endpoint listed in the server's
+  `S3_ALLOWED_ENDPOINTS`
 - `other` — decide later
 
-Azure Blob Storage and Google Cloud Storage are **not** options and never were;
-`azure` and `gcs` return a 400.
+Azure Blob Storage and Google Cloud Storage are **not** options; `azure` and
+`gcs` return a 400.
 
-> **Stored, but nothing reads it** _(2026-09-10)_: whichever platform is chosen,
-> uploads do not use it. `documents.py` writes to a fixed
-> `UPLOAD_DIR = "/app/uploads/documents"` and event attachments to their own
-> fixed directory; no code outside the settings schema and the onboarding
-> writer reads `s3_bucket_name`, `google_drive_client_id` or any other
-> `FileStorageSettings` field. So a correctly keyed S3 or Drive configuration
-> saves green and every file still lands on local disk — which matters most to
-> a department that chose cloud storage precisely so its files would be backed
-> up somewhere the server is not. This is CLAUDE.md pitfall 19, a setting whose
-> only effect is being stored.
+> **When the choice takes effect.** Files go to the server's own upload folder
+> until an administrator runs the connection test under **Organization Settings
+> → Storage** and it passes. From then on new files go to the S3 bucket or the
+> Google Shared Drive. **OneDrive / SharePoint is not connected yet**: the
+> details are saved and every file stays on the server. See
+> [FILE_STORAGE_HARDENING.md](./FILE_STORAGE_HARDENING.md).
 
 **Navigation**:
 
 - If "Local Storage" → `/onboarding/authentication`
 - If cloud service → `/onboarding/file-storage-config`
+- If "Configure Later" → `/onboarding/authentication`
 
 **Data Storage**: Zustand store (persisted to localStorage)
 
@@ -652,44 +615,28 @@ completion maps **exact camelCase** names out of it:
 
 | Platform      | Keys                                                                                |
 | ------------- | ----------------------------------------------------------------------------------- |
-| `googledrive` | `googleDriveClientId`, `googleDriveClientSecret`, `googleDriveFolderId`             |
+| `googledrive` | `googleDriveServiceAccountKey`, `googleDriveSharedDriveId`, `googleDriveFolderId`   |
 | `onedrive`    | `oneDriveTenantId`, `oneDriveClientId`, `oneDriveClientSecret`, `sharePointSiteUrl` |
 | `s3`          | `s3AccessKeyId`, `s3SecretAccessKey`, `s3BucketName`, `s3Region`, `s3EndpointUrl`   |
 | `local`       | `localStoragePath`                                                                  |
 | `other`       | none                                                                                |
 
-**The backend validates none of these.** The save endpoint checks only that
-`platform` is one of the five, then encrypts whatever `config` holds. At
-completion `_persist_session_data_to_org()` reads the camelCase names above and
-drops every key it does not recognise. A caller using the snake_case spellings
-`FileStorageSettings` exposes — `s3_bucket_name`, `google_drive_client_id` —
-therefore gets a success response, has its credentials encrypted into the
-session, and ends up with an organization storing the platform choice and
-nothing else. There is no equivalent of email's `missing_for_enabled()` here, so
-no error is raised at any point.
+**The backend checks almost none of these.** The save endpoint checks that
+`platform` is one of the five and that `s3EndpointUrl`, when given, is listed in
+`S3_ALLOWED_ENDPOINTS`, then encrypts whatever `config` holds. At completion
+`_persist_session_data_to_org()` reads the camelCase names above and drops every
+other key. A caller using the snake_case spellings `FileStorageSettings` exposes
+(`s3_bucket_name`) therefore gets a success response and ends up with the
+platform choice and no credentials.
 
-**The wizard does validate, so this is an API-only exposure.**
-`FileStorageConfiguration.tsx` marks `googleDriveClientId` and
-`googleDriveClientSecret`; `oneDriveTenantId`, `oneDriveClientId` and
+**The wizard does validate**, so this affects API callers only.
+`FileStorageConfiguration.tsx` marks as required `googleDriveServiceAccountKey`
+and `googleDriveSharedDriveId`; `oneDriveTenantId`, `oneDriveClientId` and
 `oneDriveClientSecret`; and `s3BucketName`, `s3Region`, `s3AccessKeyId` and
-`s3SecretAccessKey` as **required**, and its `missingRequired` check blocks
-Save & Continue until each is filled, naming the ones outstanding. The rest —
-`googleDriveFolderId`, `sharePointSiteUrl`, `s3EndpointUrl` and
-`localStoragePath` — are optional there. On the three credential-bearing
-platforms the only route through the screen with an empty configuration is the
-explicit **"I'll add these later"** button, which posts `{}` deliberately so the
-platform choice is recorded and Settings can show what is missing. `local` is
-the exception, legitimately: its single field is optional, so saving it blank
-posts `{}` through the ordinary Save & Continue — meaning "use the server's
-default path", not "I have not finished". An installer following the wizard
-therefore cannot save half a credential set; a caller posting to the endpoint
-can.
-
-And no error is raised later either, because **nothing reads these settings**
-— see the note under step 8. Uploads go to fixed local directories whatever is
-stored here, so a dropped credential has no symptom at all: it is not that the
-department finds out late, it is that the correctly keyed configuration behaves
-the same way as the broken one.
+`s3SecretAccessKey`. The rest are optional. **I'll add these later** posts an
+empty `config`, so the platform choice is recorded and Settings can show what is
+missing. On local storage the same button reads **Use the default folder**, and
+the one field, **Storage Path (not used yet)**, is recorded but not used.
 
 **Navigation**:
 
@@ -708,31 +655,13 @@ the same way as the broken one.
 - `local` — Username/Password
 - `google` — Google OAuth. **Link-existing only** (see "OAuth Sign-In Buttons"
   below); OAuth never creates new accounts
-- `microsoft` — Microsoft Azure AD, on the same link-existing terms
-- `authentik` — self-hosted Authentik SSO. **Accepted and persisted, but there
-  is no sign-in flow behind it** — see the warning below
+- `microsoft` — Microsoft Entra ID (formerly Azure AD), on the same terms
+- `authentik` — self-hosted Authentik, over OpenID Connect, on the same terms
 
 Those four strings are the contract. SAML and LDAP are **not** among them and
 are not implemented (`LDAP_ENABLED` exists in config and gates nothing); a
 caller sending `saml`, `ldap` or `oauth` gets a 400 naming the four the
 endpoint accepts.
-
-> **Choosing `authentik` buys nothing and costs password recovery**
-> _(2026-09-10)_: it is accepted here and completion writes it to
-> `settings.auth.provider`, and `AuthSettings` even carries `authentik_url` /
-> `authentik_client_id` / `authentik_client_secret` — but there is no
-> authorization or callback route for it. `auth.py` implements `/oauth/google`
-> and `/oauth/microsoft` only, `GET /auth/oauth-config` reports just
-> `googleEnabled` and `microsoftEnabled`, and the login page renders those two
-> buttons. So the SSO a department selected does not exist.
->
-> Signing in still works: `POST /auth/login` calls `authenticate_user()`
-> without consulting `settings.auth.provider`, and the password form renders
-> unconditionally. What the setting does change is recovery —
-> `forgot-password` refuses a local reset for any non-local provider, so a
-> member who forgets their password has no self-service way back and needs an
-> administrator to reset it. Use `local` unless you are configuring Google or
-> Microsoft.
 
 **API Call**:
 
@@ -742,19 +671,14 @@ Body: { platform: "google" | "microsoft" | "authentik" | "local" }
 ```
 
 The endpoint stores the choice and nothing else — `AuthConfigRequest` has no
-`config` field. Provider credentials are **not** part of onboarding: Google and
-Microsoft read `GOOGLE_*` / `AZURE_AD_*` from the server environment.
+`config` field. Provider credentials are **not** part of onboarding: they are read
+from the server environment (`GOOGLE_*`, `AZURE_AD_*`, `AUTHENTIK_*`).
 
-**Have that environment configuration working before completing with a
-non-local provider.** `GET /auth/oauth-config` reports a provider enabled only
-when the organization selected it **and** the server is configured for it
-(`provider == "google" and GoogleOAuthService.is_configured()`), so an unset
-environment hides the sign-in button entirely. Completion persists the provider
-immediately, and `forgot-password` then refuses local resets for it — so
-finishing setup with `google` or `microsoft` before the environment is ready
-leaves no OAuth button and no reset link until an administrator sets the
-variables and restarts. Choosing `local` and switching later avoids the window
-altogether.
+Choosing a provider before the server is configured for it locks nobody out.
+`GET /auth/oauth-config` shows a provider's button only when the organization
+chose it **and** the server is configured for it, the password form is always
+there, and **Forgot password** refuses a local reset only once the chosen
+provider can sign people in (`sso_provider_is_live`).
 
 **Navigation**:
 
@@ -770,9 +694,8 @@ altogether.
 
 **Purpose**: Create the first administrator account
 
-This runs here — right after the authentication choice — not at the end of the
-wizard. Everything after it (IT team, positions, modules, completion) executes
-against an authenticated session, because this endpoint sets the auth cookies.
+This is step 2, straight after Organization Setup. Everything after it runs
+against a signed-in account, because this endpoint sets the auth cookies.
 
 **Form Fields**:
 
@@ -787,7 +710,8 @@ against an authenticated session, because this endpoint sets the auth cookies.
 **Validation**:
 
 - Username: alphanumeric, hyphens, underscores only
-- Password: minimum 12 characters
+- Password: every rule under [Create Admin User](#create-admin-user), except the
+  keyboard-pattern and common-password checks, which only the server makes
 - Passwords must match
 
 **API Call**:
@@ -810,7 +734,37 @@ tells the frontend to set `has_session`.
 
 **Navigation**:
 
-- Button: "Continue" → `/onboarding/modules`
+- Button: "Create Account & Continue" → `/onboarding/encryption-key`
+
+---
+
+### Encryption Key (`/onboarding/encryption-key`)
+
+**Purpose**: Confirm that the server's `ENCRYPTION_KEY` and `ENCRYPTION_SALT` are
+kept somewhere other than the server and its backups. Without them nothing
+encrypted can be recovered, from any backup.
+
+The page shows the key's **fingerprint**, never the key, and one checkbox.
+**Confirm and Continue** stays unavailable until it is ticked, and there is no
+skip. The confirmation is recorded against the System Owner.
+
+**API Calls**:
+
+```
+GET  /api/v1/onboarding/session/key-custody
+Response: { key_fingerprint, confirmed, confirmed_at, confirmed_via }
+
+POST /api/v1/onboarding/session/key-custody
+Body: { key_fingerprint: string }
+```
+
+The body carries the fingerprint the page showed, so a key changed in the
+meantime is refused with a 409 rather than confirmed. The POST answers 400 when
+the System Owner has not been created yet.
+
+**Navigation**:
+
+- Button: "Confirm and Continue" → `/onboarding/modules`
 
 ---
 
@@ -826,12 +780,17 @@ contact."_ Until 2026-09-27 there was no Skip, and Continue demanded five
 fields; **Skip for now** now saves an empty step. Every field has a visible,
 programmatic label (W01-7).
 
-**Form Fields**:
+**Form Fields**, all skipped together by **Skip for now**:
 
-- IT Contact Email (optional)
-- IT Contact Phone (optional)
-- Enable Backup Access (checkbox)
-- Backup Access Email (if enabled)
+- IT team contacts, one row each: name, email, phone, role, and an optional
+  operational rank. The first row is the primary contact
+- Backup recovery email (a different address than the administrator's) and
+  backup phone number
+- Secondary admin email (optional)
+
+Each contact without an account gets a member account when setup finishes. No
+password is sent: they use **Forgot your password?** once email is set up. Every
+contact is emailed whenever a member asks for a password reset.
 
 **API Call**:
 
@@ -849,7 +808,7 @@ Body: {
 
 **Navigation**:
 
-- Button: "Continue" → `/onboarding/email-platform`
+- Buttons: "Continue to Email", "Skip for now" → `/onboarding/email-platform`
 
 ---
 
@@ -924,20 +883,26 @@ be the department's own, before there is a right answer.
 - **View Access**: Read-only access to module data (all members typically)
 - **Manage Access**: Full CRUD operations (selected roles only)
 
-**Role Categories** (16 system roles):
+**Position categories**, as `positionTemplates.ts` offers them:
 
-- **Leadership**: IT Administrator, Chief, President, Assistant Chief, Vice President
-- **Administrative**: Secretary, Assistant Secretary, Quartermaster
-- **Operational**: Officers, Training Officer, Community Outreach Manager, Meeting Hall Coordinator
-- **Specialized**: Membership Coordinator, Communications Officer, Apparatus Manager
-- **Base**: Member
+- **System / Special**: IT Manager (the System Owner's position)
+- **Operational Ranks**: Chief, Deputy Chief, Assistant Chief, Captain,
+  Lieutenant, Engineer / Driver Operator, Firefighter, EMT
+- **Leadership**: President, Vice President, Board of Directors
+- **Officers**: Secretary, Assistant Secretary, Treasurer, Training Officer,
+  Safety Officer, Compliance Officer, Communications Officer / PIO
+- **Support Positions**: Quartermaster, EMS Supply Officer, Scheduling Officer,
+  Community Outreach Manager, Youth Firesetter Interventionist, Historian,
+  Apparatus Officer, Membership Coordinator, Assistant Membership Coordinator,
+  Fundraising Chair, Meeting Hall Coordinator, Facilities Manager
+- **Member Positions**: Regular Member
+- **Committees & Teams**: Community Outreach Team, History Committee,
+  Fundraising Committee, Membership Committee
 
-**Features**:
-
-- Pre-configured role templates by category
-- Permissions auto-generated from module registry
-- Custom role creation support
-- Priority-based role ordering (0-100)
+An EMS-only service is not offered Firefighter, and the names follow the agency
+type. A department can also add custom positions. A custom position cannot reuse
+a built-in one's identifier, and its priority is kept below the System Owner's;
+a built-in position always keeps its own priority.
 
 > **What a checkbox grants.** A row's two boxes usually mean `{module}.view`
 > and `{module}.manage` (plus the `{module}.*` wildcard, which is what carries
@@ -950,7 +915,7 @@ be the department's own, before there is a right answer.
 >   `inventory.manage_medical`. Manage grants view as well, because the route
 >   and the navigation entry both gate on `view_medical` and there is no
 >   manage-implies-view rule.
-> - **Mobile App Access** has no permission gate at all, so it is not a row.
+> - **Public Information** has no permissions of its own, so it is not a row.
 > - **Integrations** has no read-only console, so it has no View box.
 > - **Position Management**'s manage tier is the `positions.*` wildcard;
 >   `positions.manage` does not exist.
@@ -1034,22 +999,17 @@ positions are protected by the handler rather than by an empty request.
 
 **Purpose**: Select and configure optional modules
 
-Each module card offers **Enable**, **Later** (set it up after onboarding) and
-**Skip** _(labels from 2026-09-29; they read Later / Skip For Now / Ignore)_.
-The heading is **Choose Your Modules** — _"Turn on the features your department
-will use"_ — and the button reads **Continue to Ranks & Positions** (it said
-"Complete Setup & Go to Dashboard" and went to step 4 of 11; W01-3). Back is
-replaced by a note that the organization and account are already saved,
-because those steps cannot be revisited (W01-5).
+The heading is **Choose Your Modules**, and the button reads **Continue to Ranks
+& Positions**. Each card offers **Enable** or **Skip**; a card that is on reads
+**Enabled**, with a green border. There is no Back: a note says the organization
+and account are already saved, because those steps cannot be revisited.
 
 **Module Categories**:
 
-**Essential (Core)** — always on, not offered as a choice:
+**Core**:
 
-- Member Management
-- Events & RSVP
-- Documents & Files
-- Custom Forms
+- Member Management, Events & RSVP, Documents & Files: marked **Always on**
+- Custom Forms: can be skipped
 
 **Operations**:
 
@@ -1069,8 +1029,8 @@ because those steps cannot be revisited (W01-5).
 
 **Communication**:
 
-- Email Notifications
-- Mobile App Access
+- In-App Notifications (notices are emailed whether or not this is on)
+- Public Information
 
 **Advanced**:
 
@@ -1083,43 +1043,23 @@ because those steps cannot be revisited (W01-5).
 The list comes from `MODULE_REGISTRY`
 (`frontend/src/modules/onboarding/config/moduleRegistry.ts`), whose ids are held
 to the backend's offered set by `tests/test_onboarding_module_parity.py`.
-Modules the wizard deliberately does not ask about — Communications, Finance,
-Grants & Fundraising, HR & Payroll, Incidents, Medical Screening, Public
-Information and the Testing Checklist — are turned on later from
-**Settings → Modules**.
+Modules the wizard does not ask about — Communications, Finance, Grants &
+Fundraising, History, HR & Payroll, Incidents, Links, Medical Screening and the
+Testing Checklist — are turned on later from **Settings → Modules**.
 
-**Per-Module Actions**:
-
-- "Enable" → Mark as "enabled". Enabling is the whole action; it does not
-  navigate. See 13a for why the per-module configuration step it used to open
-  was removed
-- "Configure Later" → Mark as "skipped"
-- "Ignore" → Mark as "ignored"
-
-> **Enabled-state visibility (2026-06-25):** Once an optional module is enabled,
-> its action button turns solid green with a checkmark and reads **"Enabled"**,
-> and the module card gains a green border/ring — so it's obvious which optional
-> modules are active rather than relying on a small status icon. The control
-> exposes `aria-pressed` for screen readers.
-
-**API Calls**:
+**API Call**:
 
 ```
-1. POST /api/v1/onboarding/session/modules
-   Body: { modules: string[] }
-
-2. POST /api/v1/onboarding/complete
-   Body: { notes?: string }
+POST /api/v1/onboarding/session/modules
+Body: { modules: string[] }
 ```
 
-This is where onboarding is finalized. `/complete` persists the session's IT
-team, email, file storage, auth, and module settings into
-`Organization.settings`, seeds default data, and marks setup done.
+The answers are held in the setup session and written to the organization when
+setup finishes.
 
 **Navigation**:
 
-- Button: "Continue" → `/onboarding/positions` (after the module choices save,
-  so the completion screen can link into the protected `/setup` route)
+- Button: "Continue to Ranks & Positions" → `/onboarding/positions`
 
 ---
 
@@ -1176,11 +1116,12 @@ while any step is outstanding.
 
 **Essential items**: members, roles, apparatus, stations/locations,
 organization settings, enabled modules, member sign-ins, SOPs and policies,
-first event, and MFA.
+first event, and MFA. All are listed whatever modules are on.
 
 **Module items** appear only when the module is enabled: shift templates,
 training courses and requirements, inventory categories, medical supply
-categories, department store products, custom forms, verified email delivery,
+categories, department store products, public information, custom forms, verified
+email delivery,
 prospective-members pipeline, and integrations.
 
 A module the wizard offers must either add an item here or be named in
@@ -1197,10 +1138,9 @@ Items are either `kind: "auto"` (derived from entity counts) or `kind:
 admin acknowledging them via
 `POST /api/v1/organization/setup-checklist/{item_key}/acknowledge`).
 
-**Branding Transfer**: Organization name and logo are passed from onboarding to
-the main application layout via sessionStorage keys `departmentName` and
-`logoData`. The AppLayout component reads these on mount, with a fallback to
-`GET /api/v1/auth/branding` if not cached.
+**Branding**: `AppLayout` paints the department name and logo cached in
+`localStorage` (`departmentName`, `logoData`), then always checks them, and the
+navigation layout, against `GET /api/v1/auth/branding`.
 
 ---
 
@@ -1513,7 +1453,7 @@ default.
 ```
 POST /api/v1/onboarding/session/department
 Body: {
-  name: string,                        // 3-100 characters
+  name: string,                        // 2-255 characters
   logo?: string,                       // base64-encoded image
   navigation_layout: "top" | "left"    // required; anything else is a 422
 }
@@ -1523,10 +1463,10 @@ What the Navigation Choice step submits. `navigation_layout` is validated
 against exactly those two literals by a `field_validator`, so a plausible
 guess (`sidebar`, `horizontal`) is refused.
 
-This is the one session group `/complete` does **not** copy into
-`Organization.settings` — see Complete Onboarding — so the layout choice and
-the name recorded here stay on the session row. The organization's own name and
-logo come from the organization routes, not from this call.
+`/complete` copies `navigation_layout` to the organization as
+`settings.appearance.navigation_layout`. The name and logo recorded here stay on
+the session row: the organization's own come from Organization Setup. The save
+merges into what that step stored, so the organization id it recorded survives.
 
 ### Configure Positions
 
@@ -1546,8 +1486,8 @@ Body: {
 `config` is typed as a free dict by the schema, so nothing validates its keys on
 the way in. `_email_settings_from_onboarding()` maps **exact camelCase** names;
 anything it does not recognise — a snake_case guess, say — is dropped silently.
-On `gmail`, `microsoft` and `selfhosted` the write is then rejected for a field
-the caller believes it sent; on `cloudflare` it is not (see below).
+Any platform but `other` is then rejected for a field the caller believes it
+sent.
 
 | Platform     | Keys                                                                                                                                                                              |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1575,43 +1515,19 @@ So on a deployment with a global relay configured, choosing `other` leaves
 transactional mail going out through that relay; what it disables is the
 configuration onboarding collected, not outbound email.
 
-`fromEmail` is required on `gmail`, `microsoft` and `selfhosted`. On the two
-presets it doubles as the SMTP login — `resolve_smtp_settings()` returns
-`user: from_email` for them, because an App Password is issued per account, so
-the account that logs in is the account the mail is sent from and one field
-covers both; a malformed address there fails authentication rather than merely
-delivery. **On `selfhosted` it does not**: that branch returns
-`user: smtp_user`, so the sending address and the login are independent fields
-and `fromEmail` alone authenticates nothing. The provider password field is
-required on `gmail`; all three Microsoft OAuth fields are required together. **`cloudflare` is checked for none of this** —
-`missing_for_enabled()` handles the two presets and `selfhosted` and falls
-through for it — so a Cloudflare payload with no `fromEmail` is accepted and
-stored enabled, and nothing downstream supplies the address it lacks.
-`EmailService._get_smtp_config()` short-circuits on the organization's own
-`enabled` flag, so it returns the org section with `from_email: None` rather
-than falling back to `SMTP_FROM_EMAIL`; `_get_cloudflare_config()` then resolves
-`org_email["from_email"] or self._smtp_config["from_email"]`, which is `None` on
-both sides. **A globally configured sender does not rescue this payload** — the
-write succeeds and every send builds an invalid From address. Same gap as the
-account-ID and token one below, from the same missing branch.
+`missing_for_enabled()` decides what is required, and a save without it is a 400:
 
-On `selfhosted` **the backend** requires only `smtpHost` and `fromEmail`.
-`smtpUsername` and `smtpPassword` are a pair there: an anonymous relay with
-neither is a complete configuration, while a username without a password is
-rejected — that combination means a credential was not restored rather than one
-that was never needed. Because the sending address is not the login on this
-platform, omitting both leaves the connection unauthenticated: that is correct
-for an internal relay that authorises by network, and silently wrong for any
-server that expects credentials, where the write succeeds and delivery fails
-later. Send `smtpUsername` and `smtpPassword` unless the relay genuinely takes
-neither.
+- `gmail`: `fromEmail` and `googleAppPassword`. The address is also the SMTP
+  login.
+- `microsoft`: `fromEmail`, and either `microsoftAppPassword` or all three OAuth
+  fields. The address is also the SMTP login.
+- `selfhosted`: `smtpHost` and `fromEmail`. The login is `smtpUsername`, separate
+  from the sending address. Leave `smtpUsername` and `smtpPassword` both out for
+  a relay that needs no sign-in; a username without a password is refused.
+- `cloudflare`: `fromEmail`, `cloudflareAccountId` (32 hexadecimal characters)
+  and `cloudflareApiToken`.
 
-**The wizard is stricter, so an anonymous relay is an API-only configuration.**
-`EmailConfiguration.tsx` adds Server Address, Port, Username _and_ Password to
-its missing-fields list for `selfhosted`, in both `handleTestConnection` and
-`handleContinue`, so the screen refuses before it calls either endpoint. An
-installer cannot set up a relay that needs no credentials; a caller posting to
-`/session/email` can.
+The wizard applies the same rules before it calls the endpoint.
 
 `microsoftAuthMethod` takes exactly `"app_password"` or `"oauth"`. Omitting it
 means App Password — every Microsoft row written before OAuth existed carries no
@@ -1620,14 +1536,6 @@ value is refused with a 400 rather than stored, because every reader treats an
 unrecognised method as App Password and the settings schema each read rebuilds
 through rejects it, which would lock the organization out of the screen that
 could fix it.
-
-**`cloudflare` is not checked at all.** `missing_for_enabled()` covers the
-preset platforms (`gmail`, `microsoft`) and `selfhosted`; `cloudflare` falls
-through it and returns nothing missing. So a non-empty `cloudflare` config whose
-keys were all dropped — snake_case guesses, or a typo — is accepted, reported as
-saved, and persisted **enabled** with no account ID and no API token. Nothing
-surfaces until mail fails to send. `invalid_for_enabled()` is narrower still: it
-only judges the Microsoft OAuth tenant and client IDs.
 
 **The 400 does not name a key in either spelling.** `save_email_config` passes
 the field `missing_for_enabled()` returns through `required_field_message()`,
@@ -1712,8 +1620,9 @@ Body: {
 
 Marks onboarding as finished, and does three further things worth knowing:
 
-- **Persists five settings groups** into `Organization.settings`: IT team,
-  email configuration, file storage, auth choice and module selections. Those
+- **Persists six settings groups** into `Organization.settings`: IT team,
+  email configuration, file storage, auth choice, module selections and the
+  navigation layout. Those
   are held in the session until now and reach the organization here.
 
   **What happens when one of them fails differs per group, and the differences
@@ -1745,17 +1654,12 @@ Marks onboarding as finished, and does three further things worth knowing:
   record only `facility_ids` / `apparatus_ids` and a count, while
   `/session/positions` records
   `{id, name, priority}` for every submitted role. Descriptions and permission
-  lists are written to the `Role` rows and are **not** copied into the session. In the other direction, `/session/department` is never
-  copied into settings at all: `_persist_session_data_to_org()` reads
-  `it_team`, `email`, `file_storage`, `auth` and `modules` and nothing else,
-  so the department block never reaches the organization.
+  lists are written to the `Role` rows and are **not** copied into the session.
 
-  It does not follow that it goes away. **A completed session's row is never
-  deleted.** Neither `/complete` nor `OnboardingService.complete_onboarding()`
-  removes it, no scheduled job reaps expired rows, and the only statement in
-  the backend that deletes from this table is inside `/onboarding/reset` —
-  which is refused once onboarding is complete. Expiry (`expires_at`) stops
-  the row validating; it does not remove it.
+  **A completed session's row is never deleted.** Nothing in `/complete` removes
+  it, no scheduled job reaps expired rows, and the only statement that deletes
+  from this table is inside `/onboarding/reset`, which is refused once onboarding
+  is complete. Expiry stops the row validating; it does not remove it.
 
   So every finished installation keeps its onboarding session indefinitely,
   holding the encrypted email and file-storage credentials plus, as plain JSON
@@ -1784,12 +1688,7 @@ Marks onboarding as finished, and does three further things worth knowing:
 
 - **Seeds default data**: `_seed_default_data()` creates the standard admin
   hours categories and event mappings so hour tracking works immediately after
-  setup. It attributes them to the oldest organization and to **whichever user
-  the database returns first** — the query is `select(User).limit(1)` with no
-  `order_by`, so `created_by` is not guaranteed to be the System Owner. When
-  onboarding also created IT-team accounts, one of those ordinary members can
-  be recorded as the creator. Treat `created_by` on a seeded category as
-  unspecified rather than meaningful.
+  setup, credited to the System Owner.
 
   It is also **best-effort** — the whole body is wrapped in `try/except` and a
   failure is logged as `Non-critical: failed to seed admin hours defaults`
@@ -1856,67 +1755,18 @@ entity counts; the `acknowledge` endpoint only accepts `kind: "review"` items
 
 The onboarding flow uses a **Zustand store** persisted to `localStorage` (key: `onboarding-storage`). This replaced the earlier `sessionStorage` approach to support persistence across tabs and page refreshes.
 
-**Persisted state** (in localStorage under `onboarding-storage`):
+**Persisted** (the `partialize` list in `store/onboardingStore.ts`): department
+name, organization type, logo and navigation layout; the email, file storage and
+sign-in platform chosen (never the credentials); the System Owner's first name,
+last name and email; the station and apparatus rows; `positionsConfig` and
+`reconciledSeededSlugs`; module choices; and progress (`currentStep`,
+`completedSteps`, `lastSaved`).
 
-```javascript
-{
-  "state": {
-    // Department Info
-    "departmentName": "Fire Department Name",
-    "logoData": "data:image/png;base64,...",   // or null
-    "navigationLayout": "top",                  // "top" | "left"
-
-    // Email
-    "emailPlatform": "gmail",                   // "gmail" | "microsoft" | "selfhosted" | "cloudflare" | "other" | null
-    "emailConfigured": false,
-
-    // File Storage
-    "fileStoragePlatform": "local",             // "googledrive" | "onedrive" | "s3" | "local" | "other" | null
-
-    // Authentication
-    "authPlatform": "local",                    // "google" | "microsoft" | "authentik" | "local" | null
-
-    // IT Team
-    "itTeamConfigured": false,
-    "itTeamMembers": [{ "id": "1", "name": "", "email": "", "phone": "", "role": "Primary IT Contact" }],
-    "backupEmail": "",
-    "backupPhone": "",
-    "secondaryAdminEmail": "",
-
-    // Roles (persisted across navigation)
-    "rolesConfig": {
-      "role-id": {
-        "id": "role-id",
-        "name": "Chief",
-        "slug": "chief",
-        "description": "...",
-        "priority": 95,
-        "icon": "Shield",             // Serialized icon name (not React component)
-        "permissions": { "members": { "view": true, "manage": true }, ... },
-        "isSystem": true,
-        "isEnabled": true
-      }
-    },
-
-    // Modules
-    "selectedModules": ["members", "events"],
-    "moduleStatuses": { "members": "enabled", "training": "skipped" },
-
-    // Progress
-    "currentStep": 1,
-    "completedSteps": ["organization"],
-    "lastSaved": "2026-02-06T12:00:00.000Z"
-  }
-}
-```
-
-#### Role Config Persistence
-
-The `rolesConfig` field stores all role configurations (system and custom) so that navigating away from the Role Setup page and back does not reset permissions to defaults. Key implementation details:
-
-- **Icon Serialization**: React icon components (e.g., `Shield`, `UserCog`) cannot be stored in localStorage. An `ICON_MAP` maps string names to components, and `getIconName()` serializes components back to strings.
-- **Auto-save**: Every change calls `triggerAutoSave()` which updates the `lastSaved` timestamp and syncs to localStorage.
-- **Restore**: On remount, `RoleSetup.tsx` reads from `rolesConfig` in the store and deserializes icons back to components.
+`positionsConfig` holds each position's name, priority, permissions and icon
+name, so leaving Ranks & Positions and coming back keeps the edits.
+`reconciledSeededSlugs` records which built-in positions have already been
+brought up to the current defaults, so that happens once and does not undo a
+later edit.
 
 **Not persisted** (excluded from localStorage for security):
 
@@ -1931,6 +1781,8 @@ The `rolesConfig` field stores all role configurations (system and custom) so th
   mutation. This differs from the main app, where CSRF _is_ a double-submit
   cookie — the onboarding client is tab-scoped by design, matching the session
   identifier beside it.
+- `itTeamMembers`, `backupEmail`, `backupPhone`, `secondaryAdminEmail` — contact
+  details, kept in memory only, so a refresh clears them from the form
 - `errors` — only kept in memory
 
 **Legacy compatibility**: The `syncWithSessionStorage()` function in the store reads from `sessionStorage` on first load if the Zustand store is empty, migrating any data from the older approach. Separately, `loadSession()` and `clearSession()` in the API client delete any `onboarding_session_id` left in `localStorage` by a client built before 2026-08-15, so a stale identifier is dropped rather than presented.
@@ -1940,25 +1792,24 @@ The `rolesConfig` field stores all role configurations (system and custom) so th
 The wizard's answers and the wizard's credential do not expire together, which
 produces the one confusing state in this flow:
 
-|                        | Wizard answers                       | Session identifier                                      |
-| ---------------------- | ------------------------------------ | ------------------------------------------------------- |
-| Key                    | `localStorage['onboarding-storage']` | `sessionStorage['onboarding_session_id']`               |
-| Survives a tab close   | **Yes**                              | No                                                      |
-| Visible to another tab | **Yes**                              | No                                                      |
-| Server-side lifetime   | n/a                                  | 30-minute sliding expiry (`SESSION_EXPIRY_HOURS = 0.5`) |
+|                        | Wizard answers                       | Session identifier                                           |
+| ---------------------- | ------------------------------------ | ------------------------------------------------------------ |
+| Key                    | `localStorage['onboarding-storage']` | `sessionStorage['onboarding_session_id']`                    |
+| Survives a tab close   | **Yes**                              | No                                                           |
+| Visible to another tab | **Yes**                              | No                                                           |
+| Server-side lifetime   | n/a                                  | 30-minute sliding expiry, and 24 hours at most from creation |
 
-So reopening `/onboarding` after a browser restart **repaints every answer already
-typed while the server session behind them is gone.** The wizard looks resumable
-and is not. The failure surfaces at the next mutating step as `401` /
-`ONBD_SESSION_INVALID`, not at the repaint — which is the wrong moment for the
-user to learn about it, and the reason the guides and script 02 carry this
-explicitly.
+So reopening the wizard after a browser restart repaints every answer already
+typed while the server session behind them is gone. A banner says so on the step
+that opens (`ExpiredSessionBanner`): the answers are a draft kept on this device,
+and the first step starts a new session, asking the System Owner to sign in once
+that account exists.
 
-The obvious tightening — clearing `onboarding-storage` whenever the identifier is
-missing — was deliberately **not** done, because it would discard a part-finished
-department profile every time an installer glanced at another tab and came back.
-See [`KNOWN_LIMITATIONS.md`](./KNOWN_LIMITATIONS.md) → "Onboarding Cannot Be
-Resumed Across a Browser Restart" for the open decision.
+The new session keeps the organization, stations and apparatus already saved. The
+module choices, email and file storage settings, sign-in method and IT contacts
+saved to the old session are **not** carried over yet (ONB2-11 in
+[`KNOWN_LIMITATIONS.md`](./KNOWN_LIMITATIONS.md)): save those steps again before
+finishing.
 
 **Edge cases:**
 
@@ -1966,9 +1817,9 @@ Resumed Across a Browser Restart" for the open decision.
   _duplicated_ tab does carry the identifier — Chrome and Firefox copy
   `sessionStorage` into duplicates — but that is browser behavior, not a
   supported resume path, and must not be documented as one.
-- **`403` / `ONBD_ALREADY_COMPLETED` is a different condition entirely**: an
-  organization row already exists, so `get_or_create_session()` refuses to open a
-  new session. The installer should sign in, not restart setup.
+- **`400` / `ONBD_ALREADY_COMPLETED` is a different condition entirely**: setup
+  is finished, so `POST /onboarding/start` refuses to open a new session. The
+  installer should sign in, not restart setup.
 - **`ResetProgressButton` calls `sessionStorage.clear()`**, so it discards the
   identifier by construction.
 
@@ -1987,14 +1838,14 @@ All onboarding pages include:
 
 The API client maps HTTP status codes to user-friendly messages:
 
-- **429**: "Too many requests. Please wait a moment before trying again."
-- **403**: "Security validation failed. Please refresh the page and try again."
-- **422**: Shows the server's validation detail, or "Invalid data submitted. Please check your input and try again."
-- **409**: Shows server detail, or "This record already exists. Please check for duplicates."
-- **500**: "A server error occurred. Please try again or check the server logs."
-- **503**: "The server is temporarily unavailable. It may still be starting up — please try again shortly."
-- **Network errors**: "Unable to reach the server. Please verify the backend is running and check your network connection."
-- **Email test timeout**: "Email connection test timed out after 30 seconds." (returned when mail server is unreachable)
+- **429**: "Too many requests. Wait a moment, then try again."
+- **403**: Shows server detail, or "Security check failed. Refresh the page and try again."
+- **422**: Shows the server's validation detail, or "Some of the information was not accepted. Check your input and try again."
+- **409**: Shows server detail, or "This record already exists. Check for a duplicate."
+- **500**: "The server hit an error. Try again. If it keeps happening, check the server logs."
+- **503**: "The server is temporarily unavailable. It may still be starting up — try again shortly."
+- **Server not reachable**: "Cannot reach the server. Make sure the backend is running and check your network connection."
+- **Email test timeout**: "Email connection test timed out after 30 seconds. The mail server may be unreachable or slow to respond." For a self-hosted server a timeout gets the same answer as any other failure to connect, so the test cannot be used to map the internal network.
 
 ### Backend Security Notes
 
@@ -2003,8 +1854,8 @@ The following middleware and security features affect onboarding:
 **Access & Network:**
 
 - **GeoIP Blocking**: The `IPBlockingMiddleware` blocks requests from countries in the `BLOCKED_COUNTRIES` configuration. Onboarding endpoints (`/api/v1/onboarding/*`) are **exempt** from geo-blocking since first-time setup must be accessible before any configuration exists. Other API endpoints remain subject to geo-blocking.
-- **CSRF Protection**: Session endpoints require a valid `X-CSRF-Token` header that matches the token stored in the server-side session. The token is generated during `POST /start` and returned in the response header.
-- **Reset Protection**: The `POST /reset` endpoint is blocked after onboarding completes. It only works while onboarding is still in progress (`needs_onboarding` returns `True`).
+- **CSRF Protection**: Session endpoints require a valid `X-CSRF-Token` header that matches the token stored in the server-side session. The token is generated during `POST /start` and returned in the body and the response header.
+- **Reset Protection**: The `POST /reset` endpoint is blocked after onboarding completes. It only works while onboarding is still in progress, and once a System Owner exists only that account may call it.
 - **Email Test Timeout**: SMTP connection tests have a 30-second timeout to prevent indefinite hangs if a mail server is unreachable or firewalled.
 
 **Data Protection:**
@@ -2027,265 +1878,31 @@ The following middleware and security features affect onboarding:
 
 ---
 
-## Navigation Consistency
-
-✅ **All "Next" buttons verified**:
-
-- Each page properly navigates to the next step
-- No broken links or undefined routes
-- Proper state validation before proceeding
-
-✅ **All API endpoints verified**:
-
-- Backend has comprehensive onboarding API
-- Pydantic validation for all request bodies
-- Proper error responses with detailed messages
-
-✅ **All data persistence verified**:
-
-- Zustand store (localStorage) for frontend state
-- Database for backend data (organization committed at Step 1)
-- Proper cleanup after onboarding complete
-
----
-
 ## Testing the Flow
 
-To test the complete onboarding flow:
+By hand, on a **disposable** installation only:
 
-1. **Start fresh**:
-
-   ```bash
-   # Clear onboarding data in browser console
-   localStorage.removeItem('onboarding-storage')
-   sessionStorage.removeItem('onboarding_session_id')
-   document.cookie = 'onboarding_csrf_token=; path=/; max-age=0'
-
-   # Reset database (if testing backend)
-   alembic downgrade base
-   alembic upgrade head
-   ```
-
-2. **Navigate to** `http://localhost:5173/`
-
-3. **Follow the flow**:
-   - Welcome → Onboarding Check → Department Info → ...
-   - Verify each "Continue" button works
-   - Verify data persists between pages
-   - Verify API calls succeed
-
-4. **Complete setup**:
-   - Create admin user
-   - Verify redirect to dashboard
-   - Verify onboarding status = completed
+1. Use **Reset Progress** on any setup page, or start from an empty database.
+2. Open `http://localhost:3000/` and follow the steps.
+3. Check that each step saves, that a refresh keeps the answers, and that
+   finishing lands on `/onboarding/complete` with sign-in working.
 
 ---
 
-## Production Checklist
+## OAuth Sign-In Buttons
 
-Before deploying to production:
-
-- [ ] Update `SECRET_KEY` in backend .env
-- [ ] Update `ENCRYPTION_KEY` in backend .env
-- [ ] Configure production database credentials
-- [ ] Enable HTTPS (onboarding checks for secure context)
-- [ ] Test complete flow end-to-end
-- [ ] Verify all API endpoints are secure
-- [ ] Review CORS settings
-- [ ] Enable rate limiting
-- [ ] Configure backup and disaster recovery
-
----
-
----
-
-## Recent UX Improvements (February 8, 2026)
-
-### Data Loss Prevention
-
-- **Unsaved Changes Warning**: Users are now warned before navigating away from forms with unsaved data
-  - Browser refresh/close triggers confirmation dialog
-  - In-app navigation blocked with user confirmation
-  - Implemented via `useUnsavedChanges` hook
-
-### Enhanced Form Experience
-
-- **Password Requirements Always Visible**: Requirements shown before user starts typing (AdminUserCreation page)
-  - Eliminates confusion about password criteria
-  - Real-time validation feedback with checkmarks
-
-- **Section Completion Indicators**: Organization setup form shows green checkmarks when sections are complete
-  - Visual feedback helps users track progress through long forms
-  - Red asterisks removed when section requirements are met
-
-- **Inline Address Validation**: Error messages appear directly under problematic fields
-  - Previously only showed errors at form bottom
-  - Reduces user frustration by pinpointing exact issues
-
-### Mobile Optimizations
-
-- **Sticky Continue Button**: Primary action button stays visible at bottom on mobile devices
-  - Applied to NavigationChoice and OrganizationSetup pages
-  - Improves mobile usability on long forms
-
-### Input Enhancements
-
-- **URL Auto-HTTPS**: Website URLs automatically prepended with `https://` if protocol omitted
-  - Prevents common user error
-  - Triggers on field blur
-
-- **Improved ZIP Code Errors**: Now shows expected format ("12345 or 12345-6789")
-
-### Progress Standardization
-
-- **Consistent Step Indicators**: All pages now show "Step X of 10" format
-  - Sets clear expectations about onboarding length
-  - Previously had inconsistent numbering
-
-### Startup Experience
-
-- **Enhanced Initialization Messaging**: OnboardingCheck page now explains 25-30 minute first-time startup (10-30 seconds on subsequent restarts)
-  - Shows database connection retry attempts (up to 20 attempts)
-  - Displays migration progress with detailed count (38 migrations)
-  - Explains what features are being set up (membership, training, events, elections, inventory, audit logs)
-  - Educational tips rotate every 15 seconds while waiting
-  - Accurate timeline breakdown: ~6 min MySQL init + ~23 min migrations
-  - Reduces user anxiety during comprehensive database initialization
-  - **Migration timeout protection**: 30-minute timeout prevents infinite hangs
-
-### State Management Cleanup
-
-- **Removed Misleading Auto-save Indicators**: OrganizationSetup no longer shows "Last saved" timestamps
-  - Zustand state changes aren't true backend saves
-  - Prevents confusion about when data is actually persisted
-
-- **Removed Redundant Storage Operations**: Cleaned up duplicate sessionStorage writes
-
----
-
-## Recent Fixes (February 9-12, 2026)
-
-### Onboarding State Persistence
-
-- **Role Permissions Persistence**: `rolesConfig` added to Zustand store with localStorage persistence; icon serialization via `ICON_MAP` enables storing React components
-- **Module Permission Config Persistence**: `modulePermissionConfigs` replaces hardcoded role lists and fake save handlers with real store persistence _(the step it persisted for has since been removed — see 13a; the store field went with it)_
-- **Orphaned Role ID Filtering**: Role IDs validated against `availableRoles` on restore to prevent undefined entries when roles are removed
-- **Unified Role Initialization**: `DEFAULT_ROLES` in `permissions.py` is the single source of truth for all 16 system roles
-
-### Authentication & Navigation Fixes
-
-- **Auth Token Key Fix**: AppLayout now checks `access_token` (not `auth_token`) in localStorage, fixing a critical redirect loop that caused hundreds of API requests per second
-- **Branding Transfer**: Organization name and logo transfer from onboarding to main app via sessionStorage, with API fallback
-- **Persistent Navigation**: Side and top navigation components added to all protected pages with submenu support
-
-### Infrastructure
-
-- **Docker Graceful Shutdown**: Exec form CMD, `stop_grace_period: 15s`, and `init: true` across all Docker Compose configurations
-- **Apparatus Module Fix**: Fixed module slug mismatch for apparatus/public outreach in configuration whitelist
-
-### New System Roles
-
-Eight new roles added to the default role set (total: 16 system roles):
-
-- Officers, Quartermaster, Training Officer, Community Outreach Manager, Meeting Hall Coordinator, Membership Coordinator, Communications Officer, Apparatus Manager
-
-### Module UIs
-
-Fully built frontend pages for: Events, Inventory, Training, Documents, Scheduling, Reports, Minutes, Elections, with dashboard stats endpoint
-
----
-
-## UX Improvements (February 10, 2026)
-
-### Week 1: Core Usability
-
-- **Password Reset Flow**: New Forgot Password and Reset Password pages
-- **Live Dashboard Stats**: Dashboard values from API with skeleton loaders
-- **User Settings Page**: Account, password, and notification tabs
-- **Dead Navigation Links Fixed**: Reports and Settings links now route correctly
-
-### Week 2: Safety
-
-- **Logout Confirmation Modal**: ARIA-compliant modal with Escape key, scroll lock, and unsaved changes warning
-
-### Week 3: Onboarding Polish
-
-- **Module Features Visible**: First 3 features shown upfront on module cards with "+ X more" hint
-- **Breadcrumb Progress**: Step names with green checkmarks replace simple step counter
-- **Simplified Organization Setup**: Relaxed ZIP validation, sections expanded by default
-- **Focus Trap Hook**: Reusable `useFocusTrap` for WCAG-compliant mobile menus
-
-### Week 4: Contextual Help
-
-- **Help Link Component**: 3 variants (icon/button/inline) with tooltip support
-- **Integrated Help Tooltips**: Dashboard, Organization Setup, and Reports pages
-
-### Additional
-
-- **Membership Type Field**: Dropdown in admin user creation (prospective/probationary/regular/life/administrative)
-- **Administrator Terminology**: Clarified IT Administrator vs Administrative Member
-- **Validation Toast Fix**: `validateForm()` returns errors directly instead of reading stale state
-
----
-
-## Authentication & Login (February 10-11, 2026)
-
-### Login Flow Fixes
-
-- **Token Type Mismatch**: `get_user_from_token()` compared UUID object against String(36) column — fixed to query by string
-- **Account Lockout Persistence**: Failed login counter now commits correctly (was being rolled back on HTTPException)
-- **Session Creation**: Onboarding endpoint now uses `create_user_tokens()` which creates a proper UserSession row
-- **Login Redirect**: Authenticated users on login page redirect to `/dashboard`
-- **ProtectedRoute Race Condition**: Checks localStorage first, shows spinner while validating
-
-### Auth UX
-
-- **Concurrent Token Refresh**: Multiple 401 responses share a single refresh promise — prevents replay detection logout
-- **Welcome Page Detection**: Redirects when onboarding is already completed
-- **Organization Branding**: `GET /auth/branding` endpoint (unauthenticated) serves org name and logo to login page
-
-### Login Page Enhancements
-
-- Organization logo display with "Sign in to [Org Name]"
-- Rounded square logo shape (was circular)
-- Footer matching onboarding style
-
----
-
-## Startup Optimization (February 11, 2026)
-
-- **Fast-Path Initialization**: Fresh databases use `create_all()` instead of running 39+ Alembic migrations — first-boot reduced from ~20 minutes to seconds
-- **Onboarding Completion Fix**: Explicit `commit()` in admin-user endpoint before frontend calls `/complete`
-- **Audit Logger Savepoint**: Savepoint isolation prevents 500 errors in `/complete` endpoint
-- **Auth Session Commit**: `create_user_tokens()` now commits the session record immediately
-- **E2E Test Script**: `test_onboarding_e2e.sh` validates the complete onboarding flow
-
----
-
-## Election Security (February 10, 2026)
-
-- **Double-Voting Prevention**: 4 partial unique indexes on votes table prevent duplicate votes at the database level
-- **Results Timing**: Requires `status=CLOSED` AND `end_date` passed before revealing vote counts
-- **IntegrityError Handling**: `cast_vote()` returns user-friendly error instead of 500
-- **Security Audit**: Full review documented in [ELECTION_SECURITY_AUDIT.md](./module-audit/elections.md) (rating: 7.1/10)
-
----
-
-## OAuth Sign-In Buttons (2026-05-28)
-
-The login page can show "Sign in with Google" and "Sign in with Microsoft"
-buttons, but they appear **only** when both conditions hold:
+The login page can show a sign-in button for Google, Microsoft or Authentik. It
+appears **only** when both conditions hold:
 
 1. **Org auth provider is set to the matching provider** — the active org's
-   `settings["auth"]["provider"]` is `"google"` or `"microsoft"` (chosen on the
-   Authentication Choice onboarding page).
+   `settings["auth"]["provider"]` is `"google"`, `"microsoft"` or `"authentik"`
+   (chosen on the Sign-In Method step).
 2. **The server is fully configured for that provider** — the required env vars
-   are present, verified server-side by `GoogleOAuthService.is_configured()` /
-   `MicrosoftOAuthService.is_configured()` (client ID/secret **and** the redirect
-   URI).
+   are present, checked by `sso_provider_is_live()` (for Google and Microsoft,
+   client ID/secret **and** the redirect URI).
 
 The login page reads this from `GET /api/v1/auth/oauth-config`, which returns
-`{ "googleEnabled": bool, "microsoftEnabled": bool }`. Each flag is `true` only
+`{ "googleEnabled": bool, "microsoftEnabled": bool, "authentikEnabled": bool }`. Each flag is `true` only
 when the provider is selected **and** configured, so a button can never be shown
 that would 404 on click (`backend/app/api/v1/endpoints/auth.py`,
 `frontend/src/pages/LoginPage.tsx`).
@@ -2293,8 +1910,8 @@ that would 404 on click (`backend/app/api/v1/endpoints/auth.py`,
 ### Operational notes
 
 - **Redirect URI must match the IdP console.** `GOOGLE_REDIRECT_URI` /
-  `AZURE_AD_REDIRECT_URI` must exactly match the authorized redirect URI
-  registered in the Google Cloud / Azure AD app registration, or the provider
+  `AZURE_AD_REDIRECT_URI` / `AUTHENTIK_REDIRECT_URI` must exactly match the
+  redirect URI registered with that provider, or the provider
   rejects the callback. The provider is treated as "not configured" (button
   hidden) if its redirect URI env var is unset.
 - **Link-existing only.** OAuth sign-in **never creates a new account**. It links
@@ -2303,9 +1920,4 @@ that would 404 on click (`backend/app/api/v1/endpoints/auth.py`,
   Google email. Contact your administrator for access."). The user record gains
   `oauth_provider` / `oauth_subject` columns (migration `20260528_0002`) so a
   subject mismatch on a later login is also rejected.
-- Google sign-in can additionally be restricted by allowed email domain.
-
----
-
-**Last Updated**: May 29, 2026 (Added OAuth sign-in button gating: provider selection + server configuration, link-existing-only policy, redirect-URI requirement)
-**Previously**: February 12, 2026 (role/module config persistence, dashboard stats API, auth token handling, 16 system roles, orphaned role filtering, branding transfer mechanism)
+- Each provider can also be limited to allowed email domains.

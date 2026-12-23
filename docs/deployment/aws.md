@@ -369,7 +369,7 @@ Key networking requirements:
 
 | Setting                  | Value                                                 |
 | ------------------------ | ----------------------------------------------------- |
-| **Engine**               | MySQL 8.0                                             |
+| **Engine**               | MySQL 8.0 (see the Extended Support note below)       |
 | **Template**             | Free Tier (testing) or Production                     |
 | **Instance**             | `db.t3.micro` (testing) or `db.t3.small` (production) |
 | **Storage**              | 20 GB gp3, enable auto-scaling to 100 GB              |
@@ -381,6 +381,13 @@ Key networking requirements:
 | **DB parameter group**   | A custom group with the values below                  |
 | **Backup retention**     | 7 days (recommended)                                  |
 | **Encryption** (storage) | Enabled                                               |
+
+> **RDS charges extra for MySQL 8.0.** RDS standard support for 8.0 ended on
+> 31 July 2026, so an 8.0 instance runs under **RDS Extended Support**, which
+> AWS bills per vCPU-hour on top of the instance price since 1 August 2026
+> ([RDS for MySQL versions](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/MySQL.Concepts.VersionMgmt.html)).
+> This repository's CI and bundled stack run 8.0. MySQL 8.4 avoids the charge
+> but is not tested here, so try it on a copy before relying on it.
 
 The bundled MySQL container starts with these server settings (see `mysql:`
 in `docker-compose.yml`). Give RDS the same ones through a custom DB parameter
@@ -659,6 +666,11 @@ The database runs locally, and the production stack already backs it up: the
 archives older than `BACKUP_RETENTION_DAYS`, and runs an automated
 restore-verification drill every `VERIFY_EVERY_N_BACKUPS` runs.
 
+Create the backup encryption keys first with `./scripts/backup-keygen.sh`.
+Until they exist every archive is written unencrypted, and
+`./scripts/backup.sh` refuses to upload one. Keep the private key it prints
+off the instance (see [Encrypted backups](../BACKUP.md#encrypted-backups)).
+
 ```bash
 # Confirm the sidecar is running and healthy
 docker compose logs backup
@@ -670,9 +682,12 @@ docker volume inspect the-logbook_backups -f '{{ .Mountpoint }}'
 # host-side script — it is not shipped inside the backend image)
 cd /opt/the-logbook && ./scripts/backup.sh
 
-# Sync archives off the instance (a backup that dies with the host is not a backup)
+# Sync the encrypted archives off the instance (a backup that dies with the
+# host is not a backup). Run it as root: the volume is under Docker's data
+# directory. The patterns leave a plaintext archive (.tar.gz) behind
 aws s3 sync "$(docker volume inspect the-logbook_backups -f '{{ .Mountpoint }}')" \
-  s3://your-org-logbook-backups/
+  s3://your-org-logbook-backups/sidecar/ --exclude "*" \
+  --include "*.tar.gz.enc" --include "*.tar.gz.enc.key" --include "*.tar.gz.enc.sha256"
 ```
 
 Also consider **EBS snapshots** for full disk backup:
@@ -855,20 +870,26 @@ sudo nginx -t
 ### Method 1 (EC2 Only)
 
 - Use **Reserved Instances** or **Savings Plans** for 30-60% savings on long-running instances
-- Use **t3.small** with the minimal profile if your team is under 20 people
+- Stay on **t3.medium**. A smaller instance has too little memory for ClamAV
+  beside the stack (see [Recommended Instance Types](#recommended-instance-types))
 - Consider **Spot Instances** only for development/testing (they can be interrupted)
 
 ### Method 2 (EC2 + RDS + ElastiCache)
 
 | Service     | Dev/Test                | Production              |
 | ----------- | ----------------------- | ----------------------- |
-| EC2         | t3.small ($15/mo)       | t3.medium ($30/mo)      |
+| EC2         | t3.medium ($30/mo)      | t3.medium ($30/mo)      |
 | RDS         | db.t3.micro ($13/mo)    | db.t3.small ($25/mo)    |
 | ElastiCache | cache.t3.micro ($12/mo) | cache.t3.micro ($12/mo) |
 | EBS Storage | 30 GB gp3 ($2.40/mo)    | 50 GB gp3 ($4/mo)       |
-| **Total**   | **~$42/mo**             | **~$71/mo**             |
+| **Total**   | **~$57/mo**             | **~$71/mo**             |
 
-> **Tip**: RDS and ElastiCache free-tier eligible instances are available for the first 12 months of a new AWS account.
+The totals leave out the RDS Extended Support charge for MySQL 8.0 described in
+Method 2, Step 2, and all prices are approximate.
+
+> **Tip**: an AWS account created after 15 July 2025 starts with sign-up credits
+> (up to $200) instead of twelve free months of selected instances. See
+> [AWS Free Tier](https://aws.amazon.com/free/).
 
 ---
 

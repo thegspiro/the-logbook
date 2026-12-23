@@ -231,8 +231,11 @@ What it leaves open:
 - **Under "Determination only" a member cannot book or mark their own
   physicals**, because they are not shown the requirements those actions
   address. The medical officer does it for them.
-- **The email to the medical officer when a scheduled member's clearance
-  lapses before their shift has not shipped.** The scheduling seat check, the
+- ~~**The email to the medical officer when a scheduled member's clearance
+  lapses before their shift has not shipped.**~~ **Resolved:** the daily
+  clearance digest (`medical_clearance_digest_service.py`) emails everyone who
+  holds `medical_screening.view` the members seated over the next 14 days who
+  will not be cleared on the day of their shift. The scheduling seat check, the
   officer override and the badges shipped in #5246 (see the next entry).
 
 ## Scheduling — Seats That Need Medical Clearance (Owner Decisions, 2026-12-14)
@@ -404,9 +407,6 @@ What it leaves open:
   Drive conversion itself (text cells stay text, number and date cells stay
   typed) has not been confirmed on a real Shared Drive; an administrator
   setting it up should export a roster once and check it.
-- **The settings screenshot** in `docs/training/16-integrations.md`
-  (`16-30-google-workspace-settings.png`) predates the reports folder field
-  and should be recaptured.
 
 ## Send Log — A Member's Email Is Matched by an Unverified Address (Owner Decision, 2026-12-22)
 
@@ -1157,6 +1157,27 @@ would be looking at a partial schedule with nothing to say so.
 
 ✅ **Owner decision 2026-12-22: build the filters: each destination tab honours the tile's parameters and shows a "Filtered to …" chip with Clear.** Recorded, not yet built.
 
+## Found by the December 21 – 22 Documentation Pass (2026-12-22)
+
+Found while checking the docs against the code for #5485 to #5546. None was
+fixed in this pass, except two video captures. The guides describe each as it
+is. Each was read from the code, not run.
+
+**Needs a fix or a decision:**
+
+- ✅ **Resolved 2026-12-22 (#5537). Event templates did not carry a restriction
+  or attendance mode** (#5524). They now do. A template made before then stays
+  open to everyone until it is edited.
+- **The restricted-event hint is ahead of the calendar** (#5524).
+  `AudienceSection.tsx` says members outside the audience "see only that the
+  room is busy", but no calendar or room schedule shows a busy block; they learn
+  of it only as "Private meeting" when their own booking clashes. The pull
+  request plans the blocks as a later change. **Fix needed:** build them, or
+  reword the hint. An event manager gets no marker on the calendar either.
+- ✅ **Resolved 2026-12-22 (#5537). A series' audience edit gave no warning**
+  (#5524). The series choice on a restricted event now says that a list you
+  change replaces that list on every later date.
+
 ## Found by the December 20 – 21 Documentation Pass (2026-12-21)
 
 Found while checking the docs against the code for #5478 to #5503. None was
@@ -1165,14 +1186,14 @@ guides describe each as it is. Each was read from the code, not run.
 
 **Needs a fix or a decision:**
 
-- **Restricted events have no screen** (#5478). The backend hides a
-  restricted event from everyone outside its audience, but Create Event and
-  Edit Event have no control for the restriction, the audience, the attendance
-  mode or the virtual meeting link, and the calendar shows no marker although
-  `EventListItem.is_restricted` is sent for one. Until a screen exists they
-  are set through the API. **Decision needed:** build the controls, or hold
-  the feature back from the guides' audience.
-  ✅ **Owner decision 2026-12-22: build the controls: Create and Edit Event get the restriction, audience, attendance mode and meeting link, and the calendar marks a restricted event.** Recorded, not yet built.
+- ✅ **Resolved 2026-12-22 (#5524). Restricted events had no screen**
+  (#5478). Create Event, Edit Event and the training-event form now set the
+  restriction, the audience, the attendance mode and the meeting link. What is
+  left is listed under "Found by the December 21 – 22 Documentation Pass".
+  ✅ **Owner decision 2026-12-22: build the controls: Create and Edit Event get
+  the restriction, audience, attendance mode and meeting link, and the calendar
+  marks a restricted event.** The form controls were built in #5524; the
+  calendar marker is not yet built.
 - **Restricted meetings still count toward voting attendance** (#5478). The
   PR's notes record the owner's wish to leave them out, but
   `membership_tier_service._load_attendance` still counts them. **Fix needed.**
@@ -6572,12 +6593,12 @@ What exists is two feeds. Each member's shifts come from `CalendarSubscribeCard`
 on the My Shifts tab (`/api/public/v1/calendar/{token}.ics`). The department's
 published events come from the **iCalendar (ICS)** integration card, which
 shows one URL with a copy button and a **Reset link** control
-(`/api/public/v1/calendar/org/{token}.ics`). The integration's stored
-`included_event_types` narrows that feed by event type, but no screen sets it,
-so in practice the card's link carries every published event. There is no
-training-only feed and no per-filter list of URLs. The department feed carries
-no shifts; an `include_shifts` setting that was accepted and stored but read by
-nothing was removed on 2026-10-23.
+(`/api/public/v1/calendar/org/{token}.ics`). The card's **Settings** choose
+which event types that feed carries (none ticked means all) and whether it
+includes duty shifts, which show times and platoon only (built 2026-11-01; see
+"Integrations — Connecting iCalendar (ICS) Does Nothing"). It is still one feed
+per department: there is no separate training-only feed and no per-filter list
+of URLs.
 
 The guide-03 subscribe card is deliberately not captured because expanding it
 exposes the calendar feed's bearer credential; the same applies to a connected
@@ -7024,10 +7045,11 @@ images will have to be taken by hand.
 
 ## Inventory — Scanning Has No Screen Of Its Own (2026-08-10)
 
-`inventoryService.lookupByCode` (`GET /inventory/lookup`) has exactly one
-consumer: `InventoryScanModal`, which is opened with `mode="checkout"` or
-`mode="return"` already decided and a member already chosen. There is no
-"scan an item, then pick what to do with it" screen anywhere — no Scan button
+Checking an item out or in by scan goes through `InventoryScanModal`, which is
+opened with `mode="checkout"` or `mode="return"` already decided and a member
+already chosen. The other screens that look up a scanned code (Put Away, the
+storage-area contents check and the label check) each do one fixed job. There
+is no "scan an item, then pick what to do with it" screen anywhere — no Scan button
 on `/inventory`, no route, no component. `docs/training/05-inventory.md`
 described one, including quick-action buttons (Check Out, Return, View
 Details) that exist nowhere; the section now documents the real flow.
@@ -7495,8 +7517,8 @@ Still open, each the owner's call:
 - A `training.view_all` holder without `training.manage` sees the member view
   rather than a read-only roster.
 
-**Deferred by the owner (2026-10-05):** the member's view of a cohort is not
-being built now; the cohort page stays officer-only until it is.
+An earlier answer (2026-10-05) had deferred the member's view; the 2026-11-01
+decision above replaced it.
 
 ## Elections — Manual Ballot Batch Listing Has No Bound (2026-09-02)
 

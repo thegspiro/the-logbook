@@ -52,7 +52,7 @@ Copy the **Webhook ID** PayPal assigns.
 
 ### 3. Connect it in the Logbook
 
-**Administration → Integrations → PayPal → Connect**, then fill in:
+**Integrations → PayPal → Connect**, then fill in:
 
 | Field                       | Notes                                                                                    |
 | --------------------------- | ---------------------------------------------------------------------------------------- |
@@ -94,7 +94,7 @@ A payment is applied automatically only when **both** hold:
 2. The amount equals that order's outstanding balance **exactly**.
 
 Anything else is recorded and left for a person, under
-**Store → Admin → Payments**:
+**Administration → Department Store → Payments**:
 
 | Outcome               | Meaning                                                                                   |
 | --------------------- | ----------------------------------------------------------------------------------------- |
@@ -131,8 +131,8 @@ practice:
 
 ## Working the review queue
 
-**Store → Admin → Payments** lists everything that has not resolved itself.
-Each entry offers:
+**Administration → Department Store → Payments** lists everything that has not
+resolved itself. Each entry offers:
 
 - **Apply to order** — settles the order. For an unmatched payment, enter the
   order to credit first. Applying writes through the normal payment path, so
@@ -169,7 +169,8 @@ Each entry offers:
 
 Separately from reconciliation, a member with a balance due sees a button for
 every payment method the department both **accepts** and **has configured**.
-Configure these under **Store → Admin → Settings → Payments**.
+Configure these under **Payments** in **Administration → Department Store →
+Store Settings**.
 
 | Method                 | What the member gets                                           | Carries the order number?       |
 | ---------------------- | -------------------------------------------------------------- | ------------------------------- |

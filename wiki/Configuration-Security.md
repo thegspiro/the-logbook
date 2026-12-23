@@ -12,7 +12,7 @@ Configure security settings for The Logbook, including authentication, encryptio
 - [ ] `SECRET_KEY` is set (min 32 characters, not default)
 - [ ] `ENCRYPTION_KEY` is set (64 hex characters, not default)
 - [ ] `ENCRYPTION_SALT` is set (32 hex characters, unique per installation)
-- [ ] `DB_PASSWORD` is not `change_me_in_production`
+- [ ] `DB_PASSWORD` is set to a strong password (a value containing `change_me` is refused)
 - [ ] `REDIS_PASSWORD` is set
 - [ ] HTTPS enabled for production
 - [ ] CORS configured for your domain only
@@ -45,112 +45,18 @@ upgrade day: everyone's grace starts at their own notice.
 
 ---
 
-## Attack Protection _(2026-08-16 → 08-17)_
-
-Four brute-force controls layer on top of each other. When changing one, know
-which gap it covers so you do not collapse two into one.
-
-| Control                | Counts                           | Keyed on             | On provider/Redis failure |
-| ---------------------- | -------------------------------- | -------------------- | ------------------------- |
-| `check_rate_limit`     | all attempts, short window       | IP + scope           | falls back to in-memory   |
-| Account lockout        | consecutive failures             | user                 | n/a (database)            |
-| Suspicious-IP throttle | **failed** attempts, long window | IP, **all** accounts | falls back to in-memory   |
-| Breached password      | breach-corpus appearances        | password hash prefix | **fails open**            |
-| CAPTCHA                | human challenge                  | request              | **fails closed**          |
-
-**The two failure directions are deliberate and opposite.** Breached-password
-detection is supplementary — complexity rules, password history, MFA and
-lockout all still apply if the lookup is skipped — so an outage must not block
-password changes. CAPTCHA has no fallback control behind it, so accepting
-unverified traffic during an outage is the state an attacker wants; it rejects
-instead. Preserve both directions when touching either.
-
-### Breached-password rejection
-
-| Variable                            | Default                                | Description                                                                                                                            |
-| ----------------------------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `BREACHED_PASSWORD_CHECK_ENABLED`   | `false`                                | Off by default: it makes an outbound request on password set/change, which some deployments cannot allow                               |
-| `BREACHED_PASSWORD_MIN_COUNT`       | `1`                                    | Appearances before rejecting. `1` rejects anything ever seen; a higher value tolerates rare appearances more likely to be corpus noise |
-| `BREACHED_PASSWORD_API_URL`         | `https://api.pwnedpasswords.com/range` |                                                                                                                                        |
-| `BREACHED_PASSWORD_TIMEOUT_SECONDS` | `3.0`                                  |                                                                                                                                        |
-
-**Only the first 5 characters of the SHA-1 hash are ever sent** (k-anonymity).
-The password and its full hash never leave the server. The hash is marked
-not-for-security in code — it is a corpus lookup key, not a credential store.
-
-### Suspicious-IP throttle
-
-| Variable                         | Default | Description                                                              |
-| -------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `SUSPICIOUS_IP_THROTTLE_ENABLED` | `true`  | Counts **failed** authentication attempts per IP across **all** accounts |
-| `SUSPICIOUS_IP_MAX_FAILURES`     | `50`    | Failures per window before blocking                                      |
-| `SUSPICIOUS_IP_WINDOW_SECONDS`   | `3600`  |                                                                          |
-| `SUSPICIOUS_IP_BLOCK_SECONDS`    | `900`   |                                                                          |
-
-Two invariants in `app/core/suspicious_ip.py` are load-bearing:
-
-1. **A successful sign-in clears an IP's counter only after _full_
-   authentication** — never on a correct password alone. Otherwise an attacker
-   holding one leaked password for an MFA-protected account could zero the
-   tally at will.
-2. **Clearing never lifts an active block.**
-
-This is the control that covers the gap account lockout leaves: lockout is
-per-user, so spraying one password across a thousand accounts never trips it.
-
-### CAPTCHA
-
-| Variable                  | Default     | Description                                                                                            |
-| ------------------------- | ----------- | ------------------------------------------------------------------------------------------------------ |
-| `CAPTCHA_ENABLED`         | `false`     |                                                                                                        |
-| `CAPTCHA_PROVIDER`        | `turnstile` | `turnstile` \| `hcaptcha` \| `recaptcha`                                                               |
-| `CAPTCHA_SECRET_KEY`      | —           | Enabling without this logs an error and enforces **nothing**                                           |
-| `CAPTCHA_SITE_KEY`        | —           | Public; served to the browser                                                                          |
-| `CAPTCHA_TIMEOUT_SECONDS` | `5.0`       |                                                                                                        |
-| `CAPTCHA_MIN_SCORE`       | `0.5`       | reCAPTCHA v3 only — it returns a 0.0–1.0 score instead of pass/fail. Ignored by Turnstile and hCaptcha |
-
-Applied to the two internet-exposed forms: public form submission and public
-event-request intake.
-
-> **Enabling CAPTCHA widens the CSP.** `SecurityHeadersMiddleware` adds the
-> configured provider's widget origins. A hardcoded `script-src 'self'`
-> silently blocks the widget, which presents as _"the challenge never appears"_
-> rather than as a CSP error. A new provider needs an entry in **both**
-> `_VERIFY_URLS` and `_WIDGET_ORIGINS` in `app/core/captcha.py`.
-
-> **The pages themselves follow the provider too** _(2026-12-22)_. The frontend's
-> nginx asks the backend which provider is configured (`X-Captcha-Origins`) when
-> it serves a public form, an embedded form or the password-reset page, and
-> allows that provider on those pages only. If you use your own nginx
-> configuration in front, copy the `^/(f/…|forgot-password)` location from
-> `infrastructure/nginx/`, or your copy of the policy will block the challenge.
-
-> **`X-Captcha-Token` is allowed in CORS** _(2026-08-17)_. Without it, a
-> cross-origin frontend's preflight rejects the header and the challenge can
-> never be submitted.
-
-### Malware scanning (ClamAV) _(2026-10-06; on by default 2026-10-08)_
-
-| Variable                 | Default  | Description                                                              |
-| ------------------------ | -------- | ------------------------------------------------------------------------ |
-| `CLAMAV_ENABLED`         | `true`   | Scan every uploaded file before it is stored or parsed                   |
-| `CLAMAV_HOST`            | `clamav` | clamd host — the compose service name, or your own daemon                |
-| `CLAMAV_PORT`            | `3310`   | clamd TCP port                                                           |
-| `CLAMAV_TIMEOUT_SECONDS` | `30`     | Wall-clock budget for one scan (connect, stream, verdict) before refusal |
-
-See [Malware scanning of uploads](#malware-scanning-of-uploads) below.
-
----
-
 ## Session Management
 
-| Setting                | Default    | Description                                     |
-| ---------------------- | ---------- | ----------------------------------------------- |
-| Access token lifetime  | 8 hours    | JWT access token expiration                     |
-| Refresh token lifetime | 7 days     | JWT refresh token expiration                    |
-| Inactivity timeout     | 30 minutes | Auto-logout on no mouse/keyboard/touch activity |
-| Concurrent sessions    | 3 max      | Per user                                        |
-| Session IP validation  | Enabled    | Alerts on IP change during session              |
+| Setting                | Default                      | Description                                                                                                                             |
+| ---------------------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Access token lifetime  | 30 minutes                   | `ACCESS_TOKEN_EXPIRE_MINUTES`; renewed silently while the member is active                                                              |
+| Refresh token lifetime | 7 days                       | `REFRESH_TOKEN_EXPIRE_DAYS`                                                                                                             |
+| Inactivity timeout     | 15 minutes                   | `HIPAA_SESSION_TIMEOUT_MINUTES`; the app warns 60 seconds before signing the member out                                                 |
+| Longest session        | 12 hours                     | `SESSION_ABSOLUTE_MAX_HOURS`, however active the session is                                                                             |
+| Kiosk session          | 12 hours idle, 7 days in all | For a member with `security.kiosk_session`; see [Station kiosks](Security-Authentication#station-kiosks)                                |
+| Address change         | Logged                       | Recorded in the audit log. A security alert needs a second browser or device using the same sign-in, with both addresses staying in use |
+
+There is no limit on how many devices one member can be signed in on.
 
 ---
 
@@ -158,14 +64,14 @@ See [Malware scanning of uploads](#malware-scanning-of-uploads) below.
 
 The Logbook supports multiple authentication methods:
 
-| Method                          | Description                                                                                                                                             | Configuration                                                                                                                                                        |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Local**                       | Username/password with Argon2id hashing                                                                                                                 | Default, always available                                                                                                                                            |
-| **OAuth (Google / Microsoft)**  | "Sign in with Google" and "Sign in with Microsoft" (Azure AD, single-tenant); link-existing-only, domain-restricted _(2026-05-29)_                      | `GOOGLE_*` / `AZURE_AD_*` env vars                                                                                                                                   |
-| ~~**SAML**~~                    | **Not implemented.** Previously documented in error                                                                                                     | —                                                                                                                                                                    |
-| ~~**LDAP / Active Directory**~~ | **Not implemented.** The `LDAP_*` settings exist in config but gate nothing _(clarified 2026-07-31)_                                                    | —                                                                                                                                                                    |
-| **TOTP MFA**                    | Time-based one-time passwords (Google Authenticator, etc.)                                                                                              | Per-user opt-in or admin-enforced; **required** for members holding administration or health-record permissions after a `MFA_GRACE_DAYS` grace period _(2026-10-23)_ |
-| **Passkeys**                    | A passkey on the member's phone or computer as the second factor ([MFA](https://github.com/thegspiro/the-logbook/blob/main/docs/MFA.md)) _(2026-10-25)_ | Needs `FRONTEND_URL` on HTTPS at a domain name; can be turned off under **Settings > Authentication**                                                                |
+| Method                          | Description                                                                                                                                                          | Configuration                                                                                                                                                        |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Local**                       | Username/password with Argon2id hashing                                                                                                                              | Default, always available                                                                                                                                            |
+| **Single sign-on**              | "Sign in with Google", "Sign in with Microsoft" (Azure AD, one tenant) and "Authentik SSO"; signs in existing members only, and can be limited to your email domains | `GOOGLE_*` / `AZURE_AD_*` / `AUTHENTIK_*` env vars                                                                                                                   |
+| ~~**SAML**~~                    | **Not implemented.** Previously documented in error                                                                                                                  | —                                                                                                                                                                    |
+| ~~**LDAP / Active Directory**~~ | **Not implemented.** The `LDAP_*` settings exist in config but gate nothing _(clarified 2026-07-31)_                                                                 | —                                                                                                                                                                    |
+| **TOTP MFA**                    | Time-based one-time passwords (Google Authenticator, etc.)                                                                                                           | Per-user opt-in or admin-enforced; **required** for members holding administration or health-record permissions after a `MFA_GRACE_DAYS` grace period _(2026-10-23)_ |
+| **Passkeys**                    | A passkey on the member's phone or computer as the second factor ([MFA](https://github.com/thegspiro/the-logbook/blob/main/docs/MFA.md)) _(2026-10-25)_              | Needs `FRONTEND_URL` on HTTPS at a domain name; can be turned off under **Settings > Authentication**                                                                |
 
 ---
 
@@ -175,7 +81,7 @@ The Logbook supports multiple authentication methods:
 | ------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Passwords**       | Argon2id                     | OWASP-recommended, memory-hard                                                                                                                                                                                                                                                                                                                                           |
 | **Data at rest**    | AES-256-GCM                  | Authenticated encryption of sensitive fields; a tampered value fails to decrypt (fails closed). Values written under the legacy Fernet (AES-128-CBC) scheme still decrypt; `backend/scripts/reencrypt_to_aesgcm.py` backfills them (see [`docs/AES256_GCM_BACKFILL_RUNBOOK.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/AES256_GCM_BACKFILL_RUNBOOK.md)) |
-| **Data in transit** | TLS 1.3                      | HTTPS required in production                                                                                                                                                                                                                                                                                                                                             |
+| **Data in transit** | TLS 1.2/1.3                  | HTTPS required in production                                                                                                                                                                                                                                                                                                                                             |
 | **Audit logs**      | Keyed HMAC-SHA256 hash chain | Tamper-evident chain keyed with the signing key, so forging it requires the key, not just DB write access (legacy pre-upgrade rows remain unkeyed SHA-256 for verification)                                                                                                                                                                                              |
 
 ---
@@ -185,9 +91,12 @@ The Logbook supports multiple authentication methods:
 | Endpoint              | Limit     | Description                                                                     |
 | --------------------- | --------- | ------------------------------------------------------------------------------- |
 | Login                 | 5/minute  | Per account at an address, with a 30/minute backstop per address _(2026-11-03)_ |
-| API (general)         | 60/minute | Per authenticated user                                                          |
 | Public forms (view)   | 60/minute | Per IP                                                                          |
 | Public forms (submit) | 10/minute | Per IP                                                                          |
+
+Other public endpoints (password reset, event requests, displays, calendars) have
+their own limits in the code. Requests from signed-in members have no general
+limit in the backend; nginx's, below, is the one that applies.
 
 The bundled nginx proxies add a per-address ceiling in front of these _(2026-10-05)_:
 `limit_conn 400` concurrent requests and the API zone at 50 requests a second with
@@ -215,7 +124,7 @@ reopens whatever sat between them.
 | Control                      | Counts                           | Keyed on                    | Default                  | On provider/Redis failure             |
 | ---------------------------- | -------------------------------- | --------------------------- | ------------------------ | ------------------------------------- |
 | Rate limit                   | All attempts, short window       | IP + scope                  | On                       | Falls back to in-memory limiter       |
-| Account lockout              | Consecutive failures             | User                        | On (5 attempts / 30 min) | n/a — database-backed                 |
+| Account lockout              | Consecutive failures             | User                        | On (5 attempts / 15 min) | n/a — database-backed                 |
 | Suspicious-IP throttle       | **Failed** attempts, long window | IP, across **all** accounts | **On**                   | Falls back to in-memory counter       |
 | Breached-password check      | Appearances in breach corpora    | Password hash prefix        | Off                      | **Fails open** — password accepted    |
 | Challenge-response (CAPTCHA) | Human challenge                  | Request                     | Off                      | **Fails closed** — submission refused |
@@ -297,8 +206,8 @@ it tells the member nothing they can act on.
 
 ### Challenge-response (CAPTCHA)
 
-Covers the two forms anyone on the internet can reach — **public form
-submission** and **forgot password**. Both were defended only by rate
+Covers the three forms anyone on the internet can reach: **public form
+submission**, **public event requests** and **forgot password**. They were defended only by rate
 limiting, a honeypot and a daily cap: controls that raise the cost of
 automation without ever requiring a human, so a bot pacing itself under the
 limit still got through.
@@ -340,6 +249,13 @@ accept every bot it had already detected.
 - **Guest check-in is deliberately excluded.** It is reached by scanning a QR
   code on a station display, where a challenge is hostile to somebody standing
   in a firehouse.
+
+> **The pages themselves follow the provider too** _(2026-12-22)_. The frontend's
+> nginx asks the backend which provider is configured (`X-Captcha-Origins`) when
+> it serves a public form, an embedded form or the password-reset page, and
+> allows that provider on those pages only. If you use your own nginx
+> configuration in front, copy the `^/(f/…|forgot-password)` location from
+> `infrastructure/nginx/`, or your copy of the policy will block the challenge.
 
 ### Malware scanning of uploads
 
@@ -390,14 +306,15 @@ CLAMAV_TIMEOUT_SECONDS=30
 
 ## CORS Configuration
 
-Set `ALLOWED_ORIGINS` in your `.env` file as a JSON array:
+Set `ALLOWED_ORIGINS` in your `.env` file, comma-separated (a JSON array also
+works):
 
 ```bash
 # Single origin
-ALLOWED_ORIGINS=["https://your-domain.com"]
+ALLOWED_ORIGINS=https://your-domain.com
 
 # Multiple origins
-ALLOWED_ORIGINS=["https://your-domain.com","https://admin.your-domain.com"]
+ALLOWED_ORIGINS=https://your-domain.com,https://admin.your-domain.com
 ```
 
 ---
@@ -410,8 +327,9 @@ The application automatically sets these security headers in production:
 - `X-Frame-Options: DENY`
 - `X-XSS-Protection: 1; mode=block`
 - `Strict-Transport-Security: max-age=31536000; includeSubDomains`
-- `Content-Security-Policy: default-src 'self'`
+- `Content-Security-Policy`, starting from `default-src 'self'`
 - `Referrer-Policy: strict-origin-when-cross-origin`
+- `Permissions-Policy: geolocation=(), microphone=(), camera=(self)`
 
 **One page is the exception to `DENY`** _(2026-10-25)_: `/embed/f/<slug>`, a
 public form a department shows inside its own website. Its `frame-ancestors`
@@ -563,20 +481,16 @@ limiter masks the behaviour under test.
 
 ## Monitoring & Alerts
 
-```bash
-# Check security status
-curl http://YOUR-IP:3001/api/v1/security/status
+Each of these needs a signed-in member with `audit.view`. Open the address in
+the browser where you are signed in, or [sign in from a script](API-Reference#signing-in)
+and send the cookies it saves (`curl -b cookies.txt …`).
 
-# View security alerts (scoped to the caller's organization — an org admin
-# only sees, acknowledges, and resolves their own org's alerts)
-curl http://YOUR-IP:3001/api/v1/security/alerts
-
-# Verify audit log integrity
-curl http://YOUR-IP:3001/api/v1/security/audit-log/integrity
-
-# Check intrusion detection
-curl http://YOUR-IP:3001/api/v1/security/intrusion-detection/status
-```
+| Address                                                             | Shows                                               |
+| ------------------------------------------------------------------- | --------------------------------------------------- |
+| `https://<your address>/api/v1/security/status`                     | Security status                                     |
+| `https://<your address>/api/v1/security/alerts`                     | Security alerts, for the caller's organization only |
+| `https://<your address>/api/v1/security/audit-log/integrity`        | Whether the audit log's hash chain verifies         |
+| `https://<your address>/api/v1/security/intrusion-detection/status` | Intrusion detection status                          |
 
 ---
 

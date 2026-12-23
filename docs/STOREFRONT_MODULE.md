@@ -491,7 +491,7 @@ administrator why.
 Optional. A department that connects its own PayPal **Business** account gets
 inbound capture notifications, and matching orders settle themselves.
 
-Set it up under **Administration → Integrations → PayPal**. Full walkthrough:
+Set it up under **Integrations → PayPal**. Full walkthrough:
 [STOREFRONT_PAYPAL.md](./STOREFRONT_PAYPAL.md).
 
 A payment applies automatically only when **both** hold:

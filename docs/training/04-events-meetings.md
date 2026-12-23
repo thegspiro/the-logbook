@@ -112,12 +112,8 @@ depends on when you actually checked in and out.
 **The Needs You band.** Events that need something from you sit in a **Needs
 You** band at the top of the list — an RSVP that is due, or a check-in that is
 open now. The band clears itself as you respond. A **mandatory** event you have
-not answered appears there only once it is **within the department's response
-window** of starting _(2026-11-16)_, so a weekly mandatory drill series no
-longer fills the band with every drill for the year ahead. The window is 60
-days unless an officer changes it under **Events settings → Attendance →
-Mandatory event responses** (1 to 365 days). One whose RSVP deadline is less
-than two days away is listed whenever it starts. A member who joined after an
+not answered appears there only once it is within the department's response
+window, explained below. A member who joined after an
 event ran, or who was not in its audience, is never listed as having missed
 it.
 
@@ -970,8 +966,8 @@ the member's first name and last initial.
 An officer can also leave a **check-in station** running at the door of a
 meeting or drill night, and have members tap their physical ID card. The
 station needs its own permission, issuing cards needs another, and the whole
-feature stays off until **Administration → Integrations → NFC ID Cards** is turned
-on. The full walkthrough is in
+feature stays off until the **NFC ID Cards** integration (**Administration →
+Forms & Comms → Integrations**) is turned on. The full walkthrough is in
 [Membership → Member ID Cards and the Check-In Station](./01-membership.md#member-id-cards-and-the-check-in-station).
 
 What matters for events:
@@ -1393,7 +1389,13 @@ of **Events Administration**.
    completion settings."_
 2. Set the **event type**, **title**, start and end date and time. Moving the
    start past the end carries the end with it, keeping the event's length.
-3. Add a **location** and a **description**.
+3. Add a **location** and a **description**. Under **How members attend**
+   _(2026-12-22)_, leave **In person**, or choose **Virtual** or **Both** and
+   add the meeting link (see
+   [Virtual and hybrid meetings](#virtual-and-hybrid-meetings)). To keep the
+   event to a board or committee, tick **Only invited members** under **Who
+   Can See It** (see
+   [Restricted events](#restricted-events-who-can-see-an-event-2026-12-20)).
 4. Choose the **Organizer** (it starts as **Me (default)**) and an optional
    **Alternate (optional)**. Attendance requests go to these two (see
    [Organizer, alternate and transferring an event](#organizer-alternate-and-transferring-an-event)).
@@ -1520,16 +1522,13 @@ _(2026-11-23)_ for a Training event, to training managers. When it
 is ready, open it and select **Publish**. Editing and saving a draft keeps it a
 draft; before 2026-10-26 the edit form did not know the event was a draft, and
 saving it published it. _(2026-11-15)_ Nobody can check in to a draft, by QR
-code, NFC tag, kiosk or self check-in, and its QR code does not work until it
+code, NFC tag, kiosk or self check-in: each refuses it with "Cannot check in to
+an unpublished event", and its QR code shows nothing about the event until it
 is published. Its folder and training session stay hidden from anyone who
 cannot see the draft, and the training calendar leaves it out for them too.
 A training manager sees draft Training events on the Events page as well, and
 can open them, but no other type's drafts. Only an officer who can manage
 events can publish it.
-
-_(2026-11-15)_ Nobody can check in to a draft: a QR scan, an NFC tap and a
-kiosk all refuse it with "Cannot check in to an unpublished event", and its QR
-code shows nothing about the event. Publish it first.
 
 **Lead time when you edit.** An event saved without a lead time opens the form
 with the value the server uses: 15 minutes on a Window-type event, 60 on others.
@@ -1698,8 +1697,7 @@ the summary strip, and the **Check In** button beside the title, which opens
 **Remove** them, and use **Edit Times**. Two limits apply:
 
 - **You cannot record your own attendance** at an event you organize. You are
-  left out of the **Check In Members** list, and your own row has no check-in
-  , **Edit Times** or **Remove**. Check in like any member, or ask the alternate or a manager.
+  left out of the **Check In Members** list, and your own row has no check-in, **Edit Times** or **Remove**. Check in like any member, or ask the alternate or a manager.
   This is the same rule as ["I was there"](#i-was-there--asking-to-be-marked-present):
   someone else vouches for you.
 - **On a Training event, the organizer pair do not get Edit Times.** Those
@@ -1737,11 +1735,60 @@ manager can edit training events."_
 An event can be **restricted** to an audience, such as a board or officers'
 meeting. Everyone else in the department cannot see it at all.
 
-> **Not on the event form yet.** **Create Event** and **Edit Event** have no
-> control for this. Until they do, an event is restricted through the events
-> API (`is_restricted` and the audience lists). Every event made on the form
-> is seen by every member, as before. The rest of this section is what a
-> restricted event does once it exists.
+**Limiting an event** _(on the form since 2026-12-22)_. Only officers who can
+manage events (**Manage all events**) can do this.
+
+1. On **Create Event** or **Edit Event**, find **Who Can See It**, below
+   **Location**. On the training-event form it is at the end of the **Event
+   Details** step.
+2. Tick **Only invited members**.
+3. Under **Limit to these positions**, tick each position that should see it.
+4. Under **Also invite**, choose any member outside those positions, one at a
+   time. Each one is listed below the picker, with an X to take them off.
+5. Under **Leave out**, choose anyone who holds one of those positions but
+   should not see this meeting, such as for a recusal. Nobody can be on both
+   lists.
+6. Save. If nothing is ticked or chosen, the form warns _"No one is invited
+   yet, so only the organizers and event managers will see this meeting."_ It
+   still saves.
+
+The two member pickers offer every current member, including one on leave. A
+member you invited who has since left stays listed as _"A member no longer on
+the roster"_ until you take them off.
+
+To open the event to everyone again, untick **Only invited members** and save.
+That also clears who was invited, so ticking it again later starts from
+nothing.
+
+> **Training managers.** A training manager without **Manage all events** who
+> is in a restricted training event's audience can edit it, but sees a note in
+> place of these controls: _"Only this meeting's audience, its organizers and event managers
+> can see it. An event manager changes who is invited; saving here leaves that
+> as it is."_
+
+> **Templates can carry this** _(2026-12-22)_: whether the event is limited, the
+> invited positions, how members attend and the meeting link. See
+> [Templates](#templates). Restricting an event also removes the **Volunteer
+> Sign-Up** section from **Create Event**.
+
+> **Ranks are not in the position list** _(2026-12-22)_. Built-in positions that
+> only repeat a rank, such as Firefighter or Captain, are left out, because a
+> member holds the rank and not that position, so choosing it would invite almost
+> nobody. Add those members under **Also invite**. One already saved on an event
+> still shows, so you can untick it.
+
+> **Restrict it before you publish it.** Emails and chat posts already sent
+> about an open event are not taken back.
+
+> **Screenshot needed**: `04-197-event-form-who-can-see-it` — at 1280px, as an
+> event manager on **Create Event** for a business meeting, the **Who Can See
+> It** section with **Only invited members** ticked, two positions ticked, one
+> member under **Also invite** and one under **Leave out**.
+
+> **Screenshot needed**: `04-198-event-form-who-can-see-it-read-only` — at
+> 1280px, a training manager without **Manage all events**, in the audience of
+> a restricted training event, on **Edit Event**: the **Who Can See It** note
+> with no controls.
 
 **Who sees a restricted event:**
 
@@ -1810,20 +1857,76 @@ restricted meetings for every reader.
   make them visible to the whole department. Cancel the meeting instead, or
   remove those first."_
 
+- **Restricting an event that applicants are linked to** _(2026-12-21)_:
+  _"Prospective members are linked to this event, so it cannot be made private:
+  their records name it for every applicant reviewer."_ A guest signed in at a
+  restricted event does not become a prospective member either.
+- **Going, from someone outside the audience** _(2026-12-21)_, even an officer
+  who can see the event: _"Only the members this private meeting is for can say
+  they are coming. Add yourself to its audience first."_
+- **Changing who is invited without Manage all events** _(2026-12-21)_:
+  _"Only an events manager can change who a private meeting is for."_
+- **Editing This and all future events when one of those dates is hidden from
+  you** _(2026-12-21)_: _"This series includes dates you cannot see, so it can
+  only be edited by an event manager."_ Nothing is changed.
+
 A restricted apparatus night is never in the **Email members** open-seat email.
 
+**Seats follow the audience** _(2026-12-21)_. On a restricted event with **Max
+Attendees**, only members in the audience take up seats.
+
+- A member who leaves the audience gives up their seat, and the next person on
+  the waitlist gets it. This happens when you edit the lists, transfer the
+  event, or change who holds an invited position.
+- A member who comes back, and had answered **Going** before, has their seat
+  again if there is room. If the event has filled up, they go on the waitlist,
+  behind those already waiting.
+- Someone already checked in stays **Going**, and nothing moves once the event
+  is over or its attendance is finalized.
+
 **Series and copies.** Creating a series gives every occurrence the audience
-you set. Occurrences a series adds later, and a duplicate, copy the
+you set. When you edit a series with **This and all future events**, a list you
+did not change is left as it is on each later date, so someone invited to one
+date keeps their invitation. A list you did change replaces the list on every
+date the save reaches. _(2026-12-22)_ The choice between **This event only** and
+**This and all future events** now says this before you save. Making a series
+open again clears the lists on all of them. Occurrences a series adds later, and a duplicate, copy the
 restriction and the positions, but not the members added or removed by name:
 those belong to the one date they were saved on.
 
-**Virtual and hybrid meetings.** An event can also be **in person** (the
-default), **virtual** or **hybrid**. A virtual meeting books no room:
-_"A virtual meeting does not book a room. Choose hybrid to use both."_ The
-meeting link must start with `https://`: _"The virtual meeting link must be
-an https:// address"_. An in-person event keeps no link. The link is part of
-the event, so only those who can see the event see it. Like the restriction,
-these are not on the event form yet.
+### Virtual and hybrid meetings
+
+_(On the form since 2026-12-22.)_ **How members attend**, at the top of
+**Location** on the event form and the training-event form, has three choices.
+Anyone who can edit the event can set it, and it works on open and restricted
+events alike.
+
+| Choice        | Room                                        | Meeting link            |
+| ------------- | ------------------------------------------- | ----------------------- |
+| **In person** | As before. New events start here            | None                    |
+| **Virtual**   | None: _"A virtual meeting books no room."_ | **Meeting Link** appears |
+| **Both**      | As before                                   | **Meeting Link** appears |
+
+- **Choosing Virtual hides the location and directions, and saving clears
+  them.** With **This and all future events**, every later date's room is
+  cleared too.
+- **The link is optional**, and must be a full `https://` address: _"Enter the
+  meeting link as a full https:// address."_ Going back to **In person** and
+  saving removes it.
+- **Members join from the event page.** Its **Overview** shows **Join the
+  meeting** under **Virtual meeting**, or under **Join online or in person**
+  for **Both**. It opens in a new tab, and only members who can see the event
+  see it.
+- **A copy keeps the link.** Duplicating an event carries its mode and link, so
+  change the link if the new meeting has its own.
+
+> **Screenshot needed**: `04-199-event-form-how-members-attend` — at 1280px,
+> **Create Event**'s **Location** section with **Both** chosen, the **Meeting
+> Link** filled in with an invented address and a room picked below it.
+
+> **Screenshot needed**: `04-200-event-page-join-the-meeting` — at 1280px, as
+> an ordinary member, an event's **Overview** with the room and **Join the
+> meeting** under **Join online or in person**.
 
 ---
 
@@ -2186,6 +2289,32 @@ the same step, so there is no second trip to the **Volunteer staffing** card.
 A role the department has since removed from its outreach roles is left out,
 with a note saying so on **Create Event**.
 
+**A template can be for a private or online meeting** _(2026-12-22)_, so a board
+or committee meeting is set up once. The template form has a **Who Can See It**
+section:
+
+- Tick **Only invited members**, then choose the positions under **Limit to
+  these positions**. Each event made from the template invites whoever holds
+  those positions, and the invitation follows the position. A template keeps no
+  names: choose who else to invite, or to leave out, on each event.
+- **How members attend** is **In person**, **Virtual** or **Both**, with a
+  **Meeting Link** for the last two. A virtual template keeps no location. If
+  the meeting gets a new link each time, leave it blank and add it on the event.
+- A template limited to invited members has no volunteer signup sheet. Saving it
+  that way clears one it had.
+- **Save as Template** on an event saves its positions, how members attend and
+  its link, but not the members invited or left out by name.
+- A position your department later deletes drops out of the template.
+
+Templates made before this stay open to everyone and in person. **Check any
+template you use for a private meeting**, tick **Only invited members** on it,
+and save.
+
+> **Screenshot needed**: `04-201-event-template-who-can-see-it` — at 1280px, as
+> an event manager on **Event Templates**, editing a board meeting template: the
+> **Who Can See It** section with **Only invited members** ticked, two positions
+> ticked, **Both** chosen and an invented **Meeting Link**.
+
 **Starter templates** _(2026-12-11)_: the **Event Templates** page opens
 with a **Starter templates** gallery of ready-made outreach events — **Station
 Tour** (60 min), **School Fire Safety Visit** (90 min), **CPR / First Aid
@@ -2237,7 +2366,7 @@ was lost.
   Location**) and saving clears it.
 - A template's default start is the next hour on your department's clock.
 
-![Event Templates page listing templates with type and active state](./images/04-09-event-templates.png)
+![Event Templates page: the starter templates, then the department's own templates with their type and active state](./images/04-09-event-templates.png)
 
 ### Recurring Events
 
@@ -3256,8 +3385,9 @@ sets **Ask for a response … days before the event**: how close a mandatory
 event must be before an unanswered one appears in members' **Needs You** band.
 Enter a whole number from 1 to 365; the default is 60. It saves when you leave
 the box or press Enter, not on every keystroke, and a number outside the range
-shows an error under the box and is not saved. _Screenshot: create one of this
-section._
+shows an error under the box and is not saved.
+
+![Event settings, Attendance: Mandatory event responses with Ask for a response set to 60 days before the event](./images/04-216-mandatory-event-responses.png)
 
 **Public Requests** is the one section with pages of its own, listed in the
 order a request moves through them. It applies only to requests from the
@@ -3326,8 +3456,8 @@ each result shows its status.
 
 **Minutes Settings.** _(2026-10-19)_ The department-wide choices about minutes
 are on one screen, opened with the **Settings** button beside **Outlines** at the
-top of the Minutes page (`minutes.manage`). It has five sections: **Attendance**
-(who the minutes name), **Signatures** (who signs adopted minutes), **Reminders**
+top of the Minutes page (`minutes.manage`). It has six sections: **Attendance**
+(who the minutes name), **Quorum** (who counts toward it), **Signatures** (who signs adopted minutes), **Reminders**
 (following up action items), **Publishing** (the library and the public page)
 and **Elections** (whether a closed election files its result with the minutes
 of its meeting).
@@ -5932,7 +6062,7 @@ The event is on the department calendar. FF Martinez, FF Okafor and FF Lee
 see it in their events. The event's QR code is ready for check-in.
 
 After the presentation, Lt. Chen opens the event, enters the **Guest
-headcount** (62 students and teachers), fills in **How it went** — Engine 3
+headcount** (124 students and teachers), fills in **How it went** — Engine 3
 attended, 60 coloring books handed out, no photos — and finalizes the
 attendance. Finalizing completes the request: its status changes to
 **Completed**, and Maria gets the completion email. (Had the event not been
