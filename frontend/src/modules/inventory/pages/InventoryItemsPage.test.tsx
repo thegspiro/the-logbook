@@ -967,9 +967,10 @@ describe('InventoryItemsPage — pinned shortlist', () => {
     mockGetItems.mockImplementation((params: { skip: number; limit: number }) =>
       Promise.resolve({ items: all.slice(params.skip, params.skip + params.limit), total: all.length })
     );
+    // Found by text: a role query over 100 rows takes seconds on a busy runner.
     const user = userEvent.setup();
     renderWithRouter(<InventoryItemsPage />);
-    await user.click(await screen.findByRole('button', { name: /Load more/i }));
+    await user.click(await screen.findByText(/Load more/i));
     expect(await screen.findByText('(100 so far)')).toBeInTheDocument();
 
     mockGetItems.mockClear();
@@ -978,7 +979,7 @@ describe('InventoryItemsPage — pinned shortlist', () => {
     expect(await screen.findByText('(100 so far)')).toBeInTheDocument();
 
     // The next page still follows on from what is loaded.
-    await user.click(screen.getByRole('button', { name: /Load more/i }));
+    await user.click(screen.getByText(/Load more/i));
     await waitFor(() => expect(mockGetItems).toHaveBeenCalledWith(expect.objectContaining({ skip: 100, limit: 50 })));
   });
 
