@@ -148,6 +148,7 @@ class TestElectionResultsTable:
 
 class _CaptureEmail:
     sent: list = []
+    can_send = True
 
     def __init__(self, organization=None):
         pass
@@ -194,6 +195,7 @@ class TestLowStockTable:
         users.scalars.return_value.all.return_value = [_officer()]
         db = _session(_orgs_result(), users)
         item = SimpleNamespace(
+            id="item-1",
             name="Gloves <L>",
             reorder_point=10,
             category=SimpleNamespace(name="PPE & Gear", item_type=None),

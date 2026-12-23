@@ -903,8 +903,12 @@ create one with **Temporary loan** in [Item Distribution](#item-distribution).
   keeps its due date.
 - _(2026-11-02)_ A member holding overdue gear gets an "Overdue Equipment
   Reminder" email listing each item and its due date, at most once per calendar
-  day in your department's time zone, for as long as it stays overdue. Restarting or
-  updating The Logbook no longer sends it again the same day.
+  day in your department's time zone. Restarting or updating The Logbook no
+  longer sends it again the same day.
+- _(2026-12-23)_ That email goes out the day a loan is first found overdue, again
+  three days later, and then once a week until the item is back. If another loan
+  falls overdue, or an extended one lapses again, the member is emailed the next
+  morning and the count starts over. Before, it went out every day.
 
 ![Equipment checkout page with the item, member, and expected return date](./images/05-08-checkouts.png)
 
@@ -1443,8 +1447,14 @@ pool item with 4 on hand and a reorder point of 5 could read 0 alerts.
 
 ### Low stock emails
 
-Once a day, each department's low-stock items are emailed as a table. The email
-says the items are **at or below** the reorder point. Each row shows the item
+Stock is checked every morning at 7:00. The email goes out when an item is low
+that was not on the last list, and otherwise once a week for as long as anything
+is low _(2026-12-23)_. It is always the full list, as a table, with the items
+that ran low since the last one at the top and marked **New**. An item that was
+restocked and runs low again counts as new. Before, the whole list was emailed
+every morning until everything on it had been reordered.
+
+The email says the items are **at or below** the reorder point. Each row shows the item
 with its category under it, the current quantity and the reorder point. For an
 item kept in dated lots, the quantity counts in-date lots only, and says so.
 
@@ -1462,7 +1472,8 @@ item kept in dated lots, the quantity counts in-date lots only, and says so.
 - Every one of those officers also gets a bell notice, **Low stock — _N_
   item(s) at or below reorder point**, linking to the same list. An officer who
   turned off their quartermaster duty emails gets the bell notice and no email.
-  While it is unread, the next day's run updates it rather than adding another.
+  The bell notice follows the same pace as the email. While it is unread, the
+  next one updates it rather than adding another.
 - When the email lists gear or uniform rows it ends with **View low-stock gear
   and uniforms**. The link opens **Inventory Items** already narrowed to items at
   or below their reorder point, with a notice **Showing only items at or below

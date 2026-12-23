@@ -4135,9 +4135,8 @@ hours from that moment, so a restart at 15:00 moved the morning reminders to
 > server does not remember that a
 > daily task already ran today, so a restart (an update, for example) runs
 > again every daily task whose time has passed, even those that ran on time
-> that morning. Most notices record what they sent and are not sent twice, but
-> the low-stock alert is: quartermasters can get the 07:00 low-stock email and
-> bell notice a second time on a day the server was restarted. A restart
+> that morning. Most notices record what they sent and are not sent twice. The
+> low-stock alert is one of them since 2026-12-23. A restart
 > between midnight and 00:30 (department time), before the first daily task,
 > repeats nothing.
 

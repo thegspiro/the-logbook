@@ -115,7 +115,8 @@ every screen. Some screens still use older wording: the expanded row on
   return/write-off events; pool items snapshot a per-unit replacement cost on
   each issuance. **Apply Charge** requires an amount above $0
 - **Overdue Tracking** — computed at read time; the
-  `inventory_overdue_alerts` scheduled task reports it daily
+  `inventory_overdue_alerts` scheduled task checks daily and emails the member
+  the day a loan is first found overdue, three days later, then weekly
 - **Notification Netting** — offsetting actions (assign → unassign) cancel
   each other's pending notifications in `inventory_notification_queue`
 
@@ -893,8 +894,8 @@ somebody signed for, and its condition, is quartermaster business.
 
 | Task                         | Frequency                 | Does                                                                                                                                                                      |
 | ---------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `inventory_low_stock_alerts` | daily                     | Emails low-stock and reorder-point alerts                                                                                                                                 |
-| `inventory_overdue_alerts`   | daily                     | Reports overdue temporary loans                                                                                                                                           |
+| `inventory_low_stock_alerts` | daily check               | Emails the low-stock list when another item reaches its reorder point, and weekly while any are at or below it                                                            |
+| `inventory_overdue_alerts`   | daily check               | Emails members about overdue temporary loans: the first day, three days later, then weekly                                                                                |
 | `inventory_audit_digest`     | daily check, weekly send  | Emails overdue shelf audits (see [NFC Tags](Module-Inventory-Developer#nfc-tags))                                                                                         |
 | `property_return_reminders`  | daily (cron `45 7 * * *`) | Emails dropped members still holding property a 30-day and then a 90-day reminder, copying the notify roles; one reminder per member per run, the latest threshold passed |
 

@@ -2328,6 +2328,10 @@ the update commands already on screen; no new footage. Source: app review B24
 pass 9 (#5142), CI2-11 in `docs/KNOWN_LIMITATIONS.md`, still open. Cut the
 beat if the owner decides to persist each task's last run.]**
 
+**[PRODUCTION NOTE — 2026-12-23. The low-stock email now remembers what it
+sent, so it no longer arrives twice after a restart. Cut the two sentences "The
+low-stock email doesn't…" when this beat is next recorded.]**
+
 ### BACKUP STRATEGY (33:00 – 35:00)
 
 > "Speaking of backups, let's talk strategy. You need to back up two things:
