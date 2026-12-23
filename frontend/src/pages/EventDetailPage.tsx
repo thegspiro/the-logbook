@@ -13,7 +13,7 @@ import { setupMinutes, volunteerArrivalLabel } from '../utils/volunteerSetup';
 import type { TrainingSessionResponse } from '../services/api';
 import { electionService } from '../services/electionService';
 import type { ElectionListItem } from '../types/election';
-import { getStatusBadgeClass } from '../utils/electionHelpers';
+import { electionTypeLabel, getStatusBadgeClass, getStatusLabel } from '../utils/electionHelpers';
 import type {
   Event,
   EventAttachment,
@@ -2102,7 +2102,7 @@ export const EventDetailPage: React.FC = () => {
                             <div className="min-w-0 flex-1">
                               <p className="text-theme-text-primary truncate text-sm font-medium">{election.title}</p>
                               <p className="text-theme-text-muted mt-0.5 text-xs">
-                                {election.election_type.replace(/_/g, ' ')}
+                                {electionTypeLabel(election.election_type)}
                                 {election.positions && election.positions.length > 0
                                   ? ` · ${election.positions.join(', ')}`
                                   : ''}
@@ -2111,7 +2111,7 @@ export const EventDetailPage: React.FC = () => {
                             <span
                               className={`ml-3 inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ${getStatusBadgeClass(election.status)}`}
                             >
-                              {election.status}
+                              {getStatusLabel(election.status)}
                             </span>
                           </Link>
                         ))}

@@ -343,7 +343,7 @@ class TestOpenItemsDigest:
         body = mail.await_args.kwargs["html_body"]
         for text in ("Order hose", "Paint the bay", "Find a vendor", "(overdue)"):
             assert text in body
-        assert "3 action item(s)" in body
+        assert "3 action items from adopted minutes are still open" in body
 
     async def test_it_goes_out_at_most_weekly(self, world, mail):
         await _approved(world, [_item("Order hose", world.assignee, 5)])
@@ -538,9 +538,7 @@ class TestTheDepartmentsTemplate:
         await _approved(world, [_item("Order hose", world.assignee, 2)])
 
         assert await _run(world) == 1
-        assert mail.await_args.kwargs["subject"] == (
-            "Heads up: 1 action item(s) due soon"
-        )
+        assert mail.await_args.kwargs["subject"] == ("Heads up: 1 action item due soon")
         assert "Order hose" in mail.await_args.kwargs["html_body"]
 
     async def test_a_switched_off_reminder_sends_nothing_and_marks_nothing(

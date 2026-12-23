@@ -5,7 +5,7 @@ Business logic for meeting minutes including meetings,
 attendees, action items, and approval workflows.
 """
 
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
@@ -36,6 +36,7 @@ from app.utils.org_timezone import (
     to_local,
     today_in,
 )
+from app.utils.sql_ordering import nulls_last_asc
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 APPROVED_MEETING_DELETE_REFUSAL = (
@@ -144,6 +145,24 @@ class MeetingsService:
                 if ref["id"] not in visible and ref["id"] not in have:
                     item["documents"].append(dict(ref))
 
+    async def _check_assignee(
+        self, assigned_to: Any, organization_id: UUID | str
+    ) -> None:
+        """An action item goes to an active member of this department, the rule
+        minutes action items follow (W52-6). One query does the org check (XC-1)
+        and the active check, and the error does not say which failed."""
+        if not assigned_to:
+            return
+        found = await self.db.execute(
+            select(User.id).where(
+                User.id == str(assigned_to),
+                User.organization_id == str(organization_id),
+                User.is_active,
+            )
+        )
+        if found.scalar_one_or_none() is None:
+            raise ValueError("Invalid assignee: choose an active member")
+
     async def create_meeting(
         self,
         organization_id: UUID | str,
@@ -188,13 +207,8 @@ class MeetingsService:
             # assignee before storing it.
             for item_data in action_items_data:
                 if isinstance(item_data, dict):
-                    await assert_in_org(
-                        self.db,
-                        User,
-                        item_data.get("assigned_to"),
-                        organization_id,
-                        allow_none=True,
-                        label="assignee",
+                    await self._check_assignee(
+                        item_data.get("assigned_to"), organization_id
                     )
                     action_item = MeetingActionItem(
                         meeting_id=meeting.id,
@@ -572,14 +586,7 @@ class MeetingsService:
                 return None, "Meeting not found"
 
             # MM-4 (XC-1): validate the client-supplied assignee is in-org.
-            await assert_in_org(
-                self.db,
-                User,
-                item_data.get("assigned_to"),
-                organization_id,
-                allow_none=True,
-                label="assignee",
-            )
+            await self._check_assignee(item_data.get("assigned_to"), organization_id)
 
             action_item = MeetingActionItem(
                 meeting_id=meeting_id, organization_id=organization_id, **item_data
@@ -607,16 +614,12 @@ class MeetingsService:
                 return None, "Action item not found"
 
             # MM-4 (XC-1): a reassigned owner must be in-org, same as
-            # create_action_item already requires.
-            if "assigned_to" in update_data:
-                await assert_in_org(
-                    self.db,
-                    User,
-                    update_data.get("assigned_to"),
-                    organization_id,
-                    allow_none=True,
-                    label="assignee",
-                )
+            # create_action_item already requires. Keeping the current owner is
+            # not re-checked, so an item whose owner has since left can still
+            # be edited and closed.
+            new_owner = update_data.get("assigned_to")
+            if new_owner and str(new_owner) != str(item.assigned_to or ""):
+                await self._check_assignee(new_owner, organization_id)
 
             # Handle status changes
             if "status" in update_data:
@@ -689,7 +692,10 @@ class MeetingsService:
                 Meeting, Meeting.id == MeetingActionItem.meeting_id
             ).where(member_visible_meeting())
 
-        query = query.order_by(MeetingActionItem.due_date.asc())
+        # Undated last: MySQL sorts NULL first, which put them above the overdue.
+        query = query.order_by(
+            *nulls_last_asc(MeetingActionItem.due_date), MeetingActionItem.id
+        )
         result = await self.db.execute(query)
         return list(result.scalars().all())
 
@@ -722,14 +728,17 @@ class MeetingsService:
         )
         total_meetings = total_result.scalar() or 0
 
-        # Meetings this month -- meeting_date is the department's own date.
+        # Meetings this month -- meeting_date is the department's own date. Both
+        # ends: a meeting already on the calendar for next month is not this one.
         first_of_month = (await resolve_org_today(self.db, organization_id)).replace(
             day=1
         )
+        first_of_next_month = (first_of_month + timedelta(days=32)).replace(day=1)
         month_result = await self.db.execute(
             select(func.count(Meeting.id))
             .where(*meeting_scope)
             .where(Meeting.meeting_date >= first_of_month)
+            .where(Meeting.meeting_date < first_of_next_month)
         )
         meetings_this_month = month_result.scalar() or 0
 

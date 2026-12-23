@@ -22,7 +22,7 @@ vi.mock('../../../services/api', () => ({
     getEnabledModules: vi.fn().mockResolvedValue({ configured: false, enabled_modules: [] }),
   },
   meetingsService: {
-    getMeetings: (...a: unknown[]) => mockGetMeetings(...a) as unknown,
+    getAllMeetings: async (...a: unknown[]) => ((await mockGetMeetings(...a)) as { meetings: unknown[] }).meetings,
     getSummary: (...a: unknown[]) => mockGetSummary(...a) as unknown,
     createMeeting: (...a: unknown[]) => mockCreateMeeting(...a) as unknown,
   },

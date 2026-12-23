@@ -173,7 +173,7 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
         {
             "name": "summary",
             "description": (
-                'One sentence: "12 action item(s) from adopted minutes are still '
+                'One sentence: "12 action items from adopted minutes are still '
                 'open, 3 of them overdue."'
             ),
         },
@@ -230,7 +230,7 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
         "minutes_url": _SAMPLE_MINUTES_URL,
     },
     EmailTemplateType.MINUTES_ACTION_ITEM_REMINDER.value: {
-        "reminder_summary": "1 overdue action item(s) and 1 due soon",
+        "reminder_summary": "1 overdue action item and 1 due soon",
         "action_items_html": (
             "<p><strong>Overdue (1)</strong></p><ul><li>Update the station "
             "phone list — due Nov 10, 2026 (October Business Meeting)</li></ul>"
@@ -248,8 +248,7 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
     EmailTemplateType.MINUTES_OPEN_ITEMS_DIGEST.value: {
         "open_count": "2",
         "summary": (
-            "2 action item(s) from adopted minutes are still open, 1 of them "
-            "overdue."
+            "2 action items from adopted minutes are still open, 1 of them " "overdue."
         ),
         "open_items_html": (
             '<table style="width:100%;border-collapse:collapse;margin:16px 0;">'

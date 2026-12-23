@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 const mockGet = vi.fn();
@@ -184,7 +184,7 @@ describe('PublicMinutesPage', () => {
       closed: 'October 9, 2026',
       addendum: true,
       eligible_voters: 12,
-      ballots_cast: 9,
+      votes_cast: 9,
       turnout_percentage: 75,
       contests: [{ label: 'Chief', candidates: [{ name: 'Alex Adams', votes: 6, outcome: 'winner' }] }],
     };
@@ -213,5 +213,20 @@ describe('PublicMinutesPage', () => {
     expect(
       screen.getByText('Corrected result: replaces the result superseded on October 20, 2026.')
     ).toBeInTheDocument();
+  });
+
+  it('reaches the minutes past the first page', async () => {
+    const page = (id: string, title: string) => ({
+      data: { organization_name: 'FD', total: 2, skip: 0, limit: 1, minutes: [{ ...item, id, title }] },
+    });
+    mockGet.mockReset();
+    mockGet.mockResolvedValueOnce(page('c1', 'October meeting')).mockResolvedValueOnce(page('c2', 'May meeting'));
+    at('/public/minutes');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Show older minutes' }));
+    expect(await screen.findByRole('link', { name: 'May meeting' })).toHaveAttribute('href', '/public/minutes/c2');
+    expect(screen.getByRole('link', { name: 'October meeting' })).toBeInTheDocument();
+    expect(mockGet).toHaveBeenLastCalledWith('/api/public/v1/minutes', { params: { skip: 1 } });
+    expect(screen.queryByRole('button', { name: 'Show older minutes' })).not.toBeInTheDocument();
   });
 });

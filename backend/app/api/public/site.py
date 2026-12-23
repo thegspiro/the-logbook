@@ -913,7 +913,7 @@ def _minutes_detail(copy: MinutesPublicCopy, org: Organization) -> dict[str, Any
         )
     elections = []
     for election in _dicts(content.get("election_results")):
-        cast, eligible = text(election.get("ballots_cast")), text(
+        cast, eligible = text(election.get("votes_cast")), text(
             election.get("eligible_voters")
         )
         closed_on, turnout = text(election.get("closed")), text(
@@ -947,7 +947,12 @@ def _minutes_detail(copy: MinutesPublicCopy, org: Organization) -> dict[str, Any
                 "replaces_superseded_on": text(election.get("replaces_superseded_on")),
                 "summary": _joined(
                     f"Closed {closed_on}" if closed_on else None,
-                    f"{cast} of {eligible} voted" if cast and eligible else None,
+                    f"{eligible} eligible to vote" if eligible else None,
+                    (
+                        f"{cast} {'vote' if cast == '1' else 'votes'} cast"
+                        if cast
+                        else None
+                    ),
                     f"{turnout}% turnout" if turnout else None,
                     separator=" · ",
                 ),

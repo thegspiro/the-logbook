@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.models.meeting import ActionItemStatus, MeetingStatus, MeetingType
 from app.schemas.base import UTCResponseBase
+from app.schemas.column_bounds import LongText
 from app.utils.agenda_items import (
     MAX_AGENDA_ITEMS,
     MAX_ITEM_DOCUMENTS,
@@ -127,7 +128,7 @@ class MeetingAttendeeResponse(UTCResponseBase):
 class ActionItemCreate(BaseModel):
     """Schema for creating an action item"""
 
-    description: str = Field(..., min_length=1)
+    description: LongText = Field(..., min_length=1)
     assigned_to: Optional[UUID] = None
     due_date: Optional[date] = None
     priority: int = Field(default=0, ge=0, le=2)
@@ -136,12 +137,12 @@ class ActionItemCreate(BaseModel):
 class ActionItemUpdate(BaseModel):
     """Schema for updating an action item"""
 
-    description: Optional[str] = Field(None, min_length=1)
+    description: Optional[LongText] = Field(None, min_length=1)
     assigned_to: Optional[UUID] = None
     due_date: Optional[date] = None
     status: Optional[str] = None
     priority: Optional[int] = Field(None, ge=0, le=2)
-    completion_notes: Optional[str] = None
+    completion_notes: Optional[LongText] = None
 
     _check_status = field_validator("status")(_validate_action_item_status)
 
@@ -235,10 +236,10 @@ class MeetingCreate(BaseModel):
     end_time: Optional[time] = None
     location: Optional[str] = Field(None, max_length=255)
     called_by: Optional[str] = Field(None, max_length=255)
-    agenda: Optional[str] = None
+    agenda: Optional[LongText] = None
     agenda_items: Optional[List[AgendaItem]] = Field(None, max_length=MAX_AGENDA_ITEMS)
-    notes: Optional[str] = None
-    motions: Optional[str] = None
+    notes: Optional[LongText] = None
+    motions: Optional[LongText] = None
     attendees: Optional[List[MeetingAttendeeCreate]] = None
     action_items: Optional[List[ActionItemCreate]] = None
 
@@ -258,10 +259,10 @@ class MeetingUpdate(BaseModel):
     location: Optional[str] = Field(None, max_length=255)
     called_by: Optional[str] = Field(None, max_length=255)
     status: Optional[str] = None
-    agenda: Optional[str] = None
+    agenda: Optional[LongText] = None
     agenda_items: Optional[List[AgendaItem]] = Field(None, max_length=MAX_AGENDA_ITEMS)
-    notes: Optional[str] = None
-    motions: Optional[str] = None
+    notes: Optional[LongText] = None
+    motions: Optional[LongText] = None
 
     _check_meeting_type = field_validator("meeting_type")(_validate_meeting_type)
     _check_status = field_validator("status")(_validate_meeting_status)

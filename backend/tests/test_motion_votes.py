@@ -179,6 +179,9 @@ class TestVoteSummary:
     def test_a_voice_vote_has_no_summary(self):
         assert vote_summary(_motion()) == ""
 
+    def test_a_count_with_only_votes_against_is_still_shown(self):
+        assert vote_summary(_motion(votes_against=4)) == "Vote 0-4"
+
     def test_no_names_ever_reach_the_printed_summary(self):
         text = vote_summary(
             _motion(

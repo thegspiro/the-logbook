@@ -12,6 +12,8 @@
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Trash2, UserPlus, Users } from 'lucide-react';
+import { useConfirm } from '../../../contexts/ConfirmContext';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { minutesService } from '../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
@@ -56,7 +58,10 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
   canEdit,
   onSaved,
 }) => {
+  const { confirm } = useConfirm();
   const [editing, setEditing] = useState(false);
+  // The roll as it was opened, to tell whether anything has been changed.
+  const [opened, setOpened] = useState<AttendeeEntry[]>([]);
   const [rows, setRows] = useState<AttendeeEntry[]>([]);
   const [guestName, setGuestName] = useState('');
   const [saving, setSaving] = useState(false);
@@ -108,16 +113,37 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
   };
 
   const startEditing = () => {
-    setRows(attendees.map((a) => ({ ...a, status: statusOf(a) })));
+    const roll = attendees.map((a) => ({ ...a, status: statusOf(a) }));
+    setRows(roll);
+    setOpened(roll);
     setGuestName('');
     setEditing(true);
   };
+
+  const changed = guestName.trim() !== '' || JSON.stringify(rows) !== JSON.stringify(opened);
+  const requestCancel = useDiscardGuard({
+    isDirty: editing && changed,
+    onClose: () => setEditing(false),
+    message: 'The changes you made to the roll have not been saved. Leaving will lose them.',
+  });
 
   const setRow = (index: number, patch: Partial<AttendeeEntry>) => {
     setRows((current) => current.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   };
 
   const handleSuggest = async () => {
+    // The suggestion is built from the saved roll, so it replaces every row.
+    if (
+      changed &&
+      !(await confirm({
+        title: 'Replace the roll?',
+        message:
+          'The suggestion replaces the roll on screen, including the guests, statuses and notes you have not saved yet.',
+        confirmLabel: 'Replace it',
+        cancelLabel: 'Keep my changes',
+      }))
+    )
+      return;
     setSuggesting(true);
     try {
       const suggestions = await minutesService.getAttendanceSuggestions(minutesId);
@@ -377,7 +403,7 @@ export const AttendancePanel: React.FC<AttendancePanelProps> = ({
             >
               {saving ? 'Saving…' : 'Save attendance'}
             </button>
-            <button type="button" disabled={saving} onClick={() => setEditing(false)} className="btn-secondary">
+            <button type="button" disabled={saving} onClick={requestCancel} className="btn-secondary">
               Cancel
             </button>
           </div>

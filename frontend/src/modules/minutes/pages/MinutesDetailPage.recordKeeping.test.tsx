@@ -4,12 +4,14 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const MINUTES_ID = 'minutes-1';
 
 const mockGetMinutes = vi.fn();
+const mockUpdateMinutes = vi.fn();
+const mockGetEvent = vi.fn();
 const mockDownloadPdf = vi.fn();
 const mockSave = vi.fn();
 const mockVerify = vi.fn();
@@ -30,6 +32,8 @@ vi.mock('../services/api', () => ({
     downloadPdf: (...a: unknown[]) => mockDownloadPdf(...a) as unknown,
     getElectionResults: () => Promise.resolve([]),
     getAttachments: () => Promise.resolve([]),
+    getClosedSessions: () => Promise.resolve([]),
+    updateMinutes: (...a: unknown[]) => mockUpdateMinutes(...a) as unknown,
     getRevisions: () => Promise.resolve([]),
     verify: (...a: unknown[]) => mockVerify(...a) as unknown,
     getOpenActionItems: () => Promise.resolve([]),
@@ -45,7 +49,7 @@ vi.mock('../../../services/api', () => ({
   organizationService: {
     getEnabledModules: vi.fn().mockResolvedValue({ configured: false, enabled_modules: [] }),
   },
-  eventService: { getEvent: () => Promise.resolve(null), getEvents: () => Promise.resolve([]) },
+  eventService: { getEvent: (...a: unknown[]) => mockGetEvent(...a) as unknown, getEvents: () => Promise.resolve([]) },
 }));
 
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
@@ -55,7 +59,7 @@ vi.mock('../../../stores/authStore', () => ({
 }));
 
 import MinutesDetailPage from './MinutesDetailPage';
-import { renderWithRouter } from '../../../test/utils';
+import { nth, renderWithRouter } from '../../../test/utils';
 
 const base = {
   id: MINUTES_ID,
@@ -84,6 +88,9 @@ describe('MinutesDetailPage record keeping', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetMinutes.mockReset();
+    mockUpdateMinutes.mockReset();
+    mockGetEvent.mockReset();
+    mockGetEvent.mockResolvedValue(null);
     mockDownloadPdf.mockReset();
     mockVerify.mockReset();
     mockVerify.mockResolvedValue({ verified: true, version: 1, changed: [], detail: 'ok' });
@@ -168,5 +175,47 @@ describe('MinutesDetailPage record keeping', () => {
 
     expect(mockDownloadPdf).toHaveBeenCalledWith(MINUTES_ID);
     await vi.waitFor(() => expect(mockSave).toHaveBeenCalledWith(blob, 'October Business Meeting.pdf'));
+  });
+
+  it('gives a second section of the same title a key of its own', async () => {
+    const section = { key: 'old_business', title: 'Old Business', content: '', order: 0 };
+    mockGetMinutes.mockResolvedValue({ ...base, sections: [section] });
+    mockUpdateMinutes.mockImplementation((_id: string, data: object) => Promise.resolve({ ...base, ...data }));
+    const user = userEvent.setup();
+    renderWithRouter(<MinutesDetailPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Add Section' }));
+    await user.type(screen.getByLabelText('Section Title'), 'Old Business');
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+
+    await waitFor(() => expect(mockUpdateMinutes).toHaveBeenCalled());
+    const sent = nth(mockUpdateMinutes.mock.calls, 0)[1] as { sections: { key: string }[] };
+    expect(sent.sections.map((s) => s.key)).toEqual(['old_business', 'old_business_2']);
+  });
+
+  it('asks before Escape throws away a typed reason for returning the minutes', async () => {
+    mockGetMinutes.mockResolvedValue({ ...base, status: 'submitted' });
+    const user = userEvent.setup();
+    renderWithRouter(<MinutesDetailPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Return for Changes' }));
+    await user.type(screen.getByLabelText(/What needs to change/), 'The roll is wrong');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText(/What needs to change/)).toHaveValue('The roll is wrong');
+  });
+
+  it('shows no count beside a quorum whose count was not recorded', async () => {
+    mockGetMinutes.mockResolvedValue({ ...base, quorum_met: true });
+    renderWithRouter(<MinutesDetailPage />);
+    expect(await screen.findByText('Met')).toBeInTheDocument();
+  });
+
+  it('says a linked event could not be loaded rather than that none is linked', async () => {
+    mockGetEvent.mockRejectedValue(new Error('offline'));
+    mockGetMinutes.mockResolvedValue({ ...base, event_id: 'ev-1' });
+    renderWithRouter(<MinutesDetailPage />);
+    expect(await screen.findByText('An event is linked, but its details could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText(/No event linked/)).not.toBeInTheDocument();
   });
 });

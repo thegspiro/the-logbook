@@ -44,7 +44,7 @@ class TestNonFiniteThresholdRejected:
         with pytest.raises(HTTPException) as exc:
             await _call("count", float("inf"))
         assert exc.value.status_code == 400
-        assert "finite" in exc.value.detail
+        assert "greater than 0" in exc.value.detail
 
     async def test_negative_infinity_percentage(self):
         with pytest.raises(HTTPException) as exc:
@@ -58,7 +58,7 @@ class TestNonFiniteThresholdRejected:
         with pytest.raises(HTTPException) as exc:
             await _call("count", float("nan"))
         assert exc.value.status_code == 400
-        assert "finite" in exc.value.detail
+        assert "greater than 0" in exc.value.detail
 
 
 class TestBoundsStillEnforced:
@@ -103,7 +103,7 @@ class TestBoundsStillEnforced:
         with pytest.raises(HTTPException) as exc:
             await _call("count", 1e30)
         assert exc.value.status_code == 400
-        assert "100000" in exc.value.detail
+        assert "100,000" in exc.value.detail
 
     async def test_ordinary_count_value_not_rejected_by_bounds_check(self):
         db = AsyncMock()

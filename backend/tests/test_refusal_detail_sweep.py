@@ -1568,10 +1568,6 @@ BOUNDED_JOINS = {
         "_CAMPAIGN_REFERENCES point at the campaign; all eight together stay "
         "under the cap (test_fundraising_service checks it)"
     ),
-    ("app/services/minutes_record_service.py", "failed"): (
-        "SuggestionApplyConflict has its own 409 handler, which sends the message "
-        "and the failed ids without safe_error_detail"
-    ),
 }
 
 

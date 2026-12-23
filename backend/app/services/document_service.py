@@ -45,6 +45,16 @@ from app.utils.rich_text import (
 )
 
 
+def library_name(title: str) -> str:
+    """A set of minutes' title as a document name.
+
+    A minutes title may be longer than ``Document.name`` holds, and the full
+    title still heads the document itself.
+    """
+    limit = 255
+    return title if len(title) <= limit else f"{title[: limit - 1].rstrip()}…"
+
+
 class DocumentService:
     """Service for document and folder management"""
 
@@ -323,7 +333,7 @@ class DocumentService:
                 # Republishing replaces the document in place, so links to it
                 # stay valid, and ends any correction notice a reopen set.
                 existing.content_html = html
-                existing.name = minutes.title
+                existing.name = library_name(minutes.title)
                 existing.under_correction_since = None
                 existing.updated_at = datetime.now(timezone.utc)
                 if is_executive:
@@ -341,7 +351,7 @@ class DocumentService:
 
         # Create the document
         meeting_date = (
-            minutes.meeting_date.strftime("%Y-%m-%d")
+            self._to_local(minutes.meeting_date, tz_name).strftime("%Y-%m-%d")
             if minutes.meeting_date
             else "unknown"
         )
@@ -353,7 +363,7 @@ class DocumentService:
         doc = Document(
             organization_id=str(organization_id),
             folder_id=folder.id,
-            name=minutes.title,
+            name=library_name(minutes.title),
             description=f"Meeting minutes from {meeting_date}",
             document_type=DocumentType.GENERATED,
             content_html=html,
@@ -394,7 +404,7 @@ class DocumentService:
             f'<th style="{cell}">Kind</th><th style="{cell}">File</th></tr>',
         ]
         for attachment in attachments:
-            kind = str(attachment.category or "").replace("_", " ")
+            kind = str(attachment.category or "").replace("_", " ").capitalize()
             parts.append(
                 f'<tr><td style="{cell}">{escape(attachment.title)}</td>'
                 f'<td style="{cell}">{escape(kind)}</td>'
@@ -959,7 +969,7 @@ class DocumentService:
                     else item.priority.value
                 )
                 parts.append(
-                    f'<tr><td style="padding:6px; border:1px solid #ddd;">{escape(item.description)}</td><td style="padding:6px; border:1px solid #ddd;">{escape(item.assignee_name or "—")}</td><td style="padding:6px; border:1px solid #ddd;">{escape(due)}</td><td style="padding:6px; border:1px solid #ddd;">{escape(priority)}</td></tr>'
+                    f'<tr><td style="padding:6px; border:1px solid #ddd;">{escape(item.description)}</td><td style="padding:6px; border:1px solid #ddd;">{escape(item.assignee_name or "—")}</td><td style="padding:6px; border:1px solid #ddd;">{escape(due)}</td><td style="padding:6px; border:1px solid #ddd;">{escape(priority.capitalize())}</td></tr>'
                 )
             parts.append("</table>")
             parts.append("</div>")

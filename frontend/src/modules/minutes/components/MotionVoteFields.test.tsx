@@ -75,12 +75,23 @@ describe('MotionVoteFields', () => {
     const onChange = show({ ...emptyVoteDraft(), mode: 'roll' });
     const group = screen.getByRole('radiogroup', { name: "Lee Treasurer's vote" });
     await userEvent.setup().click(within(group).getByRole('radio', { name: 'Recuse' }));
-    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ roll: { 'Lee Treasurer': 'recuse' } }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ roll: { 'name:Lee Treasurer': 'recuse' } }));
   });
 
   it('keeps a running tally of the roll call', () => {
-    show({ ...emptyVoteDraft(), mode: 'roll', roll: { 'Pat Chief': 'yes', 'Lee Treasurer': 'no' } });
+    show({ ...emptyVoteDraft(), mode: 'roll', roll: { 'name:Pat Chief': 'yes', 'name:Lee Treasurer': 'no' } });
     expect(screen.getByText(/Yes 1 · No 1 · Abstain 0 · Recused 0 — 2 of 2 present have voted/)).toBeInTheDocument();
+  });
+
+  it('lets two members of the same name vote separately', async () => {
+    const onChange = show({ ...emptyVoteDraft(), mode: 'roll', roll: { u1: 'yes' } }, [
+      { user_id: 'u1', name: 'Chris Lee', role: 'Captain', status: 'present', present: true },
+      { user_id: 'u2', name: 'Chris Lee', status: 'present', present: true },
+    ]);
+    expect(screen.getByRole('radiogroup', { name: "Chris Lee (Captain)'s vote" })).toBeInTheDocument();
+    const other = screen.getByRole('radiogroup', { name: "Chris Lee's vote" });
+    await userEvent.setup().click(within(other).getByRole('radio', { name: 'No' }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ roll: { u1: 'yes', u2: 'no' } }));
   });
 
   it('says so when no one is recorded present', () => {

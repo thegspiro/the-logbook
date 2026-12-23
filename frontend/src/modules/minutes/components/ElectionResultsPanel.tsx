@@ -9,7 +9,7 @@
  * approved and are locked with it.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Trophy } from 'lucide-react';
 import { Modal } from '../../../components/Modal';
@@ -20,6 +20,8 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { contestName } from '../../../utils/ballotItemLabel';
 import { minutesService } from '../services/api';
 import { PanelDisclosure } from './PanelDisclosure';
+import { PanelLoadError } from './PanelLoadError';
+import { usePanelList } from '../hooks/usePanelList';
 import type {
   FiledCandidateResult,
   ImportableElection,
@@ -99,26 +101,16 @@ export const ElectionResultsPanel: React.FC<ElectionResultsPanelProps> = ({
 }) => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
-  const [results, setResults] = useState<MinutesElectionResult[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const {
+    items: results,
+    loaded,
+    failed,
+    reload: load,
+  } = usePanelList<MinutesElectionResult>(useCallback(() => minutesService.getElectionResults(minutesId), [minutesId]));
   const [showPicker, setShowPicker] = useState(false);
   const [elections, setElections] = useState<ImportableElection[] | null>(null);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [filing, setFiling] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setResults(await minutesService.getElectionResults(minutesId));
-    } catch {
-      setResults([]);
-    } finally {
-      setLoaded(true);
-    }
-  }, [minutesId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   const openPicker = async () => {
     setShowPicker(true);
@@ -161,7 +153,8 @@ export const ElectionResultsPanel: React.FC<ElectionResultsPanelProps> = ({
     }
   };
 
-  if (!loaded || (results.length === 0 && !canFile)) return null;
+  if (!loaded) return failed ? <PanelLoadError what="election results" onRetry={load} /> : null;
+  if (!failed && results.length === 0 && !canFile) return null;
 
   return (
     <PanelDisclosure
@@ -184,6 +177,7 @@ export const ElectionResultsPanel: React.FC<ElectionResultsPanelProps> = ({
         )
       }
     >
+      {failed && <PanelLoadError what="election results" stale onRetry={load} />}
       {results.length === 0 && (
         <p className="text-theme-text-muted mt-2 text-xs italic">
           No election results filed. An election held at this meeting belongs here once it closes, even if it runs past

@@ -78,6 +78,17 @@ describe('ActionItemsPage — an assignee updates their own item (W52-7)', () =>
     expect(screen.getAllByRole('button', { name: /Update status of/ })).toHaveLength(1);
   });
 
+  it('shows an overdue item as overdue in its editor', async () => {
+    mockGetActionItems.mockResolvedValue(
+      pageOf([item({ id: 'mine', assignee_id: ME, description: 'Order hose', status: 'overdue' })])
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<ActionItemsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Update status of Order hose' }));
+    expect(screen.getByLabelText('Status')).toHaveDisplayValue('Overdue');
+  });
+
   it('sends only the status and completion notes', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ActionItemsPage />);

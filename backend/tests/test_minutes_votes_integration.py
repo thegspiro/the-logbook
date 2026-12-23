@@ -106,6 +106,32 @@ class TestRollCall:
             listed = (await c.get(f"/minutes/{minutes['id']}")).json()["motions"]
             assert [m for m in listed if m["status"] != "pending"] == []
 
+    async def test_two_members_of_one_name_each_vote(self, world):
+        roll = [
+            {
+                "user_id": str(world.secretary.id),
+                "name": "Pat Lee",
+                "status": "present",
+            },
+            {"user_id": str(world.member.id), "name": "Pat Lee", "status": "present"},
+        ]
+        minutes = await _create(world, attendees=roll)
+        both = [
+            {"name": "Pat Lee", "user_id": str(world.member.id), "vote": "no"},
+            {"name": "Pat Lee", "vote": "yes"},
+        ]
+        resp = await _motion(world, minutes["id"], roll_call=both)
+        assert resp.status_code == 201, resp.text
+        votes = {r["user_id"]: r["vote"] for r in resp.json()["roll_call"]}
+        assert votes == {
+            str(world.member.id): "no",
+            str(world.secretary.id): "yes",
+        }
+        third = await _motion(
+            world, minutes["id"], roll_call=[*both, {"name": "Pat Lee", "vote": "yes"}]
+        )
+        assert third.status_code == 400
+
     async def test_a_member_cannot_vote_twice(self, world):
         minutes = await _minutes(world)
         resp = await _motion(

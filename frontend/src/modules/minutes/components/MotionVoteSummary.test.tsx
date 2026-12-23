@@ -95,4 +95,9 @@ describe('MotionVoteSummary', () => {
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Change it to/ })).toBeNull();
   });
+
+  it('shows a vote recorded with only the votes against', () => {
+    render(<MotionVoteSummary motion={motion({ status: 'failed', votes_against: 4 })} />);
+    expect(screen.getByText('Vote: 0-4')).toBeInTheDocument();
+  });
 });

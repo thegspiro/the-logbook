@@ -606,9 +606,8 @@ async def reject_minutes(
 
     minutes = ensure_found(minutes, "Meeting minutes")
 
-    logger.info(
-        f"Minutes rejected | id={minutes_id} by={current_user.id} reason={data.reason!r}"
-    )
+    # The reason is free text, kept on the minutes and in the audit entry below.
+    logger.info(f"Minutes rejected | id={minutes_id} by={current_user.id}")
     await log_audit_event(
         db=db,
         event_type="minutes_rejected",
@@ -1436,7 +1435,7 @@ async def set_meeting_quorum_config(
     if quorum_type not in ("count", "percentage"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="quorum_type must be 'count' or 'percentage'",
+            detail="Choose a number of members or a percentage for the quorum",
         )
     # MM-15: `inf`/`-inf`/`nan` all pass an ordinary `<= 0` comparison (NaN
     # compares False against everything), so isfinite() must be checked
@@ -1448,7 +1447,7 @@ async def set_meeting_quorum_config(
     if not math.isfinite(quorum_threshold) or quorum_threshold <= 0:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="quorum_threshold must be a positive, finite number",
+            detail="The quorum must be a number greater than 0",
         )
     # A percentage above 100 can never be met, permanently blocking quorum
     # for this meeting with no error to say why; a "count" is capped well
@@ -1458,19 +1457,36 @@ async def set_meeting_quorum_config(
     if quorum_threshold > max_threshold:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"quorum_threshold must not exceed {max_threshold:g}"
-            f" for {quorum_type} quorum",
+            detail=(
+                "The quorum percentage cannot be more than 100"
+                if quorum_type == "percentage"
+                else "The quorum cannot be more than 100,000 members"
+            ),
         )
 
     result = await db.execute(
         sa_select(MeetingMinutes)
         .where(MeetingMinutes.id == str(minutes_id))
         .where(MeetingMinutes.organization_id == current_user.organization_id)
+        # Locked, so a submit or an approval arriving with this one cannot
+        # settle the minutes between the check below and the write (pitfall #27).
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
     minutes = result.scalar_one_or_none()
     if not minutes:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="Meeting not found"
+            status_code=status.HTTP_404_NOT_FOUND, detail="Minutes not found"
+        )
+    # Circulated minutes are locked like the rest of their content: the members
+    # reviewing them are reading whether a quorum was met.
+    if minutes.status == MinutesStatus.SUBMITTED.value:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "These minutes are circulated for review. Recall them to change "
+                "the quorum settings."
+            ),
         )
     # MM-17 (owner decision): quorum settings are part of the ratified record
     # — changing them recalculates quorum_met for votes already treated as
