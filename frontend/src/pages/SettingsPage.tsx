@@ -599,26 +599,54 @@ export const SettingsPage: React.FC = () => {
     }
   }, []);
 
+  // Until these load there is nothing to show: drawing them empty read as
+  // every module switched off, and as a department with no name whose fields
+  // took no typing.
+  const [retrying, setRetrying] = useState(false);
+
+  const loadModules = useCallback(async () => {
+    try {
+      setModuleSettings((await organizationService.getEnabledModules()).module_settings);
+    } catch {
+      // moduleSettings stays null, which draws the notice.
+    }
+  }, []);
+
+  const loadProfile = useCallback(async () => {
+    try {
+      const loaded = await organizationService.getProfile();
+      setProfile(loaded);
+      profileRef.current = loaded;
+    } catch {
+      // profile stays null, which draws the notice.
+    }
+  }, []);
+
   useEffect(() => {
     const load = async () => {
       setLoading(true);
-      const [, modules, profileResult] = await Promise.allSettled([
-        loadSettings(),
-        organizationService.getEnabledModules(),
-        organizationService.getProfile(),
-      ]);
-      if (modules.status === 'fulfilled') setModuleSettings(modules.value.module_settings);
-      if (profileResult.status === 'fulfilled') {
-        setProfile(profileResult.value);
-        profileRef.current = profileResult.value;
-      }
-      if (modules.status === 'rejected' || profileResult.status === 'rejected') {
-        toast.error('Could not load organization settings. Refresh the page to try again.');
-      }
+      await Promise.all([loadSettings(), loadModules(), loadProfile()]);
       setLoading(false);
     };
     void load();
-  }, [loadSettings]);
+  }, [loadSettings, loadModules, loadProfile]);
+
+  const loadFailedNotice = (what: string, load: () => Promise<void>) => (
+    <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+      <p>{what} could not be loaded.</p>
+      <button
+        type="button"
+        className="btn-secondary btn-sm"
+        disabled={retrying}
+        onClick={() => {
+          setRetrying(true);
+          void load().finally(() => setRetrying(false));
+        }}
+      >
+        {retrying ? 'Trying again…' : 'Try again'}
+      </button>
+    </div>
+  );
 
   const settingsLoadFailedNotice = (
     <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
@@ -915,6 +943,8 @@ export const SettingsPage: React.FC = () => {
       // GENERAL
       // ════════════════════════════════════════════
       case 'general':
+        if (!profile) return loadFailedNotice("The department's profile", loadProfile);
+
         if (activeSubPage === 'contact') {
           return (
             <div className="space-y-6">
@@ -1233,7 +1263,12 @@ export const SettingsPage: React.FC = () => {
                   onChange={(e) => updateProfileField('timezone', e.target.value, { immediate: true })}
                   className="form-input"
                 >
-                  {COMMON_TIMEZONES.map((tz) => (
+                  {/* A zone the list lacks is still the department's: without
+                      its own option the box showed New York. */}
+                  {(profile.timezone && !COMMON_TIMEZONES.includes(profile.timezone)
+                    ? [profile.timezone, ...COMMON_TIMEZONES]
+                    : COMMON_TIMEZONES
+                  ).map((tz) => (
                     <option key={tz} value={tz}>
                       {tz.replace(/_/g, ' ')}
                     </option>
@@ -1306,6 +1341,8 @@ export const SettingsPage: React.FC = () => {
       // MODULES
       // ════════════════════════════════════════════
       case 'modules': {
+        if (!moduleSettings) return loadFailedNotice("The department's modules", loadModules);
+
         const renderModuleRow = (mod: ConfigurableModule) => {
           const isEnabled = moduleSettings?.[mod.key] ?? false;
           const isToggling = togglingModule === mod.key;
@@ -1353,7 +1390,7 @@ export const SettingsPage: React.FC = () => {
                       )}
                     </span>
                   </div>
-                  <p className="text-theme-text-muted truncate text-xs">{mod.description}</p>
+                  <p className="text-theme-text-muted text-xs">{mod.description}</p>
                   {mod.notInEffect && (
                     <p
                       className="text-theme-text-secondary text-xs font-medium"
