@@ -2198,14 +2198,17 @@ class TestDeletingKeepsWaiverRequestsPrivate:
             )
 
 
-class TestVotingAttendanceIgnoresWhoIsReading:
-    async def test_an_outsider_reads_the_same_percentage(self, db_session, department):
+class TestVotingAttendanceLeavesRestrictedMeetingsOut:
+    """Restricted meetings stay out of every voting-attendance count, held and
+    attended alike (owner decision, 2026-12-19), whoever is reading."""
+
+    async def test_the_board_meeting_counts_for_no_reader(self, db_session, department):
         from app.models.meeting import Meeting, MeetingAttendee, MeetingType
         from app.services.membership_tier_service import MembershipTierService
 
         linked = await _board_minutes(db_session, department)
-        # An open meeting the trustee missed, so the board meeting they
-        # attended is what lifts them from 0% to 50%.
+        # An open meeting the trustee missed. Counting the board meeting they
+        # attended would lift them from 0% to 50%.
         db_session.add(
             Meeting(
                 organization_id=department.org_id,
@@ -2234,8 +2237,34 @@ class TestVotingAttendanceIgnoresWhoIsReading:
                 department.people["trustee"], department.org_id
             )
 
-        assert unseen == 50.0
+        assert unseen == 0.0
         assert read_by_outsider == unseen
+
+    async def test_a_department_with_only_board_meetings_held_none(
+        self, db_session, department
+    ):
+        from app.models.meeting import MeetingAttendee
+        from app.services.membership_tier_service import MembershipTierService
+
+        linked = await _board_minutes(db_session, department)
+        db_session.add(
+            MeetingAttendee(
+                organization_id=department.org_id,
+                meeting_id=linked.record.id,
+                user_id=department.people["outsider"],
+                present=False,
+            )
+        )
+        await db_session.flush()
+
+        # No meeting held counts as full attendance, so missing the board
+        # meeting does not take an outsider's vote away.
+        assert (
+            await MembershipTierService(db_session).get_meeting_attendance_pct(
+                department.people["outsider"], department.org_id
+            )
+            == 100.0
+        )
 
 
 class TestCohortClassesFollowTheirEvent:
@@ -2418,7 +2447,8 @@ class TestPetitionDecisionsStayWithTheAudience:
 
 class TestEvaluationAttendanceIgnoresWhoIsReading:
     """An evaluation snapshot is stored and shown to every reviewer, so the
-    person refreshing it must not change what it says."""
+    person refreshing it must not change what it says. Its general meeting
+    figure leaves restricted meetings out, as the voting check does."""
 
     async def test_meeting_attendance(self, db_session, department):
         from app.models.meeting import Meeting, MeetingAttendee, MeetingType
@@ -2457,8 +2487,8 @@ class TestEvaluationAttendanceIgnoresWhoIsReading:
                 department.org_id, member, coverage
             )
 
-        assert unseen["attended"] == 1
-        assert unseen["held"] == 2
+        assert unseen["attended"] == 0
+        assert unseen["held"] == 1
         assert read_by_outsider == unseen
 
     async def test_attended_events(self, db_session, department):
@@ -2542,7 +2572,7 @@ class TestMissedClassesFollowTheirEvent:
 
 class TestOfficerAttendanceScreensIgnoreWhoIsReading:
     """The secretary's dashboard and the election attendance page show the
-    voting check's figures, which read every meeting whoever opens them."""
+    voting check's figures: restricted meetings left out, whoever opens them."""
 
     async def _attended_board_meeting(self, db_session, department):
         from app.models.meeting import Meeting, MeetingAttendee, MeetingType
@@ -2589,13 +2619,12 @@ class TestOfficerAttendanceScreensIgnoreWhoIsReading:
                 await service.get_dashboard(department.org_id)
             )
 
-        assert unseen == (1, 2)
+        assert unseen == (0, 1)
         assert read_by_outsider == unseen
 
-    async def test_a_members_meeting_list_masks_the_title(self, db_session, department):
+    async def test_a_members_meeting_list_leaves_it_out(self, db_session, department):
         from datetime import date
 
-        from app.core.event_audience import PRIVATE_MEETING_TITLE
         from app.models.user import User
         from app.services.election_attendance_service import (
             ElectionAttendanceService,
@@ -2619,8 +2648,8 @@ class TestOfficerAttendanceScreensIgnoreWhoIsReading:
         with as_viewer(_caller(department.org_id, department.people["outsider"])):
             read_by_outsider = await read()
 
-        assert unseen == [BOARD_MEETING, OPEN_DRILL]
-        assert read_by_outsider == [OPEN_DRILL, PRIVATE_MEETING_TITLE]
+        assert unseen == [OPEN_DRILL]
+        assert read_by_outsider == unseen
 
 
 class TestOnlyEventManagersChangeTheAudience:
