@@ -229,11 +229,21 @@ hidden, and comes back if you tick **Critical** again.
 > result is a FAIL whatever their points. A step that is not critical and was
 > never marked shows as **Not scored**, not as a fail.
 
+### Changing the order
+
+The **up and down arrows** beside a section or a criterion move it one place.
+Examiners see the steps in this order, and the printed sheet uses it too.
+
 ### Step 3: Save as Draft
 
 Select **Save Draft** at the top, or **Create Template** at the bottom. The
 template is saved as a draft. You can keep editing a draft at any time. Once
-it is saved, a **Publish** button appears next to **Save Draft**.
+it is saved, a **Publish** button appears next to **Save Draft**. On a
+published template the button reads **Save Changes**, because a save there
+changes the sheet used for new tests.
+
+An archived template cannot be edited or brought back. **Duplicate** it to use
+it again.
 
 ### When the builder finds a problem _(2026-11-23)_
 
@@ -970,7 +980,7 @@ completed test to see:
 
 **Skills Test Records** can be filtered by:
 
-- **Status** — In Progress, Completed, Cancelled, Voided, or **Needs
+- **Status** — Draft, In Progress, Completed, Cancelled, Voided, or **Needs
   Validation** (the review queue)
 - **Search** — a template, candidate or examiner name
 - **Date range** — when the test was completed, or when it was opened if it is
@@ -1723,7 +1733,8 @@ You are stopped in **two** places:
 
 An attempt is used when a training officer **validates** the result, not when
 the test is completed. A submission that is never validated never costs the
-candidate a chance. The message reads _Maximum attempts (N) reached for this
+candidate a chance. When a requirement is reset, by an officer or for
+recertification, attempts from before the reset no longer count. The message reads _Maximum attempts (N) reached for this
 requirement. Practice attempts are still available and are never recorded._
 
 What counts as an attempt:

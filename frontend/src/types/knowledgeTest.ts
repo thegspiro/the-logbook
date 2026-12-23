@@ -426,6 +426,7 @@ export interface KnowledgeRetakeUnlock {
   id: string;
   test_id: string;
   user_id: string;
+  user_name?: Nullable<string> | undefined;
   unlocked_by: Nullable<string>;
   note: Nullable<string>;
   used_by_attempt_id: Nullable<string>;

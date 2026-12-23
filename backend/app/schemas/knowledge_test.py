@@ -149,6 +149,25 @@ class RatingConfig(_Config):
             and self.accept_min > self.accept_max
         ):
             raise ValueError("The acceptable range's minimum is above its maximum")
+        # Members pick from the steps, so an answer between two of them could
+        # never be given.
+        steps = int((self.max - self.min) / self.step + 1e-9)
+        choices = [self.min + i * self.step for i in range(steps + 1)]
+        if self.target is not None and not any(
+            abs(choice - self.target) <= 1e-9 for choice in choices
+        ):
+            raise ValueError(
+                "A rating scale's target must be one of the ratings members can pick"
+            )
+        if (
+            self.accept_min is not None
+            and self.accept_max is not None
+            and not any(
+                self.accept_min - 1e-9 <= choice <= self.accept_max + 1e-9
+                for choice in choices
+            )
+        ):
+            raise ValueError("The acceptable range must hold a rating members can pick")
         return self
 
 
@@ -400,6 +419,9 @@ class ImageLabelingConfig(_Config):
         ids = {lbl.id for lbl in self.labels}
         if any(z.label_id not in ids for z in self.zones):
             raise ValueError("A zone's answer names a label that does not exist")
+        # A member can place each label once.
+        if len({z.label_id for z in self.zones}) != len(self.zones):
+            raise ValueError("Two zones have the same label as their answer")
         return self
 
 
@@ -643,6 +665,20 @@ class QuestionWrite(BaseModel):
             if sorted(tokens) != sorted(ids):
                 raise ValueError(
                     "Each blank must appear exactly once in the prompt as {{id}}"
+                )
+        if qtype == "calculated_numeric":
+            names = {v["name"] for v in self.config["variables"]}
+            shown = set(prompt_tokens(self.prompt))
+            unknown = sorted(shown - names)
+            if unknown:
+                raise ValueError(
+                    f"The prompt uses {{{{{unknown[0]}}}}}, which is not a variable"
+                )
+            hidden = sorted(names - shown)
+            if hidden:
+                raise ValueError(
+                    f"Put {{{{{hidden[0]}}}}} in the prompt, or members cannot "
+                    "see its value"
                 )
         return self
 
@@ -1025,6 +1061,8 @@ class RetakeUnlockResponse(UTCResponseBase):
     id: UUID
     test_id: UUID
     user_id: UUID
+    # Filled by the list only, where an officer picks whose unlock to withdraw.
+    user_name: Optional[str] = None
     unlocked_by: Optional[UUID] = None
     note: Optional[str] = None
     used_by_attempt_id: Optional[UUID] = None

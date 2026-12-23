@@ -229,6 +229,20 @@ describe('SkillsTestingTestRecordsTab', () => {
     });
   });
 
+  it('gives the reason the server refused a cancel, and can filter to drafts', async () => {
+    const user = userEvent.setup();
+    mockCancelTest.mockReset();
+    mockCancelTest.mockRejectedValue(new Error('This test was completed by its examiner'));
+    mockTests = [unfinishedTest];
+    renderWithRouter(<SkillsTestingTestRecordsTab />);
+    expect(screen.getByRole('option', { name: 'Draft' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /cancel unfinished test for John Smith/i }));
+    await user.click(await screen.findByRole('button', { name: /^cancel test$/i }));
+
+    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('This test was completed by its examiner'));
+  });
+
   describe('Validating a member-run result', () => {
     it('spells out what accepting the result does before doing it', async () => {
       const user = userEvent.setup();
@@ -239,6 +253,8 @@ describe('SkillsTestingTestRecordsTab', () => {
 
       expect(await screen.findByText('Validate this result?')).toBeInTheDocument();
       expect(screen.getByText(/uses one of their attempts/)).toBeInTheDocument();
+      // Validating releases nothing the test is set to hold back.
+      expect(screen.getByText(/unless this test keeps its results back or waits for a release/)).toBeInTheDocument();
 
       await user.click(screen.getByRole('button', { name: /^validate$/i }));
 

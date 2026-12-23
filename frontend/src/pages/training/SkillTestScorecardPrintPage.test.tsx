@@ -266,4 +266,35 @@ describe('SkillTestScorecardPrintPage', () => {
     expect(await screen.findByText('Failed to load scorecard')).toBeInTheDocument();
     await waitFor(() => expect(window.print).not.toHaveBeenCalled());
   });
+
+  it('numbers steps as the blank sheet does, and gives same-named steps their own mark', async () => {
+    mockGetTest.mockResolvedValue({
+      ...baseTest,
+      template_sections: [
+        {
+          name: 'Preparation',
+          criteria: [
+            { label: 'Brief', type: 'statement', statement_text: 'Go.' },
+            { label: 'Check seal', type: 'pass_fail', required: true },
+            { label: 'Check seal', type: 'pass_fail', required: true },
+          ],
+        },
+      ],
+      section_results: [
+        {
+          section_id: 'section-0',
+          criteria_results: [
+            { criterion_id: 'criterion-0-2', criterion_label: 'Check seal', passed: false },
+            { criterion_id: 'criterion-0-1', criterion_label: 'Check seal', passed: true },
+          ],
+        },
+      ],
+    });
+    renderAt();
+    await screen.findAllByText('Check seal');
+    const rows = screen.getAllByRole('row').filter((row) => within(row).queryByText('Check seal') !== null);
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0]?.textContent)).toEqual(['2', '3']);
+    expect(rows[0]?.textContent).toMatch(/pass/i);
+    expect(rows[1]?.textContent).toMatch(/fail/i);
+  });
 });

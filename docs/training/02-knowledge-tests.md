@@ -139,7 +139,7 @@ Make rows for a portable radio, flashlight and clipboard and columns for **Cab**
 
 ### Calculated numeric
 
-Ask: “A drill uses {{packs}} packs of {{items}} training dressings. How many dressings is that?” Draw whole numbers `packs` from 2–5 and `items` from 4–8, and enter the formula `packs * items`. The member sees numbers, not the formula. The Logbook calculates the key for those values (e.g., 3 × 6 = 18), accepting the configured tolerance or rounding to the requested decimal places. See [Retakes](#retakes) for when values are reused.
+Ask: “A drill uses {{packs}} packs of {{items}} training dressings. How many dressings is that?” Draw whole numbers `packs` from 2–5 and `items` from 4–8, and enter the formula `packs * items`. The member sees numbers, not the formula. Every variable must appear in the question, and the question can use no other name. The Logbook calculates the key for those values (e.g., 3 × 6 = 18), accepting the configured tolerance or rounding to the requested decimal places. See [Retakes](#retakes) for when values are reused.
 
 ![Member view of the calculated numeric question](./images/02-174-knowledge-calculated-numeric.png)
 
@@ -219,7 +219,7 @@ A finalized attempt can be regraded with **Save regrade** only while it has not 
 ## Retakes
 
 - **Draw a fresh paper on each retake** draws from the current test and banks, including fresh calculated values. With it off, a retake reuses the previous paper and its values, but not the member’s answers.
-- A **Cooldown in hours** delays the next start after submission. **Require an officer unlock for retakes** makes an unlock necessary after the first attempt. In the **Grading Queue**, select a test to see its history, then use **Unlock retake** on a graded attempt. The one-use unlock bypasses the cooldown and the unlock requirement when needed; it does not bypass pending review or a requirement’s attempt limit.
+- A **Cooldown in hours** delays the next start after submission. **Require an officer unlock for retakes** makes an unlock necessary after the first attempt. In the **Grading Queue**, select a test to see its history, then use **Unlock retake** on a graded attempt. The one-use unlock bypasses the cooldown and the unlock requirement when needed; it does not bypass pending review or a requirement’s attempt limit. Unlocks not used yet are listed under **Unlocked retakes not used yet** on the test’s **Questions & results** page, where **Withdraw** takes one back.
 
 ![The Unlock retake dialog naming the member and the test, with an optional note and Confirm unlock](./images/02-263-knowledge-unlock-retake.png)
 

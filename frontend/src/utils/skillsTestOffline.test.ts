@@ -166,6 +166,22 @@ describe('skillsTestOffline', () => {
     expect(await skillsPendingCount()).toBe(1);
   });
 
+  // The server did not judge the scorecard: a lapsed sign-in or a busy server
+  // used to set the evaluation aside as refused, for good.
+  it.each([401, 408, 429])('keeps an evaluation waiting after a %i', async (status) => {
+    await enqueueSkillsUpdate({ id: 't1', label: 'SCBA', version: 3 }, { elapsed_seconds: 1 });
+    const { axios } = fakeAxios(() => httpError(status, 'Try later'));
+    for (let i = 0; i <= SKILLS_QUEUE_MAX_RETRIES; i++) {
+      expect((await drainSkillsQueue(axios)).failed).toEqual([]);
+    }
+    const waiting = await getOwnSkillsPending('t1');
+    expect(waiting?.update?.elapsed_seconds).toBe(1);
+    expect(waiting?.failed).toBeUndefined();
+
+    const later = fakeAxios(() => test());
+    expect((await drainSkillsQueue(later.axios)).synced).toHaveLength(1);
+  });
+
   it('retries a server error, then holds the entry as failed rather than dropping it', async () => {
     await enqueueSkillsUpdate({ id: 't1', label: 'SCBA', version: 3 }, { elapsed_seconds: 1 });
     const { axios } = fakeAxios(() => httpError(503, 'Unavailable'));

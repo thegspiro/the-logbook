@@ -292,6 +292,7 @@ export const StartSkillTestPage: React.FC = () => {
       // together could let a candidate past a cap that two racing requests both
       // read as not yet reached.
       const created = [];
+      let firstName = '';
       const failed: string[] = [];
       for (const candidate of candidates) {
         try {
@@ -309,6 +310,7 @@ export const StartSkillTestPage: React.FC = () => {
               { candidateName: candidate.name }
             )
           );
+          if (created.length === 1) firstName = candidate.name;
         } catch (err: unknown) {
           // One refusal must not discard the rest of the squad — a candidate
           // out of attempts is a fact about them, not about the drill.
@@ -327,7 +329,7 @@ export const StartSkillTestPage: React.FC = () => {
 
       toast.success(
         isBatch
-          ? `${created.length} test${created.length === 1 ? '' : 's'} queued — starting with ${candidates[0]?.name ?? 'the first'}`
+          ? `${created.length} test${created.length === 1 ? '' : 's'} queued — starting with ${firstName || 'the first'}`
           : isPractice
             ? 'Practice session started'
             : isOfficer

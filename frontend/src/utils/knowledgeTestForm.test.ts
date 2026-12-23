@@ -78,6 +78,11 @@ describe('knowledge test question forms', () => {
 
   it('checks calculated number ranges without evaluating author formulas in the browser', () => {
     const form = withPrompt(newQuestion('calculated_numeric'));
+    // Without it a member is asked to calculate from a number they never see.
+    expect(questionProblem(form)).toBe('Put {{x}} in the question, or members cannot see its value');
+    form.prompt = 'Friction loss for {{x}} feet and {{y}} gpm?';
+    expect(questionProblem(form)).toBe('The question uses {{y}}, which is not one of its variables');
+    form.prompt = 'Friction loss for {{x}} feet?';
     expect(questionProblem(form)).toBeNull();
     form.config.variables = [{ name: 'x', min: 1.1, max: 1.9, decimals: 0 }];
     expect(questionProblem(form)).toMatch(/valid ranges/);

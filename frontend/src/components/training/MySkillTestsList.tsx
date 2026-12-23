@@ -26,6 +26,7 @@ import { Skeleton } from '../ux/Skeleton';
 import { Pagination } from '../ux/Pagination';
 import { DEFAULT_PAGE_SIZE } from '../../constants/config';
 import { formatScore } from '../../utils/skillScoreFormat';
+import { memberTestStanding } from '../../utils/skillTestStatus';
 import { attributionName } from '../../utils/memberName';
 
 interface MySkillTestsListProps {
@@ -134,19 +135,17 @@ export const MySkillTestsList: React.FC<MySkillTestsListProps> = ({ userId }) =>
             </div>
             <div className="flex shrink-0 items-center gap-2 pl-3">
               <div className="text-right">
-                {isComplete ? (
-                  <p
-                    className={`text-sm font-semibold ${
-                      test.result === 'pass' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'
-                    }`}
-                  >
-                    {test.result === 'pass' ? 'Passed' : 'Failed'}
-                  </p>
-                ) : (
-                  <p className="text-theme-text-muted text-sm">
-                    {isVoided ? 'Withdrawn' : isPending ? 'Under review' : 'In progress'}
-                  </p>
-                )}
+                <p
+                  className={`text-sm ${
+                    isComplete && test.result === 'pass'
+                      ? 'font-semibold text-green-700 dark:text-green-400'
+                      : isComplete && test.result === 'fail'
+                        ? 'font-semibold text-red-700 dark:text-red-400'
+                        : 'text-theme-text-muted'
+                  }`}
+                >
+                  {memberTestStanding(test)}
+                </p>
                 {test.overall_score != null && isComplete && (
                   <p className="text-theme-text-muted text-xs">{formatScore(test.overall_score)}</p>
                 )}

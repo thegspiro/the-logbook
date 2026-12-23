@@ -115,13 +115,31 @@ describe('computeSectionTally', () => {
     expect(tally.available).toBe(5);
   });
 
-  it('matches results by label when the client wrote labels instead of ids', () => {
+  it('matches results by label only for a result that carries no id', () => {
     const criteria = [criterion({ id: 'criterion-0-0', label: 'Retract the wheels', type: 'score', max_score: 1 })];
     const results: CriterionResult[] = [
-      { criterion_id: 'stale-id', criterion_label: 'Retract the wheels', passed: true, score: 1 },
+      { criterion_label: 'Retract the wheels', passed: true, score: 1 } as CriterionResult,
     ];
 
     expect(computeSectionTally(criteria, results).earned).toBe(1);
+    // An id naming another step is that step's mark, whatever its label says.
+    expect(
+      computeSectionTally(criteria, [
+        { criterion_id: 'criterion-0-3', criterion_label: 'Retract the wheels', passed: true, score: 1 },
+      ]).earned
+    ).toBe(0);
+  });
+
+  it('gives two steps with the same label their own marks', () => {
+    const criteria = [
+      criterion({ id: 'criterion-0-0', label: 'Check seal', required: true }),
+      criterion({ id: 'criterion-0-1', label: 'Check seal', required: true }),
+    ];
+    const results: CriterionResult[] = [
+      { criterion_id: 'criterion-0-1', criterion_label: 'Check seal', passed: false },
+      { criterion_id: 'criterion-0-0', criterion_label: 'Check seal', passed: true },
+    ];
+    expect(computeSectionTally(criteria, results)).toMatchObject({ passed: 1, failed: 1 });
   });
   describe('per-step score modes', () => {
     // Mirrors backend/tests/test_skill_score_breakdown.py::TestPerCriterionScoreModes.

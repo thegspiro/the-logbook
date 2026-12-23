@@ -17,6 +17,8 @@ import { formatDateTime } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { OwnedContentPanel } from './OwnedContentPanel';
 import { TestSettingsEditor } from './TestSettingsEditor';
+import { RetakeUnlocks } from './RetakeUnlocks';
+import { KNOWLEDGE_TEST_STATUS_LABELS } from '@/utils/knowledgeTestForm';
 import { useBuilderLoad } from './useBuilderLoad';
 
 interface TestDetailsPanelProps {
@@ -136,6 +138,7 @@ export function TestDetailsPanel({
             )}
             {attempts.resource.status === 'ready' && <AttemptResults attempts={attempts.resource.data} />}
           </section>
+          <RetakeUnlocks testId={testId} />
           {editing && (
             <TestSettingsEditor
               test={detail.resource.data}
@@ -171,7 +174,9 @@ function TestOverview({
       <div>
         <h2 className="text-theme-text-primary text-lg font-semibold break-words">{test.name}</h2>
         <p className="text-theme-text-secondary text-sm">
-          {test.status} · {test.drawable_unit_count} available draw units · pass at {test.effective_passing_score}%
+          {KNOWLEDGE_TEST_STATUS_LABELS[test.status]} · {test.drawable_unit_count} question
+          {test.drawable_unit_count === 1 ? '' : 's'} to draw from (a scenario counts as one) · pass at{' '}
+          {test.effective_passing_score}%
         </p>
         {test.banks.length > 0 && (
           <p className="text-theme-text-muted text-sm">Banks: {test.banks.map((bank) => bank.name).join(', ')}</p>

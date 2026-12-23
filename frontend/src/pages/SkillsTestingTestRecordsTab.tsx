@@ -20,6 +20,7 @@ import { Modal } from '../components/Modal';
 import { getErrorMessage } from '../utils/errorHandling';
 import { MIN_VOID_REASON_LENGTH } from '../components/training/SkillTestOfficerActions';
 import { formatScore } from '../utils/skillScoreFormat';
+import { skillTestStatusLabel } from '../utils/skillTestStatus';
 import { ClipboardList } from 'lucide-react';
 import { attributionName } from '../utils/memberName';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
@@ -59,24 +60,11 @@ const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
     fail: 'bg-red-100 text-red-900 dark:bg-red-900/30 dark:text-red-300',
     incomplete: 'bg-theme-surface-secondary text-theme-text-primary',
   };
-  // The badge printed the stored code ("in progress", "pass"); these are the
-  // words, and an unknown status still reads as itself.
-  const labels: Record<string, string> = {
-    draft: 'Draft',
-    in_progress: 'In progress',
-    completed: 'Completed',
-    cancelled: 'Cancelled',
-    voided: 'Voided',
-    pass: 'Passed',
-    fail: 'Failed',
-    incomplete: 'Incomplete',
-  };
-
   return (
     <span
       className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${styles[status] ?? 'bg-theme-surface-secondary text-theme-text-primary'}`}
     >
-      {labels[status] ?? status.replace(/_/g, ' ')}
+      {skillTestStatusLabel(status)}
     </span>
   );
 };
@@ -469,8 +457,8 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
     try {
       await deleteTest(test.id);
       toast.success('Practice attempt deleted');
-    } catch {
-      toast.error('Failed to delete practice attempt');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete practice attempt'));
     }
   };
 
@@ -482,8 +470,8 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
     try {
       await cancelTest(test.id, reason || undefined);
       toast.success('Test cancelled');
-    } catch {
-      toast.error('Failed to cancel test');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to cancel test'));
     }
   };
 
@@ -532,8 +520,8 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
       await voidTest(voidTarget.id, voidReason.trim());
       toast.success('Test result voided');
       closeVoidModal();
-    } catch {
-      toast.error('Failed to void test result');
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to void test result'));
     } finally {
       setVoiding(false);
     }
@@ -566,6 +554,7 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
           >
             <option value="">All Statuses</option>
             <option value={PENDING_FILTER}>Needs Validation</option>
+            <option value="draft">Draft</option>
             <option value="in_progress">In Progress</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
@@ -633,12 +622,12 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
               checked={allSelected}
               onChange={toggleSelectAll}
               className="form-checkbox"
-              aria-label="Select every result in the queue"
+              aria-label="Select every result on this page"
             />
             <span className="text-theme-text-secondary">
               {selectedIds.size > 0
                 ? `${selectedIds.size} of ${selectableTests.length} selected`
-                : `Select all ${selectableTests.length}`}
+                : `Select all ${selectableTests.length} on this page`}
             </span>
           </label>
           <button
@@ -844,7 +833,7 @@ const SkillsTestingTestRecordsTab: React.FC = () => {
         onClose={() => setValidateTarget(null)}
         onConfirm={() => void handleValidate()}
         title="Validate this result?"
-        message={`Accepting ${validateTarget?.examiner_name ?? 'the examiner'}'s evaluation of ${validateTarget?.candidate_name ?? 'this member'} makes it count: it credits any linked program requirement, uses one of their attempts, and becomes visible to them. To reject it instead, void it with a reason.`}
+        message={`Accepting ${validateTarget?.examiner_name ?? 'the examiner'}'s evaluation of ${validateTarget?.candidate_name ?? 'this member'} makes it count: it credits any linked program requirement, and uses one of their attempts. They see it too, unless this test keeps its results back or waits for a release. To reject it instead, void it with a reason.`}
         cancelLabel="Not yet"
         confirmLabel="Validate"
         variant="info"

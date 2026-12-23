@@ -104,14 +104,15 @@ a disclosure.
    also gets **Passing Points**, which cannot exceed Max Points.
 5. **Linked Training Requirement (optional)** — a training-program requirement
    that passing this sheet completes.
+   Up and down arrows beside each section and step change their order.
 6. **Save Draft**, then **Publish**. Publishing needs at least one section with
    at least one step.
 
-**Editing a published template** is allowed and raises its version on every
+**Editing a published template** is allowed (**Save Changes**) and raises its version on every
 save. Every test keeps a frozen copy of the sheet it was created against, so an
 edit never moves a recorded mark or turns a recorded pass into a fail.
 **Archive** stops a sheet being offered for new tests without deleting it;
-archived templates cannot be edited. **Duplicate** makes a draft copy, its
+archived templates cannot be edited or brought back. **Duplicate** makes a draft copy, its
 name trimmed so " (Copy)" fits the 255-character column; the button is
 disabled while a copy is being made _(2026-12-01)_.
 
