@@ -143,6 +143,44 @@ RETIRED_SETTINGS: dict[str, str] = {
     ),
 }
 
+# Names the root .env.example files hold for Docker Compose and the backup and
+# database containers. backend/setup.sh and install.sh --traditional copy that
+# file to backend/.env, where the refusal of unknown keys would stop the app
+# from booting. Listed by name so that a mistyped setting is still refused.
+COMPOSE_ONLY_SETTINGS: frozenset[str] = frozenset(
+    {
+        "BACKEND_PORT",
+        "BACKEND_REDIS_PORT",
+        "BACKUP_ENCRYPT_EXISTING",
+        "BACKUP_RETENTION_DAYS",
+        "BACKUP_TIME",
+        "COMPOSE_FILE",
+        "COMPOSE_PROJECT_NAME",
+        "DB_REQUIRE_TLS",
+        "ELASTICSEARCH_PORT",
+        "ELASTIC_PASSWORD",
+        "FRONTEND_PORT",
+        "LOGBOOK_CONTAINER_PREFIX",
+        "MAILHOG_SMTP_PORT",
+        "MAILHOG_UI_PORT",
+        "MINIO_CONSOLE_PORT",
+        "MINIO_PORT",
+        "MINIO_ROOT_PASSWORD",
+        "MINIO_ROOT_USER",
+        "MYSQL_BINLOG_EXPIRE_SECONDS",
+        "MYSQL_ROOT_PASSWORD",
+        "NGINX_HTTPS_PORT",
+        "NGINX_HTTP_PORT",
+        "PGID",
+        "PUBLIC_SITE_PORT",
+        "PUID",
+        "REDIS_HOST_PORT",
+        "REDIS_REQUIRE_TLS",
+        "TZ",
+        "VERIFY_EVERY_N_BACKUPS",
+    }
+)
+
 
 class Settings(BaseSettings):
     """
@@ -153,9 +191,6 @@ class Settings(BaseSettings):
         env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
-        # backend/.env is a copy of the root .env.example (backend/setup.sh),
-        # which also holds settings only Docker Compose reads.
-        extra="ignore",
     )
 
     # ============================================
@@ -1070,6 +1105,14 @@ class Settings(BaseSettings):
 
     # IP Logging
     IP_LOGGING_ENABLED: bool = True  # Log all request IPs with geo info
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_compose_only_settings(cls, data):
+        if isinstance(data, dict):
+            for name in COMPOSE_ONLY_SETTINGS:
+                data.pop(name, None)
+        return data
 
     @model_validator(mode="before")
     @classmethod
