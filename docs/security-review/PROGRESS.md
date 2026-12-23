@@ -115,6 +115,8 @@ clean (0 errors, 6 pre-existing warnings, under the max-warnings-10 gate).
 
 **Next feature:** 14 (Equipment check & shifts) — once this PR merges.
 
+**PR (this pass, pass 29):** [#5719](https://github.com/thegspiro/the-logbook/pull/5719). The race guard (`gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`, filtered to `claude/security-review-` heads) was re-run immediately before pushing and found no other open `claude/security-review-*` PR.
+
 **Watchdog pickup:** this iteration ran in an isolated git worktree,
 dispatched by the parent watchdog session (the dedicated
 `/loop 30m /security-review` session was reported unreachable, consistent
