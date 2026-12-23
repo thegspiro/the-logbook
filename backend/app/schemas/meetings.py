@@ -268,6 +268,17 @@ class MeetingUpdate(BaseModel):
     _check_agenda_items = field_validator("agenda_items")(_validate_agenda_items)
 
 
+class MeetingReopen(BaseModel):
+    """Why an approved meeting is reopened (MM6-19)."""
+
+    reason: str = Field(
+        ...,
+        min_length=10,
+        max_length=500,
+        description="What needs correcting; recorded in the audit trail",
+    )
+
+
 class MeetingResponse(UTCResponseBase):
     """Schema for meeting response"""
 

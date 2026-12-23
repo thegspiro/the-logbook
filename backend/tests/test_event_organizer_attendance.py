@@ -149,6 +149,18 @@ async def _get_event(db, event_id: str) -> Event:
     return result.scalar_one()
 
 
+async def _credit(db, event_id: str, minutes: int) -> RSVPOverride:
+    """A correction on the event's own times. The member was checked in when
+    they were added, which is a later day than the event's for most of the
+    day, and a time off the event's day has to be confirmed first."""
+    event = await _get_event(db, event_id)
+    return RSVPOverride(
+        override_check_in_at=event.start_datetime,
+        override_check_out_at=event.end_datetime,
+        override_duration_minutes=minutes,
+    )
+
+
 async def _rsvp(db, event_id: str, user_id: str):
     result = await db.execute(
         select(EventRSVP)
@@ -294,7 +306,7 @@ class TestTheOrganizerRunsTheirEvent:
         response = await events.override_rsvp_attendance(
             event_id=uuid.UUID(dept["meeting"]),
             user_id=uuid.UUID(dept["member"]),
-            override_data=RSVPOverride(override_duration_minutes=90),
+            override_data=await _credit(db_session, dept["meeting"], 90),
             db=db_session,
             current_user=await _load(db_session, dept["organizer"]),
         )
@@ -449,7 +461,7 @@ class TestTheTrainingManager:
         response = await events.override_rsvp_attendance(
             event_id=uuid.UUID(dept["training"]),
             user_id=uuid.UUID(dept["member"]),
-            override_data=RSVPOverride(override_duration_minutes=120),
+            override_data=await _credit(db_session, dept["training"], 120),
             db=db_session,
             current_user=await _load(db_session, dept["training_manager"]),
         )

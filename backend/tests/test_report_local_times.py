@@ -160,6 +160,8 @@ class TestAdminHoursExport:
             entry_method=_Method.CLOCK,
             status=_Method.CLOCK,
             description="",
+            system_note=None,
+            times_changed_by_member=False,
         )
 
         class _Streamed:

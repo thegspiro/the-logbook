@@ -402,8 +402,8 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
         self, db_session
     ):
         # The old certificate expired and was renewed. Both records match the
-        # requirement, and the grader reads the latest. Before: red, because
-        # the expired count includes the superseded record.
+        # requirement, and both the grader and the expired count read the
+        # latest only.
         org, today = await _org(db_session)
         cert_req = await _cert_req(db_session, org)
         member = await _member(db_session, org, "Mike")
@@ -423,7 +423,7 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
         )
 
         card = await _assert_card_matches_matrix(db_session, org, member, "compliant")
-        assert card.certs_expired == 1
+        assert card.certs_expired == 0
         row = (await _rows(db_session, org))[member.id]
         cell = next(
             c for c in row["requirements"] if str(c["requirement_id"]) == cert_req.id

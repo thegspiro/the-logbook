@@ -5,15 +5,19 @@ day is shown "On leave" rather than asked whether they are going, and is not
 sent RSVP reminders for it. It is derived, never stored: no RSVP is written,
 and the member may still answer if they choose.
 
-The rule is the one "missed mandatory events" already applies
-(``EventService.list_missed_mandatory_events``), so the events list and its
-cards cannot disagree about who was away (CLAUDE.md pitfall #29). For the
-event's day in the department's scheduling timezone:
+For the event's day in the department's scheduling timezone:
 
 - an active leave of absence covering the day counts, for both kinds;
 - for a training session, an active training waiver covering the day counts
-  when it is blanket or names a requirement the session counts toward
-  (``EventService._excused_by_training_waiver``).
+  when it is blanket or names every requirement the session counts toward
+  (owner decision 2026-12-16). That is the waiver card's rule, and this calls
+  it (``attendance_waiver_service``), so a member is not shown "On leave"
+  beside a card that still offers to excuse them (CLAUDE.md pitfall #29).
+
+"Missed mandatory events" asks a different question and keeps its own answer:
+a waiver naming any one of the session's requirements takes the session off
+that list (``EventService._excused_by_training_waiver``, owner decision
+2026-11-08), because responding could not clear it.
 
 Any other event type is never "on leave".
 """
@@ -60,9 +64,14 @@ async def on_leave_by_event(
 ) -> Dict[str, Set[str]]:
     """``{event_id: {user_id, ...}}``: the members on leave for each event.
 
-    A fixed number of reads however many members and events: the leaves and
-    waivers overlapping the events' days, and the sessions' requirements.
+    A fixed number of reads however many members and events, plus a few for
+    each member holding a waiver that names some of a session's requirements:
+    which of them count is the member's own grading.
     """
+    from app.services.attendance_waiver_service import (
+        AttendanceWaiverService,
+        waiver_covers_session,
+    )
     from app.services.event_service import EventService
 
     org_id = str(org_id)
@@ -130,6 +139,18 @@ async def on_leave_by_event(
                 org_id, training_ids
             )
 
+    session_days = {event_id: days[event_id] for event_id in training_ids}
+    counting_by_member: Dict[str, Dict[str, Set[str]]] = {}
+    for user_id, waivers in waivers_by_member.items():
+        if any(
+            named & linked
+            for _, _, named in waivers
+            for linked in counts_toward.values()
+        ):
+            counting_by_member[user_id] = await AttendanceWaiverService(
+                db
+            ).counting_requirement_ids(org_id, user_id, session_days)
+
     out: Dict[str, Set[str]] = {}
     for event in relevant:
         day = days[event.id]
@@ -141,7 +162,15 @@ async def on_leave_by_event(
         if event.event_type == EventType.TRAINING.value:
             linked = counts_toward.get(event.id, set())
             for user_id, waivers in waivers_by_member.items():
-                if EventService._excused_by_training_waiver(day, linked, waivers):
+                on_day = [
+                    named
+                    for start, end, named in waivers
+                    if start <= day and (end is None or end >= day)
+                ]
+                # A session with no attendance requirement of the member's still
+                # teaches toward its own; the waiver must then name those.
+                counting = counting_by_member.get(user_id, {}).get(event.id) or linked
+                if any(waiver_covers_session(named, counting) for named in on_day):
                     away.add(user_id)
         if away:
             out[event.id] = away

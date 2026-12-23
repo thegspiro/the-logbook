@@ -993,7 +993,7 @@ class OnboardingService:
             # Seed data may be missing — attempt auto-creation
             from app.services.facilities_service import FacilitiesService
 
-            await FacilitiesService(self.db)._ensure_system_defaults()
+            await FacilitiesService(self.db)._ensure_system_defaults(str(org.id))
             facility_type = await _find_type(default_type_name) or await _find_type(
                 None
             )

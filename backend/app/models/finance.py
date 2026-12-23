@@ -1064,6 +1064,11 @@ class ApprovalStepRecord(Base):
     approvers_notified_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Set when the request went back for approval at a higher amount (FIN2-7).
+    # The step is kept as history and decides nothing for the new round.
+    superseded_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -1167,6 +1172,11 @@ class PurchaseRequest(Base):
     vendor: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
     estimated_amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     actual_amount: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(12, 2), nullable=True
+    )
+    # The amount approved before a payment more than 10% over it sent the
+    # request back; estimated_amount is then the amount to be paid (FIN2-7).
+    reapproval_from_amount: Mapped[Optional[Decimal]] = mapped_column(
         Numeric(12, 2), nullable=True
     )
     status: Mapped[PurchaseRequestStatus] = mapped_column(
@@ -2118,6 +2128,10 @@ class MemberDues(Base):
         Index("ix_member_dues_org_id", "organization_id"),
         Index("ix_member_dues_user", "user_id", "status"),
         Index("ix_member_dues_schedule", "dues_schedule_id", "status"),
+        # A schedule bills a member once (FIN2-4).
+        UniqueConstraint(
+            "dues_schedule_id", "user_id", name="uq_member_dues_schedule_user"
+        ),
     )
 
 

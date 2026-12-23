@@ -31,7 +31,7 @@ vi.mock('../store/financeStore', () => ({
   useFinanceStore: (selector?: (s: Record<string, unknown>) => unknown) =>
     selector ? selector(storeState.current) : storeState.current,
 }));
-vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('react-hot-toast', () => ({ default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }));
 vi.mock('@/hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('@/stores/authStore', () => ({
   useAuthStore: (selector: (s: { checkPermission: (p: string) => boolean; user: { id: string } }) => unknown) =>
@@ -77,6 +77,7 @@ vi.mock('../services/api', () => ({
   },
 }));
 
+import toast from 'react-hot-toast';
 import PurchaseRequestDetailPage from './PurchaseRequestDetailPage';
 import CheckRequestDetailPage from './CheckRequestDetailPage';
 import { ExpenseLineDialog } from '../components/ExpenseLineDialog';
@@ -158,6 +159,8 @@ describe('Mark Paid asks what was paid', () => {
     markPaid.mockReset();
     markPaid.mockResolvedValue(purchase({ status: 'paid' }));
     fetchPurchaseRequest.mockReset();
+    vi.mocked(toast).mockReset();
+    vi.mocked(toast.success).mockReset();
   });
 
   it('sends the amount entered, starting from the approved estimate', async () => {
@@ -189,6 +192,29 @@ describe('Mark Paid asks what was paid', () => {
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark paid' }));
 
     expect(await within(screen.getByRole('dialog')).findByRole('alert')).toHaveTextContent('Attach the receipt');
+  });
+
+  // FIN2-7: more than 10% over the approved amount is approved again.
+  it('says it was not marked paid when the amount sends it back for approval', async () => {
+    markPaid.mockResolvedValue(purchase({ status: 'pending_approval', estimatedAmount: '300.00' }));
+    const user = userEvent.setup();
+    renderPurchase();
+
+    await user.click(screen.getByRole('button', { name: /Mark Paid/ }));
+    const field = within(screen.getByRole('dialog')).getByLabelText('Amount paid');
+    await user.clear(field);
+    await user.type(field, '300');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Mark paid' }));
+
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith(expect.stringContaining('PR-0001 is not marked paid'), expect.anything())
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it('shows why an approved request is waiting for approval again', () => {
+    renderPurchase({ status: 'pending_approval', estimatedAmount: '300.00', reapprovalFromAmount: '200.00' });
+    expect(screen.getByText(/This was approved for \$200\.00/)).toHaveTextContent('needs approval again');
   });
 
   it('shows the difference the server reports once paid', () => {

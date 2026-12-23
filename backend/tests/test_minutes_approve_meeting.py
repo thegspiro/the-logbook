@@ -13,6 +13,7 @@ import pytest
 from app.models.meeting import Meeting, MeetingStatus, MeetingType
 from app.models.minute import MeetingMinutes, MinutesStatus
 from app.models.user import Organization, User
+from app.schemas.minute import ActionItemCreate
 from app.services.meetings_service import MeetingDeleteRefusedError, MeetingsService
 from app.services.minute_service import MinuteService
 
@@ -141,3 +142,106 @@ async def test_another_departments_meeting_is_left_alone(db_session):
     await db_session.refresh(foreign)
     assert foreign.status == MeetingStatus.DRAFT
     assert foreign.approved_by is None
+
+
+class TestApprovedAttendanceIsLocked:
+    """MM6-18 and MM6-19: a correction to an approved record is a reopen."""
+
+    async def test_attendance_on_approved_minutes_changes_only_after_a_reopen(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        secretary = await _user(db_session, org, "Sam")
+        chief = await _user(db_session, org, "Pat")
+        late = await _user(db_session, org, "Lee")
+        meeting = await _meeting(db_session, org)
+        minutes = await _minutes(db_session, org, meeting.id)
+        meetings = MeetingsService(db_session)
+        present, error = await meetings.add_attendee(
+            meeting.id, org.id, {"user_id": chief.id, "present": True}
+        )
+        assert error is None
+        await _submit_and_approve(db_session, org, minutes, secretary, chief)
+
+        _, error = await meetings.add_attendee(
+            meeting.id, org.id, {"user_id": late.id, "present": True}
+        )
+        assert "attendance is locked" in error
+        removed, error = await meetings.remove_attendee(meeting.id, present.id, org.id)
+        assert not removed
+        assert "attendance is locked" in error
+        # Its approval belongs to the minutes, so that is what is reopened.
+        _, _, error = await meetings.reopen_meeting(meeting.id, org.id)
+        assert "Reopen the minutes" in error
+
+        await MinuteService(db_session).reopen_minutes(
+            minutes.id, org.id, secretary.id, "Lee was left off the roll"
+        )
+        added, error = await meetings.add_attendee(
+            meeting.id, org.id, {"user_id": late.id, "present": True}
+        )
+        assert error is None
+        assert added.user_id == late.id
+        # The attendance being corrected still cannot go with the meeting.
+        with pytest.raises(MeetingDeleteRefusedError):
+            await meetings.delete_meeting(meeting.id, org.id)
+
+        await _submit_and_approve(db_session, org, minutes, secretary, chief)
+        _, error = await meetings.add_attendee(
+            meeting.id, org.id, {"user_id": secretary.id, "present": True}
+        )
+        assert "attendance is locked" in error
+
+    async def test_a_meeting_approved_on_its_own_can_be_reopened(self, db_session):
+        org = await _org(db_session)
+        chief = await _user(db_session, org, "Pat")
+        meeting = await _meeting(
+            db_session,
+            org,
+            status=MeetingStatus.APPROVED,
+            approved_by=chief.id,
+            approved_at=datetime(2026, 10, 2, 12, 0, tzinfo=timezone.utc),
+        )
+        meetings = MeetingsService(db_session)
+
+        reopened, prior, error = await meetings.reopen_meeting(meeting.id, org.id)
+
+        assert error is None
+        assert reopened.status == MeetingStatus.PENDING_APPROVAL
+        assert prior["previous_approved_by"] == chief.id
+        _, error = await meetings.add_attendee(
+            meeting.id, org.id, {"user_id": chief.id, "present": True}
+        )
+        assert error is None
+        _, _, error = await meetings.reopen_meeting(meeting.id, org.id)
+        assert error == "Only an approved meeting can be reopened"
+
+    async def test_another_departments_meeting_is_not_reopened(self, db_session):
+        org = await _org(db_session)
+        other = await _org(db_session)
+        foreign = await _meeting(db_session, other, status=MeetingStatus.APPROVED)
+
+        _, _, error = await MeetingsService(db_session).reopen_meeting(
+            foreign.id, org.id
+        )
+
+        assert error == "Meeting not found"
+        assert foreign.status == MeetingStatus.APPROVED
+
+    async def test_no_action_item_is_added_to_approved_minutes(self, db_session):
+        org = await _org(db_session)
+        secretary = await _user(db_session, org, "Sam")
+        chief = await _user(db_session, org, "Pat")
+        minutes = await _minutes(db_session, org)
+        await _submit_and_approve(db_session, org, minutes, secretary, chief)
+        service = MinuteService(db_session)
+        item = ActionItemCreate(description="Order hose")
+
+        with pytest.raises(ValueError, match="Reopen them to add an action item"):
+            await service.add_action_item(minutes.id, org.id, item)
+
+        await service.reopen_minutes(
+            minutes.id, org.id, secretary.id, "An item was missed"
+        )
+        added = await service.add_action_item(minutes.id, org.id, item)
+        assert added.description == "Order hose"

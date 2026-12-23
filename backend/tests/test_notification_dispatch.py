@@ -9,6 +9,8 @@ mocked. DB mocked.
 
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
 from app.services.integration_services import notification_dispatch as nd
 
 
@@ -63,17 +65,15 @@ class TestSendIntegrationNotification:
         assert args[0] == "https://hook.example/x"  # webhook_url
         assert args[1]  # fallback text
 
-    async def test_teams_training_calls_sender_with_title(self, monkeypatch):
-        sender = AsyncMock(return_value=True)
-        monkeypatch.setattr(
-            "app.services.integration_services.teams_service.send_teams_notification",
-            sender,
+    @pytest.mark.parametrize("platform", ["slack", "discord", "microsoft-teams"])
+    async def test_training_is_not_posted(self, platform):
+        """INT2-15: it would name a member and their training to a third party."""
+        assert (
+            await nd.send_integration_notification(
+                _integration(platform), "training", {"title": "CPR"}
+            )
+            is False
         )
-        ok = await nd.send_integration_notification(
-            _integration("microsoft-teams"), "training", {"title": "CPR"}
-        )
-        assert ok is True
-        sender.assert_awaited_once()
 
     async def test_non_messaging_type_is_skipped(self):
         assert (

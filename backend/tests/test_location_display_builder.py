@@ -58,6 +58,7 @@ PUBLIC_EVENT_KEYS = {
     "check_in_end",
     "is_valid",
     "can_check_in",
+    "has_ended",
     "location",
     "location_id",
     "location_name",
@@ -74,6 +75,8 @@ PUBLIC_EVENT_KEYS = {
 # not audience-filtered (LOC5-32-1), the training flags describe the event's
 # credit rules, and the check-in times belong to whoever asked.
 PUBLIC_EVENT_DEFAULTS = {
+    # Read by the member's own check-in page; the kiosk lists open events only.
+    "has_ended": False,
     "event_description": None,
     "timezone": None,
     "records_training": False,

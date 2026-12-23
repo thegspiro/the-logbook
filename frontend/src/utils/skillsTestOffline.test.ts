@@ -25,6 +25,7 @@ import {
   enqueueSkillsUpdate,
   getCachedSkillTest,
   getOwnSkillsPending,
+  holdSkillsUpdate,
   listOwnSkillsPending,
   mergeUpdates,
   mintTestId,
@@ -196,6 +197,55 @@ describe('skillsTestOffline', () => {
     const kept = await getOwnSkillsPending('t1');
     expect(kept?.update?.elapsed_seconds).toBe(2);
     expect(kept?.baseVersion).toBe(4);
+  });
+
+  describe('marks queued behind a save whose answer was never heard', () => {
+    const held = () =>
+      holdSkillsUpdate(
+        { id: 't1', label: 'SCBA', version: 3 },
+        { section_results: section(false) },
+        {
+          section_results: section(true),
+          elapsed_seconds: 45,
+        }
+      );
+    const answers = (current: SkillTest) =>
+      fakeAxios(({ method, body }) => {
+        if (method === 'get') return current;
+        return (body as { expected_version?: number }).expected_version === current.version
+          ? test({ version: (current.version ?? 0) + 1 })
+          : httpError(409, 'This test changed');
+      });
+
+    it('are sent against that save when it had landed', async () => {
+      await held();
+      // The server fills in the fields the device leaves out.
+      const landed = [
+        { section_id: 's1', notes: null, criteria_results: [{ criterion_id: 'c1', passed: true, score: null }] },
+      ] as unknown as SkillTest['section_results'];
+      const { axios, calls } = answers(test({ version: 4, section_results: landed, elapsed_seconds: 45 }));
+
+      const result = await drainSkillsQueue(axios);
+
+      expect(result.failed).toEqual([]);
+      expect(calls[calls.length - 1]?.body).toEqual({ section_results: section(false), expected_version: 4 });
+      expect(await skillsPendingCount()).toBe(0);
+    });
+
+    it.each([
+      ['marked the test', [{ section_id: 's1', criteria_results: [{ criterion_id: 'c2', passed: true }] }], 45, 4],
+      ['saved a later time with the same marks', section(true), 90, 4],
+      ['changed a mark and put it back', section(true), 45, 5],
+    ])('are kept, not sent, when another device has %s', async (_what, theirs, elapsed, version) => {
+      await held();
+      const { axios, calls } = answers(test({ version, section_results: theirs, elapsed_seconds: elapsed }));
+
+      const result = await drainSkillsQueue(axios);
+
+      expect(result.failed).toHaveLength(1);
+      expect(calls.filter((c) => c.method === 'put')).toHaveLength(1);
+      expect((await getOwnSkillsPending('t1'))?.update?.section_results).toEqual(section(false));
+    });
   });
 
   it('records the version a sent save produced, for the screen’s next save', async () => {

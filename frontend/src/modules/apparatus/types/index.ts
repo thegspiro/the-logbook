@@ -379,7 +379,10 @@ export interface ApparatusCreate {
 
 /** Any field may be omitted (leave it) or, when the column allows it, sent as
  * null (clear it): the server applies an update with exclude_unset. */
-export type ApparatusUpdate = { [K in keyof ApparatusCreate]?: ApparatusCreate[K] | null };
+export type ApparatusUpdate = { [K in keyof ApparatusCreate]?: ApparatusCreate[K] | null } & {
+  /** Required by the server when a mileage or engine-hour reading is lowered or cleared. */
+  readingCorrectionReason?: string | null | undefined;
+};
 
 export interface ApparatusStatusChange {
   statusId: string;

@@ -20,6 +20,7 @@ from app.models.document import (
     APPARATUS_FOLDER_PERMISSIONS,
     EVENTS_FOLDER_PERMISSIONS,
     FINANCE_FOLDER_PERMISSIONS,
+    FORM_UPLOADS_FOLDER_PERMISSIONS,
     HISTORY_FOLDER_PERMISSIONS,
     SEPARATIONS_FOLDER_PERMISSIONS,
     SYSTEM_FOLDERS,
@@ -94,6 +95,10 @@ class TestTheRightsMap:
         )
         assert roots["finance"]["required_permissions"] == FINANCE_FOLDER_PERMISSIONS
         assert roots["history"]["required_permissions"] == HISTORY_FOLDER_PERMISSIONS
+        assert (
+            roots["form-uploads"]["required_permissions"]
+            == FORM_UPLOADS_FOLDER_PERMISSIONS
+        )
         assert (
             roots["member-separations"]["required_permissions"]
             == SEPARATIONS_FOLDER_PERMISSIONS

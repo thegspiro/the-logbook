@@ -36,6 +36,7 @@ const UNCACHEABLE_PREFIXES = [
   '/audit-logs', // org audit trail: who did what, when, from where
   '/ip-security/', // IP exceptions, blocked attempts, country rules
   '/medical-screening/', // member medical screening records & compliance (PHI)
+  '/finance/screening-', // screening invoices and visits: which named member had a screening and when (health-adjacent PII); a stale list would also show a visit as unbilled after it was matched
   '/message-history', // sent-message log: recipient emails, subjects (PII)
   '/roles/my/', // current user's permissions (security-sensitive)
   '/notifications/my', // user-specific notification state (list too, not just sub-paths)
@@ -185,6 +186,7 @@ const UNCACHEABLE_SUBSTRINGS = [
   '/attendance-petitions', // members' requests to be marked present: names and
   // their free-text reasons (PII), and a pending/decided state that a 30s-stale
   // copy would misreport right after the organizer acts on it.
+  '/stock-movements', // a supply's stock ledger names who it was issued to, on the gear and medical routes (PII)
   '/eligible-members', // returns member first/last name + email (PII)
   '/staffing', // an outreach signup sheet's volunteers by name (GET /events/{id}/staffing,
   // /event-requests/{id}/staffing) and the historical import's staffing previews,
