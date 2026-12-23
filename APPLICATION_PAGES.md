@@ -1700,7 +1700,9 @@ A missing or unknown `?tab=` opens Overview.
 > had to be one that means only this. It is seeded to those two positions plus
 > the Communications Officer, and backfilled onto existing installations by
 > `20260825_1900_c4a91b7e2f08` — a registry change alone reaches new
-> departments only (CLAUDE.md pitfall 23).
+> departments only (CLAUDE.md pitfall 23). Since 2026-12-23 the Chief and the
+> President hold it too, so that they can assign those positions; both already
+> reached the page through `members.manage`.
 >
 > That backfill rewrites a stored position **only when its permission set still
 > equals the pre-change default**, not merely when `is_system` is true:

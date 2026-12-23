@@ -3843,8 +3843,8 @@ The **Department History** page shows:
   there are any; and
 - **From the archive**, the latest published records.
 
-Three permissions control the rest. The seeded **Historian** position holds
-all three.
+Three permissions control the rest. The seeded **Historian**, **Chief** and
+**President** positions hold all three.
 
 | Permission        | What it lets you do                                                                                                                                             |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |

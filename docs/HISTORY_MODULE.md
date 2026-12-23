@@ -36,14 +36,18 @@ is never the protection.
 Restricted fields — birth date, addresses, verification sources, research
 notes — are encrypted at rest and never leave the keepers' view.
 
-| Permission        | Purpose                                                   | Seeded to |
-| ----------------- | --------------------------------------------------------- | --------- |
-| `history.view`    | Read unpublished records, research and the change history | Historian |
-| `history.manage`  | Create and edit records, titles and the clearance list    | Historian |
-| `history.publish` | Publish to members and to the public                      | Historian |
+| Permission        | Purpose                                                   | Seeded to                   |
+| ----------------- | --------------------------------------------------------- | --------------------------- |
+| `history.view`    | Read unpublished records, research and the change history | Historian, Chief, President |
+| `history.manage`  | Create and edit records, titles and the clearance list    | Historian, Chief, President |
+| `history.publish` | Publish to members and to the public                      | Historian, Chief, President |
 
 Migration `02c94bb742d6` grants all three to each department's system
 Historian position, adding each only where absent.
+
+The Chief and the President hold them so that they can assign the Historian
+position: an officer can only assign what they hold (owner decision,
+2026-12-23, migration `8e2d5c71a9f4`).
 
 ## Records
 

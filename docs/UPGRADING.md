@@ -157,6 +157,24 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### The Chief and the President can assign the other offices (2026-12-23)
+
+Nothing blocks a restart. Migration `8e2d5c71a9f4` adds permissions to the
+built-in Chief and President positions, so that they can give members every
+office except IT Manager, Treasurer, Physicals Coordinator and, for the
+President, Youth Firesetter Interventionist.
+
+- **Chief:** `facilities.view`, `reports.manage`, `users.view_consents`,
+  `scheduling.assign_outreach` and the three `history` permissions.
+- **President:** `facilities.view_sensitive`, `inventory.check_view`,
+  `users.view_consents`, `scheduling.assign_outreach` and the three `history`
+  permissions.
+
+A position from which `members.assign_positions` was removed is left alone. If
+your department took one of these permissions away on purpose, take it away
+again under **Role Management**. The downgrade removes all of them from both
+positions.
+
 ### Duplicate dues, candidates and check results are settled (2026-12-22)
 
 Migration `2d48f7a99f89` adds five unique keys. It settles stored duplicates
