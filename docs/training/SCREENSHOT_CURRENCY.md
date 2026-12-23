@@ -46,7 +46,9 @@ The committed image stays. Nothing seen says these screens changed.
 
 - **No network from the capture machine:** `02-68-vector-category-mapping`
   (Vector Solutions), `04-113` (map tiles).
-- **Needs `--bulk-prospects`:** `02-102`, `15-02`.
+- **Needed `--bulk-prospects`:** `15-02-board-truncated`, taken on 2026-12-23.
+  `02-102` was listed here by mistake: it captured normally and has not
+  changed.
 - **Repaired on 2026-12-23:** the 22 images whose recipe did not find its
   state. See the next section.
 
@@ -64,6 +66,9 @@ routes and settings.
 `04-146-export-requests-confirm`, `07-55-document-preview`,
 `08-11-error-monitor`, `10-06-mobile-inventory-admin`,
 `19-27-paper-ballot-over-roster`.
+
+**Retaken with a padded applicant pipeline (2):** `15-02-board-truncated`,
+`15-09-bulk-action-result`.
 
 **Checked and still right (8):** `01-51`, `03-08`, `03-138`, `04-59`,
 `04-140`, `04-149`, `19-31`, `19-32`. The first seven were captured again and
