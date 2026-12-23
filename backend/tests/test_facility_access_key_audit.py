@@ -95,10 +95,8 @@ async def test_update_access_key_records_audit_event_with_field_names_only(
     monkeypatch.setattr(facilities, "FacilitiesService", lambda _db: service)
     audit = AsyncMock()
     monkeypatch.setattr(facilities, "log_audit_event", audit)
-    before = {"key_identifier": "1234", "is_active": True, "notes": "Spare"}
-    after = {"key_identifier": "5678", "is_active": False, "notes": "Spare"}
     monkeypatch.setattr(
-        facilities, "_stored_values", AsyncMock(side_effect=[before, after])
+        facilities, "_watch_changes", lambda *_: {"key_identifier", "is_active"}
     )
     db = MagicMock()
 
@@ -130,7 +128,7 @@ async def test_update_missing_access_key_is_not_audited(monkeypatch):
     monkeypatch.setattr(facilities, "FacilitiesService", lambda _db: service)
     audit = AsyncMock()
     monkeypatch.setattr(facilities, "log_audit_event", audit)
-    monkeypatch.setattr(facilities, "_stored_values", AsyncMock(return_value={}))
+    monkeypatch.setattr(facilities, "_watch_changes", lambda *_: set())
     db = MagicMock()
 
     payload = FacilityAccessKeyUpdate(is_active=False)

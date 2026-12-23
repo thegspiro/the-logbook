@@ -6,19 +6,21 @@ source, so a new one that records nothing fails here the day it is added.
 
 import ast
 import json
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.api.v1.endpoints import facilities
 from app.models.audit import AuditLog
 from app.models.facilities import (
     ComplianceType,
     Facility,
+    FacilityCapitalProject,
     FacilityComplianceChecklist,
     FacilityComplianceItem,
     FacilityStatus,
@@ -28,9 +30,11 @@ from app.models.facilities import (
 )
 from app.models.user import Organization
 from app.schemas.facilities import (
+    FacilityCapitalProjectUpdate,
     FacilityComplianceItemUpdate,
     FacilityUtilityAccountUpdate,
 )
+from app.services.facilities_service import FacilitiesService
 
 WRITES = {"post", "put", "patch", "delete"}
 AUDITS = {"log_audit_event", "_audit_write"}
@@ -130,6 +134,73 @@ async def test_an_edit_names_what_changed_and_never_the_values(db_session, accou
     assert kwargs["event_data"]["record_id"] == account.id
     assert kwargs["event_data"]["fields_changed"] == ["account_number"]
     assert "998877" not in json.dumps(kwargs["event_data"])
+
+
+@pytest.mark.integration
+async def test_another_officers_change_is_not_credited_to_this_one(
+    db_session, account, monkeypatch
+):
+    """Both forms resend the provider; only the other officer changed it."""
+    update_account = FacilitiesService.update_utility_account
+
+    async def another_saves_right_after(self, *args, **kwargs):
+        saved = await update_account(self, *args, **kwargs)
+        await db_session.execute(
+            update(FacilityUtilityAccount)
+            .where(FacilityUtilityAccount.id == account.id)
+            .values(provider_name="Other Power")
+            .execution_options(synchronize_session=False)
+        )
+        return saved
+
+    monkeypatch.setattr(
+        FacilitiesService, "update_utility_account", another_saves_right_after
+    )
+    audit = AsyncMock()
+    with patch.object(facilities, "log_audit_event", audit):
+        await facilities.update_facility_utility_account(
+            account.id,
+            FacilityUtilityAccountUpdate(
+                provider_name="Power Co", account_number="ACCT-2"
+            ),
+            db=db_session,
+            current_user=_user(account),
+        )
+
+    changed = audit.await_args.kwargs["event_data"]["fields_changed"]
+    assert changed == ["account_number"]
+
+
+@pytest.mark.integration
+async def test_resending_the_same_amounts_and_parent_changes_nothing(
+    db_session, account
+):
+    row = FacilityCapitalProject(
+        id=_id(),
+        organization_id=account.organization_id,
+        facility_id=account.facility_id,
+        project_name="Roof",
+        estimated_cost=Decimal("10.10"),
+    )
+    db_session.add(row)
+    await db_session.commit()
+    await db_session.refresh(row)
+
+    audit = AsyncMock()
+    with patch.object(facilities, "log_audit_event", audit):
+        await facilities.update_facility_capital_project(
+            row.id,
+            FacilityCapitalProjectUpdate(
+                facility_id=account.facility_id,
+                project_name="Roof and gutters",
+                estimated_cost="10.1",
+            ),
+            db=db_session,
+            current_user=_user(account),
+        )
+
+    changed = audit.await_args.kwargs["event_data"]["fields_changed"]
+    assert changed == ["project_name"]
 
 
 @pytest.mark.integration

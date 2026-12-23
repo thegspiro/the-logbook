@@ -28,6 +28,7 @@ revoked). Keep new endpoints on the correct side of this line.
 
 from collections.abc import Mapping
 from datetime import date
+from decimal import Decimal
 from typing import Literal, Optional
 from uuid import UUID
 
@@ -43,10 +44,10 @@ from fastapi import (
 )
 from loguru import logger
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import event, inspect, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import InstrumentedAttribute
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.api.dependencies import (
     can_view_kiosk_display_codes,
@@ -211,40 +212,48 @@ async def _parent_of(
 _COLUMN_OF_FIELD = {"sort_order": "item_number"}
 
 
-async def _stored_values(
-    db: AsyncSession,
-    model: type[Base],
-    record_id: str,
-    update: BaseModel,
-    current_user: User,
-) -> dict[str, object]:
-    """The stored value of each field ``update`` sets, read before and after it.
+def _same(old: object, new: object) -> bool:
+    if isinstance(old, Decimal) and isinstance(new, float):
+        return old == Decimal(str(new))
+    if isinstance(new, UUID):
+        return str(old) == str(new)
+    return old == new
 
-    Read as columns, not as the record: the edit works on that object, so its
-    values from before are gone by the time there is an outcome to record.
+
+def _watch_changes(
+    db: AsyncSession, model: type[Base], record_id: str, update: BaseModel
+) -> set[str]:
+    """The fields of ``update`` this request goes on to change, by name.
+
+    Empty when returned and filled in as the session writes the record. The
+    forms resend every field they own, so the fields in the request are not
+    the ones that changed; and reading the row before and after would credit
+    this officer with what another saved in between.
     """
-    mapper = model.__mapper__
+    columns = model.__mapper__.column_attrs
     names = [
-        name if name in mapper.column_attrs else _COLUMN_OF_FIELD[name]
+        name if name in columns else _COLUMN_OF_FIELD[name]
         for name in update.model_fields_set
     ]
-    if not names:
-        return {}
-    row = (
-        await db.execute(
-            select(*(getattr(model, name) for name in names)).where(
-                mapper.c.id == record_id,
-                mapper.c.organization_id == str(current_user.organization_id),
-            )
-        )
-    ).one_or_none()
-    return dict(zip(names, row)) if row is not None else {}
+    changed: set[str] = set()
 
+    def note(session: Session, *_: object) -> None:
+        for record in session.dirty:
+            if not isinstance(record, model):
+                continue
+            state = inspect(record)
+            if state.identity != (record_id,):
+                continue
+            for name in names:
+                history = state.attrs[name].history
+                if history.added and not (
+                    history.deleted and _same(history.deleted[0], history.added[0])
+                ):
+                    changed.add(name)
 
-def _fields_changed(before: dict[str, object], after: dict[str, object]) -> list[str]:
-    """Names only. The forms resend every field they own, so the fields in the
-    request are not the ones that changed."""
-    return sorted(name for name, value in after.items() if before.get(name) != value)
+    # The session lasts as long as the request, and the listener with it.
+    event.listen(db.sync_session, "before_flush", note)
+    return changed
 
 
 async def _audit_write(
@@ -641,7 +650,7 @@ async def update_facility_type(
     **Permissions required:** facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(db, FacilityType, type_id, type_data, current_user)
+    changed = _watch_changes(db, FacilityType, type_id, type_data)
 
     try:
         facility_type = await service.update_facility_type(
@@ -659,9 +668,6 @@ async def update_facility_type(
             status_code=status.HTTP_404_NOT_FOUND, detail="Facility type not found"
         )
 
-    changed = _fields_changed(
-        before, await _stored_values(db, FacilityType, type_id, type_data, current_user)
-    )
     await log_audit_event(
         db=db,
         event_type="facilities.type_updated",
@@ -669,7 +675,7 @@ async def update_facility_type(
         severity="info",
         event_data={
             "type_id": type_id,
-            "fields_changed": changed,
+            "fields_changed": sorted(changed),
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -807,9 +813,7 @@ async def update_facility_status(
     **Permissions required:** facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityStatus, status_id, status_data, current_user
-    )
+    changed = _watch_changes(db, FacilityStatus, status_id, status_data)
 
     try:
         facility_status = await service.update_facility_status(
@@ -827,17 +831,13 @@ async def update_facility_status(
             status_code=status.HTTP_404_NOT_FOUND, detail="Facility status not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(db, FacilityStatus, status_id, status_data, current_user),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.status_updated",
         facility_status.id,
         facility_status,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return facility_status
 
@@ -1334,7 +1334,7 @@ async def update_facility_photo(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(db, FacilityPhoto, photo_id, photo_data, current_user)
+    changed = _watch_changes(db, FacilityPhoto, photo_id, photo_data)
     user_id = str(current_user.id)
     org_id = str(current_user.organization_id)
     # Making a photo primary can deadlock the same way as linking one as
@@ -1370,17 +1370,13 @@ async def update_facility_photo(
             status_code=status.HTTP_404_NOT_FOUND, detail="Photo not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(db, FacilityPhoto, photo_id, photo_data, current_user),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.photo_updated",
         photo.id,
         photo,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return photo
 
@@ -1611,9 +1607,7 @@ async def update_facility_document(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityDocument, document_id, document_data, current_user
-    )
+    changed = _watch_changes(db, FacilityDocument, document_id, document_data)
 
     try:
         document = await service.update_document(
@@ -1636,19 +1630,13 @@ async def update_facility_document(
             status_code=status.HTTP_404_NOT_FOUND, detail="Document not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityDocument, document_id, document_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.document_updated",
         document.id,
         document,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return document
 
@@ -1796,9 +1784,7 @@ async def update_facility_maintenance_type(
     **Permissions required:** facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityMaintenanceType, type_id, type_data, current_user
-    )
+    changed = _watch_changes(db, FacilityMaintenanceType, type_id, type_data)
 
     try:
         maint_type = await service.update_maintenance_type(
@@ -1816,19 +1802,13 @@ async def update_facility_maintenance_type(
             status_code=status.HTTP_404_NOT_FOUND, detail="Maintenance type not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityMaintenanceType, type_id, type_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.maintenance_type_updated",
         maint_type.id,
         maint_type,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return maint_type
 
@@ -2106,9 +2086,7 @@ async def update_facility_maintenance_record(
     **Permissions required:** facilities.maintenance, facilities.edit, or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityMaintenance, record_id, maintenance_data, current_user
-    )
+    changed = _watch_changes(db, FacilityMaintenance, record_id, maintenance_data)
 
     try:
         record = await service.update_maintenance_record(
@@ -2136,19 +2114,13 @@ async def update_facility_maintenance_record(
         "Maintenance record",
     )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityMaintenance, record_id, maintenance_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.maintenance_record_updated",
         record.id,
         record,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return record
 
@@ -2322,9 +2294,7 @@ async def update_facility_system(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilitySystem, system_id, system_data, current_user
-    )
+    changed = _watch_changes(db, FacilitySystem, system_id, system_data)
 
     try:
         system = await service.update_system(
@@ -2342,17 +2312,13 @@ async def update_facility_system(
             status_code=status.HTTP_404_NOT_FOUND, detail="System not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(db, FacilitySystem, system_id, system_data, current_user),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.system_updated",
         system.id,
         system,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return system
 
@@ -2583,9 +2549,7 @@ async def update_facility_inspection(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityInspection, inspection_id, inspection_data, current_user
-    )
+    changed = _watch_changes(db, FacilityInspection, inspection_id, inspection_data)
 
     try:
         inspection = await service.update_inspection(
@@ -2603,19 +2567,13 @@ async def update_facility_inspection(
             status_code=status.HTTP_404_NOT_FOUND, detail="Inspection not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityInspection, inspection_id, inspection_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.inspection_updated",
         inspection.id,
         inspection,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return inspection
 
@@ -2804,9 +2762,7 @@ async def update_facility_utility_account(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityUtilityAccount, account_id, account_data, current_user
-    )
+    changed = _watch_changes(db, FacilityUtilityAccount, account_id, account_data)
 
     try:
         account = await service.update_utility_account(
@@ -2824,19 +2780,13 @@ async def update_facility_utility_account(
             status_code=status.HTTP_404_NOT_FOUND, detail="Utility account not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityUtilityAccount, account_id, account_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.utility_account_updated",
         account.id,
         account,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
         severity="warning",
     )
     return account
@@ -2998,9 +2948,7 @@ async def update_facility_utility_reading(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityUtilityReading, reading_id, reading_data, current_user
-    )
+    changed = _watch_changes(db, FacilityUtilityReading, reading_id, reading_data)
 
     try:
         reading = await service.update_utility_reading(
@@ -3023,19 +2971,13 @@ async def update_facility_utility_reading(
             status_code=status.HTTP_404_NOT_FOUND, detail="Utility reading not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityUtilityReading, reading_id, reading_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.utility_reading_updated",
         reading.id,
         reading,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
         severity="warning",
     )
     return reading
@@ -3241,7 +3183,7 @@ async def update_facility_access_key(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(db, FacilityAccessKey, key_id, key_data, current_user)
+    changed = _watch_changes(db, FacilityAccessKey, key_id, key_data)
 
     try:
         key = await service.update_access_key(
@@ -3264,10 +3206,6 @@ async def update_facility_access_key(
     # metadata edits — matching nfc_tag_status_changed's severity in
     # nfc_tags.py for the same class of event. Field names only, never
     # values (key_identifier can hold the literal code).
-    changed = _fields_changed(
-        before,
-        await _stored_values(db, FacilityAccessKey, key_id, key_data, current_user),
-    )
     await log_audit_event(
         db=db,
         event_type="facilities.access_key_updated",
@@ -3276,7 +3214,7 @@ async def update_facility_access_key(
         event_data={
             "key_id": key_id,
             "facility_id": key.facility_id,
-            "fields_changed": changed,
+            "fields_changed": sorted(changed),
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -3476,7 +3414,7 @@ async def update_facility_room(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(db, FacilityRoom, room_id, room_data, current_user)
+    changed = _watch_changes(db, FacilityRoom, room_id, room_data)
 
     try:
         room = await service.update_room(
@@ -3501,16 +3439,13 @@ async def update_facility_room(
     if not can_view_kiosk_display_codes(current_user):
         room.display_code = None
 
-    changed = _fields_changed(
-        before, await _stored_values(db, FacilityRoom, room_id, room_data, current_user)
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.room_updated",
         room.id,
         room,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return room
 
@@ -3694,9 +3629,7 @@ async def update_facility_emergency_contact(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityEmergencyContact, contact_id, contact_data, current_user
-    )
+    changed = _watch_changes(db, FacilityEmergencyContact, contact_id, contact_data)
 
     try:
         contact = await service.update_emergency_contact(
@@ -3714,19 +3647,13 @@ async def update_facility_emergency_contact(
             status_code=status.HTTP_404_NOT_FOUND, detail="Emergency contact not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityEmergencyContact, contact_id, contact_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.emergency_contact_updated",
         contact.id,
         contact,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return contact
 
@@ -3904,9 +3831,7 @@ async def update_facility_shutoff_location(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityShutoffLocation, location_id, location_data, current_user
-    )
+    changed = _watch_changes(db, FacilityShutoffLocation, location_id, location_data)
 
     try:
         location = await service.update_shutoff_location(
@@ -3924,19 +3849,13 @@ async def update_facility_shutoff_location(
             status_code=status.HTTP_404_NOT_FOUND, detail="Shutoff location not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityShutoffLocation, location_id, location_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.shutoff_location_updated",
         location.id,
         location,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return location
 
@@ -4127,9 +4046,7 @@ async def update_facility_capital_project(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityCapitalProject, project_id, project_data, current_user
-    )
+    changed = _watch_changes(db, FacilityCapitalProject, project_id, project_data)
 
     try:
         project = await service.update_capital_project(
@@ -4147,19 +4064,13 @@ async def update_facility_capital_project(
             status_code=status.HTTP_404_NOT_FOUND, detail="Capital project not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityCapitalProject, project_id, project_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.capital_project_updated",
         project.id,
         project,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
         severity="warning",
     )
     return project
@@ -4349,9 +4260,7 @@ async def update_facility_insurance_policy(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityInsurancePolicy, policy_id, policy_data, current_user
-    )
+    changed = _watch_changes(db, FacilityInsurancePolicy, policy_id, policy_data)
 
     try:
         policy = await service.update_insurance_policy(
@@ -4369,19 +4278,13 @@ async def update_facility_insurance_policy(
             status_code=status.HTTP_404_NOT_FOUND, detail="Insurance policy not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityInsurancePolicy, policy_id, policy_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.insurance_policy_updated",
         policy.id,
         policy,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
         severity="warning",
     )
     return policy
@@ -4567,9 +4470,7 @@ async def update_facility_occupant(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityOccupant, occupant_id, occupant_data, current_user
-    )
+    changed = _watch_changes(db, FacilityOccupant, occupant_id, occupant_data)
 
     try:
         occupant = await service.update_occupant(
@@ -4587,19 +4488,13 @@ async def update_facility_occupant(
             status_code=status.HTTP_404_NOT_FOUND, detail="Occupant not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityOccupant, occupant_id, occupant_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.occupant_updated",
         occupant.id,
         occupant,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
         severity="warning",
     )
     return occupant
@@ -4792,8 +4687,8 @@ async def update_facility_compliance_checklist(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityComplianceChecklist, checklist_id, checklist_data, current_user
+    changed = _watch_changes(
+        db, FacilityComplianceChecklist, checklist_id, checklist_data
     )
 
     try:
@@ -4813,19 +4708,13 @@ async def update_facility_compliance_checklist(
             detail="Compliance checklist not found",
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityComplianceChecklist, checklist_id, checklist_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.compliance_checklist_updated",
         checklist.id,
         checklist,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return checklist
 
@@ -4970,9 +4859,7 @@ async def update_facility_compliance_item(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, FacilityComplianceItem, item_id, item_data, current_user
-    )
+    changed = _watch_changes(db, FacilityComplianceItem, item_id, item_data)
 
     try:
         item = await service.update_compliance_item(
@@ -4990,19 +4877,13 @@ async def update_facility_compliance_item(
             status_code=status.HTTP_404_NOT_FOUND, detail="Compliance item not found"
         )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(
-            db, FacilityComplianceItem, item_id, item_data, current_user
-        ),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.compliance_item_updated",
         item.id,
         item,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return item
 
@@ -5197,9 +5078,7 @@ async def update_facility(
     **Permissions required:** facilities.edit or facilities.manage
     """
     service = FacilitiesService(db)
-    before = await _stored_values(
-        db, Facility, facility_id, facility_data, current_user
-    )
+    changed = _watch_changes(db, Facility, facility_id, facility_data)
 
     try:
         facility = await service.update_facility(
@@ -5227,16 +5106,12 @@ async def update_facility(
         "Facility",
     )
 
-    changed = _fields_changed(
-        before,
-        await _stored_values(db, Facility, facility_id, facility_data, current_user),
-    )
     await _audit_write(
         db,
         current_user,
         "facilities.updated",
         facility.id,
         facility,
-        fields_changed=changed,
+        fields_changed=sorted(changed),
     )
     return _facility_response_for(facility, current_user)

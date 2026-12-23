@@ -367,11 +367,9 @@ def _service(monkeypatch, method: str, attempts: list, *outcomes):
         return outcome
 
     # There is no database here for the audit entry of a write that succeeds,
-    # or for the values it compares to name the fields that changed.
+    # or session to watch for the fields that changed.
     monkeypatch.setattr(facility_endpoints, "log_audit_event", AsyncMock())
-    monkeypatch.setattr(
-        facility_endpoints, "_stored_values", AsyncMock(return_value={})
-    )
+    monkeypatch.setattr(facility_endpoints, "_watch_changes", lambda *_: set())
     monkeypatch.setattr(
         facility_endpoints,
         "FacilitiesService",

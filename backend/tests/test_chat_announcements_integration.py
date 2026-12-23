@@ -11,6 +11,7 @@ scheduled, cancelled or failed record posted a false completion about a named
 member to a third-party channel. Only a completed record is announced.
 """
 
+import uuid
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
@@ -31,6 +32,23 @@ from app.services.integration_services.notification_dispatch import (
 )
 
 pytestmark = [pytest.mark.integration]
+
+
+@pytest.fixture
+async def member(db_session, setup_org_and_admin) -> str:
+    """Whose training it is: an officer may not enter their own."""
+    org_id, _ = setup_org_and_admin
+    username = f"member-{uuid.uuid4().hex[:8]}"
+    user = User(
+        organization_id=org_id,
+        username=username,
+        first_name="Pat",
+        last_name="Member",
+        email=f"{username}@test.example",
+    )
+    db_session.add(user)
+    await db_session.flush()
+    return str(user.id)
 
 
 def _announcements(tasks: BackgroundTasks) -> list:
@@ -85,7 +103,7 @@ async def test_a_draft_is_announced_when_published_not_when_created(
     [("scheduled", False), ("failed", False), ("completed", True)],
 )
 async def test_only_a_completed_training_record_is_announced(
-    db_session, setup_org_and_admin, status, announced
+    db_session, setup_org_and_admin, member, status, announced
 ):
     _, admin = setup_org_and_admin
     actor = await db_session.get(User, admin)
@@ -93,7 +111,7 @@ async def test_only_a_completed_training_record_is_announced(
 
     await training_endpoint.create_record(
         record=TrainingRecordCreate(
-            user_id=admin,
+            user_id=member,
             course_name="Pump operations",
             training_type="continuing_education",
             completion_date=date.today(),
@@ -108,11 +126,11 @@ async def test_only_a_completed_training_record_is_announced(
     assert bool(_announcements(tasks)) is announced
 
 
-def _bulk(admin, statuses) -> BulkTrainingRecordCreate:
+def _bulk(member, statuses) -> BulkTrainingRecordCreate:
     return BulkTrainingRecordCreate(
         records=[
             BulkTrainingRecordEntry(
-                user_id=admin,
+                user_id=member,
                 course_name=f"Company drill {index}",
                 completion_date=date.today(),
                 hours_completed=2,
@@ -125,7 +143,7 @@ def _bulk(admin, statuses) -> BulkTrainingRecordCreate:
 
 
 async def test_a_bulk_add_announces_its_completed_records_only(
-    db_session, setup_org_and_admin
+    db_session, setup_org_and_admin, member
 ):
     """The bulk path follows the rule the single record does (INT2-12).
 
@@ -138,7 +156,7 @@ async def test_a_bulk_add_announces_its_completed_records_only(
     tasks = BackgroundTasks()
 
     result = await training_endpoint.create_records_bulk(
-        payload=_bulk(admin, ["completed", "scheduled", "completed", "failed"]),
+        payload=_bulk(member, ["completed", "scheduled", "completed", "failed"]),
         background_tasks=tasks,
         db=db_session,
         current_user=actor,
@@ -150,14 +168,14 @@ async def test_a_bulk_add_announces_its_completed_records_only(
 
 
 async def test_a_bulk_add_with_nothing_completed_announces_nothing(
-    db_session, setup_org_and_admin
+    db_session, setup_org_and_admin, member
 ):
     _, admin = setup_org_and_admin
     actor = await db_session.get(User, admin)
     tasks = BackgroundTasks()
 
     result = await training_endpoint.create_records_bulk(
-        payload=_bulk(admin, ["scheduled", "cancelled"]),
+        payload=_bulk(member, ["scheduled", "cancelled"]),
         background_tasks=tasks,
         db=db_session,
         current_user=actor,
