@@ -157,11 +157,13 @@ class TestAutoResetIfDue:
         enrollment = SimpleNamespace(
             id=str(uuid4()),
             organization_id="org-1",
+            user_id="member-1",
             program_id=str(uuid4()),
             status=EnrollmentStatus.WITHDRAWN,
             next_recert_reset_at=date(2000, 1, 1),
         )
         svc = TrainingProgramService(RecordingSession([]))
+        svc._member_is_current = AsyncMock(return_value=True)
 
         assert await svc.auto_reset_if_due(enrollment) is False
         assert enrollment.status == EnrollmentStatus.WITHDRAWN
@@ -170,6 +172,7 @@ class TestAutoResetIfDue:
         enrollment = SimpleNamespace(
             id=str(uuid4()),
             organization_id="org-1",
+            user_id="member-1",
             program_id=str(uuid4()),
             status=EnrollmentStatus.COMPLETED,
             progress_percentage=100.0,
@@ -185,6 +188,7 @@ class TestAutoResetIfDue:
         db = RecordingSession([_one(_program()), _scalars([row]), _one(first_phase)])
         svc = TrainingProgramService(db)
         svc._safe_notify_recert_reset = AsyncMock()
+        svc._member_is_current = AsyncMock(return_value=True)
         # The locking re-read is a statement these scripted reads do not
         # answer; it is proved against MySQL in test_program_sweep_page_race.
         svc._relock_enrollment = AsyncMock()

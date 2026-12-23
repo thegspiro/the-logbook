@@ -85,6 +85,7 @@ def _event(finalized=True, **overrides):
         "check_in_minutes_before": 60,
         "check_in_minutes_after": 15,
         "require_checkout": False,
+        "rsvp_deadline": None,
     }
     fields.update(overrides)
     return SimpleNamespace(**fields)

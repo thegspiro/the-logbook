@@ -50,6 +50,8 @@ def _event(**kw):
         max_attendees=kw.get("max_attendees", 5),
         is_restricted=False,
         is_cancelled=False,
+        is_draft=False,
+        allow_guests=True,
         attendance_finalized_at=None,
     )
 

@@ -35,6 +35,7 @@ const document = {
   file_size: 1536,
   mime_type: 'application/pdf',
   uploaded_by: 'user-1',
+  uploaded_by_applicant: false,
   uploaded_at: '2026-08-09T14:00:00Z',
 };
 
@@ -62,6 +63,17 @@ describe('ApplicantDocumentsSection', () => {
     renderWithRouter(<ApplicantDocumentsSection applicant={applicant} tz="America/New_York" />);
 
     expect(await screen.findByText(/Background Check/)).toBeInTheDocument();
+  });
+
+  it('says which documents came from the applicant', async () => {
+    mockGetDocuments.mockResolvedValue([
+      document,
+      { ...document, id: 'doc-3', file_name: 'photo-id.pdf', uploaded_by: '', uploaded_by_applicant: true },
+    ]);
+    renderWithRouter(<ApplicantDocumentsSection applicant={applicant} tz="America/New_York" />);
+
+    await screen.findByRole('link', { name: /photo-id\.pdf/ });
+    expect(screen.getAllByText(/From the applicant/)).toHaveLength(1);
   });
 
   it('says what may be uploaded when there is nothing yet', async () => {

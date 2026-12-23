@@ -39,6 +39,8 @@ export interface GenerateLabelsOptions {
 }
 
 export interface LabelPreviewItem {
+  /** The record this label is for: the list may be in another order than asked for, with some left out. */
+  id: string;
   name: string;
   barcode_value: string;
   subtitle?: string | null;

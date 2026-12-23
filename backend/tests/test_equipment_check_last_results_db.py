@@ -18,6 +18,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from app.models.apparatus import (
+    Apparatus,
+    ApparatusStatus,
+    ApparatusType,
     CheckTemplateCompartment,
     CheckTemplateItem,
     EquipmentCheckTemplate,
@@ -41,9 +44,24 @@ async def _template_with_two_counts(db):
     )
     db.add(org)
     await db.flush()
+    kind = ApparatusType(organization_id=org.id, name="Engine", code="engine")
+    in_service = ApparatusStatus(
+        organization_id=org.id, name="In Service", code="in_service"
+    )
+    db.add_all([kind, in_service])
+    await db.flush()
+    truck = Apparatus(
+        organization_id=org.id,
+        unit_number="E1",
+        apparatus_type_id=kind.id,
+        status_id=in_service.id,
+    )
+    db.add(truck)
+    await db.flush()
     template = EquipmentCheckTemplate(
         id=str(uuid.uuid4()),
         organization_id=org.id,
+        apparatus_id=truck.id,
         name="Engine Daily",
         check_timing="start_of_shift",
     )

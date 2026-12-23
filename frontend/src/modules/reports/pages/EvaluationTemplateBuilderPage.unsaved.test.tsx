@@ -132,6 +132,7 @@ function renderBuilder() {
   return renderWithRouter(
     <Routes>
       <Route path="/reports/evaluations/templates/:templateId" element={<EvaluationTemplateBuilderPage />} />
+      <Route path="/reports/evaluations" element={<p>All templates</p>} />
     </Routes>
   );
 }
@@ -182,6 +183,29 @@ describe('EvaluationTemplateBuilderPage unsaved edits', () => {
     const leaving = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(leaving);
     expect(leaving.defaultPrevented).toBe(true);
+  });
+
+  it('asks before its way back discards an edit, and stays when told to', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    await user.type(await screen.findByLabelText('Section title'), ' and drills');
+
+    await user.click(screen.getByRole('link', { name: 'Templates & periods' }));
+    await user.click(await screen.findByRole('button', { name: 'Stay here' }));
+    expect(screen.getByLabelText('Section title')).toHaveValue('Training and drills');
+
+    await user.click(screen.getByRole('link', { name: 'Templates & periods' }));
+    await user.click(await screen.findByRole('button', { name: 'Discard changes' }));
+    expect(await screen.findByText('All templates')).toBeInTheDocument();
+  });
+
+  it('leaves by its way back without asking when nothing was edited', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    await screen.findByLabelText('Section title');
+
+    await user.click(screen.getByRole('link', { name: 'Templates & periods' }));
+    expect(await screen.findByText('All templates')).toBeInTheDocument();
   });
 
   it('does not ask before any edit', async () => {

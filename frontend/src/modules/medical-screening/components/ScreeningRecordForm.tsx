@@ -25,6 +25,7 @@ import { addCalendarMonths, getTodayLocalDate } from '../../../utils/dateFormatt
 import { useTimezone } from '../../../hooks/useTimezone';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { medicalScreeningService } from '../services/api';
+import { dueRuleText, hasYearlyDate } from '../utils/dueRule';
 import { recordsAVisit } from '../utils/screeningCost';
 import { ScreeningChargeSection } from './ScreeningChargeSection';
 
@@ -125,7 +126,9 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
   // without a date falls due by the same frequency when graded, W71-1.)
   const suggestExpiration = (nextRequirementId: string, nextCompletedDate: string, nextStatus = recordStatus) => {
     const req = requirements.find((r) => r.id === nextRequirementId);
-    const months = req?.frequency_months;
+    // A yearly date is worked out when graded; stored here it would hide a
+    // later change to it, or the Chief's approval.
+    const months = hasYearlyDate(req) ? undefined : req?.frequency_months;
     const suggestion =
       months && nextCompletedDate && !RESULTS_WITHOUT_EXPIRATION.includes(nextStatus)
         ? addCalendarMonths(nextCompletedDate, months)
@@ -135,7 +138,9 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
       setSuggestedExpiration(suggestion);
     }
   };
-  const suggestionMonths = requirements.find((r) => r.id === requirementId)?.frequency_months;
+  const requirement = requirements.find((r) => r.id === requirementId);
+  const suggestionMonths = requirement?.frequency_months;
+  const yearlyRule = requirement ? dueRuleText(requirement) : null;
   const [providerName, setProviderName] = useState(record?.provider_name ?? '');
   const [resultSummary, setResultSummary] = useState(record?.result_summary ?? '');
   const [notes, setNotes] = useState(record?.notes ?? '');
@@ -505,6 +510,13 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
             )}
           </FormField>
 
+          {recordStatus === ScreeningStatus.PENDING_REVIEW && (
+            <p className="text-theme-text-muted text-xs">
+              Enter the day of the visit as the Completed Date. If they went before they were overdue, they stay
+              compliant until you record the doctor&apos;s answer.
+            </p>
+          )}
+
           <div className="grid grid-cols-2 gap-4">
             <FormField label="Scheduled Date" error={errors.scheduled_date} id="rec-scheduled">
               {(field) => (
@@ -602,7 +614,9 @@ export const ScreeningRecordForm: React.FC<ScreeningRecordFormProps> = ({
             hint={
               expirationDate && expirationDate === suggestedExpiration && suggestionMonths
                 ? `Filled in from the requirement's ${suggestionMonths}-month frequency. Change it if the provider gave a different date.`
-                : undefined
+                : yearlyRule
+                  ? `Leave this blank: it is ${yearlyRule}. Fill it in only if the provider gave a different date.`
+                  : undefined
             }
           >
             {(field) => (

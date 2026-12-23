@@ -913,6 +913,115 @@ describe('EquipmentCheckTemplateBuilder clearing a field on save', () => {
   });
 });
 
+describe('EquipmentCheckTemplateBuilder changing which truck a checklist covers', () => {
+  // The server moves the truck's own dates and lots off the checklist, or onto
+  // it. Save then sent back the ones the form had loaded before the move.
+  const padsTemplate = (over: Record<string, unknown>, pads: Record<string, unknown>) => {
+    const copy = structuredClone(template) as unknown as {
+      compartments: { items: Record<string, unknown>[] }[];
+    } & Record<string, unknown>;
+    copy.compartments[0]?.items.splice(0, 2, {
+      id: 'pads',
+      compartmentId: 'cab',
+      name: 'AED pads',
+      sortOrder: 0,
+      checkType: 'expiry',
+      isRequired: true,
+      hasExpiration: true,
+      expirationWarningDays: 30,
+      serialNumber: 'SN-1',
+      ...pads,
+    });
+    copy.compartments.splice(1);
+    return { ...copy, ...over };
+  };
+  const onE1 = padsTemplate(
+    { apparatusId: 'engine-1', apparatusType: 'engine' },
+    { expirationDate: '2099-05-01', lotNumber: 'LOT-A' }
+  );
+  const shared = padsTemplate({ apparatusType: 'engine', isActive: false }, { datedPerTruck: true });
+  const padsPayload = () =>
+    (updateCheckItem.mock.calls as [string, Record<string, unknown>][]).find(([id]) => id === 'pads')?.[1];
+
+  beforeEach(() => {
+    getTemplate.mockReset();
+    getTemplate.mockResolvedValueOnce(structuredClone(onE1)).mockResolvedValue(structuredClone(shared));
+    updateCheckItem.mockReset();
+    updateCheckItem.mockResolvedValue({});
+    updateCompartment.mockReset();
+    updateCompartment.mockResolvedValue({});
+    updateEquipmentCheckTemplate.mockReset();
+    updateEquipmentCheckTemplate.mockResolvedValue(structuredClone(shared));
+    mockViewport('phone');
+  });
+
+  it("does not leave the first truck's date on a checklist it now shares", async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    await user.click(await screen.findByRole('button', { name: 'Details' }));
+    await user.selectOptions(await screen.findByLabelText('Specific Apparatus'), '');
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
+
+    await waitFor(() => expect(updateCheckItem).toHaveBeenCalled());
+    expect(padsPayload()).toMatchObject({ expiration_date: null, lot_number: null, name: 'AED pads' });
+  });
+
+  it('gives a date typed after choosing another truck to that truck, not the first', async () => {
+    const user = userEvent.setup();
+    const onE2 = padsTemplate(
+      { apparatusId: 'engine-2', apparatusType: 'engine', isActive: false },
+      { expirationDate: '2099-08-01', lotNumber: 'LOT-B' }
+    );
+    getApparatusOptions.mockReset();
+    getApparatusOptions.mockResolvedValue({
+      source: 'apparatus',
+      options: ['1', '2'].map((n) => ({
+        id: `engine-${n}`,
+        name: `Engine ${n}`,
+        unit_number: `E${n}`,
+        apparatus_type: 'engine',
+      })),
+    });
+    updateEquipmentCheckTemplate.mockResolvedValue(structuredClone(onE2));
+    renderBuilder();
+    await user.click(await screen.findByRole('button', { name: 'Details' }));
+    await screen.findByRole('option', { name: /Engine 2/ });
+    await user.selectOptions(screen.getByLabelText('Specific Apparatus'), 'engine-2');
+    await user.click(screen.getByRole('button', { name: 'Close template details' }));
+    await user.click(screen.getByRole('button', { name: 'Edit AED pads' }));
+    fireEvent.change(screen.getByDisplayValue('2099-05-01'), { target: { value: '2099-09-01' } });
+    await user.click(within(screen.getByRole('dialog', { name: 'AED pads' })).getByRole('button', { name: 'Done' }));
+    await user.click(screen.getByRole('button', { name: /Save draft/ }));
+
+    await waitFor(() => expect(updateCheckItem).toHaveBeenCalled());
+    // Nothing reached the item before the change of truck, while it was E1's.
+    const firstWrite = updateCheckItem.mock.invocationCallOrder[0] ?? 0;
+    expect(firstWrite).toBeGreaterThan(updateEquipmentCheckTemplate.mock.invocationCallOrder[0] ?? Infinity);
+    expect(padsPayload()).toMatchObject({ expiration_date: '2099-09-01', lot_number: 'LOT-B' });
+  });
+
+  it('can then publish it, as each truck has its own date', async () => {
+    const user = userEvent.setup();
+    getTemplate.mockReset();
+    getTemplate.mockResolvedValue(structuredClone(shared));
+    renderBuilder();
+    const publish = await screen.findByRole('button', { name: 'Publish' });
+    await waitFor(() => expect(publish).toBeEnabled());
+    await user.click(publish);
+    await waitFor(() =>
+      expect(updateEquipmentCheckTemplate).toHaveBeenLastCalledWith('template-1', { is_active: true })
+    );
+  });
+
+  it('keeps sending what the form shows when the truck has not changed', async () => {
+    const user = userEvent.setup();
+    renderBuilder();
+    await user.click(await screen.findByRole('button', { name: /Save draft/ }));
+    await waitFor(() => expect(updateCheckItem).toHaveBeenCalled());
+    expect(padsPayload()).toMatchObject({ expiration_date: '2099-05-01', lot_number: 'LOT-A' });
+  });
+});
+
 describe('EquipmentCheckTemplateBuilder count settings', () => {
   // A count has three numbers that answer two questions — Par sets the
   // restock, Min to Pass and Critical Min set the verdict — and a unit that
@@ -1498,7 +1607,8 @@ describe('EquipmentCheckTemplateBuilder remaining mutation regressions', () => {
     await waitFor(() =>
       expect(updateEquipmentCheckTemplate).toHaveBeenLastCalledWith(
         'template-1',
-        expect.objectContaining({ is_active: false })
+        // Marked as an edit: the supply views stay on the published version.
+        expect.objectContaining({ is_active: false, draft_edit: true })
       )
     );
     await user.click(screen.getByRole('button', { name: 'Publish' }));

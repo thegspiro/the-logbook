@@ -770,9 +770,15 @@ const MinutesPage: React.FC = () => {
                             <div key={waiver.attendee_id} className="card p-3 text-sm">
                               <div className="flex items-center justify-between">
                                 <span className="text-theme-text-primary font-medium">{waiver.member_name}</span>
-                                <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-xs text-green-800 dark:bg-green-500/20 dark:text-green-400">
-                                  Waived
-                                </span>
+                                {waiver.superseded_by ? (
+                                  <span className="bg-theme-surface-secondary text-theme-text-secondary rounded-full px-2 py-0.5 text-xs">
+                                    Not used: {waiver.superseded_by === 'attended' ? 'attended' : 'on leave'}
+                                  </span>
+                                ) : (
+                                  <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-xs text-green-800 dark:bg-green-500/20 dark:text-green-400">
+                                    Waived
+                                  </span>
+                                )}
                               </div>
                               {waiver.waiver_reason ? (
                                 <p className="text-theme-text-muted mt-1 text-xs">Reason: {waiver.waiver_reason}</p>

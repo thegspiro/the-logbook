@@ -8,7 +8,7 @@ import re
 import uuid
 from datetime import datetime, time, timedelta, timezone
 from html.parser import HTMLParser
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 from urllib.parse import urlsplit
 
 from loguru import logger
@@ -76,6 +76,7 @@ from app.services.email_theme import (  # noqa: F401  (re-exported: many service
 )
 from app.services.shift_wording import DUTY
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
 from app.utils.org_timezone import ZONED_DATE_TIME_FORMAT
 
 # Organization columns that reach templates unchanged, as
@@ -948,6 +949,39 @@ TEMPLATE_VARIABLES: Dict[str, List[Dict[str, str]]] = {
         },
         {"name": "requests_url", "description": "Link to My Equipment"},
     ],
+    "inventory_request_submitted": [
+        {"name": "recipient_name", "description": "The quartermaster's name"},
+        {"name": "member_name", "description": "The member who sent the request"},
+        {
+            "name": "request_label",
+            "description": 'What was sent: "gear request" or "return notice"',
+        },
+        {"name": "item_name", "description": "The item asked for or coming back"},
+        {
+            "name": "request_message",
+            "description": "One sentence saying who wants what",
+        },
+        {
+            "name": "next_step",
+            "description": "One sentence saying what the quartermaster does next",
+        },
+        {
+            "name": "details_html",
+            "description": (
+                "Panel listing the size, quantity, how long it is needed and "
+                "priority, or the condition of returning gear, showing only "
+                "the ones that apply"
+            ),
+        },
+        {
+            "name": "details_text",
+            "description": "Plain-text version of the details panel",
+        },
+        {
+            "name": "requests_url",
+            "description": "Link to Gear Requests or Return Requests",
+        },
+    ],
     "ballot_eligibility_summary": [
         {"name": "recipient_name", "description": "Recipient's display name"},
         {"name": "election_title", "description": "Title of the election"},
@@ -1787,6 +1821,24 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
             "requests_url": "https://example.org/inventory/my-equipment",
         }
     ),
+    "inventory_request_submitted": _sample(
+        {
+            "recipient_name": "Jane Smith",
+            "member_name": "John Doe",
+            "request_label": "gear request",
+            "item_name": "Short Sleeve",
+            "request_message": "John Doe asked for Short Sleeve.",
+            "next_step": "Approve or deny it under Gear Requests.",
+            "details_html": (
+                '<table class="facts" role="presentation" cellpadding="0" '
+                'cellspacing="0"><tr><td class="fact" colspan="2">'
+                '<p class="fact-label">Size</p>'
+                '<p class="fact-value">XS</p></td></tr></table>'
+            ),
+            "details_text": "Size: XS",
+            "requests_url": "https://example.org/inventory/admin/requests",
+        }
+    ),
     "ballot_eligibility_summary": _sample(
         {
             "recipient_name": "Secretary Robert Johnson",
@@ -2005,6 +2057,7 @@ TEST_RECIPIENT_FIELDS: Dict[str, Dict[str, str]] = {
     },
     "suggestion_submitted": {"recipient_name": "full"},
     "equipment_request_update": {"member_name": "full"},
+    "inventory_request_submitted": {"recipient_name": "full"},
     "external_course_match": {"recipient_name": "full"},
     "training_record_voided": {"member_name": "full"},
     "training_record_changed": {"member_name": "full"},
@@ -3447,6 +3500,37 @@ DEFAULT_EQUIPMENT_REQUEST_UPDATE_SUBJECT = (
     "Your equipment request was {{status_label}}: {{item_name}}"
 )
 
+# Sent to the quartermaster when a member asks for gear or says some is coming
+# back. The member's own words (a reason, a note) are left out by the sender.
+DEFAULT_INVENTORY_REQUEST_SUBMITTED_HTML = build_shell(
+    "New Inventory Request",
+    """        <p>Hello {{recipient_name}},</p>
+        <p>{{request_message}}</p>
+        {{details_html}}
+        <p>{{next_step}}</p>
+""" + action("{{requests_url}}", "Open the Request List"),
+    accent=ACCENT_BLUE,
+    chip="Inventory request",
+)
+
+DEFAULT_INVENTORY_REQUEST_SUBMITTED_TEXT = """New Inventory Request
+
+Hello {{recipient_name}},
+
+{{request_message}}
+
+{{details_text}}
+
+{{next_step}}
+
+Open the request list: {{requests_url}}
+
+{{footer_text}}"""
+
+DEFAULT_INVENTORY_REQUEST_SUBMITTED_SUBJECT = (
+    "New {{request_label}} from {{member_name}}: {{item_name}}"
+)
+
 # Sent to training officers when a sync or upload brings in a provider course
 # that looks like one already in the library — typically a new version of a
 # course a requirement depends on. Until it is mapped, members who took the
@@ -4322,6 +4406,8 @@ STATUS_LINK_TYPES: frozenset = frozenset(
 NEVER_SCHEDULED_TYPES: frozenset = STATUS_LINK_TYPES | {
     # The daily digest's member list is built by its own scheduled task.
     EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
+    # The member, item and link come from the request being announced.
+    EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
 }
 
 
@@ -6189,6 +6275,17 @@ class EmailTemplateService:
             ),
         },
         {
+            "type": EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
+            "name": "Inventory Request Submitted",
+            "subject": DEFAULT_INVENTORY_REQUEST_SUBMITTED_SUBJECT,
+            "html": DEFAULT_INVENTORY_REQUEST_SUBMITTED_HTML,
+            "text": DEFAULT_INVENTORY_REQUEST_SUBMITTED_TEXT,
+            "description": (
+                "Sent to the quartermaster when a member asks for gear or "
+                "gives notice that they are returning some."
+            ),
+        },
+        {
             "type": EmailTemplateType.EXTERNAL_COURSE_MATCH,
             "name": "New Course Version to Map",
             "subject": DEFAULT_EXTERNAL_COURSE_MATCH_SUBJECT,
@@ -6302,6 +6399,25 @@ class EmailTemplateService:
         _defn.update(colourway_for(_defn["html"]))
     del _defn
 
+    @classmethod
+    def _missing_defaults(cls, stored: Set[str]) -> List[Dict[str, Any]]:
+        return [
+            defn
+            for defn in cls._DEFAULT_TEMPLATE_DEFS
+            if defn["type"].value not in stored
+        ]
+
+    async def _stored_types(
+        self, organization_id: str, *, lock: bool = False
+    ) -> Set[str]:
+        """The wire values of the types this department has a template for."""
+        query = select(EmailTemplate.template_type).where(
+            EmailTemplate.organization_id == str(organization_id)
+        )
+        if lock:
+            query = query.with_for_update()
+        return {t.value for t in (await self.db.execute(query)).scalars().all()}
+
     async def ensure_default_templates(
         self,
         organization_id: str,
@@ -6310,29 +6426,34 @@ class EmailTemplateService:
         """
         Ensure default templates exist for an organization.
         Creates any missing default templates. Idempotent.
+
+        Two first visits at once both find the same templates missing, and
+        the second insert fails on the unique key. The missing ones are
+        created under the department's lock, after looking again for what
+        another request created while this one waited.
         """
         created: List[EmailTemplate] = []
+        if not self._missing_defaults(await self._stored_types(organization_id)):
+            return created
+        await lock_organization_scope(self.db, organization_id, FIRST_USE_DEFAULTS)
+        stored = await self._stored_types(organization_id, lock=True)
 
-        for defn in self._DEFAULT_TEMPLATE_DEFS:
-            existing = await self.get_template(
-                organization_id, defn["type"], active_only=False
+        for defn in self._missing_defaults(stored):
+            template = await self.create_template(
+                organization_id=organization_id,
+                template_type=defn["type"],
+                name=defn["name"],
+                subject=defn["subject"],
+                html_body=defn["html"],
+                text_body=defn["text"],
+                description=defn.get("description"),
+                allow_attachments=defn.get("attachments", False),
+                created_by=created_by,
+                footer_key=defn.get("footer"),
+                header_accent=defn.get("accent"),
+                status_chip=defn.get("chip"),
+                layout=defn.get("layout"),
             )
-            if not existing:
-                template = await self.create_template(
-                    organization_id=organization_id,
-                    template_type=defn["type"],
-                    name=defn["name"],
-                    subject=defn["subject"],
-                    html_body=defn["html"],
-                    text_body=defn["text"],
-                    description=defn.get("description"),
-                    allow_attachments=defn.get("attachments", False),
-                    created_by=created_by,
-                    footer_key=defn.get("footer"),
-                    header_accent=defn.get("accent"),
-                    status_chip=defn.get("chip"),
-                    layout=defn.get("layout"),
-                )
-                created.append(template)
+            created.append(template)
 
         return created

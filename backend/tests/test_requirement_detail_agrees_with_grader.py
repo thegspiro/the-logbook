@@ -298,3 +298,41 @@ def test_detail_agrees_with_the_grader(case, include_current_month):
     req, records = _CASES[case]
     detail, graded = _both(req, records, include_current_month=include_current_month)
     _assert_agree(detail, graded)
+
+
+class TestAClassDoesNotRenewACard:
+    @pytest.mark.parametrize(
+        ("certificate_number", "status"), [(None, "expired"), ("CPR-2", "completed")]
+    )
+    def test_only_a_certificate_replaces_the_expired_one(
+        self, certificate_number, status
+    ):
+        req = _req(
+            name="CPR",
+            requirement_type=SimpleNamespace(value="certification"),
+            required_courses=["cpr"],
+        )
+        card = _record(
+            id="card",
+            course_id="cpr",
+            certification_number="CPR-1",
+            expiration_date=date(2026, 6, 1),
+        )
+        later = _record(
+            id="later",
+            course_id="cpr",
+            certification_number=certificate_number,
+            completion_date=date(2026, 7, 1),
+        )
+        detail, graded = _both(req, [card, later])
+        assert graded.status == status
+        _assert_agree(detail, graded)
+
+    def test_a_class_counts_where_no_certificate_was_ever_recorded(self):
+        req = _req(
+            requirement_type=SimpleNamespace(value="certification"),
+            required_courses=["cpr"],
+        )
+        detail, graded = _both(req, [_record(course_id="cpr")])
+        assert graded.status == "completed"
+        _assert_agree(detail, graded)

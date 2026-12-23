@@ -21,7 +21,7 @@ import httpx
 import jwt
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 from starlette.requests import Request
 
 from app.api.v1.endpoints import google_calendar_oauth as gcal_ep
@@ -747,6 +747,9 @@ class TestCallback:
             config={"calendar_id": "old-cal", "account_email": "calendar@dept.org"},
         )
         await _mapping(db_session, row)
+        await db_session.execute(
+            update(CalendarSyncMapping).values(status="failed", attempt_count=9)
+        )
         state, nonce = await _start(db_session, admin)
         await _callback(db_session, state, nonce)
         google.exists.assert_awaited_once_with("old-cal")
@@ -755,6 +758,13 @@ class TestCallback:
         assert row.status == "connected"
         assert row.config["calendar_id"] == "old-cal"
         assert await _mapping_count(db_session, row) == 1
+        # What failed under the broken grant is tried again at the next pass.
+        attempts = await db_session.scalar(
+            select(CalendarSyncMapping.attempt_count).where(
+                CalendarSyncMapping.integration_id == row.id
+            )
+        )
+        assert attempts == 0
 
     async def test_reconnect_with_a_different_account_starts_a_new_calendar(
         self, db_session, google

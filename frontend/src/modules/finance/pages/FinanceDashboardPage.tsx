@@ -26,6 +26,7 @@ import {
   ClipboardCheck,
   FileSpreadsheet,
   FileBarChart,
+  Stethoscope,
 } from 'lucide-react';
 import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { useFinanceStore } from '../store/financeStore';
@@ -381,6 +382,14 @@ const FinanceDashboard: React.FC = () => {
             />
           )}
           {showAdminLinks && canManage && (
+            <QuickLinkCard
+              to="/finance/screening-invoices"
+              icon={<Stethoscope className="h-5 w-5" />}
+              title="Screening Invoices"
+              description="Clinic bills for physicals, and the visits each covers"
+            />
+          )}
+          {canManage && (
             <QuickLinkCard
               to="/finance/settings/reimbursement-types"
               icon={<ListChecks className="h-5 w-5" />}
