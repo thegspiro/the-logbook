@@ -721,3 +721,23 @@ describe('ShiftSettingsPanel — the typed-number cards (batch 24)', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 });
+
+describe('ShiftSettingsPanel when the feature settings do not load', () => {
+  const getFeatureSettings = vi.mocked(schedulingService.getFeatureSettings);
+
+  beforeEach(() => {
+    mockLoadShiftSettings.mockReset();
+    mockLoadShiftSettings.mockResolvedValue({ ...DEFAULT_SETTINGS });
+  });
+
+  // Their cards were simply missing, with nothing to say so.
+  it.each(['general', 'eligibility'] as SettingsTab[])('says so on %s, and loads on Try again', async (tab) => {
+    const user = userEvent.setup();
+    getFeatureSettings.mockRejectedValueOnce(new Error('offline'));
+    renderPanel(tab);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+});

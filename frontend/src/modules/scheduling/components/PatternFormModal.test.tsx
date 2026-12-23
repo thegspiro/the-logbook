@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import PatternFormModal from './PatternFormModal';
-import { emptyPatternForm } from './shiftTemplateTypes';
+import { emptyPatternForm, patternToFormData } from './shiftTemplateTypes';
 import type { PatternFormData, ShiftTemplate } from './shiftTemplateTypes';
 
 const templates = [
@@ -16,7 +16,6 @@ const storedPattern: PatternFormData = {
   description: 'A/B/C platoons',
   pattern_type: 'platoon',
   template_id: 'tpl-1',
-  rotation_days: '3',
   days_on: '1',
   days_off: '2',
   start_date: '2026-01-01',
@@ -50,9 +49,6 @@ describe('PatternFormModal payload', () => {
 
     await user.clear(screen.getByLabelText('Description'));
     await user.selectOptions(screen.getByLabelText('Shift Template'), '');
-    await user.clear(screen.getByLabelText('Rotation Days'));
-    await user.clear(screen.getByLabelText('Days On'));
-    await user.clear(screen.getByLabelText('Days Off'));
     fireEvent.change(screen.getByLabelText('End Date'), { target: { value: '' } });
     await user.click(screen.getByRole('button', { name: 'Save Pattern' }));
 
@@ -63,11 +59,63 @@ describe('PatternFormModal payload', () => {
       start_date: '2026-01-01',
       description: null,
       template_id: null,
-      rotation_days: null,
-      days_on: null,
-      days_off: null,
+      rotation_days: 3,
+      days_on: 1,
+      days_off: 2,
       end_date: null,
     });
+  });
+
+  it('keeps no days off, and refuses a rotation with a blank', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <PatternFormModal
+        isOpen
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        initialData={storedPattern}
+        title="Edit Pattern"
+        templates={templates}
+      />
+    );
+
+    const daysOff = screen.getByLabelText(/^Days Off/);
+    await user.clear(daysOff);
+    await user.click(screen.getByRole('button', { name: 'Save Pattern' }));
+    expect(screen.getByText('Enter a whole number of 0 or more.')).toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.type(daysOff, '0');
+    await user.click(screen.getByRole('button', { name: 'Save Pattern' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ days_on: 1, days_off: 0, rotation_days: 1 }));
+  });
+
+  it('does not offer days on and off for a cycle stored day by day', async () => {
+    // Generation follows the stored days, so numbers typed here changed nothing.
+    const user = userEvent.setup();
+    const kelly = patternToFormData({
+      name: 'Kelly',
+      pattern_type: 'platoon',
+      start_date: '2026-01-01',
+      schedule_config: { cycle_pattern: ['on', 'off', 'on', 'off', 'on', 'off', 'off', 'off', 'off'] },
+    });
+    renderWithRouter(
+      <PatternFormModal
+        isOpen
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        initialData={kelly}
+        title="Edit Pattern"
+        templates={templates}
+      />
+    );
+
+    expect(screen.queryByLabelText(/^Days On/)).not.toBeInTheDocument();
+    expect(screen.getByText(/This pattern's 9-day cycle stays as it is here/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Pattern' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('days_on');
   });
 
   it('sends the values unchanged when editing without clearing anything', async () => {

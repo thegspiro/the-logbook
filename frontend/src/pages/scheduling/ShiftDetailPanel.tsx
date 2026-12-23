@@ -2732,7 +2732,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                   {shift.apparatus_id && (
                     <p className="text-theme-text-muted mb-2 text-[10px]">
                       Crew positions for {shift.apparatus_name || shift.apparatus_unit_number || 'this apparatus'}
-                      {shift.positions && shift.positions.length > 0 ? ', adjusted for this shift' : ''}
+                      {shift.positions && shift.positions.length > 0 ? ', as set for this shift' : ''}
                     </p>
                   )}
                   <div className="space-y-2">

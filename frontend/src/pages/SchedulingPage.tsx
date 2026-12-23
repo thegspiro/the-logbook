@@ -37,6 +37,7 @@ import { SchedulingPageHeader } from '../components/scheduling/SchedulingPageHea
 import ShiftBoard from './scheduling/board/ShiftBoard';
 import { StatGrid } from '../components/ux/StatGrid';
 import { getCachedShiftSettings } from '../modules/scheduling/services/shiftSettingsApi';
+import { newShiftCrew } from '../modules/scheduling/utils/newShiftCrew';
 
 // Lazy-loaded tab components
 const MyShiftsTab = lazyWithRetry(() => import('./scheduling/MyShiftsTab'));
@@ -100,10 +101,10 @@ const formatDateISO = (date: Date): string => {
   return `${year}-${month}-${day}`;
 };
 
-/** The calendar day after a YYYY-MM-DD date. */
-const nextCalendarDay = (isoDate: string): string => {
+/** The calendar day `days` after a YYYY-MM-DD date. */
+const nextCalendarDay = (isoDate: string, days = 1): string => {
   const nextDay = new Date(isoDate + 'T12:00:00'); // noon to avoid DST edge cases
-  nextDay.setDate(nextDay.getDate() + 1);
+  nextDay.setDate(nextDay.getDate() + days);
   return formatDateISO(nextDay);
 };
 
@@ -111,6 +112,22 @@ const minutesOfDay = (time: string): number => {
   const [hours = 0, minutes = 0] = time.split(':').map(Number);
   return hours * 60 + minutes;
 };
+
+/**
+ * Whole days a template's stated length runs past its clock times: 07:00 to
+ * 07:00 stated as 48 hours is one day longer than the times alone say. Mirrors
+ * `_extra_tour_days` in the server's scheduling service, so a shift made here
+ * is as long as one a pattern makes from the same template.
+ */
+const extraTourDays = (template: ShiftTemplateRecord): number => {
+  const minutes = minutesOfDay(template.end_time_of_day) - minutesOfDay(template.start_time_of_day);
+  const span = (minutes > 0 ? minutes : minutes + 24 * 60) / 60;
+  const days = (template.duration_hours - span) / 24;
+  return days >= 1 && Math.abs(days - Math.round(days)) < 0.01 ? Math.round(days) : 0;
+};
+
+const calendarDaysBetween = (from: string, to: string): number =>
+  Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 
 /**
  * The end date for a shift, from the times it will actually be sent with: a
@@ -128,11 +145,8 @@ const computeEndDate = (
   const startTime = customStartTime || template.start_time_of_day;
   const endTime = customEndTime || template.end_time_of_day;
   const custom = Boolean(customStartTime || customEndTime);
-  const fullDay = !custom && template.duration_hours >= 24;
-  if (minutesOfDay(endTime) > minutesOfDay(startTime) && !fullDay) {
-    return startDate;
-  }
-  return nextCalendarDay(startDate);
+  const overnight = minutesOfDay(endTime) > minutesOfDay(startTime) ? 0 : 1;
+  return nextCalendarDay(startDate, overnight + (custom ? 0 : extraTourDays(template)));
 };
 
 const TAB_CONFIG: {
@@ -407,16 +421,18 @@ const SchedulingPage: React.FC = () => {
     customEndTime: '',
   });
 
+  // The template the form is on: the one picked, or the default while none is.
+  // The select shows this one too. Showing its first option instead would name
+  // one template and create the shift from another.
+  const selectedTemplate = effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
+  // An event's crew stands at the event; it need not ride a vehicle.
+  const needsApparatus = apparatusList.length > 0 && selectedTemplate?.category !== 'event';
+
   // Worked out as it is shown, not stored: templates can load after the start
   // date is entered, and the built-in ones that stand in until then have other
   // hours. Unknown until the department's own have loaded.
   const automaticEndDate = templatesReady
-    ? computeEndDate(
-        shiftForm.startDate,
-        effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate,
-        shiftForm.customStartTime,
-        shiftForm.customEndTime
-      )
+    ? computeEndDate(shiftForm.startDate, selectedTemplate, shiftForm.customStartTime, shiftForm.customEndTime)
     : '';
   const shownEndDate = shiftForm.endDate ?? automaticEndDate;
 
@@ -465,7 +481,7 @@ const SchedulingPage: React.FC = () => {
     // pressing it says what is missing, on the field, and moves focus there.
     const missing: FieldErrors<CreateShiftField> = {};
     if (!shiftForm.startDate) missing.start_date = 'Choose the date the shift starts.';
-    if (apparatusList.length > 0 && !shiftForm.apparatus_id) {
+    if (needsApparatus && !shiftForm.apparatus_id) {
       missing.apparatus = 'Choose the apparatus for this shift.';
     }
     createErrors.setFormError(null);
@@ -508,9 +524,7 @@ const SchedulingPage: React.FC = () => {
       }
 
       const selectedApparatus = apparatusList.find((a) => a.id === shiftForm.apparatus_id);
-      const apparatusPositions = selectedApparatus?.positions;
-      const templatePositions = resolveTemplatePositions(template.positions);
-      const shiftPositions = apparatusPositions?.length ? apparatusPositions : templatePositions;
+      const crew = newShiftCrew(template, selectedApparatus);
 
       // The fallback templates exist only in this file, so their ids name no
       // row the backend could resolve; only a stored template carries the
@@ -526,10 +540,8 @@ const SchedulingPage: React.FC = () => {
         ...(shiftForm.apparatus_id ? { apparatus_id: shiftForm.apparatus_id } : {}),
         ...(shiftForm.shift_officer_id ? { shift_officer_id: shiftForm.shift_officer_id } : {}),
         ...(template.color ? { color: template.color } : {}),
-        ...(shiftPositions.length > 0 ? { positions: shiftPositions } : {}),
-        ...(selectedApparatus?.min_staffing || template.min_staffing
-          ? { min_staffing: selectedApparatus?.min_staffing || template.min_staffing }
-          : {}),
+        ...(crew.seats.length > 0 ? { positions: crew.seats } : {}),
+        ...(crew.minStaffing ? { min_staffing: crew.minStaffing } : {}),
       });
 
       // Tell the board to re-read the range it is showing, and refresh the
@@ -832,7 +844,7 @@ const SchedulingPage: React.FC = () => {
                         <select
                           id="create-shift-template"
                           disabled={!templatesReady}
-                          value={templatesReady ? shiftForm.shiftTemplate : ''}
+                          value={templatesReady ? (selectedTemplate?.id ?? '') : ''}
                           onChange={(e) => {
                             const tmpl = effectiveTemplates.find((t) => t.id === e.target.value);
                             setShiftForm((prev) => ({
@@ -957,7 +969,14 @@ const SchedulingPage: React.FC = () => {
                                 </div>
                                 <span className="text-theme-text-muted">
                                   Min staffing:{' '}
-                                  <span className="text-theme-text-primary font-medium">{tmpl.min_staffing}</span>
+                                  <span className="text-theme-text-primary font-medium">
+                                    {
+                                      newShiftCrew(
+                                        tmpl,
+                                        apparatusList.find((a) => a.id === shiftForm.apparatus_id)
+                                      ).minStaffing
+                                    }
+                                  </span>
                                 </span>
                               </div>
                               {tmpl.apparatus_type && (
@@ -1056,12 +1075,12 @@ const SchedulingPage: React.FC = () => {
                               const tmpl =
                                 effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
                               if (!tmpl) return null;
-                              const sameDay = shiftForm.startDate === shownEndDate;
+                              const days = calendarDaysBetween(shiftForm.startDate, shownEndDate);
                               return (
                                 <p className="text-theme-text-muted mt-1 text-xs">
                                   {formatTimeOfDay(shiftForm.customStartTime || tmpl.start_time_of_day)} &rarr;{' '}
                                   {formatTimeOfDay(shiftForm.customEndTime || tmpl.end_time_of_day)} (
-                                  {sameDay ? 'same day' : 'next day'})
+                                  {days === 0 ? 'same day' : days === 1 ? 'next day' : `${days} days later`})
                                 </p>
                               );
                             })()}
@@ -1078,7 +1097,7 @@ const SchedulingPage: React.FC = () => {
                                 <Truck className="h-4 w-4" aria-hidden="true" /> Apparatus
                               </span>
                             }
-                            required
+                            required={needsApparatus}
                             error={createErrors.errors.apparatus}
                           >
                             {(field) => (
@@ -1094,7 +1113,7 @@ const SchedulingPage: React.FC = () => {
                                 }}
                                 className="form-input focus:ring-violet-500"
                               >
-                                <option value="">Select apparatus...</option>
+                                <option value="">{needsApparatus ? 'Select apparatus...' : 'No apparatus'}</option>
                                 {apparatusList.map((a) => (
                                   <option key={a.id} value={a.id}>
                                     {a.unit_number} — {a.name}
@@ -1105,7 +1124,8 @@ const SchedulingPage: React.FC = () => {
                           </FormField>
                           {(() => {
                             const selected = apparatusList.find((a) => a.id === shiftForm.apparatus_id);
-                            if (selected?.positions && selected.positions.length > 0) {
+                            const crew = newShiftCrew(selectedTemplate, selected);
+                            if (crew.from === 'apparatus' && selected?.positions) {
                               return (
                                 <div className="mt-2 rounded-lg border border-violet-500/20 bg-violet-500/5 p-2.5">
                                   <p className="mb-1.5 text-xs font-medium text-violet-700 dark:text-violet-400">
@@ -1127,7 +1147,7 @@ const SchedulingPage: React.FC = () => {
                                 </div>
                               );
                             }
-                            if (shiftForm.apparatus_id) {
+                            if (shiftForm.apparatus_id && crew.from === null) {
                               return (
                                 <p className="text-theme-text-muted mt-1 text-xs">
                                   No positions defined — members can sign up with any position.
@@ -1138,29 +1158,6 @@ const SchedulingPage: React.FC = () => {
                           })()}
                         </div>
                       )}
-
-                      {/* Auto-generated shift label preview */}
-                      {(() => {
-                        const tmpl =
-                          effectiveTemplates.find((t) => t.id === shiftForm.shiftTemplate) || defaultTemplate;
-                        const apparatus = apparatusList.find((a) => a.id === shiftForm.apparatus_id);
-                        if (!tmpl) return null;
-                        const suffix =
-                          tmpl.duration_hours >= 24
-                            ? '24'
-                            : tmpl.start_time_of_day < tmpl.end_time_of_day
-                              ? 'DS'
-                              : 'NS';
-                        const label = apparatus
-                          ? `${apparatus.unit_number ?? apparatus.name} ${suffix}`
-                          : `${tmpl.name}`;
-                        return (
-                          <div className="bg-theme-surface-hover/50 border-theme-surface-border flex items-center gap-2 rounded-lg border p-2.5">
-                            <span className="text-theme-text-muted text-xs">Shift label:</span>
-                            <span className="text-theme-text-primary text-sm font-semibold">{label}</span>
-                          </div>
-                        );
-                      })()}
 
                       {/* Collapsible additional options */}
                       <div className="border-theme-surface-border overflow-hidden rounded-lg border">

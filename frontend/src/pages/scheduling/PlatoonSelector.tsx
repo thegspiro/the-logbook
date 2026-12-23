@@ -2,16 +2,17 @@
  * Platoon Selector
  *
  * Declares the platoons (A/B/C/D) a rotation pattern covers. The backend
- * offsets each platoon within the cycle so exactly one is on duty per day and
- * staffs each generated shift with that platoon's members.
+ * offsets each platoon within the cycle and staffs each generated shift with
+ * the members of whichever platoon is on duty.
  *
  * Membership itself is a per-member attribute (set on the member's profile),
  * not stored on the pattern — so this control only picks how many platoons the
  * rotation uses and shows how many members are currently assigned to each.
  */
 
-import React from 'react';
+import React, { useId } from 'react';
 import { Users } from 'lucide-react';
+import { rotationCoverage } from '../../modules/scheduling/utils/rotationCoverage';
 
 interface MemberOption {
   id: string;
@@ -23,6 +24,8 @@ interface PlatoonSelectorProps {
   members: MemberOption[];
   platoons: string[];
   onPlatoonsChange: (platoons: string[]) => void;
+  /** The rotation being built, one entry per day: off, on, day or night. */
+  cycle: readonly string[];
 }
 
 const PLATOON_NAMES = ['A', 'B', 'C', 'D'];
@@ -30,7 +33,9 @@ const PLATOON_COUNT_OPTIONS = [2, 3, 4];
 
 const selectCls = 'form-input px-2 py-1.5 text-xs focus:ring-violet-500';
 
-export const PlatoonSelector: React.FC<PlatoonSelectorProps> = ({ members, platoons, onPlatoonsChange }) => {
+export const PlatoonSelector: React.FC<PlatoonSelectorProps> = ({ members, platoons, onPlatoonsChange, cycle }) => {
+  const countId = useId();
+  const coverage = rotationCoverage(cycle, platoons.length);
   const countForPlatoon = (p: string): number => members.filter((m) => m.platoon === p).length;
   const unassignedCount = members.filter((m) => !m.platoon).length;
 
@@ -41,8 +46,11 @@ export const PlatoonSelector: React.FC<PlatoonSelectorProps> = ({ members, plato
           <Users className="h-3.5 w-3.5" /> Platoons
         </h5>
         <div className="flex items-center gap-1.5">
-          <label className="text-theme-text-muted text-xs">Platoons</label>
+          <label htmlFor={countId} className="text-theme-text-muted text-xs">
+            Number of platoons
+          </label>
           <select
+            id={countId}
             value={platoons.length || 3}
             onChange={(e) => onPlatoonsChange(PLATOON_NAMES.slice(0, parseInt(e.target.value, 10)))}
             className={selectCls}
@@ -57,10 +65,25 @@ export const PlatoonSelector: React.FC<PlatoonSelectorProps> = ({ members, plato
       </div>
 
       <p className="text-theme-text-muted text-[11px]">
-        Each platoon runs the same cycle offset by a few days so exactly one is on duty per day. Members are assigned to
-        a platoon on their profile (Members &rarr; edit member); generated shifts are staffed from current platoon
-        membership.
+        Each platoon runs the same cycle, started a few days apart. Members are assigned to a platoon on their profile
+        (Members &rarr; edit member); generated shifts are staffed from current platoon membership.
       </p>
+
+      {coverage && coverage.fewest === 1 && coverage.most === 1 && (
+        <p className="text-theme-text-muted text-[11px]">Exactly one platoon is on duty for each shift.</p>
+      )}
+      {coverage && (coverage.fewest !== 1 || coverage.most !== 1) && (
+        <p className="alert-warning text-xs" role="status">
+          {platoons.length} platoons do not divide this cycle evenly:{' '}
+          {[
+            coverage.fewest === 0 ? 'some shifts have no platoon on duty and are not created' : '',
+            coverage.most > 1 ? `some shifts have ${coverage.most} platoons on duty together` : '',
+          ]
+            .filter(Boolean)
+            .join(', and ')}
+          . Change the number of platoons or the cycle for one platoon per shift.
+        </p>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {platoons.map((p) => {

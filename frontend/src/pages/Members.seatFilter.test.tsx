@@ -54,6 +54,10 @@ vi.mock('../modules/scheduling/utils/positionLabels', () => ({
   positionLabel: (seat: string) => (seat === 'driver' ? 'Driver/Operator' : seat),
 }));
 
+vi.mock('../modules/scheduling/services/shiftSettingsApi', () => ({
+  ensureShiftSettingsLoaded: () => Promise.resolve({}),
+}));
+
 vi.mock('../modules/scheduling/components/shiftTemplateTypes', () => ({
   getPositionOptions: () => [
     { value: 'officer', label: 'Officer' },

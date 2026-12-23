@@ -29,9 +29,9 @@ vi.mock('../modules/scheduling/services/api', () => ({
     getMySwapRequests: vi.fn().mockResolvedValue([]),
     getApprovedTimeOffFor: vi.fn().mockResolvedValue([]),
   },
-  // A pure helper the create form calls on the template list; the real one just
-  // flattens seats, so an empty list is a faithful stand-in for no template.
-  resolveTemplatePositions: () => [],
+  // A pure helper the create form calls on the template list; a plain seat list
+  // is handed back as it is, which is what the real one does with one.
+  resolveTemplatePositions: (positions?: unknown) => (Array.isArray(positions) ? (positions as unknown[]) : []),
 }));
 
 vi.mock('./scheduling/ShiftDetailPanel', () => ({
@@ -83,7 +83,8 @@ vi.mock('../stores/authStore', () => ({
 // The built-in shift types read the department's default minimum staffing;
 // the real accessor keys its cache on the auth store, mocked above as a hook.
 vi.mock('../modules/scheduling/services/shiftSettingsApi', () => ({
-  getCachedShiftSettings: () => ({ defaultMinStaffing: 4 }),
+  getCachedShiftSettings: () => ({ defaultMinStaffing: 4, customPositions: [] }),
+  ensureShiftSettingsLoaded: () => Promise.resolve({}),
 }));
 
 // Mock timezone hook
@@ -834,6 +835,89 @@ describe('SchedulingPage', () => {
 
       expect(await within(dialog).findByRole('option', { name: /Evening/ })).toBeInTheDocument();
       expect(within(dialog).getByLabelText('End Date')).toHaveValue('2099-03-06');
+    });
+
+    const TEMPLATE = {
+      id: 'tmpl-a',
+      name: 'Aardvark Watch',
+      is_active: true,
+      is_default: false,
+      start_time_of_day: '07:00',
+      end_time_of_day: '07:00',
+      duration_hours: 48,
+      min_staffing: 2,
+    };
+    const ENGINE = {
+      id: 'e1',
+      name: 'Engine 1',
+      unit_number: 'E1',
+      positions: [{ position: 'officer', required: true }],
+      min_staffing: 3,
+    };
+    const openForm = async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<SchedulingPage />);
+      await user.click(await screen.findByRole('button', { name: /Create Shift/ }));
+      return { user, dialog: await screen.findByRole('dialog', { name: 'Create Shift' }) };
+    };
+
+    it('shows the default template as the one chosen, not the first in the list', async () => {
+      useSchedulingStore.setState({
+        templates: [TEMPLATE, { ...TEMPLATE, id: 'tmpl-b', name: 'Bravo', is_default: true }] as never,
+        templatesLoaded: true,
+      });
+      const { dialog } = await openForm();
+
+      expect(within(dialog).getByLabelText('Shift Template')).toHaveValue('tmpl-b');
+    });
+
+    it('runs a 48-hour template for two days', async () => {
+      useSchedulingStore.setState({ templates: [TEMPLATE] as never, templatesLoaded: true });
+      const { dialog } = await openForm();
+      fireEvent.change(within(dialog).getByLabelText(/Start Date/), { target: { value: '2099-03-04' } });
+
+      expect(within(dialog).getByLabelText('End Date')).toHaveValue('2099-03-06');
+      expect(within(dialog).getByText(/2 days later/)).toBeInTheDocument();
+    });
+
+    describe('with a vehicle', () => {
+      beforeEach(() => {
+        useSchedulingStore.setState({ shiftApparatus: [ENGINE] as never });
+      });
+      afterEach(() => {
+        act(() => {
+          useSchedulingStore.setState({ shiftApparatus: [] });
+        });
+      });
+
+      it("creates the shift with the template's seats, as a pattern does", async () => {
+        useSchedulingStore.setState({
+          templates: [{ ...TEMPLATE, positions: [{ position: 'ems', required: true }] }] as never,
+          templatesLoaded: true,
+        });
+        const { user, dialog } = await openForm();
+        fireEvent.change(within(dialog).getByLabelText(/Start Date/), { target: { value: '2099-03-04' } });
+        await user.selectOptions(within(dialog).getByLabelText(/Apparatus/), 'e1');
+        expect(within(dialog).queryByText(/Positions on E1/)).not.toBeInTheDocument();
+        await user.click(within(dialog).getByRole('button', { name: 'Create Shift' }));
+        await waitFor(() => expect(mockCreateShift).toHaveBeenCalledTimes(1));
+
+        expect(mockCreateShift.mock.calls[0]?.[0]).toMatchObject({
+          positions: [{ position: 'ems', required: true }],
+          min_staffing: 2,
+        });
+      });
+
+      it('makes an event shift that rides no vehicle', async () => {
+        useSchedulingStore.setState({
+          templates: [{ ...TEMPLATE, category: 'event' }] as never,
+          templatesLoaded: true,
+        });
+
+        const payload = await createFromForm();
+
+        expect(payload).not.toHaveProperty('apparatus_id');
+      });
     });
 
     it('sends no template id for a built-in fallback template', async () => {

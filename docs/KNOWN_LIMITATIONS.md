@@ -9775,7 +9775,9 @@ remove those assignments and claims first.
   apparatus when the shift names none). The two diverge only when both carry
   seats and they differ; a seat offered from the apparatus list that the shift
   lacks is refused — 400 for a built-in seat, as before, and 422 for a custom
-  one.
+  one. ✅ **Resolved (2026-12-23).** `apparatus_positions` is now the shift's own
+  seats, and the apparatus's only when the shift names none, so the crew board
+  offers what the server grants.
 - **Server-rendered seat names use a title-cased token for a custom seat**
   (`position_label`), not the label chosen under Position Names — notification
   bodies and printed rosters read "Rescue Tech" for a seat the screens call

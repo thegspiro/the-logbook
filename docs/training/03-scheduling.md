@@ -4275,7 +4275,7 @@ and re-adds nothing to shifts.
 | Vehicle                                                              | Optional. Choose one of your department's vehicles, and its seats and minimum crew load from it. A department with no vehicles set up chooses a vehicle type instead, which loads that type's default seats from your settings |
 | Start and end times                                                  | The shift's hours. The length is worked out for you; you type it only for a shift longer than a day                                                      |
 | Colour                                                               | How the template's shifts are tinted                                                                                                                     |
-| **Smallest crew that can run**                                       | Required. Below this number the shift is flagged as running short                                                                                        |
+| **Smallest crew that can run**                                       | Required. Below this number the shift is flagged as running short. An Event / Special template with resources has no such box: its crew is every seat on its resources |
 | **Crew Positions**                                                   | The seats on every shift made from this template (not shown for Event / Special templates, which list resources instead)                                 |
 | **Set as default template**                                          | Makes this the template picked first                                                                                                                     |
 | **Open to all operational members regardless of rank or training**   | Any operational member may take any seat on these shifts                                                                                                 |
@@ -4313,14 +4313,13 @@ When a shift is made from a template, by hand or by a pattern, it copies the
 template's seats and its smallest crew size. The shift's crew board is built
 from them.
 
-> **The crew board prefers the vehicle's own riding positions.** In the full
+> **When the template names no seats, the vehicle's are used.** In the full
 > Apparatus module, each vehicle has crew positions in riding order, set on the
-> vehicle's form. The board shows those whenever the shift's vehicle has any,
-> and uses the shift's own seats when it has none. A shift created for a
-> vehicle with no seats given copies the vehicle's crew positions. The board's
-> subheading names the vehicle, for example "Crew positions for E-2", and adds
-> ", adjusted for this shift" when the shift has seats of its own. With seats
-> on neither, the shift has no crew board.
+> vehicle's form. A shift made from a template with no seats copies those, and
+> their smallest crew. The crew board always shows the shift's own seats, which
+> are the seats members can sign up for. Its subheading names the vehicle, for
+> example "Crew positions for E-2, as set for this shift". With seats on
+> neither, the shift has no crew board.
 
 The board is pictured under
 [Structured Position Slots & Decline Handling](#structured-position-slots--decline-handling).
@@ -4366,6 +4365,13 @@ The four basic pattern types in **Manual Setup**:
 | **Weekly**           | Shifts on the weekdays you pick      | Volunteer departments with set drill nights (for example Tuesdays) |
 | **Platoon Rotation** | Rotates on and off days in a cycle   | Career departments on 24/48, 48/96 or Kelly schedules             |
 | **Custom Dates**     | Only the dates you choose            | One-off details, special events, holiday cover                    |
+
+For **Custom Dates**, add each date on the form. A date before the start date
+or after the end date is refused, because the pattern would never reach it.
+For **Platoon Rotation**, enter **Days On** and **Days Off**; the rotation is
+the two added together. The form says whether exactly one platoon is on duty
+for each shift, and warns you when the number of platoons does not share the
+cycle evenly.
 
 **Weekly patterns can separate day and night shifts** _(2026-10-12)_. In Manual
 Setup, choose **Weekly**, then tick **Separate day and night shifts**. Each weekday
@@ -4631,9 +4637,10 @@ built-in defaults. **Save Settings** writes the whole page, so saving it would
 have replaced the department's own seats and vehicle defaults with that copy.
 
 **Reset asks first** _(2026-12-01)_. **Reset to defaults** opens **Reset shift
-settings?**: _"This replaces the department's custom positions and apparatus
-and resource defaults with the built-in ones, for everyone."_ Choose **Reset
-settings** to go ahead, or **Keep settings**. Before, one tap reset them.
+settings?**: _"This replaces the department's custom positions, default shift
+length and staffing, seat trainer cards, medical clearance rules, and
+apparatus and resource defaults with the built-in ones, for everyone."_ Choose
+**Reset settings** to go ahead, or **Keep settings**. Before, one tap reset them.
 
 ![Scheduling General settings with the Reset shift settings confirmation and the Keep settings and Reset settings buttons](./images/03-164-settings-reset-confirm.png)
 
@@ -5711,6 +5718,10 @@ drop-down list per open seat, so you can fill them all at once.
   loaded, the form says so with **Try again**, and **Create Shift** stays off
   until they load. Before, it could offer built-in shift types that were not
   your department's.
+- **A shift made by hand matches one a pattern makes.** It takes the
+  template's seats and smallest crew when the template has seats, and runs the
+  template's full length, so a 48-hour template ends two days later. An
+  **Event / Special** template can be used with no vehicle.
 - **A new, deactivated or deleted template shows in Create Shift at once**
   _(2026-11-27)_. Before, Create Shift kept its old list until the page was
   reloaded, and choosing a template that had since been deactivated was
@@ -5871,11 +5882,10 @@ chooses **Manual Setup** and fills in:
 | **Pattern Type**     | Platoon Rotation                     |
 | **Days On**          | 1                                    |
 | **Days Off**         | 2                                    |
-| **Rotation Cycle**   | 3                                    |
 | **Pattern Name**     | Station 1 24/48                      |
 | **Shift Template**   | Station 1 — 24-Hour Shift            |
 | **Start Date**       | April 1                              |
-| **Platoons**         | 3 (A, B and C)                       |
+| **Number of platoons** | 3 (A, B and C)                     |
 
 The **Start Date** is the day the cycle starts counting from. Platoon A works
 that day, B the next day, and C the day after. The platoon list shows how many

@@ -250,7 +250,7 @@ describe('TemplateFormModal administrative position access', () => {
       />
     );
 
-    await user.click(screen.getByRole('checkbox', { name: 'Allow administrative members for other' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Allow administrative members for Other' }));
     await user.click(screen.getByRole('button', { name: 'Save Template' }));
 
     expect(onSubmit).toHaveBeenCalledOnce();
@@ -698,5 +698,58 @@ describe('TemplateFormModal — an edit saves the rest, and closing asks first (
   it('counts the name toward its 200-character limit', () => {
     renderEdit();
     expect(screen.getByLabelText(/^Name/)).toHaveAttribute('maxLength', '200');
+  });
+});
+
+describe('TemplateFormModal shows what will be saved', () => {
+  const open = (initial: Record<string, unknown>) => {
+    const onSubmit = vi.fn<(data: Record<string, unknown>) => Promise<void>>().mockResolvedValue(undefined);
+    renderWithRouter(
+      <TemplateFormModal
+        isOpen
+        onClose={vi.fn()}
+        onSubmit={onSubmit}
+        title="Edit template"
+        apparatusOptions={[]}
+        apparatusSource="default"
+        initialData={{ ...emptyTemplateForm, name: 'Day Shift', ...initial }}
+      />
+    );
+    return onSubmit;
+  };
+  const EVENT = {
+    category: 'event',
+    min_staffing: '9',
+    resources: [
+      { type: 'engine', label: 'Engine', quantity: 2, positions: ['officer', 'driver'] },
+      { type: 'tent', label: 'Aid tent', quantity: 1, positions: ['ems'] },
+    ],
+  };
+
+  it('names a stored seat the list does not offer', () => {
+    open({ positions: [{ position: 'captain', required: true }] });
+
+    expect(screen.getByRole('combobox', { name: /seat 1|position 1/i })).toHaveDisplayValue('Captain');
+  });
+
+  it("asks for no smallest crew on an event, whose crew is its resources' seats", async () => {
+    const user = userEvent.setup();
+    const onSubmit = open(EVENT);
+
+    expect(screen.queryByLabelText(/smallest crew/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Total staffing: 5 personnel/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^save|^create/i }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ min_staffing: 5 });
+  });
+
+  it('removes a resource without saving the template', async () => {
+    const user = userEvent.setup();
+    const onSubmit = open(EVENT);
+
+    await user.click(screen.getByRole('button', { name: 'Remove Aid tent' }));
+
+    expect(screen.queryByRole('button', { name: 'Remove Aid tent' })).not.toBeInTheDocument();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });

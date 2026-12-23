@@ -1106,8 +1106,12 @@ class SchedulingService:
             shift_dict["apparatus_name"] = a.name
             shift_dict["apparatus_unit_number"] = a.unit_number
             shift_dict["apparatus_type"] = a.apparatus_type
-            app_slots = self.normalize_positions(a.positions)
-            shift_dict["apparatus_positions"] = app_slots or shift_slots or None
+            # The shift's own seats first: they are what signup, assignment
+            # and the open-seat count are held to. Offering the vehicle's over
+            # them put seats on the crew board that the server then refused.
+            shift_dict["apparatus_positions"] = (
+                shift_slots or self.normalize_positions(a.positions) or None
+            )
             if shift_dict.get("min_staffing") is None:
                 shift_dict["min_staffing"] = a.min_staffing
         else:
@@ -2942,23 +2946,18 @@ class SchedulingService:
         """
         # Resolve the seats the crew board actually renders, which is what
         # `_enrich_shift_dict` puts on the wire as `apparatus_positions`: the
-        # apparatus's riding positions when it has them, the shift's own
-        # otherwise. Reading `apparatus.positions` alone left the designated
-        # officer off the board entirely on any department using the full
-        # Apparatus module — that module deliberately does not model riding
-        # positions, so the fallback is the only path there, and the panel
-        # named a Shift Officer who held no seat and appeared on no roster.
-        slots: List[Dict[str, Any]] = []
+        # shift's own when it has them, the apparatus's riding positions
+        # otherwise. Reading only one of the two left the designated officer
+        # off the board, named as Shift Officer but holding no seat.
+        slots = self.normalize_positions(shift.positions)
         apparatus_id = shift.apparatus_id
-        if apparatus_id:
+        if apparatus_id and not slots:
             apparatus_map = await self._get_apparatus_map(
                 organization_id, [apparatus_id]
             )
             apparatus = apparatus_map.get(apparatus_id)
             if apparatus:
                 slots = self.normalize_positions(apparatus.positions)
-        if not slots:
-            slots = self.normalize_positions(shift.positions)
         if not slots:
             return
 

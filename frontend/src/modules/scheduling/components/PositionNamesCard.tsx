@@ -96,19 +96,21 @@ export const PositionNamesCard: React.FC<PositionNamesCardProps> = ({
 
   const removeCustomPosition = (val: string) => {
     onSettingsChange((prev) => {
-      // The seat's trainer card goes with it (Seat trainers card). Left in the
-      // map it would be saved for a seat that no longer exists, and would
-      // attach itself to a different seat later added under the same key. A
-      // custom entry that spells a built-in seat leaves that seat's card be.
+      // The seat's trainer card and medical clearance rule go with it. Left
+      // behind they would be saved for a seat that no longer exists, and would
+      // attach themselves to a different seat later added under the same key.
+      // A custom entry that spells a built-in seat leaves that seat's be.
+      const stillDefined = BUILTIN_POSITIONS.some((p) => p.value === val) || POSITION_LABELS[val] !== undefined;
       const trainerQualifications = { ...prev.trainerQualifications };
-      if (!BUILTIN_POSITIONS.some((p) => p.value === val) && POSITION_LABELS[val] === undefined) {
-        delete trainerQualifications[val];
-      }
+      if (!stillDefined) delete trainerQualifications[val];
       return {
         ...prev,
         customPositions: prev.customPositions.filter((p) => p.value !== val),
         enabledPositions: prev.enabledPositions.filter((p) => p !== val),
         trainerQualifications,
+        medicalClearancePositions: stillDefined
+          ? prev.medicalClearancePositions
+          : prev.medicalClearancePositions.filter((p) => p !== val),
       };
     });
   };

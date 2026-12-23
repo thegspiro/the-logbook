@@ -256,7 +256,7 @@ export const CallTypesCard: React.FC<CallTypesCardProps> = ({ types, usage, lock
                   {used > 0
                     ? `${used} call${used === 1 ? '' : 's'} on record`
                     : isLocked
-                      ? 'named by a filed shift report'
+                      ? 'named by a filed shift report or a training requirement'
                       : 'no calls on record'}
                 </p>
               </div>
@@ -282,7 +282,7 @@ export const CallTypesCard: React.FC<CallTypesCardProps> = ({ types, usage, lock
                     used > 0
                       ? 'This type has calls filed under it. Turn it off to retire it instead — deleting it would leave those calls unlabelled.'
                       : isLocked
-                        ? 'A filed shift report still names this type. Turn it off to retire it instead — deleting it would leave that report unlabelled.'
+                        ? 'A filed shift report or a training requirement still names this type. Turn it off to retire it instead — deleting it would leave that record unlabelled.'
                         : 'Delete this type'
                   }
                   onClick={() => {
