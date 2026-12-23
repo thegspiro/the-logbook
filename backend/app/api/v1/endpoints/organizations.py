@@ -22,6 +22,7 @@ from fastapi.responses import Response
 from loguru import logger
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.api.dependencies import (
     _collect_user_permissions,
@@ -32,6 +33,7 @@ from app.api.dependencies import (
     request_access_token,
     require_permission,
     require_stepup,
+    retained_user_permissions,
     user_has_permission,
 )
 from app.api.v1.email_test_helper import (
@@ -46,7 +48,7 @@ from app.core.database import get_db
 from app.core.security_middleware import check_rate_limit, get_client_ip
 from app.core.utils import ensure_found, handle_service_errors, safe_error_detail
 from app.models.passkey import UserPasskey
-from app.models.user import ACTIVE_ACCOUNT_STATUSES, Role, User
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
 from app.schemas.organization import (
     AppearanceSettings,
     AuthSettings,
@@ -75,6 +77,7 @@ from app.services.branding_service import reset_branding_cache
 from app.services.member_shift_release_service import (
     release_seats_the_suspension_policy_forbids,
 )
+from app.services.mfa_policy import is_privileged
 from app.services.org_template_service import OrgTemplateService
 from app.services.organization_service import OrganizationService
 from app.services.upload_scanning import scan_and_validate_logo
@@ -91,7 +94,10 @@ router = APIRouter()
 # admin to look something over, and only the admin can say they did. Every
 # other item derives completion from entity counts and must not be hand-waved
 # complete, so acknowledgment is restricted to this set.
-REVIEW_CHECKLIST_KEYS = {"org_settings", "modules"}
+#
+# "roles" is here because setup seeds the default positions: a count of them is
+# met before anyone has looked at one.
+REVIEW_CHECKLIST_KEYS = {"org_settings", "modules", "roles"}
 
 # Modules the setup wizard offers that deliberately get no checklist item of
 # their own, and why. Everything else it offers must add one, so a department
@@ -1327,21 +1333,22 @@ async def get_setup_checklist(
         )
     ).scalar() or 0
 
-    # A passkey is a second factor as much as the authenticator app is.
+    # The step asks for the administrators, so one member with MFA must not
+    # finish it. Who counts is the sign-in policy's own answer. A passkey is a
+    # second factor as much as the authenticator app is.
     has_passkey = select(UserPasskey.id).where(UserPasskey.user_id == User.id).exists()
-    mfa_user_count = (
+    mfa_status = (
         await db.execute(
-            select(func.count())
-            .select_from(User)
-            .where(*current_member, or_(User.mfa_enabled.is_(True), has_passkey))
+            select(User, or_(User.mfa_enabled.is_(True), has_passkey))
+            .options(selectinload(User.positions))
+            .where(*current_member)
         )
-    ).scalar() or 0
-
-    role_count = (
-        await db.execute(
-            select(func.count()).select_from(Role).where(Role.organization_id == org_id)
-        )
-    ).scalar() or 0
+    ).all()
+    administrators_enrolled = [
+        bool(enrolled)
+        for member, enrolled in mfa_status
+        if is_privileged(retained_user_permissions(member))
+    ]
 
     # Count from both BasicApparatus and full Apparatus tables
     basic_apparatus_count = (
@@ -1560,9 +1567,10 @@ async def get_setup_checklist(
             description="Verify role assignments and fine-tune permissions for each role in your department.",
             path="/settings/roles",
             category="essential",
-            is_complete=role_count >= 2,
-            count=role_count,
+            is_complete="roles" in acknowledged,
+            count=0,
             required=True,
+            kind="review",
         ),
         SetupChecklistItem(
             key="apparatus",
@@ -1591,7 +1599,7 @@ async def get_setup_checklist(
         SetupChecklistItem(
             key="org_settings",
             title="Review Organization Settings",
-            description="Verify department contact info, membership ID format, and contact visibility preferences.",
+            description="Verify the department name, logo, timezone, contact details and addresses.",
             path="/settings",
             category="essential",
             is_complete="org_settings" in acknowledged,
@@ -1643,11 +1651,11 @@ async def get_setup_checklist(
         SetupChecklistItem(
             key="mfa",
             title="Enable Multi-Factor Authentication",
-            description="Turn on MFA for administrators. This system holds protected health information, and admin accounts are the highest-value target.",
+            description="Every administrator needs MFA or a passkey on their own account. This system holds protected health information, and admin accounts are the highest-value target.",
             path="/account?tab=security",
             category="essential",
-            is_complete=mfa_user_count > 0,
-            count=mfa_user_count,
+            is_complete=bool(administrators_enrolled) and all(administrators_enrolled),
+            count=sum(administrators_enrolled),
             required=True,
         ),
     ]

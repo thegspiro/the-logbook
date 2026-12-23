@@ -34,7 +34,6 @@ import { useAuthStore } from '../../../stores/authStore';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { mapServerFieldErrors } from '../../../utils/serverFieldErrors';
 import { formatCalendarDate, formatTimeOfDay } from '../../../utils/dateFormatting';
 import { SCREENING_TYPE_LABELS, SCREENING_STATUS_LABELS, SCREENING_STATUS_COLORS, SCREENING_INFO_PATH } from '../types';
 import type {
@@ -127,51 +126,53 @@ export const MedicalScreeningPage: React.FC = () => {
   const expiringWithin30 = expiringScreenings.filter(
     (screening) => (screening.days_until_expiration ?? Infinity) <= 30
   );
+  // The list also carries screenings already past due but inside their grace
+  // period, which are not "expiring in the next 30 days".
+  const pastDue = expiringWithin30.filter((screening) => (screening.days_until_expiration ?? 0) < 0).length;
+  const comingDue = expiringWithin30.length - pastDue;
+  const countOf = (n: number) => `${n} screening${n === 1 ? '' : 's'}`;
+
+  // What is due follows from the records and requirements, so a save or delete
+  // changes it. 60 days, as the retry below: the Compliance tab shares the list.
+  const refreshExpiring = useCallback(() => void fetchExpiringScreenings(60), [fetchExpiringScreenings]);
 
   const handleSaveRequirement = useCallback(
     async (data: ScreeningRequirementCreate | ScreeningRequirementUpdate, options?: ScreeningSaveOptions) => {
-      try {
-        if (editingRequirement) {
-          await updateRequirement(editingRequirement.id, data);
-          if (!options?.keepOpen) toast.success('Requirement updated');
-        } else {
-          await createRequirement(data as ScreeningRequirementCreate);
-          toast.success('Requirement created');
-        }
-        // A partial save: the form stays open with the refused fields flagged.
-        if (options?.keepOpen) return;
-        setShowRequirementForm(false);
-        setEditingRequirement(null);
-      } catch (err: unknown) {
-        // A validation refusal goes back to the form, which puts it on its field.
-        if (mapServerFieldErrors(err, {})) throw err;
-        toast.error(getErrorMessage(err, 'Failed to save requirement'));
+      // A refusal is the form's to show: it says "Saved, except…" and "Record
+      // saved" on the strength of this resolving.
+      if (editingRequirement) {
+        await updateRequirement(editingRequirement.id, data);
+        if (!options?.keepOpen) toast.success('Requirement updated');
+      } else {
+        await createRequirement(data as ScreeningRequirementCreate);
+        toast.success('Requirement created');
       }
+      refreshExpiring();
+      // A partial save: the form stays open with the refused fields flagged.
+      if (options?.keepOpen) return;
+      setShowRequirementForm(false);
+      setEditingRequirement(null);
     },
-    [editingRequirement, createRequirement, updateRequirement]
+    [editingRequirement, createRequirement, updateRequirement, refreshExpiring]
   );
 
   const handleSaveRecord = useCallback(
     async (data: ScreeningRecordCreate | ScreeningRecordUpdate, options?: ScreeningSaveOptions) => {
-      try {
-        if (editingRecord) {
-          await updateRecord(editingRecord.id, data);
-          if (!options?.keepOpen) toast.success('Record updated');
-        } else {
-          await createRecord(data as ScreeningRecordCreate);
-          toast.success('Record created');
-        }
-        // A partial save: the form stays open with the refused fields flagged.
-        if (options?.keepOpen) return;
-        setShowRecordForm(false);
-        setEditingRecord(null);
-      } catch (err: unknown) {
-        // A validation refusal goes back to the form, which puts it on its field.
-        if (mapServerFieldErrors(err, {})) throw err;
-        toast.error(getErrorMessage(err, 'Failed to save record'));
+      // A refusal is the form's to show; see handleSaveRequirement.
+      if (editingRecord) {
+        await updateRecord(editingRecord.id, data);
+        if (!options?.keepOpen) toast.success('Record updated');
+      } else {
+        await createRecord(data as ScreeningRecordCreate);
+        toast.success('Record created');
       }
+      refreshExpiring();
+      // A partial save: the form stays open with the refused fields flagged.
+      if (options?.keepOpen) return;
+      setShowRecordForm(false);
+      setEditingRecord(null);
     },
-    [editingRecord, createRecord, updateRecord]
+    [editingRecord, createRecord, updateRecord, refreshExpiring]
   );
 
   const handleDelete = useCallback(async () => {
@@ -187,6 +188,7 @@ export const MedicalScreeningPage: React.FC = () => {
         await deleteRecord(deleteTarget.id);
         toast.success('Record deleted');
       }
+      refreshExpiring();
     } catch (err: unknown) {
       toast.error(
         getErrorMessage(err, `Failed to delete ${deleteTarget.type === 'requirement' ? 'requirement' : 'record'}`)
@@ -195,7 +197,7 @@ export const MedicalScreeningPage: React.FC = () => {
       setDeleting(false);
     }
     setDeleteTarget(null);
-  }, [deleteTarget, deleting, deleteRequirement, deleteRecord]);
+  }, [deleteTarget, deleting, deleteRequirement, deleteRecord, refreshExpiring]);
 
   const tabs: { id: Tab; label: string; icon: React.ElementType }[] = [
     { id: 'requirements', label: 'Requirements', icon: Shield },
@@ -253,7 +255,10 @@ export const MedicalScreeningPage: React.FC = () => {
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-700 dark:text-amber-400" />
             <span className="text-sm font-medium text-amber-800 dark:text-amber-300">
-              {expiringWithin30.length} screening{expiringWithin30.length === 1 ? '' : 's'} expiring in the next 30 days
+              {[
+                ...(comingDue > 0 ? [`${countOf(comingDue)} expiring in the next 30 days`] : []),
+                ...(pastDue > 0 ? [`${countOf(pastDue)} past due and in the grace period`] : []),
+              ].join(', ')}
             </span>
           </div>
         </div>

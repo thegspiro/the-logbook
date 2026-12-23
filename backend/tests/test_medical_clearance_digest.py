@@ -384,6 +384,20 @@ class TestWhoIsListed:
             Uncleared(day, "Uncleared Crew", "Firefighter"),
         ]
 
+    async def test_the_subject_counts_members_not_their_seats(
+        self, db_session, mailer, viewers
+    ):
+        scene = await _department(db_session, viewers)
+        await _seat(db_session, scene.org, scene.uncleared, days=3)
+        await _seat(db_session, scene.org, scene.uncleared, days=4)
+        await db_session.commit()
+
+        counts = await MedicalClearanceDigestService(db_session).send_digest(
+            scene.org, TODAY
+        )
+
+        assert counts["members_listed"] == 1
+
     async def test_one_member_in_two_shifts_of_one_day_is_listed_once(
         self, db_session, mailer, viewers
     ):

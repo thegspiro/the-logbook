@@ -470,6 +470,8 @@ export interface MyScreenings {
   items: MyScreeningItem[];
   /** The department credits physicals to an admin-hours category. */
   claims_admin_hours: boolean;
+  /** After booking an appointment: whether its confirmation email went out. Null when none was asked for. */
+  confirmation_sent?: boolean | null | undefined;
 }
 
 export interface MyScreeningCompleted extends MyScreenings {

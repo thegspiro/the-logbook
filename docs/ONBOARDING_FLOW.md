@@ -1181,7 +1181,8 @@ while any step is outstanding.
 
 **Essential items**: members, roles, apparatus, stations/locations,
 organization settings, enabled modules, member sign-ins, SOPs and policies,
-first event, and MFA.
+first event, and MFA. The MFA step is done when every administrator (the
+members the sign-in policy requires MFA of) has MFA or a passkey.
 
 **Module items** appear only when the module is enabled: shift templates,
 training courses and requirements, inventory categories, medical supply
@@ -1198,7 +1199,7 @@ enableable and then silently empty, with nothing telling the department its
 catalog was the problem.
 
 Items are either `kind: "auto"` (derived from entity counts) or `kind:
-"review"` (`org_settings`, `modules` — no measurable signal, completed by the
+"review"` (`roles`, `org_settings`, `modules` — no measurable signal, completed by the
 admin acknowledging them via
 `POST /api/v1/organization/setup-checklist/{item_key}/acknowledge`).
 
@@ -2256,7 +2257,7 @@ Before deploying to production:
 
 ### Startup Experience
 
-- **Enhanced Initialization Messaging**: OnboardingCheck page now explains 25-30 minute first-time startup (10-30 seconds on subsequent restarts)
+- **Enhanced Initialization Messaging**: OnboardingCheck page now explains the first-time startup wait, usually 7 to 10 minutes (10-30 seconds on subsequent restarts)
   - Shows database connection retry attempts (up to 20 attempts)
   - Displays migration progress with detailed count (38 migrations)
   - Explains what features are being set up (membership, training, events, elections, inventory, audit logs)

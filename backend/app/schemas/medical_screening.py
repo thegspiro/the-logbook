@@ -626,6 +626,11 @@ class MyScreenings(BaseModel):
         description="The department credits physicals to an admin-hours "
         "category, so marking one done may claim the time spent."
     )
+    confirmation_sent: Optional[bool] = Field(
+        default=None,
+        description="After booking an appointment: whether its confirmation "
+        "email went out. Null when none was asked for.",
+    )
 
 
 class MyAppointmentSet(BaseModel):
