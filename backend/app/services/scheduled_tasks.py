@@ -6,7 +6,9 @@ Defines recurring tasks that should be triggered by an external scheduler
 
 Each task is exposed as an async function that can be called from a
 management command or API endpoint. The recommended cron schedule is
-documented in the SCHEDULE dict below.
+documented in the SCHEDULE dict below, which is the complete list: the crontab
+here shows the common tasks only, so a host that schedules them itself must add
+the rest from SCHEDULE.
 
 Recommended crontab (add to host or container cron):
 -----------------------------------------------------
@@ -194,6 +196,7 @@ from app.models.event import (
 )
 from app.models.inventory import MEDICAL_ITEM_TYPES
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.schemas.reminder_limits import MAX_REMINDER_LEAD_HOURS
 from app.services.call_tracking_service import CallTrackingService
 from app.services.email_policy import (
     DepartmentRequired,
@@ -1783,6 +1786,16 @@ async def run_membership_auto_purge(db: AsyncSession) -> Dict[str, Any]:
     return await _for_each_org(db, "membership_auto_purge", _process)
 
 
+def _due_phrase(days_until: int) -> str:
+    if days_until < 0:
+        return "overdue"
+    if days_until == 0:
+        return "due today"
+    if days_until == 1:
+        return "due tomorrow"
+    return f"due in {days_until} days"
+
+
 async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
     """
     Send reminders for action items approaching or past their due dates.
@@ -1846,9 +1859,7 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
                     from app.core.utils import generate_uuid
                     from app.models.notification import NotificationLog
 
-                    urgency = (
-                        "overdue" if days_until < 0 else f"due in {days_until} day(s)"
-                    )
+                    urgency = _due_phrase(days_until)
                     log = NotificationLog(
                         id=generate_uuid(),
                         organization_id=item.organization_id,
@@ -1935,9 +1946,7 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
                     from app.core.utils import generate_uuid
                     from app.models.notification import NotificationLog
 
-                    urgency = (
-                        "overdue" if days_until < 0 else f"due in {days_until} day(s)"
-                    )
+                    urgency = _due_phrase(days_until)
                     log = NotificationLog(
                         id=generate_uuid(),
                         organization_id=(
@@ -2083,8 +2092,11 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
             except Exception:
                 org_tz = ZoneInfo("America/New_York")
 
-            # Look ahead up to 168 hours (max reminder window)
-            max_lookahead = now + timedelta(hours=168)
+            # A day-level reminder goes out at the department's reminder time on
+            # its day, which can be most of a day more than its hours before a
+            # late event: a one-week reminder at noon for an evening event is
+            # due 175 hours ahead.
+            max_lookahead = now + timedelta(hours=MAX_REMINDER_LEAD_HOURS + 24)
 
             events_result = await db.execute(
                 select(Event)
@@ -4153,6 +4165,12 @@ async def run_end_of_shift_checklist_reminders(
     return await _for_each_org(db, "end_of_shift_checklist_reminders", process)
 
 
+OUTREACH_HOURS_NOTE = (
+    "These are not shift hours. Any outreach hours are credited through the "
+    "event when its attendance is finalized, and may differ from this figure."
+)
+
+
 async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
     """
     Send each member who attended a shift a personalized end-of-shift
@@ -4338,7 +4356,12 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                     select(
                         ShiftCompletionReport.id,
                         ShiftCompletionReport.trainee_id,
-                    ).where(ShiftCompletionReport.shift_id == str(shift.id))
+                    ).where(
+                        ShiftCompletionReport.shift_id == str(shift.id),
+                        # Close-out drafts a report for each trainee; until it
+                        # is approved they can neither open nor acknowledge it.
+                        ShiftCompletionReport.review_status == "approved",
+                    )
                 )
                 report_by_trainee = {str(r[1]): str(r[0]) for r in rep_result.all()}
 
@@ -4414,10 +4437,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                         # figure as credit told an early arrival too much.
                         summary_lines[1:] = [
                             f"Time recorded on the signup sheet: {hours} "
-                            f"hours. These are not shift hours. Any outreach "
-                            f"hours are credited through the event when its "
-                            f"attendance is finalized, and may differ from "
-                            f"this figure."
+                            f"hours. {OUTREACH_HOURS_NOTE}"
                         ]
                     if apparatus_name:
                         summary_lines.insert(1, f"Apparatus: {apparatus_name}")
@@ -4508,6 +4528,16 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
 
                             full_url = f"{settings.FRONTEND_URL}{action_url}"
 
+                            hours_label = (
+                                "Time on the signup sheet"
+                                if wording.is_outreach
+                                else "Hours"
+                            )
+                            outreach_html = (
+                                f"<p>{_html.escape(OUTREACH_HOURS_NOTE)}</p>"
+                                if wording.is_outreach
+                                else ""
+                            )
                             details_rows = [
                                 "<tr><td style='padding:2px 8px;color:#555'>"
                                 "Date</td>"
@@ -4520,16 +4550,19 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                 f"{_html.escape(time_range)}"
                                 "</strong></td></tr>",
                                 "<tr><td style='padding:2px 8px;color:#555'>"
-                                "Hours</td>"
+                                f"{hours_label}</td>"
                                 f"<td style='padding:2px 8px'><strong>"
                                 f"{hours}"
                                 "</strong></td></tr>",
-                                "<tr><td style='padding:2px 8px;color:#555'>"
-                                "Calls</td>"
-                                f"<td style='padding:2px 8px'><strong>"
-                                f"{call_count}"
-                                "</strong></td></tr>",
                             ]
+                            if not wording.is_outreach:
+                                details_rows.append(
+                                    "<tr><td style='padding:2px 8px;color:#555'>"
+                                    "Calls</td>"
+                                    f"<td style='padding:2px 8px'><strong>"
+                                    f"{call_count}"
+                                    "</strong></td></tr>"
+                                )
                             if apparatus_name:
                                 details_rows.insert(
                                     0,
@@ -4616,6 +4649,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                     "summary of what was recorded:</p>"
                                     f"{preliminary_html}"
                                     f"{details_html}"
+                                    f"{outreach_html}"
                                     f"{call_types_html}"
                                     f"{report_html}"
                                     "<p style='text-align: center;'>"
@@ -4633,8 +4667,13 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                         if apparatus_name
                                         else ""
                                     )
-                                    + f"Hours recorded: {hours}\n"
-                                    f"Calls responded: {call_count}\n"
+                                    + (
+                                        f"{hours_label}: {hours} hours\n"
+                                        f"{OUTREACH_HOURS_NOTE}\n"
+                                        if wording.is_outreach
+                                        else f"Hours recorded: {hours}\n"
+                                        f"Calls responded: {call_count}\n"
+                                    )
                                     + (
                                         "Call types: "
                                         + _format_call_type_rollup(call_type_rollup)
@@ -4768,13 +4807,21 @@ async def run_trainee_report_escalation(db: AsyncSession) -> Dict[str, Any]:
             max_reminders = int(fu_cfg.get("max_reminders", 3))
             cutoff = now - timedelta(days=ack_days)
 
-            # Find unacknowledged approved reports created before cutoff
+            # Find approved reports still unacknowledged at the cutoff
             rep_result = await db.execute(
                 select(ShiftCompletionReport)
                 .where(ShiftCompletionReport.organization_id == str(org.id))
                 .where(ShiftCompletionReport.review_status == "approved")
                 .where(ShiftCompletionReport.trainee_acknowledged.is_(False))
-                .where(ShiftCompletionReport.created_at <= cutoff)
+                # The wait starts when the trainee could first see the report:
+                # its approval, where it went through review.
+                .where(
+                    func.coalesce(
+                        ShiftCompletionReport.reviewed_at,
+                        ShiftCompletionReport.created_at,
+                    )
+                    <= cutoff
+                )
             )
             reports = list(rep_result.scalars().all())
             if not reports:
@@ -4811,7 +4858,8 @@ async def run_trainee_report_escalation(db: AsyncSession) -> Dict[str, Any]:
 
                 trainee = report.trainee
                 officer = report.officer
-                if not trainee:
+                # A member who has left has nobody to acknowledge for.
+                if not trainee or not trainee.is_active:
                     continue
 
                 shift_date_str = (
@@ -4907,8 +4955,9 @@ async def run_trainee_report_escalation(db: AsyncSession) -> Dict[str, Any]:
                 officer_subject = f"Trainee report unacknowledged — {shift_date_str}"
                 officer_message = (
                     f"{trainee.display_name or trainee.email or 'Trainee'} "
-                    f"has not acknowledged the shift report you filed for "
-                    f"{shift_date_str} ({ack_days}+ days overdue)."
+                    f"has not acknowledged their shift report for "
+                    f"{shift_date_str}, which has been waiting at least "
+                    f"{ack_days} day{'s' if ack_days != 1 else ''}."
                 )
                 officer_recipients = set()
                 if officer:
@@ -5000,11 +5049,12 @@ def _format_relative_time(event_time: datetime, now: datetime) -> str:
     hours = delta.total_seconds() / 3600
     if hours < 1:
         minutes = int(delta.total_seconds() / 60)
-        return f"in {minutes} minutes"
+        return f"in {minutes} minute{'s' if minutes != 1 else ''}"
     elif hours < 24:
-        return f"in {int(hours)} hour{'s' if int(hours) != 1 else ''}"
+        whole = round(hours)
+        return f"in {whole} hour{'s' if whole != 1 else ''}"
     else:
-        days = int(hours / 24)
+        days = round(hours / 24)
         return f"in {days} day{'s' if days != 1 else ''}"
 
 
@@ -7835,7 +7885,11 @@ async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
     from app.models.event import Event
     from app.models.notification import NotificationChannel, NotificationLog
     from app.services.email_service import EmailService
-    from app.services.email_template_service import EmailTemplateService
+    from app.services.email_template_service import (
+        DEFAULT_SERIES_END_REMINDER_HTML,
+        DEFAULT_SERIES_END_REMINDER_SUBJECT,
+        DEFAULT_SERIES_END_REMINDER_TEXT,
+    )
     from app.services.event_organizer_service import EventOrganizerService
 
     now = datetime.now(dt_timezone.utc)
@@ -7882,7 +7936,6 @@ async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
                 continue
 
             email_service = EmailService(organization=org)
-            template_service = EmailTemplateService(db)
             organizer_service = EventOrganizerService(db)
 
             for event in events:
@@ -7934,12 +7987,6 @@ async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
 
                 event_url = f"{settings.FRONTEND_URL}/events/{event.id}"
 
-                # Try to load custom template
-                template = await template_service.get_template(
-                    str(org.id),
-                    EmailTemplateType.SERIES_END_REMINDER,
-                )
-
                 for recipient in recipients:
                     prefs = recipient.notification_preferences or {}
                     user_name = recipient.display_name
@@ -7956,7 +8003,8 @@ async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
                             message=(
                                 f'The recurring event series "{event.title}" '
                                 f"({pattern_label}) ends on {series_end_str} "
-                                f"with {remaining} occurrence(s) remaining."
+                                f"with {remaining} occurrence"
+                                f"{'' if remaining == 1 else 's'} remaining."
                             ),
                             action_url=f"/events/{event.id}",
                             delivered=True,
@@ -7983,25 +8031,20 @@ async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
                                 "event_url": event_url,
                             }
 
-                            if template:
-                                subject, html_body, text_body = template_service.render(
-                                    template, context, org
-                                )
-                            else:
-                                from app.services.email_template_service import (
-                                    DEFAULT_SERIES_END_REMINDER_HTML,
-                                    DEFAULT_SERIES_END_REMINDER_SUBJECT,
-                                    DEFAULT_SERIES_END_REMINDER_TEXT,
-                                )
-
-                                subject = DEFAULT_SERIES_END_REMINDER_SUBJECT
-                                html_body = DEFAULT_SERIES_END_REMINDER_HTML
-                                text_body = DEFAULT_SERIES_END_REMINDER_TEXT
-                                for key, val in context.items():
-                                    placeholder = "{{" + key + "}}"
-                                    subject = subject.replace(placeholder, val)
-                                    html_body = html_body.replace(placeholder, val)
-                                    text_body = text_body.replace(placeholder, val)
+                            # None when the department switched this email
+                            # off: the bell above stands, nothing is sent.
+                            rendered = await email_service._render_unless_switched_off(
+                                template_type=EmailTemplateType.SERIES_END_REMINDER,
+                                context=context,
+                                db=db,
+                                organization_id=str(org.id),
+                                default_subject=DEFAULT_SERIES_END_REMINDER_SUBJECT,
+                                default_html=DEFAULT_SERIES_END_REMINDER_HTML,
+                                default_text=DEFAULT_SERIES_END_REMINDER_TEXT,
+                            )
+                            if rendered is None:
+                                continue
+                            subject, html_body, text_body = rendered
 
                             success, _ = await email_service.send_email(
                                 to_emails=[recipient.email],
@@ -8474,11 +8517,16 @@ async def run_shift_auto_checkout(db: AsyncSession) -> Dict[str, Any]:
             open_att_map: dict[str, list[ShiftAttendance]] = {}
             if shift_ids:
                 att_res = await db.execute(
-                    select(ShiftAttendance).where(
+                    # Locked and re-read: a member may be tapping Check out as
+                    # this runs, and their time is the one to keep.
+                    select(ShiftAttendance)
+                    .where(
                         ShiftAttendance.shift_id.in_(shift_ids),
                         ShiftAttendance.checked_in_at.isnot(None),
                         ShiftAttendance.checked_out_at.is_(None),
                     )
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
                 for att in att_res.scalars().all():
                     open_att_map.setdefault(str(att.shift_id), []).append(att)
@@ -8595,6 +8643,7 @@ async def run_shift_auto_checkout(db: AsyncSession) -> Dict[str, Any]:
                 org_id,
                 e,
             )
+            await persist_task_error_log(org_id, "Shift auto-checkout", e)
             # Orgs share one session: without this rollback a failed flush
             # leaves the session unusable and every *later* org in this run
             # fails too. Mirrors _for_each_org.
@@ -10173,6 +10222,15 @@ _ACTIVITY_KEYS = (
     "total_processed",
     "alerts_sent",
     "total_emails_sent",
+    # What _for_each_org reports.
+    "total",
+    "total_reminders",
+    "total_in_app_reminders",
+    "total_escalations",
+    "total_auto_checkouts",
+    "total_created",
+    "total_generated",
+    "total_resent",
     "deleted",
     "advanced",
 )
