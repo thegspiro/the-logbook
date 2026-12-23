@@ -67,6 +67,7 @@ from app.services import shift_history_import_engine as engine
 from app.services.call_tracking_service import CallTrackingService
 from app.services.pre_shift_work_service import PreShiftWorkService
 from app.services.scheduling_service import SchedulingService
+from app.utils.csv_reading import readable_csv
 from app.utils.org_timezone import scheduling_timezone
 from app.utils.positions import (
     CANONICAL_POSITIONS,
@@ -116,21 +117,18 @@ def decode_upload(contents: bytes) -> str:
         return contents.decode("latin-1")
 
 
-def read_csv(text: str) -> Tuple[List[str], List[Dict[str, str]]]:
-    """Header row and data rows, refusing what cannot be imported faithfully."""
-    # The parser's own refusals (a cell over its 128 KiB field limit, a NUL
-    # byte) are csv.Error, not ValueError, so they reached the upload route as
-    # a bare 500 rather than as something wrong with the file.
-    try:
+def read_csv(text: str) -> Tuple[List[str], List[Tuple[int, Dict[str, str]]]]:
+    """Header row, and data rows with the line each is on in the file.
+
+    Refuses what cannot be imported faithfully.
+    """
+    with readable_csv():
         return _read_csv_rows(text)
-    except csv.Error as exc:
-        raise ValueError(
-            "The file could not be read as CSV: a cell may be too large, or the "
-            "file may not be plain text. Save it again as CSV and upload that."
-        ) from exc
 
 
-def _read_csv_rows(text: str) -> Tuple[List[str], List[Dict[str, str]]]:
+def _read_csv_rows(
+    text: str,
+) -> Tuple[List[str], List[Tuple[int, Dict[str, str]]]]:
     reader = csv.reader(io.StringIO(text))
     try:
         header_row = next(reader)
@@ -145,16 +143,19 @@ def _read_csv_rows(text: str) -> Tuple[List[str], List[Dict[str, str]]]:
             "The header row repeats a column name. Rename the duplicate so "
             "each column can be told apart."
         )
-    rows: List[Dict[str, str]] = []
+    rows: List[Tuple[int, Dict[str, str]]] = []
     for cells in reader:
         if not any(c.strip() for c in cells):
             continue
         rows.append(
-            {
-                header: (cells[i] if i < len(cells) else "")
-                for i, header in enumerate(headers)
-                if header
-            }
+            (
+                reader.line_num,
+                {
+                    header: (cells[i] if i < len(cells) else "")
+                    for i, header in enumerate(headers)
+                    if header
+                },
+            )
         )
         if len(rows) > engine.MAX_IMPORT_ROWS:
             raise ValueError(
@@ -221,14 +222,11 @@ class ShiftHistoryImportService:
             ShiftHistoryImportRow(
                 id=generate_uuid(),
                 import_id=draft.id,
-                # Line 1 is the header; blank lines were dropped, so this is
-                # the data row's position, which matches the file whenever it
-                # has no blank lines in it.
-                line_number=index + 2,
+                line_number=line_number,
                 raw=row,
                 excluded=False,
             )
-            for index, row in enumerate(rows)
+            for line_number, row in rows
         )
         await self.db.commit()
         await self.db.refresh(draft)
@@ -304,9 +302,17 @@ class ShiftHistoryImportService:
                 draft.existing_shift_decisions = {}
             draft.timezone = zone
         if column_mapping is not None:
-            draft.column_mapping = await self.validated_column_mapping(
+            cleaned = await self.validated_column_mapping(
                 draft.organization_id, draft.headers or [], column_mapping
             )
+            before = draft.column_mapping or {}
+            if any(
+                before.get(f) != cleaned.get(f) for f in engine.SHIFT_PLACEMENT_FIELDS
+            ):
+                draft.existing_shift_decisions = {}
+                for row in await self.rows(draft):
+                    row.match_decision = None
+            draft.column_mapping = cleaned
         await self.db.commit()
 
     async def validated_column_mapping(
@@ -394,6 +400,10 @@ class ShiftHistoryImportService:
                     merged.pop(field_name, None)
                 else:
                     merged[field_name] = str(value)
+            if _moves_the_shift(row, merged, draft.column_mapping or {}):
+                # Both answers were given about where the row used to sit.
+                row.match_decision = None
+                self._forget_existing_decisions(draft, [row.id])
             row.edits = merged or None
         if excluded is not None:
             row.excluded = excluded
@@ -458,7 +468,23 @@ class ShiftHistoryImportService:
                     stored.pop(key, None)
                     continue
                 stored[key] = await self._validated_unit_mapping(org, mapping)
+            moved = {
+                key
+                for key in units
+                if _unit_target(stored.get(key))
+                != _unit_target((draft.unit_mappings or {}).get(key))
+            }
             draft.unit_mappings = stored
+            if moved and draft.existing_shift_decisions:
+                self._forget_existing_decisions(
+                    draft,
+                    [
+                        row.id
+                        for row in await self.rows(draft)
+                        if _row_unit_key(row, row.edits, draft.column_mapping or {})
+                        in moved
+                    ],
+                )
         if positions:
             stored = copy.deepcopy(draft.position_mappings or {})
             seats = await SchedulingService(self.db).department_seat_names(org)
@@ -483,6 +509,21 @@ class ShiftHistoryImportService:
                     raise ValueError("Decision must be 'accept' or 'separate'.")
             draft.existing_shift_decisions = stored
         await self.db.commit()
+
+    @staticmethod
+    def _forget_existing_decisions(
+        draft: ShiftHistoryImport, row_ids: List[str]
+    ) -> None:
+        """Ask again whether these rows' shift is one already scheduled.
+
+        The stored answer is keyed by the row and names no shift, so a row
+        moved to another date, time or unit would carry "add them to it" over
+        to a shift the officer never saw.
+        """
+        stored = copy.deepcopy(draft.existing_shift_decisions or {})
+        for row_id in row_ids:
+            stored.pop(row_id, None)
+        draft.existing_shift_decisions = stored
 
     # Shared with the historical import, which resolves members for rows
     # that never pass through a shift review (administrative hours).
@@ -1010,9 +1051,10 @@ class ShiftHistoryImportService:
         await self._refuse_a_stale_zone(draft)
         analysis, stored_rows = await self.analyze(draft)
         if analysis.blocking_issue_count:
+            count = analysis.blocking_issue_count
             raise ImportNotReady(
-                f"{analysis.blocking_issue_count} issue(s) still need a decision "
-                "before this import can be committed."
+                f"{count} {'issue still needs' if count == 1 else 'issues still need'} "
+                "a decision before this import can be committed."
             )
         if not analysis.can_commit:
             raise ImportNotReady(
@@ -1059,7 +1101,9 @@ class ShiftHistoryImportService:
             "agencies_created": 0,
             "external_units_created": 0,
             "duplicates_skipped": 0,
-            "rows_skipped": sum(1 for r in analysis.rows if r.skipped_reason),
+            "rows_skipped": sum(
+                1 for r in analysis.rows if r.skipped_reason and not r.excluded
+            ),
             "rows_excluded": sum(1 for r in analysis.rows if r.excluded),
         }
 
@@ -1560,6 +1604,33 @@ class ShiftHistoryImportService:
             counts = [a.call_count for a in imported if a.call_count is not None]
             if counts:
                 shift.call_count = max(counts)
+
+
+def _row_unit_key(
+    row: ShiftHistoryImportRow,
+    edits: Optional[Mapping[str, Any]],
+    column_mapping: Mapping[str, Any],
+) -> str:
+    values = engine.effective_values(row.raw or {}, edits, column_mapping)
+    return engine.unit_key(values["unit"], values["agency"])
+
+
+def _moves_the_shift(
+    row: ShiftHistoryImportRow,
+    edits: Mapping[str, Any],
+    column_mapping: Mapping[str, Any],
+) -> bool:
+    """Whether these edits change which shift the row belongs to."""
+    before = engine.effective_values(row.raw or {}, row.edits, column_mapping)
+    after = engine.effective_values(row.raw or {}, edits, column_mapping)
+    return any(before[f] != after[f] for f in engine.SHIFT_PLACEMENT_FIELDS)
+
+
+def _unit_target(mapping: Any) -> Any:
+    """What a unit mapping points at, leaving out the default seat."""
+    if not isinstance(mapping, Mapping):
+        return None
+    return {k: v for k, v in mapping.items() if k != "default_seat"}
 
 
 def _aware(value: datetime) -> datetime:

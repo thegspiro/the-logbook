@@ -116,11 +116,10 @@ class HistoricalStaffingService:
                     HistoricalStaffingRow(
                         id=generate_uuid(),
                         file_id=staffing_file.id,
-                        # Line 1 is the header; blank lines were dropped.
-                        line_number=start + index + 2,
+                        line_number=line_number,
                         raw=row,
                     )
-                    for index, row in enumerate(rows[start : start + _INSERT_CHUNK])
+                    for line_number, row in rows[start : start + _INSERT_CHUNK]
                 )
                 await self.db.flush()
         except IntegrityError:
