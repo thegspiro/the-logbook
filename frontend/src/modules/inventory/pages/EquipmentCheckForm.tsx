@@ -106,6 +106,8 @@ import { CheckSweep } from './CheckSweep';
 import { CheckSweepStop } from './CheckSweepStop';
 import { CheckJumpSheet, CheckFlatList } from './CheckJumpSheet';
 import { CheckFinish } from './CheckFinish';
+import { SweepNotices } from './SweepNotices';
+import { DialogPanel } from '@/components/ux/DialogPanel';
 import { toLapStops } from './checkSweepAdapter';
 import { toAnswerMap, toItemResult } from './checkSweepBridge';
 import { countAnswer } from './checkAnswers';
@@ -514,6 +516,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   // this form compares against, so the badge, the auto-fail and the server all
   // agree on what "expired" means.
   const today = useMemo(() => getTodayLocalDate(tz), [tz]);
+  const todayDate = useMemo(() => new Date(`${today}T00:00:00`), [today]);
   const [results, setResults] = useState<Record<string, ItemResult>>({});
   // Lot swaps performed during this check: override the deployed item's lot /
   // expiration so the badge reflects the fresher unit that was swapped in.
@@ -1820,7 +1823,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
    */
   const handleSweepBulkClaim = useCallback(
     (stop: LapStop) => {
-      const claim = bulkClaim(stillAsked(stop));
+      const claim = bulkClaim(stillAsked(stop, todayDate));
       if (!claim) return;
       for (const specItem of claim.items) {
         const quantity = claim.quantities[specItem.id];
@@ -1831,7 +1834,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         }
       }
     },
-    [updateResult]
+    [updateResult, todayDate]
   );
 
   // --------------------------------------------------------------------------
@@ -3331,10 +3334,18 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       data-testid="swap-modal"
       className="modal-overlay z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
     >
-      <div className="bg-theme-surface-modal border-theme-surface-border flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border shadow-xl sm:max-w-md sm:rounded-2xl">
+      <DialogPanel
+        onClose={() => setSwapTarget(null)}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="swap-modal-title"
+        className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-b-none sm:max-w-md sm:rounded-b-lg"
+      >
         <div className="border-theme-surface-border flex items-center justify-between border-b px-4 py-3">
           <div className="min-w-0">
-            <h3 className="text-theme-text-primary truncate text-sm font-semibold">Replace from ready stock</h3>
+            <h3 id="swap-modal-title" className="text-theme-text-primary truncate text-sm font-semibold">
+              Replace from ready stock
+            </h3>
             <p className="text-theme-text-muted truncate text-xs">{swapTarget.name}</p>
           </div>
           <button
@@ -3431,7 +3442,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             ))
           )}
         </div>
-      </div>
+      </DialogPanel>
     </div>
   ) : null;
 
@@ -3463,6 +3474,15 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     return (
       <div className={`${previewMode ? 'absolute' : 'fixed'} inset-0 z-40 flex flex-col`}>
         {nfcTap && <div className="border-theme-surface-border bg-theme-surface border-b px-3.5 py-2">{nfcTap}</div>}
+        {!previewMode && (
+          <SweepNotices
+            revision={revisionNotice}
+            onDismissRevision={() => setRevisionNotice(null)}
+            outcome={submissionOutcome}
+            onRetry={() => void syncPendingChecks()}
+            syncing={syncStatus === 'syncing'}
+          />
+        )}
         {/* The sweep and the finish screen are each h-full; below the tap strip
             they get the space that is left rather than the whole screen. */}
         <div className="relative min-h-0 flex-1">
@@ -3470,6 +3490,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             {sweepScreen === 'finish' ? (
               <CheckFinish
                 stops={sweepStops}
+                today={todayDate}
                 answers={sweepAnswers}
                 onJump={goTo}
                 // previewMode promises nothing is submitted, and both builder
@@ -3485,6 +3506,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             ) : (
               <CheckSweep
                 stops={sweepStops}
+                today={todayDate}
                 answers={sweepAnswers}
                 stopIndex={sweepStopIndex}
                 onStopIndexChange={setSweepStopIndex}
@@ -3518,7 +3540,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
                     canManageSwap={canManageStock}
                     // The organization's calendar day, so an expiry verdict does
                     // not move with the phone's timezone.
-                    today={new Date(`${today}T00:00:00`)}
+                    today={todayDate}
                   />
                 )}
               />
@@ -3528,6 +3550,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         {sweepScreen === 'jump' && (
           <CheckJumpSheet
             stops={sweepStops}
+            today={todayDate}
             answers={sweepAnswers}
             current={sweepStopIndex}
             onJump={goTo}
@@ -3539,6 +3562,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         {sweepScreen === 'flat' && (
           <CheckFlatList
             stops={sweepStops}
+            today={todayDate}
             answers={sweepAnswers}
             onJump={goTo}
             onClose={() => setSweepScreen('walk')}

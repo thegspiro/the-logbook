@@ -133,6 +133,9 @@ const statusBadge = (status: string) => {
   }
 };
 
+/** How many of the member's own checks the history lists. */
+const HISTORY_LIMIT = 50;
+
 const TIMING_LABELS: Record<string, string> = {
   start_of_shift: 'Start of shift',
   end_of_shift: 'End of shift',
@@ -248,7 +251,7 @@ export const MyChecklistsPage: React.FC = () => {
     setHistoryLoading(true);
     try {
       const params: { start_date?: string; end_date?: string; limit?: number; offset?: number } = {
-        limit: 50,
+        limit: HISTORY_LIMIT,
       };
       const records = await equipmentCheckService.getMyChecklistHistory(params);
       setHistory(records);
@@ -385,10 +388,16 @@ export const MyChecklistsPage: React.FC = () => {
   const displayedHistory = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return history;
-    return history.filter(
-      (r) => (r.checkedByName ?? '').toLowerCase().includes(q) || (r.checkTiming ?? '').toLowerCase().includes(q)
+    // The words on the row, so what can be read there can be searched for.
+    return history.filter((r) =>
+      [
+        r.templateId ? templateNames.get(r.templateId) : undefined,
+        r.checkedByName,
+        TIMING_LABELS[r.checkTiming],
+        TIMING_SHORT[r.checkTiming],
+      ].some((text) => text?.toLowerCase().includes(q))
     );
-  }, [history, searchQuery]);
+  }, [history, searchQuery, templateNames]);
 
   // ------------------------------------------------------------------
   // Handlers
@@ -518,6 +527,8 @@ export const MyChecklistsPage: React.FC = () => {
     }
   }, []);
 
+  const canResume = canManage || (selectedCheck?.checkedBy !== undefined && selectedCheck.checkedBy === user?.id);
+
   const handleResumeCheck = async (check: ShiftEquipmentCheckRecord) => {
     if (!check.templateId) {
       toast.error('Cannot resume: no template associated with this check');
@@ -526,13 +537,18 @@ export const MyChecklistsPage: React.FC = () => {
     try {
       // A check on a truck known only to scheduling carries no apparatus of its
       // own; the open checklist it belongs to names it.
-      const truckId =
-        check.apparatusId || activeChecklists.find((c) => c.checkId === check.id)?.apparatusId || undefined;
+      const open = activeChecklists.find((c) => c.checkId === check.id);
+      const truckId = check.apparatusId || open?.apparatusId || undefined;
       const template = await loadChecklist(check.templateId, check.shiftId || null, truckId, check.templateRevision);
       setActiveTemplate(template);
       setActiveApparatusId(truckId ?? null);
       setActiveShiftId(check.shiftId || null);
       setActiveCheckId(check.id);
+      setActiveShiftContext(
+        open
+          ? { apparatusName: open.apparatusName, shiftDate: open.shiftDate, checkTiming: open.checkTiming }
+          : undefined
+      );
       setSelectedCheck(null);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to load check template'));
@@ -602,7 +618,7 @@ export const MyChecklistsPage: React.FC = () => {
             <div>
               <span className="text-theme-text-muted">Timing</span>
               <p className="text-theme-text-primary font-medium">
-                {selectedCheck.checkTiming === 'start_of_shift' ? 'Start of Shift' : 'End of Shift'}
+                {TIMING_LABELS[selectedCheck.checkTiming] ?? 'Not tied to a shift time'}
               </p>
             </div>
             <div>
@@ -655,7 +671,16 @@ export const MyChecklistsPage: React.FC = () => {
             </div>
           )}
 
-          {selectedCheck.overallStatus === 'incomplete' && (
+          {/* The server takes the rest only from the member who started the
+              check, or from an officer who manages checks. */}
+          {selectedCheck.overallStatus === 'incomplete' && !canResume && (
+            <p className="text-theme-text-muted border-theme-surface-border mt-4 border-t pt-4 text-center text-xs">
+              {selectedCheck.completedItems}/{selectedCheck.totalItems} items completed. Only{' '}
+              {selectedCheck.checkedByName ?? 'the member who started it'} or an officer who manages checks can finish
+              this one.
+            </p>
+          )}
+          {selectedCheck.overallStatus === 'incomplete' && canResume && (
             <div className="border-theme-surface-border mt-4 border-t pt-4">
               <button
                 onClick={() => void handleResumeCheck(selectedCheck)}
@@ -960,7 +985,9 @@ export const MyChecklistsPage: React.FC = () => {
               </div>
             ) : displayedHistory.length === 0 ? (
               <div className="card p-6 text-center">
-                <p className="text-theme-text-muted text-sm">No check history found.</p>
+                <p className="text-theme-text-muted text-sm">
+                  {searchQuery.trim() ? 'No checks match your search.' : 'No check history found.'}
+                </p>
               </div>
             ) : (
               <div className="space-y-3">
@@ -1004,6 +1031,11 @@ export const MyChecklistsPage: React.FC = () => {
                       </section>
                     );
                   }
+                )}
+                {history.length >= HISTORY_LIMIT && (
+                  <p className="text-theme-text-muted text-center text-xs">
+                    Showing your latest {HISTORY_LIMIT} checks. Older ones are in the check log.
+                  </p>
                 )}
               </div>
             )}

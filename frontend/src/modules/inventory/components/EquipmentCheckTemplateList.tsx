@@ -27,7 +27,8 @@ import {
 import toast from 'react-hot-toast';
 import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
 import type { EquipmentCheckTemplate } from '../types/equipmentCheck';
-import { TEMPLATE_TYPE_LABELS, type TemplateType } from '../types/equipmentCheck';
+import { TEMPLATE_TYPE_LABELS, normalizeCheckType, type TemplateType } from '../types/equipmentCheck';
+import { positionLabel } from '../../scheduling/utils/positionLabels';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { CloneChecklistDialog } from './CloneChecklistDialog';
 import { apparatusTypeLabel } from '../pages/equipmentCheckPresets';
@@ -52,8 +53,13 @@ const TEMPLATE_TYPE_COLORS: Record<string, string> = {
   combined: 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20',
 };
 
+/** Lines a crew answers. Section headings and statements are layout. */
 function countItems(template: EquipmentCheckTemplate): number {
-  return (template.compartments ?? []).reduce((sum, c) => sum + (c.items?.length ?? 0), 0);
+  const answered = (checkType: string) => !['header', 'text'].includes(normalizeCheckType(checkType));
+  return (template.compartments ?? []).reduce(
+    (sum, c) => sum + (c.items ?? []).filter((item) => answered(item.checkType)).length,
+    0
+  );
 }
 
 // ─── Component ──────────────────────────────────────────────────────────────
@@ -132,7 +138,7 @@ export const EquipmentCheckTemplateList: React.FC = () => {
       (!hideInactive || t.isActive) &&
       (!search ||
         t.name.toLowerCase().includes(search.toLowerCase()) ||
-        (t.apparatusType ?? '').toLowerCase().includes(search.toLowerCase()))
+        (t.apparatusType ? apparatusTypeLabel(t.apparatusType) : '').toLowerCase().includes(search.toLowerCase()))
   );
 
   return (
@@ -157,7 +163,7 @@ export const EquipmentCheckTemplateList: React.FC = () => {
       </p>
 
       {/* Search + Filter */}
-      {templates.length > 3 && (
+      {(templates.length > 3 || search !== '' || hideInactive) && (
         <div className="mb-3 space-y-2">
           <div className="relative">
             <label htmlFor="template-search" className="sr-only">
@@ -226,7 +232,9 @@ export const EquipmentCheckTemplateList: React.FC = () => {
           </Link>
         </div>
       ) : filtered.length === 0 ? (
-        <p className="text-theme-text-muted py-4 text-center text-sm">No templates matching &ldquo;{search}&rdquo;</p>
+        <p className="text-theme-text-muted py-4 text-center text-sm">
+          {search ? <>No templates matching &ldquo;{search}&rdquo;</> : 'Every template is inactive.'}
+        </p>
       ) : (
         <div className="space-y-2">
           {filtered.map((template) => {
@@ -300,8 +308,8 @@ export const EquipmentCheckTemplateList: React.FC = () => {
                       {itemCount === 1 ? 'item' : 'items'}
                     </span>
                     {template.assignedPositions && template.assignedPositions.length > 0 && (
-                      <span className="flex items-center gap-0.5 capitalize">
-                        <Users className="h-3 w-3" /> {template.assignedPositions.join(', ')}
+                      <span className="flex items-center gap-0.5">
+                        <Users className="h-3 w-3" /> {template.assignedPositions.map(positionLabel).join(', ')}
                       </span>
                     )}
                   </div>

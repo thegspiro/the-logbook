@@ -180,6 +180,7 @@ const CountTally: React.FC<Omit<StopBodyProps, 'stop'> & { items: CheckItemSpec[
             >
               <div className="min-w-0">
                 <p className="text-theme-text-primary text-[16px] font-semibold">{item.name}</p>
+                {item.description && <p className="text-theme-text-muted text-[13px]">{item.description}</p>}
                 {item.countUnit && <p className="text-theme-text-muted text-[12px]">counted in {item.countUnit}</p>}
                 {failing && !carried && (
                   <p className="text-theme-alert-danger-title text-[12px] font-semibold">
@@ -308,6 +309,7 @@ const GaugeCard: React.FC<{
         <p className="text-theme-text-primary text-[16px] font-semibold">{item.name}</p>
         <span className="text-theme-text-muted text-[11px] font-bold tracking-[.06em] uppercase">Level</span>
       </div>
+      {item.description && <p className="text-theme-text-muted text-[13px]">{item.description}</p>}
 
       <div className="mt-2 flex items-center gap-2">
         <input
@@ -333,7 +335,7 @@ const GaugeCard: React.FC<{
         )}
         {last !== null && last !== undefined && (
           <span>
-            Last shift {last}
+            Last check {last}
             {unit ? ` ${unit}` : ''}
           </span>
         )}
@@ -471,6 +473,7 @@ const ExpiryRow: React.FC<{
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-theme-text-primary text-[16px] font-semibold">{item.name}</p>
+          {item.description && <p className="text-theme-text-muted text-[13px]">{item.description}</p>}
           <p
             className={`font-mono text-[13px] ${
               expired

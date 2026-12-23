@@ -22,6 +22,8 @@ export interface CheckFinishProps {
   stops: LapStop[];
   answers: AnswerMap;
   onJump: (index: number) => void;
+  /** The department's calendar day, which decides what has expired. */
+  today?: Date | undefined;
   onSubmit: () => void;
   onBack: () => void;
   /** Who is submitting, and who it reaches. Named, because a check is a record. */
@@ -46,6 +48,7 @@ export const CheckFinish: React.FC<CheckFinishProps> = ({
   stops,
   answers,
   onJump,
+  today,
   onSubmit,
   onBack,
   submittingAs,
@@ -55,7 +58,7 @@ export const CheckFinish: React.FC<CheckFinishProps> = ({
   overallNotes,
   onOverallNotesChange,
 }) => {
-  const summary = sweepSummary(stops, answers);
+  const summary = sweepSummary(stops, answers, today);
   const { faults, unanswered, restocks, notAboard, goodCount, answeredCount, totalCount } = summary;
   const stopsNeedingALook = new Set([...faults, ...unanswered].map((e) => e.stopNumber)).size;
   const blocked = blockOnUnanswered === true && unanswered.length > 0;
@@ -63,7 +66,7 @@ export const CheckFinish: React.FC<CheckFinishProps> = ({
   return (
     <div className="flex h-full min-h-0 flex-col bg-white dark:bg-slate-950">
       <div className="flex flex-col gap-2.5 bg-slate-900 px-3.5 pt-3 pb-3 text-white">
-        <TruckMap stops={stops} answers={answers} current={-1} onJump={onJump} />
+        <TruckMap stops={stops} answers={answers} current={-1} onJump={onJump} today={today} />
         <p data-testid="finish-tally" className="text-[12px] text-slate-300">
           <span className="font-mono tabular-nums">
             {answeredCount} of {totalCount}

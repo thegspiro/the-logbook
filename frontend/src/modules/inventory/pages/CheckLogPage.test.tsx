@@ -728,4 +728,21 @@ describe('CheckLogPage', () => {
       expect(screen.queryByText('Rescue Daily Check')).not.toBeInTheDocument();
     });
   });
+
+  it('shows the log when searching, since the grid cannot be searched', async () => {
+    window.history.replaceState({}, '', '/inventory/checklists/log');
+    mockGetCheckLog.mockResolvedValue(
+      makeResponse({ entries: [makeEntry(), makeEntry({ checkId: 'chk-2', shiftId: 's-2', unitLabel: 'T-9' })] })
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<CheckLogPage />);
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+    expect(screen.getByText('Due today')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox', { name: 'Filter the log' }), 'T-9');
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText('T-9')).toBeInTheDocument();
+    expect(screen.queryByText('E-1')).not.toBeInTheDocument();
+  });
 });

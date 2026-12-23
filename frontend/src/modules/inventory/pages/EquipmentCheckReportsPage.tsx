@@ -662,7 +662,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
       ) : (
         <>
           <p className="text-theme-text-muted text-xs" role="status" aria-live="polite">
-            {loading ? 'Loading failures...' : `${data.total} total failures`}
+            {loading ? 'Loading failures...' : `${data.total} ${data.total === 1 ? 'failure' : 'failures'} in all`}
           </p>
 
           {/* A table of six columns showed only its date on a phone, with the
@@ -759,7 +759,11 @@ const TrendsTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }) 
 
   // Get items for selected template
   const selectedTemplate = templates.find((t) => t.id === selectedTemplateId);
-  const allItems: CheckTemplateItem[] = selectedTemplate?.compartments?.flatMap((c) => c.items) ?? [];
+  const allItems: CheckTemplateItem[] =
+    selectedTemplate?.compartments
+      ?.flatMap((c) => c.items)
+      // Headings and statements are never answered, so they have no trend.
+      .filter((item) => item.checkType !== 'header' && item.checkType !== 'text') ?? [];
 
   // Load trend data when item is selected
   useEffect(() => {
