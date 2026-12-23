@@ -553,7 +553,7 @@ clock, or date the event to the filming day, for the dashboard shot.]**
 
 **[SCREEN: The PDF and Word buttons. The PDF open, with the department's logo and the footer.]**
 
-> "Anybody who can read the article can download it, as a PDF or a Word file, with your department's name on it. Print it for the banquet. Mail it to the family. Hang it in the hallway."
+> "Anybody who can read the article can download it, as a PDF or a Word file, with your department's name on it. Print it for the banquet. Mail it to the family. Hang it on the wall at the station."
 
 **[PRODUCTION NOTE — 2026-12-21. A recording or film cannot be placed in an article. An
 article with photos that are not public cannot be submitted for public clearance. A
