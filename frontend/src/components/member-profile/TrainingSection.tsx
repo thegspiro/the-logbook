@@ -11,6 +11,7 @@ interface TrainingSectionProps {
   userId: string;
   trainings: TrainingRecord[];
   trainingsLoading: boolean;
+  trainingsFailed?: boolean;
   complianceSummary: ComplianceSummary | null;
   /** The member's graded requirements, for the certifications list; empty hides it. */
   requirements?: RequirementDetail[];
@@ -46,6 +47,7 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({
   userId,
   trainings,
   trainingsLoading,
+  trainingsFailed = false,
   complianceSummary,
   requirements = [],
   tz,
@@ -160,6 +162,10 @@ const TrainingSection: React.FC<TrainingSectionProps> = ({
         <div className="flex h-24 items-center justify-center">
           <div className="text-theme-text-muted text-sm">Loading training records...</div>
         </div>
+      ) : trainingsFailed ? (
+        <p role="alert" className="text-theme-text-secondary py-8 text-center text-sm">
+          Couldn&apos;t load the training records.
+        </p>
       ) : trainings.length === 0 ? (
         <div className="py-8 text-center">
           <p className="text-theme-text-muted text-sm">No training records found.</p>

@@ -18,7 +18,8 @@ const assignedItems = [1, 2, 3].map((i) => ({
   item_id: `item-${i}`,
   item_name: 'Self-Contained Breathing Apparatus Scott Air-Pak X3 Pro 4500 PSI',
   serial_number: `SCBA-2026-NORTHWEST-00${i}48213`,
-  condition: 'Excellent',
+  condition: 'out_of_service',
+  category_name: 'Personal Protective Equipment',
   assigned_date: '2026-03-14T12:00:00Z',
 }));
 
