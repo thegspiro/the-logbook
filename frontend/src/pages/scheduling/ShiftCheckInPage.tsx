@@ -14,6 +14,7 @@ import { equipmentCheckService } from '@/modules/inventory/services/equipmentChe
 import type { PreShiftEligibleShift, PreShiftWorkSession, ShiftRecord } from '../../modules/scheduling/services/api';
 import ActivePreShiftWorkCard from '../../modules/scheduling/components/ActivePreShiftWorkCard';
 import PreShiftWorkOffer from '../../modules/scheduling/components/PreShiftWorkOffer';
+import { lateCheckOutMessage } from '../../modules/scheduling/utils/lateCheckOut';
 import { useConfirm } from '../../contexts/ConfirmContext';
 import { useTimezone } from '../../hooks/useTimezone';
 import { formatCalendarDate, formatTime } from '../../utils/dateFormatting';
@@ -177,7 +178,7 @@ const ShiftCheckInPage: React.FC = () => {
       const result = await schedulingService.checkOut(resolvedShiftId);
       setAttendance(result);
       const hrs = formatHours((result.duration_minutes ?? 0) / 60);
-      toast.success(`Checked out - ${hrs} hours recorded`);
+      toast.success(result.check_out_capped ? lateCheckOutMessage(hrs) : `Checked out - ${hrs} hours recorded`);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to check out'));
     } finally {

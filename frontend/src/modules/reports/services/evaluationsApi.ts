@@ -200,10 +200,10 @@ export const evaluationsService = {
   },
 
   /** A zip of the signed PDF of every finalized evaluation in a period (evaluations.view_all, step-up). */
-  async exportPeriodPdfs(periodId: string): Promise<Blob> {
+  async exportPeriodPdfs(periodId: string, status?: string): Promise<Blob> {
     const response = await api.get<Blob>('/evaluations/export-pdfs', {
       responseType: 'blob',
-      params: { period_id: periodId },
+      params: { period_id: periodId, status: status || undefined },
     });
     return response.data;
   },

@@ -1849,14 +1849,13 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
   Send in the stored-report Email dialog. Release is hidden on a result still
   awaiting acceptance.
 - **Skills-test routes lock the row** for save, release and cancel. Return
-  clears `released_at` / `released_by` (CS7-4, for owner confirmation). The
+  clears `released_at` / `released_by` (CS7-4). The
   emailed scorecard matches results as the scorecard does; a duplicate's name
   is trimmed to fit "(Copy)"; a racing offline create answers as a replay.
 - **Admin hours in the compliance officer's reports** use the department's
   day with a half-open end, as `admin_hours_service` does, not UTC.
-- **Check it yourself:** CS7-10, "Email this report to…" also sends to
-  `report_email_recipients` (owner decision 2026-12-16: only the addresses
-  typed; not yet built).
+- "Email this report to…" sends only to the addresses typed _(2026-12-22,
+  CS7-10)_; it used to add `report_email_recipients`.
 
 ---
 
@@ -2201,17 +2200,19 @@ template may have left since.
   edit (Update, Cancel, or deleting that submission) empties the form, so the
   next Submit does not file a second copy.
 - **Member Visibility Settings.** A refused save now says why.
+- **Leave proration has no one-month floor** _(2026-12-22, TR2-5)_: a period
+  excused for all but part of a month owes only that part, and a fully
+  excused period counts as met.
 - **Built 2026-12-22** (TR2-6, TR2-7, TR2-9; owner decisions 2026-12-15): the
   tier's "Exempt from training requirements" applies everywhere members are
   graded (`TierExemptions` in `training_compliance.py`); a self-report any
   active requirement would credit goes to review even under auto-approve; My
   Training shows the newest certificate per course and the server leaves voided
   records out.
-- **Decided, not built in this change** (TR2-5, TR2-8, in
-  `docs/KNOWN_LIMITATIONS.md` → "Training — Decisions From App Review B18
-  Pass 6"): remove the one-month floor on leave proration so a fully excused
-  period counts as met; require a second officer for an officer's own created,
-  imported or edited record (qualifications included).
+- **Decided, not yet built** (TR2-8, in `docs/KNOWN_LIMITATIONS.md` →
+  "Training — Decisions From App Review B18 Pass 6"): require a second officer
+  for an officer's own created, imported or edited record (qualifications
+  included).
 
 ## Certification expiry on the matrix, its CSV and printout _(2026-11-23)_
 

@@ -278,6 +278,14 @@ export interface AppearanceSettings {
   navigation_layout: 'top' | 'left';
 }
 
+/** Who gets the property return email when a member is dropped. */
+export interface MemberDropNotificationSettings {
+  /** Position slugs; whoever holds one when a member is dropped is copied. */
+  cc_roles: string[];
+  cc_emails: string[];
+  include_personal_email: boolean;
+}
+
 /**
  * What a suspension stops a member from doing. Every switch defaults to off,
  * which keeps a suspended member out of the app, events and shifts.
@@ -396,7 +404,7 @@ export interface UserProfileUpdate {
   // explicit null, which `exclude_unset` then writes through as a clear.
   date_of_birth?: string | null | undefined;
   hire_date?: string | null | undefined;
-  rank?: string | undefined;
+  rank?: string | null | undefined;
   station?: string | null | undefined;
   platoon?: string | null | undefined;
   /**
@@ -434,6 +442,8 @@ export interface MemberReactivationResponse {
   reactivated_at: string;
   reason: string;
   service_credit: RejoinServiceCredit;
+  /** Their old rank and roles went beyond the officer's access, so they came back without them. */
+  access_removed?: boolean;
 }
 
 /**
@@ -467,7 +477,6 @@ export interface OverdueMember {
 }
 
 export interface MembershipTierBenefits {
-  voting_rights?: boolean;
   voting_eligible?: boolean;
   voting_requires_meeting_attendance?: boolean;
   voting_min_attendance_pct?: number;
@@ -475,9 +484,6 @@ export interface MembershipTierBenefits {
   can_hold_office?: boolean;
   training_exempt?: boolean;
   training_exempt_types?: string[];
-  discount_percentage?: number;
-  custom_benefits?: Record<string, unknown>;
-  [key: string]: unknown;
 }
 
 /**
@@ -806,6 +812,8 @@ export interface MemberStatusChangeResponse {
   user_id: string;
   previous_status: string;
   new_status: string;
+  /** Their old rank and roles went beyond the officer's access, so they came back without them. */
+  access_removed?: boolean;
   property_return_report?: {
     member_name: string;
     drop_type: string;
@@ -815,6 +823,8 @@ export interface MemberStatusChangeResponse {
   };
   document_id?: string;
   email_sent?: boolean;
+  /** Set when the change was saved but its property return letter was not. */
+  property_return_error?: string | null;
 }
 
 export interface ConsentItem {

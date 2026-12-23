@@ -9,6 +9,7 @@ import { createApiClient } from '../../../utils/createApiClient';
 import { asArray, expectArray } from '../../../utils/asArray';
 import { readDeleteOutcome, type DeleteOutcome } from '../../../utils/deleteOutcome';
 import type { ShiftDutyType } from '../../../constants/enums';
+import type { StaffingTileParams } from '../utils/staffingTileFilter';
 import type {
   Assignment,
   SwapRequest as SchedulingSwapRequest,
@@ -362,6 +363,9 @@ export interface ShiftAttendanceRecord {
   duration_minutes?: number;
   call_count?: number;
   created_at: string;
+  // True on the member's own check-out when it came more than an hour after
+  // the shift ended, and so was recorded at that hour instead.
+  check_out_capped?: boolean;
   // Populated by /scheduling/my-attendance-history so the frontend can
   // render attendance-only shifts without a separate shift lookup.
   shift_date?: string;
@@ -533,12 +537,10 @@ export interface SchedulingWidgetSummary {
   pending_staffing_changes: number;
   incomplete_closeouts: number;
   workload_imbalance: number;
-  special_operations: number;
   scheduling_enabled: boolean;
 }
 
 export interface SchedulingWidgetFilters {
-  station_id?: string;
   platoon?: string;
   horizon_days: number;
 }
@@ -547,10 +549,9 @@ export interface SchedulingWidgetPreferences {
   widgets: Record<string, SchedulingWidgetFilters>;
 }
 
-/** Saved defaults plus the station and platoon values a save would accept. */
+/** Saved defaults plus the platoons a save would accept. */
 export interface SchedulingWidgetPreferencesResponse extends SchedulingWidgetPreferences {
-  // Optional because a backend older than the field omits them.
-  available_station_ids?: string[] | undefined;
+  // Optional because a backend older than the field omits it.
   available_platoons?: string[] | undefined;
 }
 
@@ -1006,7 +1007,7 @@ export const schedulingService = {
       body.override_missing_reports = true;
       body.report_override_reason = opts.report_override_reason;
     }
-    if (opts?.pass_down_notes) body.pass_down_notes = opts.pass_down_notes;
+    if (opts?.pass_down_notes !== undefined) body.pass_down_notes = opts.pass_down_notes;
     if (opts?.member_call_counts?.length) body.member_call_counts = opts.member_call_counts;
     const response = await api.post<ShiftRecord>(`/scheduling/shifts/${shiftId}/finalize`, body);
     return normalizeShift(response.data);
@@ -1200,7 +1201,6 @@ export const schedulingService = {
   async getWidgetSummary(params: {
     start_date: string;
     end_date: string;
-    station_id?: string;
     platoon?: string;
     shift_type?: string;
     position?: string;
@@ -1597,12 +1597,12 @@ export const schedulingService = {
    */
   async openLateSignup(shiftId: string, minutes: number): Promise<ShiftRecord> {
     const response = await api.post<ShiftRecord>(`/scheduling/shifts/${shiftId}/late-signup`, { minutes });
-    return response.data;
+    return normalizeShift(response.data);
   },
   /** Withdraw a late-signup window, returning the shift to the org rule. */
   async closeLateSignup(shiftId: string): Promise<ShiftRecord> {
     const response = await api.delete<ShiftRecord>(`/scheduling/shifts/${shiftId}/late-signup`);
-    return response.data;
+    return normalizeShift(response.data);
   },
 
   /**
@@ -1664,11 +1664,13 @@ export const schedulingService = {
   },
 
   // --- Open Shifts ---
-  async getOpenShifts(params?: {
-    start_date?: string | undefined;
-    end_date?: string;
-    apparatus_id?: string;
-  }): Promise<ShiftRecord[]> {
+  async getOpenShifts(
+    params?: {
+      start_date?: string | undefined;
+      end_date?: string;
+      apparatus_id?: string;
+    } & StaffingTileParams
+  ): Promise<ShiftRecord[]> {
     const response = await api.get<ShiftRecord[]>('/scheduling/shifts/open', { params });
     return asArray(response.data).map(normalizeShift);
   },

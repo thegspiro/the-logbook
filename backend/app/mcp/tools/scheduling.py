@@ -26,10 +26,10 @@ from app.mcp.tools._common import (
     parse_date,
     parse_uuid,
 )
-from app.models.apparatus import Apparatus
 from app.models.location import Location
 from app.models.training import AssignmentStatus, Shift, ShiftAssignment
 from app.services.scheduling_service import SchedulingService
+from app.utils.apparatus_ref import resolve_apparatus_display_map
 
 # The most candidate shifts one open-shift call examines, and the widest
 # window it accepts — the same bounds the API's /shifts/open enforces. A
@@ -104,21 +104,16 @@ def _visible_shift_criteria(principal: McpPrincipal, shift_id: str) -> list:
 async def _reference_names(
     db: AsyncSession, organization_id: str, shifts: list[Shift]
 ) -> tuple[dict[str, str], dict[str, str]]:
-    apparatus_ids = {s.apparatus_id for s in shifts if s.apparatus_id}
     station_ids = {s.station_id for s in shifts if s.station_id}
-    apparatus: dict[str, str] = {}
+    # Both inventories: a department on the simple apparatus list has no rows
+    # in the full one.
+    units = await resolve_apparatus_display_map(
+        db, [s.apparatus_id for s in shifts], organization_id
+    )
+    apparatus = {
+        key: unit.unit_number or unit.name or "" for key, unit in units.items()
+    }
     stations: dict[str, str] = {}
-    if apparatus_ids:
-        apparatus_rows = await db.execute(
-            select(Apparatus).where(
-                Apparatus.organization_id == organization_id,
-                Apparatus.id.in_(apparatus_ids),
-            )
-        )
-        apparatus = {
-            a.id: a.unit_number or a.name or a.id
-            for a in apparatus_rows.scalars().all()
-        }
     if station_ids:
         station_rows = await db.execute(
             select(Location).where(

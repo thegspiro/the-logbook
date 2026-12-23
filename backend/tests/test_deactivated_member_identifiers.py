@@ -17,7 +17,7 @@ from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.users import create_member
-from app.models.user import Organization, User
+from app.models.user import Organization, User, UserStatus
 from app.schemas.user import AdminUserCreate
 from app.services.membership_pipeline_service import MembershipPipelineService
 from app.utils.membership import (
@@ -148,3 +148,57 @@ class TestPipelineConversion:
         result = await svc._do_transfer(loaded, None)
 
         assert result["success"] is True
+
+
+class TestAnArchivedMembersEmail:
+    """The refusal told the officer to call an API ("Use POST /api/v1/...")
+    rather than where on the screen an archived member is brought back."""
+
+    async def _archived(self, db: AsyncSession, org: Organization) -> User:
+        user = User(
+            organization_id=org.id,
+            username=f"old-{_hex()}",
+            email=f"old-{_hex()}@example.org",
+            first_name="Robin",
+            last_name="Quill",
+            status=UserStatus.ARCHIVED,
+        )
+        db.add(user)
+        await db.flush()
+        return user
+
+    async def test_adding_them_again_points_at_former_members(
+        self, db_session: AsyncSession
+    ):
+        org = await _org(db_session)
+        old = await self._archived(db_session, org)
+
+        with pytest.raises(HTTPException) as refused:
+            await _add_member(db_session, org, email=old.email)
+
+        assert refused.value.status_code == 409
+        assert refused.value.detail["message"] == (
+            "An archived member with this email already exists: Robin Quill. "
+            "Reactivate them from Former Members instead of adding them again."
+        )
+
+    async def test_converting_them_points_at_former_members(
+        self, db_session: AsyncSession
+    ):
+        org = await _org(db_session)
+        old = await self._archived(db_session, org)
+        svc = MembershipPipelineService(db_session)
+        prospect = await svc.create_prospect(
+            organization_id=org.id,
+            data={"first_name": "Robin", "last_name": "Quill", "email": old.email},
+        )
+        loaded = await svc.get_prospect(str(prospect.id), org.id)
+
+        result = await svc._do_transfer(loaded, None)
+
+        assert result["success"] is False
+        assert result["message"].endswith(
+            "Reactivate them from Former Members instead of converting this "
+            "application."
+        )
+        assert "/api/" not in result["message"]

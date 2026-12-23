@@ -200,7 +200,7 @@ const ShiftRow: React.FC<{
             )}
           </span>
           <span className={`rounded-full border px-2 py-0.5 text-xs font-medium capitalize sm:hidden ${statusColor}`}>
-            {assignment.status}
+            {assignment.status.replace(/_/g, ' ')}
           </span>
           {worked}
         </div>
@@ -208,7 +208,7 @@ const ShiftRow: React.FC<{
       <span
         className={`hidden shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium capitalize sm:inline-block ${statusColor}`}
       >
-        {assignment.status}
+        {assignment.status.replace(/_/g, ' ')}
       </span>
       {shift && onViewShift && (
         <button

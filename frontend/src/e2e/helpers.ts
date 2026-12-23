@@ -6020,6 +6020,13 @@ const routes = ({
     '**/api/v1/scheduling/platoons/overview',
     () => ({ platoons_enabled: platoonsEnabled, groups: empty ? [] : PLATOON_GROUPS }),
   ],
+  [
+    '**/api/v1/scheduling/eligibility/settings',
+    () => ({
+      excluded_membership_types: empty ? [] : ['administrative'],
+      open_positions: empty ? [] : ['probationary'],
+    }),
+  ],
   ['**/api/v1/scheduling/eligibility/roster?**', (request) => positionRoster(request, empty)],
   // The check-in screen. `/pre-shift-work/active` answers null for a member
   // with no session running; the catch-all's `{}` is truthy, so the page took
@@ -6123,6 +6130,16 @@ const routes = ({
         },
       ],
       member_counts: { active: 2 },
+    }),
+  ],
+  // Who is copied on the property return email. Without this the catch-all's
+  // `{}` reaches the Leaving Members section, which reads both lists.
+  [
+    '**/api/v1/organization/settings/member-drop-notifications',
+    () => ({
+      cc_roles: ['quartermaster'],
+      cc_emails: ['records@example.com'],
+      include_personal_email: true,
     }),
   ],
   // Leave settings with requests on and a vacant approver position, so the
@@ -7103,6 +7120,7 @@ const PENDING_SIGN_OFFS: PendingSignOff[] = [
     step_id: 'step-interview',
     step_name: 'Interview',
     step_description: 'Panel interview with two officers; both sign once the interview is complete.',
+    requires_note: true,
     roles_to_sign: [{ role: 'interviewer', label: 'Interviewer' }],
     required_roles: [
       { role: 'interviewer', label: 'Interviewer', signed: false },
@@ -7117,6 +7135,7 @@ const PENDING_SIGN_OFFS: PendingSignOff[] = [
     step_id: 'step-background',
     step_name: 'Background Check and Driving Record Review',
     step_description: null,
+    requires_note: false,
     roles_to_sign: [{ role: 'case_manager', label: 'Case manager' }],
     required_roles: [{ role: 'case_manager', label: 'Case manager', signed: false }],
   },

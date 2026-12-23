@@ -1,8 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import { ApparatusDetailPage } from './ApparatusDetailPage';
+import { useAuthStore } from '../../../stores/authStore';
 import type { CheckLogEntry, FleetApparatusReadiness } from '../../../modules/inventory/types/equipmentCheck';
 
 const mockGetFleetReadiness = vi.fn();
@@ -60,8 +61,15 @@ const unit: FleetApparatusReadiness = {
 };
 
 describe('ApparatusDetailPage', () => {
+  const initialAuth = useAuthStore.getState();
+  afterEach(() => {
+    useAuthStore.setState(initialAuth, true);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
+    // Holds the permission the supply list asks for.
+    useAuthStore.setState({ user: { permissions: ['inventory.check_view'] } as never, isAuthenticated: true });
     mockGetFleetReadiness.mockResolvedValue({
       generatedAt: '2026-08-16T11:41:00Z',
       expiringWindowDays: 30,

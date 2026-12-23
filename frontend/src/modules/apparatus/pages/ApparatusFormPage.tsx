@@ -85,6 +85,7 @@ type ApparatusFormField =
   | 'readingCorrectionReason'
   | 'purchaseDate'
   | 'purchasePrice'
+  | 'currentValue'
   | 'purchaseVendor'
   | 'inServiceDate'
   | 'financingCompany'
@@ -129,6 +130,7 @@ const FIELD_LABELS: Record<ApparatusFormField, string> = {
   readingCorrectionReason: 'Reason for Lowering the Reading',
   purchaseDate: 'Purchase Date',
   purchasePrice: 'Purchase Price',
+  currentValue: 'Current Value',
   purchaseVendor: 'Vendor',
   inServiceDate: 'In Service Date',
   financingCompany: 'Financing Company',
@@ -198,6 +200,7 @@ const NUMBER_RULES: Partial<Record<ApparatusFormField, NumberRule>> = {
   currentMileage: { min: 0, whole: true },
   currentHours: { min: 0, whole: false },
   purchasePrice: { min: 0, whole: false },
+  currentValue: { min: 0, whole: false },
   monthlyPayment: { min: 0, whole: false },
 };
 
@@ -246,6 +249,7 @@ function checkApparatus(
   const problems: FieldErrors<ApparatusFormField> = {};
   if (!form.unitNumber.trim()) problems.unitNumber = 'Unit number is required';
   if (!form.apparatusTypeId) problems.apparatusTypeId = 'Apparatus type is required';
+  if (form.minStaffing === undefined) problems.minStaffing = 'Minimum staffing is required';
   if (!form.statusId) problems.statusId = 'Status is required';
   else if (selectedStatus?.requiresReason && !form.statusReason?.trim())
     problems.statusReason = `Give a reason for ${selectedStatus.name}`;
@@ -258,6 +262,11 @@ function checkApparatus(
   }
   return problems;
 }
+
+/** A stored number for its box. Decimal columns arrive as text ("1234.50"),
+ * which the number boxes drew as blank; a stored 0 is a value, not a gap. */
+const storedNumber = (value: number | string | null | undefined): number | undefined =>
+  value === null || value === undefined || value === '' ? undefined : Number(value);
 
 const LABEL_CLASS = 'text-theme-text-secondary mb-1 block text-sm';
 
@@ -279,7 +288,7 @@ export const ApparatusFormPage: React.FC = () => {
   const isEditing = Boolean(id);
   // Ranks only append eligibility labels to options that are already known, so
   // the seat pickers stay usable while the fetch is in flight.
-  const { ranks } = useRanks();
+  const { ranks } = useRanks(false);
   // Department-configured custom scheduling positions (same source the shift
   // template builder uses). getPositionOptions reads a synchronous cache and
   // kicks a background load; re-read once that load lands so custom positions
@@ -432,30 +441,30 @@ export const ApparatusFormPage: React.FC = () => {
         bodyManufacturer: currentApparatus.bodyManufacturer || '',
         color: currentApparatus.color || '',
         fuelType: currentApparatus.fuelType || undefined,
-        fuelCapacityGallons: currentApparatus.fuelCapacityGallons || undefined,
-        seatingCapacity: currentApparatus.seatingCapacity || undefined,
-        gvwr: currentApparatus.gvwr || undefined,
+        fuelCapacityGallons: storedNumber(currentApparatus.fuelCapacityGallons),
+        seatingCapacity: storedNumber(currentApparatus.seatingCapacity),
+        gvwr: storedNumber(currentApparatus.gvwr),
         minStaffing: currentApparatus.minStaffing ?? 1,
         crewPositions: currentApparatus.crewPositions ?? [],
         requiredEvocLevelId: currentApparatus.requiredEvocLevelId || '',
-        pumpCapacityGpm: currentApparatus.pumpCapacityGpm || undefined,
-        tankCapacityGallons: currentApparatus.tankCapacityGallons || undefined,
-        foamCapacityGallons: currentApparatus.foamCapacityGallons || undefined,
-        ladderLengthFeet: currentApparatus.ladderLengthFeet || undefined,
+        pumpCapacityGpm: storedNumber(currentApparatus.pumpCapacityGpm),
+        tankCapacityGallons: storedNumber(currentApparatus.tankCapacityGallons),
+        foamCapacityGallons: storedNumber(currentApparatus.foamCapacityGallons),
+        ladderLengthFeet: storedNumber(currentApparatus.ladderLengthFeet),
         primaryStationId: currentApparatus.primaryStationId || '',
-        currentMileage: currentApparatus.currentMileage || undefined,
-        currentHours: currentApparatus.currentHours || undefined,
+        currentMileage: storedNumber(currentApparatus.currentMileage),
+        currentHours: storedNumber(currentApparatus.currentHours),
         purchaseDate: currentApparatus.purchaseDate?.split('T')[0] || '',
-        purchasePrice: currentApparatus.purchasePrice || undefined,
+        purchasePrice: storedNumber(currentApparatus.purchasePrice),
         purchaseVendor: currentApparatus.purchaseVendor || '',
         purchaseOrderNumber: currentApparatus.purchaseOrderNumber || '',
         inServiceDate: currentApparatus.inServiceDate?.split('T')[0] || '',
         isFinanced: currentApparatus.isFinanced,
         financingCompany: currentApparatus.financingCompany || '',
         financingEndDate: currentApparatus.financingEndDate?.split('T')[0] || '',
-        monthlyPayment: currentApparatus.monthlyPayment || undefined,
-        originalValue: currentApparatus.originalValue || undefined,
-        currentValue: currentApparatus.currentValue || undefined,
+        monthlyPayment: storedNumber(currentApparatus.monthlyPayment),
+        originalValue: storedNumber(currentApparatus.originalValue),
+        currentValue: storedNumber(currentApparatus.currentValue),
         warrantyExpiration: currentApparatus.warrantyExpiration?.split('T')[0] || '',
         extendedWarrantyExpiration: currentApparatus.extendedWarrantyExpiration?.split('T')[0] || '',
         warrantyProvider: currentApparatus.warrantyProvider || '',
@@ -540,6 +549,24 @@ export const ApparatusFormPage: React.FC = () => {
 
   const needsReadingReason = lowersReading(formData, editedApparatus);
   const selectedStatus = statuses.find((status) => status.id === formData.statusId);
+
+  // A type, status or EVOC level retired since is still the one on file. Left out, its box
+  // read "Select ..." while the save sent the retired one back.
+  const withStored = <T extends { id: string; name: string }>(choices: T[], stored: T | null | undefined): T[] =>
+    stored && !choices.some((choice) => choice.id === stored.id)
+      ? [...choices, { ...stored, name: `${stored.name} (no longer in use)` }]
+      : choices;
+  const typeChoices = withStored<{ id: string; name: string }>(types, editedApparatus?.apparatusType);
+  const evocChoices = withStored<Pick<EvocLevel, 'id' | 'name' | 'levelNumber'>>(
+    evocLevels,
+    editedApparatus?.requiredEvocLevel
+  );
+  // A unit that has left the fleet moves only between archived statuses; the
+  // server refuses it any other.
+  const statusChoices = withStored<{ id: string; name: string }>(
+    statuses.filter((s) => s.isArchivedStatus === Boolean(editedApparatus?.isArchived)),
+    editedApparatus?.statusRecord
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -687,11 +714,11 @@ export const ApparatusFormPage: React.FC = () => {
   /** A number box through the shared field, with the bound the server enforces. */
   const numberField = (
     name: ApparatusFormField,
-    options: { required?: boolean; placeholder?: string; step?: string; hint?: string; fallback?: number } = {}
+    options: { required?: boolean; placeholder?: string; step?: string; hint?: string } = {}
   ) => {
     const rule = NUMBER_RULES[name];
     const raw: unknown = formData[name];
-    const value = typeof raw === 'number' ? raw : (options.fallback ?? '');
+    const value = typeof raw === 'number' ? raw : '';
     return (
       <FormField
         id={APPARATUS_FORM_FIELDS[name].id}
@@ -852,7 +879,7 @@ export const ApparatusFormPage: React.FC = () => {
                     className="form-input w-full min-w-0"
                   >
                     <option value="">Select Type</option>
-                    {types.map((type) => (
+                    {typeChoices.map((type) => (
                       <option key={type.id} value={type.id}>
                         {type.name}
                       </option>
@@ -877,20 +904,17 @@ export const ApparatusFormPage: React.FC = () => {
                       className="form-input w-full min-w-0"
                     >
                       <option value="">Select Status</option>
-                      {statuses
-                        .filter((s) => !s.isArchivedStatus)
-                        .map((status) => (
-                          <option key={status.id} value={status.id}>
-                            {status.name}
-                          </option>
-                        ))}
+                      {statusChoices.map((status) => (
+                        <option key={status.id} value={status.id}>
+                          {status.name}
+                        </option>
+                      ))}
                     </select>
                   )}
                 </FormField>
                 {/* Statuses flagged requires_reason (Out of Service, as seeded)
-                    are refused without one by POST /apparatus/{id}/status; this
-                    form saves through the plain update, which does not check,
-                    so the requirement is enforced here. */}
+                    are refused without one by the server, so the requirement is
+                    said here before anything is sent. */}
                 {formData.statusId && (
                   <FormField
                     id={APPARATUS_FORM_FIELDS.statusReason.id}
@@ -942,10 +966,9 @@ export const ApparatusFormPage: React.FC = () => {
             <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
               {numberField('minStaffing', {
                 required: true,
-                fallback: 1,
                 hint: 'Minimum crew members required to staff this apparatus',
               })}
-              {evocLevels.length > 0 && (
+              {evocChoices.length > 0 && (
                 <FormField
                   id={APPARATUS_FORM_FIELDS.requiredEvocLevelId.id}
                   label={FIELD_LABELS.requiredEvocLevelId}
@@ -962,7 +985,7 @@ export const ApparatusFormPage: React.FC = () => {
                       className="form-input w-full min-w-0"
                     >
                       <option value="">No EVOC requirement</option>
-                      {evocLevels.map((level) => (
+                      {evocChoices.map((level) => (
                         <option key={level.id} value={level.id}>
                           Level {level.levelNumber} — {level.name}
                         </option>
@@ -1093,6 +1116,7 @@ export const ApparatusFormPage: React.FC = () => {
             <div className="grid grid-cols-1 gap-6 md:grid-cols-4">
               {dateField('purchaseDate')}
               {numberField('purchasePrice', { step: '0.01' })}
+              {numberField('currentValue', { step: '0.01' })}
               {textField('purchaseVendor')}
               {dateField('inServiceDate')}
             </div>

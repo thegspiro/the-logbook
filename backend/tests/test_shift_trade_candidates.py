@@ -115,6 +115,27 @@ class TestTradeCandidates:
         )
         assert [c["user_id"] for c in result] == ["u1"]
 
+    async def test_a_seat_opened_to_administrative_members_reaches_them(self):
+        # The position roster never lists them, so the shift's own seat does.
+        clerk = _member("u5", "Office")
+        service, eligibility = _service(
+            roster=[clerk], unavailable=[], busy=[], load_rows=[], owed_rows=[]
+        )
+        eligibility.get_position_roster = AsyncMock(return_value={"members": []})
+        seat = {"position": "firefighter", "allow_administrative_members": True}
+        service.get_shift_by_id = AsyncMock(
+            return_value=SimpleNamespace(**vars(SHIFT), positions=[seat])
+        )
+        service._current_member_entries = AsyncMock(return_value={"u5": clerk})
+        with patch(
+            "app.services.shift_eligibility_service.ShiftEligibilityService",
+            return_value=eligibility,
+        ):
+            result = await service.get_trade_candidates(
+                ORG, "shift-1", ME, ShiftPosition.FIREFIGHTER.value
+            )
+        assert [c["user_id"] for c in result] == ["u5"]
+
     async def test_lists_a_qualified_available_member(self):
         result = await _run(
             roster=[_member("u1", "T. Nguyen")],

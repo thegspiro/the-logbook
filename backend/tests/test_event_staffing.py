@@ -744,6 +744,24 @@ class TestTheSeatBoard:
         assert (state["essential_filled"], state["essential_total"]) == (1, 2)
         assert (state["slots_filled"], state["slots_total"]) == (1, 3)
 
+    async def test_it_says_when_members_can_no_longer_sign_up(self, db_session):
+        org, officer = await _dept(db_session)
+        event = await _event(db_session, org, officer)
+        await _open(db_session, officer, event, ("educator", 1))
+        riley = await _member(db_session, org, "riley")
+        assert (await self._board(db_session, event, riley))[
+            "signup_closed_reason"
+        ] is None
+
+        shift = await _sheet(db_session, event)
+        now = datetime.now(timezone.utc)
+        shift.start_time = now - timedelta(minutes=5)
+        shift.end_time = now + timedelta(hours=2)
+        await db_session.flush()
+
+        board = await self._board(db_session, event, riley)
+        assert "already started" in board["signup_closed_reason"]
+
     async def test_no_sheet_is_not_found(self, db_session):
         org, officer = await _dept(db_session)
         event = await _event(db_session, org, officer)

@@ -300,8 +300,10 @@ attended over a period before a member may vote.
 
 ```
 eligible meetings = meetings held in the period,
-                    minus those the member missed and was waived from or on leave for
-                    (a meeting attended counts as attended even if also waived)
+                    minus those the member missed and was waived from,
+                    minus every meeting held during a leave of absence
+                    (a meeting attended counts as attended even if also waived;
+                    one attended during a leave counts on neither side)
 attendance %      = attended (within eligible) / eligible × 100, rounded to 1 decimal
 eligible to vote  = attendance % ≥ minimum %
 ```
@@ -499,7 +501,7 @@ month share     = 1 if all days in window are covered     (every rule)
                   or covered days / days in window        (rule "proportional")
                   or 0.5 for 15+ covered days, else 0     (rule "half")
 excused months  = sum of month shares in the window
-active months   = max(total months − excused months, 1)
+active months   = total months − excused months   (never below 0)
 adjusted target = base target × active months / total months
                   hours: rounded to 2 decimals
                   shifts, calls: rounded down to a whole number
@@ -515,8 +517,13 @@ adjusted target = base target × active months / total months
 - **Fully excused.** When leave covers every month of the window, an hours,
   shifts, calls or counted-evaluation requirement is met and labelled
   "Excused": it counts as met in the member's tally rather than leaving them
-  owing one month's share. The one-month floor in `adjust_required` applies
-  only to partly excused periods.
+  owing a share.
+- **No one-month floor** _(owner decision 2026-12-15, TR2-5)_. A period
+  excused for all but part of a month owes only that part: eleven and a half
+  months on leave in a year leaves half of one twelfth owed, where a floor of
+  one active month used to leave a whole twelfth. An hours target that
+  prorates to 0.00 is met, as a shift or call target that rounds down to
+  zero is.
 - A prorated shift or call target can round down to zero, which the member
   has already met.
 - Course-count targets are not prorated: two of four required courses is 50%
@@ -579,6 +586,30 @@ by `frontend/src/utils/hoursFormatting.ts`.
   (owner decision, 2026-12-13). Until then the program shows the requirement
   in progress at the recorded percentage, while compliance screens show it
   met. An excused requirement stays complete.
+- **A preview promises what will be credited.** An event's "hours you'll
+  earn" figure is built from the same whole minutes the check-in will
+  record, rounded to the quarter the same way, so a 52-minute event reads
+  0.75 before and after. A shift's stored total (`shifts.total_hours`) keeps
+  two decimals so that it rounds to the same quarter as the attendance
+  minutes it summarizes; one decimal turned 8 minutes into 0.1 hours, which
+  shows as 0 where the minutes show 0.25.
+- **A session split between categories keeps every minute.** An event or
+  activity mapped to more than one hours category is divided in whole
+  minutes that add up to the session: 45 minutes at 50/50 is 23 and 22, not
+  22 and 22. Each mapped category gets one minute first, and the rest are
+  handed out one at a time to the category furthest behind its percentage
+  (38 minutes at 99/1 is 37 and 1). Because minutes are only ever added, a
+  corrected, longer attendance never lowers a category, and a tie goes to
+  the larger percentage, so the result does not depend on the order of the
+  mappings. Code: `split_minutes_by_percentage` in
+  [`hours.py`](../backend/app/utils/hours.py).
+- **The admin hours summary is built from one set of rounded cells**, the
+  minutes of each category in each status. A category row is its approved
+  cell plus its pending one, Approved and Needs review are the columns, and
+  the total is all of them, so the three always agree. A member's at-risk
+  share of an admin hours requirement is of the quarter-hour figure on the
+  card, like the bar beside it, and a share exactly on the threshold is at
+  risk.
 
 ---
 
@@ -619,6 +650,11 @@ step fails the evaluation whatever the score; without it, the score alone
 decides. Code:
 [`skills_testing_service.py`](../backend/app/services/skills_testing_service.py).
 
+**Rounding.** Evaluation grades, knowledge test scores and skills test scores
+round a half up (`round_half_up` in
+[`rounding.py`](../backend/app/utils/rounding.py)): a mean of 4.35 reads 4.4,
+as it does worked by hand. Python's own `round()` sends 4.35 to 4.3.
+
 **Exceptions.** Both compare the **rounded** score to the passing mark, by
 the owner's rule that bars compare the figure shown. Deductions cannot push a score below zero; they
 are still reported in full.
@@ -655,12 +691,31 @@ after the due date, once the due day has ended in the department's time zone
 _(2026-12-22; both used to start a day earlier)_. Code:
 [`dues_terms.py`](../backend/app/services/dues_terms.py).
 
+### Dues collection rate
+
+```
+waived          = Σ (amount due − amount paid) over waived records, never below 0
+outstanding     = expected − collected − waived
+collection rate = collected / (expected − waived) × 100, 2 decimals
+```
+
+Waived money is not expected any more, so it leaves the denominator (owner
+decision 2026-12-16): a schedule whose every record is paid or waived reads
+100%. Money paid before a waiver stays on both sides. With nothing left to
+collect the rate reads 0. A record paid in full cannot be waived. Code:
+`get_dues_summary` and `waived_portion` in
+[`finance_service.py`](../backend/app/services/finance_service.py).
+
 ### Budget used
 
 ```
 remaining = budget − spent − committed (encumbered)
 % used    = (spent + committed) / budget × 100, 1 decimal
 ```
+
+One definition, `budget_percent_used`, serves the line list, the fiscal-year
+summary and the budget-vs-actual report, so one budget reads the same on all
+three. A half rounds up.
 
 Code: `list_my_budgets` in
 [`finance_service.py`](../backend/app/services/finance_service.py) (My
@@ -832,3 +887,17 @@ awaiting the owner:
    (see Elections above).
 2. **Empty sets** return different values in different modules (table
    above).
+3. **Ranked choice, exhausted ballots and the `runoff` last-place rule**
+   _(found 2026-12-22)_. The majority bar is half of all ballots, so a
+   candidate with more than half of the ballots still counting, but not of
+   all ballots, has not won yet. Under `earlier_rounds` and `eliminate_all`
+   the count goes on and elects that candidate. Under `runoff`, a tie for
+   last place among the others stops the count first and sends the field to
+   a runoff. 12 ballots, A 5, B 2, C 2, 3 exhausted: A is elected under the
+   first two rules and faces a runoff under the third. This follows the
+   rules as written; whether it is what a department expects is the owner's
+   call.
+
+The election count is checked against a second count written separately, on
+thousands of random races, by
+[`test_election_count_cross_check.py`](../backend/tests/test_election_count_cross_check.py).

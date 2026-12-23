@@ -4,16 +4,17 @@
  * Manager tool to assign members to duty platoons in one place. Platoon is a
  * per-member attribute (User.platoon); shift pattern generation pulls current
  * membership from here, so this is the single source of truth for who is on
- * which platoon. Saving requires the members.manage permission.
+ * which platoon. It reads and writes through the scheduling endpoints, which
+ * take scheduling.manage: the member endpoints it used before refused a
+ * scheduling officer who does not also manage members, on a screen that officer
+ * is given.
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Loader2, Search, Save, Users } from 'lucide-react';
-import { userService } from '../../../services/api';
+import { schedulingService } from '../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { isActiveAccount } from '../../../constants/enums';
-import { displayNameOf } from '../../../utils/memberName';
 
 interface RosterRow {
   id: string;
@@ -29,25 +30,24 @@ export const PlatoonRosterPanel: React.FC = () => {
   const [rows, setRows] = useState<RosterRow[]>([]);
   const [original, setOriginal] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState('');
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const users = await userService.getUsers();
-      const mapped: RosterRow[] = users
-        .filter((u) => isActiveAccount(u.status))
-        .map((u) => ({
-          id: String(u.id),
-          name: displayNameOf(u) || String(u.email || u.id),
-          platoon: u.platoon || '',
-        }))
+      const { groups } = await schedulingService.getPlatoonOverview();
+      const mapped: RosterRow[] = groups
+        .flatMap((group) =>
+          group.members.map((m) => ({ id: m.user_id, name: m.user_name, platoon: group.platoon ?? '' }))
+        )
         .sort((a, b) => a.name.localeCompare(b.name));
       setRows(mapped);
       setOriginal(Object.fromEntries(mapped.map((r) => [r.id, r.platoon])));
+      setLoadError(null);
     } catch (err) {
-      toast.error(getErrorMessage(err, 'Failed to load members'));
+      setLoadError(getErrorMessage(err, 'Failed to load members'));
     } finally {
       setLoading(false);
     }
@@ -84,20 +84,23 @@ export const PlatoonRosterPanel: React.FC = () => {
   const handleSave = async () => {
     if (changed.length === 0) return;
     setSaving(true);
-    let ok = 0;
-    let failed = 0;
-    for (const row of changed) {
+    const saved: Record<string, string> = {};
+    let failure: string | null = null;
+    // One request per platoon. A refused one is reported and its members keep
+    // the choice made here, still marked as unsaved.
+    for (const platoon of new Set(changed.map((r) => r.platoon))) {
+      const ids = changed.filter((r) => r.platoon === platoon).map((r) => r.id);
       try {
-        // Send the value directly: an empty string clears the platoon.
-        await userService.updateUserProfile(row.id, { platoon: row.platoon });
-        ok++;
-      } catch {
-        failed++;
+        await schedulingService.bulkAssignPlatoon(ids, platoon || null);
+        for (const id of ids) saved[id] = platoon;
+      } catch (err) {
+        failure = getErrorMessage(err, 'Some platoon changes were not saved');
       }
     }
-    if (ok > 0) toast.success(`Updated ${ok} member${ok === 1 ? '' : 's'}`);
-    if (failed > 0) toast.error(`${failed} update${failed === 1 ? '' : 's'} failed`);
-    await load();
+    setOriginal((prev) => ({ ...prev, ...saved }));
+    const count = Object.keys(saved).length;
+    if (count > 0) toast.success(`Updated ${count} member${count === 1 ? '' : 's'}`);
+    if (failure) toast.error(failure);
     setSaving(false);
   };
 
@@ -106,6 +109,17 @@ export const PlatoonRosterPanel: React.FC = () => {
       <div className="flex items-center justify-center py-16" role="status" aria-live="polite">
         <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
         <span className="sr-only">Loading members…</span>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+        <p>The platoon roster could not be loaded. {loadError}</p>
+        <button type="button" className="btn-secondary btn-sm" onClick={() => void load()}>
+          Try again
+        </button>
       </div>
     );
   }
@@ -141,6 +155,7 @@ export const PlatoonRosterPanel: React.FC = () => {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search members…"
+            aria-label="Search members"
             className="form-input pr-3 pl-9"
           />
         </div>

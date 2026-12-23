@@ -260,7 +260,9 @@ describe('SkillsTestingTestRecordsTab', () => {
       expect(within(dialog).queryByText(/can see this reason/)).not.toBeInTheDocument();
       expect(within(dialog).queryByText(/marked as voided/)).not.toBeInTheDocument();
       expect(
-        within(dialog).getByText(new RegExp(`${pendingTest.candidate_name} is not shown this reason`))
+        within(dialog).getByText(
+          new RegExp(`${pendingTest.candidate_name} is told the test was voided, but is not shown this reason`)
+        )
       ).toBeInTheDocument();
     });
 

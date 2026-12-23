@@ -20,7 +20,7 @@ const store = {
     reserveCount: 0,
     maintenanceDueSoon: 0,
     maintenanceOverdue: 0,
-  },
+  } as Record<string, number> | null,
   totalApparatus: 0,
   currentPage: 1,
   totalPages: 1,
@@ -29,6 +29,7 @@ const store = {
   isLoadingStatuses: false,
   isLoadingSummary: false,
   error: null,
+  listFailed: false,
   fetchApparatusList: vi.fn(),
   fetchTypes: vi.fn(),
   fetchStatuses: vi.fn(),
@@ -84,7 +85,7 @@ describe('ApparatusListPage permissions', () => {
 
     expect(screen.queryByRole('button', { name: 'Add Apparatus' })).not.toBeInTheDocument();
     expect(screen.queryByText('Total Fleet')).not.toBeInTheDocument();
-    expect(screen.queryByText('Show Archived')).not.toBeInTheDocument();
+    expect(screen.queryByText('Archived Only')).not.toBeInTheDocument();
     expect(screen.getByText('No apparatus have been added yet.')).toBeInTheDocument();
     await waitFor(() => expect(mockFetchFleetSummary).not.toHaveBeenCalled());
   });
@@ -97,7 +98,7 @@ describe('ApparatusListPage permissions', () => {
 
     expect(screen.getAllByRole('button', { name: 'Add Apparatus' })).toHaveLength(2);
     expect(screen.getByText('Total Fleet')).toBeInTheDocument();
-    expect(screen.getByText('Show Archived')).toBeInTheDocument();
+    expect(screen.getByText('Archived Only')).toBeInTheDocument();
     await waitFor(() => expect(mockFetchFleetSummary).toHaveBeenCalledExactlyOnceWith());
   });
 
@@ -395,5 +396,55 @@ describe('ApparatusListPage maintenance due', () => {
 
     await waitFor(() => expect(window.location.search).toBe(''));
     expect(screen.queryByText('Pump test')).not.toBeInTheDocument();
+  });
+});
+
+describe('ApparatusListPage when something could not be loaded', () => {
+  const summary = store.fleetSummary;
+
+  beforeEach(() => {
+    grantedPermissions = new Set(['apparatus.manage']);
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockImplementation((permission: string) => grantedPermissions.has(permission));
+    localStorage.setItem('has_session', 'true');
+    store.apparatusList = [];
+  });
+
+  afterEach(() => {
+    store.listFailed = false;
+    store.fleetSummary = summary;
+    store.apparatusList = [];
+  });
+
+  it('says the list could not be loaded instead of inviting a first vehicle', async () => {
+    store.listFailed = true;
+    renderWithRouter(<ApparatusListPage />);
+    expect(await screen.findByText('The apparatus list could not be loaded')).toBeInTheDocument();
+    expect(screen.queryByText('No apparatus yet')).not.toBeInTheDocument();
+  });
+
+  it('shows no fleet figures rather than a fleet of nothing', async () => {
+    store.fleetSummary = null;
+    renderWithRouter(<ApparatusListPage />);
+    await screen.findByText('Total Fleet');
+    expect(screen.getAllByText('—')).toHaveLength(6);
+  });
+
+  it('names a vehicle by whatever part of its make is on file', async () => {
+    store.apparatusList = [
+      {
+        id: 'a',
+        unitNumber: 'E-1',
+        make: 'Pierce',
+        model: null,
+        year: null,
+        minStaffing: 4,
+        currentMileage: 0,
+        expirations: [],
+      },
+    ];
+    renderWithRouter(<ApparatusListPage />);
+    expect(await screen.findByText('Pierce')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: /^(Mileage )?0$/ })).toBeInTheDocument();
   });
 });

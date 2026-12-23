@@ -159,6 +159,16 @@ def _utc(value: Optional[datetime]) -> Optional[datetime]:
     return value.astimezone(dt_timezone.utc)
 
 
+def _event_window(start: datetime, end: datetime) -> NightSpec:
+    """The time an event already on the calendar takes, for ``find_conflicts``.
+
+    Built without NightSpec's validation: that caps a night at 24 hours, and
+    an event a crew is added to keeps its own window (a two-day festival is a
+    valid one). ``find_conflicts`` reads only the two times.
+    """
+    return NightSpec.model_construct(start_datetime=_utc(start), end_datetime=_utc(end))
+
+
 def _value(enum_or_str: Any) -> Any:
     return getattr(enum_or_str, "value", enum_or_str)
 
@@ -694,10 +704,7 @@ class ApparatusEventService:
         apparatus = await self._assert_apparatus(
             [unit.apparatus_id for unit in template.units], organization_id
         )
-        night = NightSpec(
-            start_datetime=_utc(event.start_datetime),
-            end_datetime=_utc(event.end_datetime),
-        )
+        night = _event_window(event.start_datetime, event.end_datetime)
         return await self.find_conflicts(
             organization_id, apparatus, [night], exclude_event_ids=[str(event.id)]
         )
@@ -774,10 +781,7 @@ class ApparatusEventService:
         apparatus = {str(a.id): a for a in result.scalars().all()}
         if not apparatus:
             return []
-        # Built without NightSpec's validation: that caps a night at 24 hours,
-        # and a public request's window is the request's own (a two-day
-        # festival is a valid one). find_conflicts reads only the two times.
-        night = NightSpec.model_construct(start_datetime=start, end_datetime=end)
+        night = _event_window(start, end)
         return await self.find_conflicts(
             organization_id,
             apparatus,
@@ -973,10 +977,13 @@ class ApparatusEventService:
         return event, plan
 
     async def series_nights(
-        self, organization_id: str, series_id: str
+        self, organization_id: str, series_id: str, *, include_drafts: bool = True
     ) -> List[Tuple[str, datetime, int, int, int, int]]:
         """(event id, start, filled, total, essential filled, essential total)
-        for every uncancelled night in a series, in date order."""
+        for every uncancelled night in a series, in date order.
+
+        ``include_drafts`` is for the coordinator: a member's link to an
+        unpublished night answers 404."""
         filled = func.count(EventApparatusSeat.user_id)
         total = func.count(EventApparatusSeat.id)
         essential_filled, essential_total = _essential_counts()
@@ -996,6 +1003,7 @@ class ApparatusEventService:
                 EventApparatusPlan.series_id == series_id,
                 Event.organization_id == str(organization_id),
                 Event.is_cancelled.is_(False),
+                *([] if include_drafts else [Event.is_draft.is_(False)]),
             )
             .group_by(Event.id, Event.start_datetime)
             .order_by(Event.start_datetime)
@@ -2270,10 +2278,7 @@ class ApparatusEventService:
                     if not outcome["allowed"]:
                         raise ValueError(outcome["blocked_reason"])
 
-        night = NightSpec(
-            start_datetime=_utc(event.start_datetime),
-            end_datetime=_utc(event.end_datetime),
-        )
+        night = _event_window(event.start_datetime, event.end_datetime)
         conflicts = await self.find_conflicts(
             organization_id, apparatus, [night], exclude_event_ids=[str(event.id)]
         )
@@ -2436,7 +2441,9 @@ class ApparatusEventService:
         self, organization_id: str, scope: str
     ) -> List[Dict[str, Any]]:
         """The coordinator's nights: ``upcoming``, ``needs_confirmation`` (over,
-        not cancelled, attendance not yet finalized) or ``past``."""
+        not cancelled, attendance not yet finalized) or ``past``, which also
+        holds every cancelled night, its date passed or not: it is on neither
+        of the other two."""
         now = datetime.now(dt_timezone.utc)
         if scope == "upcoming":
             return await self._night_rows(
@@ -2456,10 +2463,12 @@ class ApparatusEventService:
         if scope == "past":
             return await self._night_rows(
                 organization_id,
-                Event.end_datetime < now,
                 or_(
                     Event.is_cancelled.is_(True),
-                    Event.attendance_finalized_at.is_not(None),
+                    and_(
+                        Event.end_datetime < now,
+                        Event.attendance_finalized_at.is_not(None),
+                    ),
                 ),
                 order_desc=True,
             )

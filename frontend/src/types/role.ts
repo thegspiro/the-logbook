@@ -19,6 +19,11 @@ export interface Role {
   /** How many members hold the position; sent by `GET /roles` (`include_user_count`, default on). */
   user_count?: number | undefined;
   /**
+   * Whether the signed-in officer may give this position to a member; false
+   * when it grants more than they hold. Sent by `GET /roles` only.
+   */
+  can_assign?: boolean | undefined;
+  /**
    * True for the seeded position that duplicates an operational rank (Chief,
    * Captain, Firefighter, ...). The server sends it on every role response;
    * it is optional here only so a fixture built by hand stays valid. Member

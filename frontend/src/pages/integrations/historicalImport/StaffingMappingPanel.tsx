@@ -10,7 +10,7 @@
  * role, so a missing one is added in Scheduling or Event settings first.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { Pagination } from '../../../components/ux';
@@ -26,6 +26,7 @@ import {
 } from '../../../modules/integrations/types/historicalImport';
 import { formatNumber } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { ReadFailed } from './ReadFailed';
 
 const PAGE_SIZE = 25;
 
@@ -81,9 +82,11 @@ function choicesFor(list: StaffingMappingList, view: StaffingMappingView): Staff
 
 interface StaffingMappingPanelProps {
   importId: string;
+  /** Called after a decision is saved, so the write panel reads it. */
+  onDecided?: (() => void) | undefined;
 }
 
-const StaffingMappingPanel: React.FC<StaffingMappingPanelProps> = ({ importId }) => {
+const StaffingMappingPanel: React.FC<StaffingMappingPanelProps> = ({ importId, onDecided }) => {
   const [list, setList] = useState<StaffingMappingList>(StaffingMappingList.ACTIVITIES);
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -100,23 +103,31 @@ const StaffingMappingPanel: React.FC<StaffingMappingPanelProps> = ({ importId })
   }, [searchInput]);
   const [view, setView] = useState<StaffingMappingView | null>(null);
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // Only the newest read may fill the list: a slow answer for the list just
+  // left would put its rows under the new list's choices.
+  const latestRead = useRef(0);
 
   const params = { search, offset: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE };
 
   const load = useCallback(async () => {
+    const read = ++latestRead.current;
     setBusy(true);
+    setFailed(false);
     try {
-      setView(
-        await historicalImportService.getStaffingMapping(importId, list, {
-          search,
-          offset: (page - 1) * PAGE_SIZE,
-          limit: PAGE_SIZE,
-        })
-      );
+      const result = await historicalImportService.getStaffingMapping(importId, list, {
+        search,
+        offset: (page - 1) * PAGE_SIZE,
+        limit: PAGE_SIZE,
+      });
+      if (read === latestRead.current) setView(result);
     } catch (err: unknown) {
+      if (read !== latestRead.current) return;
+      setView(null);
+      setFailed(true);
       toast.error(getErrorMessage(err, 'Could not read the staffing decisions'));
     } finally {
-      setBusy(false);
+      if (read === latestRead.current) setBusy(false);
     }
   }, [importId, list, search, page]);
 
@@ -131,6 +142,7 @@ const StaffingMappingPanel: React.FC<StaffingMappingPanelProps> = ({ importId })
         setView(
           await historicalImportService.updateStaffingDecisions(importId, list, { [item.key]: value || null }, params)
         );
+        onDecided?.();
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Could not save that decision'));
       } finally {
@@ -144,6 +156,7 @@ const StaffingMappingPanel: React.FC<StaffingMappingPanelProps> = ({ importId })
       try {
         const taken = await historicalImportService.acceptStaffingSuggestions(importId, list);
         toast.success(`${formatNumber(taken)} suggestions taken`);
+        onDecided?.();
         setView(await historicalImportService.getStaffingMapping(importId, list, params));
       } catch (err: unknown) {
         toast.error(getErrorMessage(err, 'Could not take the suggestions'));
@@ -231,6 +244,8 @@ const StaffingMappingPanel: React.FC<StaffingMappingPanelProps> = ({ importId })
             Accept all suggestions
           </button>
         </div>
+
+        {failed && <ReadFailed what="These decisions" onRetry={() => void load()} />}
 
         {view && view.items.length === 0 && (
           <p className="text-theme-text-secondary text-sm">Nothing here{search ? ' matches that search' : ''}.</p>

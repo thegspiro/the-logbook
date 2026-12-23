@@ -66,6 +66,18 @@ describe('OutsideApparatusSettings', () => {
     mockDeleteUnit.mockResolvedValue(undefined);
   });
 
+  it('does not call a list it could not load empty', async () => {
+    mockList.mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup();
+    renderWithRouter(<OutsideApparatusSettings />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByText(/No outside departments yet/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Township Fire Company')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('lists departments with their apparatus', async () => {
     renderWithRouter(<OutsideApparatusSettings />);
 

@@ -100,7 +100,7 @@ export const PipelineBuilder: React.FC<PipelineBuilderProps> = ({ pipeline, onPi
     const occupancy =
       onStage === null
         ? movedTo
-        : `${onStage} active applicant${onStage === 1 ? ' is' : 's are'} on this stage now. ${movedTo}`;
+        : `${onStage} applicant${onStage === 1 ? ' is' : 's are'} on this stage now, counting those on hold. ${movedTo}`;
     const confirmed = await confirm({
       title: `Delete the “${stage.name}” stage?`,
       message: `${occupancy} Every applicant’s progress record for this stage — including ones who already completed it — is deleted. This can’t be undone.`,

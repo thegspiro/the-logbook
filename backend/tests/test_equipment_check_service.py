@@ -87,11 +87,16 @@ class TestCloneCompartment:
 
     async def test_rolls_back_the_whole_clone_when_commit_fails(self, service, mock_db):
         mock_db.commit.side_effect = RuntimeError("database unavailable")
-        with patch.object(
-            service,
-            "_get_compartment",
-            new_callable=AsyncMock,
-            return_value=self.source(),
+        with (
+            patch.object(
+                service,
+                "_get_compartment",
+                new_callable=AsyncMock,
+                return_value=self.source(),
+            ),
+            patch.object(
+                service, "_clone_nested_compartments", AsyncMock(return_value=[])
+            ),
         ):
             with pytest.raises(RuntimeError, match="database unavailable"):
                 await service.clone_compartment("cab", "org-1", 1)
@@ -101,7 +106,7 @@ class TestCloneCompartment:
 
     async def test_clone_advances_template_revision(self, service, mock_db):
         result = MagicMock()
-        result.scalars.return_value.first.return_value = SimpleNamespace(id="clone-1")
+        result.scalars.return_value.all.return_value = [SimpleNamespace(id="clone-1")]
         mock_db.execute.return_value = result
         with (
             patch.object(
@@ -109,6 +114,9 @@ class TestCloneCompartment:
                 "_get_compartment",
                 new_callable=AsyncMock,
                 return_value=self.source(),
+            ),
+            patch.object(
+                service, "_clone_nested_compartments", AsyncMock(return_value=[])
             ),
             patch.object(
                 service, "_advance_content_revision", new_callable=AsyncMock

@@ -176,6 +176,30 @@ describe('OfficersPanel', () => {
     await waitFor(() => expect(mockClearOfficer).toHaveBeenCalledWith('president'));
   });
 
+  // A retired member's assignment stays stored while the office falls back to
+  // auto-detection, and the row offered no way to remove it.
+  it('offers Clear while a departed holder is still stored on the office', async () => {
+    const user = userEvent.setup();
+    mockGetOfficers.mockResolvedValue(
+      directory([makeOffice({ name: 'Rob Hayes', user_id: 'u9', override_email: 'old@fd.org', source: 'auto' })])
+    );
+    mockClearOfficer.mockResolvedValue(directory([makeOffice()]));
+
+    render(<OfficersPanel members={members} isLoadingMembers={false} />);
+
+    await user.click(await screen.findByText('Clear'));
+    await waitFor(() => expect(mockClearOfficer).toHaveBeenCalledWith('president'));
+  });
+
+  it('offers no Clear when nothing is stored for the office', async () => {
+    mockGetOfficers.mockResolvedValue(directory([makeOffice({ name: 'Rob Hayes', source: 'auto' })]));
+
+    render(<OfficersPanel members={members} isLoadingMembers={false} />);
+
+    expect(await screen.findByText('Rob Hayes')).toBeInTheDocument();
+    expect(screen.queryByText('Clear')).not.toBeInTheDocument();
+  });
+
   it('keeps the form open with a refused field flagged, and the banner quiet', async () => {
     const user = userEvent.setup();
     mockGetOfficers.mockResolvedValue(directory([makeOffice()]));

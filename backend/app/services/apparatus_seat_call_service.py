@@ -60,6 +60,8 @@ class OpenNight:
     location: Optional[str]
     # (unit number, "Elf × 2, Navigator") per apparatus with an open seat.
     units: List[Tuple[str, str]]
+    # A sign-up asks for the seat, and the coordinator answers.
+    needs_approval: bool = False
 
 
 def _utc(value: datetime) -> datetime:
@@ -94,6 +96,24 @@ def _open_seats_text(unit: EventApparatusUnit, evoc_mode: str) -> str:
     )
 
 
+def _seat_action(night: OpenNight) -> str:
+    return "Ask for a seat" if night.needs_approval else "Take a seat"
+
+
+def _how_seats_are_given(nights: List[OpenNight]) -> str:
+    """How a member gets a seat, as the crew card on each night does it."""
+    asks = [night.needs_approval for night in nights]
+    if all(asks):
+        return "Open the night to ask for a seat; the coordinator answers each request."
+    if any(asks):
+        return (
+            "Open a night to sign up. Where it says to ask for a seat, the "
+            "coordinator answers each request; elsewhere the first to sign up "
+            "gets it."
+        )
+    return "Open the night to take a seat; the first to sign up gets it."
+
+
 class ApparatusSeatCallService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -115,9 +135,10 @@ class ApparatusSeatCallService:
     ) -> List[OpenNight]:
         """Nights of the run a member could still sign up for.
 
-        Leaves out a night that has started, is cancelled or finalized, takes
-        no self sign-ups (nothing for the member to do), or has every seat
-        filled, or is restricted to an audience.
+        Leaves out a night that has started, is a draft (a member's link to
+        it answers 404), is cancelled or finalized, takes no self sign-ups
+        (nothing for the member to do), has every seat filled, or is
+        restricted to an audience.
         """
         now = now or datetime.now(dt_timezone.utc)
         rows = (
@@ -137,6 +158,7 @@ class ApparatusSeatCallService:
                     EventApparatusPlan.series_id == series_id,
                     Event.organization_id == str(organization_id),
                     Event.is_cancelled.is_(False),
+                    Event.is_draft.is_(False),
                     Event.start_datetime > now,
                     # A seat call goes to members outside any one meeting's
                     # audience, so a restricted night is never advertised.
@@ -164,6 +186,7 @@ class ApparatusSeatCallService:
                     start=_utc(event.start_datetime),
                     location=event.location,
                     units=units,
+                    needs_approval=bool(plan.require_signup_approval),
                 )
             )
         return nights
@@ -242,13 +265,14 @@ class ApparatusSeatCallService:
             html_nights.append(
                 f"<p><strong>{_html.escape(when)}</strong>{where_html}</p>"
                 f"<ul>{seats_html}</ul>"
-                f'<p><a href="{_html.escape(link)}">Take a seat on this night</a></p>'
+                f'<p><a href="{_html.escape(link)}">{_seat_action(night)} '
+                "on this night</a></p>"
             )
             text_nights.append(when)
             if night.location:
                 text_nights.append(night.location)
             text_nights += [f"  {unit}: {text}" for unit, text in night.units]
-            text_nights += [f"  Take a seat: {link}", ""]
+            text_nights += [f"  {_seat_action(night)}: {link}", ""]
 
         note_html = (
             f'<p style="white-space:pre-line;">{_html.escape(message)}</p>'
@@ -256,19 +280,20 @@ class ApparatusSeatCallService:
             else ""
         )
         count = len(nights)
+        how_to = _how_seats_are_given(nights)
         subject = f"Seats open: {title}"
         html_body = wrap_email_body(
             organization,
             f"Seats open on {title}",
             f"<p>The department is looking for members to crew "
             f"{'this night' if count == 1 else f'these {count} nights'}. "
-            f"Open the night to take a seat; the first to sign up gets it.</p>"
+            f"{how_to}</p>"
             f"{note_html}{''.join(html_nights)}"
             f"<p>This is not a shift, and the time is recorded as admin hours.</p>",
         )
         text_lines = [
             f"The department is looking for members to crew {title}.",
-            "Open a night to take a seat; the first to sign up gets it.",
+            how_to,
             "",
         ]
         if message:

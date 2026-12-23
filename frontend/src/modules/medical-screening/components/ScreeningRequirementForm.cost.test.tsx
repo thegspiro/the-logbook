@@ -78,11 +78,13 @@ describe('ScreeningRequirementForm — cost', () => {
     );
   });
 
-  it('says the prices feed the forecast but charge nothing yet', () => {
+  it('says the prices are taken by each visit and bill no one', () => {
     renderForm(null);
 
     expect(
-      screen.getByText('Finance uses these prices to forecast screening costs. Nothing is charged from them yet.')
+      screen.getByText(
+        'Each visit takes its price from here when it is recorded, and Finance uses the prices to forecast screening costs. No one is billed from them.'
+      )
     ).toBeInTheDocument();
   });
 

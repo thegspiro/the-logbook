@@ -1,18 +1,21 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { DEFAULT_INACTIVITY_CONFIG, type Pipeline } from '../types';
+import { DEFAULT_INACTIVITY_CONFIG, type Pipeline, type PipelineStats } from '../types';
 
 const mockUpdatePipeline = vi.fn();
 const mockSetCurrentPipeline = vi.fn();
 let mockCurrentPipeline: Pipeline;
 let mockStoreError: string | null = null;
+let mockStats: PipelineStats | null = null;
+const mockGetTemplates = vi.fn();
 const mockFetchPipelines = vi.fn();
 
 vi.mock('../services/api', () => ({
   pipelineService: {
     updatePipeline: (...args: unknown[]) => mockUpdatePipeline(...args) as unknown,
+    getTemplates: (...args: unknown[]) => mockGetTemplates(...args) as unknown,
   },
 }));
 
@@ -21,7 +24,7 @@ vi.mock('../store/prospectiveMembersStore', () => ({
     pipelines: [],
     error: mockStoreError,
     currentPipeline: mockCurrentPipeline,
-    pipelineStats: null,
+    pipelineStats: mockStats,
     isLoadingPipelines: false,
     isLoadingPipeline: false,
     isLoadingStats: false,
@@ -32,7 +35,6 @@ vi.mock('../store/prospectiveMembersStore', () => ({
     duplicatePipeline: vi.fn(),
     setDefaultPipeline: vi.fn(),
     saveAsTemplate: vi.fn(),
-    fetchTemplates: vi.fn(),
   }),
 }));
 
@@ -245,5 +247,80 @@ describe('PipelineSettingsPage when the pipelines cannot be loaded', () => {
     mockFetchPipelines.mockClear();
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(mockFetchPipelines).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PipelineSettingsPage says and saves what is on screen', () => {
+  beforeEach(() => {
+    mockUpdatePipeline.mockReset();
+    mockUpdatePipeline.mockResolvedValue(pipeline());
+    mockSetCurrentPipeline.mockReset();
+    mockGetTemplates.mockReset();
+    mockCurrentPipeline = pipeline();
+    mockStats = null;
+    mockStoreError = null;
+  });
+
+  it('does not rename the open pipeline to a name typed into Create Pipeline', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: 'Create pipeline' }));
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/Pipeline Name/), 'Junior members');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await user.click(screen.getByRole('button', { name: 'Edit pipeline name' }));
+    expect(screen.getByLabelText('Pipeline name')).toHaveValue('Recruit');
+  });
+
+  it('stores the 90 days a custom timeout shows when nobody has typed in it', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: 'Custom' }));
+    expect(screen.getByLabelText('Custom Timeout (days)')).toHaveValue(90);
+    await user.click(screen.getByRole('button', { name: 'Save Inactivity Settings' }));
+
+    expect(mockUpdatePipeline).toHaveBeenCalledWith(
+      'pipe-1',
+      expect.objectContaining({
+        inactivity_config: expect.objectContaining({ timeout_preset: 'custom', custom_timeout_days: 90 }) as unknown,
+      })
+    );
+  });
+
+  it('warns about applicants still in process, not everyone the pipeline ever had', () => {
+    mockCurrentPipeline = pipeline({ applicant_count: 40, open_applicant_count: 2 });
+    renderPage();
+    expect(screen.getByText(/Active pipeline with 2 applicants in process/)).toBeInTheDocument();
+  });
+
+  it('shows who is on hold before anybody has converted, and no rate for no decisions', () => {
+    mockStats = {
+      pipeline_id: 'pipe-1',
+      total_applicants: 3,
+      active_applicants: 1,
+      converted_count: 0,
+      rejected_count: 0,
+      withdrawn_count: 0,
+      on_hold_count: 2,
+      inactive_count: 0,
+      warning_count: 0,
+      avg_days_to_convert: null,
+      by_stage: [],
+      conversion_rate: null,
+    };
+    renderPage();
+    expect(screen.getByText('2 on hold')).toBeInTheDocument();
+    expect(screen.queryByText('0%')).not.toBeInTheDocument();
+  });
+
+  it('says the templates could not be loaded rather than that there are none', async () => {
+    mockGetTemplates.mockRejectedValue(new Error('Server unavailable'));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: 'Browse templates' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable');
+    expect(screen.queryByText('No templates available')).not.toBeInTheDocument();
   });
 });

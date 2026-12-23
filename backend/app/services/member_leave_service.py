@@ -74,6 +74,19 @@ def covering_day(day: date) -> ColumnElement[bool]:
     )
 
 
+def _waiver_type(leave_type: object) -> TrainingWaiverType:
+    try:
+        return TrainingWaiverType(getattr(leave_type, "value", leave_type))
+    except ValueError:
+        return TrainingWaiverType.OTHER
+
+
+def _waiver_reason(reason: Optional[str]) -> str:
+    if reason:
+        return f"Auto-created from leave of absence: {reason}"
+    return "Auto-created from leave of absence"
+
+
 class MemberLeaveService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -93,21 +106,13 @@ class MemberLeaveService:
         granted_by: Optional[str],
     ) -> str:
         """Create a TrainingWaiver linked to a leave of absence. Returns waiver ID."""
-        try:
-            wt = TrainingWaiverType(leave_type)
-        except ValueError:
-            wt = TrainingWaiverType.OTHER
-
+        wt = _waiver_type(leave_type)
         waiver = TrainingWaiver(
             id=generate_uuid(),
             organization_id=organization_id,
             user_id=user_id,
             waiver_type=wt,
-            reason=(
-                f"Auto-created from leave of absence: {reason}"
-                if reason
-                else "Auto-created from leave of absence"
-            ),
+            reason=_waiver_reason(reason),
             start_date=start_date,
             end_date=end_date,
             requirement_ids=None,  # Applies to all requirements
@@ -460,6 +465,8 @@ class MemberLeaveService:
             elif (
                 not leave.exempt_from_training_waiver
                 and not leave.linked_training_waiver_id
+                # A leave that has been ended excuses nobody.
+                and leave.active
             ):
                 # Was exempt, now is not → create linked waiver
                 lt_val = (
@@ -484,11 +491,15 @@ class MemberLeaveService:
             # exclude_unset dump, so clearing the end date (an open-ended
             # leave) has to propagate too, or the waiver keeps expiring on a
             # date the leave no longer has.
-            waiver_updates: Dict[str, Optional[date]] = {}
+            waiver_updates: Dict[str, object] = {}
             if "start_date" in kwargs:
                 waiver_updates["start_date"] = leave.start_date
             if "end_date" in kwargs:
                 waiver_updates["end_date"] = leave.end_date
+            if "leave_type" in kwargs:
+                waiver_updates["waiver_type"] = _waiver_type(leave.leave_type)
+            if "reason" in kwargs:
+                waiver_updates["reason"] = _waiver_reason(leave.reason)
             if waiver_updates:
                 await self._update_linked_waiver(
                     organization_id, leave.linked_training_waiver_id, **waiver_updates

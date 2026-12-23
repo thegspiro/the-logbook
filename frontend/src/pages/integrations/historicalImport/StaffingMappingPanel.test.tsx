@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { StaffingMappingView } from '../../../modules/integrations/types/historicalImport';
@@ -93,6 +93,41 @@ describe('StaffingMappingPanel', () => {
     expect(await screen.findByLabelText('LA106 Call Back Staff')).toHaveDisplayValue('Suggested: Shift');
     expect(mockGet).toHaveBeenCalledWith('hist-1', 'activities', { search: '', offset: 0, limit: 25 });
     expect(screen.getByRole('status')).toHaveTextContent('200 of 300 seats are settled');
+  });
+
+  it('keeps the list chosen last when an earlier one answers late', async () => {
+    let answerActivities: (v: StaffingMappingView) => void = () => undefined;
+    mockGet.mockImplementation((_id: string, list: string) =>
+      list === 'activities'
+        ? new Promise<StaffingMappingView>((resolve) => {
+            answerActivities = resolve;
+          })
+        : Promise.resolve(eventTitles)
+    );
+    const user = userEvent.setup();
+    renderWithRouter(<StaffingMappingPanel importId="hist-1" />);
+
+    await user.click(screen.getAllByRole('tab')[2] as HTMLElement);
+    await screen.findByLabelText('Elf');
+    await act(async () => {
+      answerActivities(view());
+      await Promise.resolve();
+    });
+
+    expect(screen.getByLabelText('Elf')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Santamobile')).not.toBeInTheDocument();
+  });
+
+  it('drops the list it left when the next one cannot be read', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<StaffingMappingPanel importId="hist-1" />);
+    await screen.findByLabelText('Santamobile');
+
+    mockGet.mockRejectedValue(new Error('down'));
+    await user.click(screen.getAllByRole('tab')[2] as HTMLElement);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('These decisions could not be read.');
+    expect(screen.queryByLabelText('Santamobile')).not.toBeInTheDocument();
   });
 
   it('decides an activity', async () => {

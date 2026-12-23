@@ -97,8 +97,11 @@ describe('GiveUpShiftModal', () => {
     const user = userEvent.setup();
     renderModal();
     await user.click(screen.getByRole('button', { name: /continue/i }));
+    // A department can switch that notice off, so the dialog cannot promise it.
+    expect(screen.queryByText(/duty officer/i)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /release shift/i }));
     await waitFor(() => expect(mockWithdraw).toHaveBeenCalledWith('s1'));
+    expect(screen.queryByText(/duty officer/i)).not.toBeInTheDocument();
     expect(onChanged).toHaveBeenCalled();
     expect(await screen.findByText(/you're off the/i)).toBeInTheDocument();
   });

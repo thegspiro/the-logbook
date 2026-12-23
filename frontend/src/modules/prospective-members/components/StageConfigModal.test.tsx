@@ -6,9 +6,13 @@ import type { FormsListResponse } from '@/services/formTypes';
 const mockGetForms = vi.fn();
 const mockGetEvents = vi.fn();
 const mockGetTemplates = vi.fn();
+const mockGetRoles = vi.fn();
 
 vi.mock('@/services/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/api')>()),
+  roleService: {
+    getRoles: (...args: unknown[]) => mockGetRoles(...args) as unknown,
+  },
   emailTemplatesService: {
     getTemplates: (...args: unknown[]) => mockGetTemplates(...args) as unknown,
   },
@@ -1354,35 +1358,43 @@ describe('StageConfigModal multi-signer approver roles', () => {
     mockGetForms.mockResolvedValue(mockForms);
     mockGetEvents.mockResolvedValue(mockUpcomingEvents);
     Element.prototype.scrollIntoView = vi.fn();
+    mockGetRoles.mockReset();
+    mockGetRoles.mockResolvedValue([
+      { id: 'r1', slug: 'fire_chief', name: 'Fire Chief', priority: 100 },
+      { id: 'r2', slug: 'president', name: 'President', priority: 90 },
+      { id: 'r3', slug: 'member', name: 'Member', priority: 0 },
+    ]);
   });
 
-  const approverRows = () => screen.queryAllByLabelText(/^Approver role \d+$/);
+  const approverRows = () => screen.queryAllByLabelText(/^Approver position \d+$/);
 
   const openWithRows = async (user: ReturnType<typeof userEvent.setup>, rows: number) => {
     render(<StageConfigModal {...defaultProps} />);
     await user.click(screen.getByText('Multi-Signer Approval'));
     await user.type(screen.getByLabelText(/stage name/i), 'Officer Sign-Off');
+    await screen.findByRole('button', { name: /add approver position/i });
     while (approverRows().length < rows) {
-      await user.click(screen.getByRole('button', { name: /add approver role/i }));
+      await user.click(screen.getByRole('button', { name: /add approver position/i }));
     }
-    for (const row of approverRows()) await user.clear(row);
+    for (const row of approverRows()) await user.selectOptions(row, '');
   };
 
-  // Validation trimmed the roles but the save sent them as typed, so a stage
-  // could store " chief " (which no holder matched) or a blank role nobody
-  // could ever sign for.
-  it('saves approver roles trimmed, without blank rows', async () => {
+  // A signer is matched by position slug, so a role typed by hand that named no
+  // position ("chief" where the department has "fire_chief") was a signature
+  // nobody could give. A blank row is one nobody could give either.
+  it("offers the department's positions and saves the ones chosen, without blank rows", async () => {
     const user = userEvent.setup();
     await openWithRows(user, 3);
-    await user.type(screen.getByLabelText('Approver role 1'), '  chief ');
-    await user.type(screen.getByLabelText('Approver role 3'), ' president');
+    expect(screen.queryAllByRole('option', { name: 'Member' })).toHaveLength(0);
+    await user.selectOptions(screen.getByLabelText('Approver position 1'), 'Fire Chief');
+    await user.selectOptions(screen.getByLabelText('Approver position 3'), 'President');
 
     await user.click(screen.getByText('Add Stage'));
 
     expect(defaultProps.onSave).toHaveBeenCalledWith(
       expect.objectContaining({
         stage_type: 'multi_approval',
-        config: expect.objectContaining({ required_approvers: ['chief', 'president'] }) as unknown,
+        config: expect.objectContaining({ required_approvers: ['fire_chief', 'president'] }) as unknown,
       })
     );
   });
@@ -1390,11 +1402,80 @@ describe('StageConfigModal multi-signer approver roles', () => {
   it('refuses to save a stage whose approver rows are all blank', async () => {
     const user = userEvent.setup();
     await openWithRows(user, 2);
-    await user.type(screen.getByLabelText('Approver role 1'), '   ');
 
     await user.click(screen.getByText('Add Stage'));
 
-    expect(screen.getAllByText('At least one approver role is required').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('At least one approver position is required').length).toBeGreaterThan(0);
+    expect(defaultProps.onSave).not.toHaveBeenCalled();
+  });
+
+  it('keeps a stored approver the department has no position for, marked as such', async () => {
+    render(
+      <StageConfigModal
+        {...defaultProps}
+        editingStage={
+          {
+            id: 's1',
+            name: 'Officer Sign-Off',
+            stage_type: 'multi_approval',
+            config: { required_approvers: ['commodore'], require_notes: false, approval_order: 'any' },
+            sort_order: 0,
+            is_required: true,
+          } as unknown as PipelineStage
+        }
+      />
+    );
+
+    expect(await screen.findByLabelText('Approver position 1')).toHaveDisplayValue(
+      'Commodore (not a current position)'
+    );
+  });
+});
+
+describe('StageConfigModal refuses settings it would silently drop', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetForms.mockResolvedValue(mockForms);
+    mockGetEvents.mockResolvedValue(mockUpcomingEvents);
+    mockGetTemplates.mockReset();
+    mockGetTemplates.mockResolvedValue([]);
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+
+  const start = async (user: ReturnType<typeof userEvent.setup>, type: string) => {
+    render(<StageConfigModal {...defaultProps} />);
+    await user.click(screen.getByText(type));
+    await user.type(screen.getByLabelText(/stage name/i), 'A stage');
+  };
+
+  it('an FAQ link ticked with no address, and a next meeting with nothing to say', async () => {
+    const user = userEvent.setup();
+    await start(user, 'Automated Email');
+    await user.type(screen.getByLabelText('Email Subject'), 'Hello');
+    await user.type(screen.getByLabelText('Welcome message content'), 'Welcome');
+    await user.click(screen.getByRole('checkbox', { name: 'Membership FAQ Link' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Next Meeting Details' }));
+
+    await user.click(screen.getByText('Add Stage'));
+
+    expect(screen.getAllByText('Enter the FAQ link, or untick it').length).toBeGreaterThan(0);
+    expect(
+      screen.getByText('Choose an event or enter the meeting details, or untick the next meeting')
+    ).toBeInTheDocument();
+    expect(defaultProps.onSave).not.toHaveBeenCalled();
+  });
+
+  it('a timeout longer than the server accepts', async () => {
+    const user = userEvent.setup();
+    await start(user, 'Manual Approval');
+    await user.click(screen.getByRole('checkbox', { name: /timeout/i }));
+    const days = screen.getByDisplayValue('180');
+    await user.clear(days);
+    await user.type(days, '900');
+
+    await user.click(screen.getByText('Add Stage'));
+
+    expect(screen.getAllByText('Timeout override must be a whole number of days, up to 730').length).toBeGreaterThan(0);
     expect(defaultProps.onSave).not.toHaveBeenCalled();
   });
 });

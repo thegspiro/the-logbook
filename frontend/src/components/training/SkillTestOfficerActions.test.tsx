@@ -244,7 +244,7 @@ describe('SkillTestOfficerActions', () => {
     });
 
     // A submission voided before anyone accepted it was never a result, so the
-    // candidate keeps reading "Awaiting validation" and is never shown the
+    // candidate is told it was voided and is never shown the
     // reason (SKT4-6, SKT17-1). Promising otherwise misleads the officer about
     // what the member will learn, and from whom.
     it('does not promise the candidate the reason when rejecting an unaccepted submission', async () => {
@@ -262,7 +262,9 @@ describe('SkillTestOfficerActions', () => {
       const dialog = screen.getByRole('dialog');
       expect(within(dialog).queryByText(/can see this reason/)).not.toBeInTheDocument();
       expect(within(dialog).queryByText(/marked as voided/)).not.toBeInTheDocument();
-      expect(within(dialog).getByText(/Maria Garcia is not shown this reason/)).toBeInTheDocument();
+      expect(
+        within(dialog).getByText(/Maria Garcia is told the test was voided, but is not shown this reason/)
+      ).toBeInTheDocument();
     });
   });
 
@@ -326,7 +328,7 @@ describe('SkillTestOfficerActions', () => {
       expect(screen.getByText(/Scored against the wrong candidate/)).toBeInTheDocument();
     });
 
-    it('says a submission rejected before acceptance never reached the candidate', () => {
+    it('says what the candidate sees of a submission rejected before acceptance', () => {
       render(
         <SkillTestOfficerActions
           test={buildTest({
@@ -341,7 +343,7 @@ describe('SkillTestOfficerActions', () => {
       );
 
       expect(screen.queryByText(/marked as voided/)).not.toBeInTheDocument();
-      expect(screen.getByText(/Awaiting validation/)).toBeInTheDocument();
+      expect(screen.getByText(/sees it as Voided, without the score or the reason/)).toBeInTheDocument();
     });
   });
 

@@ -153,6 +153,7 @@ const RankLadderSection: React.FC<RankLadderSectionProps> = ({ onPendingChange }
         </div>
       ) : (
         <RanksSettingsSection
+          allowRetire={false}
           ranks={editor.ranks}
           ranksLoading={editor.ranksLoading}
           editingRank={editor.editingRank}
@@ -205,11 +206,13 @@ const RankLadderSection: React.FC<RankLadderSectionProps> = ({ onPendingChange }
             className="form-input max-w-xs"
           >
             <option value="">No rank</option>
-            {editor.ranks.map((rank) => (
-              <option key={rank.id} value={rank.rank_code}>
-                {rank.display_name}
-              </option>
-            ))}
+            {editor.ranks
+              .filter((rank) => rank.is_active)
+              .map((rank) => (
+                <option key={rank.id} value={rank.rank_code}>
+                  {rank.display_name}
+                </option>
+              ))}
           </select>
         </div>
       )}

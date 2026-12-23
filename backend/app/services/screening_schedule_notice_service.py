@@ -15,8 +15,13 @@ When it goes out — ``schedule_notice_due``:
   in the department's own zone — recording an appointment after the fact
   confirms nothing;
 * and the save made it so: a new record, a status changed to scheduled, or a
-  new date or time. Editing the notes on a scheduled record sends nothing, and nor do
-  records scheduled before this email existed until somebody moves them.
+  new date or time. Any other save sends nothing while the appointment has a
+  notice row, and tries again while it has none (owner decision 2026-12-22):
+  the email that should have confirmed it never went.
+
+An officer can also send it again for the same appointment, whatever the row
+says (``resend``, owner decision 2026-12-22): an applicant's private link goes
+out in no other email.
 
 Who gets it: a current member with an address who has not muted
 ``EmailKind.TRAINING_REMINDERS`` — the choice the screening expiry reminders
@@ -37,10 +42,16 @@ generically so a shared calendar does not name the screening.
 Run twice, it sends once (pitfall #36): the key is
 ``(screening_record_id, scheduled_date, scheduled_time_key)``, unique on
 ``screening_schedule_notices``. The claim is inserted, the email sent, then
-the claim committed. A failed send deletes the claim, so the next save that
-schedules the record tries again: at least once, which is right for a
+the claim committed. A failed send deletes the claim, so the next save of the
+record tries again: at least once, which is right for a
 confirmation, where a duplicate is a nuisance and a missed one is a missed
 appointment.
+
+A save that was told not to email (the notify box unticked, a member's own
+booking with the email off) writes a row with no ``sent_at``: the appointment
+is settled, and a later edit to the notes must not send what was held back.
+The appointment reminder reads ``sent_at``, so it does not take such a row for
+an email the member already had.
 
 A record keeps only the row for the appointment it was last confirmed for.
 Claiming a new date or time drops the others, and a save that takes the record out of
@@ -55,10 +66,10 @@ import shutil
 import tempfile
 from dataclasses import dataclass
 from datetime import date, datetime, time, timezone
-from typing import Optional, Tuple
+from typing import Awaitable, Optional, Tuple
 
 from loguru import logger
-from sqlalchemy import delete, select
+from sqlalchemy import delete, null, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -187,6 +198,11 @@ async def screening_display_name(db: AsyncSession, record: ScreeningRecord) -> s
         return "medical screening"
 
 
+def awaits_confirmation(record: ScreeningRecord, today: date) -> bool:
+    """Whether ``record`` is an appointment still ahead that can be emailed."""
+    return schedule_notice_due(record, None, today)
+
+
 class ScreeningScheduleNotices:
     """Sends the confirmation for one record, when it is due."""
 
@@ -208,23 +224,44 @@ class ScreeningScheduleNotices:
         return result.scalar_one_or_none()
 
     async def _claim(
-        self, organization_id: str, record_id: str, on: date, at_key: str
+        self,
+        organization_id: str,
+        record_id: str,
+        on: date,
+        at_key: str,
+        *,
+        emailed: bool = True,
     ) -> bool:
         """Insert the notice row; False if another save already has it."""
+        row = ScreeningScheduleNotice(
+            organization_id=organization_id,
+            screening_record_id=record_id,
+            scheduled_date=on,
+            scheduled_time_key=at_key,
+        )
+        if not emailed:
+            # An explicit NULL: left unset, the column defaults to now.
+            row.sent_at = null()  # type: ignore[assignment]
         try:
             async with self.db.begin_nested():
-                self.db.add(
-                    ScreeningScheduleNotice(
-                        organization_id=organization_id,
-                        screening_record_id=record_id,
-                        scheduled_date=on,
-                        scheduled_time_key=at_key,
-                    )
-                )
+                self.db.add(row)
                 await self.db.flush()
         except IntegrityError:
             return False
         return True
+
+    async def _settled(self, record: ScreeningRecord) -> bool:
+        """Whether the record's current appointment already has its row."""
+        found = await self.db.scalar(
+            select(ScreeningScheduleNotice.id).where(
+                ScreeningScheduleNotice.organization_id == str(record.organization_id),
+                ScreeningScheduleNotice.screening_record_id == str(record.id),
+                ScreeningScheduleNotice.scheduled_date == record.scheduled_date,
+                ScreeningScheduleNotice.scheduled_time_key
+                == time_key(record.scheduled_time),
+            )
+        )
+        return found is not None
 
     async def _forget(
         self, record_id: str, keep: Optional[Tuple[date, str]] = None
@@ -259,21 +296,45 @@ class ScreeningScheduleNotices:
         )
         await self.db.commit()
 
+    async def _stamp_sent(self, record_id: str, on: date, at_key: str) -> None:
+        await self.db.execute(
+            update(ScreeningScheduleNotice)
+            .where(
+                ScreeningScheduleNotice.screening_record_id == record_id,
+                ScreeningScheduleNotice.scheduled_date == on,
+                ScreeningScheduleNotice.scheduled_time_key == at_key,
+            )
+            .values(sent_at=datetime.now(timezone.utc))
+        )
+
     async def notify(
         self,
         record: ScreeningRecord,
         before: Optional[ScheduleState] = None,
     ) -> NoticeOutcome:
-        """Send the confirmation for ``record`` if this save made it due.
+        """Send the confirmation for ``record`` if it is owed one.
 
         Called after the record's own commit. Never raises: the record is
         saved whatever happens to its email, and a failure is logged with the
         record's id, never its content.
         """
+        return await self._guarded(record, self._notify(record, before))
+
+    async def resend(self, record: ScreeningRecord) -> NoticeOutcome:
+        """Send the confirmation again for the appointment as it stands.
+
+        Run twice, it sends twice: the officer asked for another copy each
+        time. Never raises, for the reasons ``notify`` gives.
+        """
+        return await self._guarded(record, self._resend(record))
+
+    async def _guarded(
+        self, record: ScreeningRecord, attempt: Awaitable[NoticeOutcome]
+    ) -> NoticeOutcome:
         record_id = str(record.id)
         organization_id = str(record.organization_id)
         try:
-            return await self._notify(record, before)
+            return await attempt
         except Exception as exc:
             # The type, not the text: a refused recipient's exception text is
             # the address (pitfall #33).
@@ -303,7 +364,7 @@ class ScreeningScheduleNotices:
         record: ScreeningRecord,
         before: Optional[ScheduleState] = None,
     ) -> None:
-        """Forget the record's confirmations after a save that sent no email.
+        """Settle the record's appointment after a save that sent no email.
 
         For a save that skipped ``notify`` (an officer's notify box unticked, a
         member's own booking with the email turned off, a member marking it
@@ -311,7 +372,9 @@ class ScreeningScheduleNotices:
         once the appointment moves or ends without an email, no row is true,
         and a stale one would make a later move back to that date report
         already-sent (the MS2-23 class). A save that left the appointment as it
-        was keeps its row. Called after the record's own commit; never raises.
+        was keeps its row. One still scheduled then gets a row with no
+        ``sent_at``, so a later edit does not send what was held back.
+        Called after the record's own commit; never raises.
         """
         moved = _status(record.status) != ScreeningStatus.SCHEDULED.value or (
             before is not None
@@ -321,15 +384,25 @@ class ScreeningScheduleNotices:
                 or before.scheduled_time != record.scheduled_time
             )
         )
-        if not moved:
-            return
         record_id = str(record.id)
         try:
-            await self._forget(record_id)
+            if moved:
+                await self._forget(record_id)
+            if (
+                _status(record.status) == ScreeningStatus.SCHEDULED.value
+                and record.scheduled_date is not None
+            ):
+                await self._claim(
+                    str(record.organization_id),
+                    record_id,
+                    record.scheduled_date,
+                    time_key(record.scheduled_time),
+                    emailed=False,
+                )
             await self.db.commit()
         except Exception as exc:
             logger.error(
-                "Could not forget the schedule notices of record {}: {}",
+                "Could not settle the schedule notices of record {}: {}",
                 record_id,
                 type(exc).__name__,
             )
@@ -338,7 +411,7 @@ class ScreeningScheduleNotices:
                 await self.db.refresh(record)
             except Exception as cleanup_exc:
                 logger.error(
-                    "Could not reset the session after forgetting the notices "
+                    "Could not reset the session after settling the notices "
                     "of record {}: {}",
                     record_id,
                     type(cleanup_exc).__name__,
@@ -410,8 +483,28 @@ class ScreeningScheduleNotices:
             await self.db.commit()
             return NoticeOutcome.NOT_DUE
         org: Optional[Organization] = await self.db.get(Organization, organization_id)
-        if org is None or not schedule_notice_due(record, before, org_today(org)):
+        if org is None:
             return NoticeOutcome.NOT_DUE
+        today = org_today(org)
+        if not schedule_notice_due(record, before, today) and (
+            not awaits_confirmation(record, today) or await self._settled(record)
+        ):
+            return NoticeOutcome.NOT_DUE
+        return await self._deliver(org, record)
+
+    async def _resend(self, record: ScreeningRecord) -> NoticeOutcome:
+        org: Optional[Organization] = await self.db.get(
+            Organization, str(record.organization_id)
+        )
+        if org is None or not awaits_confirmation(record, org_today(org)):
+            return NoticeOutcome.NOT_DUE
+        return await self._deliver(org, record, again=True)
+
+    async def _deliver(
+        self, org: Organization, record: ScreeningRecord, *, again: bool = False
+    ) -> NoticeOutcome:
+        """Render and send; ``again`` sends even where a row says it went."""
+        organization_id = str(record.organization_id)
         scheduled_on = record.scheduled_date
         if scheduled_on is None:
             return NoticeOutcome.NOT_DUE
@@ -463,7 +556,8 @@ class ScreeningScheduleNotices:
         )
 
         await self._forget(record_id, keep=(scheduled_on, at_key))
-        if not await self._claim(organization_id, record_id, scheduled_on, at_key):
+        claimed = await self._claim(organization_id, record_id, scheduled_on, at_key)
+        if not claimed and not again:
             await self.db.commit()
             return NoticeOutcome.ALREADY_SENT
         # No db=: the message-history row keeps the subject unencrypted, and
@@ -475,9 +569,12 @@ class ScreeningScheduleNotices:
                 org, member_email, subject, html_body, text_body, invite
             )
         except Exception:
-            await self._release(record_id, scheduled_on, at_key)
+            if claimed:
+                await self._release(record_id, scheduled_on, at_key)
             raise
         if accepted > 0:
+            if not claimed:
+                await self._stamp_sent(record_id, scheduled_on, at_key)
             await self.db.commit()
             logger.info(
                 "Screening schedule notice sent | org={} record={}",
@@ -485,7 +582,9 @@ class ScreeningScheduleNotices:
                 record_id,
             )
             return NoticeOutcome.SENT
-        await self._release(record_id, scheduled_on, at_key)
+        # A row an earlier save wrote is not this send's to remove.
+        if claimed:
+            await self._release(record_id, scheduled_on, at_key)
         return NoticeOutcome.FAILED
 
     @staticmethod

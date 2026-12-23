@@ -55,6 +55,7 @@ from app.services.crr_catalogue_service import (
 from app.services.dashboard_widget_service import is_outreach_event
 from app.services.zip_lookup import lookup_zip, normalize_zip
 from app.utils.address_match import address_key
+from app.utils.hours import split_minutes_by_percentage
 from app.utils.org_locks import lock_organization_row
 
 #: Fields only crr.view_contact holders see or change.
@@ -588,8 +589,10 @@ class CrrActivityService:
         for user_id, minutes in members.items():
             if minutes <= 0:
                 continue
-            for category_id, percentage, category in categories:
-                share = max(1, int(minutes * percentage / 100))
+            shares = split_minutes_by_percentage(
+                minutes, [percentage for _cid, percentage, _cat in categories]
+            )
+            for (category_id, _percentage, category), share in zip(categories, shares):
                 status = AdminHoursService._determine_post_clockout_status(
                     category, share
                 )

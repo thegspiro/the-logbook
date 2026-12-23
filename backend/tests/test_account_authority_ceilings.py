@@ -167,22 +167,19 @@ class TestReturningAMember:
             archived_at=datetime.now(timezone.utc) - timedelta(days=90),
         )
 
-        async def reactivate():
-            await reactivate_member(
-                user_id=uuid.UUID(member.id),
-                request=ReactivateMemberRequest(),
-                db=db_session,
-                current_user=coordinator,
-            )
+        # A former officer comes back, without the access above the caller's
+        # (owner decision 2026-12-21), so neither case is refused.
+        result = await reactivate_member(
+            user_id=uuid.UUID(member.id),
+            request=ReactivateMemberRequest(),
+            db=db_session,
+            current_user=coordinator,
+        )
 
-        if not privileged:
-            await reactivate()
-            assert member.status == UserStatus.ACTIVE
-            return
-        with pytest.raises(HTTPException) as refused:
-            await reactivate()
-        assert refused.value.status_code == 403
-        assert member.status == UserStatus.ARCHIVED
+        assert result["access_removed"] is privileged
+        assert member.status == UserStatus.ACTIVE
+        await db_session.refresh(member, ["positions"])
+        assert chief_role.id not in {role.id for role in member.positions}
 
 
 @pytest.mark.integration

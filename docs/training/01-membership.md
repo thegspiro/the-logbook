@@ -1273,7 +1273,7 @@ save and tells you what to fix. Either give the stint its own start date in
 Service History, or correct the stint's end date if that is what is wrong.
 
 **Emergency contacts** can be saved without an email. A contact missing its
-name or relationship is pointed out on the page before you save.
+name, relationship or phone number is pointed out on the page before you save.
 
 **Changing a rank asks you to confirm it's you.** Saving a rank change
 opens **Confirm it's you** (so does adding or removing a position with
@@ -1559,12 +1559,14 @@ department keeps its record of what they did.
 | Name, email, phone numbers and address                                         | Training, attendance and hours            |
 | Date of birth, photo and emergency contacts                                    | Equipment custody and dues history        |
 | Sign-in credentials                                                            | Audit log and election records, unchanged |
-| Medical screening details, and the reasons given for leaves and waivers        |                                           |
+| Medical screening details, and the reasons given for leaves and waivers        | Store order items, amounts and payments   |
 | Their original application                                                     |                                           |
 | Certificates uploaded with their training reports _(2026-11-17)_               |                                           |
 | Documents attached to their training records _(2026-11-20)_                    |                                           |
 | Their personal Member Files folder and its documents _(2026-11-23)_            |                                           |
 | Home address and reason for leaving on their separation letters _(2026-11-23)_ |                                           |
+| Name, contact details and notes on their store orders _(2026-12-23)_           |                                           |
+| Email address in the log of sent emails _(2026-12-23)_                         |                                           |
 
 What is kept stays linked to a placeholder named "Former Member" followed by a
 short code, for example "Former Member-a3f9c210". The dialog now says so
@@ -1952,13 +1954,12 @@ To turn it on or off:
 
 When an applicant reaches an automated email stage, The Logbook sends the
 stage's email straight away. This happens however they move forward onto it:
-**Advance**, a drag, a bulk advance, **Skip** or auto-advance.
+**Advance**, a drag, a bulk advance, **Skip** or auto-advance. It also happens
+for an applicant who starts on the stage or is placed on it _(2026-12-22)_, so an
+automated email can be the first stage of a pipeline.
 
-**It does not happen for an applicant who starts on the stage, is placed on
-it, or is moved back to it.** No email goes out and the stage waits for you to
-advance it. So do not make an automated email the first stage of a pipeline: a
-new applicant would get nothing. Put it second, after the form or approval
-that brings them in.
+**It does not happen for an applicant who is moved back to it.** They have had
+that email already. The stage waits for you to advance it.
 
 Set up the email in the stage's settings:
 
@@ -2603,8 +2604,10 @@ When you drop a member, The Logbook automatically:
    member, the reason they left and their home address. The report gives the
    drop's **Effective date** and a return deadline counted from it, so a drop
    entered late can show a deadline that has already passed.
-2. **Emails the report** to the member, and to anyone your drop-notification
-   settings copy in.
+2. **Emails the report** to the member, and copies the people chosen under
+   **Members Administration → Settings → Leaving Members**: the holders of the
+   ticked positions (the Quartermaster and the Chief to begin with) and any
+   addresses added there.
 3. **Opens a departure clearance** to track what is still out.
 4. **Archives the member** once every item is returned **and** the departure
    clearance is completed.
@@ -3754,6 +3757,10 @@ show for the same dates, so the board never disagrees with them.
 | **Meetings attended**  | Meetings the member attended                                                                          |
 | **Other-agency hours** | Hours worked for other agencies. Shown on their own and **never added to the total**                  |
 
+The cards above the table add every member's figure together, so one call with
+five members aboard adds five to **Calls run**. Events and meetings add up the
+same way.
+
 Hours are rounded to the nearest quarter hour. A leave of absence does not
 take days out of the period: the board shows what a member did, not a rate.
 
@@ -4628,12 +4635,9 @@ Converting Alex enrolled them in the **Probationary Firefighter Program**
 automatically (see Part 4). Capt. Davis opens the enrollment in **Training**.
 The program has four phases:
 
-> **Check it yourself: an enrollment made at conversion is incomplete**
-> (MP2-30, open). It is created without its requirements, its starting phase
-> or its target dates, so it shows no requirements and never completes a
-> phase. Open a newly converted member's enrollment and check it lists the
-> program's requirements before relying on it. See
-> [Prospective Members → What Happens on Conversion](./15-prospective-members.md#what-happens-on-conversion).
+The enrollment lists every requirement, starts the first phase and sets the
+target dates _(2026-12-22)_, as one made by hand does. See
+[Prospective Members → What Happens on Conversion](./15-prospective-members.md#what-happens-on-conversion).
 
 **Phase 1: Orientation (4 requirements)**
 

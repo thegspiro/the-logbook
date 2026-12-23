@@ -151,11 +151,13 @@ class ReportsService:
         self.db = db
 
     async def _get_rank_display_map(self, organization_id: UUID) -> Dict[str, str]:
-        """Build a rank_code → display_name mapping for the organization."""
+        """Build a rank_code → display_name mapping for the organization.
+
+        Retired ranks included: members who hold one keep it.
+        """
         result = await self.db.execute(
             select(OperationalRank.rank_code, OperationalRank.display_name).where(
                 OperationalRank.organization_id == str(organization_id),
-                OperationalRank.is_active.is_(True),
             )
         )
         return {row.rank_code: row.display_name for row in result}
@@ -2634,8 +2636,8 @@ class ReportsService:
                 "rejected_count": 0,
                 "withdrawn_count": 0,
                 "on_hold_count": 0,
-                "avg_days_to_convert": 0,
-                "conversion_rate": 0,
+                "avg_days_to_convert": None,
+                "conversion_rate": None,
                 "yearly_trends": [],
                 "referral_sources": [],
                 "groups": [],
@@ -2712,10 +2714,10 @@ class ReportsService:
             )
             avg_days = round(total_days / len(transferred_prospects), 1)
         else:
-            avg_days = 0
+            avg_days = None
 
         decided = converted + rejected
-        conversion_rate = round(converted / decided * 100, 1) if decided else 0
+        conversion_rate = round(converted / decided * 100, 1) if decided else None
 
         # Cohort applicants by the year they entered this pipeline. Outcomes
         # stay attached to their application year, which makes year-over-year
@@ -2780,12 +2782,12 @@ class ReportsService:
             cohort["conversion_rate"] = (
                 round(cohort["converted"] / cohort_decided * 100, 1)
                 if cohort_decided
-                else 0
+                else None
             )
             cohort["avg_days_to_convert"] = (
                 round(sum(conversion_days) / len(conversion_days), 1)
                 if conversion_days
-                else 0
+                else None
             )
             cohort["applicant_growth_percent"] = growth
             yearly_trends.append(cohort)

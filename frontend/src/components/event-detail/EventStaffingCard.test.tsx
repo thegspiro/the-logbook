@@ -7,6 +7,7 @@ const getStaffing = vi.fn();
 const openStaffing = vi.fn();
 const getVolunteerSeats = vi.fn();
 const sendVolunteerCall = vi.fn();
+const getOutreachRoles = vi.fn();
 
 vi.mock('../../services/api', () => ({
   eventService: {
@@ -27,11 +28,7 @@ vi.mock('../../services/api', () => ({
     preview: () => Promise.resolve({ recipients: 12, skipped_opted_out: 1 }),
   },
   eventRequestService: {
-    getOutreachRoles: () =>
-      Promise.resolve([
-        { value: 'greeter', label: 'Greeter' },
-        { value: 'educator', label: 'Educator' },
-      ]),
+    getOutreachRoles: () => getOutreachRoles() as unknown,
   },
 }));
 
@@ -60,6 +57,20 @@ describe('EventStaffingCard', () => {
     openStaffing.mockReset();
     getVolunteerSeats.mockReset();
     sendVolunteerCall.mockReset();
+    getOutreachRoles.mockReset();
+    getOutreachRoles.mockResolvedValue([
+      { value: 'greeter', label: 'Greeter' },
+      { value: 'educator', label: 'Educator' },
+    ]);
+  });
+
+  it('does not call roles it could not load missing', async () => {
+    getStaffing.mockResolvedValue(EMPTY);
+    getOutreachRoles.mockRejectedValue(new Error('down'));
+    renderCard();
+
+    expect(await screen.findByText(/outreach roles could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText(/No outreach roles are configured/)).not.toBeInTheDocument();
   });
 
   it('opens a sheet starting from a request type preset', async () => {

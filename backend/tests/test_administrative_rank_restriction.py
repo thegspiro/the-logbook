@@ -171,6 +171,13 @@ class TestTheGuard:
 # ---------------------------------------------------------------------------
 
 
+def _ladder(_org, code, held_rank):
+    """A ladder on which every rank but the retired Commodore may be given."""
+    if code == "commodore" and held_rank != "commodore":
+        raise ValueError("The rank is retired.")
+    return code
+
+
 class TestProfileUpdate:
     @staticmethod
     def _db(caller, target):
@@ -189,7 +196,7 @@ class TestProfileUpdate:
         with patch(
             "app.api.v1.endpoints.users.OperationalRankService",
             return_value=SimpleNamespace(
-                resolve_rank_code=AsyncMock(side_effect=lambda _org, code: code)
+                resolve_rank_code=AsyncMock(side_effect=_ladder)
             ),
         ):
             with patch(
@@ -276,6 +283,32 @@ class TestProfileUpdate:
 
         assert target.rank is None
         assert "rank" not in audit.await_args.kwargs["event_data"]["fields_updated"]
+
+    async def test_a_member_holding_a_retired_rank_can_still_be_saved(self):
+        # The form sends every field it shows, so the unchanged rank comes too.
+        caller = _caller()
+        target = _target(rank="commodore", member_class="operational")
+        target.station = None
+        db = self._db(caller, target)
+
+        await self._run(
+            caller, target, db, UserUpdate(rank="commodore", station="Station 2")
+        )
+
+        assert target.rank == "commodore"
+        assert target.station == "Station 2"
+
+    async def test_a_retired_rank_is_not_given_to_another_member(self):
+        caller = _caller()
+        target = _target(rank="captain", member_class="operational")
+        db = self._db(caller, target)
+
+        with pytest.raises(HTTPException) as exc:
+            await self._run(caller, target, db, UserUpdate(rank="commodore"))
+
+        assert exc.value.status_code == 400
+        assert target.rank == "captain"
+        db.commit.assert_not_awaited()
 
     async def test_a_social_member_keeps_the_rank_they_have(self):
         caller = _caller()
@@ -480,7 +513,11 @@ class TestMembershipTypeChange:
             await self._run(member, "not-a-real-standing")
 
         assert exc.value.status_code == 400
-        assert "not-a-real-standing" in exc.value.detail
+        # Plain words for the officer, not the list of stored values.
+        assert exc.value.detail == (
+            "That membership tier is not on the department's list. It may have "
+            "been removed; reload the page and choose another."
+        )
 
     async def test_an_ordinary_tier_change_leaves_the_rank_alone(self):
         member = _target(rank="captain", membership_type="probationary")

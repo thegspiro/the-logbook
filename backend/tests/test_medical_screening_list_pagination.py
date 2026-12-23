@@ -14,6 +14,7 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
+from fastapi import Response
 from sqlalchemy import event, null
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -104,7 +105,9 @@ class TestRecordListPagesInSql:
         self, db_session, org_with_records
     ):
         org_id, admin_id, newest_first = org_with_records
+        response = Response()
         page = await ep.list_records(
+            response=response,
             user_id=None,
             prospect_id=None,
             screening_type=None,
@@ -114,6 +117,8 @@ class TestRecordListPagesInSql:
             current_user=_caller(org_id, admin_id),
         )
         assert [r.id for r in page] == newest_first[1:3]
+        # MS2-19: the count is every match, not the page.
+        assert response.headers["X-Total-Count"] == str(len(newest_first))
         # The page is still enriched with names, as before the change.
         assert all(r.user_name for r in page)
 

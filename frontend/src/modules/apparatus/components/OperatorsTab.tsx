@@ -9,7 +9,7 @@ import React, { useState } from 'react';
 import { Users, Pencil, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { ApparatusOperator } from '../types';
-import { formatDate } from '../../../utils/dateFormatting';
+import { formatDate, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { apparatusOperatorService } from '../services/api';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { ConfirmDialog } from '../../../components/ux/ConfirmDialog';
@@ -23,6 +23,16 @@ interface OperatorsTabProps {
   apparatusId: string;
   onRefresh: () => void;
 }
+
+/** A lapsed certification is not read as a current one, nor a date shown for
+ * a certification the driver no longer has. */
+const certificationText = (op: ApparatusOperator, timezone: string) => {
+  if (!op.isCertified) return 'Not Certified';
+  const expires = op.certificationExpiration?.split('T')[0];
+  if (!expires) return 'Certified';
+  const lapsed = expires < getTodayLocalDate(timezone);
+  return `${lapsed ? 'Certification expired' : 'Certified • Expires'} ${formatDate(expires, timezone)}`;
+};
 
 export const OperatorsTab: React.FC<OperatorsTabProps> = ({
   operators,
@@ -92,10 +102,7 @@ export const OperatorsTab: React.FC<OperatorsTabProps> = ({
                       reads "Operator ID: a8c2c854-…" names nobody. */}
                   <p className="text-theme-text-primary font-medium">{op.userName || op.userId}</p>
                   <div className="mt-0.5 flex items-center gap-2">
-                    <p className="text-theme-text-muted text-sm">
-                      {op.isCertified ? 'Certified' : 'Not Certified'}
-                      {op.certificationExpiration && ` • Expires ${formatDate(op.certificationExpiration, timezone)}`}
-                    </p>
+                    <p className="text-theme-text-muted text-sm">{certificationText(op, timezone)}</p>
                     {op.evocLevel && (
                       <span className="inline-flex items-center rounded bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-700 dark:text-blue-400">
                         {op.evocLevel.name}

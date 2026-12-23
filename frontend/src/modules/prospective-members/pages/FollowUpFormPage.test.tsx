@@ -109,6 +109,19 @@ describe('FollowUpFormPage', () => {
     ).toHaveLength(1);
   });
 
+  it('says so when an answer could not be saved, and clears it once one is', async () => {
+    mockSaveDraft.mockRejectedValueOnce(httpError(503));
+    const user = userEvent.setup();
+    renderPage();
+    await user.type(await screen.findByLabelText('Street Address'), ' West');
+    await user.click(screen.getByRole('button', { name: /Save and finish later/i }));
+
+    expect(await screen.findByText(/Your latest answers are not saved yet/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Save and finish later/i }));
+    await waitFor(() => expect(screen.queryByText(/Your latest answers are not saved yet/)).not.toBeInTheDocument());
+  });
+
   it('asks for nothing that needs a session, so a signed-out applicant is not sent to sign in', async () => {
     renderPage();
     await screen.findByLabelText('Street Address');

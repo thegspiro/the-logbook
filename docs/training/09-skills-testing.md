@@ -893,7 +893,7 @@ To work through tests other members ran:
      withdraws the release _(2026-12-01)_: once the corrected result is
      accepted, release it again under "Only after an officer releases the
      result". Before, the corrected result became visible the moment it was
-     accepted. The project owner is still to confirm this (CS7-4).
+     accepted.
    - **Void result** — rejects it. See below.
 
 From the list you can also validate a row with its validate icon, or tick
@@ -914,18 +914,16 @@ can see the outcome under the disclosure rules.
 **Void is the way to reject.** There is no separate "reject" button. Voiding
 keeps the submission and records why it was refused, rather than deleting an
 evaluation someone actually sat. You must give a reason of at least 10
-characters. The candidate is not told and cannot read it: a submission voided
-before anyone validated it was never a result, so on the candidate's own
-lists and result page it keeps reading **Awaiting validation**, as on the day
-it was submitted _(2026-11-30; before, the list rows showed it as **Voided**)_.
-Tell the candidate yourself if they should test again.
+characters. The candidate is told that the test was voided _(2026-12-22)_: it reads
+**Voided** on their own lists and result page, and they get a notice in the
+app. They are not shown your reason, your name or how they did. Tell them
+yourself if they should test again. If the result settings hide the test from
+the candidate altogether, no notice goes out. Before, it kept reading
+**Awaiting validation** and nobody told them.
 
-The **Void result** dialog and the help under the button say the same thing
-for a submission nobody has accepted _(2026-12-13)_: "It was never accepted, so
-it stops here and counts toward nothing", and under the reason box that the
-candidate is not shown it, because on their side the test still reads
-**Awaiting validation**. Before, they warned that the member could read the
-reason, which is true only for a result that had been accepted.
+The **Void result** dialog and the help under the button say the same: the
+candidate is told the test was voided, but not why. The member can read the
+reason only on a result that had been accepted.
 
 ![Officer review queue — completed results awaiting validation, each row with its accept, notify and void controls and a bulk Accept above them](./images/09-11-validation-queue.png)
 
@@ -1589,10 +1587,9 @@ Choosing **Void result** opens a dialog that names the candidate and the test
 and asks for the reason. The confirm button stays greyed out until the reason
 is at least 10 characters. For a result that was accepted, the dialog says the
 member can read what you write. For a submission still awaiting validation it
-says the opposite: the member is not shown the reason, and the test still reads
-**Awaiting validation** to them _(2026-12-13)_. The project owner decided on
-2026-12-15 that the candidate's screen will read **Voided** and that they will
-get an in-app notice (SKT17-1); until that is built, tell them yourself.
+says the opposite: the member is told the test was voided, but is not shown
+the reason _(2026-12-22)_. Their screen reads **Voided** with the date, and they get
+an in-app notice.
 
 Voiding a pass gives back the requirement it completed, unless the member has
 another validated pass that also credits it. Then the requirement stays met

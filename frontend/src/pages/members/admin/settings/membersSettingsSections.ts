@@ -27,11 +27,11 @@
  * part of the move.
  */
 
-import { Ban, CalendarOff, Eye, Hash, Layers, Shield, Trophy, Truck } from 'lucide-react';
+import { Ban, CalendarOff, Eye, Hash, Layers, Shield, Trophy, Truck, UserMinus } from 'lucide-react';
 import type { SettingsSection } from '../../../../components/settings/SettingsLayout';
 
 export type MembersSettingsTab =
-  'visibility' | 'ids' | 'ranks' | 'tiers' | 'leave' | 'suspension' | 'hours-board' | 'evoc';
+  'visibility' | 'ids' | 'ranks' | 'tiers' | 'leave' | 'suspension' | 'leaving' | 'hours-board' | 'evoc';
 
 export interface MembersSettingsSection extends SettingsSection<MembersSettingsTab> {
   /** The route this section is reached at. */
@@ -100,6 +100,15 @@ export const MEMBERS_SETTINGS_SECTIONS: MembersSettingsSection[] = [
     description: 'What a suspended member may still do',
     path: '/members/admin/settings/suspension',
     // PATCH /organization/settings/suspension
+    permissions: ['settings.manage', 'organization.update_settings', 'members.manage'],
+  },
+  {
+    key: 'leaving',
+    label: 'Leaving Members',
+    icon: UserMinus,
+    description: 'Who is copied when a member is dropped',
+    path: '/members/admin/settings/leaving',
+    // GET/PATCH /organization/settings/member-drop-notifications
     permissions: ['settings.manage', 'organization.update_settings', 'members.manage'],
   },
   {

@@ -16,7 +16,7 @@ from datetime import date, timedelta
 from types import SimpleNamespace
 
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -132,6 +132,7 @@ async def _events(db: AsyncSession, actor_id: str, event_type: str) -> list:
 class TestListReadsLogOncePerRequest:
     async def test_records_list(self, db_session, scene):
         rows = await ep.list_records(
+            response=Response(),
             user_id=None,
             prospect_id=None,
             screening_type=None,
@@ -154,6 +155,7 @@ class TestListReadsLogOncePerRequest:
 
     async def test_records_list_names_the_filter(self, db_session, scene):
         await ep.list_records(
+            response=Response(),
             user_id=scene.member_id,
             prospect_id=None,
             screening_type="drug_screening",

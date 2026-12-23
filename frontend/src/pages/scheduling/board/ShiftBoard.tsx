@@ -36,6 +36,7 @@ import {
   useSchedulingClock,
   useSignupWindow,
 } from '../../../modules/scheduling/hooks/useSignupWindow';
+import { shiftMatchesTileFilter, type StaffingTileFilter } from '../../../modules/scheduling/utils/staffingTileFilter';
 import { apparatusEventService, memberStatusService } from '../../../services/api';
 import { useAuthStore } from '../../../stores/authStore';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -102,6 +103,8 @@ export interface ShiftBoardProps {
    * are not on needs a way into it from the calendar.
    */
   onViewShift?: ((shift: ShiftRecord) => void) | undefined;
+  /** What a dashboard staffing tile counted; the board then shows only those shifts. */
+  tileFilter?: StaffingTileFilter | null;
 }
 
 export const ShiftBoard: React.FC<ShiftBoardProps> = ({
@@ -112,6 +115,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   emptyAction,
   refreshKey = 0,
   onViewShift,
+  tileFilter = null,
 }) => {
   const tablist = useTablist();
   const signupWindow = useSignupWindow();
@@ -121,7 +125,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   // Apparatus outreach is an event, so it is shown to whoever can see events.
   const seesOutreach = checkPermission('events.view');
 
-  const [shifts, setShifts] = useState<ShiftRecord[]>([]);
+  const [loadedShifts, setLoadedShifts] = useState<ShiftRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<BoardFilter>('all');
@@ -164,6 +168,14 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   const todayKey = useMemo(() => toLocalDateString(now, timezone), [now, timezone]);
   const today = useMemo(() => new Date(`${todayKey}T12:00:00`), [todayKey]);
 
+  const shifts = useMemo(
+    () =>
+      tileFilter
+        ? loadedShifts.filter((shift) => shiftMatchesTileFilter(shift, tileFilter, todayKey, timezone))
+        : loadedShifts,
+    [loadedShifts, tileFilter, todayKey, timezone]
+  );
+
   const days = useMemo(
     () => (view === 'week' ? weekDates(visibleDate) : monthMatrix(visibleDate.getFullYear(), visibleDate.getMonth())),
     [view, visibleDate]
@@ -185,12 +197,13 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   // day the shift chips are keyed by.
   const outreachByDate = useMemo(() => {
     const map = new Map<string, CalendarOutreachItem[]>();
-    for (const item of outreach) {
+    // Outreach events are not shifts, so none of them is what a tile counted.
+    for (const item of tileFilter ? [] : outreach) {
       const key = toLocalDateString(new Date(item.start_datetime), timezone);
       map.set(key, [...(map.get(key) ?? []), item]);
     }
     return map;
-  }, [outreach, timezone]);
+  }, [outreach, timezone, tileFilter]);
   const selectedOutreach = useMemo(
     () => outreachByDate.get(toDateKey(selectedDate)) ?? [],
     [outreachByDate, selectedDate]
@@ -234,29 +247,29 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   // decision 2026-12-01), and those shifts carry a note instead.
   const unavailableByShift = useMemo(() => {
     const map: Record<string, string> = {};
-    for (const shift of shifts) {
+    for (const shift of loadedShifts) {
       const reason = seatUnavailableReason(shift, myTimeOff);
       if (reason) map[shift.id] = reason;
     }
     return map;
-  }, [shifts, myTimeOff]);
+  }, [loadedShifts, myTimeOff]);
   // Accepting a trade offer is not the member's own signup, so the server
   // still refuses it during leave as well as on a day off.
   const offerBlockedByShift = useMemo(() => {
     const map: Record<string, string> = {};
-    for (const shift of shifts) {
+    for (const shift of loadedShifts) {
       const reason = memberUnavailableReason(shift, myLeaves, myTimeOff);
       if (reason) map[shift.id] = reason;
     }
     return map;
-  }, [shifts, myLeaves, myTimeOff]);
+  }, [loadedShifts, myLeaves, myTimeOff]);
   const onLeaveByShift = useMemo(() => {
     const map: Record<string, boolean> = {};
-    for (const shift of shifts) {
+    for (const shift of loadedShifts) {
       if (leaveSeatReason(shift, myLeaves)) map[shift.id] = true;
     }
     return map;
-  }, [shifts, myLeaves]);
+  }, [loadedShifts, myLeaves]);
 
   const openSeatsThisMonth = useMemo(
     () =>
@@ -297,8 +310,9 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
     // is not the member's next one when they have one this week.
     if (todayKey < rangeStartKey || todayKey > rangeEndKey) return null;
     const nowMs = now.getTime();
+    // The member's own next shift, whatever the board is filtered to.
     return (
-      shifts
+      loadedShifts
         .filter((shift) => {
           if (!shiftStatusInfo(shift, currentUserId, now, signupWindow).isMine) return false;
           // "Next" means not yet over. A day shift worked this morning is still
@@ -309,7 +323,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
         })
         .sort((a, b) => a.start_time.localeCompare(b.start_time))[0] ?? null
     );
-  }, [shifts, currentUserId, now, todayKey, rangeStartKey, rangeEndKey, signupWindow]);
+  }, [loadedShifts, currentUserId, now, todayKey, rangeStartKey, rangeEndKey, signupWindow]);
 
   const refreshSeq = useRef(0);
 
@@ -363,7 +377,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
             .catch(() => [] as CalendarOutreachItem[])
         : [];
       if (ticket !== refreshSeq.current) return data;
-      setShifts(data);
+      setLoadedShifts(data);
       setOutreach(outreachItems);
       setMyOffers(offers);
       setMyTimeOff(timeOff);
@@ -401,7 +415,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
    * The range end is the fetch's own end (the month, not the grid's spill-over
    * days), so the shift offered is never one already in the data on screen.
    */
-  const rangeIsEmpty = !loading && !error && shifts.length === 0;
+  const rangeIsEmpty = !loading && !error && loadedShifts.length === 0;
 
   useEffect(() => {
     if (!rangeIsEmpty) {
@@ -474,6 +488,8 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   // one per shift, because the expensive part of the answer (rank, training,
   // the org's open positions) is about the member and identical across them.
   const eligibilityRef = useRef<Record<string, string[]>>({});
+  const [eligibilityFailed, setEligibilityFailed] = useState(false);
+  const [eligibilityAttempt, setEligibilityAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     const missing = selectedShifts.filter((shift) => !(shift.id in eligibilityRef.current));
@@ -481,22 +497,25 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
 
     void schedulingService
       .getEligiblePositionsBulk(missing.map((shift) => shift.id))
-      // A failed lookup must not present as "you may take any seat": an empty
-      // list disables the claim and says why. Annotated because a bare `{}`
-      // widens the union and loses the index signature the lines below need.
-      .catch((): Record<string, string[]> => ({}))
       .then((answers) => {
         if (cancelled) return;
+        setEligibilityFailed(false);
         const next = { ...eligibilityRef.current };
         for (const shift of missing) next[shift.id] = answers[shift.id] ?? [];
         eligibilityRef.current = next;
         setEligibleByShift(next);
+      })
+      // Not recorded as an answer: "no seats" would then stand for the rest of
+      // the visit. The day stays unanswered, which offers no seat, says the
+      // lookup failed and asks again on the next refresh.
+      .catch(() => {
+        if (!cancelled) setEligibilityFailed(true);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [selectedShifts]);
+  }, [selectedShifts, eligibilityAttempt]);
 
   const step = (direction: number) => {
     const next = new Date(visibleDate);
@@ -557,11 +576,11 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
       return;
     }
 
-    const before = shifts;
+    const before = loadedShifts;
     setPendingShiftId(shift.id);
     // Optimistic: the chip, the badge and the CTA all move at once, because
     // they read the same roster.
-    const optimistic = shifts.map((s) =>
+    const optimistic = loadedShifts.map((s) =>
       s.id === shift.id
         ? {
             ...s,
@@ -579,7 +598,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
           }
         : s
     );
-    setShifts(optimistic);
+    setLoadedShifts(optimistic);
 
     try {
       await schedulingService.signupForShift(shift.id, {
@@ -602,7 +621,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
         toast.success('Seat claimed.');
       }
     } catch (err) {
-      setShifts(before);
+      setLoadedShifts(before);
       // The server is authoritative on whether a seat was still free, and its
       // message names which race was lost — the position going, or the last
       // seat. The fallback only covers a request that never got an answer.
@@ -792,7 +811,14 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
               looking at a blank grid cannot otherwise tell "nothing published
               yet" from a page that failed to load. Never beside a load error,
               where the empty list is not the answer. */}
-          {shifts.length === 0 && !error && (
+          {shifts.length === 0 && loadedShifts.length > 0 && !error && (
+            <div className="card mb-3 p-6 text-center">
+              <p className="text-theme-text-secondary text-sm">
+                No shifts this {view === 'week' ? 'week' : 'month'} match the filter. Clear it to see the full schedule.
+              </p>
+            </div>
+          )}
+          {loadedShifts.length === 0 && !error && (
             <div className="card mb-3 p-6 text-center">
               <p className="text-theme-text-secondary text-sm">
                 Nothing is scheduled for this {view === 'week' ? 'week' : 'month'} yet.
@@ -851,6 +877,8 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
                   currentUserId={currentUserId}
                   timezone={timezone}
                   eligibleByShift={eligibleByShift}
+                  eligibilityFailed={eligibilityFailed}
+                  onRetryEligibility={() => setEligibilityAttempt((n) => n + 1)}
                   unavailableByShift={unavailableByShift}
                   offerBlockedByShift={offerBlockedByShift}
                   onLeaveByShift={onLeaveByShift}
@@ -889,7 +917,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
                     <span className="text-theme-text-secondary text-xs">{STATUS_STYLES[status].label}</span>
                   </span>
                 ))}
-                {outreach.length > 0 && (
+                {outreachByDate.size > 0 && (
                   <span className="flex items-center gap-1.5">
                     <span className={`h-3 w-3 rounded-sm border ${OUTREACH_STYLE.swatch}`} aria-hidden="true" />
                     <span className="text-theme-text-secondary text-xs">{OUTREACH_STYLE.label}</span>
@@ -911,6 +939,8 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
               currentUserId={currentUserId}
               timezone={timezone}
               eligibleByShift={eligibleByShift}
+              eligibilityFailed={eligibilityFailed}
+              onRetryEligibility={() => setEligibilityAttempt((n) => n + 1)}
               unavailableByShift={unavailableByShift}
               offerBlockedByShift={offerBlockedByShift}
               onLeaveByShift={onLeaveByShift}
@@ -951,6 +981,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
             'firefighter'
           }
           apparatusId={standingSeed.apparatus_id}
+          apparatusLabel={standingSeed.apparatus_unit_number || standingSeed.apparatus_name || undefined}
           // The series is anchored on the shift the member tapped, not on
           // today. Biweekly parity and the monthly ordinal are both read off
           // the first matching weekday from the start date, so anchoring on

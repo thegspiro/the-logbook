@@ -33,10 +33,10 @@ export const memberIdCardService = {
     return res.data;
   },
 
-  async generatePdf(userIds: string[], layout: IdCardLayout): Promise<Blob> {
+  async generatePdf(userIds: string[], layout: IdCardLayout, testCard = false): Promise<Blob> {
     const res = await api.post<Blob>(
       '/member-id-cards/pdf',
-      { user_ids: userIds, ...layout },
+      { user_ids: userIds, ...layout, test_card: testCard },
       { responseType: 'blob' }
     );
     return res.data;

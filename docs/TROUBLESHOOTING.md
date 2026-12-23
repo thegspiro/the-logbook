@@ -2095,25 +2095,25 @@ How much a partly covered month excuses is the department's **Months on leave** 
 
 ```
 # Daily at 6:00 AM — cert expiration alerts
-0 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=cert_expiration_alerts
+0 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=cert_expiration_alerts
 
 # Weekly Monday 7:00 AM — struggling member detection
-0 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=struggling_member_check
+0 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=struggling_member_check
 
 # Weekly Monday 7:30 AM — enrollment deadline warnings
-30 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
+30 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
 
 # Monthly 1st at 8:00 AM — membership tier auto-advance
-0 8 1 * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=membership_tier_advance
+0 8 1 * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=membership_tier_advance
 
 # Daily 7:45 AM — 30/90-day property return reminders to dropped members
-45 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=property_return_reminders
+45 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=property_return_reminders
 
 # Every 15 minutes — publish & escalate scheduled department messages
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=publish_scheduled_messages
+*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=publish_scheduled_messages
 
 # Hourly at :55 — scheduled reports to anyone the first send did not reach
-55 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=saved_report_retries
+55 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=saved_report_retries
 ```
 
 > **Note:** Department messages scheduled for a future time are published by the
@@ -2395,14 +2395,14 @@ compliance matrix.
 
 **Causes**:
 
-1. The CC roles are not configured in organization settings
-2. The user with that role has no email address
+1. Their position is not chosen under **Leaving Members**
+2. The member holding that position has no email address
 3. Email sending is disabled for the organization
 
 **Solutions**:
 
-- Check `Organization Settings > member_drop_notifications > cc_roles` — default is `["admin", "quartermaster", "chief"]`
-- Add specific emails to `cc_emails` list for users who should always receive copies
+- Check **Members Administration → Settings → Leaving Members → Copy these positions**. The Quartermaster and the Chief are chosen to begin with
+- Add an address under **Copy these addresses** for anyone who should always receive a copy
 - Verify email service is enabled: `Organization Settings > email_service > enabled`
 
 #### Drop Notification: Personal Email Not Included
@@ -2412,12 +2412,12 @@ compliance matrix.
 **Causes**:
 
 1. The member has no `personal_email` on file
-2. The `include_personal_email` setting is disabled
+2. **Also send to the member's personal email** is off under **Leaving Members**
 
 **Solutions**:
 
 - Ensure the member's profile has a `personal_email` value set
-- Check `Organization Settings > member_drop_notifications > include_personal_email` is `true`
+- Check **Members Administration → Settings → Leaving Members → Also send to the member's personal email** is on
 
 #### Drop Notification: Customizing the Email Template
 
@@ -4139,7 +4139,7 @@ docker compose logs backend 2>&1 | grep -i "reactivat"
 
 - Statistics include **active applicants only**
 - Inactive, rejected, and withdrawn applicants are **excluded** from conversion rate and averages
-- The "Approaching Timeout" count shows applicants in warning state
+- The "Near or Past Timeout" count shows applicants past the warning threshold, including those past the limit
 - The "Inactive" count shows deactivated applicants
 
 ---

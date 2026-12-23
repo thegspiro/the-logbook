@@ -55,6 +55,23 @@ beforeEach(() => {
 });
 
 describe('PreShiftWorkReviewList', () => {
+  it.each([
+    ['0', '0'],
+    ['nothing', '{Backspace}'],
+  ])('does not credit the whole session when the box holds %s', async (_name, keys) => {
+    const user = userEvent.setup();
+    renderList([pending]);
+
+    await user.clear(screen.getByLabelText('Minutes to credit'));
+    await user.type(screen.getByLabelText('Minutes to credit'), keys);
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+
+    expect(mockReview).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(
+      'Enter the minutes to credit, from 1 to 1440. To credit none, select Reject.'
+    );
+  });
+
   it('approves with the minutes the officer credits', async () => {
     const onReviewed = vi.fn();
     const user = userEvent.setup();

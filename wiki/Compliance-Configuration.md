@@ -378,10 +378,9 @@ The send icon on a stored report (**Email report**) opens **Email Report**:
 comma-separated **Recipients**, then **Send**. Since 2026-12-01 **Send** is
 disabled while the email goes, so a double tap sends once.
 
-> **Check it yourself (CS7-10, open).** The re-send also goes to every
-> address in the **Auto Reports** tab's **Email Recipients**. The success
-> message counts only the addresses typed, and the report's emailed-to list is
-> replaced by them.
+The re-send goes only to the addresses typed _(2026-12-22)_, and the report's
+emailed-to list is replaced by them. Before, it also went to every address in
+the **Auto Reports** tab's **Email Recipients**.
 
 ---
 

@@ -28,6 +28,7 @@ from app.schemas.organization import (
     FormsSettings,
     ITTeamMember,
     ITTeamSettings,
+    MemberDropNotificationSettings,
     MembershipIdSettings,
     ModuleSettings,
     OrganizationSettings,
@@ -475,6 +476,17 @@ class OrganizationService:
             settings_dict.get("equipment_check_alerts")
         )
 
+        # As with scheduling above: rebuilt so one bad stored address is left
+        # out instead of failing the whole settings read.
+        drop = settings_dict.get("member_drop_notifications")
+        drop_settings = MemberDropNotificationSettings(
+            **{
+                k: _valid_emails(v) if k == "cc_emails" else v
+                for k, v in (drop if isinstance(drop, dict) else {}).items()
+                if k in MemberDropNotificationSettings.model_fields
+            }
+        )
+
         # Parse forms settings. Rebuilt from the valid entries only: the list
         # is free-form JSON underneath, and a stored entry that is not an exact
         # https origin would otherwise make this whole read raise, for every
@@ -533,6 +545,7 @@ class OrganizationService:
             department_email=dept_email_settings,
             setup=setup_settings,
             scheduling=scheduling_settings,
+            member_drop_notifications=drop_settings,
             equipment_check_alerts=equipment_alert_settings,
             forms=forms_settings,
             suspension=suspension_settings,

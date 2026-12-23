@@ -436,13 +436,13 @@ reason.]**
 > "Because somebody actually sat for this. They pulled a line, or they ran an
 > assessment, in front of a person with a clipboard. Deleting that and pretending
 > it never happened is the wrong answer. Voiding keeps the evaluation and keeps your
-> reason on it. The candidate doesn't see it — it was never a result, so on their
-> side it still reads 'Awaiting validation'. If they should test again, tell them."
+> reason on it. The candidate is told the test was voided, but
+> not why, and not how they did. If they should test again, tell them."
 
-**[PRODUCTION NOTE — 2026-11-30. The candidate is not shown a submission voided
-before validation: their lists and result page keep reading "Awaiting
-validation" (security review SKT17-1 closed the last place it showed as Voided).
-The earlier narration said the candidate sees the reason; re-record this line.]**
+**[PRODUCTION NOTE — 2026-12-22. A submission voided before validation now reads
+"Voided" to the candidate, with an in-app notice and no reason (SKT17-1).
+Earlier takes say it keeps reading "Awaiting validation", or that the candidate
+sees the reason; re-record this line.]**
 
 **[PRODUCTION NOTE — 2026-12-14. The Void dialog now agrees with the narration
 (#5151, 2026-12-13): on a pending submission it says "It was never accepted, so

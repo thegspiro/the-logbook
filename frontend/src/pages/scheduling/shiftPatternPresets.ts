@@ -136,7 +136,7 @@ export const PRESET_PATTERNS: PresetPatternDef[] = [
     id: '21-day',
     name: '21-Day Schedule',
     shortName: '21-Day',
-    description: '4 consecutive days on, 3 days off. Teams rotate between day, swing, and night over 21 days.',
+    description: '4 days on, 3 days off: two weeks of day shifts, then one week of night shifts, over 21 days.',
     patternType: 'platoon',
     cycleDays: 21,
     cyclePattern: [

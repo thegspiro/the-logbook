@@ -50,7 +50,6 @@ from app.models.user import (
     Organization,
     Position,
     User,
-    user_positions,
 )
 from app.schemas.leave_of_absence import (
     LeaveApproverCoverBoard,
@@ -77,6 +76,7 @@ from app.services.member_leave_service import (
     days_within,
     newly_covered_days,
 )
+from app.utils.held_positions import member_holds_position
 from app.utils.org_scoping import assert_all_in_org
 from app.utils.org_timezone import resolve_org_today
 
@@ -139,6 +139,8 @@ def settle(
 
 def rule_sentence(rule: LeaveDecisionRule, approver_count: int) -> str:
     """The rule as the approvers' email states it."""
+    if approver_count == 1:
+        return "The one approver decides it."
     if rule == LeaveDecisionRule.ANY:
         return "The first approver to approve or deny it decides it."
     needed = approvals_needed(rule, approver_count)
@@ -268,10 +270,9 @@ class LeaveRequestService:
             await self.db.execute(
                 select(Position.id, Position.name, func.count(User.id))
                 .select_from(Position)
-                .outerjoin(user_positions, user_positions.c.position_id == Position.id)
                 .outerjoin(
                     User,
-                    (User.id == user_positions.c.user_id)
+                    member_holds_position()
                     & (User.organization_id == org_id)
                     & User.is_active,
                 )
@@ -340,9 +341,8 @@ class LeaveRequestService:
 
     async def _holder_ids(self, org_id: str, position_filter) -> Set[str]:
         rows = await self.db.execute(
-            select(user_positions.c.user_id)
-            .join(Position, Position.id == user_positions.c.position_id)
-            .join(User, User.id == user_positions.c.user_id)
+            select(User.id)
+            .join(Position, member_holds_position())
             .where(
                 Position.organization_id == org_id,
                 position_filter,
@@ -770,6 +770,9 @@ class LeaveRequestService:
                         LeaveRequest.user_id == user_id,
                         LeaveRequest.status == LeaveRequestStatus.PENDING,
                     )
+                    # A locking read, so it sees a request committed while this
+                    # one waited its turn rather than an older snapshot.
+                    .with_for_update()
                 )
             )
             .scalars()
@@ -810,6 +813,13 @@ class LeaveRequestService:
                 "Your department does not take leave requests here. Ask the "
                 "officer who manages leave."
             )
+        # The overlap check below reads and then inserts, so two taps have to
+        # take turns; the member's row is what they share.
+        await self.db.execute(
+            select(User.id)
+            .where(User.id == str(member.id), User.organization_id == org_id)
+            .with_for_update()
+        )
         extends = await self._extension_target(
             org_id, str(member.id), data.start_date, data.end_date
         )

@@ -182,7 +182,9 @@ class TestUpdateLeaveWaiverSync:
         leave = self._existing_leave(exempt=False, waiver_id="w-1")
         service, db = self._service(leave)
 
-        await service.update_leave("org", "leave-1", active=True, reason="x")
+        # Not the reason: the waiver carries that, so changing it does look the
+        # waiver up.
+        await service.update_leave("org", "leave-1", active=True)
 
         # Only get_leave ran: no waiver lookup at all.
         assert db.execute.await_count == 1

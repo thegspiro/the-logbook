@@ -136,6 +136,41 @@ describe('RequestsTab', () => {
     });
   });
 
+  it('says the requests could not be loaded instead of showing an empty queue', async () => {
+    mockGetSwapRequests.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<RequestsTab />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be loaded/);
+    expect(screen.queryByText('No swap requests')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No swap requests')).toBeInTheDocument();
+  });
+
+  it('shows what the officer wrote when answering a request', async () => {
+    const answered = {
+      id: 'r-1',
+      user_id: 'user-1',
+      requesting_user_id: 'user-1',
+      user_name: 'John Smith',
+      offering_shift_id: 'shift-1',
+      start_date: '2026-03-01',
+      end_date: '2026-03-02',
+      status: 'denied',
+      reviewer_notes: 'We are two short that night.',
+      created_at: '2026-02-25T00:00:00Z',
+    };
+    mockGetSwapRequests.mockResolvedValue({ items: [answered], total: 1, skip: 0, limit: 20 });
+    mockGetTimeOffRequests.mockResolvedValue({ items: [answered], total: 1, skip: 0, limit: 20 });
+    const user = userEvent.setup();
+    renderWithRouter(<RequestsTab />);
+    expect(await screen.findByText('We are two short that night.')).toBeInTheDocument();
+
+    await user.click(screen.getByText(/Time Off/));
+    await waitFor(() => expect(mockGetTimeOffRequests).toHaveBeenCalled());
+    expect(await screen.findByText('We are two short that night.')).toBeInTheDocument();
+  });
+
   it('should render swap requests when loaded', async () => {
     mockGetSwapRequests.mockResolvedValue({
       items: [
@@ -747,5 +782,37 @@ describe('RequestsTab cancelling a request', () => {
       expect(await screen.findByRole('button', { name: /Decline the exchange/ })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /Accept the exchange/ })).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('RequestsTab opened by a dashboard staffing tile', () => {
+  beforeEach(() => {
+    mockGetSwapRequests.mockReset();
+    mockGetTimeOffRequests.mockReset();
+    mockGetOpenSwaps.mockReset();
+    mockCheckPermission.mockReset();
+    mockCheckPermission.mockReturnValue(true);
+    mockGetOpenSwaps.mockResolvedValue([]);
+    mockGetSwapRequests.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 20 });
+    mockGetTimeOffRequests.mockResolvedValue({ items: [], total: 0, skip: 0, limit: 20 });
+    window.history.replaceState({}, '', '/scheduling?tab=requests&platoon=B&horizon_days=30');
+  });
+
+  it('filters both lists on the server, says so, and clears', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<RequestsTab />);
+
+    expect(await screen.findByText(/Only requests that match the filter are listed/)).toBeInTheDocument();
+    expect(screen.getByText('Filtered to Platoon B, next 30 days')).toBeInTheDocument();
+    const filtered = { status: 'pending', platoon: 'B', horizon_days: 30, skip: 0, limit: 20 };
+    expect(mockGetSwapRequests).toHaveBeenLastCalledWith(filtered);
+    expect(mockGetTimeOffRequests).toHaveBeenLastCalledWith(filtered);
+
+    await user.click(screen.getByRole('button', { name: 'Clear filter' }));
+
+    await waitFor(() =>
+      expect(mockGetSwapRequests).toHaveBeenLastCalledWith({ status: 'pending', skip: 0, limit: 20 })
+    );
+    expect(screen.queryByText(/match the filter/)).not.toBeInTheDocument();
   });
 });

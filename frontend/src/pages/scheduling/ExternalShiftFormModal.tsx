@@ -362,8 +362,8 @@ export const ExternalShiftFormModal: React.FC<ExternalShiftFormModalProps> = ({ 
       <div className="space-y-4">
         <p className="text-theme-text-secondary text-sm">
           For time on another jurisdiction&apos;s apparatus that isn&apos;t on our schedule. It counts toward your shift
-          hours and shift requirements as soon as you save it. Your officers can see it and can remove it from your
-          totals if it shouldn&apos;t count.
+          hours and shift requirements as soon as you save it, or once an officer approves it if your department asks
+          for that. Your officers can see it and can remove it from your totals if it shouldn&apos;t count.
         </p>
         {mode === 'times' ? (
           <div className="space-y-3">

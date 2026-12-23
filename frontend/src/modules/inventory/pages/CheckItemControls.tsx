@@ -162,20 +162,41 @@ export const FaultDetail: React.FC<ControlProps> = ({ item, answer, onChange, di
         accept="image/jpeg,image/png,image/webp"
         multiple
         className="hidden"
-        disabled={disabled}
+        disabled={disabled || (answer?.photoFiles?.length ?? 0) >= MAX_FAULT_PHOTOS}
         data-testid={`function-photo-${item.id}`}
         onChange={(e) => {
           const files = Array.from(e.target.files ?? []);
           if (files.length > 0) {
             onChange({ photoFiles: [...(answer?.photoFiles ?? []), ...files].slice(0, MAX_FAULT_PHOTOS) });
           }
+          // Cleared so the same photo can be chosen again after it is removed.
+          e.target.value = '';
         }}
       />
     </label>
     {answer?.photoFiles?.length ? (
-      <p className="text-theme-text-muted text-xs">
-        {answer.photoFiles.length} photo{answer.photoFiles.length === 1 ? '' : 's'} attached
-      </p>
+      <div className="text-theme-text-muted text-xs">
+        <p>
+          {answer.photoFiles.length} photo{answer.photoFiles.length === 1 ? '' : 's'} attached
+          {answer.photoFiles.length >= MAX_FAULT_PHOTOS && `. ${MAX_FAULT_PHOTOS} is the most a check takes.`}
+        </p>
+        <ul>
+          {answer.photoFiles.map((file, index) => (
+            <li key={`${file.name}-${index}`} className="flex items-center gap-2">
+              <span className="min-w-0 truncate">{file.name}</span>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onChange({ photoFiles: answer.photoFiles?.filter((_, i) => i !== index) })}
+                aria-label={`Remove photo ${index + 1}, ${file.name}`}
+                className="touch-target-phone text-theme-text-secondary shrink-0 px-2 font-medium underline disabled:opacity-50"
+              >
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     ) : null}
     <p className="text-theme-text-muted text-xs">
       Neither is required to move on — an unwritten note is flagged on the finished check.

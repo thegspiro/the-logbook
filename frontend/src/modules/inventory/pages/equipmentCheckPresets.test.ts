@@ -22,6 +22,14 @@ describe('built-in checklist presets', () => {
     expect(inPlace.filter((item) => item.checkType !== 'presence').map((item) => item.name)).toEqual([]);
   });
 
+  it('tell a crew to switch on only what has a switch', () => {
+    const switched = allPresetItems()
+      .filter((item) => item.description === 'Switch it on and confirm it works.')
+      .map((item) => item.name);
+    for (const name of ['Mirrors', 'Seat belts', 'Service brakes', 'Parking brake', 'Steering responsiveness'])
+      expect(switched).not.toContain(name);
+  });
+
   it('keep Works for lines that are switched on and tested', () => {
     const tested = allPresetItems().filter((item) => item.description === 'Switch it on and confirm it works.');
     expect(tested.length).toBeGreaterThan(0);

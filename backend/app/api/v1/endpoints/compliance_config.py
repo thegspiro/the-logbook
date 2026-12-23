@@ -33,19 +33,12 @@ from app.schemas.compliance_config import (
     MonthlyEmailPreviewRequest,
     MonthlyEmailPreviewResponse,
 )
-from app.schemas.event_count_requirement import (
-    EventCountProgress,
-    EventCountRequirementOption,
-    EventCountRoster,
-)
+from app.schemas.event_count_requirement import EventCountProgress
 from app.services.compliance_config_service import (
     ComplianceConfigService,
     ComplianceReportService,
 )
-from app.services.event_count_requirement_service import (
-    EventCountRequirementNotFound,
-    EventCountRequirementService,
-)
+from app.services.event_count_requirement_service import EventCountRequirementService
 from app.services.monthly_training_emails import send_preview
 from app.services.organization_service import OrganizationService
 
@@ -496,24 +489,6 @@ _EVENT_COUNT_READERS = ("compliance.view", "compliance.manage")
 
 
 @router.get(
-    "/event-requirements",
-    response_model=List[EventCountRequirementOption],
-)
-async def list_event_count_requirements(
-    db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission(*_EVENT_COUNT_READERS)),
-):
-    """List the event count requirements set on active compliance profiles.
-
-    Requires ``compliance.view`` or ``compliance.manage``.
-    """
-    async with handle_service_errors("Failed to list event count requirements"):
-        return await EventCountRequirementService(db).requirement_options(
-            str(current_user.organization_id)
-        )
-
-
-@router.get(
     "/event-requirements/members/{user_id}",
     response_model=List[EventCountProgress],
 )
@@ -542,32 +517,3 @@ async def get_member_event_count_progress(
         return await EventCountRequirementService(db).member_progress(
             str(current_user.organization_id), user_id, as_of
         )
-
-
-@router.get(
-    "/event-requirements/{requirement_id}/roster",
-    response_model=EventCountRoster,
-)
-async def get_event_count_roster(
-    requirement_id: str,
-    as_of: Optional[date] = Query(
-        None, description="A day in the period to show; default today"
-    ),
-    db: AsyncSession = Depends(get_db),
-    current_user=Depends(require_permission(*_EVENT_COUNT_READERS)),
-):
-    """Every current member an event count requirement applies to, with
-    their count and the events that counted.
-
-    Requires ``compliance.view`` or ``compliance.manage``.
-    """
-    async with handle_service_errors("Failed to load the roster"):
-        try:
-            return await EventCountRequirementService(db).roster(
-                str(current_user.organization_id), requirement_id, as_of
-            )
-        except EventCountRequirementNotFound:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Event count requirement not found",
-            )

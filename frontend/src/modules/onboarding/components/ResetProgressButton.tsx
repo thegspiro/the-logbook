@@ -43,7 +43,7 @@ export const ResetProgressButton: React.FC<ResetProgressButtonProps> = ({ classN
 
       // Clear all onboarding-related localStorage items comprehensively.
       // This includes auth session flags set during System Owner creation
-      // (step 7) and layout preferences written by the onboarding store.
+      // and layout preferences written by the onboarding store.
       // Without clearing `has_session`, Welcome.tsx would redirect to
       // /dashboard after reset, causing auth errors because the user was
       // just deleted from the database.

@@ -4,35 +4,6 @@ import type { MicrosoftAuthMethod } from '../../../constants/enums';
  * Onboarding Module Types
  */
 
-export interface OnboardingData {
-  // Department Information
-  departmentName: string;
-  hasLogo: boolean;
-  logoData?: string | undefined;
-
-  // Navigation Layout
-  navigationLayout: 'top' | 'left' | null;
-
-  // Email Configuration
-  emailPlatform: 'gmail' | 'microsoft' | 'selfhosted' | 'cloudflare' | 'other' | null;
-  emailConfig?: EmailConfig | undefined;
-  emailConfigMethod?: 'oauth' | 'apppassword' | undefined;
-
-  // File Storage Configuration
-  fileStoragePlatform: 'googledrive' | 'onedrive' | 's3' | 'local' | 'other' | null;
-  fileStorageConfig?: FileStorageConfig | undefined;
-
-  // Authentication Configuration
-  authenticationPlatform: 'google' | 'microsoft' | 'authentik' | 'local' | null;
-  authenticationConfig?: AuthenticationConfig | undefined;
-
-  // IT Team and Backup Access
-  itTeamInfo?: ITTeamInfo | undefined;
-
-  // Admin User
-  adminUser?: AdminUser | undefined;
-}
-
 export interface EmailConfig {
   // Cloudflare Email Service
   cloudflareAccountId?: string;
@@ -153,14 +124,3 @@ export type OnboardingStep =
   | 'admin-user' // Legacy alias
   | 'security-check'
   | 'complete';
-
-export interface PasswordStrength {
-  checks: {
-    length: boolean;
-    uppercase: boolean;
-    lowercase: boolean;
-    number: boolean;
-    special: boolean;
-  };
-  passedChecks: number;
-}

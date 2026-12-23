@@ -48,6 +48,7 @@ from app.services.email_template_service import EmailTemplateService
 from app.services.email_theme import ACCENT_RED
 from app.services.notifications_service import NotificationsService
 from app.utils.certification_currency import not_renewed
+from app.utils.held_positions import holds_any_position
 from app.utils.org_locks import (
     CERT_ALERT_RUN,
     lock_organization_row,
@@ -230,7 +231,7 @@ class CertAlertService:
             .options(selectinload(User.roles))
         )
         users = result.scalars().all()
-        return [u for u in users if any(r.slug in role_slugs for r in u.roles)]
+        return [u for u in users if holds_any_position(u, role_slugs)]
 
     async def _get_officer_emails(
         self, organization_id: UUID | str, role_slugs: List[str]

@@ -212,7 +212,12 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
       setCounts(seeded);
       setClaimed(new Set(attached.map((c) => c.id)));
       // Resume where the officer left off. A finalized shift has no wizard.
-      if (adoptServerStep) setStep(next.is_finalized ? 3 : Math.min(next.closeout_step + 1, 3));
+      if (adoptServerStep) {
+        setStep(next.is_finalized ? 3 : Math.min(next.closeout_step + 1, 3));
+        // A reopened shift keeps its pass-down. Later saves leave the box alone:
+        // by then it may hold what the officer is typing.
+        setPassDownNotes(next.pass_down_notes ?? '');
+      }
     },
     [tz]
   );
@@ -241,12 +246,12 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
   }, [shiftId, hydrate, loadAttempt]);
 
   const combinedHours = useMemo(
-    () => sumHoursToQuarter(members.map((m) => hoursBetween(m.inLocal, m.outLocal))),
-    [members]
+    () => sumHoursToQuarter(members.map((m) => hoursBetween(m.inLocal, m.outLocal, tz))),
+    [members, tz]
   );
   const shiftStartLocal = useMemo(() => formatForDateTimeInput(shiftStart, tz), [shiftStart, tz]);
   const shiftEndLocal = useMemo(() => formatForDateTimeInput(shiftEnd, tz), [shiftEnd, tz]);
-  const noHoursCount = members.filter((m) => hoursBetween(m.inLocal, m.outLocal) === 0).length;
+  const noHoursCount = members.filter((m) => hoursBetween(m.inLocal, m.outLocal, tz) === 0).length;
   // An hours entry that cannot be recorded leaves the times untouched, so
   // letting Next through would save the old times under a box showing the
   // new figure.
@@ -331,7 +336,7 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
   };
 
   const derivedHoursText = (m: MemberDraft): string =>
-    m.inLocal && m.outLocal ? String(roundHoursToQuarter(hoursBetween(m.inLocal, m.outLocal))) : '';
+    m.inLocal && m.outLocal ? String(roundHoursToQuarter(hoursBetween(m.inLocal, m.outLocal, tz))) : '';
 
   const saveAttendance = async () => {
     setSaving(true);
@@ -401,7 +406,8 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
         override_missing_reports?: boolean;
         report_override_reason?: string;
       } = { member_call_counts: credits };
-      if (passDownNotes.trim()) opts.pass_down_notes = passDownNotes.trim();
+      // Notes saved before a reopening are cleared by sending the blank.
+      if (passDownNotes.trim() || state?.pass_down_notes) opts.pass_down_notes = passDownNotes.trim();
       if (blocked && overrideChecks) {
         opts.override_incomplete_checks = true;
         if (overrideReason.trim()) opts.override_reason = overrideReason.trim();
@@ -729,9 +735,9 @@ export const ShiftCloseoutWizard: React.FC<ShiftCloseoutWizardProps> = ({
               <div key={m.userId} className="flex items-center gap-2 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="text-theme-text-primary truncate text-sm">{m.name}</p>
-                  {hoursBetween(m.inLocal, m.outLocal) > 0 ? (
+                  {hoursBetween(m.inLocal, m.outLocal, tz) > 0 ? (
                     <p className="text-theme-text-muted text-xs tabular-nums">
-                      {formatHours(hoursBetween(m.inLocal, m.outLocal))}h
+                      {formatHours(hoursBetween(m.inLocal, m.outLocal, tz))}h
                     </p>
                   ) : (
                     // Finalizing credits nothing for this member; say so here,

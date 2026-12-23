@@ -158,10 +158,23 @@ const CLEARABLE_PROFILE_FIELDS = [
   'address_country',
 ] as const;
 
+/**
+ * Stands in for a form whose stored values could not be read. An empty form in
+ * its place reads as "nothing on file", and saving it replaces what is stored.
+ */
+const ProfileLoadFailure: React.FC<{ what: string; onRetry: () => void }> = ({ what, onRetry }) => (
+  <div className="alert-danger" role="alert">
+    <p className="text-theme-alert-danger-text text-sm">Couldn&apos;t load {what}, so there is nothing to edit yet.</p>
+    <button type="button" onClick={onRetry} className="btn-secondary mt-3 text-sm font-medium">
+      Try again
+    </button>
+  </div>
+);
+
 export const UserSettingsPage: React.FC = () => {
   const { user, endSessionLocally } = useAuthStore();
   const navigate = useNavigate();
-  const { rankOptions } = useRanks();
+  const { formatRank } = useRanks();
   const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
   const notificationsOn = !modulesLoading && isModuleOn('notifications');
   const { theme, setTheme } = useTheme();
@@ -748,8 +761,17 @@ export const UserSettingsPage: React.FC = () => {
   };
 
   const handleContactChange = (index: number, field: keyof EmergencyContact, value: string | boolean) => {
-    setContactsForm((prev) => prev.map((c, i) => (i === index ? { ...c, [field]: value } : c)));
+    setContactsForm((prev) =>
+      prev.map((c, i) => {
+        if (i === index) return { ...c, [field]: value };
+        // One primary contact: a crew reading this in an emergency calls one person first.
+        return field === 'is_primary' && value ? { ...c, is_primary: false } : c;
+      })
+    );
   };
+
+  // An emptied list still has to be saved while the server holds contacts.
+  const hasStoredContacts = Boolean(profile?.emergency_contacts?.length);
 
   const handleSaveEmergencyContacts = async () => {
     if (!user?.id) return;
@@ -837,6 +859,8 @@ export const UserSettingsPage: React.FC = () => {
                 <div className="flex h-32 items-center justify-center">
                   <div className="text-theme-text-muted">Loading profile...</div>
                 </div>
+              ) : profileLoadFailed ? (
+                <ProfileLoadFailure what="your profile" onRetry={() => setProfileReloadToken((n) => n + 1)} />
               ) : (
                 <form
                   noValidate
@@ -1029,9 +1053,7 @@ export const UserSettingsPage: React.FC = () => {
                         <input
                           id="rank"
                           type="text"
-                          value={
-                            rankOptions.find((r) => r.value === profileForm.rank)?.label || profileForm.rank || '—'
-                          }
+                          value={formatRank(profileForm.rank) || '—'}
                           readOnly
                           className="form-input bg-theme-surface-secondary block cursor-not-allowed px-3 opacity-60 sm:text-sm"
                           disabled
@@ -1178,8 +1200,9 @@ export const UserSettingsPage: React.FC = () => {
                   <div>
                     <p className="text-sm font-medium text-yellow-800 dark:text-yellow-300">Password change required</p>
                     <p className="mt-1 text-sm text-yellow-700 dark:text-yellow-400">
-                      An administrator requires you to change your password before you continue. Set a new password
-                      below.
+                      {user?.password_expired && !user.must_change_password
+                        ? 'Your password has expired. Set a new password below to continue.'
+                        : 'An administrator requires you to change your password before you continue. Set a new password below.'}
                     </p>
                   </div>
                 </div>
@@ -1555,12 +1578,21 @@ export const UserSettingsPage: React.FC = () => {
                 <div className="flex h-32 items-center justify-center">
                   <div className="text-theme-text-muted">Loading contacts...</div>
                 </div>
+              ) : profileLoadFailed ? (
+                <ProfileLoadFailure
+                  what="your emergency contacts"
+                  onRetry={() => setProfileReloadToken((n) => n + 1)}
+                />
               ) : (
                 <div className="space-y-4">
                   {contactsForm.length === 0 ? (
                     <div className="border-theme-surface-border rounded-lg border border-dashed py-8 text-center">
                       <Heart className="text-theme-text-muted mx-auto mb-3 h-10 w-10" aria-hidden="true" />
-                      <p className="text-theme-text-muted mb-4 text-sm">No emergency contacts on file.</p>
+                      <p className="text-theme-text-muted mb-4 text-sm">
+                        {hasStoredContacts
+                          ? 'Every contact will be removed when you save.'
+                          : 'No emergency contacts on file.'}
+                      </p>
                       <button
                         onClick={handleAddContact}
                         className="btn-primary inline-flex items-center gap-2 rounded-md text-sm font-medium"
@@ -1676,29 +1708,31 @@ export const UserSettingsPage: React.FC = () => {
                         <Plus className="h-4 w-4" aria-hidden="true" />
                         Add Another Contact
                       </button>
-
-                      {contactsError && (
-                        <div
-                          role="alert"
-                          className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 dark:border-red-500/30 dark:bg-red-500/10"
-                        >
-                          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
-                          <p className="text-sm text-red-600 dark:text-red-400">{contactsError}</p>
-                        </div>
-                      )}
-
-                      <div className="border-theme-surface-border border-t pt-4">
-                        <button
-                          onClick={() => {
-                            void handleSaveEmergencyContacts();
-                          }}
-                          disabled={savingContacts}
-                          className="btn-primary flex w-full justify-center rounded-md text-sm font-medium disabled:cursor-not-allowed"
-                        >
-                          {savingContacts ? 'Saving...' : 'Save Emergency Contacts'}
-                        </button>
-                      </div>
                     </>
+                  )}
+
+                  {contactsError && (
+                    <div
+                      role="alert"
+                      className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 dark:border-red-500/30 dark:bg-red-500/10"
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" aria-hidden="true" />
+                      <p className="text-sm text-red-600 dark:text-red-400">{contactsError}</p>
+                    </div>
+                  )}
+
+                  {(contactsForm.length > 0 || hasStoredContacts) && (
+                    <div className="border-theme-surface-border border-t pt-4">
+                      <button
+                        onClick={() => {
+                          void handleSaveEmergencyContacts();
+                        }}
+                        disabled={savingContacts}
+                        className="btn-primary flex w-full justify-center rounded-md text-sm font-medium disabled:cursor-not-allowed"
+                      >
+                        {savingContacts ? 'Saving...' : 'Save Emergency Contacts'}
+                      </button>
+                    </div>
                   )}
                 </div>
               )}

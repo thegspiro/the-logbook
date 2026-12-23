@@ -389,6 +389,38 @@ class TestReportCrud:
                 "rep-1", "org-1", ["x@y.org"]
             )
 
+    async def test_email_existing_goes_only_to_the_addresses_given(self, monkeypatch):
+        """CS7-10, owner decision 2026-12-16: the standing list used to get a
+        copy of every re-send, and the reply counted only the typed ones."""
+        report = SimpleNamespace(
+            id="rep-1",
+            status=ReportStatus.COMPLETED.value,
+            report_type="monthly",
+            period_label="March 2026",
+            summary={},
+            generated_by=None,
+            emailed_to=None,
+            emailed_at=None,
+        )
+        standing = SimpleNamespace(report_email_recipients=["chief@fd.org"])
+        org = SimpleNamespace(id="org-1", name="Dept", settings={}, timezone="UTC")
+        db = _db([_first(report), _first(org), _first(standing)])
+        send_email = AsyncMock(return_value=(1, 0))
+        module = "app.services.compliance_config_service"
+        monkeypatch.setattr(
+            f"{module}.EmailService",
+            lambda organization: SimpleNamespace(send_email=send_email),
+        )
+        monkeypatch.setattr(f"{module}.audit_external_recipients", AsyncMock())
+        monkeypatch.setattr(f"{module}.wrap_email_body", lambda *a, **k: "<p></p>")
+
+        await ComplianceReportService(db).email_existing_report(
+            "rep-1", "org-1", ["x@y.org"]
+        )
+
+        assert send_email.await_args.kwargs["to_emails"] == ["x@y.org"]
+        assert report.emailed_to == ["x@y.org"]
+
     async def test_email_existing_missing_report(self):
         db = _db([_first(None)])
         with pytest.raises(ValueError, match="Report not found"):

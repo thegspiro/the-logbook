@@ -13,12 +13,13 @@ const mocks = vi.hoisted(() => ({
   fetchApplicant: vi.fn(),
   remember: vi.fn(),
   dialogProps: [] as Array<{
+    applicant?: Applicant | null;
     isOpen: boolean;
     isLastStage?: boolean;
     isFirstStage?: boolean;
     stagesKnown?: boolean | undefined;
   }>,
-  store: { currentApplicant: null as Applicant | null },
+  store: { currentApplicant: null as Applicant | null, error: null as string | null, isLoadingApplicant: false },
 }));
 
 vi.mock('../services/api', () => ({
@@ -30,8 +31,8 @@ vi.mock('../store/prospectiveMembersStore', () => {
   const fetchApplicant = (...a: unknown[]) => mocks.fetchApplicant(...a) as unknown;
   return {
     useProspectiveMembersStore: (
-      select: (s: { currentApplicant: Applicant | null; fetchApplicant: typeof fetchApplicant }) => unknown
-    ) => select({ currentApplicant: mocks.store.currentApplicant, fetchApplicant }),
+      select: (s: typeof mocks.store & { fetchApplicant: typeof fetchApplicant }) => unknown
+    ) => select({ ...mocks.store, fetchApplicant }),
   };
 });
 
@@ -85,8 +86,20 @@ describe('MyApplicantsPage', () => {
     mocks.remember.mockReset();
     mocks.dialogProps.length = 0;
     mocks.store.currentApplicant = null;
+    mocks.store.error = null;
     mocks.getMyApplicants.mockResolvedValue([item()]);
     mocks.getPipeline.mockResolvedValue({ id: 'pipe-1', stages: [] });
+  });
+
+  it('never shows the applicant opened before under another one, and says when a file cannot be read', async () => {
+    mocks.store.currentApplicant = { id: 'someone-else' } as Applicant;
+    mocks.store.error = 'Failed to load applicant';
+    const user = userEvent.setup();
+    renderAt();
+    await user.click(await screen.findByRole('button', { name: 'Open' }));
+
+    expect(mocks.dialogProps[mocks.dialogProps.length - 1]?.applicant ?? null).toBeNull();
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed to load applicant');
   });
 
   it('lists each applicant with the member’s roles and a way to the interview', async () => {
@@ -106,14 +119,14 @@ describe('MyApplicantsPage', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Open' }));
 
-    expect(mocks.fetchApplicant).toHaveBeenCalledWith('app-1');
+    expect(mocks.fetchApplicant).toHaveBeenCalledWith('app-1', { openDrawer: false });
     expect(screen.getByRole('dialog', { name: 'Applicant details' })).toBeInTheDocument();
   });
 
   it('opens the applicant an assignment email links to', async () => {
     renderAt('/prospective-members/my-applicants?applicant=app-1');
 
-    await waitFor(() => expect(mocks.fetchApplicant).toHaveBeenCalledWith('app-1'));
+    await waitFor(() => expect(mocks.fetchApplicant).toHaveBeenCalledWith('app-1', { openDrawer: false }));
     expect(screen.getByRole('dialog', { name: 'Applicant details' })).toBeInTheDocument();
   });
 
@@ -150,17 +163,12 @@ describe('MyApplicantsPage', () => {
           })
     );
     mocks.store.currentApplicant = { id: 'app-1', pipeline_id: 'pipe-1', current_stage_id: 'a2' } as Applicant;
-    const view = renderAt('/prospective-members/my-applicants?applicant=app-1');
+    mocks.getMyApplicants.mockResolvedValue([item({ id: 'app-2', pipeline_id: 'pipe-2' })]);
+    renderAt('/prospective-members/my-applicants?applicant=app-1');
     await waitFor(() => expect(mocks.dialogProps[mocks.dialogProps.length - 1]?.isLastStage).toBe(true));
 
     mocks.store.currentApplicant = { id: 'app-2', pipeline_id: 'pipe-2', current_stage_id: 'b2' } as Applicant;
-    view.rerender(
-      <MemoryRouter initialEntries={['/prospective-members/my-applicants']}>
-        <Routes>
-          <Route path="/prospective-members/my-applicants" element={<MyApplicantsPage />} />
-        </Routes>
-      </MemoryRouter>
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Open', hidden: true }));
     await waitFor(() => expect(mocks.getPipeline).toHaveBeenCalledWith('pipe-2'));
     expect(mocks.dialogProps[mocks.dialogProps.length - 1]?.stagesKnown).toBe(false);
 

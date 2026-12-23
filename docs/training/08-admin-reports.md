@@ -357,7 +357,7 @@ The **Profile**, **Contact** and **Addresses** sections hold:
   [The department's timezone is the clock](#the-departments-timezone-is-the-clock).
 - **Contact information** (phone, fax, email, website)
 - **Mailing and physical addresses**, with a **Same as mailing address** option
-- **Logo** — upload a PNG or JPG of up to 2 MB, or **Remove logo** (shown
+- **Logo** — upload a PNG or JPG of up to 5 MB, or **Remove logo** (shown
   only while a logo is set). WebP and SVG are refused _(2026-12-13)_
 - **Navigation Layout** (under **Profile**) — **Left sidebar**, the default, or
   **Top bar**
@@ -511,6 +511,14 @@ spreadsheet import or converting an applicant. A built-in rank such as
 "firefighter" that you deleted during setup is refused. Members who already
 hold such a rank keep it, but to give it to someone new, add it back in this
 editor first.
+
+**Retire a rank you no longer give out.** A rank members hold cannot be deleted
+until they are reassigned, so retire it instead: select its pencil, turn on
+**Retired** and save. A retired rank is marked **Retired** in the ladder and
+leaves every list you choose a member's rank from. The member form, an import
+and converting an applicant all refuse it. Members who already hold it keep it,
+with its name, its permissions and the shift seats it can fill. To use the rank
+again, edit it and turn **Retired** off.
 
 ![The Operational Ranks section — the rank ladder with each rank's fillable shift seats](./images/08-79-members-settings-ranks.png)
 
@@ -1666,17 +1674,22 @@ show some."
 ### Scheduling Operations tiles
 
 Officers with **scheduling.manage**, with the Scheduling module on, see a
-**Scheduling Operations** group on the **My Department** view. It has seven
+**Scheduling Operations** group on the **My Department** view. It has six
 tiles: Today's Staffing, Future Coverage Gaps, Open Slots, Pending Changes,
-Incomplete Closeouts, Workload Balance and Special Operations.
+Incomplete Closeouts and Workload Balance.
 
-Each tile opens the schedule **already filtered to what it counted**. Each keeps
+Each tile opens its scheduling tab **already filtered to what it counted**: the
+tile's platoon and number of days. _(2026-12-22; before, the tab opened unfiltered.)_ A label reads, for
+example, **Filtered to Platoon A, next 14 days**. **Clear** shows
+everything again. The filter stays as you move between the scheduling tabs. See
+[On the dashboard](./03-scheduling.md#on-the-dashboard) for what each tab
+filters. Each tile keeps
 its own time range and filters, saved per person: pick the tile under
 **Widget**, set its filters, and select **Save defaults**. _(2026-11-04)_ The
-**Station** and **Platoon** filters are lists of the values your shifts
-actually carry, with **All stations** and **All platoons** first; a filter
-with no values to offer is not shown, which is usually the case for
-**Station**. **Today’s Staffing** counts today alone, so its tile reads
+**Platoon** filter lists the platoons your shifts actually carry, with **All
+platoons** first, and is not shown when there are none. _(2026-12-23)_ There is
+no Special Operations tile or **Station** filter any more: no shift records
+either. **Today’s Staffing** counts today alone, so its tile reads
 **Today** whatever its **Days** setting.
 
 ### My Hours and the Next 30 Days list
@@ -2487,6 +2500,11 @@ same days.
 > Review**, and the audit log says the member's clock-out closed it. Before,
 > clocking out ahead of the 30-minute check kept every hour, and on a category
 > that needs no approval the hours were approved outright.
+>
+> _(2026-12-22)_ A category with no **Max hours per session** has no limit to
+> cap at. A session on one that ran longer than 24 hours now goes to **Pending
+> Review** when the member clocks out, even where the category needs no
+> approval. Before, three days left clocked in were approved in full.
 
 ![Admin Hours Categories: Administrative Work reading Approval: Required, Auto-approved under 4h and Manual entries: always reviewed, beside categories reading Approval: Not required and Manual entries: always reviewed](./images/08-95-admin-hours-categories.png)
 

@@ -2429,7 +2429,12 @@ app.add_middleware(
         "Accept",
         "Origin",
     ],
-    expose_headers=["X-Request-ID", "X-CSRF-Token", "X-Delete-Outcome"],
+    expose_headers=[
+        "X-Request-ID",
+        "X-CSRF-Token",
+        "X-Delete-Outcome",
+        "X-Total-Count",
+    ],
 )
 
 # Compression

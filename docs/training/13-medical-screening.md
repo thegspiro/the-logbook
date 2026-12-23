@@ -460,8 +460,9 @@ deactivate or delete like any other. It starts:
 A requirement can say what each visit costs the department, so the treasurer
 can forecast the year's screening costs (see
 [Screening Costs](./11-finance.md#screening-costs)). The **Cost** section of
-the requirement form says _"Finance uses these prices to forecast screening
-costs. Nothing is charged from them yet."_
+the requirement form says _"Each visit takes its price from here when it is recorded, and
+Finance uses the prices to forecast screening costs. No one is billed from
+them."_
 
 | Field                               | What it means                                                                                                                                    |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -480,14 +481,14 @@ costs. Nothing is charged from them yet."_
   visit takes place, its price is copied onto that visit's **Visit cost**, so
   a later price change does not rewrite what a past visit cost. See
   [What Each Visit Cost](#what-each-visit-cost).
-- The note still says _"Nothing is charged from them yet."_ It means nothing
-  is billed or paid from The Logbook. Each visit that has taken place now has
-  a recorded cost taken from these prices.
+- _"No one is billed from them"_ means nothing is billed or paid from The
+  Logbook. Each visit that has taken place has a recorded cost taken from
+  these prices.
 
 A priced requirement shows a line on the **Requirements** tab, such as
 _"Cost: $150.00 per visit, Interior Firefighter $425.50. Billed quarterly."_
 
-![Cost section of the screening requirement form: the note that Finance uses these prices to forecast screening costs and nothing is charged from them yet, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly](./images/13-51-requirement-cost-section.png)
+![Cost section of the screening requirement form: the note under the heading, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly](./images/13-51-requirement-cost-section.png)
 
 ---
 
@@ -502,12 +503,10 @@ the scheduled date and the expiration date. A record linked to no requirement
 carries an amber **Not linked to a requirement** badge _(2026-11-04)_: it
 counts toward nothing until you link it.
 
-The tab lists the **newest 100 records** only, with no further pages and no
-count. In a department with a year or two of screenings, older records do not
-appear and cannot be edited or deleted from this tab (MS2-19 in
-`docs/KNOWN_LIMITATIONS.md`). The project owner decided on 2026-12-15 to add
-pages with a count and filters by person and screening type; that is not
-built yet.
+**Finding a record** _(2026-12-22)_. The newest records come first, a page at a time,
+with the total above the list. Narrow it with **Screening type**, or with
+**Person** if you manage screenings. Before, the tab showed only the newest 100
+records and older ones could not be reached.
 
 ![Medical screening records tab listing completed screenings](./images/13-03-records-tab.png)
 
@@ -710,10 +709,14 @@ When the record has an **Appointment time**, the date reads, for example,
   confirmation** cleared, by the member moving it themselves with their email
   box unticked, or by the member marking it done. Before 2026-12-09, moving it
   back to the 10th after such a save sent nothing.
-- **A failed email is not retried by itself.** If the mail server refused it,
-  saving the record again with the same date sends nothing. To send it again,
-  change the date, or save the status as something else and then back to
-  **Scheduled**.
+- **A failed email is not retried by itself**, but saving the record again
+  tries again _(2026-12-22)_, with the same date and without changing anything.
+- **Resend** _(2026-12-22)_. If a member says the email never arrived, select **Resend**
+  beside their scheduled record on the **Records** tab and confirm. It sends
+  the confirmation again even when it was sent before. If it cannot be sent,
+  for example because the member has no email address or has turned this kind
+  of email off, the message says why. You need permission to manage
+  screenings.
 - **Who gets it:** current members with an email address. A member who turns
   off **Training and certification reminders** in **My Account →
   Notifications**, or the master **Email Notifications** switch, gets no
@@ -867,12 +870,12 @@ visit the clinic billed.
 Open such a record with the pencil button. Below the record's fields, a
 **Visit cost** box shows:
 
-| Part                    | What it means                                                                                                                                                                                                                                                  |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The first line          | _"Priced at $150.00 when the visit was recorded."_, or _"Nothing priced this visit when it was recorded."_ when the linked requirement had no price, or no requirement was linked. Then: _"Finance sees the member, the date and the cost, never the result."_ |
-| **This visit's cost**   | Optional. A different figure for this one visit, such as a clinic invoice that differs from the price. _"Leave blank to use the price."_                                                                                                                       |
-| **Who paid the clinic** | **The department paid the clinic** (the default) or **The member paid, to be reimbursed**. The department bears the cost either way                                                                                                                            |
-| **Save cost**           | Saves these two fields. It reads _"Cost saved: $175.00."_ when done                                                                                                                                                                                            |
+| Part                    | What it means                                                                                                                                                                                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The first line          | _"Priced at $150.00 when the visit was recorded."_, or _"Nothing priced this visit when it was recorded."_ when the linked requirement had no price, or no requirement was linked. Then: _"Finance counts this cost in its screening forecast. It never sees the result."_ |
+| **This visit's cost**   | Optional. A different figure for this one visit, such as a clinic invoice that differs from the price. _"Leave blank to use the price."_                                                                                                                                   |
+| **Who paid the clinic** | **The department paid the clinic** (the default) or **The member paid, to be reimbursed**. The department bears the cost either way                                                                                                                                        |
+| **Save cost**           | Saves these two fields. It reads _"Cost saved: $175.00."_ when done                                                                                                                                                                                                        |
 
 ![The Visit cost box on a Passed physical's record: Priced at $150.00 when the visit was recorded, This visit's cost set to 175.00, Who paid the clinic set to The member paid, to be reimbursed, and Cost saved: $175.00 beside Save cost](./images/13-52-record-visit-cost.png)
 
@@ -1311,7 +1314,7 @@ Which requirements apply to a member is set by
 | A record with no expiration date                         | Due by the requirement's frequency; met for good if it has none                                                                                                                                 |
 | A Waived record with no expiration date                  | The same: due by frequency, or met for good                                                                                                                                                     |
 | A Waived record with an expiration date                  | Met until that date                                                                                                                                                                             |
-| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Nothing limits how far ahead a date, frequency or grace period may be, so check for a typing mistake. Limits were decided on 2026-12-15 (MS2-20) but are not built yet |
+| An expiration date far in the future, such as 9999-12-31 | Met; it never falls due. Since 2026-12-22 a date must be before the year 2200, a frequency at most 1,200 months and a grace period at most 3,650 days, so this is only a record saved earlier |
 | The screening expires today                              | Still met, and counted as expiring soon                                                                                                                                                         |
 | Past the due date, inside the grace period               | Still met, shown as past due, and counted as expiring soon                                                                                                                                      |
 | A record linked to no requirement                        | Counts toward nothing                                                                                                                                                                           |

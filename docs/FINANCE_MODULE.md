@@ -788,8 +788,8 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
 - **Open items** (`GET /fiscal-years/{id}/open-items`): purchase requests
   `submitted`, `pending_approval`, `approved`, `ordered` or `received`;
   expense reports and check requests `submitted`, `pending_approval` or
-  `approved`; reimbursement requests `pending_approval` (an approved one is a
-  promise to pay later, not money in flight). Drafts are not open items — they
+  `approved`; reimbursement requests `pending_approval`, or `approved` with a
+  stage still unpaid _(2026-12-22)_, listed at what is left to pay. Drafts are not open items — they
   moved no money, and once the year is locked they can no longer be submitted.
   The lock reads them with NOWAIT locking reads, so a submission that
   committed while it waited for the year is seen, and a request being changed
@@ -1230,11 +1230,12 @@ the completion claim (2026-12-18), payouts (2026-12-19) and expiry
   - The migration's downgrade releases every approved request's hold before
     dropping the columns, leaving other holds on the line alone.
   - The line's activity lists a held request as `reimbursement_request`,
-    encumbered. An approved request does not hold the year's lock back (only
-    `pending_approval` is an open item), yet once the year is locked its
-    stages cannot be paid (`require_year_accepts` in the payout endpoints)
-    and a held one cannot be cancelled, so the hold stays. See "Not built
-    yet" under Payouts.
+    encumbered. An approved request is an open item, so it holds the year's
+    lock back until its last stage is paid or it is cancelled or lapses
+    _(2026-12-22)_: in a locked year its stages could not be paid
+    (`require_year_accepts` in the payout endpoints) nor a held one
+    cancelled. One with every stage paid, waiting only for its completion
+    claim, is not an open item: the claim can be verified after the lock.
 - **Completion claim** (`app/services/reimbursement_request_completion.py`,
   migration `243018e18e8f`; owner decisions 2026-12-16). A type's
   `completion_questions` are `[{label, kind: yes_no | number | date,
@@ -1308,8 +1309,7 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
     a payment that committed while they waited is seen.
   - Downgrade refuses once any stage is paid (see `docs/UPGRADING.md`).
   - Not built yet: stages placed on different fiscal years (every stage draws
-    on the request's own year), and an approved, unpaid request holding the
-    year's lock back.
+    on the request's own year).
 - **Expiry** (`app/services/reimbursement_request_expiry.py`, migration
   `6c1e0b7d2f94`; owner decisions 2026-12-16). A type's
   `completion_window_days` (null: never lapses) is added to the request's end
@@ -2325,7 +2325,7 @@ Enums:
 - `GET /finance/dues/{id}/payments` _(2026-08-02)_ — the payment ledger, oldest first. Each row carries `recordedByName` _(2026-11-06)_, the display name of whoever recorded it (null when that account is gone or nobody did, as for a Zeffy payment credited before 2026-11-21; one a treasurer confirmed since then carries the treasurer). `finance.view` or `finance.manage`; a `finance.view` holder sees only their own, because the handler narrows to the caller for anyone without `finance.manage`. The only place earlier payments can be read back, since the dues record itself carries only the derived total and the newest payment's detail
 - `POST /finance/dues/{id}/waive` — locks the row; refuses (400) dues already `WAIVED` ("These dues are already waived.") so a repeat cannot overwrite who waived, when and why. Reverse with `unwaive` to re-record
 - `POST /finance/dues/{id}/unwaive` _(2026-08-02; reason handling reversed 2026-08-13)_ — reverse a waiver. `finance.manage`, reason required. Restores whatever the ledger says (PENDING / PARTIAL / PAID) and writes a `finance.dues_waiver_reversed` audit event. **Free-text reasons are kept out of the immutable audit log**: the original waive reason is erased from the record and _not_ copied into the event (it may carry personal information that must remain eligible for privacy scrubbing) — the event records only the dues id and restored status
-- `GET /finance/dues/summary` (collection rates, outstanding totals). `total_waived` is `waived_portion` summed: amount due less amount paid for each `WAIVED` record, never below zero _(2026-11-27; it was the whole amount due, which double-counted money paid before the waiver and could take `total_outstanding` negative)_. `total_outstanding = expected − collected − waived`; `collection_rate = collected ÷ expected`, waived dues still in the denominator. Needs only `finance.view` and is department-wide, while `GET /finance/dues` narrows a non-manager to their own rows (KNOWN_LIMITATIONS, FIN2-9). `members_overdue` counts distinct members with an effectively overdue record (`effective_dues_status`), the same count as the delinquency report _(2026-12-17; it counted records, so a member with two overdue bills counted twice)_; `members_paid` and `members_waived` still count records
+- `GET /finance/dues/summary` (collection rates, outstanding totals). `total_waived` is `waived_portion` summed: amount due less amount paid for each `WAIVED` record, never below zero _(2026-11-27; it was the whole amount due, which double-counted money paid before the waiver and could take `total_outstanding` negative)_. `total_outstanding = expected − collected − waived`; `collection_rate = collected ÷ (expected − waived)` _(2026-12-22, FIN2-5; waived dues were in the denominator before)_, and `POST /finance/dues/{id}/waive` refuses a record paid in full. Needs only `finance.view` and is department-wide, while `GET /finance/dues` narrows a non-manager to their own rows (KNOWN_LIMITATIONS, FIN2-9). `members_overdue` counts distinct members with an effectively overdue record (`effective_dues_status`), the same count as the delinquency report _(2026-12-17; it counted records, so a member with two overdue bills counted twice)_; `members_paid` and `members_waived` still count records
 - `GET /finance/my-dues` _(2026-11-06)_ — the caller's own dues, any signed-in member, no permission: schedule name, `amountDue` (including any late fee charged), `amountPaid`, `balance`, effective `status`, `dueDate`, `lateFeeApplied`, a late fee still to come (`lateFeeAmount`, `lateFeeAfter`) and the payments. Status and fee come from `effective_dues_status` and `late_fee_deadline`, the rules the Treasurer's list and the late-fee task use (`app/services/my_dues.py`)
 
 **Schedule terms** _(owner decision 2026-11-01, built 2026-11-06; `app/services/dues_terms.py`)_. A schedule's grace period, late fee, fiscal year and membership types apply once `dues_schedules.terms_effective_at` is set — on create, and on the first save of a schedule that existed at upgrade (migration `ba80cc574948` leaves those NULL, so they keep billing every active member and charging nothing until saved):

@@ -20,7 +20,13 @@ from reportlab.lib.units import inch
 from reportlab.platypus import Paragraph, Spacer
 
 from app.models.user import Organization
-from app.utils.check_types import describe_count, describe_status
+from app.utils.check_types import (
+    check_type_label,
+    describe_count,
+    describe_status,
+    status_label,
+    timing_label,
+)
 from app.utils.election_pdf_style import department_identity
 from app.utils.org_timezone import format_in_org_timezone
 from app.utils.pdf_report_kit import (
@@ -114,13 +120,15 @@ def generate_compliance_pdf(
     )
     width = meta.width
 
+    pass_rate = data.get("pass_rate")
+
     def body(styles: Dict[str, Any]) -> List[Any]:
         story: List[Any] = [
             kpi_strip(
                 [
                     ("Total checks", data.get("total_checks", 0)),
                     ("Missed", data.get("overdue_count", 0)),
-                    ("Pass rate", f"{data.get('pass_rate', 0)}%"),
+                    ("Pass rate", "-" if pass_rate is None else f"{pass_rate}%"),
                     ("Avg items / check", data.get("avg_items_per_check", 0)),
                 ],
                 width,
@@ -183,13 +191,15 @@ def generate_compliance_pdf(
             for m in members:
                 done = m.get("checks_completed", 0)
                 passed = m.get("pass_count", 0)
+                # Over the finished checks, as the report's own rate is.
+                finished = passed + m.get("fail_count", 0)
                 rows.append(
                     [
                         cell(m.get("user_name", "")),
                         num(done),
                         num(passed),
                         num(m.get("fail_count", 0)),
-                        num(f"{round(passed / done * 100)}%" if done > 0 else "-"),
+                        num(f"{round(passed / finished * 100)}%" if finished else "-"),
                     ]
                 )
             story += [
@@ -216,12 +226,16 @@ def _item_with_count(record: Dict[str, Any]) -> str:
         record.get("target_quantity"),
         record.get("count_unit"),
     )
+    if count and record.get("status") == "out_of_service":
+        return f"{name} ({count}, out of service)"
     if count:
         return f"{name} ({count})"
     # A presence line failed because the thing is missing; say so, the way a
     # count says how many were short.
     if describe_status(record.get("check_type"), record.get("status")) == "absent":
         return f"{name} (absent)"
+    if record.get("status") == "out_of_service":
+        return f"{name} (out of service)"
     return name
 
 
@@ -233,6 +247,7 @@ def generate_failure_log_pdf(
     generated_by: Optional[str] = None,
     report_number: Optional[str] = None,
     signature_lines: bool = False,
+    item_name: Optional[str] = None,
 ) -> bytes:
     """Generate a failure/deficiency log PDF."""
     meta = _meta(
@@ -241,6 +256,7 @@ def generate_failure_log_pdf(
         generated_by,
         [
             ("Period", _period(date_from, date_to)),
+            *([("Items matching", item_name)] if item_name else []),
             ("Total failures", data.get("total", 0)),
         ],
         report_number=report_number,
@@ -290,7 +306,7 @@ def generate_check_detail_pdf(
     # An unfinished check is neither: the screen shows it as incomplete, and
     # paper calling it a failure flags a truck nobody found anything wrong
     # with (EC2-14).
-    status_label = {"pass": "PASS", "incomplete": "INCOMPLETE"}.get(overall, "FAIL")
+    result_label = {"pass": "PASS", "incomplete": "INCOMPLETE"}.get(overall, "FAIL")
     checked_at = _local(check.get("checked_at"), organization, "%Y-%m-%d %H:%M %Z")
     meta = _meta(
         "Equipment Check Report",
@@ -299,9 +315,9 @@ def generate_check_detail_pdf(
         [
             ("Checked by", check.get("checked_by_name") or "Unknown"),
             ("Date", checked_at or "-"),
-            ("Timing", check.get("check_timing") or "-"),
+            ("Timing", timing_label(check.get("check_timing")) or "-"),
         ],
-        subtitle=f"Result: {status_label}",
+        subtitle=f"Result: {result_label}",
         report_number=report_number,
         signature_lines=signature_lines,
     )
@@ -311,7 +327,7 @@ def generate_check_detail_pdf(
         story: List[Any] = [
             kpi_strip(
                 [
-                    ("Result", status_label),
+                    ("Result", result_label),
                     ("Total items", check.get("total_items", 0)),
                     ("Completed", check.get("completed_items", 0)),
                     ("Failed", check.get("failed_items", 0)),
@@ -337,13 +353,15 @@ def generate_check_detail_pdf(
             rows = []
             failed = []
             for row_index, it in enumerate(comp_items):
-                status = describe_status(it.get("check_type"), it.get("status", ""))
-                if it.get("status") == "fail":
+                status = status_label(it.get("check_type"), it.get("status"))
+                # Out of service is the most serious thing a crew can find, and
+                # is counted as failed above.
+                if it.get("status") in ("fail", "out_of_service"):
                     failed.append(row_index)
                 rows.append(
                     [
                         cell(it.get("item_name", "")),
-                        cell(it.get("check_type", "")),
+                        cell(check_type_label(it.get("check_type"))),
                         cell(
                             status.upper() if status else "-",
                             styles["cell_bold"] if row_index in failed else None,

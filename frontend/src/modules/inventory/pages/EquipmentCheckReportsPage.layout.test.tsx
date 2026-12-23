@@ -186,6 +186,33 @@ describe('EquipmentCheckReportsPage — phone layout', () => {
     expect(within(members).getByText(/24 checks/)).toBeInTheDocument();
   });
 
+  it('offers only lines that are answered when picking a trend', async () => {
+    mockGetTemplates.mockResolvedValue([
+      {
+        id: 't1',
+        name: 'Engine Daily',
+        compartments: [
+          {
+            id: 'k',
+            name: 'Cab',
+            items: [
+              { id: 'h1', name: 'Front seat', checkType: 'header' },
+              { id: 's1', name: 'Read this first', checkType: 'text' },
+              { id: 'i1', name: 'Radio', checkType: 'function' },
+            ],
+          },
+        ],
+      },
+    ]);
+    renderAt('/inventory/admin/checklists/reports?tab=trends');
+    await userEvent.selectOptions(await screen.findByLabelText('Template'), 't1');
+    expect(
+      within(screen.getByLabelText('Item'))
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    ).toEqual(['Select an item...', 'Radio']);
+  });
+
   // Each "not on truck" answer was drawn twice — once as itself and once as
   // "Not applicable" — so the bar's segments summed past the answers given.
   it('draws a not-on-truck answer once, and lists the past results as rows', async () => {
@@ -201,5 +228,23 @@ describe('EquipmentCheckReportsPage — phone layout', () => {
     const past = screen.getByRole('region', { name: 'Past results' });
     expect(within(past).getByText(/Antenna cracked/)).toBeInTheDocument();
     expect(within(past).getByText(/J\. Smith/)).toBeInTheDocument();
+  });
+
+  it('exports the failures it is filtered to, and marks one taken out of service', async () => {
+    mockGetFailureLog.mockResolvedValue({
+      total: 1,
+      items: [{ id: 'f1', checkId: 'c1', itemName: 'SCBA bottle', status: 'out_of_service', checkType: 'function' }],
+    });
+    renderAt('/inventory/admin/checklists/reports?tab=failures');
+    expect(await screen.findByText('Out of service')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('Search by item name...'), 'scba');
+    await userEvent.click(screen.getByText('Export'));
+    await userEvent.click(screen.getByRole('button', { name: 'CSV' }));
+    await userEvent.click(screen.getByText('Export'));
+    await userEvent.click(screen.getByRole('button', { name: 'PDF' }));
+
+    expect(mockExportUrl).toHaveBeenCalledWith(expect.objectContaining({ item_name: 'scba' }));
+    expect(mockPdfUrl).toHaveBeenCalledWith(expect.objectContaining({ item_name: 'scba' }));
   });
 });

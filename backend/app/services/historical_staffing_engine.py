@@ -22,7 +22,7 @@ file records who worked, and only the hours file credits time.
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date, time
+from datetime import date, datetime, time, timedelta
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from app.services import shift_history_import_engine as shift_engine
@@ -233,6 +233,28 @@ class StaffingEvent:
             self.start is not None and self.end is not None and self.end <= self.start
         )
 
+    def span(self) -> Tuple[datetime, datetime]:
+        """The event's start and end on the department's clock. A missing start
+        reads as midnight, a missing end as an hour after the start."""
+        start = datetime.combine(self.day or date.min, self.start or time(0))
+        end = datetime.combine(start.date(), self.end or start.time())
+        if self.overnight:
+            end += timedelta(days=1)
+        if end <= start:
+            end = start + timedelta(hours=1)
+        return start, end
+
+    def is_upcoming(self, now: datetime) -> bool:
+        """Whether it has yet to finish, by the department's clock. Not judged
+        by the date alone: tonight's shift, imported this morning, was written
+        as worked, with its crew checked in. An event with no times lasts
+        until its day is over."""
+        if self.day is None:
+            return False
+        if self.start is None and self.end is None:
+            return self.day >= now.date()
+        return self.span()[1] > now
+
 
 @dataclass
 class Seat:
@@ -415,12 +437,13 @@ def outside_usual_range(day: Optional[date], years: Optional[Tuple[int, int]]) -
     )
 
 
-def summarize(joined: Joined, today: date) -> Dict[str, Any]:
+def summarize(joined: Joined, now: datetime) -> Dict[str, Any]:
     """Counts the screen shows, with a few examples of each problem.
 
-    ``today`` is the department's date: an event after it is upcoming and is
-    imported as a scheduled event rather than a past one.
+    ``now`` is the department's clock: an event that has not finished by it is
+    upcoming and is imported as a scheduled event rather than a past one.
     """
+    today = now.date()
     seats = joined.seats
     events = list(joined.events.values())
     filled = sum(1 for s in seats if s.filled)
@@ -430,7 +453,7 @@ def summarize(joined: Joined, today: date) -> Dict[str, Any]:
     years = usual_years([e.day for e in dated if e.day is not None], today)
     unusual = [e for e in dated if outside_usual_range(e.day, years)]
     usual = [e for e in dated if not outside_usual_range(e.day, years)]
-    upcoming = [e for e in usual if e.day is not None and e.day > today]
+    upcoming = [e for e in usual if e.is_upcoming(now)]
     staffed = [e for e in events if e.seat_count]
     # Unstaffed events the import makes calendar events: those it can place
     # on a date in the usual range (past ones, and upcoming ones as scheduled).
@@ -474,7 +497,7 @@ def summarize(joined: Joined, today: date) -> Dict[str, Any]:
                     for e in unusual
                 ]
             ),
-            # After the department's today: imported as scheduled events.
+            # Not finished yet: imported as scheduled events.
             "upcoming": len(upcoming),
             "overnight": sum(1 for e in events if e.overnight),
             "duplicate_keys": len(joined.duplicate_event_keys),

@@ -13,14 +13,6 @@ export const DEFAULT_SKILLS = [
   'Apparatus check-off',
 ];
 
-export const SKILL_SCORE_LABELS: Record<number, string> = {
-  1: 'Needs work',
-  2: 'Developing',
-  3: 'Competent',
-  4: 'Proficient',
-  5: 'Excellent',
-};
-
 export const DEFAULT_COMPETENCY_LABELS: Record<string, string> = {
   '1': 'Unsatisfactory',
   '2': 'Developing',

@@ -67,6 +67,15 @@ describe('MyAttendanceWaiverRequests', () => {
     ]);
     renderWithRouter(<MyAttendanceWaiverRequests wrap={wrap} />);
     expect(await screen.findByRole('link', { name: 'Ladder Drill' })).toHaveAttribute('href', '/events/evt-1');
+    // The documents are on the request's own page, even once the session is gone.
+    expect(screen.getByRole('link', { name: /^View request for Ladder Drill/ })).toHaveAttribute(
+      'href',
+      '/attendance-waivers/req-1'
+    );
+    expect(screen.getByRole('link', { name: /^View request for Deleted Drill/ })).toHaveAttribute(
+      'href',
+      '/attendance-waivers/req-2'
+    );
     expect(screen.getByText('Approved')).toBeInTheDocument();
     expect(screen.getByText(/decided by Lt\. Smith/)).toBeInTheDocument();
     expect(screen.getByText('Deleted Drill')).toBeInTheDocument();

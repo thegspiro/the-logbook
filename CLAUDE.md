@@ -1689,8 +1689,8 @@ than shipping.
 ### 32. A Gate on Account Status Asks "Is This a Current Member", Never `== ACTIVE` _(2026-10-20)_
 
 **Rule:** `UserStatus.PROBATIONARY` is a current account status. The member
-signs in, is scheduled, trains and holds property; an officer sets it from the
-profile and junior members derive to it. A query that means "the members on the
+signs in, is scheduled, trains and holds property; it follows from a
+probationary membership (`account_status_for_membership`). A query that means "the members on the
 roster today" filters `User.status.in_(ACTIVE_ACCOUNT_STATUSES)` (from
 `app/models/user.py`), and an instance check is `status in
 ACTIVE_ACCOUNT_STATUSES`. The frontend mirror is `isActiveAccount()` in

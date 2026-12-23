@@ -249,6 +249,12 @@ export interface ScreeningRecord {
   updated_at: string;
 }
 
+/** One page of records, and how many match its filters in all. */
+export interface ScreeningRecordPage {
+  records: ScreeningRecord[];
+  total: number;
+}
+
 export interface ScreeningRecordCreate {
   requirement_id?: string | undefined;
   user_id?: string | undefined;
@@ -548,6 +554,8 @@ export interface MyScreenings {
   items: MyScreeningItem[];
   /** The department credits physicals to an admin-hours category. */
   claims_admin_hours: boolean;
+  /** After booking an appointment: whether its confirmation email went out. Null when none was asked for. */
+  confirmation_sent?: boolean | null | undefined;
 }
 
 export interface MyScreeningCompleted extends MyScreenings {

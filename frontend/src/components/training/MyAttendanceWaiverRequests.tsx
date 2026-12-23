@@ -225,6 +225,14 @@ export const MyAttendanceWaiverRequests: React.FC<MyAttendanceWaiverRequestsProp
         {closesUndecidedText(request, tz) && (
           <span className="text-theme-text-muted block text-xs">{closesUndecidedText(request, tz)}</span>
         )}
+        {/* The request's own page is where its supporting documents are. */}
+        <Link
+          to={`/attendance-waivers/${request.id}`}
+          aria-label={`View request for ${request.event_title}, ${formatCalendarDate(request.session_date)}`}
+          className="touch:min-h-11 mt-1 inline-flex items-center text-sm font-medium text-red-800 underline-offset-2 hover:underline dark:text-red-300"
+        >
+          View request
+        </Link>
       </span>
       <span className={`badge border ${ATTENDANCE_WAIVER_STATUS_COLORS[request.status] ?? ''}`}>
         {ATTENDANCE_WAIVER_STATUS_LABELS[request.status] ?? request.status}

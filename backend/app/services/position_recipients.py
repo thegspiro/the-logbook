@@ -20,7 +20,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import position_slugs_for_offices
-from app.models.user import ACTIVE_ACCOUNT_STATUSES, Position, User, user_positions
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Position, User
+from app.utils.held_positions import member_holds_position
 
 
 async def current_holder_ids(
@@ -37,8 +38,7 @@ async def current_holder_ids(
         return set()
     result = await db.execute(
         select(User.id)
-        .join(user_positions, user_positions.c.user_id == User.id)
-        .join(Position, Position.id == user_positions.c.position_id)
+        .join(Position, member_holds_position())
         .where(
             Position.organization_id == str(organization_id),
             Position.slug.in_(slugs),

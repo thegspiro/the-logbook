@@ -641,6 +641,32 @@ describe('AddMember', { timeout: 20_000 }, () => {
       expect(mockCreateMember).not.toHaveBeenCalled();
     });
 
+    it('builds a username the server accepts from a two-letter mailbox', async () => {
+      const user = userEvent.setup();
+      mockCreateMember.mockReset();
+      mockCreateMember.mockResolvedValue({ id: 'u2' });
+      renderWithRouter(<AddMember />);
+      await waitFor(() => expect(mockGetRoles).toHaveBeenCalled());
+
+      await fillRequired(user);
+      const email = screen.getByPlaceholderText('john.doe@example.com');
+      await user.clear(email);
+      await user.type(email, 'jo@dept.test');
+      await user.click(screen.getByRole('button', { name: /save member/i }));
+
+      await waitFor(() => expect(mockCreateMember).toHaveBeenCalled());
+      expect((mockCreateMember.mock.calls[0]?.[0] as { username: string }).username).toBe('jo_reyes');
+    });
+
+    it('leaves an untouched form without asking about unsaved changes', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<AddMember />);
+      await waitFor(() => expect(mockGetRoles).toHaveBeenCalled());
+
+      await user.click(screen.getByRole('button', { name: 'Cancel' }));
+      expect(screen.queryByText('Discard new member?')).not.toBeInTheDocument();
+    });
+
     it('takes the next free username when the email-derived one is taken', async () => {
       const user = userEvent.setup();
       mockCreateMember.mockReset();
@@ -816,6 +842,19 @@ describe('AddMember — the position dropdown', () => {
 
   // The seeded Firefighter position sat in this dropdown beside the
   // Firefighter rank in the one above it, and the two did not agree.
+  // Choosing one sent a request the server refused, and raised a security alert.
+  it('lists a position the officer cannot give, but not as a choice', async () => {
+    mockGetRoles.mockResolvedValue([
+      { id: 'role-secretary', name: 'Secretary', slug: 'secretary', can_assign: true },
+      { id: 'role-treasurer', name: 'Treasurer', slug: 'treasurer', can_assign: false },
+    ]);
+    renderWithRouter(<AddMember />);
+
+    const position = screen.getByRole('combobox', { name: 'Position' });
+    expect(await within(position).findByRole('option', { name: 'Secretary' })).toBeEnabled();
+    expect(within(position).getByRole('option', { name: 'Treasurer (grants access you do not have)' })).toBeDisabled();
+  });
+
   it('leaves out the positions that mirror a rank, and says where a rank goes', async () => {
     mockGetRoles.mockResolvedValue([
       { id: 'role-member', name: 'Member', slug: 'member', mirrors_rank: false },

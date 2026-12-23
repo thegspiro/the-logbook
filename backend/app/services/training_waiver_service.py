@@ -584,10 +584,9 @@ def fully_excused(
     """Whether waivers and leave excuse every month of the period.
 
     Owner decision 2026-11-30: such a member owes nothing and the
-    requirement reads "Not applicable", rather than ``adjust_required``'s
-    floor of one active month leaving them owing a twelfth of the target and
-    short. The compliance grader and My Training's cards both ask this, so
-    the two screens agree (CLAUDE.md pitfall #29).
+    requirement counts as met and reads "Excused". The compliance grader and
+    My Training's cards both ask this, so the two screens agree (CLAUDE.md
+    pitfall #29).
     """
     if not period_start or not period_end or not waivers:
         return False
@@ -613,7 +612,11 @@ def adjust_required(
     Formula::
 
         adjusted = base_required × (active_months / total_months)
-        active_months = total_months − Σ month shares   (at least 1)
+        active_months = total_months − Σ month shares   (never below 0)
+
+    There is no floor of one active month (owner decision 2026-12-15, TR2-5):
+    eleven and a half months excused in a year leaves half a month's share
+    owed, not a whole month's, and a period excused in full owes nothing.
 
     Parameters
     ----------
@@ -646,7 +649,8 @@ def adjust_required(
     total, waived_share, waived_months = _excused_share(
         period_start, period_end, waivers, req_id, period_months
     )
-    active = max(total - waived_share, 1)
+    # Shares are floats; their sum can land a hair over the month count.
+    active = max(total - waived_share, 0)
 
     adjusted = base_required * (active / total)
     if whole_units:

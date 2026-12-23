@@ -176,6 +176,7 @@ export default function ApparatusBasicPage() {
   const { confirm } = useConfirm();
   const [apparatusList, setApparatusList] = useState<BasicApparatus[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   // A vehicle in use is deactivated rather than deleted, which drops it from
   // the list; this is the way back to it.
@@ -212,7 +213,9 @@ export default function ApparatusBasicPage() {
           positions: a.positions?.map((p) => p.position) ?? [],
         }))
       );
+      setLoadFailed(false);
     } catch {
+      setLoadFailed(true);
       toast.error('Failed to load apparatus');
     } finally {
       setIsLoading(false);
@@ -477,6 +480,13 @@ export default function ApparatusBasicPage() {
         <div className="flex items-center justify-center py-20" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />
         </div>
+      ) : loadFailed && apparatusList.length === 0 ? (
+        <div className="alert-danger flex flex-wrap items-center gap-3" role="alert">
+          <p className="flex-1">The apparatus could not be loaded.</p>
+          <button type="button" onClick={() => void loadApparatus()} className="btn-secondary touch-target-phone">
+            Try again
+          </button>
+        </div>
       ) : filtered.length === 0 && !searchQuery ? (
         <div className="py-20 text-center">
           <Truck className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
@@ -726,6 +736,9 @@ export default function ApparatusBasicPage() {
                           onChange={(e) => updatePosition(i, e.target.value)}
                           className="form-input flex-1"
                         >
+                          {/* A department's own seat, typed in at setup. Without
+                              its option the box showed Officer for it. */}
+                          {!POSITION_OPTIONS.includes(pos) && <option value={pos}>{positionLabel(pos)}</option>}
                           {POSITION_OPTIONS.map((o) => (
                             <option key={o} value={o}>
                               {positionLabel(o)}

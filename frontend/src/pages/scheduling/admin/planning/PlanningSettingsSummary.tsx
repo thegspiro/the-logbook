@@ -72,7 +72,11 @@ const PlanningSettingsSummary: React.FC = () => {
 
   const rows: Row[] = [
     { label: 'Default shift length', value: `${settings.defaultDurationHours} hours`, href: general },
-    { label: 'Default minimum staffing', value: `${settings.defaultMinStaffing} people`, href: general },
+    {
+      label: 'Default minimum staffing',
+      value: `${settings.defaultMinStaffing} ${settings.defaultMinStaffing === 1 ? 'person' : 'people'}`,
+      href: general,
+    },
     {
       // The Overtime advisory is the rule the assignment warning reads; the
       // Department Defaults threshold it replaced was read by nothing.
@@ -93,7 +97,7 @@ const PlanningSettingsSummary: React.FC = () => {
       label: 'Automatic generation',
       value: feature
         ? feature.auto_generate_enabled
-          ? `On · ${feature.auto_generate_weeks} weeks ahead`
+          ? `On · ${feature.auto_generate_weeks} ${feature.auto_generate_weeks === 1 ? 'week' : 'weeks'} ahead`
           : 'Off'
         : '—',
       href: general,

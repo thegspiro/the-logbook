@@ -22,6 +22,7 @@ import { ShiftDutyType } from '../../../../constants/enums';
 import { ExistingShiftStatus } from '../../../../modules/scheduling/types/historyImport';
 import { positionLabel } from '../../../../modules/scheduling/utils/positionLabels';
 import { formatShortDateTime, formatTime, toLocalISODate } from '../../../../utils/dateFormatting';
+import { countOf } from '../../../../utils/countOf';
 import { attendanceUnitLabel, hoursLabel, memberLabel, unitLabel } from './historyImportLabels';
 
 interface ReviewShiftsProps {
@@ -71,7 +72,7 @@ const AttendanceLine: React.FC<{
             {att.seat ? ` · ${positionLabel(att.seat)}` : att.role ? ` · ${att.role}` : ''} ·{' '}
             {formatShortDateTime(att.start, timezone)} – {formatShortDateTime(att.end, timezone)} ·{' '}
             {hoursLabel(att.minutes)}
-            {att.call_count != null ? ` · ${att.call_count} calls` : ''} · line
+            {att.call_count != null ? ` · ${countOf(att.call_count, 'call')}` : ''} · line
             {att.line_numbers.length > 1 ? 's' : ''} {att.line_numbers.join(', ')}
           </span>
           <div className="mt-1 flex flex-wrap gap-2">

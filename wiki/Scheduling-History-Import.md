@@ -249,8 +249,9 @@ this import_.
   read in _old zone_, but the department's time zone is now _new zone_. Re-read
   it in _new zone_ and check the times before committing."), and its
   **Resolve** opens this tab. A batch sent from a
-  [Historical Data Import](Integration-Historical-Data-Import) keeps that
-  import's zone and shows no such warning.
+  [Historical Data Import](Integration-Historical-Data-Import) follows the
+  same rule _(2026-12-22; before, it was committed in the old zone with no
+  warning)_.
 - **Columns:** which column of your file feeds each field. Pick
   _Not in this file_ for anything the file doesn't have, then click **Save
   columns**. Re-mapping keeps any per-row edits you've made.

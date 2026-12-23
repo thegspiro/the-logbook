@@ -15,6 +15,7 @@ import type { PreShiftEligibleShift, PreShiftWorkSession } from '../services/api
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatCalendarDate, formatTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { positionLabel } from '../utils/positionLabels';
 
 interface PreShiftWorkOfferProps {
   shifts: PreShiftEligibleShift[];
@@ -89,7 +90,7 @@ const PreShiftWorkOffer: React.FC<PreShiftWorkOfferProps> = ({ shifts, apparatus
                 {formatCalendarDate(s.shift_date, { weekday: 'short', month: 'short', day: 'numeric' })} ·{' '}
                 {formatTime(s.start_time, tz)}
                 {s.end_time ? ` - ${formatTime(s.end_time, tz)}` : ''}
-                {s.position ? ` · ${s.position}` : ''}
+                {s.position ? ` · ${positionLabel(s.position)}` : ''}
               </span>
             </span>
           </label>

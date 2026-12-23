@@ -468,11 +468,9 @@ or closes anything.
    active.
 2. **Lock** opens a dialog listing every **open item** — requests submitted,
    pending, approved, ordered or received, reimbursement requests awaiting a
-   decision, and pending amendments — each linked. The lock stays disabled
-   until there are none, and needs reconciliation notes. An **approved**
-   reimbursement request is not an open item, but once the year is locked it
-   cannot be paid, and one holding budget cannot be cancelled, so pay or
-   cancel it first.
+   decision or approved and not fully paid _(2026-12-22)_, and pending
+   amendments — each linked. The lock stays disabled until there are none,
+   and needs reconciliation notes.
 3. A locked year reads **Closed** and nothing in it changes.
 
 ## Dues

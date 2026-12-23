@@ -41,8 +41,7 @@ export const ComplianceDashboard: React.FC = () => {
       {/* Expiring Soon */}
       <div>
         <h3 className="text-theme-text-primary mb-3 text-sm font-medium">Screenings Expiring Within 60 Days</h3>
-        {/* While the 60-day list loads, the store still holds the page's 30-day
-            answer (or nothing), which read as "No screenings expire" under this
+        {/* While the 60-day list loads, the store may hold nothing yet, which read as "No screenings expire" under this
             heading. */}
         {expiringLoading ? (
           <p className="text-theme-text-muted py-8 text-center text-sm" role="status">

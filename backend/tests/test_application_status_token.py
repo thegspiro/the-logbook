@@ -15,6 +15,8 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+from sqlalchemy.sql.dml import Update
+
 from app.services.membership_pipeline_service import MembershipPipelineService
 
 
@@ -94,8 +96,17 @@ async def test_ttl_timestamp_slides_forward_on_read():
 
     await svc.get_prospect_by_token("tok_original")
 
-    # Refreshed so an actively-checked link expires only after inactivity.
-    assert prospect.status_token_created_at > old_ts
+    # Refreshed so an actively-checked link expires only after inactivity. It is
+    # written by an UPDATE that keeps updated_at (MP2-33), so it is read there;
+    # test_applicant_stage_rules_integration.py checks the stored row.
+    updates = [
+        call.args[0]
+        for call in svc.db.execute.await_args_list
+        if isinstance(call.args[0], Update)
+    ]
+    assert len(updates) == 1
+    written = updates[0].compile().params["status_token_created_at"]
+    assert written > old_ts
 
 
 async def test_expired_token_returns_none():

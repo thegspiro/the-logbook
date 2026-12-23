@@ -17,6 +17,7 @@
 import { AlertTriangle, Check, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import React from 'react';
 
+import { formatCalendarDate } from '@/utils/dateFormatting';
 import { CheckType, daysUntil, normalizeCheckType, submitterMaySwap } from '@/modules/inventory/types/equipmentCheck';
 
 import { countAnswer, expiryAnswer, levelAnswer } from './checkAnswers';
@@ -179,6 +180,7 @@ const CountTally: React.FC<Omit<StopBodyProps, 'stop'> & { items: CheckItemSpec[
             >
               <div className="min-w-0">
                 <p className="text-theme-text-primary text-[16px] font-semibold">{item.name}</p>
+                {item.description && <p className="text-theme-text-muted text-[13px]">{item.description}</p>}
                 {item.countUnit && <p className="text-theme-text-muted text-[12px]">counted in {item.countUnit}</p>}
                 {failing && !carried && (
                   <p className="text-theme-alert-danger-title text-[12px] font-semibold">
@@ -307,6 +309,7 @@ const GaugeCard: React.FC<{
         <p className="text-theme-text-primary text-[16px] font-semibold">{item.name}</p>
         <span className="text-theme-text-muted text-[11px] font-bold tracking-[.06em] uppercase">Level</span>
       </div>
+      {item.description && <p className="text-theme-text-muted text-[13px]">{item.description}</p>}
 
       <div className="mt-2 flex items-center gap-2">
         <input
@@ -332,7 +335,7 @@ const GaugeCard: React.FC<{
         )}
         {last !== null && last !== undefined && (
           <span>
-            Last shift {last}
+            Last check {last}
             {unit ? ` ${unit}` : ''}
           </span>
         )}
@@ -341,7 +344,7 @@ const GaugeCard: React.FC<{
       {short && (
         <p className="text-theme-alert-danger-title mt-2 flex items-start gap-1.5 text-[13px] font-bold">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          Under the swap threshold — this opens a swap task and shows as a fault on the finished check.
+          Under the minimum, so this shows as a fault on the finished check.
         </p>
       )}
     </div>
@@ -470,6 +473,7 @@ const ExpiryRow: React.FC<{
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-theme-text-primary text-[16px] font-semibold">{item.name}</p>
+          {item.description && <p className="text-theme-text-muted text-[13px]">{item.description}</p>}
           <p
             className={`font-mono text-[13px] ${
               expired
@@ -479,8 +483,11 @@ const ExpiryRow: React.FC<{
                   : 'text-theme-text-muted'
             }`}
           >
-            {item.expirationDate ? `Expires ${item.expirationDate}` : 'No date on record'}
-            {days !== null && ` · ${expired ? `${Math.abs(days)} days ago` : `${days} days`}`}
+            {item.expirationDate
+              ? `${expired ? 'Expired' : 'Expires'} ${formatCalendarDate(item.expirationDate, { year: 'numeric', month: 'numeric', day: 'numeric' })}`
+              : 'No date on record'}
+            {days !== null &&
+              ` · ${expired ? `${Math.abs(days)} day${days === -1 ? '' : 's'} ago` : `${days} day${days === 1 ? '' : 's'}`}`}
             {inWindow && ` · pull at ${pullAt}`}
           </p>
         </div>

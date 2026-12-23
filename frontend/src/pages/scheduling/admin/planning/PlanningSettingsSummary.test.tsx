@@ -101,4 +101,13 @@ describe('PlanningSettingsSummary', () => {
     expect(await screen.findByText('24 hours')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('names one person and one week as one', async () => {
+    mockGetCached.mockReturnValue({ ...DEFAULTS, defaultMinStaffing: 1 });
+    mockEnsureLoaded.mockResolvedValue({ ...DEFAULTS, defaultMinStaffing: 1 });
+    mockGetFeatureSettings.mockResolvedValue({ ...FEATURE, auto_generate_weeks: 1 });
+    renderWithRouter(<PlanningSettingsSummary />);
+    expect(await screen.findByText('1 person')).toBeInTheDocument();
+    expect(await screen.findByText('On · 1 week ahead')).toBeInTheDocument();
+  });
 });

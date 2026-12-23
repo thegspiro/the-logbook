@@ -811,6 +811,9 @@ class EventVolunteerSeatBoard(BaseModel):
     # (pitfall #29).
     waitlist: List[EventVolunteerWaiting] = Field(default_factory=list)
     waitable_roles: List[EventVolunteerWaitableRole] = Field(default_factory=list)
+    # Why a member can no longer take an open seat themselves, or None. The
+    # signup itself is refused with the same words.
+    signup_closed_reason: Optional[str] = None
 
 
 class EventResponse(EventBase, UTCResponseBase):

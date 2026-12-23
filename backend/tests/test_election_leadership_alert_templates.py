@@ -36,7 +36,7 @@ def _user(user_id, first_name, email, slug="president"):
         first_name=first_name,
         full_name=f"{first_name} Example",
         email=email,
-        roles=[SimpleNamespace(slug=slug)],
+        positions=[SimpleNamespace(slug=slug)],
     )
 
 

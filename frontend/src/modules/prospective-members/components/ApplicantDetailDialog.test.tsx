@@ -434,6 +434,34 @@ describe('ApplicantDetailDialog contact edit', () => {
   });
 });
 
+describe('ApplicantDetailDialog mobile number and closing reason', () => {
+  it('shows the mobile number and saves a change to it', async () => {
+    mocks.updateApplicant.mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    await renderDrawer({ mobile: '555-0199' });
+    await screen.findByText('Stage History');
+    expect(screen.getByText(/^Mobile:/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByLabelText('Mobile number')).toHaveValue('555-0199');
+    await user.clear(screen.getByLabelText('Mobile number'));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(mocks.updateApplicant).toHaveBeenCalledWith('app-1', expect.objectContaining({ mobile: null }));
+  });
+
+  it('gives the recorded reason an application was closed, not an assumed one', async () => {
+    await renderDrawer({
+      status: 'inactive',
+      deactivated_at: '2026-09-01T14:00:00Z',
+      deactivated_reason: 'Moved out of the district',
+    });
+
+    expect(await screen.findByText('Reason: Moved out of the district')).toBeInTheDocument();
+    expect(screen.queryByText(/after a period with no activity/)).not.toBeInTheDocument();
+  });
+});
+
 describe('ApplicantDetailDialog checklist stage', () => {
   const checklistApplicant = {
     current_stage_type: 'checklist',

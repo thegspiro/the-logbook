@@ -56,7 +56,9 @@ function templateToForm(t: ShiftTemplate): TemplateFormData {
     start_time_of_day: t.start_time_of_day,
     end_time_of_day: t.end_time_of_day,
     duration_hours: String(t.duration_hours),
-    color: t.color || '#dc2626',
+    // Blank, not a stand-in: the form sends a colour only when there is one, so
+    // editing a template with none does not paint its shifts.
+    color: t.color || '',
     min_staffing: String(t.min_staffing),
     is_default: t.is_default,
     open_to_all_members: t.open_to_all_members ?? false,

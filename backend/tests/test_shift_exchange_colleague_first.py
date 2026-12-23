@@ -274,6 +274,30 @@ async def test_an_expiry_tells_the_officer_only_of_one_that_reached_them(
     assert m["engineer2"] in told
 
 
+async def test_an_expiry_does_not_claim_an_officer_was_told_when_there_is_none(
+    db_session, exchange
+):
+    svc, org, m = exchange["svc"], exchange["org"], exchange["m"]
+    await svc.respond_to_swap_offer(exchange["id"], org, m["engineer2"], accept=True)
+    exchange["a"].shift_officer_id = None
+    await db_session.commit()
+
+    await svc.expire_stale_swap_offers(
+        org, today=exchange["a"].shift_date - timedelta(days=1)
+    )
+
+    notices = (
+        await db_session.scalars(
+            select(NotificationLog).where(
+                NotificationLog.category == "shift_swap_expired"
+            )
+        )
+    ).all()
+    told = {str(notice.recipient_id): notice.message for notice in notices}
+    assert set(told) == {m["engineer"], m["engineer2"]}
+    assert "duty officer" not in told[m["engineer"]]
+
+
 @pytest.mark.parametrize("who", ["engineer", "manager"])
 async def test_only_the_named_colleague_may_answer(exchange, who):
     result, err = await exchange["svc"].respond_to_swap_offer(

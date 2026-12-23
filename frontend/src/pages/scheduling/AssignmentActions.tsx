@@ -52,7 +52,7 @@ export const AssignmentActions: React.FC<AssignmentActionsProps> = ({
 
   const statusChip = (
     <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium capitalize sm:px-2 sm:text-xs ${statusColor}`}>
-      {effectiveStatus}
+      {effectiveStatus.replace(/_/g, ' ')}
     </span>
   );
 

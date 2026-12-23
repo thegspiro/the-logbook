@@ -939,3 +939,16 @@ class TestNumberOnlyFormerMembers:
             member_mappings={"email:nobody@fd.test": {"action": "create"}},
         )
         assert "new_member_without_name" in _codes(analysis)
+
+
+class TestCallCountsThatAreNotNumbers:
+    """float() reads "nan" and "inf", and int() of either raised: one NaN cell,
+    which spreadsheet tools write for a blank, made the whole draft unreadable."""
+
+    @pytest.mark.parametrize("cell", ["NaN", "inf", "-inf", "Infinity"])
+    def test_the_row_is_flagged_and_the_file_still_reads(self, cell):
+        parsed = _parse(call_count=cell)
+        assert parsed.call_count is None
+        assert parsed.errors == [
+            f"Call count '{cell}' is not a whole number from 0 to 500."
+        ]

@@ -3558,15 +3558,14 @@ Under every option, a month that leave covers entirely is excused in full. The
 rule applies to leaves of absence and training waivers alike, and to every
 hours, shift and call requirement on every screen above.
 
-> **A period excused in full is met; a period nearly excused still owes one
-> month's share.** When leave or waivers excuse every month of a
-> requirement's period — the whole of a monthly requirement's month, or a
-> whole annual period — the requirement counts as met and reads **Excused**.
-> A period that is excused for all but part of a month is still never reduced
-> below one month of its target: eleven and a half months on leave in a year
-> leaves one twelfth owed, not half of one _(noted 2026-11-27, TR2-5)_. The
-> project owner decided on 2026-12-15 to remove that floor; the "excused in
-> full" half is built, the rest is not yet.
+> **A period excused in full is met; a period nearly excused owes only what
+> is left.** When leave or waivers excuse every month of a requirement's
+> period — the whole of a monthly requirement's month, or a whole annual
+> period — the requirement counts as met and reads **Excused**. A period
+> excused for all but part of a month owes that part: under the **Half** or
+> **Proportional** option, eleven and a half months on leave in a year leaves
+> half of one twelfth owed _(2026-12-22, TR2-5; a whole twelfth was owed
+> before)_.
 
 **Example.** A member's leave covers February through April and May 1–14. The
 requirement is 36 hours a year.
@@ -3634,12 +3633,9 @@ comma-separated addresses under **Recipients** and select **Send**. Since
 2026-12-01, **Send** is greyed out while the email goes, so a second tap
 cannot send it twice.
 
-> **Check it yourself (CS7-10, decided, not yet built).** The report also goes to every address
-> in **Email Recipients** on the **Auto Reports** tab, not only the ones you
-> typed, and the success message does not say so. The report's "emailed to"
-> list then shows only the addresses you typed. The owner decided on
-> 2026-12-16 that **Email this report to** goes only to the addresses typed;
-> until that is built, assume the standing list receives every re-send.
+The email goes only to the addresses you type, and the report's "emailed to"
+list shows the same ones. Before 2026-12-22 it also went to every address in
+**Email Recipients** on the **Auto Reports** tab without saying so.
 
 **Which period each report covers** _(2026-12-22)_. A **Monthly** report covers
 the month just ended. A **Quarterly** report is made in January, April, July and
@@ -4136,7 +4132,8 @@ _(2026-11-30)_ The first one also covers a session held before you joined, or
 outside the period a requirement is counted over: grading never charges you
 with those, so there is no waiver to spend on them.
 Every request you have made is listed under **My Waiver Requests** on **My
-Training**.
+Training**. **View request** _(2026-12-22)_ on each one opens the request's own
+page, with your reason, your documents and the officer's decision.
 
 **Withdrawing a whole series** _(2026-12-15)_. The requests you made for
 several sessions of one series in one go are listed together under one line,
@@ -4678,8 +4675,8 @@ the legend. The printed matrix marks it **Exc**, and the Compliance Report
 CSV and PDF print **Excused** _(2026-12-02; they printed **Met** before)_. Before, a member excused for
 the whole period still owed a twelfth of an annual target and showed as short,
 and a member excused from every session read **Complete**. A requirement with
-even part of one month left, or one session still charged, is graded as
-before. A session requirement with no session held yet still reads **No
+even part of one month left, or one session still charged, is graded on what
+is left. A session requirement with no session held yet still reads **No
 sessions held yet** and is not graded.
 
 ![A My Training hours requirement reads Excused for the whole period, with a grey clock, an Excused footer, and no progress bar.](./images/02-191-requirement-card-excused.png)
@@ -4901,7 +4898,9 @@ A calls requirement can name **Call types that count**. It then counts only
 calls of those types. Calls are matched by **type, not spelling**: a report's
 calls match whether they were recorded under the type's short code, its name,
 or the same words typed long ago. A requirement naming "Motor Vehicle Accident"
-counts every MVA the trainee is credited with.
+counts every MVA the trainee is credited with. Calls saved on a report
+without any type count toward a plain calls requirement, but not toward one
+that names types.
 
 The screens do not show which requirements a report advanced. Check the
 member's program progress to see the credit arrive.
@@ -7998,10 +7997,10 @@ the period, for your records or an auditor.
 - Files are named _Member - Form - period end.pdf_. Characters that cannot go
   in a file name are replaced with `_`, and a second file of the same name gets
   " (2)".
-- The zip holds every finalized evaluation in the period that you may read,
-  whatever **Show** is set to, so your own is left out. The button counts the
-  list as filtered, so it can be greyed out under a filter that hides every
-  finalized one.
+- The zip holds what the list shows _(2026-12-22)_: the finalized evaluations that
+  match both **Period** and **Show**. Your own is left out, as on the list.
+  Set **Show** to **All** for the whole period. Before, the zip ignored
+  **Show**.
 - If a PDF cannot be read from storage, it is named in a **NOT INCLUDED.txt**
   file inside the zip instead of the download failing. Tell your system
   administrator if you see one.

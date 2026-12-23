@@ -384,11 +384,13 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
   }
 
   const passTone =
-    data.passRate >= 90
-      ? 'text-green-900 dark:text-green-300'
-      : data.passRate >= 70
-        ? 'text-amber-900 dark:text-amber-300'
-        : 'text-red-900 dark:text-red-300';
+    data.passRate === null
+      ? ''
+      : data.passRate >= 90
+        ? 'text-green-900 dark:text-green-300'
+        : data.passRate >= 70
+          ? 'text-amber-900 dark:text-amber-300'
+          : 'text-red-900 dark:text-red-300';
 
   return (
     <div className="space-y-4">
@@ -397,8 +399,15 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
       {/* One line rather than four tiles: the numbers are context for the
           rows below, and the tiles took the whole first screen on a phone. */}
       <p className="text-theme-text-secondary text-sm" data-testid="compliance-summary">
-        <span className={`font-bold ${passTone}`}>{data.passRate}%</span> pass &middot;{' '}
-        <span className="tabular-nums">{data.totalChecks}</span> checks &middot;{' '}
+        {/* No finished check in the range has no rate; 0% would read as every one failing. */}
+        {data.passRate === null ? (
+          'No finished checks'
+        ) : (
+          <>
+            <span className={`font-bold ${passTone}`}>{data.passRate}%</span> pass
+          </>
+        )}{' '}
+        &middot; <span className="tabular-nums">{data.totalChecks}</span> checks &middot;{' '}
         <span className={data.overdueCount > 0 ? 'font-medium text-red-900 dark:text-red-300' : ''}>
           {data.overdueCount} missed
         </span>{' '}
@@ -474,7 +483,7 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
                 <p className="text-theme-text-muted mt-0.5 text-xs">
                   {a.lastCheckDate
                     ? `Last ${lastCheckLabel(a.lastCheckDate, tz)}${a.lastCheckedBy ? ` · ${a.lastCheckedBy}` : ''}`
-                    : 'Never checked'}
+                    : 'Not checked in this period'}
                 </p>
               </li>
             ))}
@@ -491,7 +500,10 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
         ) : (
           <ul className="border-theme-surface-border bg-theme-surface divide-theme-surface-border divide-y overflow-hidden rounded-lg border">
             {data.members.map((m) => {
-              const rate = m.checksCompleted > 0 ? Math.round((m.passCount / m.checksCompleted) * 100) : 0;
+              // Over finished checks, as the report's own rate is: an unfinished
+              // one is neither a pass nor a failure.
+              const finished = m.passCount + m.failCount;
+              const rate = finished > 0 ? `${Math.round((m.passCount / finished) * 100)}%` : '—';
               return (
                 <li key={m.userId} className="flex items-center gap-3 px-3 py-2.5">
                   <div className="min-w-0 flex-1">
@@ -504,7 +516,7 @@ const ComplianceTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl
                       </span>
                     </p>
                   </div>
-                  <span className="text-theme-text-primary shrink-0 text-sm font-semibold tabular-nums">{rate}%</span>
+                  <span className="text-theme-text-primary shrink-0 text-sm font-semibold tabular-nums">{rate}</span>
                 </li>
               );
             })}
@@ -575,6 +587,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
       report_type: 'failures',
       date_from: startDate,
       date_to: endDate,
+      item_name: searchTerm,
     });
     window.open(url, '_blank');
   };
@@ -584,6 +597,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
       report_type: 'failures',
       date_from: startDate,
       date_to: endDate,
+      item_name: searchTerm,
       ...(signatureLines ? { signature_lines: 'true' } : {}),
     });
     window.open(url, '_blank');
@@ -648,7 +662,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
       ) : (
         <>
           <p className="text-theme-text-muted text-xs" role="status" aria-live="polite">
-            {loading ? 'Loading failures...' : `${data.total} total failures`}
+            {loading ? 'Loading failures...' : `${data.total} ${data.total === 1 ? 'failure' : 'failures'} in all`}
           </p>
 
           {/* A table of six columns showed only its date on a phone, with the
@@ -668,6 +682,11 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0">
                             <p className="text-theme-text-primary text-sm font-medium">{f.itemName}</p>
+                            {f.status === 'out_of_service' && (
+                              <p className="text-xs font-medium text-red-900 dark:text-red-300">
+                                {checkItemStatusLabel(f.checkType, f.status)}
+                              </p>
+                            )}
                             {f.quantityFound != null && (
                               <p className="text-theme-text-secondary text-xs">
                                 {describeCount(f.quantityFound, f.targetQuantity, f.countUnit)}
@@ -740,7 +759,11 @@ const TrendsTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }) 
 
   // Get items for selected template
   const selectedTemplate = templates.find((t) => t.id === selectedTemplateId);
-  const allItems: CheckTemplateItem[] = selectedTemplate?.compartments?.flatMap((c) => c.items) ?? [];
+  const allItems: CheckTemplateItem[] =
+    selectedTemplate?.compartments
+      ?.flatMap((c) => c.items)
+      // Headings and statements are never answered, so they have no trend.
+      .filter((item) => item.checkType !== 'header' && item.checkType !== 'text') ?? [];
 
   // Load trend data when item is selected
   useEffect(() => {

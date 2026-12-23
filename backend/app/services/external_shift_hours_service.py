@@ -553,7 +553,19 @@ class ExternalShiftHoursService:
         await self.db.delete(entry)
         await self.db.commit()
         # An evaluation of a shift that no longer counts stops crediting it.
-        await evaluations._sync_ids(evaluation_ids, organization_id)
+        # The delete is saved, so a failure here must not report it as failed.
+        try:
+            await evaluations._sync_ids(evaluation_ids, organization_id)
+        except Exception as e:
+            await self.db.rollback()
+            logger.error(
+                "Evaluation credit was not re-synced for deleted outside shift {}: {}",
+                entry_id,
+                e,
+            )
+            await record_resync_failure(
+                self.db, organization_id, "evaluation_id", evaluation_ids
+            )
         return entry
 
     # ------------------------------------------------------------------

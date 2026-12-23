@@ -145,4 +145,50 @@ describe('DeleteMemberModal', () => {
     expect(screen.getByRole('textbox')).toHaveValue('Jane Smith');
     expect(mockGetDeletionImpact).toHaveBeenCalledTimes(1);
   });
+
+  it('names the status in words and counts items checked out in the deactivation summary', async () => {
+    render(
+      <DeleteMemberModal
+        isOpen
+        onClose={onClose}
+        member={{ ...MEMBER, status: 'dropped_voluntary' }}
+        onSoftDelete={onSoftDelete}
+        onHardDelete={onHardDelete}
+      />
+    );
+
+    expect(await screen.findByText(/Dropped \(voluntary\)/)).toBeInTheDocument();
+    expect(screen.getByText(/4 training records, 3 inventory items still held/)).toBeInTheDocument();
+  });
+
+  it('cannot be closed while the member is being removed', async () => {
+    const user = userEvent.setup();
+    onSoftDelete.mockReturnValue(new Promise(() => undefined));
+    renderModal();
+    await user.click(await screen.findByRole('button', { name: 'Deactivate Member' }));
+
+    await user.click(screen.getByRole('button', { name: /close/i }));
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('ignores the previous member’s answer when it arrives late', async () => {
+    let answerFirst: (value: DeletionImpact) => void = () => undefined;
+    mockGetDeletionImpact.mockImplementation((id: string) =>
+      id === 'u7'
+        ? new Promise((resolve) => {
+            answerFirst = resolve;
+          })
+        : Promise.resolve({ ...structuredClone(IMPACT), user_id: id, training_records: 9 })
+    );
+    const props = { isOpen: true, onClose, onSoftDelete, onHardDelete };
+    const { rerender } = render(<DeleteMemberModal {...props} member={MEMBER} />);
+    rerender(<DeleteMemberModal {...props} member={{ ...MEMBER, id: 'u8' }} />);
+    await screen.findByText(/9 training records/);
+
+    answerFirst(structuredClone(IMPACT));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByText(/9 training records/)).toBeInTheDocument();
+  });
 });

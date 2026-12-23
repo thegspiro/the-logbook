@@ -259,9 +259,9 @@ When the year ends, the Treasurer closes it in two steps. Once the end date has 
 
 If you began the close by mistake, **Reopen** makes it the active year again (as long as no other year has been started).
 
-**2. Lock it.** Once everything is settled, select **Lock**. The dialog lists anything still open — submitted requests awaiting a decision (reimbursement requests included), approved purchases or reports not yet paid, approved checks not yet issued — each linked so you can finish it. The lock stays disabled until the list is empty. Below it, the year's **cash advances still outstanding** are listed apart, with what each member still owes and whether it is overdue. They do **not** stop the lock: a member can still account for an advance, or hand back the cash, after the year is locked. Use the list to see what may have to go on a member's W-2. Then enter your **reconciliation notes** (for example, _"Reconciled to the June 30 bank statement; reviewed by the audit committee"_) and select **Lock the year**.
+**2. Lock it.** Once everything is settled, select **Lock**. The dialog lists anything still open — submitted requests awaiting a decision (reimbursement requests included), approved purchases, reports or reimbursement requests not yet paid, approved checks not yet issued — each linked so you can finish it. The lock stays disabled until the list is empty. Below it, the year's **cash advances still outstanding** are listed apart, with what each member still owes and whether it is overdue. They do **not** stop the lock: a member can still account for an advance, or hand back the cash, after the year is locked. Use the list to see what may have to go on a member's W-2. Then enter your **reconciliation notes** (for example, _"Reconciled to the June 30 bank statement; reviewed by the audit committee"_) and select **Lock the year**.
 
-> **Hint:** An **approved** reimbursement request is not on the open-items list and does not stop the lock — it is a promise to pay later, not a payment in flight. But once the year is locked, its payout stages cannot be paid from that year, and a request holding money on its line cannot be cancelled either. Before you lock, open **Finance > Reimbursement Requests** and pay or cancel each approved request in the closing year.
+> **Hint:** _(2026-12-22)_ An **approved** reimbursement request stops the lock until its last stage is paid, because nothing in a locked year can be paid or cancelled. The dialog shows what is left to pay on it. One already paid in full, waiting only for the member's completion to be verified, does not stop the lock. Open the request and pay its remaining stages, or cancel it if the member no longer needs it. A request with a stage already paid cannot be cancelled, so pay the rest, or let it lapse if it has a completion deadline. Before, an approved request did not stop the lock.
 
 A locked year's badge reads **Closed**, and its row shows _"Locked {date} · {notes}"_ with who locked it kept on record. A locked year cannot be reopened, nothing in it can be paid or changed, and its budget amounts are final. A line's notes, station and owner can still be edited. A draft year cannot be locked.
 
@@ -2344,7 +2344,7 @@ own dues only:
 | **Total Collected**   | What has been paid                                                        |
 | **Total Outstanding** | Total Expected less Total Collected and Total Waived                      |
 | **Total Waived**      | The unpaid part of every waived record: its amount due less what was paid |
-| **Collection Rate**   | Total Collected as a percentage of Total Expected, to two decimal places  |
+| **Collection Rate**   | Total Collected as a percentage of Total Expected less Total Waived       |
 | **Members Paid**      | Count of members with Paid status                                         |
 | **Members Overdue**   | Members with at least one overdue record, each counted once               |
 | **Members Waived**    | Count of members with Waived status                                       |
@@ -2364,9 +2364,12 @@ Total Waived. Before, the whole $100 counted as waived, so the $40 was counted
 twice and **Total Outstanding** read $40 too low (below zero, if nothing else
 was owing). The **Dues delinquency** report uses the same figure.
 
-**Collection Rate** divides by everything expected, waived dues included. A
-schedule where every member has either paid or been waived therefore reads
-below 100%; the dashboard's dues collection figure is the same number.
+**Collection Rate** divides what was collected by what the department still
+expects: Total Expected less Total Waived, to two decimal places
+_(2026-12-22; waived dues used to stay in the figure it divides by)_. A
+schedule where every member has either paid or been waived reads 100%; the
+dashboard's dues collection figure is the same number. Dues that are already
+paid in full cannot be waived, since nothing is left to forgive.
 
 The summary cards are department-wide for everyone who can open the page. A
 finance viewer who is not a finance manager sees the department's totals above

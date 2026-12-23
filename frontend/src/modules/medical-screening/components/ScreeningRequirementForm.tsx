@@ -115,6 +115,11 @@ const REQUIREMENT_FIELD_IDS: Record<RequirementField, string> = {
   is_active: 'req-active',
 };
 
+// The API refuses more (MAX_FREQUENCY_MONTHS and MAX_GRACE_PERIOD_DAYS in
+// backend/app/schemas/medical_screening.py).
+const MAX_FREQUENCY_MONTHS = 1200;
+const MAX_GRACE_PERIOD_DAYS = 3650;
+
 let nextRowKey = 0;
 const toRows = (costs: ScreeningPositionCost[] | undefined): PositionCostRow[] =>
   (costs ?? []).map((c) => ({
@@ -204,6 +209,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
     if (!name.trim()) newErrors.name = 'Name is required';
     if (!isOneTime && (!frequencyMonths || Number(frequencyMonths) < 1)) {
       newErrors.frequency_months = 'Frequency must be at least 1 month';
+    } else if (!isOneTime && Number(frequencyMonths) > MAX_FREQUENCY_MONTHS) {
+      newErrors.frequency_months = 'Frequency can be at most 1,200 months (100 years)';
     } else if (hasYearlyDate && Number(frequencyMonths) % 12 !== 0) {
       newErrors.frequency_months = 'A yearly due date needs a frequency in whole years, such as 12 or 24 months';
     }
@@ -216,6 +223,8 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
       newErrors.grace_period_days = 'Grace period is required (enter 0 for none)';
     } else if (!Number.isInteger(Number(gracePeriodDays)) || Number(gracePeriodDays) < 0) {
       newErrors.grace_period_days = 'Grace period must be a whole number of days, 0 or more';
+    } else if (Number(gracePeriodDays) > MAX_GRACE_PERIOD_DAYS) {
+      newErrors.grace_period_days = 'Grace period can be at most 3,650 days (10 years)';
     }
     const cost = parseCost(standardCost, 'Cost per visit');
     if ('error' in cost) newErrors.standard_cost = cost.error;
@@ -701,10 +710,11 @@ export const ScreeningRequirementForm: React.FC<ScreeningRequirementFormProps> =
               how it came out. */}
           <fieldset className="border-theme-surface-border space-y-3 rounded-lg border p-3">
             <legend className="text-theme-text-primary px-1 text-sm font-medium">Cost</legend>
-            {/* Pitfall #19: the finance forecast reads these prices, but nothing
-                charges from them yet, so the form says which. */}
+            {/* Pitfall #19: says what reads these prices. No finance list of
+                charges per member is planned (owner decision 2026-12-22). */}
             <p className="text-theme-text-muted text-xs">
-              Finance uses these prices to forecast screening costs. Nothing is charged from them yet.
+              Each visit takes its price from here when it is recorded, and Finance uses the prices to forecast
+              screening costs. No one is billed from them.
             </p>
             <FormField
               label="Cost per visit"

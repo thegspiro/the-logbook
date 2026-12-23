@@ -24,6 +24,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse
 from loguru import logger
+from pydantic import EmailStr, TypeAdapter, ValidationError
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -40,6 +41,7 @@ from app.api.dependencies import (
     require_permission,
     require_stepup,
     retained_user_permissions,
+    within_grant_ceiling,
 )
 from app.core.audit import log_audit_event
 from app.core.config import settings
@@ -101,6 +103,7 @@ from app.services.admin_continuity_service import (
     lock_administrator_continuity,
     rank_grants_administrator,
 )
+from app.services.contact_copy_erasure import erase_member_contact_copies
 from app.services.department_email import generate_department_email
 from app.services.directory_account_service import (
     DirectoryAccountService,
@@ -503,8 +506,8 @@ async def create_member(
                 detail={
                     "message": (
                         f"An archived member with this email already exists: "
-                        f"{existing_user.display_name}. Use the reactivation endpoint "
-                        f"to restore their account instead of creating a duplicate."
+                        f"{existing_user.display_name}. Reactivate them from "
+                        "Former Members instead of adding them again."
                     ),
                     "existing_user_id": str(existing_user.id),
                     "existing_member_name": existing_user.display_name,
@@ -1311,24 +1314,24 @@ async def _enforce_role_grant_ceiling(
     """
     caller_perms = _collect_user_permissions(current_user)
     for role in roles:
-        for perm in role.permissions or []:
-            if not _has_permission(perm, caller_perms):
-                if report:
-                    await report_privilege_escalation_attempt(
-                        db, str(current_user.id), f"role:{role.id}", ip_address
-                    )
-                raise HTTPException(
-                    status_code=status.HTTP_403_FORBIDDEN,
-                    detail=detail
-                    or (
-                        "You cannot assign a role that grants permissions "
-                        "beyond your own."
-                    ),
-                )
+        if within_grant_ceiling(role.permissions, caller_perms):
+            continue
+        if report:
+            await report_privilege_escalation_attempt(
+                db, str(current_user.id), f"role:{role.id}", ip_address
+            )
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=detail
+            or "You cannot assign a role that grants permissions beyond your own.",
+        )
 
 
 async def _canonical_rank_or_400(
-    rank: Optional[str], organization_id: str, db: AsyncSession
+    rank: Optional[str],
+    organization_id: str,
+    db: AsyncSession,
+    held_rank: Optional[str] = None,
 ) -> Optional[str]:
     """Refuse a rank the organization does not have; return the one it does.
 
@@ -1351,11 +1354,22 @@ async def _canonical_rank_or_400(
 
     Clearing a rank stays allowed — an empty value is "no rank", not a bad one
     — and comes back as ``None`` so the caller writes the cleared value.
+
+    A retired rank is refused too, except for the member who already has it:
+    pass their stored rank as ``held_rank``.
     """
     if rank is None or not str(rank).strip():
         return None
     service = OperationalRankService(db)
-    canonical = await service.resolve_rank_code(organization_id, str(rank))
+    try:
+        canonical = await service.resolve_rank_code(
+            organization_id, str(rank), held_rank=held_rank
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_error_detail(exc),
+        ) from exc
     if canonical is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1466,6 +1480,26 @@ def _refuse_administrative_rank(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=ADMINISTRATIVE_RANK_MESSAGE,
         )
+
+
+_EMAIL_ADAPTER = TypeAdapter(EmailStr)
+
+
+def _personal_email_or_400(value: Optional[str]) -> Optional[str]:
+    """A personal email as it may be stored: a usable address, or none.
+
+    First passwords and separation letters are mailed here, so a mistyped
+    address has to be refused while somebody is looking at it.
+    """
+    if value is None or not value.strip():
+        return None
+    try:
+        return str(_EMAIL_ADAPTER.validate_python(value.strip()))
+    except ValidationError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Enter a valid personal email address, such as name@example.com.",
+        ) from e
 
 
 async def _enforce_account_reset_ceiling(
@@ -2496,7 +2530,10 @@ async def update_user_profile(
         # settings.manage/security.manage. Only enforced on an actual change.
         if "rank" in update_data:
             update_data["rank"] = await _canonical_rank_or_400(
-                update_data["rank"], str(current_user.organization_id), db
+                update_data["rank"],
+                str(current_user.organization_id),
+                db,
+                held_rank=user.rank,
             )
             if update_data["rank"] != user.rank:
                 await _enforce_rank_grant_ceiling(
@@ -2581,6 +2618,13 @@ async def update_user_profile(
 
     # New writes only (W04-7): a number sent back unchanged passes even if it
     # predates the rule, so a member can still save the rest of their profile.
+    if (
+        "personal_email" in update_data
+        and update_data["personal_email"] != user.personal_email
+    ):
+        update_data["personal_email"] = _personal_email_or_400(
+            update_data["personal_email"]
+        )
     # Refused by field, the way a schema error is, so the officer's editor can
     # flag the number and still save the rest.
     phones, refused_phones = _checked_phone_changes(user, update_data)
@@ -2663,7 +2707,17 @@ async def update_user_profile(
         if field in ALLOWED_PROFILE_FIELDS and hasattr(user, field):
             setattr(user, field, value)
 
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError as e:
+        # The availability check above runs before the write; this is the
+        # backstop for a number taken in between, as in create_member.
+        await db.rollback()
+        logger.warning(f"Profile update hit a unique index: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Another member record already uses this membership number",
+        ) from e
     # A class/status write may have moved the account status at flush (the
     # membership-drives-status rule); the audit entry below names the move.
     resulting_status = (
@@ -2888,6 +2942,10 @@ async def delete_user(
         notices = await erase_member_from_notifications(
             db, user, str(current_user.organization_id)
         )
+        # Likewise the store orders and sent-email log, which outlive them.
+        copies = await erase_member_contact_copies(
+            db, user, str(current_user.organization_id)
+        )
 
         # Deleting the User is also what removes its user_positions rows.
         # Deleting them separately first would leave the User.positions
@@ -2947,6 +3005,9 @@ async def delete_user(
                 "instructor_records_scrubbed": instructor.records,
                 "notifications_scrubbed": notices.scrubbed,
                 "notifications_deleted": notices.deleted,
+                "store_orders_scrubbed": copies.orders,
+                "store_payments_scrubbed": copies.payments,
+                "sent_emails_scrubbed": copies.emails,
             },
             user_id=str(current_user.id),
             username=current_user.username,
@@ -3054,6 +3115,7 @@ async def delete_user(
 async def admin_reset_password(
     user_id: UUID,
     reset_data: AdminPasswordReset,
+    background_tasks: BackgroundTasks,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("users.create", "members.manage")),
     _stepup: User = Depends(require_stepup),
@@ -3154,6 +3216,18 @@ async def admin_reset_password(
         user_id=str(current_user.id),
         username=current_user.username,
         **_request_origin(request),
+    )
+
+    await notify_security_event(
+        db,
+        user,
+        subject="Your password was reset",
+        message=(
+            "An administrator set a new password on your account, and you have "
+            "been signed out. If you did not ask for this, contact your "
+            "administrator."
+        ),
+        background_tasks=background_tasks,
     )
 
     await db.commit()
@@ -3592,6 +3666,12 @@ async def get_deletion_impact(
     )
 
 
+# users.photo_url is a TEXT column (65,535 bytes) holding the whole picture as
+# a data URI, and base64 writes four characters for every three bytes.
+_PHOTO_DATA_URI_PREFIX = "data:image/webp;base64,"
+_MAX_STORED_PHOTO_BYTES = (65_535 - len(_PHOTO_DATA_URI_PREFIX)) // 4 * 3
+
+
 async def _enforce_photo_ceiling(
     current_user: User, user: User, db: AsyncSession
 ) -> None:
@@ -3622,7 +3702,8 @@ async def upload_photo(
     - File size limit (5MB)
     - Image re-encoding to prevent polyglot attacks
     - EXIF metadata stripping
-    - Resize to max 512x512
+    - Resize to max 400x400, and smaller when a detailed photo needs it to
+      fit the column that holds it
 
     Self-upload allowed; admins with `members.manage` can upload for others.
 
@@ -3692,13 +3773,12 @@ async def upload_photo(
 
     # Optimize image: resize, strip EXIF, convert to WebP (smaller files)
     try:
-        from app.utils.image_processing import IMAGE_SIZE_LIMITS, optimize_image
+        from app.utils.image_processing import IMAGE_SIZE_LIMITS, optimize_image_within
 
-        clean_contents = optimize_image(
+        clean_contents = optimize_image_within(
             contents,
             max_size=IMAGE_SIZE_LIMITS["avatar"],  # 400x400 for profile photos
-            quality=85,
-            output_format="WEBP",
+            max_bytes=_MAX_STORED_PHOTO_BYTES,
         )
     except Exception as e:
         raise HTTPException(
@@ -3708,7 +3788,7 @@ async def upload_photo(
 
     # Store as base64 data URI
     photo_data_uri = (
-        f"data:image/webp;base64,{base64.b64encode(clean_contents).decode()}"
+        f"{_PHOTO_DATA_URI_PREFIX}{base64.b64encode(clean_contents).decode()}"
     )
 
     result = await db.execute(
@@ -3844,6 +3924,15 @@ _AUDIT_EVENT_DESCRIPTIONS = {
     "leave_of_absence_deleted": "Leave of absence deactivated",
     "admin_mfa_reset": "Two-factor authentication reset by administrator",
     "compliance_exemption_changed": "Compliance exemption changed",
+    "member_drop_undone": "Drop undone",
+    "member_auto_archived": (
+        "Member archived automatically after returning all property"
+    ),
+    "member_status_reason_updated": "Status reason updated",
+    "admin_passkey_removed": "Passkey removed by administrator",
+    "member_supervisor_set": "Supervisor assigned",
+    "member_supervisor_ended": "Supervisor assignment ended",
+    "member_service_history_updated": "Service history updated",
 }
 
 # The audit page's Event Type dropdown speaks a coarser vocabulary than the
@@ -3860,7 +3949,10 @@ _AUDIT_EVENT_FILTERS: dict[str, list[str]] = {
     ],
     "status_change": [
         "member_status_changed",
+        "member_status_reason_updated",
+        "member_drop_undone",
         "member_archived",
+        "member_auto_archived",
         "member_reactivated",
         "leave_of_absence_created",
         "leave_of_absence_updated",
@@ -4001,6 +4093,17 @@ async def get_member_audit_history(
                         if parts
                         else "Positions saved with no change"
                     )
+        elif log.event_type == "user_role_removed":
+            if data.get("role_name"):
+                description = f"Role removed: {data['role_name']}"
+        elif log.event_type == "member_drop_undone":
+            undone = data.get("undone_status")
+            restored = data.get("restored_status")
+            if undone and restored:
+                description += (
+                    f": {_stored_name_in_words(undone).capitalize()} → "
+                    f"{_stored_name_in_words(restored).capitalize()}"
+                )
         elif log.event_type == "member_status_changed":
             prev = data.get("previous_status", "")
             new = data.get("new_status", "")

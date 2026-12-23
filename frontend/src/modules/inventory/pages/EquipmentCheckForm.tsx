@@ -106,6 +106,8 @@ import { CheckSweep } from './CheckSweep';
 import { CheckSweepStop } from './CheckSweepStop';
 import { CheckJumpSheet, CheckFlatList } from './CheckJumpSheet';
 import { CheckFinish } from './CheckFinish';
+import { SweepNotices } from './SweepNotices';
+import { DialogPanel } from '@/components/ux/DialogPanel';
 import { toLapStops } from './checkSweepAdapter';
 import { toAnswerMap, toItemResult } from './checkSweepBridge';
 import { countAnswer } from './checkAnswers';
@@ -297,7 +299,7 @@ function getExpirationStatus(item: CheckTemplateItem, today: string): 'ok' | 'ex
 
   const warningMs = (item.expirationWarningDays ?? 30) * 24 * 60 * 60 * 1000;
   const daysOut = Date.parse(`${expDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`);
-  if (daysOut < warningMs) return 'expiring_soon';
+  if (daysOut <= warningMs) return 'expiring_soon';
 
   return 'ok';
 }
@@ -345,6 +347,29 @@ function failureNeedsNote(item: CheckTemplateItem, result: ItemResult | undefine
   // service on the same line still says nothing about what is wrong.
   if (status === 'fail' && item.checkType === 'presence') return false;
   return result?.quantityFound == null && result?.levelReading == null;
+}
+
+/**
+ * Whether a one-tap answer for the whole compartment must leave this line alone.
+ *
+ * "Confirm Counts", "Set All to Par", "Pass All" and an intact seal all speak
+ * for lines nobody has decided. A line the crew already failed, or marked not
+ * on the truck or out of service, is decided, and turning it to a pass would
+ * erase the finding. A short count is the exception: its verdict comes from
+ * its number, so it is judged again from the number. A reading is never spoken
+ * for, answered or not: passing a gauge nobody has read is what a level line
+ * exists to prevent.
+ */
+function keepsItsOwnAnswer(item: CheckTemplateItem, result: ItemResult | undefined): boolean {
+  if (item.checkType === 'level') return true;
+  const status = result?.status ?? 'not_checked';
+  if (status === 'not_applicable' || status === 'out_of_service') return true;
+  if (status !== 'fail') return false;
+  const judgedByCount =
+    item.checkType === 'count' &&
+    result?.quantityFound != null &&
+    (targetQuantity(item) != null || passFloor(item) != null);
+  return !judgedByCount;
 }
 
 /** DOM id of an item's note field, so a Fail answer can move focus into it. */
@@ -491,6 +516,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   // this form compares against, so the badge, the auto-fail and the server all
   // agree on what "expired" means.
   const today = useMemo(() => getTodayLocalDate(tz), [tz]);
+  const todayDate = useMemo(() => new Date(`${today}T00:00:00`), [today]);
   const [results, setResults] = useState<Record<string, ItemResult>>({});
   // Lot swaps performed during this check: override the deployed item's lot /
   // expiration so the badge reflects the fresher unit that was swapped in.
@@ -615,12 +641,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         setSyncStatus(failed > 0 || discarded > 0 ? 'error' : 'idle');
 
         if (pending.length > 0 && failed === 0 && discarded === 0) {
-          toast.success(`Synced ${pending.length} queued check(s)`);
+          toast.success(`Synced ${pending.length} queued check${pending.length === 1 ? '' : 's'}`);
         } else if (failed > 0) {
-          toast.error(`${failed} check(s) failed to sync — will retry`);
+          toast.error(`${failed} check${failed === 1 ? '' : 's'} failed to sync and will be tried again`);
         }
         if (discarded > 0) {
-          toast.error(`${discarded} queued check(s) were rejected repeatedly and have been discarded`);
+          toast.error(
+            `${discarded} queued check${discarded === 1 ? ' was' : 's were'} rejected repeatedly and ${discarded === 1 ? 'has' : 'have'} been discarded`
+          );
         }
       });
     } catch {
@@ -805,8 +833,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         // Freshest (latest expiration) first — that's the best unit to swap in.
         // Stock that expired on the shelf is left out: the server refuses it, and
         // offering it would only invite a swap that fails the item straight back.
+        // A recalled lot is refused the same way.
         const inStock = lots
-          .filter((l) => l.quantity > 0 && !(l.expiration_date && l.expiration_date < today))
+          .filter((l) => l.quantity > 0 && !l.recalled && !(l.expiration_date && l.expiration_date < today))
           .sort((a, b) => (b.expiration_date ?? '').localeCompare(a.expiration_date ?? ''));
         setSwapLots(inStock);
       } catch (err: unknown) {
@@ -878,10 +907,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         // shows a unit as already read while the tally counts it unanswered:
         // the crew is invited to walk past the physical box they have just put
         // on the truck without looking at its date.
+        // A top-up puts one more unit aboard, and the server's figure goes up
+        // by one. A count entered before it would otherwise be filed as it
+        // was and take the new unit straight back off.
         updateResult(swapTarget.id, {
           status: 'not_checked',
           expiryConfirmed: false,
         });
+        if (!isReplacement) {
+          setResults((prev) => {
+            const entry = prev[swapTarget.id];
+            if (entry?.quantityFound == null) return prev;
+            return { ...prev, [swapTarget.id]: { ...entry, quantityFound: entry.quantityFound + 1 } };
+          });
+        }
         toast.success(isReplacement ? 'Replaced with fresh stock' : 'Swapped in fresh stock');
         setSwapTarget(null);
       } catch (err: unknown) {
@@ -1099,7 +1138,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         const completed = Object.values(restoredResults).filter((result) => result.status !== 'not_checked').length;
         const minutes = Math.max(0, Math.floor((Date.now() - draft.updatedAt) / 60_000));
         toast.success(
-          `Draft restored — saved by you ${minutes === 0 ? 'just now' : `${String(minutes)} minutes ago`}; ${String(completed)} of ${String(totalItems)} items completed`
+          `Draft restored — saved by you ${minutes === 0 ? 'just now' : `${String(minutes)} minute${minutes === 1 ? '' : 's'} ago`}; ${String(completed)} of ${String(totalItems)} items completed`
         );
       })
       .catch(() => {
@@ -1412,6 +1451,20 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
 
   const updateResultAndAdvance = useCallback(
     (itemId: string, patch: Partial<ItemResult>) => {
+      const item = compartments.flatMap((comp) => comp.items).find((candidate) => candidate.id === itemId);
+      const reading = results[itemId]?.levelReading;
+      // The server refuses a pass its own number contradicts, and with it the
+      // whole check.
+      if (
+        patch.status === 'pass' &&
+        item?.checkType === 'level' &&
+        item.minLevel != null &&
+        reading != null &&
+        reading < item.minLevel
+      ) {
+        toast.error(`${item.name} reads below its minimum of ${item.minLevel}. Correct the reading or answer Fail.`);
+        return;
+      }
       updateResult(itemId, patch);
       if (patch.status === 'pass') {
         setTimeout(() => focusNextItem(itemId), 150);
@@ -1421,7 +1474,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         setTimeout(() => document.getElementById(itemNotesFieldId(itemId))?.focus(), 150);
       }
     },
-    [updateResult, focusNextItem]
+    [updateResult, focusNextItem, compartments, results]
   );
 
   /**
@@ -1446,15 +1499,6 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   );
 
   /**
-   * Accept the numbers already shown, without changing any of them.
-   *
-   * The counterpart to setting par, and the one a crew wants far more often:
-   * they have walked the compartment, the carried figures match what is in it,
-   * and a shortfall they can see should stay a shortfall. Status still comes
-   * from the number, so confirming 18 of 24 files a failure rather than
-   * quietly passing it.
-   */
-  /**
    * Accept the carried numbers for a set of positions, without changing any.
    *
    * Shared by the Confirm Counts button and by an intact seal, because both
@@ -1467,6 +1511,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     setResults((prev) => {
       const next = { ...prev };
       for (const item of items) {
+        if (keepsItsOwnAnswer(item, next[item.id])) continue;
         const existing = next[item.id];
         if (needsUnitDate(item, existing)) continue;
         const par = targetQuantity(item);
@@ -1496,7 +1541,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
   const shortOfPar = useCallback(
     (compartment: CheckTemplateCompartment) =>
       checkableIn(compartment).filter((item) => {
-        if (item.checkType !== 'count') return false;
+        if (item.checkType !== 'count' || keepsItsOwnAnswer(item, results[item.id])) return false;
         const required = targetQuantity(item);
         const shown = results[item.id]?.quantityFound;
         return required != null && shown != null && shown < required;
@@ -1529,6 +1574,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       setResults((prev) => {
         const next = { ...prev };
         for (const item of checkableIn(compartment)) {
+          if (keepsItsOwnAnswer(item, next[item.id])) continue;
           const existing = next[item.id];
           if (needsUnitDate(item, existing)) continue;
           const patch: Partial<ItemResult> = { status: 'pass' };
@@ -1678,7 +1724,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         const next = { ...prev };
         for (const item of sealClearableIn(compartment)) {
           const existing = next[item.id];
-          if (!existing) continue;
+          if (!existing || keepsItsOwnAnswer(item, existing)) continue;
           next[item.id] = { ...existing, status: 'not_checked' };
         }
         return next;
@@ -1699,7 +1745,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         const next = { ...prev };
         for (const item of sealClearableIn(compartment)) {
           const existing = next[item.id];
-          if (!existing) continue;
+          if (!existing || keepsItsOwnAnswer(item, existing)) continue;
           next[item.id] = { ...existing, status: 'not_checked' };
         }
         return next;
@@ -1788,7 +1834,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
    */
   const handleSweepBulkClaim = useCallback(
     (stop: LapStop) => {
-      const claim = bulkClaim(stillAsked(stop));
+      const claim = bulkClaim(stillAsked(stop, todayDate));
       if (!claim) return;
       for (const specItem of claim.items) {
         const quantity = claim.quantities[specItem.id];
@@ -1799,7 +1845,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         }
       }
     },
-    [updateResult]
+    [updateResult, todayDate]
   );
 
   // --------------------------------------------------------------------------
@@ -2483,7 +2529,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         };
 
         const setQuantity = (qty: number) => {
-          const clamped = Math.max(0, qty);
+          // The server takes whole counts only and refuses the entire check for one
+          // that is not.
+          const clamped = Math.max(0, Math.floor(qty));
           updateResult(item.id, {
             quantityFound: clamped,
             status: floor != null && clamped < floor ? 'fail' : 'pass',
@@ -3297,10 +3345,18 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       data-testid="swap-modal"
       className="modal-overlay z-[60] flex items-end justify-center p-0 sm:items-center sm:p-4"
     >
-      <div className="bg-theme-surface-modal border-theme-surface-border flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-t-2xl border shadow-xl sm:max-w-md sm:rounded-2xl">
+      <DialogPanel
+        onClose={() => setSwapTarget(null)}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="swap-modal-title"
+        className="flex max-h-[85dvh] w-full flex-col overflow-hidden rounded-b-none sm:max-w-md sm:rounded-b-lg"
+      >
         <div className="border-theme-surface-border flex items-center justify-between border-b px-4 py-3">
           <div className="min-w-0">
-            <h3 className="text-theme-text-primary truncate text-sm font-semibold">Replace from ready stock</h3>
+            <h3 id="swap-modal-title" className="text-theme-text-primary truncate text-sm font-semibold">
+              Replace from ready stock
+            </h3>
             <p className="text-theme-text-muted truncate text-xs">{swapTarget.name}</p>
           </div>
           <button
@@ -3397,7 +3453,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             ))
           )}
         </div>
-      </div>
+      </DialogPanel>
     </div>
   ) : null;
 
@@ -3429,6 +3485,15 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
     return (
       <div className={`${previewMode ? 'absolute' : 'fixed'} inset-0 z-40 flex flex-col`}>
         {nfcTap && <div className="border-theme-surface-border bg-theme-surface border-b px-3.5 py-2">{nfcTap}</div>}
+        {!previewMode && (
+          <SweepNotices
+            revision={revisionNotice}
+            onDismissRevision={() => setRevisionNotice(null)}
+            outcome={submissionOutcome}
+            onRetry={() => void syncPendingChecks()}
+            syncing={syncStatus === 'syncing'}
+          />
+        )}
         {/* The sweep and the finish screen are each h-full; below the tap strip
             they get the space that is left rather than the whole screen. */}
         <div className="relative min-h-0 flex-1">
@@ -3436,6 +3501,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             {sweepScreen === 'finish' ? (
               <CheckFinish
                 stops={sweepStops}
+                today={todayDate}
                 answers={sweepAnswers}
                 onJump={goTo}
                 // previewMode promises nothing is submitted, and both builder
@@ -3451,6 +3517,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             ) : (
               <CheckSweep
                 stops={sweepStops}
+                today={todayDate}
                 answers={sweepAnswers}
                 stopIndex={sweepStopIndex}
                 onStopIndexChange={setSweepStopIndex}
@@ -3484,7 +3551,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
                     canManageSwap={canManageStock}
                     // The organization's calendar day, so an expiry verdict does
                     // not move with the phone's timezone.
-                    today={new Date(`${today}T00:00:00`)}
+                    today={todayDate}
                   />
                 )}
               />
@@ -3494,6 +3561,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         {sweepScreen === 'jump' && (
           <CheckJumpSheet
             stops={sweepStops}
+            today={todayDate}
             answers={sweepAnswers}
             current={sweepStopIndex}
             onJump={goTo}
@@ -3505,6 +3573,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         {sweepScreen === 'flat' && (
           <CheckFlatList
             stops={sweepStops}
+            today={todayDate}
             answers={sweepAnswers}
             onJump={goTo}
             onClose={() => setSweepScreen('walk')}
@@ -3636,7 +3705,9 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
             ) : (
               <Clock className="h-4 w-4 flex-shrink-0" />
             )}
-            {syncStatus === 'syncing' ? 'Syncing queued checks…' : `${pendingQueueCount} check(s) waiting to sync`}
+            {syncStatus === 'syncing'
+              ? 'Syncing queued checks…'
+              : `${pendingQueueCount} check${pendingQueueCount === 1 ? '' : 's'} waiting to sync`}
           </span>
           {isOnline && syncStatus !== 'syncing' && (
             <button

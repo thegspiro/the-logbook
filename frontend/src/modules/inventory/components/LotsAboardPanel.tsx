@@ -28,8 +28,12 @@ interface LotsAboardPanelProps {
    * `lotNumber` / `expirationDate` are present only when the edit actually
    * changed them — see `commit`.
    */
-  onSave?: (lotId: string, changes: { quantity: number; lotNumber?: string; expirationDate?: string }) => Promise<void>;
-  onRemove?: (lotId: string) => Promise<void>;
+  onSave?: (
+    lotId: string,
+    changes: { quantity: number; lotNumber?: string; expirationDate?: string }
+    // False when nothing was saved, which keeps what was typed on screen.
+  ) => Promise<boolean>;
+  onRemove?: (lotId: string) => Promise<boolean>;
   busy?: boolean;
   /** Shown above the list; omitted where the surrounding screen already says it. */
   heading?: string;
@@ -56,8 +60,11 @@ const LotsAboardPanel: React.FC<LotsAboardPanelProps> = ({ lots, onSave, onRemov
     });
   };
 
+  // A cleared box is not a zero: zero takes the lot off the truck.
+  const quantityIsValid = /^\d+$/.test(draft.quantity.trim());
+
   const commit = async () => {
-    if (!editingId || !onSave) return;
+    if (!editingId || !onSave || !quantityIsValid) return;
     const original = lots.find((lot) => lot.id === editingId);
     // Untouched metadata is omitted from the payload, not round-tripped:
     // changing a lot number or expiration is a manage-gated act on the server,
@@ -66,7 +73,7 @@ const LotsAboardPanel: React.FC<LotsAboardPanelProps> = ({ lots, onSave, onRemov
     // A field the crew actually edited is still sent — including edited to
     // blank, which the API layer turns into an explicit null to clear it.
     const changes: { quantity: number; lotNumber?: string; expirationDate?: string } = {
-      quantity: Math.max(0, Number(draft.quantity) || 0),
+      quantity: Number(draft.quantity),
     };
     if (draft.lotNumber !== (original?.lotNumber ?? '')) {
       changes.lotNumber = draft.lotNumber;
@@ -76,8 +83,7 @@ const LotsAboardPanel: React.FC<LotsAboardPanelProps> = ({ lots, onSave, onRemov
     }
     setSaving(true);
     try {
-      await onSave(editingId, changes);
-      setEditingId(null);
+      if (await onSave(editingId, changes)) setEditingId(null);
     } finally {
       setSaving(false);
     }
@@ -137,6 +143,8 @@ const LotsAboardPanel: React.FC<LotsAboardPanelProps> = ({ lots, onSave, onRemov
                       id={`lot-qty-${lot.id}`}
                       type="number"
                       min="0"
+                      step="1"
+                      aria-invalid={!quantityIsValid}
                       className="form-input"
                       value={draft.quantity}
                       onChange={(e) => setDraft((d) => ({ ...d, quantity: e.target.value }))}
@@ -146,7 +154,7 @@ const LotsAboardPanel: React.FC<LotsAboardPanelProps> = ({ lots, onSave, onRemov
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    disabled={saving}
+                    disabled={saving || !quantityIsValid}
                     onClick={() => void commit()}
                     className="btn-primary btn-sm inline-flex items-center gap-1 disabled:opacity-50"
                   >
@@ -161,7 +169,11 @@ const LotsAboardPanel: React.FC<LotsAboardPanelProps> = ({ lots, onSave, onRemov
                   >
                     <X className="h-3.5 w-3.5" /> Cancel
                   </button>
-                  <span className="text-theme-text-muted text-[11px]">Quantity 0 takes it off the truck.</span>
+                  <span className="text-theme-text-muted text-[11px]">
+                    {quantityIsValid
+                      ? 'Quantity 0 takes it off the truck.'
+                      : 'Enter how many are aboard, as a whole number.'}
+                  </span>
                 </div>
               </div>
             ) : (

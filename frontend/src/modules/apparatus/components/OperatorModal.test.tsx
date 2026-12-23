@@ -203,3 +203,27 @@ describe('OperatorRestriction', () => {
     expect(restriction?.is_active).toBe(false);
   });
 });
+
+describe('OperatorModal choices', () => {
+  beforeEach(() => {
+    mockGetUsers.mockReset();
+    mockGetUsers.mockResolvedValue([{ id: 'user-1', first_name: 'Marcus', last_name: 'Bell', status: 'active' }]);
+    mockGetLevels.mockReset();
+    mockGetLevels.mockResolvedValue([]);
+  });
+
+  it('says the members could not be loaded, and loads them on a second try', async () => {
+    mockGetUsers.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup();
+    renderModal();
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not all be loaded');
+    await user.click(screen.getByRole('button', { name: 'Load them again' }));
+    expect(await screen.findByRole('option', { name: 'Marcus Bell' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('names the EVOC level on file after it is retired', async () => {
+    renderModal(operator({ evocLevel: { id: 'evoc-2', levelNumber: 2, name: 'Tiller', code: 't' } }));
+    expect(await screen.findByRole('combobox', { name: 'EVOC Certification Level' })).toHaveDisplayValue(/Tiller/);
+  });
+});

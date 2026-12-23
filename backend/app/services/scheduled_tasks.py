@@ -6,181 +6,183 @@ Defines recurring tasks that should be triggered by an external scheduler
 
 Each task is exposed as an async function that can be called from a
 management command or API endpoint. The recommended cron schedule is
-documented in the SCHEDULE dict below.
+documented in the SCHEDULE dict below, which is the complete list: the crontab
+here shows the common tasks only, so a host that schedules them itself must add
+the rest from SCHEDULE.
 
 Recommended crontab (add to host or container cron):
 -----------------------------------------------------
 # Daily at 6:00 AM — certification expiration alerts
-0 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=cert_expiration_alerts
+0 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=cert_expiration_alerts
 
 # Daily at 6:15 AM — medical screening expiry reminders
-15 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_expiry_reminders
+15 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=medical_screening_expiry_reminders
 
 # Daily at 6:20 AM — medical clearance digest to medical screening viewers
-20 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_clearance_digest
+20 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=medical_clearance_digest
 
 # Daily at 6:25 AM — physicals still without the doctor's answer after 30 days
-25 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=screening_awaiting_reminders
+25 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=screening_awaiting_reminders
 
 # Hourly — remind members of a medical screening scheduled for tomorrow, and on
 # the day for one booked too late for that; sends only 06:00-12:00 department time
-20 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
+20 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=medical_screening_appointment_reminders
 
 # Weekly on Mondays at 7:00 AM — struggling member detection
-0 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=struggling_member_check
+0 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=struggling_member_check
 
 # Weekly on Mondays at 7:30 AM — enrollment deadline warnings
-30 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
+30 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=enrollment_deadline_warnings
 
 # Daily at 5:00 AM — reset training-program enrollments past their recert deadline
-0 5 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=recert_resets
+0 5 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=recert_resets
 
 # Daily at 5:15 AM — expire training-program enrollments past their deadline
-15 5 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=enrollment_expiry
-40 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=evaluation_credit_retry
+15 5 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=enrollment_expiry
+40 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=evaluation_credit_retry
 
 # Daily at 7:15 AM — per-requirement due-date reminders and overdue notices
-15 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=program_requirement_deadlines
+15 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=program_requirement_deadlines
 
 # Every 30 minutes — announce training-program milestones met by courses and tests
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=program_milestones
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=program_milestones
 
 # Monthly on the 1st at 8:00 AM — membership tier auto-advancement
-0 8 1 * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=membership_tier_advance
+0 8 1 * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=membership_tier_advance
 
 # Daily at 7:20 AM — email reminders about open action items from adopted minutes, and the weekly open-items list to minutes managers
-20 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=minutes_action_item_reminders
+20 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=minutes_action_item_reminders
 
 # Daily at 7:25 AM — the weekly list of document folders only full administrators can open
-25 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=admin_only_folder_digest
+25 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=admin_only_folder_digest
 
 # Daily at 7:28 AM — re-suspend a departed member's account turned back on in the directory
-28 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=directory_account_departure_check
+28 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=directory_account_departure_check
 
 # Daily at 7:35 AM — Google Workspace accounts waiting over a day for an administrator
-35 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=google_workspace_attention_digest
+35 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=google_workspace_attention_digest
 
 # Hourly — the weekly security and audit report to the IT Manager (each department sets its own day and hour; this only checks whether one is due)
-0 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=weekly_security_report
+0 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=weekly_security_report
 
 # Every 15 minutes — process delayed inventory change notifications
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=inventory_notifications
+*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=inventory_notifications
 
 # Every 30 minutes — send event reminders
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=event_reminders
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=event_reminders
 
 # Daily at 7:00 AM — outreach request pre-event reminders to requesters
-0 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=event_request_reminders
+0 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=event_request_reminders
 
 # Every 30 minutes — post-event validation notifications
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=post_event_validation
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=post_event_validation
 
 # Daily at 7:40 AM — ask the organizers and outreach managers of an outreach event that has ended to close it out (headcount, how it went)
-40 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=guest_headcount_reminders
+40 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=guest_headcount_reminders
 
 # Daily at 7:50 AM — tell the organizers and outreach managers of an upcoming outreach event that essential volunteer roles are still open
-50 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=outreach_unfilled_roles_reminders
+50 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=outreach_unfilled_roles_reminders
 
 # Daily at 10:10 AM — once, ask an outreach requester whose request was completed 3 days ago to share feedback
-10 10 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=outreach_feedback_reminders
+10 10 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=outreach_feedback_reminders
 
 # Daily at 7:50 AM — remind training officers of a session sign-off waiting 7 (then 14) days
-50 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=training_approval_reminders
+50 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=training_approval_reminders
 
 # Every 15 minutes — decline apparatus seat requests left unanswered when the night starts
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=apparatus_seat_request_lapse
+*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=apparatus_seat_request_lapse
 
 # Every 30 minutes — post-shift validation notifications
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=post_shift_validation
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=post_shift_validation
 
 # Every 30 minutes — start-of-shift reminders with equipment checklists
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=shift_reminders
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=shift_reminders
 
 # Every 15 minutes — record the equipment checklists each started shift owes
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=equipment_occasion_recording
+*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=equipment_occasion_recording
 
 # Every 30 minutes — end-of-shift checklist reminders
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=end_of_shift_checklist_reminders
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=end_of_shift_checklist_reminders
 
 # Every 30 minutes — per-member end-of-shift summary email + in-app notification
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=end_of_shift_summary
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=end_of_shift_summary
 
 # Daily at 8:00 AM — escalate unacknowledged trainee shift reports
-0 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=trainee_report_escalation
+0 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=trainee_report_escalation
 
 # Weekly on Sundays at 2:00 AM — audit log archival and integrity checkpoint
-0 2 * * 0 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=audit_log_archival
+0 2 * * 0 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=audit_log_archival
 
 # Every minute — seal audit-log rows that commit-time sealing missed
-* * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=audit_chain_seal
+* * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=audit_chain_seal
 
 # Daily at 7:00 AM — inventory low stock alerts
-0 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=inventory_low_stock_alerts
+0 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=inventory_low_stock_alerts
 
 # Daily at 7:30 AM — overdue equipment checkout reminders
-30 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=inventory_overdue_alerts
+30 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=inventory_overdue_alerts
 
 # Daily at 7:45 AM — 30/90-day property return reminders to dropped members
-45 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=property_return_reminders
+45 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=property_return_reminders
 
 # Weekly on Mondays at 8:00 AM — NFPA PPE retirement alerts
-0 8 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=nfpa_retirement_alerts
+0 8 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=nfpa_retirement_alerts
 
 # Weekly on Mondays at 7:15 AM — expiring supplies on apparatus + replacement stock
-15 7 * * 1 curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=supply_expiration_alerts
+15 7 * * 1 curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=supply_expiration_alerts
 
 # Daily at 6:30 AM — compliance auto-report generation (monthly on configured day, yearly on Jan 1)
-30 6 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=compliance_auto_reports
-40 13 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=compliance_member_notices
+30 6 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=compliance_auto_reports
+40 13 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=compliance_member_notices
 
 # Daily at 9:15 AM — monthly training emails, sent in the first week for the month before
-15 9 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=monthly_training_emails
-50 12 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=saved_report_delivery
+15 9 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=monthly_training_emails
+50 12 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=saved_report_delivery
 
 # Hourly at :55 — email a saved report again to recipients whose copy failed
-55 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=saved_report_retries
+55 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=saved_report_retries
 
 # Daily at 3:00 AM — message history cleanup (delete records older than 90 days)
-0 3 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=message_history_cleanup
+0 3 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=message_history_cleanup
 
 # Daily at 7:00 AM — recurring event series end reminders (6 months prior)
-0 7 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=series_end_reminders
+0 7 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=series_end_reminders
 
 # Daily at 2:30 AM — extend rolling recurring event series (12-month horizon)
-30 2 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=rolling_recurrence_extend
+30 2 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=rolling_recurrence_extend
 
 # Every 30 minutes — auto-sync external training providers (Vector Solutions, etc.)
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=external_training_auto_sync
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=external_training_auto_sync
 
 # Every 30 minutes — auto-sync Salesforce for orgs with auto-sync enabled
-*/30 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=salesforce_auto_sync
+*/30 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=salesforce_auto_sync
 
 # Every 5 minutes — publish events to connected Google Calendar / Outlook calendars (no-op unless CALENDAR_SYNC_ENABLED)
-*/5 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=calendar_sync
+*/5 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=calendar_sync
 
 # Every 15 minutes — election lifecycle: auto-open flagged drafts, auto-close overdue elections, pre-close non-voter reminders
-*/15 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=election_lifecycle
+*/15 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=election_lifecycle
 
 # Daily at 4:45 AM — recover PayPal store payments the webhook never recorded
-45 4 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=paypal_capture_backfill
+45 4 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=paypal_capture_backfill
 
 # Hourly at :35 — read linked Zeffy campaigns' payments into donations, event revenue and dues
-35 * * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=zeffy_payment_sync
+35 * * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=zeffy_payment_sync
 
 # Daily at 8:10 AM — remind budget-line owners before a draft year's request deadline
-10 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=budget_request_reminders
+10 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=budget_request_reminders
 
 # Daily at 8:15 AM — email the Treasurer when a fiscal year's start or year-end close is due
-15 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=fiscal_year_due_reminders
+15 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=fiscal_year_due_reminders
 
 # Daily at 8:20 AM — remind about grant compliance tasks and pledges coming due, and tell fundraising managers of donor names waiting for review
-20 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=grant_reminders
+20 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=grant_reminders
 
 # Daily at 8:25 AM — email quarterly statements for cash advances on the periodic method
-25 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=advance_statements
+25 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=advance_statements
 
 # Daily at 8:30 AM — lapse reimbursement requests past their completion deadline; remind members 14 days before it
-30 8 * * * curl -s -X POST http://localhost:8000/api/v1/scheduled/run-task?task=reimbursement_request_deadlines
+30 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=reimbursement_request_deadlines
 -----------------------------------------------------
 """
 
@@ -204,6 +206,7 @@ from app.models.event import (
 )
 from app.models.inventory import MEDICAL_ITEM_TYPES
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
+from app.schemas.reminder_limits import MAX_REMINDER_LEAD_HOURS
 from app.services.call_tracking_service import CallTrackingService
 from app.services.email_policy import (
     DepartmentRequired,
@@ -807,7 +810,7 @@ SCHEDULE = {
         "cron": "0 7 * * *",
     },
     "inventory_overdue_alerts": {
-        "description": "Send email reminders to members and admins about overdue equipment checkouts",
+        "description": "Email each member holding overdue equipment a reminder to return it",
         "frequency": "daily",
         "recommended_time": "07:30",
         "cron": "30 7 * * *",
@@ -1873,6 +1876,16 @@ async def run_membership_auto_purge(db: AsyncSession) -> Dict[str, Any]:
     return await _for_each_org(db, "membership_auto_purge", _process)
 
 
+def _due_phrase(days_until: int) -> str:
+    if days_until < 0:
+        return "overdue"
+    if days_until == 0:
+        return "due today"
+    if days_until == 1:
+        return "due tomorrow"
+    return f"due in {days_until} days"
+
+
 async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
     """
     Send reminders for action items approaching or past their due dates.
@@ -1952,9 +1965,7 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
                     from app.core.utils import generate_uuid
                     from app.models.notification import NotificationLog
 
-                    urgency = (
-                        "overdue" if days_until < 0 else f"due in {days_until} day(s)"
-                    )
+                    urgency = _due_phrase(days_until)
                     log = NotificationLog(
                         id=generate_uuid(),
                         organization_id=item.organization_id,
@@ -2037,9 +2048,7 @@ async def run_action_item_reminders(db: AsyncSession) -> Dict[str, Any]:
                     from app.core.utils import generate_uuid
                     from app.models.notification import NotificationLog
 
-                    urgency = (
-                        "overdue" if days_until < 0 else f"due in {days_until} day(s)"
-                    )
+                    urgency = _due_phrase(days_until)
                     log = NotificationLog(
                         id=generate_uuid(),
                         organization_id=(
@@ -2186,8 +2195,11 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
             except Exception:
                 org_tz = ZoneInfo("America/New_York")
 
-            # Look ahead up to 168 hours (max reminder window)
-            max_lookahead = now + timedelta(hours=168)
+            # A day-level reminder goes out at the department's reminder time on
+            # its day, which can be most of a day more than its hours before a
+            # late event: a one-week reminder at noon for an evening event is
+            # due 175 hours ahead.
+            max_lookahead = now + timedelta(hours=MAX_REMINDER_LEAD_HOURS + 24)
 
             events_result = await db.execute(
                 select(Event)
@@ -2282,10 +2294,18 @@ async def run_event_reminders(db: AsyncSession) -> Dict[str, Any]:
                         for rsvp in event.rsvps
                         if rsvp.status in (RSVPStatus.GOING, RSVPStatus.MAYBE)
                     }
+                    # A member who said they are not coming is not reminded
+                    # (owner decision 2026-12-22), mandatory event or not.
+                    declined = {
+                        str(rsvp.user_id)
+                        for rsvp in event.rsvps
+                        if rsvp.status == RSVPStatus.NOT_GOING
+                    }
                     recipients = [
                         u
                         for u in recipients
-                        if str(u.id) not in away or str(u.id) in attending
+                        if str(u.id) not in declined
+                        and (str(u.id) not in away or str(u.id) in attending)
                     ]
                 elif reminder_target == "going":
                     going_user_ids = [
@@ -4274,6 +4294,12 @@ async def run_end_of_shift_checklist_reminders(
     return await _for_each_org(db, "end_of_shift_checklist_reminders", process)
 
 
+OUTREACH_HOURS_NOTE = (
+    "These are not shift hours. Any outreach hours are credited through the "
+    "event when its attendance is finalized, and may differ from this figure."
+)
+
+
 async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
     """
     Send each member who attended a shift a personalized end-of-shift
@@ -4459,7 +4485,12 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                     select(
                         ShiftCompletionReport.id,
                         ShiftCompletionReport.trainee_id,
-                    ).where(ShiftCompletionReport.shift_id == str(shift.id))
+                    ).where(
+                        ShiftCompletionReport.shift_id == str(shift.id),
+                        # Close-out drafts a report for each trainee; until it
+                        # is approved they can neither open nor acknowledge it.
+                        ShiftCompletionReport.review_status == "approved",
+                    )
                 )
                 report_by_trainee = {str(r[1]): str(r[0]) for r in rep_result.all()}
 
@@ -4535,10 +4566,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                         # figure as credit told an early arrival too much.
                         summary_lines[1:] = [
                             f"Time recorded on the signup sheet: {hours} "
-                            f"hours. These are not shift hours. Any outreach "
-                            f"hours are credited through the event when its "
-                            f"attendance is finalized, and may differ from "
-                            f"this figure."
+                            f"hours. {OUTREACH_HOURS_NOTE}"
                         ]
                     if apparatus_name:
                         summary_lines.insert(1, f"Apparatus: {apparatus_name}")
@@ -4629,6 +4657,16 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
 
                             full_url = f"{settings.FRONTEND_URL}{action_url}"
 
+                            hours_label = (
+                                "Time on the signup sheet"
+                                if wording.is_outreach
+                                else "Hours"
+                            )
+                            outreach_html = (
+                                f"<p>{_html.escape(OUTREACH_HOURS_NOTE)}</p>"
+                                if wording.is_outreach
+                                else ""
+                            )
                             details_rows = [
                                 "<tr><td style='padding:2px 8px;color:#555'>"
                                 "Date</td>"
@@ -4641,16 +4679,19 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                 f"{_html.escape(time_range)}"
                                 "</strong></td></tr>",
                                 "<tr><td style='padding:2px 8px;color:#555'>"
-                                "Hours</td>"
+                                f"{hours_label}</td>"
                                 f"<td style='padding:2px 8px'><strong>"
                                 f"{hours}"
                                 "</strong></td></tr>",
-                                "<tr><td style='padding:2px 8px;color:#555'>"
-                                "Calls</td>"
-                                f"<td style='padding:2px 8px'><strong>"
-                                f"{call_count}"
-                                "</strong></td></tr>",
                             ]
+                            if not wording.is_outreach:
+                                details_rows.append(
+                                    "<tr><td style='padding:2px 8px;color:#555'>"
+                                    "Calls</td>"
+                                    f"<td style='padding:2px 8px'><strong>"
+                                    f"{call_count}"
+                                    "</strong></td></tr>"
+                                )
                             if apparatus_name:
                                 details_rows.insert(
                                     0,
@@ -4737,6 +4778,7 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                     "summary of what was recorded:</p>"
                                     f"{preliminary_html}"
                                     f"{details_html}"
+                                    f"{outreach_html}"
                                     f"{call_types_html}"
                                     f"{report_html}"
                                     "<p style='text-align: center;'>"
@@ -4754,8 +4796,13 @@ async def run_end_of_shift_summary(db: AsyncSession) -> Dict[str, Any]:
                                         if apparatus_name
                                         else ""
                                     )
-                                    + f"Hours recorded: {hours}\n"
-                                    f"Calls responded: {call_count}\n"
+                                    + (
+                                        f"{hours_label}: {hours} hours\n"
+                                        f"{OUTREACH_HOURS_NOTE}\n"
+                                        if wording.is_outreach
+                                        else f"Hours recorded: {hours}\n"
+                                        f"Calls responded: {call_count}\n"
+                                    )
                                     + (
                                         "Call types: "
                                         + _format_call_type_rollup(call_type_rollup)
@@ -4889,13 +4936,21 @@ async def run_trainee_report_escalation(db: AsyncSession) -> Dict[str, Any]:
             max_reminders = int(fu_cfg.get("max_reminders", 3))
             cutoff = now - timedelta(days=ack_days)
 
-            # Find unacknowledged approved reports created before cutoff
+            # Find approved reports still unacknowledged at the cutoff
             rep_result = await db.execute(
                 select(ShiftCompletionReport)
                 .where(ShiftCompletionReport.organization_id == str(org.id))
                 .where(ShiftCompletionReport.review_status == "approved")
                 .where(ShiftCompletionReport.trainee_acknowledged.is_(False))
-                .where(ShiftCompletionReport.created_at <= cutoff)
+                # The wait starts when the trainee could first see the report:
+                # its approval, where it went through review.
+                .where(
+                    func.coalesce(
+                        ShiftCompletionReport.reviewed_at,
+                        ShiftCompletionReport.created_at,
+                    )
+                    <= cutoff
+                )
             )
             reports = list(rep_result.scalars().all())
             if not reports:
@@ -4932,7 +4987,8 @@ async def run_trainee_report_escalation(db: AsyncSession) -> Dict[str, Any]:
 
                 trainee = report.trainee
                 officer = report.officer
-                if not trainee:
+                # A member who has left has nobody to acknowledge for.
+                if not trainee or not trainee.is_active:
                     continue
 
                 shift_date_str = (
@@ -5028,8 +5084,9 @@ async def run_trainee_report_escalation(db: AsyncSession) -> Dict[str, Any]:
                 officer_subject = f"Trainee report unacknowledged — {shift_date_str}"
                 officer_message = (
                     f"{trainee.display_name or trainee.email or 'Trainee'} "
-                    f"has not acknowledged the shift report you filed for "
-                    f"{shift_date_str} ({ack_days}+ days overdue)."
+                    f"has not acknowledged their shift report for "
+                    f"{shift_date_str}, which has been waiting at least "
+                    f"{ack_days} day{'s' if ack_days != 1 else ''}."
                 )
                 officer_recipients = set()
                 if officer:
@@ -5121,11 +5178,12 @@ def _format_relative_time(event_time: datetime, now: datetime) -> str:
     hours = delta.total_seconds() / 3600
     if hours < 1:
         minutes = int(delta.total_seconds() / 60)
-        return f"in {minutes} minutes"
+        return f"in {minutes} minute{'s' if minutes != 1 else ''}"
     elif hours < 24:
-        return f"in {int(hours)} hour{'s' if int(hours) != 1 else ''}"
+        whole = round(hours)
+        return f"in {whole} hour{'s' if whole != 1 else ''}"
     else:
-        days = int(hours / 24)
+        days = round(hours / 24)
         return f"in {days} day{'s' if days != 1 else ''}"
 
 
@@ -7201,8 +7259,8 @@ async def _members_emailed_since(
 
 async def run_inventory_overdue_alerts(db: AsyncSession) -> Dict[str, Any]:
     """
-    Send email alerts for overdue checkouts. Daily at 07:30.
-    Notifies both the member who has the overdue item and admins.
+    Email each member holding overdue checkouts. Daily at 07:30.
+    Nobody else is emailed; officers see them on the inventory screens.
     """
     from zoneinfo import ZoneInfo
 
@@ -8100,7 +8158,11 @@ async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
     from app.models.event import Event
     from app.models.notification import NotificationChannel, NotificationLog
     from app.services.email_service import EmailService
-    from app.services.email_template_service import EmailTemplateService
+    from app.services.email_template_service import (
+        DEFAULT_SERIES_END_REMINDER_HTML,
+        DEFAULT_SERIES_END_REMINDER_SUBJECT,
+        DEFAULT_SERIES_END_REMINDER_TEXT,
+    )
     from app.services.event_organizer_service import EventOrganizerService
 
     now = datetime.now(dt_timezone.utc)
@@ -8147,7 +8209,6 @@ async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
                 continue
 
             email_service = EmailService(organization=org)
-            template_service = EmailTemplateService(db)
             organizer_service = EventOrganizerService(db)
 
             for event in events:
@@ -8199,12 +8260,6 @@ async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
 
                 event_url = f"{settings.FRONTEND_URL}/events/{event.id}"
 
-                # Try to load custom template
-                template = await template_service.get_template(
-                    str(org.id),
-                    EmailTemplateType.SERIES_END_REMINDER,
-                )
-
                 for recipient in recipients:
                     prefs = recipient.notification_preferences or {}
                     user_name = recipient.display_name
@@ -8221,7 +8276,8 @@ async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
                             message=(
                                 f'The recurring event series "{event.title}" '
                                 f"({pattern_label}) ends on {series_end_str} "
-                                f"with {remaining} occurrence(s) remaining."
+                                f"with {remaining} occurrence"
+                                f"{'' if remaining == 1 else 's'} remaining."
                             ),
                             action_url=f"/events/{event.id}",
                             delivered=True,
@@ -8248,25 +8304,20 @@ async def run_series_end_reminders(db: AsyncSession) -> Dict[str, Any]:
                                 "event_url": event_url,
                             }
 
-                            if template:
-                                subject, html_body, text_body = template_service.render(
-                                    template, context, org
-                                )
-                            else:
-                                from app.services.email_template_service import (
-                                    DEFAULT_SERIES_END_REMINDER_HTML,
-                                    DEFAULT_SERIES_END_REMINDER_SUBJECT,
-                                    DEFAULT_SERIES_END_REMINDER_TEXT,
-                                )
-
-                                subject = DEFAULT_SERIES_END_REMINDER_SUBJECT
-                                html_body = DEFAULT_SERIES_END_REMINDER_HTML
-                                text_body = DEFAULT_SERIES_END_REMINDER_TEXT
-                                for key, val in context.items():
-                                    placeholder = "{{" + key + "}}"
-                                    subject = subject.replace(placeholder, val)
-                                    html_body = html_body.replace(placeholder, val)
-                                    text_body = text_body.replace(placeholder, val)
+                            # None when the department switched this email
+                            # off: the bell above stands, nothing is sent.
+                            rendered = await email_service._render_unless_switched_off(
+                                template_type=EmailTemplateType.SERIES_END_REMINDER,
+                                context=context,
+                                db=db,
+                                organization_id=str(org.id),
+                                default_subject=DEFAULT_SERIES_END_REMINDER_SUBJECT,
+                                default_html=DEFAULT_SERIES_END_REMINDER_HTML,
+                                default_text=DEFAULT_SERIES_END_REMINDER_TEXT,
+                            )
+                            if rendered is None:
+                                continue
+                            subject, html_body, text_body = rendered
 
                             success, _ = await email_service.send_email(
                                 to_emails=[recipient.email],
@@ -8743,11 +8794,16 @@ async def run_shift_auto_checkout(db: AsyncSession) -> Dict[str, Any]:
             open_att_map: dict[str, list[ShiftAttendance]] = {}
             if shift_ids:
                 att_res = await db.execute(
-                    select(ShiftAttendance).where(
+                    # Locked and re-read: a member may be tapping Check out as
+                    # this runs, and their time is the one to keep.
+                    select(ShiftAttendance)
+                    .where(
                         ShiftAttendance.shift_id.in_(shift_ids),
                         ShiftAttendance.checked_in_at.isnot(None),
                         ShiftAttendance.checked_out_at.is_(None),
                     )
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
                 for att in att_res.scalars().all():
                     open_att_map.setdefault(str(att.shift_id), []).append(att)
@@ -8864,6 +8920,7 @@ async def run_shift_auto_checkout(db: AsyncSession) -> Dict[str, Any]:
                 org_id,
                 e,
             )
+            await persist_task_error_log(org_id, "Shift auto-checkout", e)
             # Orgs share one session: without this rollback a failed flush
             # leaves the session unusable and every *later* org in this run
             # fails too. Mirrors _for_each_org.
@@ -10466,6 +10523,15 @@ _ACTIVITY_KEYS = (
     "total_processed",
     "alerts_sent",
     "total_emails_sent",
+    # What _for_each_org reports.
+    "total",
+    "total_reminders",
+    "total_in_app_reminders",
+    "total_escalations",
+    "total_auto_checkouts",
+    "total_created",
+    "total_generated",
+    "total_resent",
     "deleted",
     "advanced",
 )

@@ -4,7 +4,7 @@ import { Save, X, User, MapPin, Phone, Calendar, AlertCircle, Lock, Eye, EyeOff,
 import toast from 'react-hot-toast';
 import { MemberFormData } from '../types/member';
 import { userService, organizationService, roleService, locationsService } from '../services/api';
-import { withoutRankMirrors } from '../utils/positions';
+import { canAssign, CANNOT_ASSIGN_REASON, withoutRankMirrors } from '../utils/positions';
 import type { Location } from '../services/api';
 import { getErrorDetail, getErrorMessage } from '@/utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
@@ -249,7 +249,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const passwordChecks = validatePasswordStrength(initialPassword).checks;
 
   // Dropdown data
-  const [availablePositions, setAvailablePositions] = useState<{ id: string; name: string }[]>([]);
+  const [availablePositions, setAvailablePositions] = useState<{ id: string; name: string; assignable: boolean }[]>([]);
   const [availableStations, setAvailableStations] = useState<Location[]>([]);
 
   useEffect(() => {
@@ -278,7 +278,9 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
     roleService
       .getRoles()
       .then((roles) => {
-        setAvailablePositions(withoutRankMirrors(roles).map((r) => ({ id: r.id, name: r.name })));
+        setAvailablePositions(
+          withoutRankMirrors(roles).map((r) => ({ id: r.id, name: r.name, assignable: canAssign(r) }))
+        );
       })
       .catch(() => {
         /* non-critical */
@@ -391,7 +393,12 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
     try {
       // Generate username from email (part before @)
       const emailPrefix = formData.email.split('@')[0] ?? '';
-      const username = emailPrefix.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      let username = emailPrefix.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+      // The server's minimum is 3 characters, and the refusal would name a field
+      // this form does not have.
+      if (username.length < 3) {
+        username = `${username}_${formData.lastName.toLowerCase().replace(/[^a-z0-9]/g, '')}`.padEnd(3, '_');
+      }
 
       // Build emergency contacts array
       const emergencyContacts: Array<{
@@ -500,7 +507,8 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   };
 
   const handleCancel = async () => {
-    if (Object.values(formData).some((val) => val !== '' && val !== 'active' && val !== 'phone')) {
+    const untouched = initialFormData();
+    if ((Object.keys(untouched) as (keyof MemberFormData)[]).some((key) => formData[key] !== untouched[key])) {
       if (
         await confirm({
           title: 'Discard new member?',
@@ -1137,8 +1145,8 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
                 >
                   <option value="">Select Position</option>
                   {availablePositions.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
+                    <option key={p.id} value={p.id} disabled={!p.assignable}>
+                      {p.assignable ? p.name : `${p.name} (${CANNOT_ASSIGN_REASON})`}
                     </option>
                   ))}
                 </select>

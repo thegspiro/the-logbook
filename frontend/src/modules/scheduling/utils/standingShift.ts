@@ -62,12 +62,17 @@ export const seriesEndError = (today: string, end: string): string | null => {
  * they are not a problem, they are simply months the department has not
  * scheduled yet, and the series will claim them when it does.
  */
-export const describeCoverage = (claimable: number, conflicts: number, missing: number): string => {
+export const describeCoverage = (claimable: number, conflicts: number, missing: number, full = 0): string => {
   const parts: string[] = [];
   if (conflicts > 0) {
     parts.push(
       `${conflicts} of these dates conflict${conflicts === 1 ? 's' : ''} with a shift you already hold. ` +
         `${conflicts === 1 ? 'It' : 'They'} will be skipped.`
+    );
+  }
+  if (full > 0) {
+    parts.push(
+      `${full} ${full === 1 ? 'date has' : 'dates have'} no seat left. ${full === 1 ? 'It' : 'They'} will be skipped.`
     );
   }
   if (missing > 0) {

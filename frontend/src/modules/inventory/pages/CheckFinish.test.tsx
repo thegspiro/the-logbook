@@ -54,6 +54,13 @@ describe('CheckFinish', () => {
     expect(screen.queryByTestId('finish-unanswered')).not.toBeInTheDocument();
   });
 
+  it('does not call an item that is not on the truck good', () => {
+    setup({ ...ALL_GOOD, suction: { status: 'not_applicable' } });
+    expect(screen.getByTestId('finish-not-aboard')).toHaveTextContent('1 item not on this truck');
+    expect(screen.getByTestId('finish-not-aboard')).toHaveTextContent('suction');
+    expect(screen.getByText('5')).toBeVisible();
+  });
+
   it('offers one jump per stop, not one per unanswered item', async () => {
     const user = userEvent.setup();
     // Two unanswered items in the same cabinet: the crew is going back to a

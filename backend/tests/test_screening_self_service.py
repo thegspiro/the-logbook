@@ -40,6 +40,7 @@ from app.schemas.medical_screening import (
 )
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.screening_info_page_service import ScreeningInfoPageService
+from app.services.screening_schedule_notice_service import NoticeOutcome
 from app.services.screening_self_service import (
     HOURS_DESCRIPTION,
     ScreeningSelfService,
@@ -320,6 +321,33 @@ class TestTheAppointmentEndpoint:
         record, before = notify.await_args.args
         assert record.user_id == scene.member_id
         assert before is None
+
+    @pytest.mark.parametrize(
+        ("outcome", "sent"),
+        [
+            (NoticeOutcome.SENT, True),
+            (NoticeOutcome.ALREADY_SENT, True),
+            (NoticeOutcome.SWITCHED_OFF, False),
+            (NoticeOutcome.OPTED_OUT, False),
+            (NoticeOutcome.FAILED, False),
+        ],
+    )
+    async def test_says_whether_the_confirmation_went_out(
+        self, db_session, monkeypatch, outcome, sent
+    ):
+        scene = await _scene(db_session)
+        monkeypatch.setattr(
+            ep.ScreeningScheduleNotices, "notify", AsyncMock(return_value=outcome)
+        )
+
+        mine = await ep.set_my_appointment(
+            scene.requirement_id,
+            MyAppointmentSet(scheduled_date=_today() + timedelta(days=4)),
+            db=db_session,
+            current_user=_caller(scene),
+        )
+
+        assert mine.confirmation_sent is sent
 
     async def test_sends_nothing_when_asked_not_to(self, db_session, monkeypatch):
         scene = await _scene(db_session)

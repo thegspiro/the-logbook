@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AlertTriangle, Loader2, ShieldAlert, UserX } from 'lucide-react';
 import { Modal } from './Modal';
 import { userService } from '../services/api';
 import type { DeletionImpact } from '../types/user';
 import { displayNameOf, type MemberNameFields } from '../utils/memberName';
 import { useTablist } from '../hooks/useTablist';
+import { userStatusLabel } from '../constants/enums';
 
 interface DeleteMemberModalProps {
   isOpen: boolean;
@@ -33,16 +34,21 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
 
   const memberDisplayName = (member ? displayNameOf(member) : '') || member?.username || '';
 
+  // The roster keeps this dialog mounted across members, so an earlier member's
+  // answer can arrive under the next one's name.
+  const impactSeq = useRef(0);
+
   const fetchImpact = useCallback(async (userId: string) => {
+    const seq = ++impactSeq.current;
     setLoadingImpact(true);
     setImpactError(null);
     try {
       const data = await userService.getDeletionImpact(userId);
-      setImpact(data);
+      if (seq === impactSeq.current) setImpact(data);
     } catch {
-      setImpactError('Unable to load what this would affect. Try again.');
+      if (seq === impactSeq.current) setImpactError('Unable to load what this would affect. Try again.');
     } finally {
-      setLoadingImpact(false);
+      if (seq === impactSeq.current) setLoadingImpact(false);
     }
   }, []);
 
@@ -88,7 +94,7 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
   };
 
   const removedRecords = impact?.removed_records ?? [];
-  const checkedOutItems = impact?.checked_out_items ?? 0;
+  const heldItems = (impact?.inventory_items ?? 0) + (impact?.checked_out_items ?? 0);
 
   const isConfirmNameValid = confirmName.trim().toLowerCase() === memberDisplayName.trim().toLowerCase();
 
@@ -97,7 +103,7 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={deleting ? () => undefined : onClose}
       title={`Remove Member: ${memberDisplayName}`}
       size="md"
       closeOnEscape={!deleting}
@@ -178,9 +184,7 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
                 <UserX className="h-8 w-8 shrink-0 text-yellow-500" />
                 <div>
                   <p className="text-theme-text-primary text-sm font-medium">{memberDisplayName}</p>
-                  <p className="text-theme-text-muted text-xs">
-                    Current status: <span className="capitalize">{member.status}</span>
-                  </p>
+                  <p className="text-theme-text-muted text-xs">Current status: {userStatusLabel(member.status)}</p>
                 </div>
               </div>
 
@@ -191,8 +195,8 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
                   <div>
                     <p className="text-sm font-medium text-yellow-500">Impact Summary</p>
                     <p className="text-theme-text-secondary mt-1 text-sm">
-                      {impact.training_records} training record{impact.training_records !== 1 ? 's' : ''},{' '}
-                      {impact.inventory_items} inventory item{impact.inventory_items !== 1 ? 's' : ''}
+                      {impact.training_records} training record{impact.training_records !== 1 ? 's' : ''}, {heldItems}{' '}
+                      inventory item{heldItems !== 1 ? 's' : ''} still held
                     </p>
                   </div>
                 </div>
@@ -281,10 +285,10 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
               <div className="bg-theme-surface-secondary rounded-lg p-3">
                 <p className="text-theme-text-muted mb-2 text-xs font-medium uppercase">Kept</p>
                 <ul className="text-theme-text-secondary list-disc space-y-1 pl-5 text-sm">
-                  {impact.inventory_items + checkedOutItems > 0 && (
+                  {heldItems > 0 && (
                     <li>
-                      {impact.inventory_items + checkedOutItems} inventory item
-                      {impact.inventory_items + checkedOutItems !== 1 ? 's' : ''} they hold will be returned to stock.
+                      {heldItems} inventory item
+                      {heldItems !== 1 ? 's' : ''} they hold will be returned to stock.
                     </li>
                   )}
                   {impact.documents > 0 && (

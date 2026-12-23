@@ -10,6 +10,7 @@ who already has an RSVP). DB mocked; no MySQL.
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
+from app.models.event import RSVPStatus
 from app.services.event_service import EventService
 
 
@@ -59,12 +60,25 @@ class TestSendEventReminders:
         assert "cancelled" in err
 
     async def test_all_members(self):
-        db = _db([_one(_event()), _rows([("u1",), ("u2",), ("u3",)])])
+        db = _db([_one(_event()), _rows([("u1",), ("u2",), ("u3",)]), _rows([])])
         ids, err = await EventService(db).send_event_reminders(
             "e1", "org-1", reminder_type="all"
         )
         assert err is None
         assert ids == ["u1", "u2", "u3"]
+
+    async def test_all_members_leaves_out_those_not_going(self):
+        db = _db(
+            [
+                _one(_event()),
+                _rows([("u1",), ("u2",), ("u3",)]),
+                _rows([("u1", RSVPStatus.GOING), ("u2", RSVPStatus.NOT_GOING)]),
+            ]
+        )
+        ids, _ = await EventService(db).send_event_reminders(
+            "e1", "org-1", reminder_type="all"
+        )
+        assert ids == ["u1", "u3"]
 
     async def test_non_respondents_excludes_rsvped(self):
         db = _db(

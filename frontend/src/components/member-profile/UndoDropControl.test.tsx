@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import { renderWithRouter } from '../../test/utils';
 import type { UndoDropAvailability } from '../../services/undoDropService';
 import { UndoDropControl } from './UndoDropControl';
@@ -52,6 +53,20 @@ describe('UndoDropControl', () => {
       expect(undoDrop).toHaveBeenCalledWith('u1', { restore_status: 'leave', reason: 'Wrong Smith' })
     );
     expect(onUndone).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the server puts a member on probation back as Probationary', async () => {
+    const user = userEvent.setup();
+    undoDrop.mockResolvedValue({ user_id: 'u1', previous_status: 'dropped_voluntary', new_status: 'probationary' });
+    renderWithRouter(<UndoDropControl userId="u1" memberName="Sam Smith" tz="UTC" onUndone={onUndone} />);
+
+    await user.click(await screen.findByRole('button', { name: /undo drop/i }));
+    const dialog = await screen.findByRole('dialog', { name: 'Undo this drop?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Undo drop' }));
+
+    await waitFor(() =>
+      expect(vi.mocked(toast.success)).toHaveBeenCalledWith('Drop undone. Sam Smith is Probationary again.')
+    );
   });
 
   it('keeps the drop when the officer backs out', async () => {

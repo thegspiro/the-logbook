@@ -137,7 +137,6 @@ from app.models.user import (
     Organization,
     Position,
     User,
-    user_positions,
 )
 from app.schemas.attendance_waiver import (
     MAX_ATTACHMENTS,
@@ -173,6 +172,7 @@ from app.services.training_compliance import (
     member_join_date,
     session_counts_for,
 )
+from app.utils.held_positions import member_holds_position
 from app.utils.org_scoping import assert_all_in_org
 from app.utils.org_timezone import (
     local_date,
@@ -2546,9 +2546,8 @@ class AttendanceWaiverService:
     async def _holder_ids(self, org_id: str, position_filter) -> Set[str]:
         """Current active members holding a position matching ``position_filter``."""
         rows = await self.db.execute(
-            select(user_positions.c.user_id)
-            .join(Position, Position.id == user_positions.c.position_id)
-            .join(User, User.id == user_positions.c.user_id)
+            select(User.id)
+            .join(Position, member_holds_position())
             .where(
                 Position.organization_id == org_id,
                 position_filter,

@@ -258,3 +258,13 @@ describe('MaintenanceRecordModal maintenance types', () => {
     expect(screen.queryByText(/maintenance types could not be loaded/i)).not.toBeInTheDocument();
   });
 });
+
+describe('MaintenanceRecordModal with a retired maintenance type', () => {
+  it('still names the type on file', async () => {
+    mockGetMaintenanceTypes.mockReset();
+    mockGetMaintenanceTypes.mockResolvedValue([{ id: 'type-2', name: 'Oil change' }]);
+    renderModal(record({ maintenanceType: { id: 'type-1', name: 'Pump test' } as never }));
+    expect(await screen.findByRole('option', { name: 'Oil change' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: /^Maintenance Type/ })).toHaveDisplayValue(/^Pump test/);
+  });
+});

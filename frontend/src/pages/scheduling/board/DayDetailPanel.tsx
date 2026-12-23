@@ -35,6 +35,9 @@ export interface DayDetailPanelProps {
   currentUserId: string | null | undefined;
   timezone: string;
   eligibleByShift: Record<string, string[]>;
+  /** The seat lookup for a shift missing from `eligibleByShift` failed. */
+  eligibilityFailed?: boolean;
+  onRetryEligibility?: () => void;
   /** Why the member cannot take a seat on a shift, keyed by shift; absent when they can. */
   unavailableByShift?: Record<string, string>;
   /** Shifts where accepting a trade offer is refused: leave or time off. */
@@ -74,6 +77,8 @@ export const DayDetailPanel: React.FC<DayDetailPanelProps> = ({
   currentUserId,
   timezone,
   eligibleByShift,
+  eligibilityFailed = false,
+  onRetryEligibility,
   unavailableByShift = {},
   offerBlockedByShift = {},
   onLeaveByShift = {},
@@ -177,6 +182,8 @@ export const DayDetailPanel: React.FC<DayDetailPanelProps> = ({
                   currentUserId={currentUserId}
                   timezone={timezone}
                   eligiblePositions={eligibleByShift[shift.id] ?? []}
+                  eligibility={eligibleByShift[shift.id] ? 'known' : eligibilityFailed ? 'failed' : 'loading'}
+                  onRetryEligibility={onRetryEligibility}
                   unavailableReason={unavailableByShift[shift.id] ?? null}
                   offerBlockedReason={offerBlockedByShift[shift.id] ?? null}
                   onLeave={onLeaveByShift[shift.id] ?? false}

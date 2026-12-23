@@ -79,7 +79,15 @@ export const ScheduleNightsForm: React.FC<ScheduleNightsFormProps> = ({ template
     };
   }, [complete, specs, template.id]);
 
-  useEffect(() => setAcknowledged(false), [conflicts.length]);
+  // What the tick accepts: these conflicts, on these nights. A count let a
+  // moved night swap one conflict for another nobody had seen.
+  const accepted = JSON.stringify(
+    conflicts.map((c) => {
+      const spec = specs[c.night_index];
+      return [spec?.start_datetime, spec?.end_datetime, c.apparatus_id, c.reason];
+    })
+  );
+  useEffect(() => setAcknowledged(false), [accepted]);
 
   const byNight = useMemo(() => {
     const map = new Map<number, ApparatusConflict[]>();
@@ -89,6 +97,13 @@ export const ScheduleNightsForm: React.FC<ScheduleNightsFormProps> = ({ template
 
   const update = (key: string, patch: Partial<NightDraft>) =>
     setNights((list) => list.map((n) => (n.key === key ? { ...n, ...patch } : n)));
+
+  // A new night starts as a copy of the last one, so a changed start time,
+  // length or route carries forward instead of resetting.
+  const nightAfter = (last: NightDraft | undefined, date: string): NightDraft => ({
+    ...makeNight(date),
+    ...(last ? { start_time: last.start_time, duration_minutes: last.duration_minutes, location: last.location } : {}),
+  });
 
   // More nights after the last one, a day or a week apart. A Santamobile
   // usually runs several nights in a row, which "weekly" alone could not
@@ -100,17 +115,7 @@ export const ScheduleNightsForm: React.FC<ScheduleNightsFormProps> = ({ template
     const last = nights[nights.length - 1];
     const first = last?.date || getTodayLocalDate(tz);
     const dates = (every === 'day' ? dailyDates : weeklyDates)(first, count + 1).slice(1);
-    // Each new night starts as a copy of the last one, so a changed start
-    // time, length or route carries forward instead of resetting.
-    setNights((list) => [
-      ...list,
-      ...dates.map((date) => ({
-        ...makeNight(date),
-        ...(last
-          ? { start_time: last.start_time, duration_minutes: last.duration_minutes, location: last.location }
-          : {}),
-      })),
-    ]);
+    setNights((list) => [...list, ...dates.map((date) => nightAfter(last, date))]);
   };
 
   const submit = async () => {
@@ -260,7 +265,12 @@ export const ScheduleNightsForm: React.FC<ScheduleNightsFormProps> = ({ template
               type="button"
               className="btn-secondary btn-sm"
               disabled={nights.length >= MAX_NIGHTS}
-              onClick={() => setNights((list) => [...list, makeNight(list[list.length - 1]?.date ?? '')])}
+              onClick={() =>
+                setNights((list) => {
+                  const last = list[list.length - 1];
+                  return [...list, nightAfter(last, last?.date ?? '')];
+                })
+              }
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add a night

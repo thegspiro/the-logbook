@@ -215,7 +215,10 @@ export const RoleManagementPage: React.FC = () => {
     return confirm({
       title: `Change permissions for ${holders}`,
       message: `"${role.name}" is the position every member holds. Saving ${changes} for ${holders} at once.`,
-      confirmLabel: role.user_count === undefined ? 'Apply to every member' : `Apply to ${role.user_count} members`,
+      confirmLabel:
+        role.user_count === undefined
+          ? 'Apply to every member'
+          : `Apply to ${role.user_count} ${role.user_count === 1 ? 'member' : 'members'}`,
       cancelLabel: 'Keep editing',
       variant: 'warning',
     });

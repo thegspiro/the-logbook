@@ -507,7 +507,8 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
   _(2026-12-16)_ **Remind All Members** leaves out members on leave for the
   event who have not answered **Going** or **Maybe**, as the guide's
   [Event Reminders](#event-reminders) rule says; before, it reached every
-  active member. When nobody is due a reminder, the message reads "There is
+  active member. _(2026-12-22)_ It also leaves out members who answered **Not
+  Going**. When nobody is due a reminder, the message reads "There is
   nobody to remind: every member has already responded." (or "There is
   nobody to remind." for **Remind All Members**) instead of a count of 0.
 
@@ -1585,7 +1586,7 @@ The **Notifications** section separates **who** gets reminders from **when**.
 | Choice                  | Who gets the in-app reminder                       | Email                                          |
 | ----------------------- | -------------------------------------------------- | ---------------------------------------------- |
 | **Members who sign up** | Active members who answered **Going** or **Maybe** | Follows each member's notification preferences |
-| **All active members**  | Every active member of your department             | Follows each member's notification preferences |
+| **All active members**  | Active members who have not answered **Not Going** | Follows each member's notification preferences |
 | **No reminders**        | Nobody                                             | None                                           |
 
 _(2026-12-01)_ For a training session or business meeting, **All active
@@ -1629,9 +1630,10 @@ carries the saved value in, like every other template setting.
 > leaves out inactive members. **No reminders** stops reminders even if
 > reminder times are still set; to turn them back on, choose an audience and
 > a time. Choosing an audience does not guarantee an email: each member's own
-> preferences still apply. **All active members** also reaches members who
-> answered **Not Going**; whether it should is a question with the owner
-> (EV2-103).
+> preferences still apply. _(2026-12-22)_ **All active members** leaves out
+> members who answered **Not Going**, on a mandatory event too, and **Remind
+> All Members** on the event's page follows the same rule. Before, both
+> reminded them.
 
 ### Markdown Descriptions
 
@@ -1789,6 +1791,9 @@ nothing.
 > 1280px, a training manager without **Manage all events**, in the audience of
 > a restricted training event, on **Edit Event**: the **Who Can See It** note
 > with no controls.
+
+**On the calendar** _(2026-12-22)_, a restricted event shows a lock, and a
+**Restricted** badge in the list for its day.
 
 **Who sees a restricted event:**
 
@@ -2610,13 +2615,14 @@ needs, and how many of each.
    the date, **Starts**, **Hours** and the **Route or place**. **Add a
    night** adds one more. To add several at once, type how many in **More
    nights after the last one** and select **Every day** (nights in a row,
-   as a Santamobile usually runs) or **Every week** _(2026-11-23)_. The new
-   nights copy the last night's start time, hours and route, so change the
-   first night before you repeat it.
+   as a Santamobile usually runs) or **Every week** _(2026-11-23)_. Every new
+   night copies the last night's start time, hours and route, so change the
+   first night before you add more.
 3. If the apparatus is already committed at that time — another apparatus
    night, or a status that is out of service — the night is flagged with the
    reason. You can still go ahead by ticking **Schedule anyway** once you have
-   confirmed the apparatus can cover both.
+   confirmed the apparatus can cover both. The tick clears when the conflicts
+   or the nights they are on change.
 4. Select **Create** _n_ **nights**. Each night is its own event with its own
    crew, so a member can sign up for Monday and not Wednesday.
 
@@ -2768,8 +2774,10 @@ it lists every upcoming night that still has a seat members can take, with the
 date, place, apparatus, which seats are open, and a link to take one. The link
 opens the night's page on **Staffing & outreach**, where the seats are
 _(2026-12-05; it used to open on Overview)_. Nights
-that are full, have started, or take no self sign-ups are left out, and you
-can add a note that goes at the top. A
+that are full, have started, are still drafts, or take no self sign-ups are
+left out, and you can add a note that goes at the top. The email says the first
+to sign up gets the seat, or, on a night where the coordinator approves
+sign-ups, that a member asks for the seat. A
 [restricted](#restricted-events-who-can-see-an-event-2026-12-20) night is always left
 out, because the email goes to members outside its audience.
 
@@ -2802,7 +2810,9 @@ is committed; they never count toward a shift's staffing.
 
 ### Confirming the crew and posting hours
 
-After the night, it appears under **Needs confirmation**. Open it and finish
+After the night, it appears under **Needs confirmation**, and under **Past**
+once its hours are posted. A cancelled night moves to **Past** straight away.
+Open the night and finish
 the way you finish any event: correct any times, add anyone who helped
 without signing up, then **Finalize Attendance**. The crew's hours post to the
 template's **Admin Hours** category **instead of** the category the event type
@@ -5230,7 +5240,8 @@ There are three places to sign up, and they all work the same way:
   **Give up**), which asks you to confirm, and the card reads "You are signed up as Tour Guide. You
   can give your spot up above, or from My Shifts." The card is not shown on a
   cancelled event, and offers no seat once the event is over or after you
-  hold one. _(Until 2026-11-23 this card listed role counts with a **What
+  hold one. Once members can no longer sign themselves up, the card says why
+  instead of offering the button. _(Until 2026-11-23 this card listed role counts with a **What
   would you like to do?** menu and **Sign me up**, and the role could be given
   up only from My Shifts.)_
 - **From the shift on the schedule.** Opening the sheet's shift shows **Sign

@@ -136,6 +136,10 @@ export const RejoinServiceFields: React.FC<RejoinServiceFieldsProps> = ({ state,
           </p>
         </div>
       )}
+
+      <p className="text-theme-text-muted text-xs">
+        If their old rank or roles had more access than yours, they come back as a regular member without them.
+      </p>
     </fieldset>
   );
 };

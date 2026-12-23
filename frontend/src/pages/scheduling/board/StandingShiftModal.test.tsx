@@ -13,7 +13,7 @@ vi.mock('../../../modules/scheduling', async () => {
 });
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StandingShiftPeriod } from '../../../modules/scheduling';
 import StandingShiftModal from './StandingShiftModal';
@@ -152,6 +152,40 @@ describe('StandingShiftModal', () => {
     );
     expect(onCreated).toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('keeps the dates of the newest choice when an older answer arrives last', async () => {
+    const user = userEvent.setup();
+    let answerFirst: (value: unknown) => void = () => undefined;
+    mockPreview.mockReset();
+    mockPreview
+      .mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)))
+      .mockResolvedValue(preview({ claimable_count: 5 }));
+    renderModal();
+    await user.click(screen.getByRole('button', { name: 'Friday' }));
+    expect(await screen.findByRole('button', { name: /add 5 shifts/i })).toBeInTheDocument();
+    await act(async () => {
+      answerFirst(preview({ claimable_count: 2 }));
+      await Promise.resolve();
+    });
+    expect(screen.getByRole('button', { name: /add 5 shifts/i })).toBeInTheDocument();
+  });
+
+  it('says when the series is limited to one unit', async () => {
+    renderModal({ apparatusId: 'a1', apparatusLabel: 'Engine 1' });
+    expect(await screen.findByText(/only shifts on engine 1 are claimed/i)).toBeInTheDocument();
+  });
+
+  it('reports dates with no seat left', async () => {
+    mockPreview.mockResolvedValue(
+      preview({
+        dates: [{ date: '2027-01-05', shift_id: 's1', status: 'full' }],
+        claimable_count: 0,
+        conflict_count: 0,
+      })
+    );
+    renderModal();
+    expect(await screen.findByText(/1 date has no seat left/i)).toBeInTheDocument();
   });
 
   it('stays open when saving fails', async () => {

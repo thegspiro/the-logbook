@@ -32,6 +32,7 @@ from app.schemas.election import (
     MemberVotingEligibilityUpdate,
 )
 from app.services.membership_tier_service import (
+    WaitOutcome,
     evaluate_wait,
     type_wait_start,
     wait_ineligibility_reason,
@@ -591,3 +592,11 @@ class TestMigrationBackfill:
 
     def test_a_database_without_the_table_is_skipped(self):
         _upgrade(sa.create_engine("sqlite://"))
+
+
+def test_a_one_month_wait_reads_in_the_singular():
+    outcome = WaitOutcome("waiting", "administrative", 1, date(2027, 4, 30))
+    assert wait_ineligibility_reason(outcome) == (
+        "Administrative members may vote 1 month after becoming "
+        "administrative; eligible from Apr 30, 2027"
+    )

@@ -4852,13 +4852,12 @@ class EmailTemplateService:
             ACTIVE_ACCOUNT_STATUSES,
             Position,
             User,
-            user_positions,
         )
+        from app.utils.held_positions import member_holds_position
 
         rows = await self.db.execute(
             select(User.email)
-            .join(user_positions, user_positions.c.user_id == User.id)
-            .join(Position, Position.id == user_positions.c.position_id)
+            .join(Position, member_holds_position())
             .where(
                 Position.id.in_(position_ids),
                 Position.organization_id == str(organization_id),

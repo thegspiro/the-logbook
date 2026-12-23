@@ -1101,7 +1101,7 @@ class TestWaiverCalculations:
         assert adjusted == 18.0
 
     def test_adjust_required_all_months_waived(self):
-        """If all months are waived, active is clamped to 1."""
+        """Every month waived owes nothing: no floor of one month (TR2-5)."""
         waivers = [
             WaiverPeriod(start_date=date(2026, 1, 1), end_date=date(2026, 12, 31)),
         ]
@@ -1109,8 +1109,8 @@ class TestWaiverCalculations:
             24.0, date(2026, 1, 1), date(2026, 12, 31), waivers
         )
         assert waived == 12
-        assert active == 1
-        assert adjusted == 2.0  # 24 * (1/12) = 2.0
+        assert active == 0
+        assert adjusted == 0.0
 
     def test_adjust_required_zero_base(self):
         """Zero base requirement should return zero regardless of waivers."""

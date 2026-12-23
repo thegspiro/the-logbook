@@ -58,9 +58,8 @@ export const ChecklistSettingsPage: React.FC = () => {
     setClosesDraft(String(timing.checkin_closes_hours_after));
   }, [timing.checkin_opens_hours_before, timing.checkin_closes_hours_after]);
 
-  // A save sends the whole checklist_timing block, so editing over defaults
-  // shown after a failed read would write them over the department's real
-  // values. Nothing is offered until the settings have loaded (EC2-11).
+  // Defaults shown after a failed read are not the department's values, so
+  // nothing is offered until the settings have loaded (EC2-11).
   const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
@@ -83,12 +82,14 @@ export const ChecklistSettingsPage: React.FC = () => {
     void load();
   }, [load]);
 
-  const save = useCallback(async (updated: ChecklistTimingSettings, field: TimingField): Promise<boolean> => {
+  const save = useCallback(async (field: TimingField, value: boolean | number): Promise<boolean> => {
     setSaving(true);
     note(field, null);
+    // Only the field that changed: this page's copy of the other three may be
+    // older than what somebody else has saved since it loaded.
     try {
-      await organizationService.updateSettings({ shift_reports: { checklist_timing: updated } });
-      setTiming(updated);
+      await organizationService.updateSettings({ shift_reports: { checklist_timing: { [field]: value } } });
+      setTiming((current) => ({ ...current, [field]: value }));
       // The scheduling store mirrors this setting: an open-ended shift counts
       // as running for `checkin_closes_hours_after` past its start, which is
       // what its roster lock reads. That store is a once-per-session cache, so
@@ -119,9 +120,9 @@ export const ChecklistSettingsPage: React.FC = () => {
 
   const updateTiming = useCallback(
     (field: keyof ChecklistTimingSettings, value: boolean | number) => {
-      void save({ ...timing, [field]: value }, field);
+      void save(field, value);
     },
-    [timing, save]
+    [save]
   );
 
   /**
@@ -157,7 +158,7 @@ export const ChecklistSettingsPage: React.FC = () => {
         note(field, folded ? `${folded} It stays at ${saved}.` : null);
         return;
       }
-      void save({ ...timing, [field]: clamped }, field).then((ok) => {
+      void save(field, clamped).then((ok) => {
         if (ok && folded) note(field, `${folded} ${clamped} was saved.`);
       });
     },
@@ -249,7 +250,7 @@ export const ChecklistSettingsPage: React.FC = () => {
           <HoursRow
             id="checkin-opens"
             label="Opens before the start"
-            unit="hours early"
+            unit={opensDraft.trim() === '1' ? 'hour early' : 'hours early'}
             value={opensDraft}
             note={notes.checkin_opens_hours_before}
             disabled={saving}
@@ -262,7 +263,7 @@ export const ChecklistSettingsPage: React.FC = () => {
           <HoursRow
             id="checkin-closes"
             label="Closes after the end"
-            unit="hours late"
+            unit={closesDraft.trim() === '1' ? 'hour late' : 'hours late'}
             value={closesDraft}
             note={notes.checkin_closes_hours_after}
             disabled={saving}

@@ -74,6 +74,7 @@ import SettingsPanelHead from '../components/settings/SettingsPanelHead';
 import { useSettingsAutosave } from '../hooks/useSettingsAutosave';
 import { useEmailConnectionTest } from '../hooks/useEmailConnectionTest';
 import { useAuthStore } from '../stores/authStore';
+import { MAX_AVATAR_SIZE } from '../constants/config';
 
 // ── Contact fields ──
 
@@ -776,8 +777,8 @@ export const SettingsPage: React.FC = () => {
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Logo must be under 2 MB');
+    if (file.size > MAX_AVATAR_SIZE) {
+      toast.error('Logo must be 5 MB or smaller');
       return;
     }
     const reader = new FileReader();
@@ -1159,7 +1160,7 @@ export const SettingsPage: React.FC = () => {
               </div>
               <div>
                 <p className="text-theme-text-primary text-sm font-medium">Department Logo</p>
-                <p className="text-theme-text-muted mb-2 text-xs">PNG or JPG. Max 2 MB.</p>
+                <p className="text-theme-text-muted mb-2 text-xs">PNG or JPG. Max 5 MB.</p>
                 <button
                   type="button"
                   onClick={() => logoInputRef.current?.click()}

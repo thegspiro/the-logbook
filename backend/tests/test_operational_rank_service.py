@@ -296,8 +296,11 @@ class TestCrud:
 
     async def test_delete_succeeds(self):
         rank = SimpleNamespace(id="r1", rank_code="captain", display_name="Captain")
-        # The member count, then the org chart seats naming the rank.
-        db = _db([_one(rank), _scalar(0), _scalars([])])
+        # The member count, the org chart seats naming the rank, then the
+        # training requirements, saved impact plans and hours board lists.
+        db = _db(
+            [_one(rank), _scalar(0), _scalars([]), _rows([]), _rows([]), _one(None)]
+        )
         assert await OperationalRankService(db).delete_rank("r1", "org-1") is True
         db.delete.assert_awaited()
         db.commit.assert_awaited()
@@ -320,12 +323,25 @@ class TestCrud:
         db.commit.assert_not_awaited()
 
     async def test_delete_endpoint_returns_visible_assignment_error(self):
-        rank = SimpleNamespace(id="r1", rank_code="captain", display_name="Captain")
-        db = _db([_one(rank), _scalar(1)])
+        rank = SimpleNamespace(
+            id="r1",
+            rank_code="captain",
+            display_name="Captain",
+            description=None,
+            sort_order=3,
+            is_active=True,
+            eligible_positions=[],
+        )
+        db = _db([_one(rank), _one(rank), _scalar(1)])
         user = SimpleNamespace(organization_id="org-1")
 
         with pytest.raises(HTTPException) as exc_info:
-            await ranks_ep.delete_rank(uuid4(), db=db, current_user=user)
+            await ranks_ep.delete_rank(
+                request=MagicMock(client=None, headers={}),
+                rank_id=uuid4(),
+                db=db,
+                current_user=user,
+            )
 
         assert exc_info.value.status_code == 400
         assert "assigned to 1 member" in exc_info.value.detail
@@ -519,7 +535,7 @@ class TestValidateRanks:
     async def test_accepts_custom_organization_rank(self):
         db = _db(
             [
-                _rows([("station_captain",)]),
+                _rows([("station_captain", True)]),
                 _rows(
                     [
                         SimpleNamespace(
@@ -566,7 +582,7 @@ class TestValidateRanks:
     async def test_surfaces_truly_unknown_value(self):
         db = _db(
             [
-                _rows([("station_captain",)]),
+                _rows([("station_captain", True)]),
                 _rows(
                     [
                         SimpleNamespace(
@@ -766,7 +782,7 @@ class TestIsKnownRank:
     """
 
     async def test_a_stored_row_is_known(self):
-        db = _db([_rows([("custom_rank",)])])
+        db = _db([_rows([("custom_rank", True)])])
         service = OperationalRankService(db)
         assert await service.is_known_rank("org-1", "custom_rank") is True
 
@@ -843,7 +859,7 @@ class TestResolveRankCodeCanonicalizes:
         assert await service.resolve_rank_code("org-1", spelling) == "firefighter"
 
     async def test_a_stored_row_returns_its_own_spelling(self):
-        db = _db([_rows([("station_captain",)])])
+        db = _db([_rows([("station_captain", True)])])
         service = OperationalRankService(db)
         assert (
             await service.resolve_rank_code("org-1", "STATION_CAPTAIN")
@@ -870,7 +886,7 @@ class TestResolveRankCodeCanonicalizes:
         member who cannot sign up for anything. The ladder is read whole and
         compared folded, so the query carries no rank-code predicate at all.
         """
-        db = _db([_rows([("Custom_Rank",)])])
+        db = _db([_rows([("Custom_Rank", True)])])
         service = OperationalRankService(db)
         assert await service.resolve_rank_code("org-1", "custom_rank") == (
             "Custom_Rank"
@@ -909,12 +925,12 @@ class TestADeletedSeedRungIsRefused:
     """
 
     async def test_a_seeded_code_missing_from_a_stored_ladder_is_refused(self):
-        db = _db([_rows([("fire_chief",), ("captain",)])])
+        db = _db([_rows([("fire_chief", True), ("captain", True)])])
         service = OperationalRankService(db)
         assert await service.resolve_rank_code("org-1", "firefighter") is None
 
     async def test_a_seeded_code_the_ladder_kept_still_resolves(self):
-        db = _db([_rows([("fire_chief",), ("firefighter",)])])
+        db = _db([_rows([("fire_chief", True), ("firefighter", True)])])
         service = OperationalRankService(db)
         assert await service.resolve_rank_code("org-1", "Firefighter") == (
             "firefighter"
@@ -928,6 +944,34 @@ class TestADeletedSeedRungIsRefused:
         assert await service.resolve_rank_code("org-1", "emt") == "emt"
 
     async def test_is_known_rank_follows_the_same_rule(self):
-        db = _db([_rows([("captain",)])])
+        db = _db([_rows([("captain", True)])])
         service = OperationalRankService(db)
         assert await service.is_known_rank("org-1", "emt") is False
+
+
+class TestRankNamesAndCodes:
+    """A blank code or name was accepted, and a null reached a NOT NULL column."""
+
+    @pytest.mark.parametrize("field", ["rank_code", "display_name"])
+    def test_a_blank_value_is_refused(self, field):
+        values = {"rank_code": "captain", "display_name": "Captain", field: "   "}
+        with pytest.raises(ValidationError):
+            RankCreate(**values)
+        with pytest.raises(ValidationError):
+            RankUpdate(**{field: "   "})
+
+    def test_surrounding_spaces_are_dropped(self):
+        created = RankCreate(rank_code=" captain ", display_name=" Captain ")
+        assert (created.rank_code, created.display_name) == ("captain", "Captain")
+        assert RankUpdate(display_name=" Captain ").display_name == "Captain"
+
+    @pytest.mark.parametrize(
+        "field", ["rank_code", "display_name", "sort_order", "is_active"]
+    )
+    def test_an_update_refuses_a_null_the_column_cannot_hold(self, field):
+        with pytest.raises(ValidationError, match="cannot be null"):
+            RankUpdate(**{field: None})
+
+    def test_an_update_may_clear_the_description(self):
+        update = RankUpdate(description=None)
+        assert update.model_dump(exclude_unset=True) == {"description": None}

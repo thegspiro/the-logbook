@@ -91,6 +91,10 @@ function makeProspectResponse(stepProgress: BackendStepProgressResponse[]): Back
 }
 
 describe('mapProspectToApplicant', () => {
+  it('carries the mobile number, which the edit form would otherwise show blank and save as cleared', () => {
+    expect(mapProspectToApplicant({ ...makeProspectResponse([]), mobile: '703-555-0142' }).mobile).toBe('703-555-0142');
+  });
+
   it('preserves current-stage requirements for advance guidance', () => {
     const response = makeProspectResponse([]);
     response.current_step = {
@@ -549,5 +553,24 @@ describe('mapProspectToApplicant referral fields', () => {
     expect(applicant.referral_source).toBeUndefined();
     expect(applicant.interest_reason).toBeUndefined();
     expect(applicant.referred_by_name).toBeUndefined();
+  });
+});
+
+describe('mapProspectToApplicant — who completed a stage', () => {
+  it('carries the name of the member who completed it', () => {
+    const applicant = mapProspectToApplicant(
+      makeProspectResponse([
+        makeStepProgress({
+          id: 'sp-1',
+          step_id: 'step-1',
+          status: StepProgressStatus.COMPLETED,
+          completed_at: '2026-01-02T00:00:00Z',
+          completed_by: 'user-9',
+          completed_by_name: 'Casey Chief',
+        }),
+      ])
+    );
+
+    expect(applicant.stage_history[0]?.completed_by_name).toBe('Casey Chief');
   });
 });

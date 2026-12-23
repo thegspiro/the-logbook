@@ -20,6 +20,7 @@ from app.models.attendance_waiver import (
     AttendanceWaiverAttachment,
     AttendanceWaiverRequest,
 )
+from app.models.knowledge_test import KnowledgeTestEvidence
 from app.models.training import TrainingRecord, TrainingSubmission
 from app.services import file_storage_service as file_storage
 from app.services import upload_relocation
@@ -100,6 +101,8 @@ class MemberFiles:
     record_own_paths: set[str] = field(default_factory=set)
     #: Documents filed with the member's attendance waiver requests.
     waiver_paths: set[str] = field(default_factory=set)
+    #: Practical evidence uploaded to the member's knowledge-test attempts.
+    evidence_paths: set[str] = field(default_factory=set)
 
     @property
     def self_report_paths(self) -> set[str]:
@@ -109,7 +112,12 @@ class MemberFiles:
     def all_paths(self) -> set[str]:
         # Sets: an approved certificate is named by the submission and by the
         # record that copied it, and is one file.
-        return self.self_report_paths | self.record_own_paths | self.waiver_paths
+        return (
+            self.self_report_paths
+            | self.record_own_paths
+            | self.waiver_paths
+            | self.evidence_paths
+        )
 
     def paths_by_area(self) -> dict[str, StorageArea]:
         """Every path in :attr:`all_paths` with the area it was confined to.
@@ -122,7 +130,7 @@ class MemberFiles:
         areas: dict[str, StorageArea] = {}
         for path in self.waiver_paths:
             areas[path] = StorageArea.ATTENDANCE_WAIVERS
-        for path in self.record_own_paths:
+        for path in self.record_own_paths | self.evidence_paths:
             areas[path] = StorageArea.TRAINING_RECORDS
         for path in self.self_report_paths:
             areas[path] = StorageArea.SELF_REPORTS
@@ -140,8 +148,8 @@ class MemberFiles:
 async def collect_member_files(
     db: AsyncSession, user_id: str, organization_id: str, *, lock: bool = False
 ) -> MemberFiles:
-    """The files the member's submissions, training records and waiver
-    documents name, each confined to its own area of this organization.
+    """The files the member's submissions, training records, waiver documents
+    and knowledge-test evidence name, each confined to its own area of this organization.
 
     With *lock*, the member's submissions and records are read ``FOR
     UPDATE``: held until the transaction ends, so a concurrent approval or
@@ -210,6 +218,19 @@ async def collect_member_files(
         path = file_storage.resolve(stored_path, org_id, StorageArea.ATTENDANCE_WAIVERS)
         if path:
             files.waiver_paths.add(path)
+
+    evidence_rows = (
+        await db.execute(
+            select(KnowledgeTestEvidence.file_path).where(
+                KnowledgeTestEvidence.user_id == member,
+                KnowledgeTestEvidence.organization_id == org_id,
+            )
+        )
+    ).scalars()
+    for stored_path in evidence_rows:
+        path = file_storage.resolve(stored_path, org_id, StorageArea.TRAINING_RECORDS)
+        if path:
+            files.evidence_paths.add(path)
     return files
 
 

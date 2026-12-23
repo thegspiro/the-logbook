@@ -635,6 +635,11 @@ export interface CheckTemplateCompartment {
   updatedAt?: string;
 }
 
+/** A cloned location, with the copies made of the locations inside it. */
+export interface ClonedCompartment extends CheckTemplateCompartment {
+  nested?: CheckTemplateCompartment[];
+}
+
 export interface CheckTemplateCompartmentCreate {
   name: string;
   description?: string | undefined;
@@ -919,7 +924,8 @@ export function isChecklistSubmitted(status: string): boolean {
 
 export interface CheckItemHistory {
   checkId: string;
-  shiftId: string;
+  /** Null for a check done outside a shift. */
+  shiftId?: string | null;
   shiftDate?: string;
   status: string;
   /** The line's type when it was answered. Absent on a server before 2026-10-18. */
@@ -992,7 +998,8 @@ export interface MemberComplianceReportRecord {
 
 export interface ComplianceReport {
   totalChecks: number;
-  passRate: number;
+  /** Over finished checks; null when the range holds none. */
+  passRate: number | null;
   overdueCount: number;
   avgItemsPerCheck: number;
   apparatus: ApparatusComplianceRecord[];

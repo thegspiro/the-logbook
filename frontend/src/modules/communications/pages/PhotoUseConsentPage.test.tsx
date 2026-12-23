@@ -273,6 +273,22 @@ describe('PhotoUseConsentPage', () => {
     renderWithRouter(<PhotoUseConsentPage />);
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('boom'));
+    // Zeros here would read as a department where nobody has agreed or declined.
+    expect(screen.queryByText('Their photo may be published')).not.toBeInTheDocument();
+    expect(screen.queryByText('0 of 0 answered')).not.toBeInTheDocument();
+    expect(screen.queryByText('No members to show')).not.toBeInTheDocument();
+  });
+
+  it('does not keep the active roster on screen as the answer to a failed inactive request', async () => {
+    mockGetRoster.mockResolvedValueOnce(roster).mockRejectedValueOnce(new Error('boom'));
+    const user = userEvent.setup();
+    renderWithRouter(<PhotoUseConsentPage />);
+    await screen.findByText('Dana Agreed');
+
+    await user.click(screen.getByLabelText('Include inactive members'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('boom');
+    expect(screen.queryByText('Dana Agreed')).not.toBeInTheDocument();
   });
 
   it('ignores a stale response that resolves after a newer request for a different toggle state', async () => {

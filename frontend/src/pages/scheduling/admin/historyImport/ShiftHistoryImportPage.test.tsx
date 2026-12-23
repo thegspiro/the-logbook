@@ -100,6 +100,39 @@ describe('ShiftHistoryImportPage', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/scheduling/admin/history-import/imp-new');
   });
 
+  it('says the list could not be loaded rather than that there are no imports', async () => {
+    mockList.mockRejectedValueOnce(new Error('Server is down'));
+    renderWithRouter(<ShiftHistoryImportPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Server is down');
+    expect(screen.queryByText('No imports yet')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('2018.csv')).toBeInTheDocument();
+  });
+
+  it('counts one of each in the singular', async () => {
+    mockList.mockResolvedValue([
+      {
+        ...committed,
+        row_count: 1,
+        summary: {
+          shifts_created: 1,
+          shifts_updated: 0,
+          attendance_created: 1,
+          external_hours_created: 1,
+          members_created: 1,
+        },
+      },
+    ]);
+    renderWithRouter(<ShiftHistoryImportPage />);
+    expect(
+      await screen.findByText(
+        '1 shift created, 0 existing shifts added to, 1 attendance record, 1 outside-agency entry, 1 former member added'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^1 row ·/)).toBeInTheDocument();
+  });
+
   it('discards a draft only after confirmation', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ShiftHistoryImportPage />);
