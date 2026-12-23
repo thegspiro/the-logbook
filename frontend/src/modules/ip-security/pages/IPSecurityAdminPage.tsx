@@ -15,7 +15,11 @@ import { BlockedCountriesTable } from '../components/BlockedCountriesTable';
 import { Modal } from '../../../components/Modal';
 import { Pagination } from '../../../components/ux';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { IPExceptionApprovalStatus, IP_EXCEPTION_USE_CASE_LABELS } from '../../../constants/enums';
+import {
+  IPExceptionApprovalStatus,
+  IP_EXCEPTION_STATUS_LABELS,
+  IP_EXCEPTION_USE_CASE_LABELS,
+} from '../../../constants/enums';
 import type { CountryBlockRuleCreate } from '../types';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 
@@ -354,7 +358,7 @@ const IPSecurityAdminPage: React.FC = () => {
                       <option value="">All statuses</option>
                       {Object.values(IPExceptionApprovalStatus).map((s) => (
                         <option key={s} value={s}>
-                          {s}
+                          {IP_EXCEPTION_STATUS_LABELS[s] ?? s}
                         </option>
                       ))}
                     </select>

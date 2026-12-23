@@ -16,7 +16,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronRight, Nfc } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, Loader2, Nfc } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Breadcrumbs } from '../components/ux';
 import { EmptyState } from '../components/ux/EmptyState';
@@ -70,9 +70,18 @@ const RoomTaps: React.FC<RoomTapsProps> = ({ room, showMembers, tz }) => {
     void load(0);
   }, [load]);
 
-  if (error) {
-    return <p className="text-theme-alert-danger-text p-3 text-sm">{error}</p>;
-  }
+  const failure = error && (
+    <div className="flex flex-wrap items-center gap-3 p-3" role="alert">
+      <p className="text-theme-alert-danger-text text-sm">{error}</p>
+      {taps.length === 0 && (
+        <button type="button" className="btn-secondary btn-auto" onClick={() => void load(0)}>
+          Try again
+        </button>
+      )}
+    </div>
+  );
+
+  if (failure && taps.length === 0) return failure;
   if (!loading && taps.length === 0) {
     return <p className="text-theme-text-secondary p-3 text-sm">No card has been tapped at this room’s kiosk.</p>;
   }
@@ -89,6 +98,7 @@ const RoomTaps: React.FC<RoomTapsProps> = ({ room, showMembers, tz }) => {
         columns={{ member: showMembers, card: showMembers, where: false, target: true }}
         targetLabel="Event"
       />
+      {failure}
       {taps.length < total && (
         <div className="p-3">
           <button
@@ -193,7 +203,16 @@ const CardReadersPage: React.FC = () => {
       {error && (
         <div className="alert-danger flex items-start gap-2">
           <AlertTriangle className="text-theme-alert-danger-icon mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <p className="text-theme-alert-danger-text text-sm">{error}</p>
+          <p className="text-theme-alert-danger-text min-w-0 flex-1 text-sm">{error}</p>
+          <button type="button" className="btn-secondary btn-auto" onClick={() => void load()}>
+            Try again
+          </button>
+        </div>
+      )}
+
+      {loading && !data && (
+        <div className="flex justify-center py-8" role="status" aria-label="Loading card readers">
+          <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" aria-hidden="true" />
         </div>
       )}
 

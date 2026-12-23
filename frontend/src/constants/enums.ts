@@ -925,6 +925,20 @@ export const IPExceptionApprovalStatus = {
 export type IPExceptionApprovalStatus = (typeof IPExceptionApprovalStatus)[keyof typeof IPExceptionApprovalStatus];
 
 // W74: the tables printed the raw code ("pending").
+/** What each Claude (MCP) connection scope allows, in the consent screen's terms. */
+const MCP_SCOPE_LABELS: Record<string, string> = {
+  'mcp:read': 'read records',
+  'mcp:write': 'create drafts and requests',
+  'mcp:finance': 'read finance totals',
+  'mcp:medical_screening': 'read medical screening status',
+};
+
+/** A connection's scopes as one phrase: "Read records, read finance totals". */
+export const describeMcpScopes = (scopes: readonly string[]): string => {
+  const phrase = scopes.map((scope) => MCP_SCOPE_LABELS[scope] ?? scope).join(', ');
+  return phrase.charAt(0).toUpperCase() + phrase.slice(1);
+};
+
 export const IP_EXCEPTION_STATUS_LABELS: Record<string, string> = {
   pending: 'Pending',
   approved: 'Approved',

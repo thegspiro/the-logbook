@@ -373,6 +373,7 @@ const AuditLogPage: React.FC = () => {
                       <span>
                         {entry.username || noActorLabel(entry)} · {entry.event_category}
                       </span>
+                      {entry.ip_address && <span className="break-all">From {entry.ip_address}</span>}
                     </span>
                   </button>
                   {expanded && (
@@ -402,13 +403,13 @@ const AuditLogPage: React.FC = () => {
                   <th scope="col" className="px-4 py-3">
                     Event
                   </th>
-                  <th scope="col" className="hidden px-4 py-3 md:table-cell">
+                  <th scope="col" className="px-4 py-3">
                     Category
                   </th>
                   <th scope="col" className="px-4 py-3">
                     User
                   </th>
-                  <th scope="col" className="hidden px-4 py-3 lg:table-cell">
+                  <th scope="col" className="px-4 py-3">
                     IP
                   </th>
                 </tr>
@@ -466,10 +467,7 @@ const AuditLogPage: React.FC = () => {
                             {entry.event_type}
                           </button>
                         </td>
-                        <td
-                          data-label="Category"
-                          className="text-theme-text-secondary hidden px-4 py-3 text-sm md:table-cell"
-                        >
+                        <td data-label="Category" className="text-theme-text-secondary px-4 py-3 text-sm">
                           {entry.event_category}
                         </td>
                         <td data-label="User" className="text-theme-text-secondary px-4 py-3 text-sm">
@@ -477,10 +475,7 @@ const AuditLogPage: React.FC = () => {
                             <span className="text-theme-text-muted italic">{noActorLabel(entry)}</span>
                           )}
                         </td>
-                        <td
-                          data-label="IP"
-                          className="text-theme-text-muted hidden px-4 py-3 font-mono text-sm break-all lg:table-cell"
-                        >
+                        <td data-label="IP" className="text-theme-text-muted px-4 py-3 font-mono text-sm break-all">
                           {entry.ip_address || '—'}
                         </td>
                       </tr>

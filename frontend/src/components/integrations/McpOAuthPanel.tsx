@@ -26,6 +26,7 @@ import type {
 import { getErrorMessage } from '../../utils/errorHandling';
 import { formatDateTime } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
+import { describeMcpScopes } from '../../constants/enums';
 import { useConfirm } from '../../contexts/ConfirmContext';
 
 interface McpOAuthPanelProps {
@@ -342,7 +343,7 @@ export const McpOAuthPanel: React.FC<McpOAuthPanelProps> = ({ onBusyChange, conf
                         {grant.member_name ?? 'Member'} · {grant.client_name}
                       </p>
                       <p className="text-theme-text-muted text-xs">
-                        {grant.scopes.join(' ')} · connected{' '}
+                        {describeMcpScopes(grant.scopes)} · connected{' '}
                         {grant.created_at ? formatDateTime(grant.created_at, tz) : '—'} ·{' '}
                         {grant.last_used_at ? `last used ${formatDateTime(grant.last_used_at, tz)}` : 'not used yet'}
                       </p>

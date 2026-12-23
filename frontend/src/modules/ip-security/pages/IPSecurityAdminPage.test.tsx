@@ -101,4 +101,13 @@ describe('IPSecurityAdminPage', () => {
     await user.click(await screen.findByRole('button', { name: /next/i }));
     await waitFor(() => expect(mockGetAll).toHaveBeenLastCalledWith(undefined, 50, 50));
   });
+
+  it('names the statuses in the filter the way the table does', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<IPSecurityAdminPage />);
+    await user.click(await screen.findByRole('tab', { name: /All Exceptions/ }));
+
+    expect(await screen.findByRole('option', { name: 'Approved' })).toHaveValue('approved');
+    expect(screen.queryByRole('option', { name: 'approved' })).not.toBeInTheDocument();
+  });
 });

@@ -28,7 +28,7 @@ export const ERROR_MAPPINGS: Record<string, ErrorMapping> = {
   CHECK_IN_NOT_AVAILABLE: {
     userMessage: 'Check-in is not currently available for this event.',
     troubleshootingSteps: [
-      'Check-in opens 1 hour before the event starts',
+      'Check-in opens at the time set for the event, usually 1 hour before it starts',
       'Check-in closes when the event ends',
       'Verify the current time matches the event schedule',
       'Ask an event officer if the event was ended early',

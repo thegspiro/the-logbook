@@ -6,7 +6,8 @@
  * clue which step each confirmed.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import { organizationService } from '../services/api';
 import type { SetupChecklistItem } from '../services/api';
@@ -53,5 +54,18 @@ describe('DepartmentSetupPage', () => {
     expect(screen.getByRole('button', { name: 'Mark Review Enabled Modules as not reviewed' })).toHaveTextContent(
       'Mark as not reviewed'
     );
+  });
+
+  it('keeps the steps on screen while one is being marked', async () => {
+    vi.mocked(organizationService.acknowledgeSetupChecklistItem).mockResolvedValue(undefined as never);
+    const user = userEvent.setup();
+    renderWithRouter(<DepartmentSetupPage />);
+    const mark = await screen.findByRole('button', { name: 'Mark Review Organization Settings as reviewed' });
+    vi.mocked(organizationService.getSetupChecklist).mockReturnValue(new Promise(() => {}));
+
+    await user.click(mark);
+
+    await waitFor(() => expect(organizationService.getSetupChecklist).toHaveBeenCalledTimes(2));
+    expect(screen.getByText('Review Enabled Modules')).toBeInTheDocument();
   });
 });

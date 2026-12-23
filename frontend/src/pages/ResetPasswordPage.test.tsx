@@ -153,4 +153,20 @@ describe('ResetPasswordPage', () => {
     await screen.findByRole('heading', { name: /too many attempts/i });
     expect(screen.getByRole('link', { name: /back to sign in/i })).toHaveClass('touch:min-h-11');
   });
+
+  it.each([
+    ['the server is down', { response: { status: 503, data: { detail: 'Service unavailable' } } }],
+    ['there is no connection', Object.assign(new Error('Network Error'), { isAxiosError: true, code: 'ERR_NETWORK' })],
+  ])('does not call the link invalid when %s, and checks again', async (_why, failure) => {
+    validateResetToken.mockRejectedValueOnce(failure);
+    const user = userEvent.setup();
+    openLink();
+
+    expect(await screen.findByRole('heading', { name: /could not check this link/i })).toBeInTheDocument();
+    expect(screen.queryByText(/invalid reset link/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByLabelText(/^new password/i)).toBeInTheDocument();
+  });
 });
