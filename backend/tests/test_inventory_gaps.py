@@ -29,6 +29,8 @@ from app.models.inventory import (
     ItemCondition,
     ItemIssuance,
     ItemStatus,
+    MaintenanceRecord,
+    MaintenanceType,
     NFPAInspectionDetail,
     RequestStatus,
     RequestType,
@@ -311,7 +313,7 @@ class TestRetirementNotificationQueued:
         wo, err = await svc.create_write_off_request(
             item_id=item.id,
             organization_id=org_id,
-            requested_by=user_id,
+            requested_by=member_id,
             reason="lost",
             description="Lost at a fire scene",
         )
@@ -757,7 +759,7 @@ class TestWriteOffReleasesHolders:
         wo, err = await svc.create_write_off_request(
             item_id=item.id,
             organization_id=org_id,
-            requested_by=user_id,
+            requested_by=member_id,
             reason="lost",
             description="Lost it",
         )
@@ -783,54 +785,34 @@ class TestWriteOffReleasesHolders:
         assert all(not a.is_active for a in result.scalars().all())
 
     @pytest.mark.asyncio
-    async def test_pool_issuances_closed_on_writeoff(
+    async def test_a_pool_item_is_not_written_off_whole(
         self, db_session, setup_org_and_user
     ):
+        """INV2-26, owner decision 2026-12-16: one request retired the whole
+        pool, including units still in members' hands."""
         org_id, user_id, member_id = setup_org_and_user
         svc = InventoryService(db_session)
         _, item = await _make_pool_item(svc, org_id, user_id)
 
-        await svc.issue_from_pool(
-            item_id=uuid.UUID(item.id),
-            user_id=uuid.UUID(member_id),
-            organization_id=uuid.UUID(org_id),
-            issued_by=uuid.UUID(user_id),
-            quantity=3,
-        )
-
         wo, err = await svc.create_write_off_request(
             item_id=item.id,
             organization_id=org_id,
-            requested_by=user_id,
+            requested_by=member_id,
             reason="damaged_beyond_repair",
             description="Crushed",
         )
-        assert err is None
-        review = (await svc.get_write_off_requests(org_id))[0]
-        await svc.review_write_off(
-            write_off_id=wo["id"],
-            organization_id=org_id,
-            reviewed_by=user_id,
-            decision="approved",
-            review_notes="Confirmed damage",
-            acknowledgement=True,
-            expected_item_status=review["current_status"],
-            expected_holder_signature=review["holder_signature"],
-        )
 
-        refreshed = await svc.get_item_by_id(uuid.UUID(item.id), uuid.UUID(org_id))
-        assert refreshed.quantity_issued == 0
+        assert wo is None
+        assert err is not None
+        assert "Pool items cannot be written off whole" in err
 
-        result = await db_session.execute(
-            select(ItemIssuance).where(ItemIssuance.item_id == item.id)
-        )
-        assert all(i.is_returned for i in result.scalars().all())
-
-    async def _approve_write_off(self, svc, org_id, user_id, item_id, reason):
+    async def _approve_write_off(
+        self, svc, org_id, user_id, member_id, item_id, reason
+    ):
         wo, err = await svc.create_write_off_request(
             item_id=item_id,
             organization_id=org_id,
-            requested_by=user_id,
+            requested_by=member_id,
             reason=reason,
             description="Written off",
         )
@@ -869,7 +851,7 @@ class TestWriteOffReleasesHolders:
         )
         assert err is None
 
-        await self._approve_write_off(svc, org_id, user_id, item.id, "lost")
+        await self._approve_write_off(svc, org_id, user_id, member_id, item.id, "lost")
 
         record = (
             await db_session.execute(
@@ -897,7 +879,7 @@ class TestWriteOffReleasesHolders:
         """App review B3 pass 7, INV2-19: ``retire_item`` clears ``active``
         and an approved "damaged beyond repair" write-off did not, so the
         written-off item still counted in the summary's totals."""
-        org_id, user_id, _ = setup_org_and_user
+        org_id, user_id, member_id = setup_org_and_user
         svc = InventoryService(db_session)
         item, _ = await svc.create_item(
             organization_id=uuid.UUID(org_id),
@@ -906,7 +888,7 @@ class TestWriteOffReleasesHolders:
         )
 
         await self._approve_write_off(
-            svc, org_id, user_id, item.id, "damaged_beyond_repair"
+            svc, org_id, user_id, member_id, item.id, "damaged_beyond_repair"
         )
 
         refreshed = await svc.get_item_by_id(uuid.UUID(item.id), uuid.UUID(org_id))
@@ -918,7 +900,7 @@ class TestWriteOffReleasesHolders:
         self, db_session, setup_org_and_user
     ):
         """A reviewer cannot retire an item using facts loaded before a change."""
-        org_id, user_id, _ = setup_org_and_user
+        org_id, user_id, member_id = setup_org_and_user
         svc = InventoryService(db_session)
         item, _ = await svc.create_item(
             organization_id=uuid.UUID(org_id),
@@ -928,7 +910,7 @@ class TestWriteOffReleasesHolders:
         wo, err = await svc.create_write_off_request(
             item_id=item.id,
             organization_id=org_id,
-            requested_by=user_id,
+            requested_by=member_id,
             reason="obsolete",
             description="End of life",
         )
@@ -949,6 +931,43 @@ class TestWriteOffReleasesHolders:
         assert err == "Item status or holder changed; refresh and review again"
         await db_session.refresh(item)
         assert item.status == ItemStatus.IN_MAINTENANCE
+
+    @pytest.mark.asyncio
+    async def test_open_maintenance_is_named_in_words(
+        self, db_session, setup_org_and_user
+    ):
+        org_id, user_id, _ = setup_org_and_user
+        svc = InventoryService(db_session)
+        item, _ = await svc.create_item(
+            organization_id=uuid.UUID(org_id),
+            item_data={"name": "Coat", "condition": "good", "status": "available"},
+            created_by=uuid.UUID(user_id),
+        )
+        db_session.add(
+            MaintenanceRecord(
+                organization_id=org_id,
+                item_id=item.id,
+                maintenance_type=MaintenanceType.ADVANCED_INSPECTION,
+                description="Annual NFPA check",
+                is_completed=False,
+            )
+        )
+        await db_session.flush()
+        _, err = await svc.create_write_off_request(
+            item_id=item.id,
+            organization_id=org_id,
+            requested_by=user_id,
+            reason="obsolete",
+            description="End of life",
+        )
+        assert err is None
+
+        review = (await svc.get_write_off_requests(org_id))[0]
+
+        assert (
+            review["open_maintenance_record"]
+            == "Advanced inspection — Annual NFPA check"
+        )
 
 
 # ── NFPA Inspection Write Path ─────────────────────────────────────

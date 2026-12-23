@@ -978,6 +978,9 @@ class TrainingReport(BaseModel):
     records: List[TrainingRecordResponse]
     requirements_met: List[UUID]
     requirements_pending: List[UUID]
+    # The department's membership tiers were malformed, so this report graded
+    # the member without any tier's training exemption.
+    tier_exemptions_unreadable: bool = False
 
 
 class RequirementProgress(BaseModel):

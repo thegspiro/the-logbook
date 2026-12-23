@@ -439,6 +439,33 @@ export function getPhaseGateWarning(error: unknown): string | null {
   return null;
 }
 
+/**
+ * Detect the server asking an officer to confirm corrected attendance times
+ * that are off the event's day, or longer than the event ran (HTTP 409 with a
+ * structured `correction_outside_event` detail). Returns the sentence to show
+ * before retrying with `confirm_outside_event`, or null for anything else.
+ */
+export function getCorrectionWarning(error: unknown): string | null {
+  const response = (
+    error as {
+      response?: {
+        status?: number;
+        data?: { detail?: { warning_type?: string; message?: string } };
+      };
+    }
+  )?.response;
+  const body = response?.data?.detail;
+  if (
+    response?.status === 409 &&
+    body &&
+    typeof body === 'object' &&
+    body.warning_type === 'correction_outside_event'
+  ) {
+    return body.message ?? 'These times do not match the event.';
+  }
+  return null;
+}
+
 /** One series session ahead of the member's training phase (EV-23). */
 export interface PhaseGateOccurrence {
   event_id: string;

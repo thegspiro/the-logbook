@@ -53,6 +53,10 @@ CONFLICT: ResponseMap = {
     409: _response("The record is no longer in a state that allows this action."),
 }
 
+UPLOAD_UNAVAILABLE: ResponseMap = {
+    503: _response("Files cannot be checked or stored right now."),
+}
+
 UNAUTHORIZED: ResponseMap = {
     401: _response("Missing or invalid API key."),
 }

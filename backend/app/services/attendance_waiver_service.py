@@ -84,6 +84,7 @@ from typing import (
     Iterable,
     List,
     Literal,
+    Mapping,
     Optional,
     Sequence,
     Set,
@@ -167,9 +168,8 @@ from app.services.file_storage_service import StoredFile
 from app.services.notifications_service import NotificationsService
 from app.services.requirement_override_service import holds_chief_position
 from app.services.training_compliance import (
-    ComplianceGrading,
-    _load_compliance_config,
     is_session_attendance,
+    load_compliance_grading,
     member_join_date,
     session_counts_for,
 )
@@ -215,7 +215,8 @@ _DEADLINE_OFFSETS = {
 
 
 # Where each action falls in a request's life, to order a log whose times tie.
-_ACTION_ORDER = {
+# The evaluation figures order a request's log by it too.
+WAIVER_ACTION_ORDER = {
     AttendanceWaiverAction.SUBMITTED: 0,
     AttendanceWaiverAction.WITHDRAWN: 1,
     AttendanceWaiverAction.APPROVED: 1,
@@ -418,9 +419,14 @@ def deadline_for(preset: str, event: Event) -> datetime:
 
     A request must arrive strictly before it.
     """
+    return deadline_from(preset, event.start_datetime, event.end_datetime)
+
+
+def deadline_from(preset: str, start: datetime, end: datetime) -> datetime:
+    """``deadline_for`` for a session known by its times alone."""
     if preset in _DEADLINE_OFFSETS:
-        return _utc(event.end_datetime) + _DEADLINE_OFFSETS[preset]
-    return _utc(event.start_datetime)
+        return _utc(end) + _DEADLINE_OFFSETS[preset]
+    return _utc(start)
 
 
 # An undecided request closes on its own (owner decision, 2026-11-13): "seven
@@ -963,10 +969,28 @@ class AttendanceWaiverService:
             .scalars()
             .all()
         )
-        covered = any(
-            ids is None or counting <= {str(i) for i in ids} for ids in waivers
-        )
+        covered = any(waiver_covers_session(ids, counting) for ids in waivers)
         return "waiver" if covered else None
+
+    async def counting_requirement_ids(
+        self, org_id: str, user_id: str, sessions: Mapping[str, date]
+    ) -> Dict[str, Set[str]]:
+        """For each session (event id and local day), the requirements it
+        counts toward for this member, as the card reads them. For the On leave
+        badge (``event_leave``), so the badge and the card cannot disagree."""
+        member = await self._member(org_id, user_id)
+        linked = await self._linked_requirement_ids(org_id, list(sessions))
+        graded = await self._graded_attendance_requirements(org_id, member)
+        joined = member_join_date(member)
+        return {
+            event_id: {
+                str(req.id)
+                for req in _counting_among(
+                    graded, linked.get(event_id, set()), day, joined
+                )
+            }
+            for event_id, day in sessions.items()
+        }
 
     async def _not_counted_refusal(
         self,
@@ -1113,9 +1137,7 @@ class AttendanceWaiverService:
             .scalars()
             .all()
         )
-        grading = ComplianceGrading.from_config(
-            await _load_compliance_config(self.db, org_id)
-        )
+        grading = await load_compliance_grading(self.db, org_id)
         return [
             req
             for req in grading.for_member(member, requirements).requirements
@@ -2966,7 +2988,9 @@ class AttendanceWaiverService:
             # before it hold whole seconds and can still tie; the lifecycle's
             # own order breaks those, as it always did.
             for log in actions.values():
-                log.sort(key=lambda a: (_utc(a.created_at), _ACTION_ORDER[a.action]))
+                log.sort(
+                    key=lambda a: (_utc(a.created_at), WAIVER_ACTION_ORDER[a.action])
+                )
         files: Dict[str, List[AttendanceWaiverAttachment]] = {}
         file_rows = await self.db.execute(
             select(AttendanceWaiverAttachment)
@@ -4317,6 +4341,14 @@ def _correction_keeps_decision(
     if _utc(request.event_start_snapshot) <= now:
         return True
     return local_date(event.start_datetime, tz) == request.session_date
+
+
+def waiver_covers_session(named: Optional[Iterable[Any]], counting: Set[str]) -> bool:
+    """Whether a training waiver covers a session: a blanket one always does,
+    and one naming requirements only when it names every requirement the
+    session counts toward (owner decision 2026-12-16)."""
+    ids = {str(i) for i in named or []}
+    return not ids or (bool(counting) and counting <= ids)
 
 
 def _counting_among(

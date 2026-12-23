@@ -72,7 +72,10 @@ const getStageRequirementHint = (applicant: Applicant): string | null => {
     }
     case StageType.REFERENCE_CHECK: {
       const count = 'required_count' in config ? config.required_count : 1;
-      return `Complete ${count} reference check${count === 1 ? '' : 's'} before advancing.`;
+      const required = 'require_all_before_advance' in config ? config.require_all_before_advance : true;
+      return required
+        ? `Record ${count} reference${count === 1 ? '' : 's'} who answered, under Reference Checks above, before advancing.`
+        : null;
     }
     case StageType.MEDICAL_SCREENING: {
       const screenings = 'required_screenings' in config ? config.required_screenings : [];
@@ -561,6 +564,15 @@ export const ApplicantActionPanels: React.FC<ApplicantActionPanelsProps> = ({
               </button>
             )}
           </div>
+        </div>
+      )}
+
+      {applicant.status === ApplicantStatus.ACTIVE && applicant.recruitment_hold === RecruitmentHold.STARTING && (
+        <div className="border-theme-surface-border border-t p-4">
+          <p className="alert-info text-sm" role="note">
+            This application was released from the recruitment pause, but its first stage has not been started yet. It
+            is tried again every hour, or you can advance the applicant yourself.
+          </p>
         </div>
       )}
 

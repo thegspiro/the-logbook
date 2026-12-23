@@ -96,6 +96,24 @@ describe('SettingsPage profile field limits', () => {
     expect(savedEmails().some((value) => value?.includes(' x'))).toBe(false);
   });
 
+  it.each([
+    ['Phone', '7', /enter a phone number/i, 'phone'],
+    ['Website', 'not a url', /enter a website address/i, 'website'],
+  ] as const)('holds back a malformed %s', async (label, typed, message, field) => {
+    mockGetProfile.mockResolvedValue(profile({ phone: '', website: '' }));
+    const user = userEvent.setup();
+    openSubPage('contact');
+
+    const input = await screen.findByLabelText(label);
+    await user.type(input, typed);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    for (const [sent] of mockUpdateProfile.mock.calls) {
+      expect((sent as Partial<OrganizationProfile>)[field]).not.toBe(typed);
+    }
+  });
+
   it('says nothing is saved while an address typed from empty is incomplete', async () => {
     const user = userEvent.setup();
     mockGetProfile.mockResolvedValue(profile({ email: '' }));

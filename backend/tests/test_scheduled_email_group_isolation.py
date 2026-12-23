@@ -73,16 +73,25 @@ class TestScheduledEmailRefreshesAfterRollback:
         db = MagicMock()
         db.execute = AsyncMock(
             side_effect=[
+                MagicMock(),  # closing any send an earlier run left half done
                 _query_result([item1, item2]),
                 _status_result(ScheduledEmailStatus.PENDING),
                 _status_result(ScheduledEmailStatus.PENDING),
             ]
         )
-        # item1: both the normal-path commit and the failure-recording
-        # commit inside the except block fail, forcing the rollback path.
-        # item2's single commit then succeeds.
+        # After the clean-up commit, each item commits SENDING before its send.
+        # item1: both the commit after the send and the failure-recording one
+        # inside the except block fail, forcing the rollback path. item2's
+        # commits then succeed.
         db.commit = AsyncMock(
-            side_effect=[Exception("flush failed"), Exception("still broken"), None]
+            side_effect=[
+                None,
+                None,
+                Exception("flush failed"),
+                Exception("still broken"),
+                None,
+                None,
+            ]
         )
         db.rollback = AsyncMock()
         db.refresh = AsyncMock()

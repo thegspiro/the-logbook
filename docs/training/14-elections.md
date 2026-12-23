@@ -503,7 +503,8 @@ templates". Delete one you no longer use first.
 Below is one draft before and after applying "Annual officer election", a
 template saved from a ranked-choice officer ballot. One item becomes four,
 which the confirmation warned about. The voting method changes from one choice
-per voter to ranked choice, which nothing warned about.
+per voter to ranked choice, which nothing warned about. The draft's winning
+rule is **Majority Required** in both.
 
 Before, on the draft's **Ballot** page and on its **Overview**:
 
@@ -605,11 +606,9 @@ themselves, the label goes away.
 - The nominee must be an active member of your department. Duplicates are
   refused.
 
-  > **Check it yourself (ELEC2-48, open):** two members nominating the same
-  > person for the same position at the same moment can both succeed, so the
-  > nominee is listed twice. Before you select **Close Nominations**, look over
-  > the **Candidates** section and remove any duplicate. (The owner decided on
-  > 2026-12-16 that a duplicate will be refused; not built yet.)
+  A member can be listed once for each position _(2026-12-22)_. A second
+  nomination, or adding the same member by hand, is refused, even when two
+  people do it at the same moment.
 
 - One member may have at most **10** pending nominations of other people in
   one election.
@@ -689,15 +688,11 @@ add or remove one.
 | You clear a candidate's statement                                 | It is cleared                                                                                                               |
 | A candidate declines                                              | The nomination is removed. They can be nominated again                                                                      |
 | A nominee declines after their votes were recorded                | Refused: "This nomination has recorded votes and can no longer be declined. Ask an election officer." _(2026-12-15)_        |
+| A write-in name gets votes                                        | Saved exactly as typed and counted                                                                                          |
 
-> **Check it yourself (ELEC2-49, open):** **Add Candidate** still works after
-> **Close Nominations** has frozen the slate, and while voting is open, even
-> though removing a candidate is refused at those stages. A candidate added
-> once voting is open is missing from every ballot already cast. Add a late
-> candidate only if your bylaws allow it, and before voting opens. (The owner
-> decided on 2026-12-16 that **Add Candidate** will be refused once the slate
-> is frozen or voting is open; not built yet.)
-> | A write-in name gets votes | Saved exactly as typed and counted |
+> **The slate is final once nominations close** _(#5568)_. **Add Candidate**
+> is refused after **Close Nominations** and while voting is open, as removing
+> a candidate is. To add a late name before voting opens, reopen nominations.
 
 ---
 
@@ -1407,14 +1402,10 @@ The form stays on the **Results** section after the election closes.
 either **Approve** or **Deny**, never both, whatever voting method the rest of
 the election uses _(2026-11-30)_.
 
-> **Check it yourself (ELEC2-30, open): a link carries the items it was sent
-> with.** The app judges a vote against who may vote right now. An emailed
-> link uses the items the member could vote on when the ballot was sent. So a
-> member removed from the meeting attendance after the send can still vote an
-> attendance-required item by link. Settle the attendance list before you
-> select **Send Ballot Emails**. (The owner decided on 2026-12-16 that links
-> will check eligibility at the moment of voting, as the app does; not built
-> yet.)
+> **A link checks who may vote right now** _(#5568)_, as the app does. A
+> member checked in after the send can vote an attendance-required item by
+> link, and one removed from the attendance cannot. A test ballot keeps the
+> items it was sent with.
 
 > **Why there is no picture of the emailed ballot.** Reaching it needs a live
 > ballot link, and The Logbook keeps those out of everyone's reach — including
@@ -1586,13 +1577,9 @@ Things to know:
   stays out of the certified results, and the close records a warning in the
   audit log.
 
-  > **Check it yourself (ELEC2-47, open):** if two officers select **Attest
-  > Count** on the same batch at the same moment, the batch can stay
-  > **Pending** with both confirmations on file. After the second officer
-  > confirms, check that the batch reads **Confirmed**. If it still reads
-  > **Pending** with enough confirmations listed, have a third officer attest
-  > before the election closes, or its votes stay out of the results. (Fix
-  > decided by the owner on 2026-12-16; not built yet.)
+  > Two officers who select **Attest Count** at the same moment are both
+  > counted _(#5568)_. A batch left **Pending** with every confirmation on
+  > file from before is confirmed when an officer next opens the list.
 
 - **Void Batch** stays available after the close _(2026-11-24)_, so a
   mis-keyed batch can still be corrected. The correction is marked on the
@@ -1814,19 +1801,16 @@ This panel appears once the election is open:
   another's.
 - **Ties are named**: "Tie — co-winners per policy" or "Tie — runoff round
   created". A tied motion reads "Tie — the motion fails; a tied question does
-  not carry" _(2026-12-16)_. When quorum was not met and closing still drafted
-  a runoff of a tied race, the emailed report reads "Tie — quorum was not met,
-  so no winner is declared; runoff round created" _(2026-12-16)_; before, it
-  left out that a runoff had been created.
+  not carry" _(2026-12-16)_. When quorum was not met, a tied race reads "Tie —
+  quorum was not met, so no winner is declared and the tie is not resolved",
+  and no runoff is created _(#5568)_.
 - **Motions read as motions in the emailed report** _(2026-12-05)_. An
   Approve or Deny item's leading row reads **Winner**, as on the screen,
   rather than **Elected**, and a line under it says **Motion passed** or
   **Motion failed**: passed exactly when Approve won, the same rule that sets
-  a membership applicant's pipeline status. A tie under **Declare all tied
-  candidates winners** reads **Motion failed** _(2026-12-16)_. A tie under
-  the other tie rules gets no verdict line; the tie line says how it will be
-  decided. When quorum was not met the line reads **Motion failed**, except
-  on a tie, which gets no verdict line.
+  a membership applicant's pipeline status. A tie reads **Motion failed**
+  under every tie rule. When quorum was not met the line reads **No valid vote
+  (quorum not met)** _(#5568)_.
 - **No winner yet** _(2026-12-16)_. A race waiting for a paper ballot count
   (see [When the ballot count is required](#recording-a-paper-tally)) reads
   "No winner yet — the number of paper ballots cast has not been entered for
@@ -1863,9 +1847,10 @@ pipeline status that ignored the item's winning rule and quorum. A closed
 election that met one of these cases now shows the corrected result, with no
 "revised" mark, because no correction was made to its votes. At close, a
 membership vote now sets the prospect's pipeline status from the result the
-screen shows. A status already set by an earlier close is not changed, and a
-correction after close (a void or a merge) does not update it; check the
-prospect's pipeline by hand after one.
+screen shows. _(#5568)_ Voiding a vote or a paper batch after close sets that
+status again from the corrected result, and creates a runoff if the correction
+leaves a tie or no majority. Merging a write-in after close does neither, so
+check the prospect's pipeline by hand after one.
 
 ### Who voted
 
@@ -1898,7 +1883,8 @@ you create it:
 | **Revote at the meeting**               | No winner; the race is flagged for a fresh vote                   |
 | **Chair decides per bylaws**            | No winner; the presiding officer breaks the tie under your bylaws |
 
-With any option except co-winners, the results flag the tie clearly, no
+The rule is for candidate races; a tied motion always fails (below). With any
+option except co-winners, the results flag the tie clearly, no
 winner is declared, and the close records the tie in the audit log.
 
 **Ranked-choice races tie too** _(2026-12-13)_. When the last two candidates
@@ -1942,10 +1928,9 @@ beside the notice that the results were not valid.
 
 ![Election results show that quorum was not met, so the tie is not resolved and no winner is declared](./images/14-36-tie-quorum-not-met.png)
 
-**A tied motion fails** _(2026-12-16)_. Under **Declare all tied candidates
-winners**, an Approve or Deny item that ties (5 to 5, say) has no winner: the
-results read _"Tie for (item) — the motion fails; a tied question does not
-carry."_, the emailed report prints **Motion failed**, the certified PDF prints
+**A tied motion fails** _(2026-12-16)_, whatever the tie rule _(#5568)_. An
+Approve or Deny item that ties (5 to 5, say) has no winner: the results read
+_"Tie for (item) — the motion fails; a tied question does not carry."_, the emailed report prints **Motion failed**, the certified PDF prints
 a tie notice saying the motion fails, and a membership vote marks the applicant
 not elected. The same goes for a motion
 whose own bar is 50% or less, where Approve and Deny could both clear it on an
@@ -1954,15 +1939,6 @@ Deny were marked winners, the report said **Motion passed** and the applicant
 was marked elected.
 
 ![A closed election's results with a motion tied five votes to five: the notice that the motion fails because a tied question does not carry, and Approve and Deny each marked Tied with neither marked the winner](./images/14-44-tied-motion-fails.png)
-
-> **Check it yourself (ELEC2-40, partly built):** under **Hold a runoff
-> round**, **Revote at the meeting** or **Chair decides per bylaws**, a tied
-> motion still reads as a tie to be decided by that rule, not as failed. The
-> owner decided on 2026-12-16 that a tie on an Approve or Deny item always
-> fails whatever the tie rule, and that a motion decided with no quorum will
-> read "No valid vote (quorum not met)"; neither part is built yet. Until it
-> is, treat a tied motion as failed under your meeting rules, whatever the
-> results say.
 
 > **Important.** Set the tie rule to match your bylaws **before** opening.
 > Choosing a tie-breaking rule after seeing the totals is exactly the argument
@@ -2040,6 +2016,8 @@ close (including an early close):
    groups, meeting link, attendees and overrides, and copies its
    candidate-selection items so ballots can be emailed. Its description names
    the tie or shortfall that caused it. It gets its own anonymity key.
+   A tie or a missing majority leads to a runoff. A failed quorum does not,
+   and neither do unfilled seats _(#5568)_.
 3. The election chain shows the order: Original → Runoff 1 → Runoff 2, up to
    **Maximum Runoff Rounds**. _(2026-11-24)_ Opening another round from the
    chain (or a clone) starts its page afresh. Before, the last election's
@@ -2158,7 +2136,7 @@ links to it:
 > with the anonymity key. Run any address-based investigation while voting is
 > open.
 
-![The Integrity & Audit section — the signature check verdict over the ballot box, with the deleted-vote and anomaly sections beneath](./images/14-19-forensics-report.png)
+![The Integrity & Audit section — the signature check verdict over the ballot box, with Void a Vote, the voiding history, the voting timeline, ballot tokens and the audit log beneath](./images/14-19-forensics-report.png)
 
 ### What if …?
 

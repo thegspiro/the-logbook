@@ -32,6 +32,12 @@ const LONG_DATE: Intl.DateTimeFormatOptions = { weekday: 'short', year: 'numeric
 
 /** The member's standing in words, from the grade's own flags. */
 function standing(item: MyScreeningItem): { text: string; tone: 'ok' | 'soon' | 'due' } {
+  if (item.awaiting_result_since) {
+    const visit = `Visit on ${formatCalendarDate(item.awaiting_result_since)}, waiting on the doctor`;
+    return item.is_compliant
+      ? { text: `Up to date. ${visit}`, tone: 'ok' }
+      : { text: `Not up to date yet. ${visit}`, tone: 'due' };
+  }
   if (item.is_compliant && item.in_grace_period) {
     return { text: `Past due ${formatCalendarDate(item.due_date)}, still in the grace period`, tone: 'soon' };
   }

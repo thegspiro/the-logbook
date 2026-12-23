@@ -676,26 +676,30 @@ const DocumentsPage: React.FC = () => {
             </button>
           </div>
         )}
-        {summary && (
+        {/* Drawn before its figures arrive: added afterwards, it pushed the
+            search box and folders down the page. */}
+        {(summary || !summaryError) && (
           <StatGrid columns={4} className="mb-8">
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Total Documents</p>
-              <p className="text-theme-text-primary mt-1 text-2xl font-bold">{summary.total_documents}</p>
+              <p className="text-theme-text-primary mt-1 text-2xl font-bold">{summary?.total_documents ?? '—'}</p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Folders</p>
-              <p className="mt-1 text-2xl font-bold text-amber-700 dark:text-amber-400">{summary.total_folders}</p>
+              <p className="mt-1 text-2xl font-bold text-amber-700 dark:text-amber-400">
+                {summary?.total_folders ?? '—'}
+              </p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Total Size</p>
               <p className="mt-1 text-2xl font-bold text-blue-700 dark:text-blue-400">
-                {formatFileSize(summary.total_size_bytes)}
+                {summary ? formatFileSize(summary.total_size_bytes) : '—'}
               </p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Added This Month</p>
               <p className="mt-1 text-2xl font-bold text-green-700 dark:text-green-400">
-                {summary.documents_this_month}
+                {summary?.documents_this_month ?? '—'}
               </p>
             </div>
           </StatGrid>

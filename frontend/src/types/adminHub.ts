@@ -15,6 +15,7 @@ export const AdminHubModule = {
   EVENTS: 'events',
   SCHEDULING: 'scheduling',
   STOREFRONT: 'storefront',
+  FINANCE: 'finance',
 } as const;
 export type AdminHubModule = (typeof AdminHubModule)[keyof typeof AdminHubModule];
 

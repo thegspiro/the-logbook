@@ -1059,6 +1059,9 @@ export interface LeaveOfAbsenceResponse {
   active: boolean;
   exempt_from_training_waiver: boolean;
   linked_training_waiver_id: string | null;
+  /** On create: the dates touched a leave the member was already on, and that
+   *  leave was extended instead of a second one being recorded. */
+  extended_existing?: boolean;
   created_at: string | null;
   updated_at: string | null;
 }

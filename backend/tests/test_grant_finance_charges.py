@@ -1475,14 +1475,14 @@ class TestPayment:
         await FinanceService(db_session).mark_pr_paid(
             pr.id,
             charging["org_id"],
-            actual_amount=D("95.00"),
+            actual_amount=D("88.00"),
             acted_by=charging["treasurer"].id,
         )
         line = await _line(db_session, charging["line"])
-        assert (line.amount_committed, line.amount_spent) == (D("0"), D("95.00"))
-        assert line.amount_remaining == D("505.00")
+        assert (line.amount_committed, line.amount_spent) == (D("0"), D("88.00"))
+        assert line.amount_remaining == D("512.00")
         (row,) = await _expenditures(db_session, charging["line"])
-        assert row.amount == D("95.00")
+        assert row.amount == D("88.00")
 
     async def test_issuing_a_grant_check_spends_and_voiding_removes_it(
         self, db_session, charging

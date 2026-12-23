@@ -11,14 +11,12 @@ Life member, and the compliance profile form's "junior" chip matched nobody.
 DB mocked; no MySQL.
 """
 
-import inspect
 from types import SimpleNamespace
 
 import pytest
 
 from app.services.membership_tier_service import MembershipTierService
-from app.services.training_compliance import _find_matching_profile
-from app.services.training_service import TrainingService
+from app.services.training_compliance import TierExemptions, _find_matching_profile
 
 pytestmark = pytest.mark.unit
 
@@ -63,15 +61,28 @@ class TestTierForMember:
         assert _tier_id(_member(None, None)) == "active"
 
 
-class TestTrainingReportUsesTheStatusLookup:
-    """The exemption block sits deep inside generate_training_report, which
-    is source-inspected for the same reason as its org-scoping guard in
-    test_training_service_user_scoping.py."""
+class TestTierExemptionsUseTheStatusLookup:
+    """One rule exempts a member everywhere, and it reads their status."""
+
+    EXEMPT_LIFE = {
+        "membership_tiers": {
+            "tiers": [
+                *(t for t in LADDER if t["id"] != "life"),
+                {
+                    "id": "life",
+                    "sort_order": 2,
+                    "benefits": {"training_exempt": True},
+                },
+            ]
+        }
+    }
 
     def test_the_exemption_tier_is_looked_up_by_member(self):
-        source = inspect.getsource(TrainingService.generate_training_report)
-        assert "tier_for_member(" in source
-        assert '"membership_type"' not in source
+        exemptions = TierExemptions.from_settings(self.EXEMPT_LIFE, "org")
+        requirement = SimpleNamespace(requirement_type="hours")
+        # A life member whose legacy membership_type is not a rung.
+        assert exemptions.exempts(_member("administrative", "life"), requirement)
+        assert not exemptions.exempts(_member("life", "active"), requirement)
 
 
 def _profile(membership_types, role_ids=None):

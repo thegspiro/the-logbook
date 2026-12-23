@@ -309,3 +309,21 @@ describe('SupplyExpiringPage — load failures and stale windows', () => {
     expect(screen.getByText('Ninety-day item')).toBeInTheDocument();
   });
 });
+
+describe('SupplyExpiringPage — a checklist several trucks share', () => {
+  it('opens the lots of one truck only', async () => {
+    mockCheckPermission.mockReturnValue(true);
+    const readyLots = [{ id: 'l1', lotNumber: 'A-1', quantity: 2, expirationDate: '2027-04-01', isExpired: false }];
+    mockGetSupplyExpiringItems.mockReset();
+    mockGetSupplyExpiringItems.mockResolvedValue({
+      items: [
+        { ...item, apparatusId: 'e1', apparatusName: 'Engine 1', readyStock: 2, readyLots },
+        { ...item, apparatusId: 'e2', apparatusName: 'Engine 2', readyStock: 2, readyLots },
+      ],
+    });
+    renderWithRouter(<SupplyExpiringPage />);
+    const toggles = await screen.findAllByRole('button', { name: /1 lot/ });
+    await userEvent.click(toggles[0] as HTMLElement);
+    expect(toggles.map((t) => t.getAttribute('aria-expanded'))).toEqual(['true', 'false']);
+  });
+});

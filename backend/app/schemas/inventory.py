@@ -19,6 +19,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.models.inventory_stock_movement import StockMovementReason
 from app.schemas.base import UTCDateTime, UTCResponseBase
 from app.schemas.column_bounds import (
     FLOAT32_MAX,
@@ -1002,7 +1003,21 @@ class InventoryLotBase(BaseModel):
     notes: Optional[FreeText] = None
 
 
-class InventoryLotCreate(InventoryLotBase):
+class StockRequestKey(BaseModel):
+    """The key a client repeats when it resends the same stock change.
+
+    64 characters, not the column's 100: a batch adds each line's number.
+    """
+
+    idempotency_key: str = Field(
+        ...,
+        min_length=1,
+        max_length=64,
+        description="Unique per change; a resend with the same key applies once",
+    )
+
+
+class InventoryLotCreate(StockRequestKey, InventoryLotBase):
     """Schema for adding a stock lot to an item."""
 
 
@@ -1016,7 +1031,7 @@ class InventoryLotBulkEntry(InventoryLotBase):
     quantity: int = Field(..., ge=1, le=INT32_MAX)
 
 
-class InventoryLotBulkCreate(BaseModel):
+class InventoryLotBulkCreate(StockRequestKey):
     """A whole delivery entered at once, one lot per item line."""
 
     entries: List[InventoryLotBulkEntry] = Field(..., min_length=1, max_length=200)
@@ -1028,8 +1043,22 @@ class InventoryLotUpdate(BaseModel):
     lot_number: Optional[str] = Field(None, max_length=100)
     expiration_date: Optional[date] = None
     quantity: Optional[int] = Field(None, ge=0, le=INT32_MAX)
+    expected_quantity: Optional[int] = Field(
+        None,
+        ge=0,
+        le=INT32_MAX,
+        description="The quantity the editor loaded; required with quantity",
+    )
     received_date: Optional[date] = None
     notes: Optional[FreeText] = None
+
+    @model_validator(mode="after")
+    def _quantity_names_what_it_replaces(self) -> "InventoryLotUpdate":
+        if self.quantity is not None and self.expected_quantity is None:
+            raise ValueError(
+                "Send expected_quantity, the quantity you loaded, with quantity"
+            )
+        return self
 
 
 class InventoryLotResponse(InventoryLotBase):
@@ -1054,6 +1083,34 @@ class ExpiringLotResponse(InventoryLotResponse):
     days_until_expiration: Optional[int] = None
     # Under an active recall: listed whatever its date, and counted apart.
     recalled: bool = False
+
+
+class StockMovementResponse(UTCResponseBase):
+    """One change to an on-hand count. ``lot_id`` is empty for the item's own."""
+
+    id: UUID
+    lot_id: Optional[UUID] = None
+    lot_number: Optional[str] = None
+    reason: StockMovementReason
+    quantity_before: int
+    quantity_after: int
+    # Who it was issued to or came back from; empty once that member is deleted.
+    member_name: Optional[str] = None
+    # Who made the change; empty when no path named one, or they were deleted.
+    actor_name: Optional[str] = None
+    detail: Optional[str] = None
+    moved_at: datetime
+
+    model_config = _response_config
+
+
+class StockMovementListResponse(BaseModel):
+    """A page of an item's stock ledger, newest first."""
+
+    items: List[StockMovementResponse]
+    total: int
+    skip: int
+    limit: int
 
 
 # ============================================
@@ -1132,7 +1189,7 @@ class UnassignItemRequest(BaseModel):
 # ============================================
 
 
-class ItemIssuanceCreate(BaseModel):
+class ItemIssuanceCreate(StockRequestKey):
     """Schema for issuing units from a pool item to a member"""
 
     user_id: UUID
@@ -1146,7 +1203,7 @@ class ItemIssuanceCreate(BaseModel):
     )
 
 
-class ItemIssuanceReturnRequest(BaseModel):
+class ItemIssuanceReturnRequest(StockRequestKey):
     """Schema for returning issued units back to the pool"""
 
     return_condition: Optional[ReturnConditionLiteral] = None
@@ -1736,7 +1793,7 @@ class BatchScanItem(BaseModel):
         return self
 
 
-class DistributeItemsRequest(BaseModel):
+class DistributeItemsRequest(StockRequestKey):
     """Request to distribute multiple scanned items to a member at once."""
 
     user_id: UUID
@@ -1784,10 +1841,13 @@ class InventoryTransferRequest(BaseModel):
 class InventoryTransferResponse(BaseModel):
     item_id: UUID
     old_record_id: UUID
-    new_record_id: UUID
+    # None when the item came back unserviceable and was quarantined instead of
+    # handed on.
+    new_record_id: Optional[UUID] = None
     old_holder_id: UUID
     new_holder_id: UUID
     holding_type: Literal["assignment", "checkout"]
+    quarantined: bool = False
 
 
 class DistributeItemsResponse(BaseModel):
@@ -1816,7 +1876,7 @@ class BatchReturnItem(BaseModel):
     )
 
 
-class BatchReturnRequest(BaseModel):
+class BatchReturnRequest(StockRequestKey):
     """Request to return multiple scanned items from a member at once"""
 
     user_id: UUID
@@ -2425,7 +2485,7 @@ class BulkIssuanceTarget(BaseModel):
     issue_reason: Optional[FreeText] = None
 
 
-class BulkIssuanceRequest(BaseModel):
+class BulkIssuanceRequest(StockRequestKey):
     """Issue a pool item to multiple members at once."""
 
     targets: List[BulkIssuanceTarget] = Field(
@@ -2529,6 +2589,18 @@ class IssuanceChargeRequest(BaseModel):
         ge=0,
         description="Amount to charge (defaults to unit_cost_at_issuance)",
         le=MONEY_MAX,
+    )
+    reason: Optional[FreeText] = Field(
+        None, description="Required to change a charge already applied"
+    )
+    expected_amount: Optional[Decimal] = Field(
+        None,
+        ge=0,
+        le=MONEY_MAX,
+        description=(
+            "Required to change a charge already applied: its amount as shown "
+            "to the officer. Refused with 409 if the charge is now another amount"
+        ),
     )
 
 
@@ -2948,7 +3020,7 @@ class KitIssuePlanResponse(BaseModel):
     lines: List[KitIssuePlanLine] = []
 
 
-class KitIssueRequest(BaseModel):
+class KitIssueRequest(StockRequestKey):
     """Optional quartermaster size choices when issuing a kit.
 
     Maps a kit line id to the inventory row chosen for it. Lines left out use

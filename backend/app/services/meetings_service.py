@@ -23,6 +23,7 @@ from app.models.meeting import (
     MeetingStatus,
     MeetingType,
 )
+from app.models.minute import MeetingMinutes, MinutesStatus
 from app.models.user import User
 from app.services.agenda_document_access import openable_document_ids
 from app.utils.agenda_items import normalize_agenda_items
@@ -41,6 +42,11 @@ from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 APPROVED_MEETING_DELETE_REFUSAL = (
     "An approved meeting cannot be deleted. Its attendance is part of the "
     "department's record and counts toward membership tier eligibility."
+)
+
+APPROVED_ATTENDANCE_LOCKED = (
+    "This meeting is approved, so its attendance is locked. Reopen it with a "
+    "reason to correct the attendance, then approve it again."
 )
 
 
@@ -420,7 +426,8 @@ class MeetingsService:
     ) -> Tuple[bool, Optional[str]]:
         """Delete a meeting and all its attendees/action items.
 
-        An approved meeting is refused with ``MeetingDeleteRefusedError``.
+        An approved meeting is refused with ``MeetingDeleteRefusedError``, and
+        so is one reopened for a correction, which keeps its approval stamp.
         Its attendees cascade away with it, and attendance counts toward
         membership tier eligibility (``membership_tier_service``); once the
         minutes are approved that attendance is the settled record, so
@@ -431,7 +438,7 @@ class MeetingsService:
         meeting = await self.get_meeting_by_id(meeting_id, organization_id)
         if not meeting:
             return False, "Meeting not found"
-        if meeting.status == MeetingStatus.APPROVED:
+        if meeting.status == MeetingStatus.APPROVED or meeting.approved_at:
             raise MeetingDeleteRefusedError(APPROVED_MEETING_DELETE_REFUSAL)
         try:
             await self.db.delete(meeting)
@@ -472,6 +479,72 @@ class MeetingsService:
             await self.db.rollback()
             return None, str(e)
 
+    async def reopen_meeting(
+        self, meeting_id: UUID, organization_id: UUID | str
+    ) -> Tuple[Optional[Meeting], Optional[Dict[str, Any]], Optional[str]]:
+        """Return an approved meeting to pending approval for a correction.
+
+        MM6-19: attendance on an approved meeting is locked, and this is how a
+        wrong roll is put right. The approval stamp is kept until the meeting
+        is approved again, because it is what still refuses a delete: the
+        attendance the approval settled must not go with the meeting while a
+        correction is under way.
+
+        Returns the meeting, the approval it had (for the audit trail) and an
+        error.
+        """
+        meeting = await self._lock_meeting(meeting_id, organization_id)
+        if not meeting:
+            return None, None, "Meeting not found"
+        if meeting.status != MeetingStatus.APPROVED:
+            return None, None, "Only an approved meeting can be reopened"
+
+        approved_minutes = await self.db.execute(
+            select(MeetingMinutes.id)
+            .where(
+                MeetingMinutes.meeting_id == str(meeting.id),
+                MeetingMinutes.organization_id == str(organization_id),
+                MeetingMinutes.status == MinutesStatus.APPROVED,
+            )
+            .limit(1)
+        )
+        if approved_minutes.scalar_one_or_none() is not None:
+            return (
+                None,
+                None,
+                "This meeting was approved with its minutes. Reopen the minutes "
+                "instead, which reopens the meeting with them.",
+            )
+
+        prior = {
+            "previous_approved_by": meeting.approved_by,
+            "previous_approved_at": (
+                meeting.approved_at.isoformat() if meeting.approved_at else None
+            ),
+        }
+        meeting.status = MeetingStatus.PENDING_APPROVAL
+        await self.db.commit()
+        await self.db.refresh(meeting)
+        return meeting, prior, None
+
+    async def _lock_meeting(
+        self, meeting_id: UUID | str, organization_id: UUID | str
+    ) -> Optional[Meeting]:
+        """The meeting, read under a row lock.
+
+        An attendance edit is allowed by the meeting's status, so it must not
+        be judged on a status an approval is replacing at the same moment
+        (CLAUDE.md pitfall #27).
+        """
+        result = await self.db.execute(
+            select(Meeting)
+            .where(Meeting.id == str(meeting_id))
+            .where(Meeting.organization_id == str(organization_id))
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalar_one_or_none()
+
     # ============================================
     # Attendee Management
     # ============================================
@@ -484,11 +557,13 @@ class MeetingsService:
         recorded_by: Optional[UUID | str] = None,
     ) -> Tuple[Optional[MeetingAttendee], Optional[str]]:
         """Add an attendee to a meeting, recording ``recorded_by`` as the
-        secretary who entered it."""
+        secretary who entered it. Refused on an approved meeting (MM6-19)."""
         try:
-            meeting = await self.get_meeting_by_id(meeting_id, organization_id)
+            meeting = await self._lock_meeting(meeting_id, organization_id)
             if not meeting:
                 return None, "Meeting not found"
+            if meeting.status == MeetingStatus.APPROVED:
+                return None, APPROVED_ATTENDANCE_LOCKED
 
             # Verify the attendee belongs to the same organization
             attendee_user_id = attendee_data.get("user_id")
@@ -530,8 +605,13 @@ class MeetingsService:
     async def remove_attendee(
         self, meeting_id: UUID, attendee_id: UUID, organization_id: UUID | str
     ) -> Tuple[bool, Optional[str]]:
-        """Remove an attendee from a meeting"""
+        """Remove an attendee from a meeting that is not approved (MM6-19)"""
         try:
+            meeting = await self._lock_meeting(meeting_id, organization_id)
+            if not meeting:
+                return False, "Attendee not found"
+            if meeting.status == MeetingStatus.APPROVED:
+                return False, APPROVED_ATTENDANCE_LOCKED
             result = await self.db.execute(
                 select(MeetingAttendee)
                 .where(MeetingAttendee.id == str(attendee_id))

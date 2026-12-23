@@ -202,7 +202,9 @@ const SupplyExpiringPage: React.FC = () => {
 
   const renderItem = (item: SupplyExpiringItem) => {
     const days = item.daysUntilExpiration;
-    const lotsOpen = openLots.has(item.templateItemId);
+    // A checklist several trucks share lists one position once per truck.
+    const rowKey = `${item.templateItemId}:${item.apparatusId ?? ''}`;
+    const lotsOpen = openLots.has(rowKey);
     const details = [
       item.apparatusName && sortBy !== 'apparatus' ? item.apparatusName : null,
       item.compartmentName ?? null,
@@ -211,7 +213,7 @@ const SupplyExpiringPage: React.FC = () => {
     ].filter((part): part is string => Boolean(part));
     return (
       <li
-        key={item.templateItemId}
+        key={rowKey}
         className={`rounded-lg border px-3 py-2.5 ${
           item.isExpired
             ? 'border-red-300 bg-red-50 dark:border-red-900/50 dark:bg-red-900/10'
@@ -269,7 +271,7 @@ const SupplyExpiringPage: React.FC = () => {
             {item.readyLots.length > 0 && (
               <button
                 type="button"
-                onClick={() => toggleLots(item.templateItemId)}
+                onClick={() => toggleLots(rowKey)}
                 aria-expanded={lotsOpen}
                 className="text-theme-text-muted hover:text-theme-text-primary touch:min-h-11 inline-flex items-center gap-0.5 text-xs whitespace-nowrap"
               >

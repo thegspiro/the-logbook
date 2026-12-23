@@ -11,7 +11,7 @@
  * published but is on no page; nothing has to run for it to appear.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import toast from 'react-hot-toast';
 import { Plus } from 'lucide-react';
@@ -66,6 +66,12 @@ const canBeTimed = (post: PublicSitePost | 'new'): boolean =>
 /** The post being edited, or 'new' while one is being written. */
 type Editing = PublicSitePost | 'new' | null;
 
+/** A post written since the last page was read shifts the next one down. */
+const appendNew = (rows: PublicSitePost[], next: PublicSitePost[]): PublicSitePost[] => {
+  const seen = new Set(rows.map((post) => post.id));
+  return [...rows, ...next.filter((post) => !seen.has(post.id))];
+};
+
 const PublicWebsiteNewsPage: React.FC = () => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
@@ -74,18 +80,36 @@ const PublicWebsiteNewsPage: React.FC = () => {
   const [newsPageOn, setNewsPageOn] = useState<boolean | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
   const [values, setValues] = useState<EditorValues>(BLANK);
   const [focusKey, setFocusKey] = useState(0);
   const { errors, formError, summary, clear, setError, setErrors, setFromApiError, focusFirst } =
     useFieldErrors(FIELDS);
 
-  const load = useCallback(async () => {
-    const [list, settings] = await Promise.all([listPublicSitePosts(), getPublicSiteSettings()]);
-    setPosts(list.posts);
-    setTotal(list.total);
-    setNewsPageOn(settings.enabled && settings.show_news);
+  // How many posts the officer has paged down to. A save re-reads all of them,
+  // so an old post edited on page two is still on screen afterwards.
+  const shown = useRef(0);
+
+  const show = useCallback((rows: PublicSitePost[], count: number) => {
+    shown.current = rows.length;
+    setPosts(rows);
+    setTotal(count);
   }, []);
+
+  const load = useCallback(async () => {
+    const [first, settings] = await Promise.all([listPublicSitePosts(), getPublicSiteSettings()]);
+    let page = first;
+    let rows = first.posts;
+    while (page.posts.length > 0 && rows.length < Math.min(shown.current, page.total)) {
+      page = await listPublicSitePosts(rows.length);
+      const grown = appendNew(rows, page.posts);
+      if (grown.length === rows.length) break;
+      rows = grown;
+    }
+    show(rows, page.total);
+    setNewsPageOn(settings.enabled && settings.show_news);
+  }, [show]);
 
   useEffect(() => {
     let cancelled = false;
@@ -96,6 +120,19 @@ const PublicWebsiteNewsPage: React.FC = () => {
       cancelled = true;
     };
   }, [load]);
+
+  const loadMore = async () => {
+    if (!posts) return;
+    setLoadingMore(true);
+    try {
+      const page = await listPublicSitePosts(posts.length);
+      show(appendNew(posts, page.posts), page.total);
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Unable to load more posts'));
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const valuesOf = (post: PublicSitePost): EditorValues => ({
     title: post.title,
@@ -320,9 +357,19 @@ const PublicWebsiteNewsPage: React.FC = () => {
         )}
 
         {total > posts.length && (
-          <p className="text-theme-text-muted text-sm" role="note">
-            Showing the newest {posts.length} of {total} posts.
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-theme-text-muted text-sm" role="note">
+              Showing the newest {posts.length} of {total} posts.
+            </p>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={busy || loadingMore}
+              onClick={() => void loadMore()}
+            >
+              {loadingMore ? 'Loading…' : 'Load more'}
+            </button>
+          </div>
         )}
       </div>
 

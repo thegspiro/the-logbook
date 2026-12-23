@@ -59,6 +59,7 @@ import {
   QrCode,
   Repeat,
   StopCircle,
+  Truck,
   Unlock,
   UserRound,
   Zap,
@@ -433,6 +434,17 @@ export const EventDetailPage: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, canManageAttendance, canViewAttendees]);
 
+  // Quietly: fetchEvent shows the page's loading state, which would close the
+  // crew card the member just acted on. A failed read leaves the page as it was.
+  const refreshAfterSeatChange = async () => {
+    if (!eventId) return;
+    try {
+      setEvent(await eventService.getEvent(eventId));
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Your seat was saved, but this page could not be refreshed.'));
+    }
+  };
+
   const fetchEvent = async () => {
     if (!eventId) return;
 
@@ -648,6 +660,8 @@ export const EventDetailPage: React.FC = () => {
     const ids = notRsvpd.map((m) => m.id);
     const nameById = new Map(notRsvpd.map((m) => [m.id, `${m.first_name} ${m.last_name}`.trim()]));
     let createdCount = 0;
+    // Answered since the page loaded: left as they are.
+    let skippedCount = 0;
     const rowErrors: Array<{ user_id: string; error: string }> = [];
     let batchFailure: { message: string; notAttempted: number } | null = null;
 
@@ -661,6 +675,7 @@ export const EventDetailPage: React.FC = () => {
         try {
           const result = await eventService.bulkAddAttendees(eventId, batch, 'going');
           createdCount += result.created_count;
+          skippedCount += result.skipped_count;
           rowErrors.push(...result.errors);
         } catch (err) {
           batchFailure = {
@@ -672,7 +687,12 @@ export const EventDetailPage: React.FC = () => {
       }
 
       if (createdCount > 0 || (rowErrors.length === 0 && !batchFailure)) {
-        toast.success(`Added ${createdCount} members to the event`);
+        toast.success(
+          `Added ${pluralize(createdCount, 'member', 'members')} to the event` +
+            (skippedCount > 0
+              ? `. ${pluralize(skippedCount, 'member had', 'members had')} already responded and ${skippedCount === 1 ? 'was' : 'were'} left as they are.`
+              : '')
+        );
       }
       if (rowErrors.length > 0) {
         const shown = rowErrors
@@ -691,7 +711,7 @@ export const EventDetailPage: React.FC = () => {
         );
       }
 
-      if (createdCount > 0) {
+      if (createdCount > 0 || skippedCount > 0) {
         await fetchRSVPs();
         await fetchStats();
         await fetchEligibleMembers();
@@ -973,7 +993,12 @@ export const EventDetailPage: React.FC = () => {
     if (event) {
       // Prefer recorded official times, using the schedule until they are recorded.
       setActualStartTime(formatForDateTimeInput(event.actual_start_time ?? event.start_datetime, tz));
-      setActualEndTime(formatForDateTimeInput(event.actual_end_time ?? event.end_datetime, tz));
+      // Saving an end closes attendance, so an event still running opens with
+      // the end blank: an officer correcting a late start closed check-in on
+      // everybody (EV2-13).
+      const isOver = new Date(event.end_datetime) < new Date();
+      const end = event.actual_end_time ?? (isOver ? event.end_datetime : null);
+      setActualEndTime(end ? formatForDateTimeInput(end, tz) : '');
     }
     setShowRecordTimesModal(true);
     setSubmitError(null);
@@ -1092,12 +1117,19 @@ export const EventDetailPage: React.FC = () => {
   // permitted". A member may always tell the department they are coming.
   // is_draft is included because the API refuses drafts outright, and an
   // enabled button that always 400s is worse than an absent one.
-  const canRSVP =
+  // A crew seat answers the RSVP (AP2-24): the page shows the seat in place of
+  // asking, and giving it up is done on the crew card.
+  const crewSeat = event.user_crew_seat ?? null;
+  const rsvpOpen =
     !event.is_cancelled &&
     !event.is_draft &&
     !isPastEvent &&
     !isAttendanceFinalized &&
     (!event.rsvp_deadline || new Date(event.rsvp_deadline) > new Date());
+  const canRSVP = !crewSeat && rsvpOpen;
+  // The seat settles that they are coming, not who comes with them.
+  const canChangeGuests =
+    Boolean(crewSeat) && rsvpOpen && event.allow_guests === true && event.user_rsvp_status === RSVPStatusEnum.GOING;
   const onLeaveUnanswered = Boolean(event.user_on_leave) && !event.user_rsvp_status;
   // The QR code exists to check in, so it goes when checking in stops being
   // possible. The close comes from the backend's window rather than the
@@ -1351,7 +1383,33 @@ export const EventDetailPage: React.FC = () => {
             </>
           }
           actions={
-            event.is_cancelled ? undefined : (
+            event.is_cancelled ? (
+              // Nothing about it can change, but it can be scheduled afresh or
+              // cleared away (EV2-14). The API refuses to delete one whose
+              // attendance is finalized.
+              canManage && (
+                <div className="flex flex-wrap gap-2 sm:justify-end sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={() => void handleDuplicateEvent()}
+                    disabled={submitting}
+                    className="btn-secondary text-sm font-medium"
+                  >
+                    Duplicate Event
+                  </button>
+                  {!isAttendanceFinalized && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDeleteConfirm(true)}
+                      disabled={submitting}
+                      className="btn-secondary text-sm font-medium text-red-700 dark:text-red-300"
+                    >
+                      Delete Event
+                    </button>
+                  )}
+                </div>
+              )
+            ) : (
               // Capped so the actions wrap onto a second row rather than
               // squeezing the event's name into a narrow column beside them.
               <div className="relative flex flex-wrap gap-2 sm:max-w-xl sm:justify-end sm:gap-3">
@@ -1397,6 +1455,12 @@ export const EventDetailPage: React.FC = () => {
                 {/* On leave that day: shown, not asked whether they are going;
                     they may still answer (owner decision 2026-12-01). */}
                 {onLeaveUnanswered && <OnLeaveBadge />}
+                {crewSeat && !event.is_cancelled && !isPastEvent && (
+                  <span className="badge inline-flex items-center gap-1.5 bg-green-500/10 text-sm text-green-800 dark:text-green-300">
+                    <Truck className="h-4 w-4" aria-hidden="true" />
+                    You&apos;re on the crew: {crewSeat}
+                  </span>
+                )}
                 {canRSVP && (
                   <button
                     onClick={rsvpForm.openModal}
@@ -2123,8 +2187,13 @@ export const EventDetailPage: React.FC = () => {
                   {event.user_rsvp_status && (
                     <div className="card p-6">
                       <h2 className="text-theme-text-primary mb-4 text-lg font-medium">Your RSVP</h2>
-                      <div className="flex items-center space-x-4">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                         <RSVPStatusBadge status={event.user_rsvp_status} />
+                        {crewSeat && (
+                          <span className="text-theme-text-secondary text-sm">
+                            On the crew: {crewSeat}. To change your answer, give up the seat under Apparatus &amp; Crew.
+                          </span>
+                        )}
                         {canRSVP && (
                           <button
                             onClick={rsvpForm.openModal}
@@ -2133,9 +2202,22 @@ export const EventDetailPage: React.FC = () => {
                             Change RSVP
                           </button>
                         )}
+                        {canChangeGuests && (
+                          <button
+                            onClick={rsvpForm.openModal}
+                            className="touch:min-h-11 text-sm text-red-700 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300"
+                          >
+                            Change guests
+                          </button>
+                        )}
                       </div>
                       {event.user_rsvp_status === RSVPStatusEnum.WAITLISTED &&
-                        (event.user_waitlist_exceeds_capacity ? (
+                        (event.user_waitlist_held_for_guests ? (
+                          <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">
+                            This event no longer takes guests, so your party keeps its place on the waitlist but
+                            won&apos;t be moved up. Remove your guests from your response to be next in turn.
+                          </p>
+                        ) : event.user_waitlist_exceeds_capacity ? (
                           /* Promotion passes this party over, so promising them a
                              spot would be a promise the server will never keep.
                              Arises when an organizer lowers the cap below a party
@@ -2235,7 +2317,11 @@ export const EventDetailPage: React.FC = () => {
                       nothing on an ordinary event; asked only of someone who could
                       take or assign a seat. */}
                   {(checkPermission('apparatus_events.signup') || checkPermission('apparatus_events.manage')) && (
-                    <EventApparatusCrewCard eventId={event.id} timezone={tz} />
+                    <EventApparatusCrewCard
+                      eventId={event.id}
+                      timezone={tz}
+                      onMySeatChange={() => void refreshAfterSeatChange()}
+                    />
                   )}
                   {/* Volunteers for an outreach event: its own signup sheet, or the
                       request's when it was scheduled from one. */}
@@ -2364,6 +2450,7 @@ export const EventDetailPage: React.FC = () => {
         {rsvpForm.showRSVPModal && (
           <EventRSVPModal
             event={event}
+            crewSeat={crewSeat}
             rsvpStatus={rsvpForm.rsvpStatus}
             onRsvpStatusChange={rsvpForm.setRsvpStatus}
             guestCount={rsvpForm.guestCount}
@@ -2586,6 +2673,16 @@ export const EventDetailPage: React.FC = () => {
                   // does not quietly revert to the org default. Assigned
                   // unconditionally: null is the inherit state, not an absence.
                   templateData.attendee_visibility = event.attendee_visibility ?? null;
+                  // A restricted meeting's template keeps who it is for and
+                  // how members attend. Positions only: members added to or
+                  // left out of this date belong to it, not to the template.
+                  if (event.is_restricted) {
+                    templateData.is_restricted = true;
+                    templateData.audience_position_ids = [...(event.audience_position_ids ?? [])];
+                  }
+                  if (event.attendance_mode) templateData.attendance_mode = event.attendance_mode;
+                  if (event.attendance_mode !== 'in_person' && event.virtual_meeting_url)
+                    templateData.virtual_meeting_url = event.virtual_meeting_url;
                   if (event.check_in_window_type) templateData.check_in_window_type = event.check_in_window_type;
                   if (event.check_in_minutes_before != null)
                     templateData.check_in_minutes_before = event.check_in_minutes_before;

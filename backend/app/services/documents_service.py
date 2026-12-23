@@ -33,7 +33,10 @@ from app.models.document import (
     FACILITY_ACCESS_PERMISSIONS,
     FACILITY_FOLDER_PERMISSIONS,
     FACILITY_SUB_FOLDERS,
+    FORM_DOCUMENT_SOURCE_TYPE,
     HISTORY_DOCUMENT_SOURCE_TYPE,
+    MODULE_OWNED_SOURCE_TYPES,
+    SENSITIVE_FORM_UPLOADS_FOLDER_PERMISSIONS,
     Document,
     DocumentFolder,
     DocumentStatus,
@@ -1564,12 +1567,13 @@ class DocumentsService:
             catalogued = await self.db.execute(
                 select(Document.id).where(
                     Document.id.in_(document_ids),
-                    Document.source_type == HISTORY_DOCUMENT_SOURCE_TYPE,
+                    Document.source_type.in_(MODULE_OWNED_SOURCE_TYPES),
                 )
             )
             if catalogued.scalars().first() is not None:
                 raise ValueError(
-                    "This folder contains a document catalogued in History. "
+                    "This folder contains a document catalogued in History or "
+                    "sent with a form response. "
                     "Delete it there."
                 )
 
@@ -2267,6 +2271,10 @@ class DocumentsService:
             # Every deletion path ends here (the Documents screen, apparatus,
             # facilities), so History's documents are protected in one place.
             raise ValueError("This document is catalogued in History. Delete it there.")
+        if document.source_type == FORM_DOCUMENT_SOURCE_TYPE:
+            raise ValueError(
+                "This file belongs to a form response. Delete the response in Forms."
+            )
 
         file_path = document.file_path
         # A facility record can reference this document without a foreign
@@ -3461,6 +3469,94 @@ class DocumentsService:
             .where(DocumentFolder.id == folder.id)
             .with_for_update(read=True)
         )
+        return folder
+
+    FORM_UPLOADS_ROOT_SLUG = "form-uploads"
+    SENSITIVE_FORM_UPLOADS_SLUG = "sensitive-answers"
+
+    async def _form_uploads_folder(
+        self, organization_id: UUID | str, parent_id: Optional[str], *, lock: bool
+    ) -> Optional[DocumentFolder]:
+        """The Form Uploads root, or with *parent_id* its sensitive sub-folder."""
+        query = (
+            select(DocumentFolder)
+            .where(DocumentFolder.organization_id == str(organization_id))
+            .where(DocumentFolder.is_system.is_(True))
+            .order_by(DocumentFolder.id)
+            .limit(1)
+        )
+        if parent_id is None:
+            query = query.where(
+                DocumentFolder.slug == self.FORM_UPLOADS_ROOT_SLUG,
+                DocumentFolder.parent_id.is_(None),
+            )
+        else:
+            query = query.where(
+                DocumentFolder.slug == self.SENSITIVE_FORM_UPLOADS_SLUG,
+                DocumentFolder.parent_id == parent_id,
+            )
+        if lock:
+            query = query.with_for_update()
+        return (await self.db.execute(query)).scalar_one_or_none()
+
+    async def ensure_form_uploads_folder(
+        self, organization_id: UUID | str, *, sensitive: bool
+    ) -> DocumentFolder:
+        """The folder a form answer's file is filed in, created if missing.
+
+        Form Uploads/            (system, forms.manage)
+          └── Sensitive Answers/ (system, also sensitive_answers.view)
+
+        Same read-then-write shape as ``ensure_history_folder``: creation
+        happens under the organization row lock and re-checks there.
+        """
+
+        async def find(*, lock: bool) -> Optional[DocumentFolder]:
+            root = await self._form_uploads_folder(organization_id, None, lock=lock)
+            if root is None or not sensitive:
+                return root
+            return await self._form_uploads_folder(
+                organization_id, str(root.id), lock=lock
+            )
+
+        folder = await find(lock=False)
+        if folder is not None:
+            return folder
+        org = await self.db.scalar(
+            select(Organization)
+            .where(Organization.id == str(organization_id))
+            .with_for_update()
+        )
+        if org is None:
+            raise ValueError("Organization not found")
+        root = await self._form_uploads_folder(organization_id, None, lock=True)
+        if root is None:
+            root = DocumentFolder(
+                organization_id=str(organization_id),
+                **system_folder_fields(self.FORM_UPLOADS_ROOT_SLUG),
+            )
+            self.db.add(root)
+            await self.db.flush()
+        if not sensitive:
+            return root
+        folder = await self._form_uploads_folder(
+            organization_id, str(root.id), lock=True
+        )
+        if folder is None:
+            folder = DocumentFolder(
+                organization_id=str(organization_id),
+                parent_id=root.id,
+                name="Sensitive Answers",
+                slug=self.SENSITIVE_FORM_UPLOADS_SLUG,
+                description="Files sent with answers to sensitive questions",
+                icon="lock",
+                color="text-teal-400",
+                visibility=FolderVisibility.ORGANIZATION,
+                required_permissions=list(SENSITIVE_FORM_UPLOADS_FOLDER_PERMISSIONS),
+                is_system=True,
+            )
+            self.db.add(folder)
+            await self.db.flush()
         return folder
 
     async def is_in_history_tree(

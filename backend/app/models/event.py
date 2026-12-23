@@ -619,10 +619,26 @@ class EventRSVP(Base):
         Integer, nullable=False, default=0, server_default="0"
     )  # Number of additional guests
     # Crew, not audience (owner decision, 2026-11-21): set while the member
-    # holds a role on the signup sheet that staffs this outreach event. The
+    # holds a role on the signup sheet that staffs this outreach event, or a
+    # seat on the apparatus night's crew (AP2-22). The
     # member takes no attendee seat — the sheet's role counts cap the crew —
     # though any guests they bring still do. See ``rsvp_seats``.
     is_volunteer: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    # A check-in makes the member Going (EV2-83, owner decision 2026-12-16).
+    # The RSVPStatus value it replaced, so a postponement can put it back;
+    # NULL when they were Going already or had not answered.
+    # ``guests_before_check_in`` is the party that answer carried.
+    answer_before_check_in: Mapped[Optional[str]] = mapped_column(
+        String(20), nullable=True
+    )
+    guests_before_check_in: Mapped[Optional[int]] = mapped_column(
+        Integer, nullable=True
+    )
+    # Checked in when the event had no room for them: Going and credited, but
+    # taking no seat against ``max_attendees``. See ``rsvp_seats``.
+    present_without_seat: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
     notes: Mapped[Optional[str]] = mapped_column(
@@ -701,10 +717,8 @@ class EventRSVP(Base):
         # endpoint can audit it. Declared only for the type checker: an annotation
         # SQLAlchemy sees would have to be mapped.
         was_update: bool
-        # Likewise not a column: manager_add_attendee flags a response that
-        # gave up Going seats on a capped event, for a caller filling the
-        # waitlist once after several changes.
-        freed_seats: bool
+        # Nor is this: override_rsvp_attendance added the member with the times.
+        was_added: bool
 
     __table_args__ = (
         Index("ix_event_rsvps_user_id", "user_id"),
@@ -830,6 +844,29 @@ class EventTemplate(Base):
     # settings stays stored and is dropped when the template is applied.
     staffing_roles: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(
         JSON, nullable=True
+    )
+
+    # A restricted template (owner decision, 2026-12-19: templates carry the
+    # restriction) makes restricted events, limited to these positions. Only
+    # positions: members added or left out belong to one date, never to a
+    # template. The ids are a list of strings, checked against the
+    # department's positions at the write; applying the template drops one
+    # removed since. NULL or an empty list names none.
+    is_restricted: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    audience_position_ids: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True
+    )
+    attendance_mode: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=AttendanceMode.IN_PERSON.value,
+        server_default=AttendanceMode.IN_PERSON.value,
+    )
+    # A standing meeting's link. Templates are read by events managers only.
+    virtual_meeting_url: Mapped[Optional[str]] = mapped_column(
+        String(500), nullable=True
     )
 
     # Metadata

@@ -162,6 +162,15 @@ describe('ReorderRequestsPage', () => {
     expect((await screen.findAllByText('SCBA Cylinders')).length).toBeGreaterThan(0);
   });
 
+  it('shows the outstanding estimate with a single dollar sign', async () => {
+    mockGetReorderRequests.mockResolvedValue([makeReq({ estimated_unit_cost: 250, quantity_requested: 4 })]);
+    renderWithRouter(<ReorderRequestsPage />);
+    const tile = (await screen.findByText('Est. Outstanding')).parentElement;
+    await waitFor(() => expect(tile).toHaveTextContent('$1,000.00'));
+    // The icon draws a "$" beside the one formatCurrency already prints.
+    expect(tile?.querySelector('.lucide-dollar-sign')).toBeNull();
+  });
+
   it('creates a new reorder request', async () => {
     const user = userEvent.setup();
     renderWithRouter(<ReorderRequestsPage />);

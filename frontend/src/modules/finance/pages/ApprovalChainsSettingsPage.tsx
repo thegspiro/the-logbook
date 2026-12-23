@@ -17,9 +17,9 @@ import toast from 'react-hot-toast';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
-import { StepRenumberError, useFinanceStore } from '../store/financeStore';
+import { useFinanceStore } from '../store/financeStore';
 import { SkeletonPage } from '@/components/ux/Skeleton';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { DualApprovalSettingsCard } from '../components/DualApprovalSettingsCard';
 import { SubstantiationSettingsCard } from '../components/SubstantiationSettingsCard';
 import { MileageRateSettingsCard } from '../components/MileageRateSettingsCard';
@@ -557,11 +557,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
         await deleteChainStep(chain.id, step.id);
         toast.success('Step deleted');
       } catch (err: unknown) {
-        toast.error(
-          err instanceof StepRenumberError
-            ? `${err.message} Check the order below.`
-            : getErrorMessage(err, 'Could not delete the step.')
-        );
+        toast.error(getErrorMessage(err, 'Could not delete the step.'));
       } finally {
         void refreshCoverage();
       }
@@ -582,7 +578,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
   if ((isLoading || approvalChainsLoad === 'loading' || approvalChainsLoad === 'idle') && approvalChains.length === 0) {
     return (
       <div className="space-y-6">
-        <AdminPageHeader
+        <FinancePageHeader
           title="Approval Chains"
           description="Set who approves purchase requests, expense reports, and check requests"
         />
@@ -594,7 +590,7 @@ const ApprovalChainsSettingsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* The trail's "Settings" crumb is the way back to Finance Settings. */}
-      <AdminPageHeader
+      <FinancePageHeader
         title="Approval Chains"
         description="Set who approves purchase requests, expense reports, and check requests"
         actions={
