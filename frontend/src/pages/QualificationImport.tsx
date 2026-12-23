@@ -102,6 +102,9 @@ const QualificationImport: React.FC = () => {
             aria-label="Qualifications CSV file"
             onChange={(e) => {
               const chosen = e.target.files?.[0];
+              // Otherwise choosing the same file again, once corrected, is no
+              // change to the input and nothing happens.
+              e.target.value = '';
               if (chosen) void check(chosen);
             }}
           />

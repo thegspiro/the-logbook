@@ -48,7 +48,7 @@ from app.models.training import (
     TrainingStatus,
     TrainingType,
 )
-from app.models.user import Organization, Role, User
+from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, Role, User
 from app.schemas.organization import mandatory_for_tiers
 from app.schemas.training_session import (
     AttendeeApprovalData,
@@ -2840,6 +2840,9 @@ class TrainingSessionService:
                 .join(user_roles, User.id == user_roles.c.user_id)
                 .where(user_roles.c.position_id == training_officer_role.id)
                 .where(User.organization_id == str(organization_id))
+                # A former or suspended member keeps the position row.
+                .where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))
+                .where(User.deleted_at.is_(None))
             )
             training_officers = list(users_result.scalars().all())
             if event is not None and event.is_restricted:

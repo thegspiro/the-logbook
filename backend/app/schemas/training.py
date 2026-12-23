@@ -515,7 +515,7 @@ class TrainingRequirementBase(BaseModel):
     description: Optional[str] = None
     requirement_type: RequirementType
     source: RequirementSource = RequirementSource.DEPARTMENT
-    registry_name: Optional[str] = None
+    registry_name: Optional[str] = Field(None, max_length=100)
     registry_code: Optional[str] = Field(None, max_length=50)
     is_editable: bool = True
     # Opt-in: may imported/external training (e.g. Vector Solutions) auto-credit
@@ -760,7 +760,7 @@ class TrainingRequirementUpdate(RefusesNull):
     description: Optional[str] = None
     requirement_type: Optional[RequirementType] = None
     source: Optional[RequirementSource] = None
-    registry_name: Optional[str] = None
+    registry_name: Optional[str] = Field(None, max_length=100)
     registry_code: Optional[str] = Field(None, max_length=50)
     is_editable: Optional[bool] = None
     allows_external_credit: Optional[bool] = None

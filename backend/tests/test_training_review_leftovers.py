@@ -15,13 +15,18 @@ from app.api.v1.endpoints import compliance_config as compliance_endpoints
 from app.api.v1.endpoints import training as training_endpoints
 from app.api.v1.endpoints import training_enhancements as endpoints
 from app.core.database import get_db
-from app.schemas.training import TrainingCourseCreate, TrainingRecordUpdate
+from app.schemas.training import (
+    TrainingCourseCreate,
+    TrainingRecordUpdate,
+    TrainingRequirementUpdate,
+)
 from app.schemas.training_enhancements import (
     InstructorQualificationCreate,
     InstructorQualificationUpdate,
     RecertificationPathwayCreate,
     RecertificationPathwayUpdate,
 )
+from app.schemas.training_module_config import TrainingModuleConfigUpdate
 from app.schemas.training_program import ProgramRequirementUpdate
 from app.schemas.training_session import TrainingSessionCreate
 
@@ -52,7 +57,7 @@ def _client(router, db):
         "/effectiveness/evaluations?level=five",
     ],
 )
-async def test_an_unknown_filter_is_refused_not_a_server_error(db_session, path):
+async def test_an_unknown_filter_is_refused_not_an_empty_list(db_session, path):
     async with _client(endpoints.router, db_session) as client:
         response = await client.get(path)
 
@@ -429,3 +434,74 @@ class TestHigherEvocTrainingRaisesAnOperator:
         )
 
         assert (row.is_active, level, eligible) == (False, 1, False)
+
+
+@pytest.mark.unit
+class TestSettingsTheScreensCannotShow:
+    @pytest.mark.parametrize("start", ["99:99", "24:00", "07:60"])
+    def test_a_start_time_is_a_time_of_day(self, start):
+        with pytest.raises(ValidationError):
+            TrainingModuleConfigUpdate(manual_entry_default_start_time=start)
+
+    def test_the_last_minute_of_the_day_is_allowed(self):
+        config = TrainingModuleConfigUpdate(manual_entry_default_start_time="23:59")
+        assert config.manual_entry_default_start_time == "23:59"
+
+    def test_an_unknown_rating_scale_is_refused(self):
+        with pytest.raises(ValidationError):
+            TrainingModuleConfigUpdate(rating_scale_type="percent")
+
+    def test_a_registry_name_fits_its_column(self):
+        with pytest.raises(ValidationError):
+            TrainingRequirementUpdate(registry_name="N" * 101)
+
+
+@pytest.mark.integration
+async def test_former_officers_are_not_asked_to_approve_attendance(
+    db_session, monkeypatch
+):
+    from app.models.user import Role, User, UserStatus
+    from app.services.email_service import EmailService
+    from app.services.training_session_service import TrainingSessionService
+
+    org, officer = await _department(db_session)
+    former = User(
+        id=str(uuid.uuid4()),
+        organization_id=org.id,
+        username=f"f-{uuid.uuid4().hex[:8]}",
+        email=f"{uuid.uuid4().hex[:8]}@review.test",
+        first_name="Lee",
+        last_name="Former",
+        password_hash="x",
+        status=UserStatus.RETIRED,
+    )
+    role = Role(
+        id=str(uuid.uuid4()),
+        organization_id=org.id,
+        name="Training Officer",
+        slug="training_officer",
+        permissions=["training.manage"],
+    )
+    db_session.add_all([former, role])
+    await db_session.flush()
+    await db_session.refresh(officer, ["positions"])
+    await db_session.refresh(former, ["positions"])
+    officer.positions.append(role)
+    former.positions.append(role)
+    await db_session.flush()
+    send = AsyncMock()
+    monkeypatch.setattr(EmailService, "send_training_approval_request", send)
+
+    now = datetime.now(timezone.utc)
+    await TrainingSessionService(db_session)._notify_training_officers(
+        organization_id=org.id,
+        event_title="Drill",
+        event_start=now,
+        course_name="CPR",
+        approval_token="t",
+        attendee_count=1,
+        approval_deadline=now + timedelta(days=7),
+        finalized_by=officer.id,
+    )
+
+    assert send.await_args.kwargs["to_emails"] == [officer.email]
