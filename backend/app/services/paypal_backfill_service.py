@@ -67,7 +67,7 @@ PROVIDER = "paypal"
 LOOKBACK = timedelta(days=7)
 
 # Capture reads per integration per run. Each is one PayPal call; the rest of
-# a large gap is picked up by the next run while still inside LOOKBACK.
+# a large gap is picked up by the next daily run while still inside LOOKBACK.
 MAX_CAPTURE_READS = 200
 
 
@@ -157,6 +157,12 @@ async def backfill_paypal_captures(
     raced = 0
     not_captures = 0
     unreadable = 0
+    # An id that is not a capture is never recorded, so it is listed again every
+    # day. Starting each day where the last one stopped keeps such ids from
+    # using up every run's reads while a real capture waits behind them.
+    if len(missing) > MAX_CAPTURE_READS:
+        offset = end.toordinal() * MAX_CAPTURE_READS % len(missing)
+        missing = missing[offset:] + missing[:offset]
     for capture_id in missing[:MAX_CAPTURE_READS]:
         try:
             resource = await fetch_completed_capture(base_url, token, capture_id)

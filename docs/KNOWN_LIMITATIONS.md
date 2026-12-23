@@ -3129,6 +3129,19 @@ Phase 8, station records (2026-12-07 spec), ships with these:
   owner's save-with-an-error rule (Forms, 2026-11-05); History's forms come
   into line with the rest, module by module.
 
+## Department Store — A Retried Checkout Can Place Two Orders (2026-12-23)
+
+`POST /store/orders` carries nothing that identifies the submission. If a
+member's connection drops after the order is saved but before the answer
+arrives, submitting again places a second order and takes the stock twice. The
+button is disabled while a request is running, so this needs a lost answer, not
+a double tap. A member or a manager can cancel the extra order, which puts the
+stock back.
+
+**Not fixed yet** because it needs a stored key with a unique constraint, and so
+a migration. It waits for the combined migration pull request (#5603) and the
+one behind it (#5607).
+
 ## Department Store — A Fully Refunded Order Owes Nothing (2026-12-23)
 
 A full refund left the order showing its whole price as due again, and counted
