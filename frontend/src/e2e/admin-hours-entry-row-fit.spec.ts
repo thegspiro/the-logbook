@@ -7,7 +7,7 @@ import { json, signIn } from './helpers';
  * beside them. On a phone that line did not wrap: the badge kept its width
  * and ran out of its column, underneath the action buttons, so "Rejected" was
  * half covered by the pencil of "Edit & resubmit". The badge must stay clear
- * of the actions.
+ * of the actions, which go under the text where the row is too narrow for both.
  */
 
 const ENTRY = {
@@ -64,11 +64,24 @@ for (const viewport of [
 
       const badgeBox = await badge.boundingBox();
       const editBox = await edit.boundingBox();
-      expect(badgeBox).not.toBeNull();
-      expect(editBox).not.toBeNull();
-      // The actions sit to the right of the text column; overlapping, the
-      // badge's right edge ran past the button's left edge.
-      expect((badgeBox?.x ?? 0) + (badgeBox?.width ?? 0)).toBeLessThanOrEqual(editBox?.x ?? 0);
+      if (!badgeBox || !editBox) throw new Error('nothing drawn to measure');
+      const beside = badgeBox.x + badgeBox.width <= editBox.x;
+      const above = badgeBox.y + badgeBox.height <= editBox.y;
+      expect(beside || above, 'the badge is under the Edit button').toBe(true);
+    });
+
+    // The buttons kept their width beside the text, which left the rejection
+    // reason a column a word or two wide.
+    test('gives the rejection reason the width of the row', async ({ page }) => {
+      await mockAdminHours(page);
+      await page.goto('/admin-hours');
+      const row = page.getByRole('list', { name: 'My hours entries' }).getByRole('listitem').first();
+      const reason = row.getByText(/^Rejected: The end time looks wrong/);
+      await expect(reason).toBeVisible();
+      const rowBox = await row.boundingBox();
+      const reasonBox = await reason.boundingBox();
+      if (!rowBox || !reasonBox) throw new Error('nothing drawn to measure');
+      expect(reasonBox.width).toBeGreaterThan(rowBox.width * 0.75);
     });
   });
 }
