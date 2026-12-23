@@ -22,7 +22,7 @@
     },
     {
       "id": "weekly",
-      "say": "Once or twice a week, open the Overview and clear Waiting for action. Nobody emails you when a request comes in, so this is how you find out."
+      "say": "Once or twice a week, open the Overview and clear Waiting for action. You get an email when a request comes in, but emails get buried. This list doesn't."
     },
     {
       "id": "owe",
@@ -57,7 +57,8 @@
     {
       "id": "someday",
       "section": "Handing it over",
-      "say": "And one day, somebody else will have this job. They won't get a clipboard and a shrug."
+      "say": "And one day, somebody else will have this job. They won't get a clipboard and a shrug.",
+      "speak": "And one day, somebody else will have this job. They won't get a clipboard, and a shrug."
     },
     {
       "id": "radio",
