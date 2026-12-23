@@ -1797,7 +1797,6 @@ Indexes for performance:
 **Member:**
 
 - `training.view`: View own progress
-- `training.update`: Update own progress (if self-reporting enabled)
 
 ### Multi-Tenant Isolation _(reviewed 2026-07-02)_
 

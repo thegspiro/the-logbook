@@ -9,12 +9,12 @@
 >
 > Autosave for the active test screen already shipped (`useAutoSave` wired into
 > `ActiveSkillTestPage`) and covers the common data-loss case — a locked phone
-> or a killed tab while the device still has signal. This document scopes the
+> or a killed tab while the device still has signal. This document scoped the
 > separate, larger problem: conducting a skills evaluation with **no
 > connectivity at all**.
 >
-> Two decisions in §5 and §6 need an owner's answer before implementation
-> starts. They are policy calls, not engineering ones.
+> The two decisions §5 and §6 asked for were made by the owner before it was
+> built.
 
 Related: [SKILLS_TESTING_FEATURE.md](./SKILLS_TESTING_FEATURE.md) ·
 [Skills Testing Guide](./training/09-skills-testing.md) ·

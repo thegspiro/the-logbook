@@ -825,7 +825,7 @@ included, who will not be cleared on the day of their shift.
 
 ### Module Availability
 
-Module availability is controlled per organization at runtime via the organization's `enabled_modules` setting. Enable it in **Organization/Admin Settings > Modules**. There is no deployment-level environment flag; the API routers register unconditionally.
+Module availability is controlled per organization at runtime via the organization's `enabled_modules` setting. Enable it in **Organization/Admin Settings > Modules**. There is no deployment-level environment flag. While the module is off, the API refuses its requests with a 403.
 
 ---
 

@@ -398,7 +398,7 @@ The database must be **The Logbook's alone**:
 
 **Leave `sql_require_primary_key` on.** DigitalOcean's MySQL refuses to create
 a table without a primary key, which some applications trip over. Every table
-in this schema has one (all 356 in the current release), so nothing needs
+in this schema has one, so nothing needs
 changing. If a future upgrade's migration fails with "Unable to create or
 change a table without a primary key", report it as a bug in that migration
 rather than turning the setting off: primary keys are what row-based

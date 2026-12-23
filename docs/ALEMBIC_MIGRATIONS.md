@@ -2,16 +2,16 @@
 
 > **Purpose:** Prevent revision-ID collisions and broken `down_revision` chains when
 > generating new migration files. Always consult this document before creating a new
-> migration.
+> migration. The rules a migration must follow, including what to do when `main`
+> forks, are in [Migration Rules](./rules/migrations.md).
 
 ## Conventions
 
-| Rule               | Detail                                                                                                                                                                                                   |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Creating one**   | Run `alembic revision -m "short description"` and **keep the id it generates.** `file_template` in `alembic.ini` already names the file `YYYYMMDD_HHMM_<rev>_<slug>.py`, so listings stay in date order. |
-| **Revision ID**    | Whatever `alembic revision` wrote. Do **not** hand-author one, and do not edit it to match the filename.                                                                                                 |
-| **down_revision**  | Must point to the revision ID of the **immediately preceding** migration in the chain. Get it from `python scripts/validate_migrations.py` (run from `backend/`), which prints the current head.         |
-| **One stale file** | `20260216_0100_add_pipeline_features_and_tables.py.stale` is intentionally excluded from the chain.                                                                                                      |
+| Rule              | Detail                                                                                                                                                                                                   |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Creating one**  | Run `alembic revision -m "short description"` and **keep the id it generates.** `file_template` in `alembic.ini` already names the file `YYYYMMDD_HHMM_<rev>_<slug>.py`, so listings stay in date order. |
+| **Revision ID**   | Whatever `alembic revision` wrote. Do **not** hand-author one, and do not edit it to match the filename.                                                                                                 |
+| **down_revision** | Must point to the revision ID of the **immediately preceding** migration in the chain. Get it from `python scripts/validate_migrations.py` (run from `backend/`), which prints the current head.         |
 
 ### Why ids are generated, not hand-authored _(2026-08-17)_
 
@@ -339,16 +339,15 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # ... your schema changes ...
-    pass
+    op.add_column("events", sa.Column("example", sa.String(50), nullable=True))
 
 
 def downgrade() -> None:
-    # ... reverse of upgrade ...
-    pass
+    # A real reversal: an empty downgrade fails tests/test_alembic_migrations.py
+    op.drop_column("events", "example")
 ```
 
-## Recent Migrations (2026-05)
+## Migration Notes, May to July 2026 (history)
 
 These migrations were added from May 2026 onward, annotated with what each one
 answers — which `alembic history` cannot tell you. It is a commentary on part of
@@ -409,13 +408,11 @@ are a linear run off `20260411_0200`; after `20260502_0004` the chain forks (see
 | `20260801_0008` | `20260801_0007`                  | `20260801_0008_add_tie_policy_roster_snapshot_merge.py`                   | Add `elections.tie_policy`, `elections.eligible_roster_snapshot` (voter roll frozen at open), and `candidates.merged_into_candidate_id` (write-in consolidation alias)                                                                                                                         |
 | `20260801_0009` | `20260801_0008`                  | `20260801_0009_add_audit_log_organization_id.py`                          | Add `audit_logs.organization_id` (indexed, backfilled from `user_id`) — org-scoped audit reads; hash chain v3 binds the org on new rows                                                                                                                                                        |
 | `20260801_0010` | `20260801_0009`                  | `20260801_0010_grant_equipment_check_submit_to_members.py`                | Data migration: append `equipment_check.submit` to existing system member positions (EC-7 gated the check-flow reads view-OR-submit; new orgs get it from `DEFAULT_POSITIONS`)                                                                                                                 |
-| `20260801_0011` | `20260801_0010`                  | `20260801_0011_per_org_finance_request_numbers.py`                        | Replace the global unique on `purchase_requests.request_number` / `expense_reports.report_number` / `check_requests.request_number` with per-org composite uniques (`uq_*_org_number`) — introspection-defensive because these tables are create_all-materialized — head as of 2026-07-31      |
+| `20260801_0011` | `20260801_0010`                  | `20260801_0011_per_org_finance_request_numbers.py`                        | Replace the global unique on `purchase_requests.request_number` / `expense_reports.report_number` / `check_requests.request_number` with per-org composite uniques (`uq_*_org_number`) — introspection-defensive because these tables are create_all-materialized                              |
 
-> **Single head:** the chain remains linear — `20260801_0011` was the head as
-> of 2026-07-31; later release windows (below) extend it, and the current
-> single head is `20260816_0001` — so `alembic upgrade head` is unambiguous.
-> `tests/test_alembic_migrations.py` validates the single-head DAG (it
-> understands merge migrations).
+> The table stops at 2026-07-31 and is not extended. For anything later, read the
+> migration's own docstring, or [UPGRADING.md](./UPGRADING.md) for what an
+> upgrade needs. `tests/test_alembic_migrations.py` holds the chain to one head.
 
 ## August 12–14, 2026 upgrade set
 
@@ -450,8 +447,7 @@ fails before `20260814_0003` can reconcile anything.
 
 ## August 16, 2026 upgrade
 
-Three revisions, linear, revising `20260814_0004`. `20260816_0003` is the
-**current single head**.
+The revisions of that day that this section documents, after `20260814_0004`.
 
 | Revision        | Revises         | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | --------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -459,7 +455,8 @@ Three revisions, linear, revising `20260814_0004`. `20260816_0003` is the
 | `20260816_0002` | `20260816_0001` | Backfills barcodes for storage areas that predate auto-assignment                                                                                                                                                                                                                                                                                                                                                                            |
 | `20260816_0003` | `20260816_0002` | Creates `inventory_vendors` + `inventory_vendor_contacts`, adds `vendor_id` to items and reorder requests, and backfills a vendor per distinct free-text supplier name (case-folded per org), linking the rows that named it. **Renumbered from `20260816_0002`** after a same-day id collision with the barcode backfill                                                                                                                    |
 | `20260816_0007` | `20260816_0005` | Folds the duplicate `users.notification_preferences.email` key into `email_notifications` — the key every sender actually reads — carrying an explicit `email: false` opt-out across before dropping the dead key. Written in Python rather than `JSON_SET`/`JSON_REMOVE`: MariaDB 10.11 is a supported target and has no `CAST(... AS JSON)`. **Renumbered from `20260816_0002`** after the same-day id collision with the barcode backfill |
-| Notes:          |
+
+Notes:
 
 - **`ON DELETE SET NULL`, deliberately never CASCADE.** Removing a room must
   not silently delete the sub-rooms hanging off it (with their kiosk codes and

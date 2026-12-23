@@ -63,7 +63,6 @@ RECOMMENDED ACTIONS:
 - After running database migrations
 - Before deploying to production
 - When debugging enum-related errors
-- As part of CI/CD pipeline
 
 **Exit Codes:**
 
@@ -74,7 +73,8 @@ RECOMMENDED ACTIONS:
 **Requirements:**
 
 - Database must be running
-- `DATABASE_URL` environment variable must be set
+- `DB_HOST`, `DB_NAME`, `DB_USER` and `DB_PASSWORD` must be set (the backend
+  container already has them)
 - SQLAlchemy models must be importable
 
 ---
@@ -87,12 +87,8 @@ Runs `python -m mypy app` and compares the error count with
 `backend/mypy-baseline.txt`. The **Backend Type Check** CI job runs it on every
 pull request.
 
-The backend still carries type errors from before mypy was enforced, so a
-zero-error gate cannot be switched on yet. The ratchet fails only when the count
-**rises**: nothing new gets in, and each fix lowers the bar for the next
-change. It compares a count, not the errors themselves, so fixing one error
-while adding another nets to zero and passes. Lowering the baseline whenever
-errors are fixed keeps that slack small.
+The baseline is **0**, so any type error fails the check. It started higher,
+from before mypy was enforced, and each fix lowered it.
 
 **Usage:**
 
@@ -597,8 +593,8 @@ python3 scripts/json_column_ast_sweep.py --by-file   # every declaration grouped
 **Expected Output:**
 
 ```
-202 distinct attribute names, 256 Column(...)/mapped_column(...) declarations
-referencing JSON, across 50 files in .../backend/app/models.
+270 distinct attribute names, 354 Column(...)/mapped_column(...) declarations
+referencing JSON, across 73 files in .../backend/app/models.
 ```
 
 **Exit Codes:**
@@ -653,6 +649,32 @@ them has to re-enable push by hand.
 **Requirements:**
 
 - No database or running services; `cryptography` only
+
+---
+
+## Scripts Documented Elsewhere
+
+Each script's own docstring (`--help`, or the top of the file) is the full
+reference. **Dry run** means it writes nothing until told to.
+
+| Script                                    | What it does                                                                                                                                                               | Guide                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `reset_login_lockout.py`                  | Shows why a member cannot sign in; can unlock the account or set a password                                                                                                | [Troubleshooting](../../docs/TROUBLESHOOTING.md)             |
+| `rotate_encryption_key.py`                | Re-encrypts stored fields under the current `ENCRYPTION_KEY`. Dry run by default                                                                                           | [Key rotation](../../docs/KEY_ROTATION.md)                   |
+| `reencrypt_to_aesgcm.py`                  | Re-encrypts fields still in the older Fernet format as AES-256-GCM. Dry run by default                                                                                     | [AES-256 runbook](../../docs/AES256_GCM_BACKFILL_RUNBOOK.md) |
+| `encrypt_uploads.py`                      | Encrypts files stored before encryption at rest. Dry run by default                                                                                                        | [File storage](../../docs/FILE_STORAGE_HARDENING.md)         |
+| `relocate_uploads.py`                     | Moves files into the organization-first folder layout. Dry run by default                                                                                                  | [File storage](../../docs/FILE_STORAGE_HARDENING.md)         |
+| `migrate_uploads_to_remote.py`            | Moves files from the uploads volume to the department's S3, MinIO or Google Drive store. Dry run by default. `migrate_uploads_to_s3.py` is its former name and still works | [File storage](../../docs/FILE_STORAGE_HARDENING.md)         |
+| `verify_audit_integrity.py`               | Checks the audit log's hash chain; changes nothing                                                                                                                         | [Troubleshooting](../../docs/TROUBLESHOOTING.md)             |
+| `rehash_audit_chain.py`                   | Repairs hashes written before the timestamp fix. Read its warning first: it can hide real tampering                                                                        | [Troubleshooting](../../docs/TROUBLESHOOTING.md)             |
+| `backfill_category_requirement_credit.py` | Credits pipeline requirements an older category match missed                                                                                                               | [Upgrading](../../docs/UPGRADING.md)                         |
+| `report_supervision_loops.py`             | Lists members who report to someone they supervise; changes nothing                                                                                                        | [Known limitations](../../docs/KNOWN_LIMITATIONS.md)         |
+| `validate_migrations.py`                  | Checks the migration chain; CI runs it with `--strict`                                                                                                                     | [Alembic migrations](../../docs/ALEMBIC_MIGRATIONS.md)       |
+| `repair_schema.py`                        | CI only: brings a migrated test database to the shape startup produces                                                                                                     | [Migration rules](../../docs/rules/migrations.md)            |
+| `verify_all_enums.py`                     | Checks every enum column in the database against the models; changes nothing                                                                                               | [Enum conventions](../../docs/ENUM_CONVENTIONS.md)           |
+| `generate_seeded_position_grants.py`      | Regenerates the setup wizard's default position checkboxes from the registry                                                                                               | None                                                         |
+| `build_us_zip_codes.py`                   | Rebuilds the ZIP code lookup from GeoNames                                                                                                                                 | None                                                         |
+| `seed_test_users.py`                      | Development only: adds 50 test users with a shared password. Removed from the production image                                                                             | None                                                         |
 
 ---
 

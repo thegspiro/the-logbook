@@ -58,7 +58,7 @@ frontend/src/modules/prospective-members/
 | Type                      | Description                                                                       |
 | ------------------------- | --------------------------------------------------------------------------------- |
 | `ApplicantStatus`         | `'active' \| 'on_hold' \| 'withdrawn' \| 'converted' \| 'rejected' \| 'inactive'` |
-| `PipelineStageType`       | One of the twelve workflow stage types described in [Stage Types](#stage-types)   |
+| `StageType`               | One of the twelve workflow stage types described in [Stage Types](#stage-types)   |
 | `InactivityTimeoutPreset` | `'3_months' \| '6_months' \| '1_year' \| 'never' \| 'custom'`                     |
 | `InactivityAlertLevel`    | `'normal' \| 'warning' \| 'critical'`                                             |
 | `PipelineTab`             | `'active' \| 'inactive' \| 'withdrawn'`                                           |
@@ -86,7 +86,7 @@ frontend/src/modules/prospective-members/
 | `TIMEOUT_PRESET_LABELS`           | Human-readable labels for timeout presets                                                                  |
 | `DEFAULT_INACTIVITY_CONFIG`       | Default config: 3_months, 80% warning, coordinator notifications on                                        |
 | `DEFAULT_ELECTION_PACKAGE_FIELDS` | Default included fields: email, documents, stage history on; phone, address, DOB off                       |
-| `STAGE_COLORS`                    | _(2026-04-11)_ Centralized stage color map for consistent rendering across Kanban, table, and drawer views |
+| `STAGE_TYPE_COLORS`               | _(2026-04-11)_ Centralized stage color map for consistent rendering across Kanban, table, and drawer views |
 
 ### Extracted Sub-Components _(2026-04-11)_
 
@@ -702,7 +702,7 @@ When an applicant reaches the final pipeline stage and is approved, the coordina
 
 **Identifier collisions** _(2026-09-29, #2845 / #2823)_. The username, email and department-email checks count deactivated rows, as the unique indexes do; generated usernames and department emails step past a deactivated one. A typed `membership_id` that belonged to a former member is refused unless it goes back to that member.
 
-On success the system creates the member record, applies class/status/role, sets the applicant to `converted`, links `converted_to_member_id`, and records the conversion.
+On success the system creates the member record, applies class/status/role, sets the applicant to `converted`, links `transferred_user_id`, and records the conversion.
 
 **Automatic Transfer to Membership** _(2026-10-05)_. `MembershipPipeline.auto_transfer_on_approval` decides whether completing the final stage converts the applicant without a coordinator clicking Convert. The backend always accepted and returned it, but the frontend `Pipeline` type dropped it and nothing sent it, so a department could neither turn it on nor see which way it was set (CLAUDE.md pitfall #19, mirrored). It is now carried on `Pipeline`, `PipelineCreate` and `PipelineUpdate`, mapped from the response, and sent only when given, so an update that does not mention it leaves it alone. **Pipeline Settings** has an **Automatic Transfer to Membership** card with the checkbox "Make applicants members automatically when they complete the final stage". When on: a recorded vote or sign-off on the final stage creates the member (account created and, where email is set up, a welcome email sent, as if Convert had been used); **skipping the final stage never converts anyone**; every Required stage must be complete first. When off, applicants who finish wait for a coordinator.
 
@@ -1753,7 +1753,7 @@ Document upload was metadata-only and is now backed by real file storage
 
 ### March 13, 2026
 
-- **SMTP provider compatibility**: Fixed sending for Gmail (STARTTLS/587), Office 365 (STARTTLS/587), and self-hosted SMTP servers (SSL/465, plain/25). New `EMAIL_USE_SSL` env var
+- **SMTP provider compatibility**: Fixed sending for Gmail (STARTTLS/587), Office 365 (STARTTLS/587), and self-hosted SMTP servers (SSL/465, plain/25). The `SMTP_ENCRYPTION` setting picks the method
 - **SMTP credential decryption**: Encrypted SMTP passwords are now decrypted before connection
 - **Email config from onboarding**: SMTP settings configured during onboarding are persisted to organization settings
 - **IntegrityError fix**: Automated actions use `None` instead of `'system'` for `performed_by` FK

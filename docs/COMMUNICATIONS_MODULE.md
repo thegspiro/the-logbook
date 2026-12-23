@@ -403,7 +403,7 @@ Anonymity Does and Does Not Cover".
 
 Dispositions: `new`, `under_review`, `accepted`, `implemented`, `declined`,
 `duplicate`; "open" = `new` or `under_review`. The internal note is never in the
-submitter's response schema. In a one-way box (`allow_follow_up` false) the
+submitter's response schema. In a one-way box (`follow_up_enabled` false) the
 submitter sees neither disposition nor messages.
 
 **Status history.** In a follow-up box the submitter also sees a timeline:

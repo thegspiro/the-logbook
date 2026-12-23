@@ -432,7 +432,8 @@ Request (scheduling.assign / scheduling.manage / apparatus.manage)
 
 Controlled per organization at runtime via the organization's `enabled_modules`
 setting (**Organization/Admin Settings → Modules**). There is no
-deployment-level environment flag; the API routers register unconditionally.
+deployment-level environment flag. While the module is off, the API refuses its
+requests with a 403.
 
 ### NFPA tracking
 

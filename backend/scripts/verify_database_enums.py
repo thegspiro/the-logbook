@@ -41,7 +41,7 @@ class EnumVerifier:
     def __init__(self):
         """Initialize database connection"""
         try:
-            self.engine = create_engine(settings.DATABASE_URL)
+            self.engine = create_engine(settings.SYNC_DATABASE_URL)
             Session = sessionmaker(bind=self.engine)
             self.session = Session()
         except Exception as e:
@@ -70,7 +70,7 @@ class EnumVerifier:
         result = self.session.execute(
             query,
             {
-                "schema": settings.MYSQL_DATABASE,
+                "schema": settings.DB_NAME,
                 "table": table_name,
                 "column": column_name,
             },

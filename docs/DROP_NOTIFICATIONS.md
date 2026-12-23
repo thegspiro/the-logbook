@@ -71,11 +71,11 @@ CC recipients can see each other in the email headers. If you need invisible rec
 
 ### Permissions Required
 
-| Action                       | Required Permission                                                    |
-| ---------------------------- | ---------------------------------------------------------------------- |
-| Read organization settings   | Any authenticated user                                                 |
-| Update organization settings | `settings.manage_contact_visibility` or `organization.update_settings` |
-| Manage email templates       | `settings.manage_email_templates` or `organization.edit_settings`      |
+| Action                       | Required Permission                                 |
+| ---------------------------- | --------------------------------------------------- |
+| Read organization settings   | Any authenticated user                              |
+| Update organization settings | `settings.manage` or `organization.update_settings` |
+| Manage email templates       | `settings.manage` or `organization.update_settings` |
 
 ---
 
@@ -90,7 +90,7 @@ Each user profile now has an optional `personal_email` field, separate from the 
 Update the member's profile before or during the drop process:
 
 ```json
-PATCH /api/v1/users/{user_id}
+PATCH /api/v1/users/{user_id}/profile
 {
   "personal_email": "jane.doe.personal@gmail.com"
 }

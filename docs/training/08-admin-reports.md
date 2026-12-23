@@ -679,7 +679,7 @@ change what the rank grants.
 
 ### Default Positions
 
-Setup creates 33 built-in positions (fewer for an EMS-only department; see
+Setup creates 37 built-in positions (fewer for an EMS-only department; see
 [What the department type decides](#what-the-department-type-decides)). You can
 edit them, and add your own. The full list, with each position's description
 and permissions, is on the **Role Management** screen.
@@ -690,6 +690,7 @@ and permissions, is on the **Role Management** screen.
 | **System**               | IT Manager (the System Owner, with full access), Member (held by everyone)                                                                                                                                                                                                                                                                                                              |
 | **Leadership and board** | President, Vice President, Treasurer, Secretary, Assistant Secretary, Board of Directors                                                                                                                                                                                                                                                                                                |
 | **Officer roles**        | Quartermaster, EMS Supply Officer, Apparatus Officer, Facilities Manager, Safety Officer, Compliance Officer, Training Officer, Scheduling Officer, Membership Coordinator, Assistant Membership Coordinator, Communications Officer / PIO, Community Outreach Manager, Youth Firesetter Interventionist, Physicals Coordinator, Fundraising Chair, Historian, Meeting Hall Coordinator |
+| **Committees**           | Community Outreach Team, History Committee, Fundraising Committee, Membership Committee                                                                                                                                                                                                                                                                                                 |
 
 ### Managing Permissions
 

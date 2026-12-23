@@ -255,7 +255,7 @@ are not already, set `BIND_ADDRESS` if appropriate, and run `docker compose up
 └── .env        configuration
 
 /mnt/user/backups/the-logbook/
-├── logbook_backup_YYYYmmdd_HHMMSS.tar.gz   nightly sidecar archives (+ .sha256)
+├── logbook_backup_YYYYmmdd_HHMMSS.tar.gz   nightly sidecar archives (+ .sha256); .tar.gz.enc once encryption is on
 └── backup_YYYYmmdd_HHMMSS/                 copies made by setup option 2/3
 ```
 
@@ -268,7 +268,7 @@ ClamAV's signatures live in the Docker volume `clamav_data`, not under
 
 The `backup` container archives the database and uploads nightly at
 `BACKUP_TIME` (container `TZ`) into `/mnt/user/backups/the-logbook/`. Settings,
-the restore drill and off-host copies work as described in
+the restore drill, encryption (`./scripts/backup-keygen.sh`, once) and off-host copies work as described in
 [Production → Backup and Recovery](Deployment-Production#backup-and-recovery),
 with one difference: the Unraid sidecar's drill still loads the dump into a
 throwaway schema on the live `db` container as root, rather than into a private
