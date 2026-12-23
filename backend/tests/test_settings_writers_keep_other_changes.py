@@ -13,8 +13,10 @@ Found reading the settings writers one by one (application review, 2026-12).
 """
 
 import ast
+import re
 import uuid
 from datetime import date, datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Awaitable, Callable
@@ -304,11 +306,21 @@ def _locks(function: ast.AST) -> bool:
     return False
 
 
+# What the checks below look for, as text. Parsing the few files that have it,
+# once, rather than all of them for each test: that took longer than a test is
+# allowed on GitHub.
+_CANDIDATE = re.compile(r"\.settings\s*=(?!=)|select\(\s*Organization\s*\)")
+
+
+@lru_cache(maxsize=1)
 def _functions() -> list[tuple[str, Any]]:
     found = []
     for path in sorted(APP.rglob("*.py")):
+        source = path.read_text(encoding="utf-8")
+        if not _CANDIDATE.search(source):
+            continue
         relative = path.relative_to(APP.parent).as_posix()
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        for node in ast.walk(ast.parse(source)):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 found.append((relative, node))
     return found
