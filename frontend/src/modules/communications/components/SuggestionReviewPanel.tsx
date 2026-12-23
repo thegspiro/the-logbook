@@ -87,14 +87,15 @@ const ReviewDetail: React.FC<ReviewDetailProps> = ({ detail, onChange }) => {
   const save = async () => {
     setIsSaving(true);
     try {
-      // Both fields are sent every time: an emptied note must clear, not be
-      // skipped (the update contract reads an omitted key as "leave alone").
-      // A response is a new step rather than a stored field, so a blank one is
+      // Only what the reviewer changed is sent: another reviewer may have
+      // saved since this was opened, and sending back an untouched field would
+      // undo their change and notify the submitter of it. An emptied note is a
+      // change, sent as null to clear it. A response is a new step rather than a stored field, so a blank one is
       // simply not sent.
       onChange(
         await suggestionsService.updateDisposition(detail.id, {
-          disposition,
-          internalNote: blankToNull(note),
+          ...(disposition !== detail.disposition ? { disposition } : {}),
+          ...(blankToNull(note) !== blankToNull(detail.internalNote) ? { internalNote: blankToNull(note) } : {}),
           publicResponse: (submitterSeesResponses && response.trim()) || undefined,
         })
       );
@@ -450,7 +451,11 @@ const SuggestionReviewPanel: React.FC<SuggestionReviewPanelProps> = ({ boxes, se
         limit: PAGE_SIZE,
       });
       if (requestId !== listRequestRef.current) return;
-      setItems((current) => [...current, ...page.items]);
+      // A submission whose status changed can shift the pages under the list.
+      setItems((current) => {
+        const shown = new Set(current.map((item) => item.id));
+        return [...current, ...page.items.filter((item) => !shown.has(item.id))];
+      });
       setTotal(page.total);
     } catch {
       if (requestId === listRequestRef.current) toast.error('Unable to load more submissions.');
@@ -462,9 +467,12 @@ const SuggestionReviewPanel: React.FC<SuggestionReviewPanelProps> = ({ boxes, se
   const handleChange = (updated: ReviewSuggestionDetail) => {
     const dispositionChanged = detail?.id === updated.id && detail.disposition !== updated.disposition;
     if (updated.id === selectedIdRef.current) setDetail(updated);
-    // Under the Open filter a closed submission no longer belongs in the list.
+    // A submission that no longer matches the status filter leaves the list.
     // The detail stays on screen so the reviewer still sees what they saved.
-    const leavesList = dispositionChanged && filter === 'open' && !OPEN_DISPOSITIONS.has(updated.disposition);
+    const matchesFilter =
+      filter === '' ||
+      (filter === 'open' ? OPEN_DISPOSITIONS.has(updated.disposition) : filter === updated.disposition);
+    const leavesList = dispositionChanged && !matchesFilter;
     if (leavesList) {
       setItems((current) => current.filter((item) => item.id !== updated.id));
       setTotal((current) => Math.max(0, current - 1));

@@ -55,6 +55,7 @@ const ShortLinkFormModal: React.FC<ShortLinkFormModalProps> = ({ link, onClose, 
   const [isActive, setIsActive] = useState(link?.is_active ?? true);
   const [isSaving, setIsSaving] = useState(false);
   const [savedExcept, setSavedExcept] = useState(false);
+  const [partlySaved, setPartlySaved] = useState<ShortLink | null>(null);
   const fieldErrors = useFieldErrors(LINK_FIELDS);
   const errors = fieldErrors.errors;
   const clearError = (field: LinkField) => fieldErrors.setError(field, null);
@@ -62,7 +63,12 @@ const ShortLinkFormModal: React.FC<ShortLinkFormModalProps> = ({ link, onClose, 
   const values = JSON.stringify([destination, title, code, expiresAt, isActive]);
   const [initialValues] = useState(values);
   // Called here rather than given to Modal so Cancel asks too.
-  const requestClose = useDiscardGuard({ isDirty: values !== initialValues, onClose });
+  // A partial save has already changed the link, so leaving hands it to the
+  // page, which would otherwise keep showing the old values.
+  const requestClose = useDiscardGuard({
+    isDirty: values !== initialValues,
+    onClose: () => (partlySaved ? onSaved(partlySaved) : onClose()),
+  });
 
   const showErrors = (next: FieldErrors<LinkField>) => {
     fieldErrors.setErrors(next);
@@ -136,6 +142,7 @@ const ShortLinkFormModal: React.FC<ShortLinkFormModalProps> = ({ link, onClose, 
       if (Object.keys(refused).length > 0) {
         showErrors(refused);
         setSavedExcept(true);
+        setPartlySaved(saved);
         return;
       }
       toast.success('Link updated');

@@ -277,4 +277,59 @@ describe('SuggestionBoxFormModal — a question the server would refuse is named
     await waitFor(() => expect(section).toHaveAccessibleDescription('Value error, too long.'));
     expect(section).toHaveFocus();
   });
+
+  it('hands back what a partial save stored when the dialog is cancelled', async () => {
+    const stored = { ...existing, followUpEnabled: true };
+    mockUpdateBox
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ field: 'name', message: 'String should have at most 100 characters' }] },
+        },
+      })
+      .mockResolvedValue(stored);
+    const onSaved = vi.fn();
+    const onClose = vi.fn();
+    renderWithRouter(<SuggestionBoxFormModal box={existing} options={options} onClose={onClose} onSaved={onSaved} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Save box' }));
+    await screen.findByText(/Saved, except the field flagged below/);
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onSaved).toHaveBeenCalledWith(stored);
+  });
+
+  it('shows a route the anonymity setting no longer allows instead of "Keep in this box"', async () => {
+    const named: SuggestionBoxAdmin = { ...existing, id: 'b2', name: 'Named only', anonymityMode: 'disabled' };
+    const routed: SuggestionBoxAdmin = {
+      ...existing,
+      intakeQuestions: [
+        {
+          id: 'q1',
+          type: 'select',
+          label: 'About',
+          required: false,
+          options: [{ value: 'gear', label: 'Gear', routeToBoxId: 'b2' }],
+        },
+      ],
+    };
+    renderWithRouter(
+      <SuggestionBoxFormModal
+        box={routed}
+        boxes={[routed, named]}
+        options={options}
+        onClose={vi.fn()}
+        onSaved={vi.fn()}
+      />
+    );
+    const user = userEvent.setup();
+    const route = () => screen.getByRole('combobox', { name: 'Where option 1 sends the submission' });
+    expect(route()).toHaveDisplayValue('Send to Named only');
+
+    await user.selectOptions(screen.getByLabelText('Anonymity'), 'required');
+
+    expect(route()).toHaveDisplayValue('Named only cannot take these');
+    expect(screen.getByText(/always anonymous cannot send submissions to Named only/)).toBeInTheDocument();
+  });
 });

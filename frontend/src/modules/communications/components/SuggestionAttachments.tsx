@@ -23,6 +23,8 @@ const SuggestionAttachments: React.FC<SuggestionAttachmentsProps> = ({ attachmen
       attachments.map(async (attachment) => {
         try {
           const blob = await load(attachment.id);
+          // Closed while it loaded: a URL made now would never be revoked.
+          if (cancelled) return [attachment.id, null] as const;
           const url = URL.createObjectURL(blob);
           created.push(url);
           return [attachment.id, url] as const;

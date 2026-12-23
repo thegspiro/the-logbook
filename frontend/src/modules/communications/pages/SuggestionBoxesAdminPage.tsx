@@ -24,6 +24,17 @@ import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
 const sortBoxes = (boxes: SuggestionBoxAdmin[]): SuggestionBoxAdmin[] =>
   [...boxes].sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.name.localeCompare(b.name));
 
+const withoutRoutesTo = (box: SuggestionBoxAdmin, boxId: string): SuggestionBoxAdmin =>
+  box.intakeQuestions?.some((q) => q.options.some((o) => o.routeToBoxId === boxId))
+    ? {
+        ...box,
+        intakeQuestions: box.intakeQuestions.map((q) => ({
+          ...q,
+          options: q.options.map((o) => (o.routeToBoxId === boxId ? { ...o, routeToBoxId: null } : o)),
+        })),
+      }
+    : box;
+
 const SuggestionBoxesAdminPage: React.FC = () => {
   const [boxes, setBoxes] = useState<SuggestionBoxAdmin[]>([]);
   const [options, setOptions] = useState<ReviewerOptions>({ positions: [], members: [] });
@@ -67,7 +78,10 @@ const SuggestionBoxesAdminPage: React.FC = () => {
   };
 
   const removeFromList = (boxId: string) => {
-    setBoxes((current) => current.filter((b) => b.id !== boxId));
+    // The server clears every answer that sent submissions to the deleted box.
+    // Kept here, the next edit of such a box would send the dead route back
+    // and be refused.
+    setBoxes((current) => current.filter((b) => b.id !== boxId).map((b) => withoutRoutesTo(b, boxId)));
     setDeleting(null);
   };
 

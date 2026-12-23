@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-from sqlalchemy import func, select, text
+from sqlalchemy import event, func, select, text
 
 from app.api.v1.endpoints import suggestions as suggestion_endpoints
 from app.core import file_encryption
@@ -1034,6 +1034,25 @@ class TestTimeline:
             ("under_review", "Scheduling this for the spring drills."),
         ]
 
+    async def test_a_status_another_reviewer_just_set_adds_no_second_step(
+        self, db_session, dept
+    ):
+        # Two reviewers save "accepted" at once: the one who waited for the
+        # lock still holds the row as it was before the other's save.
+        service, suggestion = await self._submitted(db_session, dept)
+        await db_session.execute(
+            text("UPDATE suggestions SET disposition = 'accepted' WHERE id = :id"),
+            {"id": suggestion.id},
+        )
+        assert suggestion.disposition == "new"
+
+        previous, _ = await service.update_disposition(
+            suggestion, dept["training_officer"], {"disposition": "accepted"}
+        )
+
+        assert previous is None
+        assert [e["disposition"] for e in await service.timeline(suggestion)] == ["new"]
+
     async def test_an_internal_note_alone_adds_no_step(self, db_session, dept):
         service, suggestion = await self._submitted(db_session, dept)
         previous, responded = await service.update_disposition(
@@ -1479,6 +1498,42 @@ class TestForwarding:
             target, dept["training_officer"], [], [dept["direct_reviewer"]]
         )
         assert again == ([], [])
+
+    async def test_two_reviewers_forwarding_at_once_are_serialized(
+        self, db_session, dept
+    ):
+        # Without the lock both read "not forwarded yet", and the second
+        # insert hits the unique constraint as a server error.
+        box = await _box(db_session, dept, follow_up_enabled=True)
+        target, _ = await _submit(db_session, box, dept["member"])
+        service = SuggestionService(db_session)
+        reviewed = await service.get_for_review(
+            dept["org"], dept["training_officer"], target.id
+        )
+        statements = []
+
+        def record(conn, cursor, statement, parameters, context, executemany):
+            statements.append(" ".join(statement.split()))
+
+        connection = (await db_session.connection()).sync_connection
+        event.listen(connection, "before_cursor_execute", record)
+        try:
+            await service.add_forwards(
+                reviewed, dept["training_officer"], [], [dept["direct_reviewer"]]
+            )
+        finally:
+            event.remove(connection, "before_cursor_execute", record)
+
+        lock = next(
+            i
+            for i, s in enumerate(statements)
+            if "FROM suggestions " in s and s.endswith("FOR UPDATE")
+        )
+        read = next(
+            i for i, s in enumerate(statements) if "FROM suggestion_forwards" in s
+        )
+        assert lock < read
+        assert statements[read].endswith("FOR UPDATE")
 
     async def test_withdrawing_removes_access(self, db_session, dept):
         service, target, _, _ = await self._forwarded(db_session, dept)

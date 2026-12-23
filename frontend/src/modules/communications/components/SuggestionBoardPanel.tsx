@@ -6,7 +6,7 @@
  * published copy, so no submitter, detail or screenshot can reach this screen.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ChevronUp, Lightbulb, Loader2 } from 'lucide-react';
 import { EmptyState } from '../../../components/ux';
@@ -98,17 +98,24 @@ const SuggestionBoardPanel: React.FC<SuggestionBoardPanelProps> = ({ boxes }) =>
   const [error, setError] = useState<string | null>(null);
   const [votingId, setVotingId] = useState<string | null>(null);
 
+  // Bumped by every first-page load, so neither an older filter's answer nor
+  // a "load more" begun under it can land on the current list.
+  const listRequestRef = useRef(0);
+
   const load = useCallback(async () => {
+    const requestId = ++listRequestRef.current;
     setIsLoading(true);
     setError(null);
     try {
       const page = await suggestionsService.listBoard({ boxId, disposition: status, sort, skip: 0, limit: PAGE_SIZE });
+      if (requestId !== listRequestRef.current) return;
       setItems(page.items);
       setTotal(page.total);
     } catch {
+      if (requestId !== listRequestRef.current) return;
       setError('Unable to load the idea board. Try again.');
     } finally {
-      setIsLoading(false);
+      if (requestId === listRequestRef.current) setIsLoading(false);
     }
   }, [boxId, status, sort]);
 
@@ -117,6 +124,7 @@ const SuggestionBoardPanel: React.FC<SuggestionBoardPanelProps> = ({ boxes }) =>
   }, [load]);
 
   const loadMore = async () => {
+    const requestId = listRequestRef.current;
     setIsLoadingMore(true);
     try {
       const page = await suggestionsService.listBoard({
@@ -126,10 +134,16 @@ const SuggestionBoardPanel: React.FC<SuggestionBoardPanelProps> = ({ boxes }) =>
         skip: items.length,
         limit: PAGE_SIZE,
       });
-      setItems((current) => [...current, ...page.items]);
+      if (requestId !== listRequestRef.current) return;
+      // Votes reorder the Top list between pages, so an idea already shown can
+      // come back on the next one.
+      setItems((current) => {
+        const shown = new Set(current.map((item) => item.id));
+        return [...current, ...page.items.filter((item) => !shown.has(item.id))];
+      });
       setTotal(page.total);
     } catch {
-      toast.error('Unable to load more ideas.');
+      if (requestId === listRequestRef.current) toast.error('Unable to load more ideas.');
     } finally {
       setIsLoadingMore(false);
     }

@@ -156,7 +156,6 @@ describe('SuggestionReviewPanel disposition changes', () => {
 
     await vi.waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith('s1', {
-        disposition: 'new',
         internalNote: 'Asked the captain',
       })
     );
@@ -185,8 +184,6 @@ describe('SuggestionReviewPanel public response', () => {
 
     await vi.waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith('s1', {
-        disposition: 'new',
-        internalNote: null,
         publicResponse: 'We ordered a new seal.',
       })
     );
@@ -204,8 +201,6 @@ describe('SuggestionReviewPanel public response', () => {
 
     await vi.waitFor(() =>
       expect(mockUpdate).toHaveBeenCalledWith('s1', {
-        disposition: 'new',
-        internalNote: null,
         publicResponse: undefined,
       })
     );
@@ -391,5 +386,52 @@ describe('SuggestionReviewPanel overlapping list loads (MSG2-29)', () => {
 
     expect(screen.getByText('Accepted idea')).toBeInTheDocument();
     expect(screen.queryByText('Open idea')).not.toBeInTheDocument();
+  });
+
+  it('takes a submission out of a list filtered to the status it left', async () => {
+    mockGet.mockResolvedValue(detail());
+    mockList.mockResolvedValue({ items: [summary()], total: 1 });
+    mockUpdate.mockResolvedValue(detail({ disposition: 'accepted' }));
+    const user = userEvent.setup();
+    renderWithRouter(<SuggestionReviewPanel boxes={[]} selectedId="s1" onSelect={vi.fn()} />);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'new');
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Disposition' }), 'accepted');
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('No submissions')).toBeInTheDocument();
+  });
+
+  it('saves only what the reviewer changed, so a stale screen cannot undo another reviewer', async () => {
+    mockGet.mockResolvedValue(detail({ internalNote: 'Ask facilities.' }));
+    mockList.mockResolvedValue({ items: [summary()], total: 1 });
+    mockUpdate.mockResolvedValue(detail());
+    const user = userEvent.setup();
+    renderWithRouter(<SuggestionReviewPanel boxes={[]} selectedId="s1" onSelect={vi.fn()} />);
+
+    await user.clear(await screen.findByLabelText(/Internal note/));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(JSON.stringify(mockUpdate.mock.calls[0]?.[1]))).toEqual({ internalNote: null });
+  });
+
+  it('says so when the people to forward to cannot be loaded, and tries again', async () => {
+    mockGet.mockResolvedValue(detail());
+    mockList.mockResolvedValue({ items: [summary()], total: 1 });
+    mockOptions.mockReset();
+    mockOptions
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue({ positions: [], members: [{ id: 'u1', name: 'Drew Member' }] });
+    const user = userEvent.setup();
+    renderWithRouter(<SuggestionReviewPanel boxes={[]} selectedId="s1" onSelect={vi.fn()} />);
+    await user.click(await screen.findByRole('button', { name: 'Forward' }));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(await within(dialog).findByText('Unable to load people to forward to.')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Loading…')).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: /try again/i }));
+
+    expect(await within(dialog).findByRole('checkbox', { name: 'Drew Member' })).toBeInTheDocument();
   });
 });

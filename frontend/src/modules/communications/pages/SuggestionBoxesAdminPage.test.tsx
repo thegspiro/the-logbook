@@ -103,4 +103,34 @@ describe('SuggestionBoxesAdminPage deleting', () => {
     expect(mockDeleteBox).not.toHaveBeenCalled();
     expect(await screen.findByText('Not accepting submissions')).toBeInTheDocument();
   });
+
+  it('drops the deleted box from the routes of the boxes that sent to it, as the server does', async () => {
+    const routed = box({
+      id: 'b2',
+      name: 'Front door',
+      intakeQuestions: [
+        {
+          id: 'q1',
+          type: 'select',
+          label: 'About',
+          required: false,
+          options: [{ value: 'idea', label: 'An idea', routeToBoxId: 'b1' }],
+        },
+      ],
+    });
+    mockListAdminBoxes.mockResolvedValue([box(), routed]);
+    mockUpdateBox.mockResolvedValue(routed);
+    renderWithRouter(<SuggestionBoxesAdminPage />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Delete Ideas' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete box' }));
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: 'Edit Ideas' })).not.toBeInTheDocument());
+
+    await user.click(screen.getByRole('button', { name: 'Edit Front door' }));
+    await user.click(await screen.findByRole('button', { name: 'Save box' }));
+
+    await vi.waitFor(() => expect(mockUpdateBox).toHaveBeenCalledTimes(1));
+    const sent = mockUpdateBox.mock.calls[0]?.[1] as SuggestionBoxAdmin;
+    expect(sent.intakeQuestions?.[0]?.options[0]?.routeToBoxId ?? null).toBeNull();
+  });
 });
