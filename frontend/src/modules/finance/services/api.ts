@@ -1208,6 +1208,17 @@ export const duesService = {
     return response.data;
   },
 
+  /** The member owes nothing more on these dues and gets no reminders. */
+  async exempt(duesId: string, reason: string): Promise<MemberDues> {
+    const response = await api.post<MemberDues>(`/finance/dues/${duesId}/exempt`, { reason });
+    return response.data;
+  },
+
+  async unexempt(duesId: string, reason: string): Promise<MemberDues> {
+    const response = await api.post<MemberDues>(`/finance/dues/${duesId}/unexempt`, { reason });
+    return response.data;
+  },
+
   /** The department's membership tiers, for a schedule's "applies to" list. */
   async membershipTypeOptions(): Promise<FinanceNamedOption[]> {
     const response = await api.get<FinanceNamedOption[]>('/finance/dues-schedules/membership-type-options');

@@ -26,7 +26,7 @@ from app.models.grant import (
     PaymentStatus,
 )
 from app.services.dues_terms import dues_cutoff
-from app.services.finance_service import dues_overdue_clause
+from app.services.finance_service import dues_overdue_clause, expected_dues_amount
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
 
 PERIOD_LABELS = {
@@ -185,7 +185,7 @@ class DashboardWidgetService:
         dues = (
             await self.db.execute(
                 select(
-                    func.coalesce(func.sum(MemberDues.amount_due), 0),
+                    func.coalesce(func.sum(expected_dues_amount()), 0),
                     func.coalesce(func.sum(MemberDues.amount_paid), 0),
                 ).where(
                     MemberDues.organization_id == organization_id,

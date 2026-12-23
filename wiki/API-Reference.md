@@ -1189,6 +1189,8 @@ PUT    /api/v1/finance/dues/{dues_id}            # Record a payment (finance.man
 GET    /api/v1/finance/dues/{dues_id}/payments   # Payment ledger, oldest first, each with recordedByName (finance.view or finance.manage)
 POST   /api/v1/finance/dues/{dues_id}/waive      # Waive dues; reason required (finance.manage)
 POST   /api/v1/finance/dues/{dues_id}/unwaive    # Reverse a waiver; reason required (finance.manage)
+POST   /api/v1/finance/dues/{dues_id}/exempt     # Mark a member's dues exempt; reason required (finance.manage)
+POST   /api/v1/finance/dues/{dues_id}/unexempt   # Remove the exemption; reason required (finance.manage)
 GET    /api/v1/finance/my-dues                   # The caller's own dues, balances, late fees and payments (any member)
 GET    /api/v1/finance/dues-schedules/membership-type-options  # Tiers a schedule may target (finance.manage)
 ```

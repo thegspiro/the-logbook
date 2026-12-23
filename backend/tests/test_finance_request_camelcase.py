@@ -63,7 +63,9 @@ from app.schemas.finance import (
     FiscalYearUpdate,
     FunctionalClassUpdate,
     ManualDenyRequest,
+    MemberDuesExempt,
     MemberDuesPayment,
+    MemberDuesUnexempt,
     MemberDuesUnwaive,
     MemberDuesWaive,
     MileageTrip,
@@ -343,6 +345,8 @@ SNAKE_BODIES: dict[type[BaseModel], dict] = {
     },
     MemberDuesWaive: {"reason": "Hardship"},
     MemberDuesUnwaive: {"reason": "Entered in error"},
+    MemberDuesExempt: {"reason": "Life member"},
+    MemberDuesUnexempt: {"reason": "Entered in error"},
     ExportMappingCreate: {
         "internal_category": "Apparatus",
         "qb_account_name": "6100 Apparatus",

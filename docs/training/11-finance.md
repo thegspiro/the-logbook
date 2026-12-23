@@ -2106,8 +2106,8 @@ and assessments: annual dues, quarterly assessments, equipment fees, or any
 other recurring charge.
 
 A finance manager gets **New schedule**, **Edit schedule**, **Generate dues**,
-**Record payment**, **Waive**, **Reverse waiver** and each member's **Payment
-history**. Members are listed by name. A finance viewer who is not a finance
+**Record payment**, **Waive**, **Reverse waiver**, **Mark exempt**, **Remove
+exemption** and each member's **Payment history**. Members are listed by name. A finance viewer who is not a finance
 manager sees the list (their own dues only) and the payment history, and none
 of the buttons.
 
@@ -2195,7 +2195,7 @@ After creating a schedule, you need to generate individual dues records for each
 | **Partial** | Some, but not all, of the amount has been received. The rest is tracked                                   |
 | **Overdue** | The due date has passed with nothing paid (a daily check moves Pending to Overdue; Partial stays Partial) |
 | **Waived**  | The dues have been waived by an officer (e.g., financial hardship, service credit)                        |
-| **Exempt**  | The member is exempt from this dues schedule (e.g., Life members exempt from annual dues)                 |
+| **Exempt**  | An officer marked the member exempt from these dues (e.g., a Life member). They owe nothing more          |
 
 _(2026-10-19)_ The **overdue dues** number on the dashboard's finance tile uses
 the same rule as this page: Overdue records, plus Pending records past their due
@@ -2311,6 +2311,28 @@ Once dues are waived, **payments against them are refused.** They are not
 owing, so recording money against them would quietly cancel the waiver and move
 the waived amount into your collection figures.
 
+### Marking a Member Exempt
+
+_(2026-12-23)_ Use **Exempt** for a member who was never meant to pay, such as a
+Life member. Use **Waive** to forgive dues that were owed.
+
+1. Find the member's dues record. **Mark exempt** is offered while the dues are Pending, Partial or Overdue.
+2. Select **Mark exempt**.
+3. Enter a **reason** (required). The member sees it on **My Dues**.
+4. Select **Mark exempt**.
+
+The member owes nothing more on those dues, gets no reminders and is charged no
+late fee. Payments against exempt dues are refused. Anything they had already
+paid stays in **Total Collected**. The rest leaves **Total Expected**, where a
+waived amount stays in it and shows under **Total Waived**. You cannot exempt
+yourself.
+
+To undo it, select **Remove exemption** and give a reason. The dues return to
+Pending, Partial or Overdue, and the original reason is erased.
+
+> **Hint:** To leave a whole membership type out of a schedule, use **Applies
+> to** on the schedule instead. Those members are then never billed.
+
 ### Reversing a Waiver
 
 <!-- video: 8m-unwaive-vertical.mp4 -->
@@ -2341,7 +2363,7 @@ own dues only:
 
 | Metric                | Description                                                               |
 | --------------------- | ------------------------------------------------------------------------- |
-| **Total Expected**    | What every member's dues add up to                                        |
+| **Total Expected**    | What every member's dues add up to, less what exempt members do not owe   |
 | **Total Collected**   | What has been paid                                                        |
 | **Total Outstanding** | Total Expected less Total Collected and Total Waived                      |
 | **Total Waived**      | The unpaid part of every waived record: its amount due less what was paid |
@@ -2388,7 +2410,7 @@ a list of only their own dues.
 | The same payment entered twice with the same transaction reference | The second submission is ignored and the record returned unchanged -- the member is not charged twice, and the audit log shows one payment                |
 | Two cash payments of the same amount, neither with a reference     | Both are recorded. Without a reference there is nothing to tell a duplicate from a genuine second payment, and dropping one would lose money              |
 | A later payment entered without a method or notes                  | Recorded as-is. Earlier payments keep their own detail                                                                                                    |
-| Payment recorded against waived or exempt dues                     | Refused with an explanatory error. Reverse the waiver first (see Reversing a Waiver)                                                                      |
+| Payment recorded against waived or exempt dues                     | Refused with an explanatory error. Reverse the waiver or remove the exemption first                                                                       |
 | Waiver reversed                                                    | Status returns to whatever the payment history says -- Pending, Partial or Paid. The original waive reason is erased and not copied to the audit log      |
 | Waiving dues that are already waived                               | Refused: "These dues are already waived." The first waiver's officer, date and reason stay. Reverse it first to record a new one                          |
 | Partial payment followed by waiver                                 | The waiver sets the status to Waived. The amount already paid is not refunded and stays in Total Collected; only the unpaid rest counts as waived         |

@@ -5,8 +5,8 @@
  * `finance.view` reads it (a member without `finance.manage` sees only their
  * own dues — the API confines them). A `finance.manage` holder administers
  * dues here: creates and edits schedules, generates member dues from a
- * schedule, records payments, waives and reverses waivers, and reads each
- * member's payment ledger.
+ * schedule, records payments, waives and reverses waivers, marks members
+ * exempt, and reads each member's payment ledger.
  *
  * Status, paid totals and the summary are the backend's: every write re-reads
  * the list and the summary rather than adjusting them locally (pitfall #29).
@@ -62,6 +62,8 @@ type DialogState =
   | { kind: 'ledger'; dues: MemberDues }
   | { kind: 'waive'; dues: MemberDues }
   | { kind: 'unwaive'; dues: MemberDues }
+  | { kind: 'exempt'; dues: MemberDues }
+  | { kind: 'unexempt'; dues: MemberDues }
   | null;
 
 const memberLabelOf = (dues: MemberDues): string => dues.memberName || 'This member';
@@ -221,6 +223,34 @@ const DuesManagementPage: React.FC = () => {
       refresh();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not reverse the waiver'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleExempt = async (dues: MemberDues, reason: string) => {
+    setBusy(true);
+    try {
+      await duesService.exempt(dues.id, reason);
+      toast.success(`${memberLabelOf(dues)} is exempt from these dues`);
+      closeDialog();
+      refresh();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not mark these dues exempt'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUnexempt = async (dues: MemberDues, reason: string) => {
+    setBusy(true);
+    try {
+      const restored = await duesService.unexempt(dues.id, reason);
+      toast.success(`Exemption removed — the dues are ${STATUS_LABEL_MAP[restored.status] ?? restored.status} again`);
+      closeDialog();
+      refresh();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not remove the exemption'));
     } finally {
       setBusy(false);
     }
@@ -473,6 +503,26 @@ const DuesManagementPage: React.FC = () => {
                               Waive
                             </button>
                           )}
+                          {canManage && OWING.has(md.status) && (
+                            <button
+                              type="button"
+                              onClick={() => setDialog({ kind: 'exempt', dues: md })}
+                              className="btn-secondary"
+                              aria-label={`Mark ${label} exempt from these dues`}
+                            >
+                              Mark exempt
+                            </button>
+                          )}
+                          {canManage && md.status === DuesStatus.EXEMPT && (
+                            <button
+                              type="button"
+                              onClick={() => setDialog({ kind: 'unexempt', dues: md })}
+                              className="btn-secondary"
+                              aria-label={`Remove the exemption for ${label}`}
+                            >
+                              Remove exemption
+                            </button>
+                          )}
                           {canManage && md.status === DuesStatus.WAIVED && (
                             <button
                               type="button"
@@ -563,6 +613,45 @@ const DuesManagementPage: React.FC = () => {
         hint="Required so the reversal is deliberate. It is not stored."
         confirmLabel="Reverse waiver"
         cancelLabel="Keep waiver"
+        confirmVariant="warning"
+        loading={busy}
+      />
+      <PromptDialog
+        isOpen={dialog?.kind === 'exempt'}
+        onClose={closeDialog}
+        onSubmit={(reason) => {
+          if (dialog?.kind === 'exempt') void handleExempt(dialog.dues, reason);
+        }}
+        title="Mark exempt"
+        message={
+          dialog?.kind === 'exempt'
+            ? `${memberLabelOf(dialog.dues)} will owe nothing more on these dues and get no reminders about them. Payments cannot be recorded against exempt dues until the exemption is removed.`
+            : undefined
+        }
+        label="Reason"
+        multiline
+        hint="Kept on the dues record, and shown to the member."
+        confirmLabel="Mark exempt"
+        cancelLabel="Keep owing"
+        loading={busy}
+      />
+      <PromptDialog
+        isOpen={dialog?.kind === 'unexempt'}
+        onClose={closeDialog}
+        onSubmit={(reason) => {
+          if (dialog?.kind === 'unexempt') void handleUnexempt(dialog.dues, reason);
+        }}
+        title="Remove exemption"
+        message={
+          dialog?.kind === 'unexempt'
+            ? `${memberLabelOf(dialog.dues)} will owe these dues again, less anything already paid. The reason for the exemption is erased.`
+            : undefined
+        }
+        label="Why are you removing it?"
+        multiline
+        hint="Required so the change is deliberate. It is not stored."
+        confirmLabel="Remove exemption"
+        cancelLabel="Keep exempt"
         confirmVariant="warning"
         loading={busy}
       />
