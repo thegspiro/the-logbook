@@ -1,0 +1,64 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/18-historian-guide.md — EPISODE 2",
+  "series": "The Historian's Guide",
+  "chapter": "Episode 2",
+  "title": "Set Up Your Lists",
+  "callout": "No clearance list? Nobody checks before it goes public.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Why this comes first",
+      "say": "Before you type in a single name, spend ten minutes here. From the overview, open Titles, lists and clearance. Getting these lists right now saves you from fixing the same thing two hundred times later."
+    },
+    {
+      "id": "titles",
+      "section": "Titles",
+      "say": "Start with historical titles. The Logbook fills this in from your current ranks and positions. But your department probably had titles nobody uses anymore, like foreman, or fire warden. Add those.",
+      "speak": "Start with historical titles. The [[lˈɒɡ bˌʊk]] fills this in from your current ranks and positions. But your department probably had titles nobody uses anymore, like foreman, or fire warden. Add those."
+    },
+    {
+      "id": "rename",
+      "say": "Every record points at this list. So if you fix a spelling here, it's fixed on everybody."
+    },
+    {
+      "id": "merge",
+      "say": "If two entries mean the same thing, merge them. If a title is finished, retire it. It stays on the people who held it, but it isn't offered for new ones."
+    },
+    {
+      "id": "timeline",
+      "say": "See the box that says On the timeline? Tick it for chief. Later on, that puts each chief's term on your department timeline."
+    },
+    {
+      "id": "sources",
+      "section": "Sources and types",
+      "say": "Further down are your sources and donors: the family that lent the album, the library, the old secretary's files. Add them as you go. Years from now, somebody will ask who gave you that picture."
+    },
+    {
+      "id": "types",
+      "say": "The document, apparatus and event types come with a starter set. Change them to fit your department."
+    },
+    {
+      "id": "clearance",
+      "section": "The clearance list",
+      "say": "Last one, and it matters. The clearance list says who has to look at a record before it goes public. Each step names a position. Any one person holding it can clear that step, and the steps go in order."
+    },
+    {
+      "id": "empty",
+      "say": "If the list is empty, you can publish to the public all on your own. Some departments want that."
+    },
+    {
+      "id": "eyes",
+      "say": "But a second pair of eyes is a good thing when you're writing about somebody's grandfather. Talk to your chief, and decide together."
+    }
+  ]
+}

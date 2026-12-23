@@ -114,6 +114,11 @@
       "name": "Communications Guide",
       "tag": "Communications",
       "description": "Say it once, and know they got it"
+    },
+    "18": {
+      "name": "Historian Guide",
+      "tag": "Historian",
+      "description": "Keeping the people, photos and papers"
     }
   },
   "thumbnails": {
@@ -346,6 +351,52 @@
     "27-testing-06-audit-day": {
       "title": "Prove They're Qualified",
       "shot": "matrix"
+    },
+    "18-historian-01-job": {
+      "shot": "cards"
+    },
+    "18-historian-02-lists": {
+      "shot": "rename"
+    },
+    "18-historian-03-person": {
+      "shot": "circa"
+    },
+    "18-historian-04-import": {
+      "shot": "addto"
+    },
+    "18-historian-05-families": {
+      "shot": "sides"
+    },
+    "18-historian-06-honor-roll": {
+      "shot": "member"
+    },
+    "18-historian-07-photos": {
+      "shot": "album"
+    },
+    "18-historian-08-papers": {
+      "shot": "found"
+    },
+    "18-historian-09-big-days": {
+      "title": "Trucks, Stations & Big Days",
+      "shot": "connect"
+    },
+    "18-historian-10-timeline": {
+      "title": "The Timeline & Today",
+      "shot": "there"
+    },
+    "18-historian-11-article": {
+      "shot": "box"
+    },
+    "18-historian-12-publish": {
+      "shot": "review"
+    },
+    "18-historian-13-share": {
+      "title": "Share It With the Town",
+      "shot": "who"
+    },
+    "18-historian-14-routine": {
+      "title": "Your Historian Routine",
+      "shot": "left"
     }
   }
 }
