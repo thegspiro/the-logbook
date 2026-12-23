@@ -2612,7 +2612,9 @@ async def list_shift_calls(
 async def get_call(
     call_id: UUID,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_permission("scheduling.view")),
+    current_user: User = Depends(
+        require_permission("scheduling.view", "scheduling.manage")
+    ),
 ):
     """Get a specific call by ID, on a shift the caller can open."""
     service = SchedulingService(db)
@@ -3268,8 +3270,9 @@ async def create_assignment(
     """Create a shift assignment.
 
     When assigning a driver position, EVOC eligibility is checked and
-    any warnings are returned in the ``evoc_warnings`` field. These are
-    soft warnings — they do not block the assignment.
+    any warnings are returned in the ``evoc_warnings`` field. They do not
+    block the assignment unless the department enforces EVOC, in which case
+    an unqualified driver is refused.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
     On a community outreach signup sheet, scheduling.assign_outreach also

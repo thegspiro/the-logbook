@@ -447,6 +447,15 @@ class ShiftFinalizeRequest(BaseModel):
         return self
 
     @model_validator(mode="after")
+    def _one_entry_per_member(self) -> "ShiftFinalizeRequest":
+        """A member listed twice has two answers, and only one can be stored."""
+        for entries in (self.manual_hours, self.member_call_counts):
+            ids = [entry.user_id for entry in entries or []]
+            if len(ids) != len(set(ids)):
+                raise ValueError("Each member can be listed only once")
+        return self
+
+    @model_validator(mode="after")
     def _report_override_needs_a_reason(self) -> "ShiftFinalizeRequest":
         if (
             self.override_missing_reports
@@ -1722,7 +1731,7 @@ class StandingShiftPreviewDate(BaseModel):
 
     date: date
     shift_id: Optional[str] = None
-    # available | conflict | already_yours | no_shift
+    # available | conflict | already_yours | full | no_shift
     status: str
 
 

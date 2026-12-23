@@ -6,6 +6,7 @@ attendance tracking, and calendar views.
 """
 
 import html as _html
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from enum import Enum
@@ -5368,10 +5369,14 @@ class SchedulingService:
                         m for m in assigned_members if m.get("user_id") in valid_ids
                     ]
 
+            def _days_off() -> int:
+                # 0 is an answer ("no days off"), not a blank.
+                return 1 if pattern.days_off is None else pattern.days_off
+
             def _cycle_length() -> int:
                 if cycle_pattern_cfg and len(cycle_pattern_cfg) > 0:
                     return len(cycle_pattern_cfg)
-                return (pattern.days_on or 1) + (pattern.days_off or 1)
+                return (pattern.days_on or 1) + _days_off()
 
             def _entry_types(current: date, offset: int) -> list[str]:
                 """Return the shift types a date produces (empty for none).
@@ -5399,7 +5404,7 @@ class SchedulingService:
                             return [entry]
                         return []
                     days_on = pattern.days_on or 1
-                    days_off = pattern.days_off or 1
+                    days_off = _days_off()
                     return (
                         ["on"] if (days_since % (days_on + days_off)) < days_on else []
                     )
@@ -6373,9 +6378,11 @@ class SchedulingService:
             if not eligible:
                 refusal = "Member is no longer eligible for this shift"
             elif position_value and not self._seat_in(eligible, position_value):
-                refusal = (
-                    f"Member is no longer eligible for the {position_value} position"
+                seat = position_label(
+                    position_value,
+                    await department_seat_labels(self.db, organization_id),
                 )
+                refusal = f"Member is no longer eligible for the {seat} position"
             if refusal and training_base is not None:
                 # Never overridable (owner decision, 2026-12-10): the seat
                 # exists for members in the program, and the report and
@@ -10136,9 +10143,7 @@ class SchedulingService:
                 listed.where(
                     ShiftSwapRequest.requesting_user_id != str(user_id),
                     Shift.id.notin_(members_shifts),
-                )
-                .order_by(Shift.shift_date, Shift.start_time, ShiftSwapRequest.id)
-                .limit(self.OPEN_SWAP_LIMIT)
+                ).order_by(Shift.shift_date, Shift.start_time, ShiftSwapRequest.id)
             )
         ).all()
         if not rows:
@@ -10167,6 +10172,10 @@ class SchedulingService:
         )
         results: List[Dict[str, Any]] = []
         for req, shift, seat in rows:
+            # Counted after eligibility: a page of offers the member cannot
+            # take must not hide the later ones they can.
+            if len(results) >= self.OPEN_SWAP_LIMIT:
+                break
             if not self._seat_in(eligible.get(str(shift.id), []), seat.position):
                 continue
             if policy is not None and member.status not in self._swap_statuses(
@@ -10643,12 +10652,8 @@ class SchedulingService:
                     f"{yours[0].upper()}{yours[1:]} is still yours",
                     (
                         f"Nobody accepted your offer to cover {shift_date_str}, "
-                        f"so the {wording.held} stays on your roster."
-                        + (
-                            " The duty officer has been notified."
-                            if shift.shift_officer_id
-                            else ""
-                        )
+                        f"so the {wording.held} stays on your roster. The duty "
+                        f"officer has been notified."
                     ),
                 )
             )
@@ -13917,10 +13922,12 @@ class SchedulingService:
 
             # Auto-create draft shift completion reports for trainees
             # (members with active program enrollments) on this shift
-            draft_count = await self._create_draft_reports_for_trainees(
+            draft_authors: Counter[str] = Counter()
+            await self._create_draft_reports_for_trainees(
                 shift=shift,
                 organization_id=organization_id,
                 finalized_by_user_id=finalized_by_user_id,
+                authors=draft_authors,
             )
 
             await self.db.commit()
@@ -13942,12 +13949,13 @@ class SchedulingService:
                 shift_id,
             )
 
-            # Send post-finalization notification to the officer
-            if draft_count > 0:
+            # Each draft is told to whoever has to complete it: a training
+            # seat's evaluator or the shift officer, not always the finalizer.
+            for author_id, draft_count in draft_authors.items():
                 await self._send_finalization_notification(
                     shift=shift,
                     organization_id=organization_id,
-                    officer_id=finalized_by_user_id,
+                    officer_id=author_id,
                     draft_count=draft_count,
                 )
 
@@ -14340,7 +14348,9 @@ class SchedulingService:
         them. The caller is responsible for audit-logging the reason.
         """
         try:
-            shift = await self.get_shift_by_id(shift_id, organization_id)
+            shift = await self.get_shift_by_id(
+                shift_id, organization_id, for_update=True
+            )
             if not shift:
                 return None, "Shift not found"
             if not shift.is_finalized:
@@ -14404,6 +14414,7 @@ class SchedulingService:
         shift: Shift,
         organization_id: UUID | str,
         finalized_by_user_id: str,
+        authors: Optional[Counter[str]] = None,
     ) -> int:
         """Create draft ShiftCompletionReports for this shift's trainees.
 
@@ -14416,7 +14427,8 @@ class SchedulingService:
 
         Called during finalization so the reviewer only needs to add narrative
         and ratings to complete each report. Returns the number of drafts
-        created.
+        created; ``authors``, when given, is filled with how many each member
+        has to complete.
         """
         from app.services.shift_completion_service import (
             ShiftCompletionService,
@@ -14556,6 +14568,8 @@ class SchedulingService:
                     commit=False,
                 )
                 created_count += 1
+                if authors is not None:
+                    authors[str(officer_id)] += 1
             except Exception as e:
                 logger.error(
                     "Failed to create draft report for " "trainee {} on shift {}: {}",
@@ -14604,7 +14618,7 @@ class SchedulingService:
             plural = "s" if draft_count != 1 else ""
             subject = f"Shift Finalized: {draft_count} draft " f"report{plural} created"
             message = (
-                f"Your shift on {shift_date_str} has been "
+                f"The shift on {shift_date_str} has been "
                 f"finalized. {draft_count} draft completion "
                 f"report{plural} auto-created for trainees "
                 f"on this shift. Please review and complete "
@@ -14652,7 +14666,7 @@ class SchedulingService:
                         org,
                         "Shift Finalized",
                         f"<p>Hello {e_first},</p>"
-                        f"<p>Your shift on <strong>{e_date}"
+                        f"<p>The shift on <strong>{e_date}"
                         f"</strong> has been finalized. "
                         f"<strong>{draft_count}</strong> draft "
                         f"completion report{plural} auto-created "
@@ -14667,7 +14681,7 @@ class SchedulingService:
                     )
                     text_body = (
                         f"Hi {officer.preferred_name or officer.first_name or ''},\n\n"
-                        f"Your shift on {shift_date_str} has "
+                        f"The shift on {shift_date_str} has "
                         f"been finalized. {draft_count} draft "
                         f"report{plural} auto-created.\n\n"
                         f"Review them at: {full_url}\n"

@@ -443,3 +443,194 @@ class TestDashboardTiles:
         assert error is None
         summary = await self._summary(db_session, org_id)
         assert summary["pending_staffing_changes"] == 2
+
+
+class TestPatternDaysOff:
+    async def test_no_days_off_is_kept(self, db_session, dept):
+        """Zero days off was read as one, so every other day was left out."""
+        org_id, users = dept
+        template = ShiftTemplate(
+            id=_uid(),
+            organization_id=org_id,
+            name="Day",
+            start_time_of_day="07:00",
+            end_time_of_day="19:00",
+            duration_hours=12,
+            positions=SEATS,
+        )
+        start = _soon().date()
+        pattern = ShiftPattern(
+            id=_uid(),
+            organization_id=org_id,
+            name="Every day",
+            pattern_type=PatternType.PLATOON,
+            template_id=template.id,
+            days_on=1,
+            days_off=0,
+            start_date=start,
+        )
+        db_session.add(template)
+        await db_session.flush()
+        db_session.add(pattern)
+        await db_session.commit()
+        await SchedulingService(db_session).generate_shifts_from_pattern(
+            pattern.id, org_id, start, start + timedelta(days=3), users["chief"]
+        )
+        dates = (
+            await db_session.execute(
+                select(Shift.shift_date).where(Shift.organization_id == org_id)
+            )
+        ).scalars()
+        assert sorted(dates) == [start + timedelta(days=i) for i in range(4)]
+
+
+class TestOpenSwapList:
+    async def test_offers_the_member_cannot_take_do_not_hide_later_ones(
+        self, db_session, dept
+    ):
+        org_id, users = dept
+        svc = SchedulingService(db_session)
+        for days, seat in ((3, "officer"), (4, "firefighter")):
+            shift = await _shift(db_session, org_id, start=_soon(days))
+            shift.positions = [{"position": seat, "required": True}]
+            await _seat(db_session, org_id, shift.id, users["alice"], seat)
+            _, error = await svc.create_swap_request(
+                org_id, users["alice"], {"offering_shift_id": shift.id}
+            )
+            assert error is None
+        with patch.object(SchedulingService, "OPEN_SWAP_LIMIT", 1):
+            offers = await svc.get_open_swaps_for_member(org_id, users["bob"])
+        assert [offer["position"] for offer in offers] == ["firefighter"]
+
+
+class TestDraftReportNotices:
+    async def test_the_evaluator_is_told_of_the_draft_they_must_complete(
+        self, db_session, dept
+    ):
+        """The finalizer was told to complete drafts filed under the training
+        seat's evaluator, who heard nothing."""
+        org_id, users = dept
+        shift = await _shift(db_session, org_id, start=_soon(-2))
+        seat = await _seat(db_session, org_id, shift.id, users["alice"])
+        seat.is_training = True
+        seat.training_evaluator_id = users["bob"]
+        db_session.add(
+            ShiftAttendance(
+                id=_uid(),
+                shift_id=shift.id,
+                user_id=users["alice"],
+                checked_in_at=shift.start_time,
+                checked_out_at=shift.end_time,
+                duration_minutes=720,
+            )
+        )
+        await db_session.commit()
+        _, error = await SchedulingService(db_session).finalize_shift(
+            shift.id, org_id, users["chief"]
+        )
+        assert error is None
+        told = {
+            name: [
+                b
+                for b in await _bells(db_session, users[name])
+                if b.category == "shift_finalized"
+            ]
+            for name in ("bob", "chief")
+        }
+        assert len(told["bob"]) == 1
+        assert told["chief"] == []
+
+
+class TestCloseoutPayload:
+    def test_a_member_listed_twice_is_refused(self):
+        """Both rows were inserted and the whole close-out failed with a
+        database error."""
+        from app.schemas.scheduling import ShiftFinalizeRequest
+
+        user_id = _uid()
+        with pytest.raises(ValueError, match="only once"):
+            ShiftFinalizeRequest(
+                manual_hours=[
+                    {"user_id": user_id, "hours": 4},
+                    {"user_id": user_id, "hours": 8},
+                ]
+            )
+
+
+class TestStandingShiftPreview:
+    async def _preview(self, db, org_id, user_id, shift):
+        from app.models.training import StandingShiftPattern, StandingShiftPeriod
+        from app.services.standing_shift_service import StandingShiftService
+
+        return await StandingShiftService(db).preview(
+            org_id,
+            user_id,
+            StandingShiftPattern.WEEKLY,
+            (shift.shift_date.weekday() + 1) % 7,
+            StandingShiftPeriod.DAY,
+            shift.shift_date,
+            shift.shift_date,
+        )
+
+    async def test_a_full_shift_is_not_promised(self, db_session, dept):
+        org_id, users = dept
+        shift = await _shift(db_session, org_id, start=_soon())
+        await _seat(db_session, org_id, shift.id, users["alice"], "driver")
+        await _seat(db_session, org_id, shift.id, users["chief"])
+        result = await self._preview(db_session, org_id, users["bob"], shift)
+        assert result["claimable_count"] == 0
+        assert [d["status"] for d in result["dates"]] == ["full"]
+
+    async def test_a_second_unit_with_a_seat_left_is_used(self, db_session, dept):
+        org_id, users = dept
+        shift = await _shift(db_session, org_id, start=_soon())
+        await _seat(db_session, org_id, shift.id, users["alice"], "driver")
+        await _seat(db_session, org_id, shift.id, users["chief"])
+        second = await _shift(db_session, org_id, start=_soon() + timedelta(minutes=30))
+        result = await self._preview(db_session, org_id, users["bob"], shift)
+        assert result["dates"][0]["shift_id"] == second.id
+        assert result["claimable_count"] == 1
+
+
+class TestClaudeShiftList:
+    async def test_a_unit_on_the_simple_apparatus_list_is_named(self, db_session, dept):
+        from app.mcp.tools.scheduling import _reference_names
+        from app.models.training import BasicApparatus
+
+        org_id, _ = dept
+        unit = BasicApparatus(
+            id=_uid(),
+            organization_id=org_id,
+            unit_number="E7",
+            name="Engine 7",
+            apparatus_type="engine",
+        )
+        db_session.add(unit)
+        shift = await _shift(db_session, org_id, start=_soon(), apparatus_id=unit.id)
+        apparatus, _ = await _reference_names(db_session, org_id, [shift])
+        assert apparatus == {unit.id: "E7"}
+
+
+class TestCallDetail:
+    def test_a_member_who_may_view_shifts_may_open_one_of_their_calls(self):
+        """The call list took either permission and one call took only manage."""
+        import inspect
+
+        from app.api.v1.endpoints.scheduling import get_call, list_shift_calls
+
+        def needed(endpoint):
+            gate = inspect.signature(endpoint).parameters["current_user"].default
+            return set(gate.dependency.required_permissions)
+
+        assert needed(get_call) == needed(list_shift_calls)
+
+
+class TestReopen:
+    async def test_reopening_reads_the_shift_under_a_lock(self, db_session, dept):
+        """A close-out committing at the same moment must be seen, not undone."""
+        service = SchedulingService(db_session)
+        with patch.object(
+            service, "get_shift_by_id", AsyncMock(return_value=None)
+        ) as read:
+            await service.reopen_shift(uuid.uuid4(), uuid.UUID(dept[0]))
+        assert read.await_args.kwargs.get("for_update") is True

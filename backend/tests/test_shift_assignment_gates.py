@@ -145,7 +145,7 @@ class TestSeatEligibilityOnAShiftWithNoNamedSeats:
         )
 
         assert result is None
-        assert err == "Member is no longer eligible for the officer position"
+        assert err == "Member is no longer eligible for the Officer position"
         await db_session.refresh(shift)
         # The officer seat would also have made her the shift's officer.
         assert shift.shift_officer_id is None
@@ -190,7 +190,7 @@ class TestAssignmentEdits:
         )
 
         assert result is None
-        assert err == "Member is no longer eligible for the officer position"
+        assert err == "Member is no longer eligible for the Officer position"
 
     async def test_a_seat_change_is_held_to_the_named_seat_cap(self, db_session, dept):
         org_id, users = dept

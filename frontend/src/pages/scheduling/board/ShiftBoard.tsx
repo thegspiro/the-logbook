@@ -948,6 +948,7 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
             'firefighter'
           }
           apparatusId={standingSeed.apparatus_id}
+          apparatusLabel={standingSeed.apparatus_unit_number || standingSeed.apparatus_name || undefined}
           // The series is anchored on the shift the member tapped, not on
           // today. Biweekly parity and the monthly ordinal are both read off
           // the first matching weekday from the start date, so anchoring on
