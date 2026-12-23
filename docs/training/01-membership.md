@@ -1272,8 +1272,8 @@ Service History, or correct the stint's end date if that is what is wrong.
 **Emergency contacts** can be saved without an email. A contact missing its
 name or relationship is pointed out on the page before you save.
 
-**Changing a rank asks you to confirm it&rsquo;s you.** Saving a rank change
-opens **Confirm it&rsquo;s you** (so does adding or removing a position with
+**Changing a rank asks you to confirm it's you.** Saving a rank change
+opens **Confirm it's you** (so does adding or removing a position with
 **Manage Positions**). If you
 cancel it, nothing is saved, and since 2026-11-20 the page says so: _"Not
 saved: the confirmation was cancelled. Your changes are still here; save again
@@ -2098,8 +2098,6 @@ beneath it saying what it means.
 
 ![The Department Information block of Jonah Whitfield's edit page: Member class set to Administrative beside the hire date, Membership status below it, each with the line explaining it](./images/01-58-member-class-status.png)
 
-The older single
-
 The older single **Membership Type** value is still stored for reports and
 imports written against it, and The Logbook works it out from the pair. A
 spreadsheet import may still give `membershipType`; the `memberClass` and
@@ -2661,7 +2659,7 @@ to confirm. It never repeats a reminder, so running it early does no harm.
   officer."_ (or _"…change your own leave…"_ on **Edit**). Ask for your leave
   on **Leave Requests**, where you never decide your own request, or ask
   another officer to record it. You can still end your own leave early, with
-  **Deactivate** or **I&rsquo;m back early**, because ending it excuses
+  **Deactivate** or **I'm back early**, because ending it excuses
   nothing.
 
 > **What if a Membership Coordinator can't create a leave?** The Membership
@@ -2809,7 +2807,7 @@ leave**):
 1. A member opens **Leave Requests** (from **Ask for leave** on the **Leave of
    Absence** card of their own profile, or `/members/leave-requests`). Under
    **Ask for leave** they choose the **Kind of leave**, the **First day** and
-   **Last day** (or tick **I don&rsquo;t know the last day yet**), add a
+   **Last day** (or tick **I don't know the last day yet**), add a
    **Reason (optional)**, and select **Send request**. No permission is needed.
    While requests are off, the page says the department records leave through
    its officers.
@@ -2888,7 +2886,7 @@ Chief is never told about their own request. **0** turns this off; the
 approvers' own reminders continue either way.
 
 **Ending your leave early.** While your department takes leave requests and
-you are on leave, **Leave Requests** shows **Your leave** with **I&rsquo;m back
+you are on leave, **Leave Requests** shows **Your leave** with **I'm back
 early**. Enter **Your first day back**, select **End my leave**, and confirm
 (**End your leave early?**): your leave now ends the day
 before, and your training requirements follow the new date. No vote is

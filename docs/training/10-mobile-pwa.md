@@ -50,8 +50,9 @@ New versions download in the background. See
 
 ## Installing on iPhone / iPad (Safari)
 
-On an iPhone or iPad, only **Safari** can add The Logbook to the home screen.
-Chrome, Firefox and other browsers on iOS cannot.
+On an iPhone or iPad, use **Safari**. Since iOS 16.4 some other browsers, such
+as Chrome, can also add a site to the home screen from their own Share menu, but
+the steps below, and the app's own install hint, are for Safari.
 
 1. Open **Safari** and go to your department's Logbook address.
 2. Sign in, to check the site loads correctly.
@@ -105,7 +106,9 @@ old navy strip until it is removed and installed again.
 4. The app opens in its own window and appears with your other programs.
 
 You can also use the browser menu: **three-dot menu > Install The Logbook**
-(Chrome) or **Settings > Apps > Install this site as an app** (Edge).
+(Chrome; on some versions it is **Cast, save, and share > Install page as
+app**) or **Settings and more (…) > More tools > Apps > Install this site as an
+app** (Edge).
 
 ---
 
@@ -1289,11 +1292,11 @@ quartermaster, Lt. Ruiz.
 Lt. Ruiz opens **Inventory Administration → Members** on his phone, selects
 **Scan**, and scans Sarah's ID card. The **Distribute Items** dialog opens for
 Sarah. He selects **Start Camera** and scans the barcode on the monitor: **MSA
-Altair 5X**, serial **INV-000234**. He chooses **Temporary loan**, sets today as the
+Altair 5X**, asset tag **INV-000234**. He chooses **Temporary loan**, sets today as the
 expected return date, selects **Review 1 Item**, and confirms.
 
 > **Edge case:** A sticker covers part of the barcode on a second monitor, and
-> the camera cannot read it. Lt. Ruiz types `INV-000234` in the search box
+> the camera cannot read it. Lt. Ruiz types its asset tag, `INV-000235`, in the search box
 > instead, and the item is found straight away.
 
 Sarah can see the monitor's details on its item page. That page shows the

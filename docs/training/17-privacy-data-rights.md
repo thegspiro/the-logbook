@@ -499,7 +499,7 @@ delete the record. It stays on the **Withdrawn** tab.
 ## Anonymizing a Departed Member (Admin)
 
 > **Required Permission:** "Manage member profiles", and you confirm it's you
-> (**Confirm it&rsquo;s you**) before it runs.
+> (**Confirm it's you**) before it runs.
 
 When a member leaves, the department still needs their operational history —
 training completions, attendance percentages, property they were issued. It
