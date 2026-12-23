@@ -28,7 +28,7 @@ import { useApparatusStore } from '../store/apparatusStore';
 import { apparatusService, evocLevelService } from '../services/api';
 import { useApparatusNfpaSettings } from '../hooks/useApparatusNfpaSettings';
 import { FUEL_TYPE_LABELS } from '../types';
-import type { ApparatusCreate, ApparatusUpdate, EvocLevel, FuelType } from '../types';
+import type { Apparatus, ApparatusCreate, ApparatusUpdate, EvocLevel, FuelType } from '../types';
 import { OperationsPageHeader } from '../../../components/operations/OperationsPageHeader';
 
 /** Columns the server stores as NOT NULL; an emptied one is refused by
@@ -82,6 +82,7 @@ type ApparatusFormField =
   | 'ladderLengthFeet'
   | 'currentMileage'
   | 'currentHours'
+  | 'readingCorrectionReason'
   | 'purchaseDate'
   | 'purchasePrice'
   | 'purchaseVendor'
@@ -125,6 +126,7 @@ const FIELD_LABELS: Record<ApparatusFormField, string> = {
   ladderLengthFeet: 'Ladder Length (ft)',
   currentMileage: 'Current Mileage',
   currentHours: 'Current Hours',
+  readingCorrectionReason: 'Reason for Lowering the Reading',
   purchaseDate: 'Purchase Date',
   purchasePrice: 'Purchase Price',
   purchaseVendor: 'Vendor',
@@ -163,6 +165,7 @@ const APPARATUS_FORM_FIELDS: FieldSpecs<ApparatusFormField> = (() => {
 // Mirrors ApparatusBase / ApparatusUpdate (forms review F-2). License State
 // keeps the two-letter box it has always had, inside the server's 50.
 const TEXT_LIMITS: Partial<Record<ApparatusFormField, number>> = {
+  readingCorrectionReason: 500,
   unitNumber: 50,
   name: 200,
   vin: 17,
@@ -213,13 +216,32 @@ function numberProblem(value: unknown, rule: NumberRule): string | null {
     : `Enter ${kind}, ${rule.min} or more.`;
 }
 
+/** The form's own values: the record's, and the reason that only a lowered reading needs. */
+type ApparatusFormData = ApparatusCreate & { readingCorrectionReason?: string | undefined };
+
+type StoredReadings = Pick<Apparatus, 'currentMileage' | 'currentHours'>;
+
+/**
+ * Whether saving would lower or clear a stored reading. The server takes that
+ * only with a reason (AP2-13); every other path can only raise one.
+ */
+function lowersReading(form: ApparatusFormData, stored: StoredReadings | null): boolean {
+  if (!stored) return false;
+  return (['currentMileage', 'currentHours'] as const).some((field) => {
+    // The form shows a stored zero as an empty box.
+    const was = Number(stored[field] ?? 0);
+    return was > 0 && (form[field] === undefined || Number(form[field]) < was);
+  });
+}
+
 /**
  * What the form can tell before anything is sent. The required messages keep
  * the wording this form has always shown.
  */
 function checkApparatus(
-  form: ApparatusCreate,
-  selectedStatus: { name: string; requiresReason: boolean } | undefined
+  form: ApparatusFormData,
+  selectedStatus: { name: string; requiresReason: boolean } | undefined,
+  stored: StoredReadings | null
 ): FieldErrors<ApparatusFormField> {
   const problems: FieldErrors<ApparatusFormField> = {};
   if (!form.unitNumber.trim()) problems.unitNumber = 'Unit number is required';
@@ -227,6 +249,8 @@ function checkApparatus(
   if (!form.statusId) problems.statusId = 'Status is required';
   else if (selectedStatus?.requiresReason && !form.statusReason?.trim())
     problems.statusReason = `Give a reason for ${selectedStatus.name}`;
+  if (lowersReading(form, stored) && !form.readingCorrectionReason?.trim())
+    problems.readingCorrectionReason = 'Say why the reading is going down';
   for (const name of FIELD_ORDER) {
     const rule = NUMBER_RULES[name];
     const problem = rule ? numberProblem(form[name], rule) : null;
@@ -237,8 +261,14 @@ function checkApparatus(
 
 const LABEL_CLASS = 'text-theme-text-secondary mb-1 block text-sm';
 
+/** Fields a refused reason holds back with it, so neither is saved unexplained. */
+const HELD_WITH: Partial<Record<ApparatusFormField, ApparatusFormField[]>> = {
+  statusReason: ['statusReason', 'statusId'],
+  readingCorrectionReason: ['readingCorrectionReason', 'currentMileage', 'currentHours'],
+};
+
 /** Put one box back to its stored value, for a field the save left out. */
-function restoreField<K extends keyof ApparatusCreate>(target: ApparatusCreate, source: ApparatusCreate, key: K) {
+function restoreField<K extends keyof ApparatusFormData>(target: ApparatusFormData, source: ApparatusFormData, key: K) {
   target[key] = source[key];
 }
 
@@ -296,7 +326,7 @@ export const ApparatusFormPage: React.FC = () => {
 
   // Form state
   const clearedNumbers = useRef(new Set<string>());
-  const emptyForm: ApparatusCreate = {
+  const emptyForm: ApparatusFormData = {
     unitNumber: '',
     name: '',
     vin: '',
@@ -350,10 +380,10 @@ export const ApparatusFormPage: React.FC = () => {
     description: '',
     notes: '',
   };
-  const [formData, setFormData] = useState<ApparatusCreate>(emptyForm);
+  const [formData, setFormData] = useState<ApparatusFormData>(emptyForm);
   // What the boxes held when the form opened (or last saved), so leaving with
   // typed changes asks first (forms review F-6).
-  const [baseline, setBaseline] = useState<ApparatusCreate>(emptyForm);
+  const [baseline, setBaseline] = useState<ApparatusFormData>(emptyForm);
 
   useEffect(() => {
     // Check authentication via session flag (tokens are in httpOnly cookies)
@@ -385,7 +415,7 @@ export const ApparatusFormPage: React.FC = () => {
   useEffect(() => {
     if (editedApparatus) {
       const currentApparatus = editedApparatus;
-      const loaded: ApparatusCreate = {
+      const loaded: ApparatusFormData = {
         unitNumber: currentApparatus.unitNumber,
         name: currentApparatus.name || '',
         vin: currentApparatus.vin || '',
@@ -508,13 +538,14 @@ export const ApparatusFormPage: React.FC = () => {
     clearFieldError('crewPositions');
   };
 
+  const needsReadingReason = lowersReading(formData, editedApparatus);
   const selectedStatus = statuses.find((status) => status.id === formData.statusId);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavedExcept(null);
 
-    const problems = checkApparatus(formData, selectedStatus);
+    const problems = checkApparatus(formData, selectedStatus, editedApparatus);
     fieldErrors.setFormError(null);
     fieldErrors.setErrors(problems);
 
@@ -547,8 +578,14 @@ export const ApparatusFormPage: React.FC = () => {
         // the old value survives behind the success toast (CLAUDE.md pitfall 1).
         // Required columns stay omitted, as before.
         const update: ApparatusUpdate = { ...cleanedData };
+        // A reading nobody touched is left out: a fuel log may have raised it
+        // since the form opened, and sending the old one back would lower it.
+        for (const field of ['currentMileage', 'currentHours'] as const) {
+          if (formData[field] === baseline[field]) delete update[field];
+        }
+        if (!needsReadingReason) delete update.readingCorrectionReason;
         (Object.keys(formData) as Array<keyof ApparatusUpdate>).forEach((key) => {
-          if (REQUIRED_ON_UPDATE.has(key)) return;
+          if (REQUIRED_ON_UPDATE.has(key) || key === 'readingCorrectionReason') return;
           if (formData[key] === '' || clearedNumbers.current.has(key)) {
             update[key] = null;
           }
@@ -559,7 +596,8 @@ export const ApparatusFormPage: React.FC = () => {
           // A status that needs a reason is only ever saved with one: a refused
           // reason holds the status change back with it, so the rig is not
           // marked Out of Service with no record of why.
-          keysFor: (field) => (field === 'statusReason' ? ['statusReason', 'statusId'] : [field]),
+          // A lowered reading waits for its reason the same way.
+          keysFor: (field) => HELD_WITH[field] ?? [field],
           send: (body) => apparatusService.updateApparatus(id, body),
           place: (err) => placeApiError(APPARATUS_FORM_FIELDS, err),
         });
@@ -569,14 +607,17 @@ export const ApparatusFormPage: React.FC = () => {
           // The refused boxes still differ from what is stored; everything
           // else now matches it.
           setBaseline((prev) => {
-            const next: ApparatusCreate = { ...formData };
+            const next: ApparatusFormData = { ...formData };
             for (const field of Object.keys(refused) as ApparatusFormField[]) {
-              restoreField(next, prev, field);
-              if (field === 'statusReason') restoreField(next, prev, 'statusId');
+              for (const held of HELD_WITH[field] ?? [field]) restoreField(next, prev, held);
             }
             return next;
           });
-          clearedNumbers.current = new Set([...clearedNumbers.current].filter((key) => key in refused));
+          // A clear held back with a refused reason is still to be sent.
+          const unsaved = new Set<string>(
+            (Object.keys(refused) as ApparatusFormField[]).flatMap((field) => HELD_WITH[field] ?? [field])
+          );
+          clearedNumbers.current = new Set([...clearedNumbers.current].filter((key) => unsaved.has(key)));
           setSavedExcept(`Apparatus saved, except ${FIELD_LABELS[first].toLowerCase()}. Fix it and save again.`);
           setSummaryFocus((n) => n + 1);
           return;
@@ -1035,6 +1076,15 @@ export const ApparatusFormPage: React.FC = () => {
               {numberField('currentMileage')}
               {numberField('currentHours', { step: 'any' })}
             </div>
+            {needsReadingReason && (
+              <div className="mt-6">
+                <p className="alert-warning mb-4 text-sm">
+                  This lowers a stored reading. Mileage and engine-hour figures read from it, so say why, such as a
+                  replaced odometer or a mistyped number. The change is kept in the audit log.
+                </p>
+                {textField('readingCorrectionReason', { required: true })}
+              </div>
+            )}
           </div>
 
           {/* Purchase Information */}

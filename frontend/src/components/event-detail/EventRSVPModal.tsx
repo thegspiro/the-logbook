@@ -30,6 +30,11 @@ const RSVP_NOTES_MAX_LENGTH = 500;
 
 interface EventRSVPModalProps {
   event: Event;
+  /**
+   * The member's crew seat, which answers whether they are coming: only what
+   * goes with this one Going is asked.
+   */
+  crewSeat?: string | null | undefined;
   rsvpStatus: RSVPStatus;
   onRsvpStatusChange: (status: RSVPStatus) => void;
   guestCount: number;
@@ -107,6 +112,7 @@ const SeriesSummary: React.FC<{ series: RsvpExcuseSeries; sessionWord: string; t
 
 const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
   event,
+  crewSeat,
   rsvpStatus,
   onRsvpStatusChange,
   guestCount,
@@ -129,6 +135,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
   const declining = !attending;
   const sessionWord = event.event_type === EventType.BUSINESS_MEETING ? 'meeting' : 'session';
   const tz = useTimezone();
+  const storedGuests = event.user_rsvp?.guest_count ?? 0;
   const series = excuse?.series ?? null;
   return (
     <Modal
@@ -163,24 +170,28 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
       )}
 
       <div className="space-y-4">
-        <fieldset>
-          <legend className="text-theme-text-secondary mb-2 block text-sm font-medium">Your Response</legend>
-          <div className="space-y-2">
-            {(event.allowed_rsvp_statuses || [RSVPStatusEnum.GOING, RSVPStatusEnum.NOT_GOING]).map((status) => (
-              <label key={status} className="touch-target-phone flex items-center justify-start">
-                <input
-                  type="radio"
-                  name="rsvp-response"
-                  value={status}
-                  checked={rsvpStatus === status}
-                  onChange={(e) => onRsvpStatusChange(e.target.value as RSVPStatus)}
-                  className="focus:ring-theme-focus-ring border-theme-surface-border h-4 w-4 text-blue-600"
-                />
-                <span className="text-theme-text-secondary ml-2 text-sm">{getRSVPStatusLabel(status)}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        {crewSeat ? (
+          <p className="text-theme-text-secondary text-sm">You&apos;re going, on the crew: {crewSeat}.</p>
+        ) : (
+          <fieldset>
+            <legend className="text-theme-text-secondary mb-2 block text-sm font-medium">Your Response</legend>
+            <div className="space-y-2">
+              {(event.allowed_rsvp_statuses || [RSVPStatusEnum.GOING, RSVPStatusEnum.NOT_GOING]).map((status) => (
+                <label key={status} className="touch-target-phone flex items-center justify-start">
+                  <input
+                    type="radio"
+                    name="rsvp-response"
+                    value={status}
+                    checked={rsvpStatus === status}
+                    onChange={(e) => onRsvpStatusChange(e.target.value as RSVPStatus)}
+                    className="focus:ring-theme-focus-ring border-theme-surface-border h-4 w-4 text-blue-600"
+                  />
+                  <span className="text-theme-text-secondary ml-2 text-sm">{getRSVPStatusLabel(status)}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         {event.allow_guests && rsvpStatus === RSVPStatusEnum.GOING && (
           <div>
@@ -202,6 +213,12 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
               className="form-input mt-1 shadow-xs sm:text-sm"
             />
           </div>
+        )}
+
+        {!event.allow_guests && storedGuests > 0 && rsvpStatus === RSVPStatusEnum.GOING && (
+          <p className="alert-warning rounded-md p-3 text-sm" role="status">
+            This event no longer takes guests. Saving this response removes your {plural(storedGuests, 'guest')}.
+          </p>
         )}
 
         <FormField
@@ -324,7 +341,7 @@ const EventRSVPModal: React.FC<EventRSVPModalProps> = ({
           </div>
         )}
 
-        {event && (event.is_recurring || event.recurrence_parent_id) && (
+        {!crewSeat && (event.is_recurring || event.recurrence_parent_id) && (
           <label className="flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"

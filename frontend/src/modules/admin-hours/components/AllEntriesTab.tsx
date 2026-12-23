@@ -17,6 +17,7 @@ import { formatDate } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import toast from 'react-hot-toast';
 import { entryMethodLabel } from '../utils/entryMethod';
+import { EntrySystemMarks } from './EntrySystemMarks';
 import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 
 const AllEntriesTab: React.FC = () => {
@@ -193,6 +194,7 @@ const AllEntriesTab: React.FC = () => {
                             {entry.sourceEventName ?? 'View event'}
                           </Link>
                         )}
+                        <EntrySystemMarks entry={entry} />
                       </div>
                     </td>
                     <td data-label="Status" className="px-4 py-3 text-sm">

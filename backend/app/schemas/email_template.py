@@ -374,9 +374,24 @@ class EmailFooterLibrary(BaseModel):
         return self
 
 
+class EmailFooterLibraryUpdate(EmailFooterLibrary):
+    """A library save, naming the version of the library it was edited from."""
+
+    version: str = Field(
+        ...,
+        min_length=1,
+        max_length=64,
+        description=(
+            "The `version` the library had when it was read. The save is "
+            "refused with a 409 if the library has changed since"
+        ),
+    )
+
+
 class EmailFooterLibraryResponse(BaseModel):
     """The library plus what a template may put in a footer line."""
 
+    version: str = Field(..., description="Send this back when saving the library")
     default_key: str
     footers: List[EmailFooter]
     variables: List[TemplateVariable] = []
@@ -552,6 +567,9 @@ class RecipientReportMessage(UTCResponseBase):
     # True for an in-app category whose subject lines may name a member or
     # quote a record: recipients and positions are listed, subjects are not.
     subjects_hidden: bool = False
+    # Subject lines left out of a category that lists them: the event is
+    # restricted, or the department message was not sent to everyone.
+    withheld_subject_count: int = 0
     total: int
     member_count: int
     non_member_count: int

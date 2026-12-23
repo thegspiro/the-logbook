@@ -83,7 +83,7 @@ export function operationsNavItems(
             // for different audiences — the checks you owe versus the state of
             // the fleet.
             icon: ShieldCheck,
-            anyPermission: ['inventory.check_view', 'scheduling.manage'],
+            anyPermission: ['inventory.check_view'],
           },
           // The crew half of the medical shelf: "we just used two of these",
           // recorded without starting a whole checklist.

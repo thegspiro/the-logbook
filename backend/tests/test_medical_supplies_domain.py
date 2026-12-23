@@ -565,10 +565,11 @@ class TestLotDomainPinning:
         with pytest.raises(HTTPException) as err:
             await ms.receive_medical_delivery(
                 InventoryLotBulkCreate(
+                    idempotency_key="k-1",
                     entries=[
                         {"inventory_item_id": MEDICAL_ITEM, "quantity": 5},
                         {"inventory_item_id": GEAR_ITEM, "quantity": 5},
-                    ]
+                    ],
                 ),
                 db=AsyncMock(),
                 current_user=_user(),
@@ -583,7 +584,8 @@ class TestLotDomainPinning:
 
         await ms.receive_medical_delivery(
             InventoryLotBulkCreate(
-                entries=[{"inventory_item_id": MEDICAL_ITEM, "quantity": 5}]
+                idempotency_key="k-1",
+                entries=[{"inventory_item_id": MEDICAL_ITEM, "quantity": 5}],
             ),
             db=AsyncMock(),
             current_user=_user(),
@@ -601,10 +603,11 @@ class TestLotDomainPinning:
 
         await ms.receive_medical_delivery(
             InventoryLotBulkCreate(
+                idempotency_key="k-1",
                 entries=[
                     {"inventory_item_id": MEDICAL_ITEM, "quantity": 5},
                     {"inventory_item_id": MEDICAL_ITEM, "quantity": 3},
-                ]
+                ],
             ),
             db=AsyncMock(),
             current_user=_user(),
@@ -687,13 +690,13 @@ class TestEveryWriteRechecksUnderTheLock:
 
         await ms.add_medical_item_lot(
             MEDICAL_ITEM,
-            InventoryLotCreate(quantity=1),
+            InventoryLotCreate(idempotency_key="k-1", quantity=1),
             db=AsyncMock(),
             current_user=_user(),
         )
         await ms.update_medical_lot(
             "lot-1",
-            InventoryLotUpdate(quantity=2),
+            InventoryLotUpdate(quantity=2, expected_quantity=1),
             db=AsyncMock(),
             current_user=_user(),
         )
@@ -708,7 +711,8 @@ class TestEveryWriteRechecksUnderTheLock:
         with pytest.raises(HTTPException) as err:
             await ms.receive_medical_delivery(
                 InventoryLotBulkCreate(
-                    entries=[{"inventory_item_id": MEDICAL_ITEM, "quantity": 5}]
+                    idempotency_key="k-1",
+                    entries=[{"inventory_item_id": MEDICAL_ITEM, "quantity": 5}],
                 ),
                 db=AsyncMock(),
                 current_user=_user(),

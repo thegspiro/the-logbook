@@ -73,7 +73,22 @@ _SEAL_REQUESTED = "audit_seal_requested"
 #: stored, chained and shipped like any other row; only the in-app audit views
 #: leave them out for everyone else.
 AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE = "shift_seat_clearance_override"
-MEDICAL_AUDIT_EVENT_TYPES = frozenset({AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE})
+#: Screening-invoice entries that name the members whose visits a response
+#: showed (who had a screening, by date), or carry a clinic bill's details.
+#: ``audit.view`` holders such as board members may hold neither permission
+#: the invoice screens need.
+SCREENING_INVOICE_SUBJECT_EVENT_TYPES = frozenset(
+    {
+        "finance.screening_invoice_visits_viewed",
+        "finance.screening_invoice_viewed",
+        "finance.screening_invoice_updated",
+        "finance.screening_invoice_visits_set",
+        "finance.screening_invoice_deleted",
+    }
+)
+MEDICAL_AUDIT_EVENT_TYPES = frozenset(
+    {AUDIT_EVENT_SEAT_CLEARANCE_OVERRIDE, *SCREENING_INVOICE_SUBJECT_EVENT_TYPES}
+)
 
 
 def _get_audit_signing_key() -> str:

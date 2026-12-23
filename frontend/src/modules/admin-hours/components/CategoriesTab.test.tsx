@@ -176,3 +176,20 @@ describe('CategoriesTab editing', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument());
   });
 });
+
+describe('CategoriesTab reactivating', () => {
+  beforeEach(() => {
+    categories = [baseCategory, { ...baseCategory, id: 'retired', name: 'Old Duties', isActive: false }];
+    updateCategory.mockReset();
+    updateCategory.mockResolvedValue(undefined);
+  });
+
+  it('offers it on a retired category only, and sends just that change', async () => {
+    renderWithRouter(<CategoriesTab onDataReload={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Reactivate Building Maintenance' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivate Old Duties' }));
+
+    await waitFor(() => expect(updateCategory).toHaveBeenCalledWith('retired', { is_active: true }));
+  });
+});

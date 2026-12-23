@@ -8,7 +8,7 @@ Supports fire engines, ambulances, utility vehicles, and custom apparatus types.
 import enum
 from datetime import date, datetime
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, Optional, Union
 
 from sqlalchemy import (
     JSON,
@@ -24,6 +24,8 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
+    event,
 )
 from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -2387,6 +2389,14 @@ class EquipmentCheckTemplate(Base):
     content_revision: Mapped[int] = mapped_column(
         Integer, default=1, server_default="1", nullable=False
     )
+    # What each line said when this checklist was last published, by item id
+    # (services/published_checklists.py). The supply views read it while an
+    # edit has the checklist off the crews' list (EC2-41). NULL: never
+    # published, or taken out of use on purpose. Deferred, because only those
+    # views want it and it is as long as the checklist.
+    published_items: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON(none_as_null=True), nullable=True, deferred=True
+    )
 
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -2640,8 +2650,14 @@ class CheckTemplateItem(Base):
     # by the count, the expiry and every screen that shows either, and a missed
     # eager-load in an async session is a MissingGreenlet at runtime rather
     # than a slow query. One extra select per item fetch is the cheaper risk.
+    # Lots on a checklist several trucks share belong to one truck's
+    # CheckItemTruckStock and are left out here.
     deployed_lots: Mapped[list["CheckItemDeployedLot"]] = relationship(
         "CheckItemDeployedLot",
+        primaryjoin=(
+            "and_(CheckTemplateItem.id == CheckItemDeployedLot.template_item_id, "
+            "CheckItemDeployedLot.truck_stock_id.is_(None))"
+        ),
         cascade="all, delete-orphan",
         lazy="selectin",
     )
@@ -2653,6 +2669,7 @@ class CheckTemplateItem(Base):
         # canonicalisation). Declared only for the type checker: an annotation
         # SQLAlchemy sees would have to be mapped.
         lots_aboard: Any
+        dated_per_truck: bool
         unit_of_measure: Optional[str]
         _check_compartment_name: Optional[str]
 
@@ -2728,6 +2745,47 @@ class EquipmentCheckBulkDeleteRequest(Base):
     )
 
 
+class EquipmentCheckTemplateRevision(Base):
+    """
+    The questions of one published version of a checklist.
+
+    Editing a checklist unpublishes it and moves its ``content_revision`` on.
+    A crew part-way through, or a phone holding a finished check until it has
+    signal, answered the version before the edit, so that version is kept here
+    and their check is judged and recorded against it.
+
+    Written when a version is published, because only a published version can
+    be started. ``content`` is the checklist as the check form is sent it
+    (``EquipmentCheckTemplateResponse``, snake_case keys).
+    """
+
+    __tablename__ = "equipment_check_template_revisions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    template_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("equipment_check_templates.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    content_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    content: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "template_id",
+            "content_revision",
+            name="uq_equipment_check_template_revision",
+        ),
+        Index("idx_equip_check_revision_org", "organization_id"),
+    )
+
+
 class TemplateChangeLog(Base):
     """
     Granular audit trail for equipment check template edits.
@@ -2776,6 +2834,84 @@ class TemplateChangeLog(Base):
     )
 
 
+class CheckItemTruckStock(Base):
+    """What one truck carries at one position of a checklist trucks share.
+
+    A checklist written for an apparatus *type* is answered by every truck of
+    that type. Its items used to hold one count, one lot and date and one
+    restock report between them, so each truck's crew was shown whatever the
+    last truck left (owner decision 2026-12-16, EC2-49). These are the same
+    columns, per truck. A checklist written for one apparatus keeps them on
+    the item itself.
+
+    ``quantity_on_truck`` NULL means not counted on this truck. ``lot_number``
+    and ``expiration_date`` NULL mean this truck has recorded none, and the
+    checklist's own stand.
+
+    ``apparatus_id`` is ``shifts.apparatus_id``'s polymorphic id (see
+    ``utils/apparatus_ref``), so a department on onboarding apparatus is
+    covered; hence no foreign key.
+    """
+
+    __tablename__ = "check_item_truck_stock"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False
+    )
+    template_item_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("check_template_items.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    apparatus_id: Mapped[str] = mapped_column(String(36), nullable=False)
+
+    quantity_on_truck: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    lot_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    expiration_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    restock_needed: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="0"
+    )
+    restock_reported_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    restock_reported_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    restock_note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # A lot has been recorded on this truck here, so the checklist's own lot
+    # and date no longer stand in for the truck's (EC2-38).
+    lots_recorded: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="0"
+    )
+
+    created_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    updated_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    deployed_lots: Mapped[list["CheckItemDeployedLot"]] = relationship(
+        "CheckItemDeployedLot",
+        cascade="all, delete-orphan",
+        lazy="selectin",
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "template_item_id", "apparatus_id", name="uq_check_item_truck_stock"
+        ),
+        Index("ix_check_item_truck_stock_org", "organization_id"),
+    )
+
+    def __repr__(self):
+        return (
+            f"<CheckItemTruckStock(item={self.template_item_id}, "
+            f"apparatus={self.apparatus_id})>"
+        )
+
+
 class CheckItemDeployedLot(Base):
     """A lot physically on the apparatus for one checklist position.
 
@@ -2809,12 +2945,29 @@ class CheckItemDeployedLot(Base):
         nullable=False,
         index=True,
     )
+    # The truck carrying it, when several share the checklist (EC2-49). NULL
+    # when the checklist is written for one apparatus.
+    truck_stock_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("check_item_truck_stock.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
     # The shelf lot it was drawn from, kept for provenance. Nullable because a
     # depleted lot may be deleted while its units are still on a truck.
     inventory_lot_id: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("inventory_lots.id", ondelete="SET NULL"),
         nullable=True,
+    )
+    # The catalog item these units are, which a recall is matched on. Kept
+    # here because the position can be linked to a different item, or to none,
+    # while they are still aboard (EC2-39). NULL: read the position's link.
+    inventory_item_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("inventory_items.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
     )
 
     lot_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
@@ -2847,3 +3000,29 @@ class CheckItemDeployedLot(Base):
             f"<CheckItemDeployedLot(item={self.template_item_id}, "
             f"lot={self.lot_number}, qty={self.quantity})>"
         )
+
+
+def _retire_own_lot_and_date(
+    holder: Union[CheckTemplateItem, CheckItemTruckStock],
+    lot: CheckItemDeployedLot,
+    _initiator: Any,
+) -> None:
+    """A position's own lot and date end where its lots begin (EC2-38).
+
+    They describe the units aboard before any lot was recorded. Left in place
+    they came back as the answer once the last lot was used or removed, so an
+    empty bracket was listed as expiring. Listening on the collection covers
+    every way a lot is added or taken off.
+    """
+    holder.lot_number = None
+    holder.expiration_date = None
+    if isinstance(holder, CheckItemTruckStock):
+        holder.lots_recorded = True
+
+
+for _lots_aboard in (
+    CheckTemplateItem.deployed_lots,
+    CheckItemTruckStock.deployed_lots,
+):
+    event.listen(_lots_aboard, "append", _retire_own_lot_and_date)
+    event.listen(_lots_aboard, "remove", _retire_own_lot_and_date)

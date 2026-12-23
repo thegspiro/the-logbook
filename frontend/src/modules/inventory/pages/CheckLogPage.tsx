@@ -718,6 +718,7 @@ const CheckEntries: React.FC<{ entries: CheckLogEntry[]; tz: string; scoped: boo
                     entry.totalItems !== null && entry.totalItems !== undefined
                       ? `${entry.completedItems ?? 0} of ${entry.totalItems} items`
                       : null,
+                    entry.templateRevision ? `Revision ${entry.templateRevision}` : null,
                   ]
                     .filter((part): part is string => Boolean(part))
                     .map((part, index) => (

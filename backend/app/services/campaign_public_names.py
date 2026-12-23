@@ -17,17 +17,31 @@ The decision is stored against the exact text reviewed
 as that text: a name edited after approval is pending again. That is what
 keeps the approval from being a one-time gate somebody can walk a different
 name through afterwards.
+
+An approval is also given for one campaign and for a gift that is not
+anonymous. Moving the gift to another campaign or donor, or changing whether
+the gift or its donor is anonymous, sends the name back to review
+(``FundraisingService``).
+
+The website's own read of the approved names is cached (``approved_names``),
+because an anonymous visitor's page view should not load every gift. Any
+committed change to a gift or donor discards what was cached, so a name leaves
+the page as soon as it did before.
 """
 
+import asyncio
+import secrets
 from typing import Any, Optional
 
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import Session, selectinload
 
+from app.core.cache import cache_manager
 from app.models.grant import (
     CampaignStatus,
     Donation,
+    Donor,
     FundraisingCampaign,
     PaymentStatus,
 )
@@ -47,6 +61,95 @@ _COUNTS_AS_WAITING = CampaignStatus.ACTIVE.value
 #: The most gifts one campaign's review list returns, the most names the
 #: public website reads for one campaign, and the most one batch decides.
 MAX_NAMES = 2000
+
+#: How long the website may reuse a campaign's approved names. A backstop:
+#: a change to any gift or donor discards them at once.
+NAMES_CACHE_SECONDS = 600
+
+_CHANGED = "public_names_changed"
+_discard_tasks: set[asyncio.Task[None]] = set()
+
+
+# One version for the installation rather than one a department, because it has
+# to be read before the page knows which department it is for (names_version).
+_VERSION_KEY = "public_names:version"
+
+
+async def names_version() -> str:
+    """The version a page's names are cached under.
+
+    A page reads this before its first query. Its transaction sees the gifts
+    as they were at that query, so a version read any later could be newer
+    than the gifts, and a name withdrawn in between would be cached as though
+    it were still approved.
+    """
+    return str(await cache_manager.get(_VERSION_KEY) or 0)
+
+
+async def approved_names(
+    db: AsyncSession,
+    organization_id: str,
+    campaign_id: str,
+    version: Optional[str] = None,
+) -> list[str]:
+    """The names approved for one campaign's public page.
+
+    Cached under ``version`` (``names_version``), which every committed change
+    to a gift or donor replaces. A page that loaded them just before a change
+    files its copy under the version that change retired, where nothing reads
+    it again. Without a version the gifts are read and nothing is cached.
+    """
+    key = f"public_names:{organization_id}:{campaign_id}:{version}"
+    cached = await cache_manager.get(key) if version is not None else None
+    if isinstance(cached, dict):
+        return [str(name) for name in cached.get("names", [])]
+    names = [
+        name
+        for donation, name in await offered_donations(db, organization_id, campaign_id)
+        if review_status(donation, name) == APPROVED
+    ]
+    if version is not None:
+        # In a dict, so a campaign with no approved names is a hit as well.
+        await cache_manager.set(key, {"names": names}, ttl=NAMES_CACHE_SECONDS)
+    return names
+
+
+async def discard_cached_names() -> None:
+    # Kept longer than any list filed under the version before it, so an
+    # expired version can never bring an old list back.
+    await cache_manager.set(
+        _VERSION_KEY,
+        secrets.token_hex(8),
+        ttl=NAMES_CACHE_SECONDS * 6,
+    )
+
+
+@event.listens_for(Session, "after_flush")
+def _note_changed_gifts(session: Session, _context: Any) -> None:
+    if any(
+        isinstance(row, (Donation, Donor))
+        for row in (*session.new, *session.dirty, *session.deleted)
+    ):
+        session.info[_CHANGED] = True
+
+
+@event.listens_for(Session, "after_commit")
+def _discard_names_after_commit(session: Session) -> None:
+    """Watched on the session rather than called by each writer: gifts are
+    also written by the payment imports, and a writer that forgot would leave
+    a withdrawn name on a public page."""
+    # Called for a savepoint's release too, when nothing is committed yet.
+    if session.get_nested_transaction() is not None:
+        return
+    if not session.info.pop(_CHANGED, False):
+        return
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return  # a synchronous script; the cached copy expires by itself
+    task = loop.create_task(discard_cached_names())
+    _discard_tasks.add(task)
+    task.add_done_callback(_discard_tasks.discard)
 
 
 def offered_name(donation: Donation) -> Optional[str]:

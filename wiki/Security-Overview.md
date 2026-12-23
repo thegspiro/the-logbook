@@ -244,11 +244,10 @@ deployment-wide rather than per-organization:
 - **Lapsed approvals read as expired** _(2026-12-01, SEC7-F3)_. Exception
   responses carry `effective_status`, computed from `valid_until` by the same
   rule `_live_or_pending` applies in SQL; the tables show it and hide
-  **Revoke** on a lapsed row. The stored `approval_status` stays `approved`
-  because the daily `expire_old_exceptions` sweep fails on its first lapsed
-  row (`performed_by="system"` against a NOT NULL foreign key to `users.id`;
-  SEC7-6; the owner approved the nullable `performed_by` migration on
-  2026-12-15, not yet built). Enforcement compares `valid_until` itself
+  **Revoke** on a lapsed row. The daily `expire_old_exceptions` sweep moves the
+  stored `approval_status` to `expired` and logs it with a null `performed_by`
+  _(2026-12-22, SEC7-6; it failed on its first lapsed row before)_. Until the
+  sweep runs the stored value can still read `approved`. Enforcement compares `valid_until` itself
   and is unaffected
 - **A block or unblock applies at once** _(2026-12-01, SEC7-1)_. The lookup
   cache holds only an address's country; whether that country is blocked is
@@ -679,7 +678,7 @@ The Logbook supports public-facing forms that can be accessed without authentica
 
 #### Input Sanitization
 
-- All submitted values are HTML-escaped before storage (prevents stored XSS)
+- Submitted values are stored as typed and escaped where they are shown: React escapes on screen, emails escape in their templates, and CSV exports go through `SafeCsvWriter`
 - Null bytes are stripped from all input
 - Per-field length limits enforced (5,000 chars for text, 50,000 for textarea, 254 for email)
 - Submitter name and email are independently sanitized

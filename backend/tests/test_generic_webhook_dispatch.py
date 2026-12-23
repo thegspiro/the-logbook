@@ -1,10 +1,10 @@
 """Generic Webhooks are sent the events the chat integrations get.
 
 Owner decision 2026-10-29 (KNOWN_LIMITATIONS, "Integrations — Weather Alerts and
-Generic Webhooks Do Nothing After Their Test"): event created, shift created
-and training recorded, each pickable in the webhook's settings. An empty
-selection means every event, so a webhook connected before the setting existed
-starts receiving them.
+Generic Webhooks Do Nothing After Their Test"): event created and
+shift created, each pickable in the webhook's settings. An empty selection means
+every event, so a webhook connected before the setting existed starts receiving
+them. Training was the third until INT2-15 (owner decision 2026-12-16).
 """
 
 from types import SimpleNamespace
@@ -13,6 +13,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from pydantic import ValidationError
 
+from app.api.v1.endpoints.integrations import (
+    _stored_config_for_validation,
+    _validate_config,
+)
 from app.schemas.integration import GenericWebhookConfig
 from app.services.integration_services import notification_dispatch
 from app.services.integration_services.notification_dispatch import (
@@ -62,12 +66,28 @@ async def test_an_unfiltered_webhook_gets_every_event():
 
 
 async def test_a_webhook_gets_only_the_events_it_picked():
+    db = _db(_webhook(event_types=["shift.created"]))
+
+    assert (await _dispatch(db, "event"))[0] == 0
+    sent, send = await _dispatch(db, "shift")
+    assert sent == 1
+    assert send.await_args.args[1] == "shift.created"
+
+
+async def test_training_is_never_sent():
+    sent, send = await _dispatch(_db(_webhook()), "training", {"title": "CPR"})
+
+    assert sent == 0
+    send.assert_not_awaited()
+
+
+async def test_a_webhook_that_picked_only_training_does_not_get_everything():
+    """Dropping the retired event from the list would leave it empty, which
+    means every event."""
     db = _db(_webhook(event_types=["training.recorded"]))
 
     assert (await _dispatch(db, "event"))[0] == 0
-    sent, send = await _dispatch(db, "training")
-    assert sent == 1
-    assert send.await_args.args[1] == "training.recorded"
+    assert (await _dispatch(db, "shift"))[0] == 0
 
 
 async def test_no_url_sends_nothing():
@@ -82,6 +102,22 @@ async def test_an_unknown_kind_sends_nothing():
 
     assert sent == 0
     send.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("stored", "saved"),
+    [
+        # Nothing it chose is still sent, so it must not turn into "all".
+        (["training.recorded"], ["training.recorded"]),
+        (["training.recorded", "shift.created"], ["shift.created"]),
+        ([], []),
+    ],
+)
+def test_changing_another_setting_does_not_widen_the_events(stored, saved):
+    webhook = _webhook(event_types=stored)
+    change = {**_stored_config_for_validation(webhook), "url": "https://new.example"}
+    config = {**webhook.config, **_validate_config("generic-webhook", change)}
+    assert config["event_types"] == saved
 
 
 def test_settings_accept_only_the_known_event_types():

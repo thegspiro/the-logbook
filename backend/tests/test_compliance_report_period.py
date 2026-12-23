@@ -10,33 +10,26 @@ mean is pinned against real rows in `test_monthly_compliance_report.py`.
 DB mocked; no MySQL.
 """
 
-import inspect
+import pytest
 
-from app.services.compliance_config_service import ComplianceReportService
-
-
-def _source() -> str:
-    return inspect.getsource(ComplianceReportService.generate_report)
-
-
-def test_the_month_reaches_the_stored_row():
-    source = _source()
-    assert 'period_month=month if report_type == "monthly" else None' in source
-    assert 'period_label = datetime(year, month, 1).strftime("%B %Y")' in source
+from app.services.compliance_config_service import (
+    ComplianceReportService,
+    report_period_label,
+)
 
 
-def test_the_figures_come_from_the_month():
-    """Replaces the test that stated the defect: the month is passed through."""
-    source = _source()
-    monthly_call = source.split("generate_monthly_report(")[1][:200]
-    assert "month=month" in monthly_call
+def test_the_label_names_the_period():
+    assert report_period_label("monthly", 2026, 2) == "February 2026"
+    assert report_period_label("quarterly", 2026, 6) == "Q2 2026"
 
 
-def test_a_monthly_report_without_a_month_is_refused():
-    assert 'raise ValueError("A monthly report needs a month")' in _source()
+@pytest.mark.parametrize("report_type", ["monthly", "quarterly"])
+async def test_a_dated_report_without_a_month_is_refused(report_type):
+    with pytest.raises(ValueError, match="needs a month"):
+        await ComplianceReportService(None).generate_report("org", report_type, 2026)
 
 
-def test_report_type_is_still_constrained_to_the_known_values():
+async def test_report_type_is_still_constrained_to_the_known_values():
     """The CS-9 guard stays: this is persisted and interpolated into email."""
-    source = _source()
-    assert 'if report_type not in ("monthly", "annual", "yearly"):' in source
+    with pytest.raises(ValueError, match="report_type must be"):
+        await ComplianceReportService(None).generate_report("org", "weekly", 2026, 1)

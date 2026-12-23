@@ -8,7 +8,7 @@
 import React from 'react';
 import { FormField } from '@/components/ux/FormField';
 import type { AdminHoursCategoryCreate } from '../types';
-import { CATEGORY_FIELD_IDS, CATEGORY_NAME_MAX_LENGTH, type CategoryField } from './categoryFields';
+import { CATEGORY_FIELD_IDS, CATEGORY_NAME_MAX_LENGTH, NOTE_MAX_LENGTH, type CategoryField } from './categoryFields';
 
 const DEFAULT_COLORS = ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4', '#84CC16'];
 
@@ -111,6 +111,7 @@ const CategoryForm: React.FC<CategoryFormProps> = ({
               value={formData.description ?? ''}
               onChange={(e) => onChange({ ...formData, description: e.target.value })}
               rows={2}
+              maxLength={NOTE_MAX_LENGTH}
               className="form-input"
               placeholder="Brief description of this type of admin work"
             />

@@ -784,10 +784,14 @@ async def list_titles(
 
     **Authentication required**
     """
-    titles = await HistoryService(db).list_titles(
+    service = HistoryService(db)
+    # Committed before the list is read: a first visit that waited for another
+    # one's starting list still cannot see it until its own transaction ends.
+    await service.ensure_titles_seeded(str(current_user.organization_id))
+    await db.commit()
+    titles = await service.list_titles(
         str(current_user.organization_id), include_retired=include_retired
     )
-    await db.commit()
     return [_title_response(t, uses) for t, uses in titles]
 
 
