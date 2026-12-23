@@ -683,6 +683,30 @@ Courses made up of several classes — a recruit school, a five-night EMT
 refresher — show a class count and a **Manage classes** action. See
 [Multi-Class Courses & Cohorts](#multi-class-courses--cohorts).
 
+### Training Categories _(2026-12-23)_
+
+A category is what training is filed under, such as Fire or EMS. A
+requirement can count the hours in the categories you choose on it.
+
+Open **Training Administration → Settings & Data → Categories**. Anyone who can
+manage training can use this page.
+
+- **Add a category.** Select **Add**, give it a name and select **Save
+  category**. The short code and description are optional. Choose another
+  category under **Inside** to make it a subcategory. Members choose from the
+  main categories only, and a subcategory cannot hold another.
+- **Rename or change one.** Select the pencil. A new name shows everywhere, on
+  training already filed under it too.
+- **Retire one.** Select the box icon, then **Retire**. It is no longer offered
+  when training, courses or requirements are entered. Training already filed
+  under it stays there and still counts toward the requirements that use it. A
+  requirement or course that uses it shows it as "(retired)" until you take it
+  off. Retire or move its subcategories first.
+- **Bring one back.** Select **Restore** in the **Retired** list.
+
+Two categories in use cannot have the same name. If the name belongs to a
+retired one, restore that one instead. Every change is in the audit log.
+
 ### Department Qualifications _(2026-12-11)_
 
 <!-- video: 16-compliance-04-qualifications.mp4 -->
@@ -2611,22 +2635,22 @@ Training page in one tap.
 
 The areas are:
 
-| Area                     | What is in it                                                                                                                                |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Overview**             | Dashboard, Compliance Matrix, Expiring Certs, Training Waivers                                                                               |
-| **Records**              | Submissions to Review, Waiver Requests, Waiver Report, Sessions, Possible Double Credit, Course Cohorts, Shift Reports, Monthly Status       |
-| **Curriculum**           | Requirements, Course Library, Course Links, Programs, Qualifications                                                                         |
-| **Evaluations**          | Practical-skills tools, Knowledge Tests                                                                                                      |
-| **Program Management**   | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                               |
-| **Compliance Reporting** | Annual Report, ISO Readiness, Record Quality, Attestations, Forecast, and **Configure**                                                      |
-| **Settings & Data**      | Manual Entry, Practical Skills, Session Waivers, Shift Evaluations, Requirements, Compliance, Integrations, Import History, Headline Metrics |
+| Area                     | What is in it                                                                                                                                            |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**             | Dashboard, Compliance Matrix, Expiring Certs, Training Waivers                                                                                           |
+| **Records**              | Submissions to Review, Waiver Requests, Waiver Report, Sessions, Possible Double Credit, Course Cohorts, Shift Reports, Monthly Status                   |
+| **Curriculum**           | Requirements, Course Library, Course Links, Programs, Qualifications                                                                                     |
+| **Evaluations**          | Practical-skills tools, Knowledge Tests                                                                                                                  |
+| **Program Management**   | Recertification, Competency, Instructors, Effectiveness, Multi-Agency, Reports                                                                           |
+| **Compliance Reporting** | Annual Report, ISO Readiness, Record Quality, Attestations, Forecast, and **Configure**                                                                  |
+| **Settings & Data**      | Manual Entry, Practical Skills, Session Waivers, Shift Evaluations, Categories, Requirements, Compliance, Integrations, Import History, Headline Metrics |
 
 **Evaluations** shows **Skill Evaluations** or **Skills Test Templates** and
 **Skills Test Records**, depending on which practical-skills system your
 department runs (see [Skills Testing](#skills-testing)).
 
-_(2026-11-08)_ Three **Settings & Data** tabs carry shorter names so the row
-fits a 1280px screen: **Manual Entry** (was Manual Entry Rules),
+_(2026-11-08)_ Three **Settings & Data** tabs carry shorter names to keep the
+row short; arrows at its ends reach the tabs that do not fit: **Manual Entry** (was Manual Entry Rules),
 **Compliance** (was Compliance Settings) and **Import History** (was Import
 Past Training). The command palette still finds each by its old name.
 **Requirements** there opens **Curriculum → Requirements**.
@@ -5953,8 +5977,9 @@ import from a standards registry, and stay with the requirement:
 4. The Compliance Matrix shows NCCR progress alongside your department's own
    requirements.
 
-There is no screen to create or edit training categories, so you cannot add a
-registry code to a category yourself.
+You can add and rename training categories yourself (see
+[Training Categories](#training-categories-2026-12-23)), but the registry code
+on a category comes only from an import.
 
 The registries use the official NREMT names, such as **"Cardiology"**, and the
 official NCCR hour splits for EMT, Advanced EMT (AEMT) and Paramedic.

@@ -122,6 +122,7 @@ from app.services.requirement_override_service import (
     holds_chief_position,
 )
 from app.services.requirement_seat import credited_seat_labels, settle_credited_seat
+from app.services.training_category_service import TrainingCategoryService
 from app.services.training_compliance import (
     STANDING_NOT_APPLICABLE,
     STANDING_NOT_CURRENT_MEMBER,
@@ -180,7 +181,7 @@ from app.services.training_waiver_service import fetch_org_waivers, fetch_user_w
 from app.services.upload_scanning import reject_if_malicious
 from app.utils.certification_currency import held_by_current_member, not_renewed
 from app.utils.membership import effective_member_class
-from app.utils.org_scoping import assert_all_in_org, assert_in_org
+from app.utils.org_scoping import assert_all_in_org
 from app.utils.org_timezone import resolve_org_today
 from app.utils.upload_limits import read_upload_limited
 
@@ -1949,6 +1950,28 @@ async def void_record(
 # Training Categories
 
 
+async def _audit_category(
+    db: AsyncSession,
+    current_user: User,
+    change: str,
+    category: TrainingCategory,
+    fields: list[str] | None = None,
+) -> None:
+    await log_audit_event(
+        db=db,
+        event_type=f"training_category_{change}",
+        event_category="training",
+        severity="info",
+        event_data={
+            "category_id": str(category.id),
+            "name": category.name,
+            **({"fields": fields} if fields else {}),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+
+
 @router.get("/categories", response_model=list[TrainingCategoryResponse])
 async def list_categories(
     active_only: bool = True,
@@ -1991,32 +2014,19 @@ async def create_category(
     **Authentication required**
     **Requires permission: training.manage**
     """
-    category_data = category.model_dump()
-    # XC-1: the parent is a client-supplied FK; a foreign one would nest this
-    # category under another org's tree.
     try:
-        await assert_in_org(
-            db,
-            TrainingCategory,
-            category_data.get("parent_category_id"),
-            current_user.organization_id,
-            allow_none=True,
-            label="parent category",
+        new_category = await TrainingCategoryService(db).create(
+            str(current_user.organization_id),
+            str(current_user.id),
+            category.model_dump(),
         )
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
-
-    new_category = TrainingCategory(
-        organization_id=current_user.organization_id,
-        created_by=current_user.id,
-        **category_data,
-    )
-
-    db.add(new_category)
     await db.commit()
     await db.refresh(new_category)
+    await _audit_category(db, current_user, "created", new_category)
 
     return new_category
 
@@ -2075,27 +2085,22 @@ async def update_category(
         )
 
     updates = category_update.model_dump(exclude_unset=True)
-    # XC-1: validate a re-parent before storing it; null clears the parent.
+    was_active = category.active
     try:
-        await assert_in_org(
-            db,
-            TrainingCategory,
-            updates.get("parent_category_id"),
-            current_user.organization_id,
-            allow_none=True,
-            label="parent category",
-        )
+        await TrainingCategoryService(db).update(category, updates)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
         )
 
-    # Update fields
-    for field, value in updates.items():
-        setattr(category, field, value)
-
     await db.commit()
     await db.refresh(category)
+    change = (
+        "updated"
+        if category.active == was_active
+        else ("restored" if category.active else "retired")
+    )
+    await _audit_category(db, current_user, change, category, sorted(updates))
 
     return category
 
@@ -2126,9 +2131,16 @@ async def delete_category(
             status_code=status.HTTP_404_NOT_FOUND, detail="Category not found"
         )
 
-    # Soft delete
-    category.active = False
+    if not category.active:
+        return
+    try:
+        await TrainingCategoryService(db).update(category, {"active": False})
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
+        )
     await db.commit()
+    await _audit_category(db, current_user, "retired", category)
 
 
 # Training Requirements

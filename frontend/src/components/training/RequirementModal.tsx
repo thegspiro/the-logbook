@@ -1520,7 +1520,7 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                 </p>
                 <div className="flex flex-wrap gap-2" role="group" aria-label="Training categories">
                   {categories
-                    .filter((c) => c.active)
+                    .filter((c) => c.active || formData.category_ids.includes(c.id))
                     .map((category) => (
                       <button
                         key={category.id}
@@ -1540,7 +1540,10 @@ export const RequirementModal: React.FC<RequirementModalProps> = ({
                             aria-hidden="true"
                           />
                         )}
-                        <span>{category.name}</span>
+                        <span>
+                          {category.name}
+                          {!category.active && ' (retired)'}
+                        </span>
                         {formData.category_ids.includes(category.id) && (
                           <CheckCircle className="h-4 w-4 text-red-700 dark:text-red-400" aria-hidden="true" />
                         )}

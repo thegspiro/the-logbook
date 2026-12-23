@@ -78,20 +78,21 @@ export interface TrainingCategory {
 
 export interface TrainingCategoryCreate {
   name: string;
-  code?: string;
-  description?: string;
+  code?: string | undefined;
+  description?: string | undefined;
   color?: string;
-  parent_category_id?: string;
+  parent_category_id?: string | undefined;
   sort_order?: number;
   icon?: string;
 }
 
+/** An omitted field is left as it is; `null` clears it. */
 export interface TrainingCategoryUpdate {
   name?: string;
-  code?: string;
-  description?: string;
-  color?: string;
-  parent_category_id?: string;
+  code?: string | null;
+  description?: string | null;
+  color?: string | null;
+  parent_category_id?: string | null;
   sort_order?: number;
   icon?: string;
   active?: boolean;

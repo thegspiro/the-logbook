@@ -869,9 +869,11 @@ Training categories provide a hierarchical way to organize training courses and 
 
 ### Creating Categories
 
-There is no screen for adding or editing a training category. They are created
-in two ways:
+Categories are created in three ways:
 
+- **On the Categories screen**, under **Training Administration → Settings &
+  Data → Categories** (`training.manage`), where they can also be renamed,
+  moved and retired.
 - **By a registry import.** Importing a requirement whose hours are split into
   topic areas (the NREMT provider levels) creates one category per area.
 - **Through the API**, with `POST /api/v1/training/categories`

@@ -241,6 +241,36 @@ describe('RequirementModal', () => {
     });
   });
 
+  describe('training categories', () => {
+    it('keeps showing one that has been retired since it was chosen', () => {
+      const category = (id: string, name: string, active: boolean) => ({
+        id,
+        name,
+        active,
+        organization_id: 'org-1',
+        sort_order: 0,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      });
+      render(
+        <RequirementModal
+          requirement={existing({ category_ids: ['old'] })}
+          categories={[
+            category('old', 'Wildland', false),
+            category('gone', 'Rescue', false),
+            category('ems', 'EMS', true),
+          ]}
+          onClose={vi.fn()}
+          onSave={onSave}
+        />
+      );
+
+      expect(screen.getByRole('button', { name: 'Wildland (retired)', pressed: true })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'EMS', pressed: false })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Rescue/ })).not.toBeInTheDocument();
+    });
+  });
+
   describe('member categories', () => {
     const scoped = (types: string[]) => existing({ applies_to_all: false, required_membership_types: types });
     const departmentTiers = {

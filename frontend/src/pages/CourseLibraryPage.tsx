@@ -285,8 +285,11 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Only show parent categories for selection
-  const parentCategories = categories.filter((c) => !c.parent_category_id);
+  // Main categories are offered. One already on the course stays listed when it
+  // has been retired or moved inside another, or it could not be taken off.
+  const categoryChoices = categories.filter(
+    (c) => (c.active && !c.parent_category_id) || formData.category_ids.includes(c.id)
+  );
   const { errors } = courseErrors;
 
   return (
@@ -574,7 +577,7 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({
               aria-describedby={errors.category_ids ? 'course-categories-error' : undefined}
               className="flex flex-wrap gap-2"
             >
-              {parentCategories.map((cat) => (
+              {categoryChoices.map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
@@ -587,6 +590,7 @@ const CourseFormModal: React.FC<CourseFormModalProps> = ({
                   }`}
                 >
                   {cat.name}
+                  {!cat.active && ' (retired)'}
                 </button>
               ))}
             </div>
@@ -735,7 +739,7 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
     try {
       const [coursesData, categoriesData] = await Promise.all([
         trainingService.getCourses(!includeInactive),
-        trainingService.getCategories(),
+        trainingService.getCategories(false),
       ]);
       setCourses(coursesData);
       setCategories(categoriesData);
@@ -805,7 +809,7 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
     return filteredCourses.slice(start, start + pageSize);
   }, [filteredCourses, currentPage, pageSize]);
 
-  const parentCategories = categories.filter((c) => !c.parent_category_id);
+  const parentCategories = categories.filter((c) => c.active && !c.parent_category_id);
 
   // Category lookup for display
   const catMap = useMemo(() => {

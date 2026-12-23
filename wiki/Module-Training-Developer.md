@@ -133,9 +133,9 @@ POST   /api/v1/training/requirements/{id}/overrides              # Record one (C
 POST   /api/v1/training/requirements/{id}/overrides/{override_id}/revoke  # Revoke one (Chief position holders only)
 GET    /api/v1/training/categories                         # List training categories
 GET    /api/v1/training/categories/{id}                    # Get single category
-POST   /api/v1/training/categories                         # Create category
-PATCH  /api/v1/training/categories/{id}                    # Update category
-DELETE /api/v1/training/categories/{id}                    # Delete category
+POST   /api/v1/training/categories                         # Create category (one level of nesting; 400 on a name in use)
+PATCH  /api/v1/training/categories/{id}                    # Update, retire or restore (active) a category
+DELETE /api/v1/training/categories/{id}                    # Retire category (400 while it has active subcategories)
 GET    /api/v1/training/courses                            # List courses
 GET    /api/v1/training/courses/{id}                       # Get single course
 POST   /api/v1/training/courses                            # Create course

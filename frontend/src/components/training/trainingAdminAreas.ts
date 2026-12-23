@@ -56,6 +56,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Target,
+  Tags,
   Telescope,
   TrendingUp,
   Users,
@@ -257,6 +258,13 @@ export const TRAINING_ADMIN_AREAS: TrainingAdminArea[] = [
         label: 'Shift Evaluations',
         hint: 'Evaluation forms for trainees and crews',
         icon: ClipboardList,
+      },
+      {
+        id: 'categories',
+        label: 'Categories',
+        hint: 'What training is filed under, such as Fire or EMS',
+        icon: Tags,
+        keywords: ['training categories', 'subcategories'],
       },
       {
         // A way in from Settings & Data, where officers look for setup; the

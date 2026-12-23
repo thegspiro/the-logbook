@@ -52,6 +52,7 @@ const CreateTrainingSessionPage = lazyWithRetry(() => import('./CreateTrainingSe
 const ShiftReportPage = lazyWithRetry(() => import('./ShiftReportPage'));
 const ManualEntrySettingsPanel = lazyWithRetry(() => import('./training/ManualEntrySettingsPanel'));
 const DepartmentQualificationsPanel = lazyWithRetry(() => import('./training/DepartmentQualificationsPanel'));
+const TrainingCategoriesPanel = lazyWithRetry(() => import('./training/TrainingCategoriesPanel'));
 const PracticalSkillsSettingsPanel = lazyWithRetry(() => import('./training/PracticalSkillsSettingsPanel'));
 const ShiftEvaluationSettingsPanel = lazyWithRetry(() => import('./training/ShiftEvaluationSettingsPanel'));
 const SessionWaiverSettingsPanel = lazyWithRetry(() => import('./training/SessionWaiverSettingsPanel'));
@@ -152,6 +153,8 @@ const TabContent: React.FC<{
       return <ShiftEvaluationSettingsPanel />;
     case 'session-waivers':
       return <SessionWaiverSettingsPanel />;
+    case 'categories':
+      return <TrainingCategoriesPanel />;
     case 'requirements-link':
       return <RequirementsLinkPanel />;
     case 'compliance-settings':
