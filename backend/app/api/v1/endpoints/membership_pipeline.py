@@ -329,6 +329,8 @@ async def create_pipeline(
             ),
             steps=steps,
             created_by=current_user.id,
+            public_status_enabled=data.public_status_enabled,
+            public_show_future_stages=data.public_show_future_stages,
         )
     except ValueError as e:
         raise HTTPException(
@@ -358,7 +360,7 @@ async def get_pipeline(
     **Requires permission: prospective_members.view, prospective_members.manage or prospective_members.view_all, or an assignment to any applicant**
     """
     service = MembershipPipelineService(db)
-    pipeline = await service.get_pipeline(
+    pipeline = await service.get_pipeline_with_counts(
         str(pipeline_id), current_user.organization_id
     )
     if not pipeline:
@@ -640,7 +642,13 @@ async def delete_pipeline(
 )
 async def duplicate_pipeline(
     pipeline_id: UUID,
-    name: str = Query(..., description="Name for the duplicated pipeline"),
+    name: str = Query(
+        ...,
+        min_length=1,
+        max_length=255,
+        pattern=r"\S",
+        description="Name for the duplicated pipeline",
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
         require_permission("members.manage", "prospective_members.manage")
@@ -655,7 +663,7 @@ async def duplicate_pipeline(
     pipeline = await service.duplicate_pipeline(
         str(pipeline_id),
         current_user.organization_id,
-        new_name=name,
+        new_name=name.strip(),
         created_by=current_user.id,
     )
     if not pipeline:
@@ -1507,6 +1515,7 @@ async def get_prospect(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="Prospect not found"
         )
+    await service.attach_completer_names(prospect)
     response = ProspectResponse.model_validate(prospect)
     if not access.can_see_full:
         # The coordinators' notes are written about the applicant, not for an

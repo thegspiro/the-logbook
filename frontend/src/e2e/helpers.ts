@@ -7036,6 +7036,7 @@ const PENDING_SIGN_OFFS: PendingSignOff[] = [
     step_id: 'step-interview',
     step_name: 'Interview',
     step_description: 'Panel interview with two officers; both sign once the interview is complete.',
+    requires_note: true,
     roles_to_sign: [{ role: 'interviewer', label: 'Interviewer' }],
     required_roles: [
       { role: 'interviewer', label: 'Interviewer', signed: false },
@@ -7050,6 +7051,7 @@ const PENDING_SIGN_OFFS: PendingSignOff[] = [
     step_id: 'step-background',
     step_name: 'Background Check and Driving Record Review',
     step_description: null,
+    requires_note: false,
     roles_to_sign: [{ role: 'case_manager', label: 'Case manager' }],
     required_roles: [{ role: 'case_manager', label: 'Case manager', signed: false }],
   },

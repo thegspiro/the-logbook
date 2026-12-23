@@ -296,6 +296,22 @@ describe('ApplicationStatusPage withdraw application', () => {
     expect(screen.getByText('In Progress')).toBeInTheDocument();
   });
 
+  it('does not call a withdrawal refused when only the re-read afterwards fails', async () => {
+    const user = userEvent.setup();
+    mockGetApplicationStatus.mockResolvedValueOnce({ ...baseStatus, can_withdraw: true });
+    mockGetApplicationStatus.mockRejectedValueOnce(
+      Object.assign(new Error('Request failed'), { response: { status: 503, data: {} } })
+    );
+    mockWithdrawApplication.mockResolvedValue({ status: 'withdrawn', message: 'ok' });
+
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: /Withdraw Application/i }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Withdraw Application/i }));
+
+    await waitFor(() => expect(mockToastSuccess).toHaveBeenCalledWith('Your application has been withdrawn.'));
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
   it('reports a failed withdrawal and keeps the application shown as open', async () => {
     const user = userEvent.setup();
     mockGetApplicationStatus.mockResolvedValue({ ...baseStatus, can_withdraw: true });

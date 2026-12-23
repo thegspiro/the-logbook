@@ -468,11 +468,11 @@ Helper function: `getEffectiveTimeoutDays(config)` returns the computed timeout 
 
 ### Visual Indicators
 
-| Alert Level | Color | Where Shown                          | Description                               |
-| ----------- | ----- | ------------------------------------ | ----------------------------------------- |
-| Normal      | —     | —                                    | No indicator                              |
-| Warning     | Amber | Card border, card banner, table icon | "Activity slowing" — approaching timeout  |
-| Critical    | Red   | Card border, card banner, table icon | "Approaching timeout" — near deactivation |
+| Alert Level | Color | Where Shown                          | Description                        |
+| ----------- | ----- | ------------------------------------ | ---------------------------------- |
+| Normal      | —     | —                                    | No indicator                       |
+| Warning     | Amber | Card border, card banner, table icon | "Approaching the inactivity limit" |
+| Critical    | Red   | Card border, card banner, table icon | "Past the inactivity limit"        |
 
 ### Reactivation
 
@@ -776,15 +776,15 @@ applicants. Permissions are in [Election Package Endpoints](#election-package-en
 
 The stats bar on the main page shows up to seven metrics:
 
-| Metric              | Description                                                             |
-| ------------------- | ----------------------------------------------------------------------- |
-| Total Active        | Count of applicants with `status = 'active'`                            |
-| Converted           | Count of applicants with `status = 'converted'`                         |
-| Avg Days to Convert | Average days from application to conversion (converted applicants only) |
-| Conversion Rate     | Converted / (Converted + Rejected), measuring decided applications      |
-| Approaching Timeout | Active applicants in warning or critical alert state                    |
-| Inactive            | Count of applicants with `status = 'inactive'`                          |
-| Withdrawn           | Count of applicants with `status = 'withdrawn'` (shown when > 0)        |
+| Metric               | Description                                                             |
+| -------------------- | ----------------------------------------------------------------------- |
+| Total Active         | Count of applicants with `status = 'active'`                            |
+| Converted            | Count of applicants with `status = 'converted'`                         |
+| Avg Days to Convert  | Average days from application to conversion (converted applicants only) |
+| Conversion Rate      | Converted / (Converted + Rejected), measuring decided applications      |
+| Near or Past Timeout | Active applicants in warning or critical alert state                    |
+| Inactive             | Count of applicants with `status = 'inactive'`                          |
+| Withdrawn            | Count of applicants with `status = 'withdrawn'` (shown when > 0)        |
 
 **The stats bar and the applicant list agree** _(2026-09-16)_. They are two
 requests, and three things let them drift: mutations that refreshed only the

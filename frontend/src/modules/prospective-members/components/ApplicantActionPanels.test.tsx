@@ -350,3 +350,36 @@ describe('an applicant held by a recruitment pause', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 });
+
+describe('a stage that asks for a note, or for less than everything', () => {
+  it('asks for the note before advancing an approval stage that requires one', async () => {
+    const user = userEvent.setup();
+    renderPanels({
+      current_stage_id: 's1',
+      current_stage_type: 'manual_approval',
+      current_stage_config: { approver_roles: [], require_notes: true },
+    });
+
+    expect(screen.getByText(/does not advance without one/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Advance' }));
+
+    expect(mocks.storeState.advanceApplicant).not.toHaveBeenCalled();
+    expect(mocks.toastError).toHaveBeenCalledWith(expect.stringContaining('needs a note'));
+  });
+
+  it('does not say every checklist item must be ticked when the stage does not ask for that', () => {
+    renderPanels({
+      current_stage_id: 's1',
+      current_stage_type: 'checklist',
+      current_stage_config: {
+        items: [
+          { label: 'Gear issued', description: '' },
+          { label: 'Badge photo', description: '' },
+        ],
+        require_all: false,
+      },
+    } as unknown as Partial<Applicant>);
+
+    expect(screen.queryByText(/before advancing/)).not.toBeInTheDocument();
+  });
+});

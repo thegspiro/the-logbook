@@ -120,11 +120,12 @@ export const ApplicationStatusPage: React.FC = () => {
     setWithdrawing(true);
     try {
       await publicStatusService.withdrawApplication(token, reason);
-      // Re-read rather than patching local state, so the page shows exactly
-      // what the department now sees — status, and whether any action remains.
-      setData(await publicStatusService.getApplicationStatus(token));
       setShowWithdraw(false);
       toast.success('Your application has been withdrawn.');
+      // Re-read rather than patching local state, so the page shows exactly
+      // what the department now sees. load() reports its own failure: the
+      // withdrawal has gone through, and must not be called a refusal.
+      load();
     } catch (err: unknown) {
       toast.error(
         getErrorMessage(err, 'Your application could not be withdrawn. Contact the department to withdraw it.')

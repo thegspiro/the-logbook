@@ -11,6 +11,7 @@ from uuid import UUID
 from pydantic import (
     BaseModel,
     ConfigDict,
+    EmailStr,
     Field,
     computed_field,
     field_validator,
@@ -24,7 +25,7 @@ from app.models.membership_pipeline import (
     ProspectStatus,
 )
 from app.schemas.base import UTCDateTime, UTCResponseBase
-from app.schemas.column_bounds import INT32_MAX, INT32_MIN
+from app.schemas.column_bounds import INT32_MAX
 
 # step_type / action_type / status map to strict MySQL ENUM columns, but were
 # typed as free str and inserted raw (create_step/update_step, update_prospect's
@@ -103,7 +104,7 @@ class PipelineStepBase(BaseModel):
     inactivity_timeout_days: Optional[int] = Field(
         None,
         description="Per-step inactivity timeout override in days",
-        ge=INT32_MIN,
+        ge=1,
         le=INT32_MAX,
     )
     notify_prospect_on_completion: bool = Field(
@@ -146,13 +147,17 @@ class PipelineStepUpdate(BaseModel):
     email_template_id: Optional[UUID] = None
     required: Optional[bool] = None
     config: Optional[Dict[str, Any]] = None
-    inactivity_timeout_days: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
+    inactivity_timeout_days: Optional[int] = Field(None, ge=1, le=INT32_MAX)
     notify_prospect_on_completion: Optional[bool] = None
     public_visible: Optional[bool] = None
 
 
 class PipelineStepResponse(PipelineStepBase):
     """Schema for pipeline step response"""
+
+    # Bounded on the way in only: a stored value must never make a pipeline
+    # unreadable.
+    inactivity_timeout_days: Optional[int] = None
 
     id: UUID
     pipeline_id: UUID
@@ -326,6 +331,7 @@ class PipelineResponse(PipelineBase):
     updated_at: datetime
     steps: List[PipelineStepResponse] = []
     prospect_count: Optional[int] = None
+    open_prospect_count: Optional[int] = None
     report_stage_groups: Optional[List[ReportStageGroup]] = None
     # Recruitment pause, read-only here: set through the recruitment-pause
     # and recruitment-reopen endpoints.
@@ -448,6 +454,8 @@ class PipelineStatsResponse(BaseModel):
     rejected_count: int = 0
     withdrawn_count: int = 0
     transferred_count: int = 0
+    # Active applications inside the inactivity warning window, or past it.
+    warning_count: int = 0
     by_step: List[PipelineStageStats] = []
     avg_days_to_transfer: Optional[float] = None
     conversion_rate: Optional[float] = None
@@ -508,6 +516,10 @@ class ProspectCreate(ProspectBase):
 
     model_config = ConfigDict(populate_by_name=True)
 
+    # Every notice about the application goes here, so a typo is refused while
+    # the officer is still looking at it. The base stays a plain string: the
+    # responses share it, and must read back whatever is stored.
+    email: EmailStr = Field(..., max_length=255)
     pipeline_id: Optional[UUID] = Field(
         None, description="Pipeline to assign, uses org default if not specified"
     )
@@ -519,7 +531,7 @@ class ProspectUpdate(BaseModel):
 
     first_name: Optional[str] = Field(None, min_length=1, max_length=100)
     last_name: Optional[str] = Field(None, min_length=1, max_length=100)
-    email: Optional[str] = Field(None, min_length=1, max_length=255)
+    email: Optional[EmailStr] = Field(None, max_length=255)
     phone: Optional[str] = Field(None, max_length=20)
     mobile: Optional[str] = Field(None, max_length=20)
     date_of_birth: Optional[date] = None
@@ -563,6 +575,7 @@ class StepProgressResponse(UTCResponseBase):
     status: str
     completed_at: Optional[datetime] = None
     completed_by: Optional[UUID] = None
+    completed_by_name: Optional[str] = None
     notes: Optional[str] = None
     action_result: Optional[Dict[str, Any]] = None
     step: Optional[PipelineStepResponse] = None
@@ -716,6 +729,7 @@ class PendingSignOffResponse(BaseModel):
     step_id: UUID
     step_name: str
     step_description: Optional[str] = None
+    requires_note: bool = False
     roles_to_sign: List[SignOffRole]
     required_roles: List[RequiredSignOffRole]
 

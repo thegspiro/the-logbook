@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
   deleteInterview: vi.fn(),
   fetchApplicant: vi.fn(),
   fetchInterviews: vi.fn(),
+  refreshApplicant: vi.fn(),
+  toastError: vi.fn(),
   getMyAccess: vi.fn(),
   getInterviewRequirement: vi.fn(),
   storeState: {},
@@ -35,7 +37,7 @@ vi.mock('../../../stores/authStore', () => ({
 }));
 
 vi.mock('react-hot-toast', () => ({
-  default: { success: vi.fn(), error: vi.fn() },
+  default: { success: vi.fn(), error: (...a: unknown[]) => mocks.toastError(...a) as unknown },
 }));
 
 // The page mounts FollowUpAnswersPanel, which lists the applicant's
@@ -110,6 +112,7 @@ describe('InterviewPage interview form', () => {
       isLoadingInterviews: false,
       fetchApplicant: mocks.fetchApplicant,
       fetchInterviews: mocks.fetchInterviews,
+      refreshApplicant: mocks.refreshApplicant,
       createInterview: mocks.createInterview,
       updateInterview: mocks.updateInterview,
       deleteInterview: mocks.deleteInterview,
@@ -136,6 +139,18 @@ describe('InterviewPage interview form', () => {
         interviewer_role: null,
       });
     });
+  });
+
+  it("shows the server's reason when an interview is refused", async () => {
+    mocks.updateInterview.mockReset();
+    mocks.updateInterview.mockRejectedValue(new Error('This application is closed'));
+    const user = userEvent.setup();
+    renderWithRouter(<InterviewPage />);
+
+    await user.click(screen.getByTitle('Edit interview'));
+    await user.click(screen.getByRole('button', { name: 'Update Interview' }));
+
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith('This application is closed'));
   });
 
   it('still omits blank fields when submitting a new interview', async () => {
@@ -186,6 +201,7 @@ describe('InterviewPage for an interviewer holding an office', () => {
       isLoadingInterviews: false,
       fetchApplicant: mocks.fetchApplicant,
       fetchInterviews: mocks.fetchInterviews,
+      refreshApplicant: mocks.refreshApplicant,
       createInterview: mocks.createInterview,
       updateInterview: mocks.updateInterview,
       deleteInterview: mocks.deleteInterview,
@@ -258,6 +274,7 @@ describe('InterviewPage back arrow', () => {
       isLoadingInterviews: false,
       fetchApplicant: mocks.fetchApplicant,
       fetchInterviews: mocks.fetchInterviews,
+      refreshApplicant: mocks.refreshApplicant,
       createInterview: mocks.createInterview,
       updateInterview: mocks.updateInterview,
       deleteInterview: mocks.deleteInterview,
@@ -307,6 +324,7 @@ describe('InterviewPage title field', () => {
       isLoadingInterviews: false,
       fetchApplicant: mocks.fetchApplicant,
       fetchInterviews: mocks.fetchInterviews,
+      refreshApplicant: mocks.refreshApplicant,
       createInterview: mocks.createInterview,
       updateInterview: mocks.updateInterview,
       deleteInterview: mocks.deleteInterview,

@@ -225,6 +225,7 @@ function mapPipelineResponse(data: BackendPipelineResponse): Pipeline {
     report_stage_groups: data.report_stage_groups ?? undefined,
     stages: (data.steps || []).map(mapStepToStage),
     applicant_count: data.prospect_count ?? 0,
+    open_applicant_count: data.open_prospect_count ?? 0,
     created_at: data.created_at,
     updated_at: data.updated_at,
   };
@@ -349,6 +350,7 @@ export function mapProspectToApplicant(data: BackendProspectResponse): Applicant
         entered_at: sp.created_at,
         completed_at: sp.completed_at || undefined,
         completed_by: sp.completed_by || undefined,
+        completed_by_name: sp.completed_by_name || undefined,
         notes: sp.notes || undefined,
         artifacts,
         action_result: actionResult ?? undefined,
@@ -504,14 +506,14 @@ function mapPipelineStatsResponse(data: BackendPipelineStatsResponse): PipelineS
     withdrawn_count: data.withdrawn_count ?? 0,
     on_hold_count: data.on_hold_count ?? 0,
     inactive_count: data.inactive_count ?? 0,
-    warning_count: 0,
-    avg_days_to_convert: data.avg_days_to_transfer ?? 0,
+    warning_count: data.warning_count ?? 0,
+    avg_days_to_convert: data.avg_days_to_transfer ?? null,
     by_stage: (data.by_step || []).map((s) => ({
       stage_id: s.stage_id,
       stage_name: s.stage_name,
       count: s.count,
     })),
-    conversion_rate: data.conversion_rate ?? 0,
+    conversion_rate: data.conversion_rate ?? null,
   };
 }
 
@@ -854,6 +856,7 @@ export const applicantService = {
     if (data.last_name !== undefined) payload.last_name = data.last_name;
     if (data.email !== undefined) payload.email = data.email;
     if (data.phone !== undefined) payload.phone = data.phone;
+    if (data.mobile !== undefined) payload.mobile = data.mobile;
     if (data.date_of_birth !== undefined) payload.date_of_birth = data.date_of_birth;
     if (data.target_membership_type !== undefined) payload.desired_membership_type = data.target_membership_type;
     // `!== undefined` rather than a truthiness test: null is the clear, and a

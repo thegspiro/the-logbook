@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import type { Applicant, ConvertGoogleAccountOutcome, EmergencyContact, PipelineConversionConfig } from '../types';
+import { StageType } from '../../../constants/enums';
 import { StepProgressStatus } from '../types';
 import { applicantService, pipelineService } from '../services/api';
 import { userService } from '../../../services/api';
@@ -264,6 +265,14 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
   const completedStages = applicant.stage_history.filter((s) => s.status === StepProgressStatus.COMPLETED).length;
   const totalStages = applicant.total_stages;
 
+  // Converting is how the last stage is approved, so its own rule applies.
+  const noteRequired =
+    applicant.current_stage_type === StageType.MANUAL_APPROVAL &&
+    applicant.current_stage_required === true &&
+    applicant.current_stage_config !== undefined &&
+    'require_notes' in applicant.current_stage_config &&
+    applicant.current_stage_config.require_notes;
+
   const isAdministrative = memberClass === MemberClass.ADMINISTRATIVE;
 
   const handleConvert = async () => {
@@ -279,10 +288,25 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
       }
     }
     setPasswordError(null);
+    // Half a contact cannot be saved, and was dropped without a word.
+    const contactName = emergencyContact.name.trim();
+    const contactPhone = emergencyContact.phone.trim();
+    if (Boolean(contactName) !== Boolean(contactPhone)) {
+      toast.error(
+        contactName
+          ? `Add a phone number for ${contactName}, or clear the emergency contact.`
+          : 'Add a name for the emergency contact, or clear the phone number.'
+      );
+      return;
+    }
+    if (noteRequired && !notes.trim()) {
+      toast.error('This stage needs a note with the approval. Add one, then convert.');
+      return;
+    }
     setIsConverting(true);
     try {
       const emergencyContacts: EmergencyContact[] = [];
-      if (emergencyContact.name && emergencyContact.phone) {
+      if (contactName && contactPhone) {
         emergencyContacts.push({ ...emergencyContact, is_primary: true });
       }
 
@@ -463,13 +487,20 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
                   <div className="space-y-1">
                     {applicant.stage_history.map((sh) => (
                       <div key={sh.id} className="flex items-center gap-2 text-xs">
-                        {sh.completed_at ? (
+                        {sh.status === StepProgressStatus.COMPLETED ? (
                           <CheckCircle2 className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
                         ) : (
                           <div className="border-theme-surface-border h-3 w-3 rounded-full border" />
                         )}
-                        <span className={sh.completed_at ? 'text-theme-text-secondary' : 'text-theme-text-muted'}>
+                        <span
+                          className={
+                            sh.status === StepProgressStatus.COMPLETED
+                              ? 'text-theme-text-secondary'
+                              : 'text-theme-text-muted'
+                          }
+                        >
                           {sh.stage_name}
+                          {sh.status === StepProgressStatus.SKIPPED && ' (skipped)'}
                         </span>
                       </div>
                     ))}
@@ -760,7 +791,7 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
                     htmlFor="conversion-notes"
                     className="text-theme-text-secondary mb-1 block text-sm font-medium"
                   >
-                    Notes (optional)
+                    Notes {noteRequired ? '(required by this stage)' : '(optional)'}
                   </label>
                   <textarea
                     id="conversion-notes"

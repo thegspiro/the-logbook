@@ -114,6 +114,10 @@ def _pct(value: Any) -> str:
     return "N/A" if value is None else f"{value}%"
 
 
+def _or_na(value: Any) -> str:
+    return "N/A" if value is None else str(value)
+
+
 def _shown_hours(value: float) -> str:
     return f"{value:,.2f}".rstrip("0").rstrip(".")
 
@@ -368,7 +372,7 @@ def _kpis(
             ("Rejected", v("rejected_count")),
             ("Withdrawn", v("withdrawn_count")),
             ("On Hold", v("on_hold_count")),
-            ("Avg Days to Convert", v("avg_days_to_convert")),
+            ("Avg Days to Convert", _or_na(data.get("avg_days_to_convert"))),
             ("Decision Conversion", _pct(data.get("conversion_rate"))),
         ]
     # department_overview: the table itself is the headline figures.

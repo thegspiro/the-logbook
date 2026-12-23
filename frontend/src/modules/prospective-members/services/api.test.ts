@@ -489,3 +489,22 @@ describe('mapProspectToApplicant referral fields', () => {
     expect(applicant.referred_by_name).toBeUndefined();
   });
 });
+
+describe('mapProspectToApplicant — who completed a stage', () => {
+  it('carries the name of the member who completed it', () => {
+    const applicant = mapProspectToApplicant(
+      makeProspectResponse([
+        makeStepProgress({
+          id: 'sp-1',
+          step_id: 'step-1',
+          status: StepProgressStatus.COMPLETED,
+          completed_at: '2026-01-02T00:00:00Z',
+          completed_by: 'user-9',
+          completed_by_name: 'Casey Chief',
+        }),
+      ])
+    );
+
+    expect(applicant.stage_history[0]?.completed_by_name).toBe('Casey Chief');
+  });
+});

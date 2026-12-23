@@ -41,6 +41,7 @@ import { InterviewRequirementPanel } from '../components/InterviewRequirementPan
 import { applicantService } from '../services/api';
 import { blankToNull } from '../../../utils/formValues';
 import type { Interview, InterviewRecommendation, StageHistoryEntry } from '../types';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { INTERVIEW_RECOMMENDATION_LABELS, INTERVIEW_RECOMMENDATION_COLORS, StepProgressStatus } from '../types';
 
 import { useConfirm } from '../../../contexts/ConfirmContext';
@@ -312,8 +313,8 @@ const InterviewForm: React.FC<InterviewFormProps> = ({
           setInterviewerRole(defaultTitle ?? '');
         }
         onSaved();
-      } catch {
-        toast.error(isEditing ? 'Failed to update interview' : 'Failed to submit interview');
+      } catch (err: unknown) {
+        toast.error(getErrorMessage(err, isEditing ? 'Failed to update interview' : 'Failed to submit interview'));
       } finally {
         setIsSaving(false);
       }
@@ -452,12 +453,13 @@ const InterviewCard: React.FC<InterviewCardProps> = ({ interview, applicantId, i
     try {
       await deleteInterview(interview.id);
       toast.success('Interview deleted');
-    } catch {
-      toast.error('Failed to delete interview');
+      onRefresh();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Failed to delete interview'));
     } finally {
       setIsDeleting(false);
     }
-  }, [confirm, deleteInterview, interview.id]);
+  }, [confirm, deleteInterview, interview.id, onRefresh]);
 
   if (isEditing) {
     return (
@@ -573,6 +575,7 @@ export const InterviewPage: React.FC = () => {
     interviews,
     isLoadingInterviews,
     fetchApplicant,
+    refreshApplicant,
     fetchInterviews,
     error,
   } = useProspectiveMembersStore();
@@ -617,7 +620,7 @@ export const InterviewPage: React.FC = () => {
   // Load applicant and interviews on mount
   useEffect(() => {
     if (!applicantId) return;
-    void fetchApplicant(applicantId);
+    void fetchApplicant(applicantId, { openDrawer: false });
     void fetchInterviews(applicantId);
   }, [applicantId, fetchApplicant, fetchInterviews]);
 
@@ -625,7 +628,9 @@ export const InterviewPage: React.FC = () => {
     setRequirementKey((key) => key + 1);
     if (!applicantId) return;
     void fetchInterviews(applicantId);
-  }, [applicantId, fetchInterviews]);
+    // An interview can complete the stage, which moves the applicant on.
+    void refreshApplicant(applicantId);
+  }, [applicantId, fetchInterviews, refreshApplicant]);
 
   if (!isLoadingApplicant && !currentApplicant && error) {
     return (

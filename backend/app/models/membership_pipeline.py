@@ -23,6 +23,8 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    event,
+    update,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from sqlalchemy.sql import func
@@ -244,7 +246,9 @@ class MembershipPipeline(Base):
     prospects: Mapped[list["ProspectiveMember"]] = relationship(
         "ProspectiveMember",
         back_populates="pipeline",
-        cascade="all, delete-orphan",
+        # Never delete-orphan: closed applications are the department's record
+        # of who applied, and outlive a deleted pipeline with no pipeline_id.
+        passive_deletes=True,
     )
 
     if TYPE_CHECKING:
@@ -252,6 +256,7 @@ class MembershipPipeline(Base):
         # mapped and never persisted. Declared only for the type checker, so
         # the declarative scan never sees it.
         prospect_count: int
+        open_prospect_count: int
 
     __table_args__ = (
         Index("idx_pipeline_org_default", "organization_id", "is_default"),
@@ -675,6 +680,11 @@ class ProspectStepProgress(Base):
         "User", foreign_keys=[completed_by]
     )
 
+    if TYPE_CHECKING:
+        # Set by MembershipPipelineService.attach_completer_names; not mapped
+        # and never persisted.
+        completed_by_name: Optional[str]
+
     def __repr__(self):
         return f"<ProspectStepProgress(prospect={self.prospect_id}, step={self.step_id}, status={self.status})>"
 
@@ -722,6 +732,32 @@ class ProspectActivityLog(Base):
         return (
             f"<ProspectActivityLog(prospect={self.prospect_id}, action={self.action})>"
         )
+
+
+# Written by a person's request but not work on the application: the sweep
+# records its own warnings under whoever ran it, and a warning that counted as
+# activity would restart the clock it is warning about.
+_NOT_ACTIVITY = frozenset({"inactivity_warning_sent", "marked_inactive_by_system"})
+
+
+@event.listens_for(ProspectActivityLog, "after_insert")
+def _logged_work_is_activity(
+    _mapper: Any, connection: Any, target: ProspectActivityLog
+) -> None:
+    """Move the applicant's last-activity time when somebody works on them.
+
+    The inactivity sweep, the board and the drawer all read ``updated_at``. An
+    interview, a document, an approval or a linked event writes only its own
+    row, so an applicant in the middle of being interviewed was warned about
+    and then made inactive. Entries with no ``performed_by`` are the system's.
+    """
+    if target.performed_by is None or target.action in _NOT_ACTIVITY:
+        return
+    connection.execute(
+        update(ProspectiveMember)
+        .where(ProspectiveMember.id == target.prospect_id)
+        .values(updated_at=func.now())
+    )
 
 
 class ProspectDocument(Base):

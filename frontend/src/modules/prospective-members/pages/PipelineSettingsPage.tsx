@@ -67,13 +67,16 @@ export const PipelineSettingsPage: React.FC = () => {
     duplicatePipeline,
     setDefaultPipeline,
     saveAsTemplate,
-    fetchTemplates,
   } = useProspectiveMembersStore();
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [editingPipelineName, setEditingPipelineName] = useState(false);
   const [pipelineName, setPipelineName] = useState('');
   const [pipelineDescription, setPipelineDescription] = useState('');
+  // The Create dialog's own fields: sharing the ones above renamed the open
+  // pipeline to whatever was typed and then cancelled here.
+  const [newPipelineName, setNewPipelineName] = useState('');
+  const [newPipelineDescription, setNewPipelineDescription] = useState('');
   const [isCreating, setIsCreating] = useState(false);
   const [inactivityConfig, setInactivityConfig] = useState<InactivityConfig>(DEFAULT_INACTIVITY_CONFIG);
   const [isSavingInactivity, setIsSavingInactivity] = useState(false);
@@ -94,6 +97,7 @@ export const PipelineSettingsPage: React.FC = () => {
   const [showTemplateGallery, setShowTemplateGallery] = useState(false);
   const [templates, setTemplates] = useState<PipelineListItem[]>([]);
   const [isLoadingTemplates, setIsLoadingTemplates] = useState(false);
+  const [templatesError, setTemplatesError] = useState<string | null>(null);
   const [isCreatingFromTemplate, setIsCreatingFromTemplate] = useState(false);
 
   useEffect(() => {
@@ -120,23 +124,33 @@ export const PipelineSettingsPage: React.FC = () => {
     if (currentPipeline) void fetchPipelineStats(currentPipeline.id);
   }, [currentPipeline, fetchPipelineStats]);
 
+  const statsNotes = pipelineStats
+    ? [
+        ...(pipelineStats.avg_days_to_convert !== null
+          ? [`Average ${Math.round(pipelineStats.avg_days_to_convert)} days to convert`]
+          : []),
+        ...(pipelineStats.on_hold_count > 0 ? [`${pipelineStats.on_hold_count} on hold`] : []),
+        ...(pipelineStats.withdrawn_count > 0 ? [`${pipelineStats.withdrawn_count} withdrawn`] : []),
+      ]
+    : [];
+
   const handleCreatePipeline = async () => {
-    if (!pipelineName.trim()) {
+    if (!newPipelineName.trim()) {
       toast.error('Pipeline name is required');
       return;
     }
     setIsCreating(true);
     try {
       const newPipeline = await pipelineService.createPipeline({
-        name: pipelineName.trim(),
-        description: pipelineDescription.trim() || undefined,
+        name: newPipelineName.trim(),
+        description: newPipelineDescription.trim() || undefined,
         is_active: true,
       });
       await fetchPipelines();
       setCurrentPipeline(newPipeline);
       setShowCreateModal(false);
-      setPipelineName('');
-      setPipelineDescription('');
+      setNewPipelineName('');
+      setNewPipelineDescription('');
       toast.success('Pipeline created');
     } catch (err: unknown) {
       const msg = getErrorMessage(err, 'Failed to create pipeline');
@@ -147,7 +161,11 @@ export const PipelineSettingsPage: React.FC = () => {
   };
 
   const handleUpdatePipelineName = async () => {
-    if (!currentPipeline || !pipelineName.trim()) return;
+    if (!currentPipeline) return;
+    if (!pipelineName.trim()) {
+      toast.error('Pipeline name is required');
+      return;
+    }
     try {
       const updated = await pipelineService.updatePipeline(currentPipeline.id, {
         name: pipelineName.trim(),
@@ -247,11 +265,11 @@ export const PipelineSettingsPage: React.FC = () => {
   const handleOpenTemplateGallery = async () => {
     setShowTemplateGallery(true);
     setIsLoadingTemplates(true);
+    setTemplatesError(null);
     try {
-      const tpls = await fetchTemplates();
-      setTemplates(tpls);
-    } catch {
-      // error handled by store
+      setTemplates(await pipelineService.getTemplates());
+    } catch (err: unknown) {
+      setTemplatesError(getErrorMessage(err, 'Failed to load templates'));
     } finally {
       setIsLoadingTemplates(false);
     }
@@ -417,8 +435,8 @@ export const PipelineSettingsPage: React.FC = () => {
                 </button>
                 <button
                   onClick={() => {
-                    setPipelineName('');
-                    setPipelineDescription('');
+                    setNewPipelineName('');
+                    setNewPipelineDescription('');
                     setShowCreateModal(true);
                   }}
                   className="text-theme-text-muted hover:text-theme-text-primary touch-target-phone p-1.5 transition-colors"
@@ -496,8 +514,8 @@ export const PipelineSettingsPage: React.FC = () => {
                 <div className="flex items-center justify-center gap-3">
                   <button
                     onClick={() => {
-                      setPipelineName('');
-                      setPipelineDescription('');
+                      setNewPipelineName('');
+                      setNewPipelineDescription('');
                       setShowCreateModal(true);
                     }}
                     className="btn-primary px-6"
@@ -519,7 +537,7 @@ export const PipelineSettingsPage: React.FC = () => {
           ) : (
             <div className="space-y-4">
               {/* Active Pipeline Warning Banner */}
-              {currentPipeline.is_active && (currentPipeline.applicant_count ?? 0) > 0 && (
+              {currentPipeline.is_active && (currentPipeline.open_applicant_count ?? 0) > 0 && (
                 <div className="flex items-start gap-3 rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
                   <AlertTriangle
                     className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-400"
@@ -527,8 +545,8 @@ export const PipelineSettingsPage: React.FC = () => {
                   />
                   <div>
                     <p className="text-sm font-medium text-amber-700 dark:text-amber-300">
-                      Active pipeline with {currentPipeline.applicant_count} applicant
-                      {currentPipeline.applicant_count === 1 ? '' : 's'}
+                      Active pipeline with {currentPipeline.open_applicant_count} applicant
+                      {currentPipeline.open_applicant_count === 1 ? '' : 's'} in process
                     </p>
                     <p className="mt-0.5 text-xs text-amber-700/80 dark:text-amber-300/60">
                       Stage changes affect applications already in progress. Clone the pipeline first if you are making
@@ -703,16 +721,14 @@ export const PipelineSettingsPage: React.FC = () => {
                     <StatCard
                       icon={TrendingUp}
                       label="Conversion"
-                      value={`${Math.round(pipelineStats.conversion_rate)}%`}
+                      value={
+                        pipelineStats.conversion_rate === null ? '—' : `${Math.round(pipelineStats.conversion_rate)}%`
+                      }
                       color="text-purple-600 dark:text-purple-400 bg-purple-500/10"
                     />
                   </div>
-                  {pipelineStats.avg_days_to_convert > 0 && (
-                    <p className="text-theme-text-muted mt-3 text-xs">
-                      Average {Math.round(pipelineStats.avg_days_to_convert)} days to convert
-                      {pipelineStats.on_hold_count > 0 && ` \u00B7 ${pipelineStats.on_hold_count} on hold`}
-                      {pipelineStats.withdrawn_count > 0 && ` \u00B7 ${pipelineStats.withdrawn_count} withdrawn`}
-                    </p>
+                  {statsNotes.length > 0 && (
+                    <p className="text-theme-text-muted mt-3 text-xs">{statsNotes.join(' \u00B7 ')}</p>
                   )}
                 </div>
               )}
@@ -777,7 +793,17 @@ export const PipelineSettingsPage: React.FC = () => {
                       {(Object.keys(TIMEOUT_PRESET_LABELS) as InactivityTimeoutPreset[]).map((preset) => (
                         <button
                           key={preset}
-                          onClick={() => setInactivityConfig({ ...inactivityConfig, timeout_preset: preset })}
+                          onClick={() =>
+                            setInactivityConfig({
+                              ...inactivityConfig,
+                              timeout_preset: preset,
+                              // The box below shows 90 until it is typed in, so
+                              // that is what Save has to store.
+                              ...(preset === 'custom' && {
+                                custom_timeout_days: inactivityConfig.custom_timeout_days ?? 90,
+                              }),
+                            })
+                          }
                           className={`rounded-lg border px-3 py-1.5 text-sm transition-colors ${
                             inactivityConfig.timeout_preset === preset
                               ? 'border-red-500 bg-red-500/10 text-red-700 dark:text-red-400'
@@ -1266,6 +1292,19 @@ export const PipelineSettingsPage: React.FC = () => {
                   <div className="flex items-center justify-center py-8" role="status" aria-live="polite">
                     <Loader2 className="text-theme-text-muted h-5 w-5 animate-spin" aria-hidden="true" />
                   </div>
+                ) : templatesError ? (
+                  <div className="py-8 text-center" role="alert">
+                    <p className="text-theme-text-primary mb-3 text-sm">{templatesError}</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void handleOpenTemplateGallery();
+                      }}
+                      className="btn-secondary"
+                    >
+                      Try again
+                    </button>
+                  </div>
                 ) : templates.length === 0 ? (
                   <div className="py-8 text-center">
                     <BookTemplate className="text-theme-text-muted mx-auto mb-3 h-10 w-10" aria-hidden="true" />
@@ -1343,8 +1382,8 @@ export const PipelineSettingsPage: React.FC = () => {
                   <input
                     id="create-pipeline-name"
                     type="text"
-                    value={pipelineName}
-                    onChange={(e) => setPipelineName(e.target.value)}
+                    value={newPipelineName}
+                    onChange={(e) => setNewPipelineName(e.target.value)}
                     placeholder="e.g., New Member Onboarding"
                     required
                     aria-required="true"
@@ -1357,8 +1396,8 @@ export const PipelineSettingsPage: React.FC = () => {
                   </label>
                   <textarea
                     id="create-pipeline-description"
-                    value={pipelineDescription}
-                    onChange={(e) => setPipelineDescription(e.target.value)}
+                    value={newPipelineDescription}
+                    onChange={(e) => setNewPipelineDescription(e.target.value)}
                     placeholder="Describe this pipeline's purpose..."
                     rows={3}
                     className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring w-full resize-none rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden"

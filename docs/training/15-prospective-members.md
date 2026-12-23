@@ -1309,14 +1309,14 @@ happened.
 
 The pipeline dashboard shows summary cards:
 
-| Card                     | What it shows                                                   |
-| ------------------------ | --------------------------------------------------------------- |
-| **Total Active**         | Applicants currently active                                     |
-| **Converted**            | Applicants who became members                                   |
-| **Avg. Days to Convert** | Average days from application to conversion                     |
-| **Conversion Rate**      | Percentage of applicants who become members                     |
-| **Approaching Timeout**  | Applicants near the inactivity period (shown only when any are) |
-| **Inactive**             | Inactive applicants (shown only when there are any)             |
+| Card                     | What it shows                                                           |
+| ------------------------ | ----------------------------------------------------------------------- |
+| **Total Active**         | Applicants currently active                                             |
+| **Converted**            | Applicants who became members                                           |
+| **Avg. Days to Convert** | Average days from application to conversion                             |
+| **Conversion Rate**      | Percentage of applicants who become members                             |
+| **Near or Past Timeout** | Applicants near or past the inactivity period (shown only when any are) |
+| **Inactive**             | Inactive applicants (shown only when there are any)                     |
 
 The count of applicants on each stage is in each column header on the board.
 

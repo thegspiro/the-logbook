@@ -606,6 +606,8 @@ export interface Pipeline {
   report_stage_groups?: ReportStageGroup[] | undefined;
   stages: PipelineStage[];
   applicant_count?: number | undefined;
+  /** Applicants still in process: active or on hold. */
+  open_applicant_count?: number | undefined;
   created_at: string;
   updated_at: string;
 }
@@ -741,6 +743,7 @@ export interface Applicant {
   last_name: string;
   email: string;
   phone?: string | undefined;
+  mobile?: string | undefined;
   date_of_birth?: string | undefined;
   address?:
     | {
@@ -844,6 +847,7 @@ export interface ApplicantUpdate {
   // The optional contact fields take `null` as "clear this": the backend
   // dumps the payload with `exclude_unset`, so an omitted key is "no change".
   phone?: string | null | undefined;
+  mobile?: string | null | undefined;
   date_of_birth?: string | null | undefined;
   address?:
     | {
@@ -995,6 +999,8 @@ export interface PendingSignOff {
   step_id: string;
   step_name: string;
   step_description: string | null;
+  /** The stage asks for a note with each approval; the server refuses one without. */
+  requires_note: boolean;
   roles_to_sign: SignOffRole[];
   required_roles: RequiredSignOffRole[];
 }
@@ -1095,13 +1101,15 @@ export interface PipelineStats {
   on_hold_count: number;
   inactive_count: number;
   warning_count: number;
-  avg_days_to_convert: number;
+  /** Null until somebody has converted; 0 is a same-day conversion. */
+  avg_days_to_convert: number | null;
   by_stage: {
     stage_id: string;
     stage_name: string;
     count: number;
   }[];
-  conversion_rate: number;
+  /** Null until somebody has been converted or rejected. */
+  conversion_rate: number | null;
 }
 
 // =============================================================================
@@ -1268,6 +1276,7 @@ export interface BackendPipelineResponse {
   updated_at: string;
   steps: BackendStepResponse[];
   prospect_count: number | null;
+  open_prospect_count?: number | null | undefined;
 }
 
 /** Backend pipeline list response (PipelineListResponse schema). */
@@ -1292,6 +1301,7 @@ export interface BackendStepProgressResponse {
   status: StepProgressStatus;
   completed_at: string | null;
   completed_by: string | null;
+  completed_by_name?: string | null | undefined;
   notes: string | null;
   action_result: Record<string, unknown> | null;
   step: BackendStepResponse | null;
@@ -1429,6 +1439,7 @@ export interface BackendPipelineStatsResponse {
   rejected_count: number;
   withdrawn_count: number;
   transferred_count: number;
+  warning_count?: number | undefined;
   by_step: {
     stage_id: string;
     stage_name: string;
