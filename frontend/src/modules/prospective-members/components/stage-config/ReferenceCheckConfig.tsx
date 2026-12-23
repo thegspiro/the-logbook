@@ -77,25 +77,6 @@ const ReferenceCheckConfig: React.FC<ReferenceCheckConfigProps> = ({ config, set
           <p className="mt-1 text-sm text-red-700 dark:text-red-400">{errors.reference_types}</p>
         )}
       </div>
-      <div>
-        <label htmlFor="stage-ref-method" className="text-theme-text-muted mb-2 block text-sm">
-          Collection Method
-        </label>
-        <select
-          id="stage-ref-method"
-          value={referenceCheckConfig.collect_method}
-          onChange={(e) =>
-            setConfig({
-              ...referenceCheckConfig,
-              collect_method: e.target.value as 'form' | 'manual',
-            })
-          }
-          className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary focus:ring-theme-focus-ring w-full rounded-lg border px-4 py-2.5 focus:ring-2 focus:outline-hidden"
-        >
-          <option value="manual">Manual — coordinator enters reference info</option>
-          <option value="form">Form — prospect submits reference contacts</option>
-        </select>
-      </div>
       <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
         <input
           type="checkbox"
@@ -103,7 +84,7 @@ const ReferenceCheckConfig: React.FC<ReferenceCheckConfigProps> = ({ config, set
           onChange={(e) => setConfig({ ...referenceCheckConfig, require_all_before_advance: e.target.checked })}
           className="border-theme-surface-border bg-theme-surface-hover focus:ring-theme-focus-ring rounded-sm text-red-700 dark:text-red-500"
         />
-        Require all references verified before advancing
+        Require all references before advancing
       </label>
       <label className="text-theme-text-secondary flex items-center gap-2 text-sm">
         <input
@@ -112,10 +93,11 @@ const ReferenceCheckConfig: React.FC<ReferenceCheckConfigProps> = ({ config, set
           onChange={(e) => setConfig({ ...referenceCheckConfig, auto_advance: e.target.checked })}
           className="border-theme-surface-border bg-theme-surface-hover focus:ring-theme-focus-ring rounded-sm text-red-700 dark:text-red-500"
         />
-        Auto-advance when all references are verified
+        Auto-advance when all references have answered
       </label>
       <p className="text-theme-text-muted ml-6 text-xs">
-        Automatically complete this step and advance the prospect when the required number of references are verified.
+        Automatically complete this step and advance the prospect when the required number of references have answered.
+        If one is unfavorable, the applicant waits for you to advance them.
       </p>
     </div>
   );

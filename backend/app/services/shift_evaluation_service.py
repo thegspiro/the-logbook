@@ -30,13 +30,14 @@ credit is keyed on the evaluation in the requirement credit ledger, so
 re-running the sync never counts an evaluation twice (Pitfall #36).
 """
 
+import copy
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Any, Optional
 from uuid import UUID
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -55,6 +56,7 @@ from app.models.shift_evaluation import (
     ShiftEvaluation,
     ShiftEvaluationLink,
     ShiftEvaluationTemplate,
+    ShiftEvaluationVersion,
 )
 from app.models.training import (
     WORKING_ASSIGNMENT_STATUSES,
@@ -75,7 +77,9 @@ from app.models.training import (
 from app.models.user import User
 from app.schemas.shift_evaluation import (
     EvaluationItemResponse,
+    ShiftEvaluationChange,
     ShiftEvaluationDetail,
+    ShiftEvaluationDifference,
     ShiftEvaluationForm,
     ShiftEvaluationRequirement,
     ShiftEvaluationRoster,
@@ -167,6 +171,95 @@ class _Requirement:
     program_names: list[str] = field(default_factory=list)
     templates: list[ShiftEvaluationTemplate] = field(default_factory=list)
     evaluation: Optional[ShiftEvaluation] = None
+
+
+def answers_of(
+    evaluation: ShiftEvaluation, evaluator_name: Optional[str]
+) -> dict[str, Any]:
+    """The parts of an evaluation a change can replace, as a version keeps
+    them. The average and the counts follow from the ratings."""
+    return {
+        "evaluator_name": evaluator_name,
+        "preceptor_name": evaluation.preceptor_name,
+        "header_values": dict(evaluation.header_values or {}),
+        "statistics": dict(evaluation.statistics or {}),
+        "responses": copy.deepcopy(evaluation.responses or {}),
+        "closing_comments": evaluation.closing_comments,
+    }
+
+
+def _shown_answers(
+    form: dict[str, Any], answers: dict[str, Any]
+) -> dict[str, tuple[str, str]]:
+    """{key: (label, text)} for everything a reader of the form sees."""
+    shown = {
+        "evaluator": ("Evaluator", answers.get("evaluator_name") or ""),
+        "preceptor": ("Preceptor", answers.get("preceptor_name") or ""),
+    }
+    headers = answers.get("header_values") or {}
+    for header in form.get("header_fields") or []:
+        shown[f"header:{header['key']}"] = (
+            header["label"],
+            headers.get(header["key"]) or "",
+        )
+    figures = answers.get("statistics") or {}
+    for key in form.get("statistics") or []:
+        figure = figures.get(key)
+        shown[f"figure:{key}"] = (
+            key.capitalize(),
+            "" if figure is None else str(figure),
+        )
+    responses = answers.get("responses") or {}
+    for section in form.get("sections") or []:
+        for item in section.get("items") or []:
+            response = responses.get(item["key"]) or {}
+            rating = response.get("rating")
+            shown[f"rating:{item['key']}"] = (
+                item["label"],
+                (
+                    "N/A"
+                    if response.get("not_applicable")
+                    else "" if rating is None else str(rating)
+                ),
+            )
+            shown[f"comment:{item['key']}"] = (
+                f"{item['label']}: comment",
+                response.get("comment") or "",
+            )
+    shown["closing"] = (
+        form.get("closing_comments_label") or "Closing comments",
+        answers.get("closing_comments") or "",
+    )
+    return shown
+
+
+def evaluation_changes(
+    form: dict[str, Any],
+    versions: list[ShiftEvaluationVersion],
+    current: dict[str, Any],
+) -> list[ShiftEvaluationChange]:
+    """Each change since submission, newest first. ``versions`` are oldest
+    first; what a change made of its version is the next version, or the
+    evaluation as it stands."""
+    changes = []
+    results = [version.replaced for version in versions[1:]] + [current]
+    for version, result in zip(versions, results):
+        before = _shown_answers(form, version.replaced)
+        after = _shown_answers(form, result)
+        changes.append(
+            ShiftEvaluationChange(
+                changed_at=version.changed_at,
+                changed_by_name=version.changed_by_name,
+                differences=[
+                    ShiftEvaluationDifference(
+                        label=label, before=text, after=after[key][1]
+                    )
+                    for key, (label, text) in before.items()
+                    if text != after[key][1]
+                ],
+            )
+        )
+    return changes[::-1]
 
 
 def _has_ended(shift: Shift) -> bool:
@@ -933,13 +1026,33 @@ class ShiftEvaluationService:
                 )
             ).scalars()
         }
-        return [self._detail_from(e, users, links.get(str(e.id))) for e in evaluations]
+        versions: dict[str, list[ShiftEvaluationVersion]] = {}
+        for version in (
+            await self.db.execute(
+                select(ShiftEvaluationVersion)
+                .where(
+                    ShiftEvaluationVersion.evaluation_id.in_(
+                        [e.id for e in evaluations]
+                    ),
+                    ShiftEvaluationVersion.organization_id == str(organization_id),
+                )
+                .order_by(ShiftEvaluationVersion.number)
+            )
+        ).scalars():
+            versions.setdefault(str(version.evaluation_id), []).append(version)
+        return [
+            self._detail_from(
+                e, users, links.get(str(e.id)), versions.get(str(e.id), [])
+            )
+            for e in evaluations
+        ]
 
     @staticmethod
     def _detail_from(
         evaluation: ShiftEvaluation,
         users: dict[str, User],
         link: Optional[ShiftEvaluationLink],
+        versions: list[ShiftEvaluationVersion],
     ) -> ShiftEvaluationDetail:
         responses = {
             key: EvaluationItemResponse.model_validate(value)
@@ -979,6 +1092,11 @@ class ShiftEvaluationService:
             low_rating_count=evaluation.low_rating_count,
             submitted_at=evaluation.submitted_at,
             updated_at=evaluation.updated_at,
+            changes=evaluation_changes(
+                dict(evaluation.template_snapshot or {}),
+                versions,
+                answers_of(evaluation, _name(users.get(str(evaluation.evaluator_id)))),
+            ),
         )
 
     # -- The form ----------------------------------------------------------
@@ -1279,6 +1397,10 @@ class ShiftEvaluationService:
             occasion, member_id, scope_key, organization_id
         )
         evaluation = requirement.evaluation
+        if evaluation is not None:
+            # Two officers changing one evaluation are taken in turn, so each
+            # change records what it really replaced.
+            await self.db.refresh(evaluation, with_for_update=True)
 
         if evaluation is None or (
             body.template_id
@@ -1314,6 +1436,11 @@ class ShiftEvaluationService:
         ):
             raise ValueError("Enter the name of the preceptor who evaluated the shift")
         answers = self._settle_answers(snapshot, body)
+        replaced = (
+            answers_of(evaluation, await self._evaluator_name(evaluation))
+            if evaluation is not None and evaluation.status == "submitted"
+            else None
+        )
 
         if evaluation is None:
             evaluation = ShiftEvaluation(
@@ -1348,6 +1475,10 @@ class ShiftEvaluationService:
             evaluation.status = "submitted"
         elif evaluation.status != "submitted":
             evaluation.status = "draft"
+        if replaced is not None and replaced != answers_of(
+            evaluation, _name(evaluator)
+        ):
+            await self._keep_version(evaluation, replaced, evaluator)
 
         try:
             await self.db.commit()
@@ -1392,6 +1523,41 @@ class ShiftEvaluationService:
             await self.sync_credit(evaluation, organization_id)
             await self.db.refresh(evaluation)
         return evaluation
+
+    async def _evaluator_name(self, evaluation: ShiftEvaluation) -> Optional[str]:
+        if not evaluation.evaluator_id:
+            return None
+        return _name(
+            await self._reload_user(
+                str(evaluation.evaluator_id), evaluation.organization_id
+            )
+        )
+
+    async def _keep_version(
+        self,
+        evaluation: ShiftEvaluation,
+        replaced: dict[str, Any],
+        author: Optional[User],
+    ) -> None:
+        """Keep what a change to a submitted evaluation replaced (SCH2-42)."""
+        latest = await self.db.scalar(
+            select(func.max(ShiftEvaluationVersion.number))
+            .where(ShiftEvaluationVersion.evaluation_id == evaluation.id)
+            .with_for_update()
+        )
+        self.db.add(
+            ShiftEvaluationVersion(
+                organization_id=str(evaluation.organization_id),
+                evaluation_id=evaluation.id,
+                number=int(latest or 0) + 1,
+                changed_by=str(author.id) if author is not None else None,
+                changed_by_name=(
+                    _name(author) if author is not None else evaluation.preceptor_name
+                ),
+                changed_at=datetime.now(timezone.utc),
+                replaced=replaced,
+            )
+        )
 
     async def _reload_occasion(
         self, kind: str, occasion_id: str, organization_id: UUID | str

@@ -50,13 +50,20 @@ import EditNightDialog from './apparatus-crew/EditNightDialog';
 import SeatCallDialog from './apparatus-crew/SeatCallDialog';
 import CrewMessageDialog from './apparatus-crew/CrewMessageDialog';
 import { seatLabels } from './apparatus-crew/seatLabels';
+import { seatDespiteOverlap } from './apparatus-crew/seatOverlap';
 
 interface EventApparatusCrewCardProps {
   eventId: string;
   timezone: string;
+  /** The viewer took or left a seat, so the page's own RSVP is out of date. */
+  onMySeatChange?: (() => void) | undefined;
 }
 
-export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ eventId, timezone }) => {
+export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({
+  eventId,
+  timezone,
+  onMySeatChange,
+}) => {
   const { confirm } = useConfirm();
   const [board, setBoard] = useState<CrewBoard | null>(null);
   const [absent, setAbsent] = useState(false);
@@ -115,11 +122,12 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
   const closed = board.is_cancelled || board.attendance_finalized;
   const ended = new Date(board.end_datetime).getTime() <= Date.now();
   const started = new Date(board.start_datetime).getTime() <= Date.now();
+  // Members take and leave seats until the night starts (AP2-25). From then on
+  // the crew is a record of who rode, which the coordinator corrects.
   const asks = board.require_signup_approval;
   const canTake =
     !closed &&
-    !ended &&
-    !(asks && started) &&
+    !started &&
     board.can_sign_up &&
     board.allow_self_signup &&
     board.my_seat_id === null &&
@@ -138,7 +146,8 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
 
   const act = async (
     seatId: string,
-    action: () => Promise<CrewBoard>,
+    // Null when the coordinator was asked something first and said no.
+    action: () => Promise<CrewBoard | null>,
     done: string | ((updated: CrewBoard) => string)
   ) => {
     if (acting.current) return;
@@ -147,9 +156,11 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
     const seq = ++boardSeq.current;
     try {
       const updated = await action();
+      if (!updated) return;
       updated.warnings.forEach((w) => toast(w.message, { icon: '⚠️' }));
       toast.success(typeof done === 'string' ? done : done(updated));
       if (seq === boardSeq.current) setBoard(updated);
+      if (updated.my_seat_id !== board.my_seat_id) onMySeatChange?.();
     } catch (err) {
       toast.error(getErrorMessage(err, 'That did not go through.'));
       void load();
@@ -412,7 +423,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
                         </div>
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-                        {seat.is_me && !closed && !seat.checked_in && (
+                        {seat.is_me && !closed && (!started || board.can_manage) && !seat.checked_in && (
                           <button
                             type="button"
                             className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-50 sm:px-3"
@@ -512,7 +523,10 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
                                       onClick={() =>
                                         void act(
                                           seat.id,
-                                          () => apparatusEventService.approveRequest(board.event_id, request.id),
+                                          () =>
+                                            seatDespiteOverlap(confirm, (override) =>
+                                              apparatusEventService.approveRequest(board.event_id, request.id, override)
+                                            ),
                                           `${request.user_name ?? 'The member'} is on the crew as ${label}`
                                         )
                                       }
@@ -582,6 +596,7 @@ export const EventApparatusCrewCard: React.FC<EventApparatusCrewCardProps> = ({ 
         onAssigned={(updated) => {
           setAssigning(null);
           setBoard(updated);
+          if (updated.my_seat_id !== board.my_seat_id) onMySeatChange?.();
         }}
       />
       <CrewMessageDialog

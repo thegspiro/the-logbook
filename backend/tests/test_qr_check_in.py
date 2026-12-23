@@ -31,7 +31,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.user import User
 from app.schemas.event import QRCheckInData
-from app.services.event_service import EventService
+from app.services.event_service import CHECK_OUT_CLOSED, EventService
 
 # ---- Factory helpers to reduce duplication ----
 
@@ -711,6 +711,26 @@ class TestCheckInWindowConsistency:
         assert data is not None
         assert data["is_valid"] is False
         assert data["can_check_in"] is True
+        assert data["has_ended"] is False
+
+    @pytest.mark.asyncio
+    async def test_qr_data_says_when_the_event_is_over(self):
+        """The check-in page drops Check Out by this flag: a check-out after
+        the end is refused, so the button would only return an error."""
+        now = datetime.now(timezone.utc)
+        org_id = uuid4()
+        event = _make_event(
+            org_id=org_id,
+            start_datetime=now - timedelta(hours=3),
+            end_datetime=now - timedelta(minutes=5),
+        )
+
+        service = _make_service(_mock_db_returning(event, _make_org(org_id=org_id)))
+        data, error = await service.get_qr_check_in_data(event.id, org_id)
+
+        assert error is None
+        assert data is not None
+        assert data["has_ended"] is True
 
     @pytest.mark.asyncio
     async def test_qr_data_can_check_in_false_far_before_flexible_window(self):
@@ -764,10 +784,10 @@ class TestCheckInWindowConsistency:
 
 
 class TestSelfCheckOutCredit:
-    """A tap-out after the event has ended is credited only to its end.
+    """Leaving is recorded while the event runs, and not after it (EV2-9).
 
-    An early check-in already counts from the scheduled start; the check-out
-    is the other end of the same window (owner decision 2026-12-15).
+    A member who never tapped out is credited to the event's end when
+    attendance is finalized, so a late tap has nothing to add.
     """
 
     async def _check_out(self, event, checked_in_at):
@@ -784,13 +804,12 @@ class TestSelfCheckOutCredit:
         )
         mock_db = _mock_db_returning(event, user, _make_org(org_id=org_id), rsvp)
         service = _make_service(mock_db)
-        result, error, _ = await service.self_check_in(
+        _result, error, _ = await service.self_check_in(
             event.id, user.id, org_id, is_checkout=True
         )
-        assert error is None
-        return result
+        return rsvp, error
 
-    async def test_a_tap_out_after_the_end_stops_at_the_end(self):
+    async def test_a_tap_out_after_the_end_is_refused_while_check_in_is_open(self):
         now = datetime.now(timezone.utc).replace(microsecond=0)
         start = now - timedelta(hours=2)
         event = _make_event(
@@ -799,9 +818,9 @@ class TestSelfCheckOutCredit:
             check_in_window_type="window",
             check_in_minutes_after=30,
         )
-        rsvp = await self._check_out(event, start)
-        assert rsvp.checked_out_at is not None
-        assert rsvp.attendance_duration_minutes == 110
+        rsvp, error = await self._check_out(event, start)
+        assert error == CHECK_OUT_CLOSED
+        assert rsvp.checked_out_at is None
 
     async def test_a_tap_out_before_the_end_is_credited_as_tapped(self):
         now = datetime.now(timezone.utc).replace(microsecond=0)
@@ -810,7 +829,8 @@ class TestSelfCheckOutCredit:
             start_datetime=start,
             end_datetime=now + timedelta(hours=3),
         )
-        rsvp = await self._check_out(event, start)
+        rsvp, error = await self._check_out(event, start)
+        assert error is None
         assert rsvp.attendance_duration_minutes == 60
 
 

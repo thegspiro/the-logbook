@@ -43,7 +43,11 @@ from app.api.dependencies import user_has_permission
 from app.core.config import settings
 from app.models.integration import CalendarSyncMapping, Integration
 from app.models.user import User
-from app.services.calendar_sync_service import PAUSED_UNTIL_KEY, TOKEN_EXPIRES_KEY
+from app.services.calendar_sync_service import (
+    PAUSED_UNTIL_KEY,
+    TOKEN_EXPIRES_KEY,
+    retry_failed_now,
+)
 from app.services.integration_health import record_integration_run
 from app.services.integration_services.calendar_common import (
     CalendarAuthRevoked,
@@ -388,6 +392,8 @@ async def finish_connect(
     created = calendar_id != previous_calendar
     if created:
         await forget_published(db, integration)
+    else:
+        await retry_failed_now(db, integration)
 
     integration.set_secret("refresh_token", tokens["refresh_token"])
     integration.set_secret("access_token", tokens["access_token"])

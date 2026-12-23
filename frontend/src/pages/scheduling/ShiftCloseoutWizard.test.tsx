@@ -349,6 +349,13 @@ describe('hoursBetween', () => {
 });
 
 describe('parseHoursEntry', () => {
+  it('refuses less than the quarter hour the box and its message state', () => {
+    // The box says "Enter between 0.25 and 48 hours"; 0.1 was taken anyway
+    // and credited the member six minutes.
+    expect(parseHoursEntry('0.1')).toBeNull();
+    expect(parseHoursEntry('0.25')).toBe(0.25);
+  });
+
   it('accepts quarter and decimal hours', () => {
     expect(parseHoursEntry('11.75')).toBe(11.75);
     expect(parseHoursEntry('12')).toBe(12);

@@ -48,7 +48,7 @@ const RELATED: RelatedLink[] = [
     description: 'Each apparatus, its last check, and anything it is due or owes',
     path: '/inventory/checklists',
     icon: Truck,
-    anyPermission: ['inventory.check_view', 'scheduling.manage'],
+    anyPermission: ['inventory.check_view'],
   },
   {
     label: 'Check log',

@@ -23,6 +23,8 @@ def _svc(config):
     svc.db.add = MagicMock()
     svc.db.commit = AsyncMock()
     svc.db.refresh = AsyncMock()
+    # The department has no active requirement a plain entry would credit.
+    svc.db.scalars = AsyncMock(return_value=[])
     # A submitted category_id must resolve in-org (TRX-7 guard); tests here
     # exercise credit-routing, not FK scoping, so treat any category as found.
     svc.db.execute = AsyncMock(
@@ -36,6 +38,7 @@ def _svc(config):
 
 def _config(*, require_approval=False, auto_approve_under_hours=None):
     return SimpleNamespace(
+        organization_id="org1",
         require_approval=require_approval,
         auto_approve_under_hours=auto_approve_under_hours,
         max_hours_per_submission=None,

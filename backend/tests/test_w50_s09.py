@@ -38,6 +38,7 @@ def _wire(monkeypatch, election_status, positions, active_votes=0):
         election_id=str(election_id),
         name="Original Name",
         position=positions[0],
+        user_id=None,
         accepted=True,
     )
     service = SimpleNamespace(get_election=AsyncMock(return_value=election))

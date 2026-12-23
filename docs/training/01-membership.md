@@ -1859,26 +1859,39 @@ settings shown below it.
 | **Manual Approval**               | Coordinator sign-off               | An officer marks the stage complete                                                                                                                                                                                                                      |
 | **Enable Status Page**            | Turn online tracking on or off     | Turns this applicant's public status page on or off, then completes itself. See [Enable Status Page Stages](#enable-status-page-stages)                                                                                                                  |
 | **Automated Email**               | Send an email                      | Sends a set email when the applicant arrives, then completes itself once it is sent. See [Automated Email Stages](#automated-email-stages)                                                                                                               |
-| **Reference Check**               | Collect references                 | Meant for collecting and checking references, but **there is not yet anywhere to record one**, so the stage cannot be completed as it is set up by default. See the warning below this table                                                             |
+| **Reference Check**               | Collect references                 | Record each person you asked about the applicant: who, when you contacted them, and what they said. See [below this table](#reference-checks-2026-12-22)                                                                                                 |
 | **Checklist**                     | Several items to sign off          | A list of items, such as orientation or gear issue, instead of one approval                                                                                                                                                                              |
 | **Interview Requirement**         | A set number of interviews         | That many different members must each interview them                                                                                                                                                                                                     |
 | **Multi-Signer Approval**         | Several roles must agree           | Every named role must sign off                                                                                                                                                                                                                           |
 | **Medical Screening**             | Medical clearance                  | Needs a physical exam or medical clearance before advancing                                                                                                                                                                                              |
 | **Follow-up Form** _(2026-10-29)_ | Confirm and add to the application | Emails the applicant a personal link to a form pre-filled with what is on file; changed answers update the record. Advances when they submit, unless that is switched off. See [Follow-up Forms](./15-prospective-members.md#follow-up-forms-2026-10-29) |
 
-> **Do not rely on a Reference Check stage yet** _(found 2026-11-28)_. No
-> screen records a reference, so the drawer's **Reference Checks** panel always
-> reads "0 of ? references received" and **Advance** is refused, for example _"This step
-> requires at least 3 reference(s); only 0 received."_ (the number is the
-> stage's required count, 3 unless you changed it). **Skip** is refused too
-> while the stage is **Required**. To move applicants past one, edit the stage
-> and untick **Require all references verified before advancing** (Advance then
-> works), or untick **Required** and **Skip** it. Track the references
-> themselves in notes or an uploaded document, or use a **Checklist** or
-> **Manual Approval** stage instead. The stage's **Auto-advance when all
-> references are verified** box does nothing. The owner decided on 2026-12-16
-> that reference recording (who, when contacted, outcome) will be built; until
-> then the workaround above stands (MP2-18 in Known Limitations).
+#### Reference checks _(2026-12-22)_
+
+While an applicant is on a **Reference Check** stage, their page has a
+**Reference Checks** section:
+
+1. Select **Add reference** and enter the name. You can add the type, a phone
+   number or email address, and notes.
+2. Once you have reached them, enter **Contacted on** and choose an
+   **Outcome**: **Favorable**, **Favorable with reservations**, **Unfavorable**
+   or **Could not reach them**. An outcome needs the date.
+3. Select **Save reference**. Use the pencil icon to add the outcome later, or
+   the bin icon to delete a reference.
+
+The section says how many have answered, for example "2 of 3 references
+answered". **Could not reach them** does not count. **Advance** is refused until
+enough have answered, unless you untick **Require all references before
+advancing** on the stage.
+
+An unfavorable reference still counts as an answer. You can advance the
+applicant yourself, but the stage does not auto-advance and a bulk advance
+leaves them where they are.
+
+The section stays on the applicant's page after the stage while they have any
+references. Coordinators, others who can see every applicant, and the
+applicant's case manager can read it; an assigned interviewer cannot.
+Coordinators and the case manager can change it.
 
 > **What if the vote did not pass?** An applicant who is on a ballot cannot
 > advance until the vote is decided. An applicant who was not elected cannot
@@ -1902,15 +1915,15 @@ For each stage type's settings, see
 Some stages can move the applicant on by themselves when the stage's condition
 is met. This is called _auto-advance_. It works on these stage types:
 
-| Stage type            | Advances when                          | On when you add it? |
-| --------------------- | -------------------------------------- | ------------------- |
-| Form Submission       | the form is submitted                  | Yes                 |
-| Document Upload       | the documents are uploaded             | No                  |
-| Meeting               | the event's attendance is finalized    | No                  |
-| Checklist             | the checklist is completed             | No                  |
-| Interview Requirement | the interview requirement is met       | No                  |
-| Medical Screening     | all screenings pass                    | No                  |
-| Reference Check       | never, for now (see the warning above) | No                  |
+| Stage type            | Advances when                                     | On when you add it? |
+| --------------------- | ------------------------------------------------- | ------------------- |
+| Form Submission       | the form is submitted                             | Yes                 |
+| Document Upload       | the documents are uploaded                        | No                  |
+| Meeting               | the event's attendance is finalized               | No                  |
+| Checklist             | the checklist is completed                        | No                  |
+| Interview Requirement | the interview requirement is met                  | No                  |
+| Medical Screening     | all screenings pass                               | No                  |
+| Reference Check       | enough references have answered, none unfavorably | No                  |
 
 To turn it on or off:
 
@@ -2635,6 +2648,11 @@ to confirm. It never repeats a reminder, so running it early does no harm.
   **Manage member profiles** permission).
 - To create a leave: you also need **Assign members to shifts**, because a
   leave removes the member from their shifts during the leave.
+- **A leave that touches one the member already has extends it**
+  _(2026-12-22)_. If the dates overlap a leave they are on, or start the day
+  after it ends, that leave's dates are widened and the page says so. Its type,
+  reason and training setting do not change. The **On leave** count in the
+  administration hub counts leaves that cover today.
 - **Never your own leave** _(2026-11-21)_. Nobody can record a leave for
   themselves, or edit their own leave's dates or reason, whatever their
   permissions. A leave excuses training requirements, so an officer could
@@ -3121,10 +3139,10 @@ _"These tiers have not been saved yet — nothing reads them until you do."_
 
 **What each tier gives its members (Show rights):**
 
-| Setting                               | What it does                                                                                                                                                                                                                                                                                                                             |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                                                                                                                   |
-| **Exempt from training requirements** | Meant to leave members at this tier ungraded for training. Today only the member's own training report follows it; the Compliance Matrix, the dashboard, the profile card and My Training still grade them _(found 2026-11-27, TR2-6; the project owner decided on 2026-12-15 to apply it everywhere members are graded, not yet built)_ |
+| Setting                               | What it does                                                                                                                                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                    |
+| **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_ |
 
 _(2026-11-13)_ **Can vote in elections** and **Must meet a meeting-attendance
 threshold to vote** are no longer on this screen. **Show rights** opens with

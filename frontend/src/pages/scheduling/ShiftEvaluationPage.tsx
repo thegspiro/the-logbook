@@ -29,6 +29,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ArrowLeft, Check, Loader2, Save, Send } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { ShiftEvaluationChanges } from '../../components/training/ShiftEvaluationChanges';
 import { ShiftEvaluationFields } from '../../components/training/ShiftEvaluationFields';
 import { AUTO_SAVE_INTERVAL_MS } from '../../constants/config';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -514,6 +515,12 @@ const ShiftEvaluationPage: React.FC = () => {
           showErrors={showErrors}
         />
       </fieldset>
+
+      {form.evaluation?.changes && form.evaluation.changes.length > 0 && (
+        <div className="card p-4">
+          <ShiftEvaluationChanges changes={form.evaluation.changes} />
+        </div>
+      )}
 
       {problems.length > 0 && (
         <div ref={problemsRef} tabIndex={-1} role="alert" className="alert-danger text-theme-alert-danger-text text-sm">
