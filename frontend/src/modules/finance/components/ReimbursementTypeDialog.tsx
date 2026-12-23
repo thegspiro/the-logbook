@@ -30,9 +30,11 @@ import { Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../../components/Modal';
 import { FormField } from '../../../components/ux/FormField';
+import { placeApiError, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
+import { saveExceptRefused } from '../../../utils/saveExceptRefused';
 import { reimbursementTypeService } from '../services/reimbursementApi';
 import {
   REIMBURSEMENT_COMPLETION_KIND_LABELS,
@@ -99,6 +101,52 @@ interface StatusGateDraft {
 }
 
 type NumberGate = 'minMembershipMonths' | 'maxPerRequest' | 'maxPerMemberPerYear' | 'maxRequestsPerYear';
+
+/**
+ * The dialog's fields as the single-save rule refuses them, and the payload
+ * key each one writes. Every gate writes the one `gates` object, so a gate
+ * left wrong keeps all of the stored gates.
+ */
+type TypeField =
+  'name' | 'lines' | 'vendors' | 'docs' | 'questions' | 'stages' | 'windowDays' | 'allowedStatuses' | NumberGate;
+
+const TYPE_FIELD_KEYS: Record<TypeField, readonly string[]> = {
+  name: ['name'],
+  lines: ['costLines'],
+  vendors: ['preferredVendors'],
+  docs: ['documents'],
+  questions: ['completionQuestions'],
+  stages: ['payoutStages'],
+  windowDays: ['completionWindowDays'],
+  allowedStatuses: ['gates'],
+  minMembershipMonths: ['gates'],
+  maxPerRequest: ['gates'],
+  maxPerMemberPerYear: ['gates'],
+  maxRequestsPerYear: ['gates'],
+};
+
+/** For placing a server 422 on its field; the ids are not focused here. */
+const TYPE_FIELD_SPECS: FieldSpecs<'name' | 'lines' | 'vendors' | 'docs' | 'questions' | 'stages' | 'windowDays'> = {
+  name: { id: 'reimbursement-type-name', label: 'Name' },
+  lines: { id: 'reimbursement-type-lines', label: 'Cost lines', apiKeys: ['costLines', 'cost_lines'] },
+  vendors: {
+    id: 'reimbursement-type-vendors',
+    label: 'Preferred vendors',
+    apiKeys: ['preferredVendors', 'preferred_vendors'],
+  },
+  docs: { id: 'reimbursement-type-docs', label: 'Documents', apiKeys: ['documents'] },
+  questions: {
+    id: 'reimbursement-type-questions',
+    label: 'Completion questions',
+    apiKeys: ['completionQuestions', 'completion_questions'],
+  },
+  stages: { id: 'reimbursement-type-stages', label: 'Payout plan', apiKeys: ['payoutStages', 'payout_stages'] },
+  windowDays: {
+    id: 'reimbursement-type-window',
+    label: 'Completion deadline',
+    apiKeys: ['completionWindowDays', 'completion_window_days'],
+  },
+};
 
 const NUMBER_GATES: {
   key: NumberGate;
@@ -171,9 +219,18 @@ interface Props {
   chains: ApprovalChain[];
   onClose: () => void;
   onSaved: () => void;
+  /** An edit saved except a refused field; the dialog stays open on it. */
+  onPartlySaved?: () => void;
 }
 
-export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories, chains, onClose, onSaved }) => {
+export const ReimbursementTypeDialog: React.FC<Props> = ({
+  existing,
+  categories,
+  chains,
+  onClose,
+  onSaved,
+  onPartlySaved,
+}) => {
   const uid = useId();
   const isEdit = Boolean(existing);
   const storedGates: ReimbursementStoredGates = existing?.gates ?? {};
@@ -231,9 +288,10 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
     }
     return out;
   });
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Partial<Record<TypeField | 'form', string>>>({});
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [savedExcept, setSavedExcept] = useState(false);
 
   const touch = () => setDirty(true);
   const requestClose = useDiscardGuard({ isDirty: dirty, onClose });
@@ -254,8 +312,8 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
     .map((v) => v.trim())
     .filter(Boolean);
 
-  const validate = (): boolean => {
-    const next: Record<string, string> = {};
+  const validate = (): Partial<Record<TypeField, string>> => {
+    const next: Partial<Record<TypeField, string>> = {};
     if (!name.trim()) next.name = 'Name the type, such as EMT school.';
     const seen = (labels: string[]) => new Set(labels.map((l) => l.toLowerCase())).size !== labels.length;
     const lineLabels = lines.map((l) => l.label.trim());
@@ -293,8 +351,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
           : `Enter a whole number from 1 to ${String(gate.max)}.`;
       }
     }
-    setErrors(next);
-    return Object.keys(next).length === 0;
+    return next;
   };
 
   const gatesPayload = (): ReimbursementGatesPayload => {
@@ -322,7 +379,16 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!validate()) return;
+    const problems = validate();
+    setSavedExcept(false);
+    // A new type is added only once nothing is refused. An edit is a single
+    // save (owner rule 2026-11-05, docs/KNOWN_LIMITATIONS.md "Forms — Save
+    // With an Error"): a refused field is left out, so the type keeps its
+    // stored value, the rest saves, and the field stays flagged.
+    if (!existing && Object.keys(problems).length > 0) {
+      setErrors(problems);
+      return;
+    }
     // Every field the dialog owns, a cleared one as null (CLAUDE.md pitfall #1).
     const payload: ReimbursementTypePayload = {
       name: name.trim(),
@@ -352,20 +418,38 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
       })),
       completionWindowDays: windowDays.trim() ? Number(windowDays.trim()) : null,
     };
+    setErrors({});
     setSaving(true);
     try {
-      if (existing) await reimbursementTypeService.update(existing.id, payload);
-      else await reimbursementTypeService.create(payload);
-      toast.success(isEdit ? 'Request type saved' : 'Request type added');
-      onSaved();
+      if (!existing) {
+        await reimbursementTypeService.create(payload);
+        toast.success('Request type added');
+        onSaved();
+        return;
+      }
+      const { refused } = await saveExceptRefused<TypeField, unknown>({
+        payload: { ...payload },
+        refused: problems,
+        keysFor: (field) => TYPE_FIELD_KEYS[field],
+        send: (body) => reimbursementTypeService.update(existing.id, body),
+        place: (err) => placeApiError(TYPE_FIELD_SPECS, err),
+      });
+      if (Object.keys(refused).length === 0) {
+        toast.success('Request type saved');
+        onSaved();
+        return;
+      }
+      setErrors(refused);
+      setSavedExcept(true);
+      onPartlySaved?.();
     } catch (err: unknown) {
-      setErrors({ form: getErrorMessage(err, 'Could not save the request type') });
+      setErrors({ ...problems, form: getErrorMessage(err, 'Could not save the request type') });
     } finally {
       setSaving(false);
     }
   };
 
-  const fieldError = (key: string) =>
+  const fieldError = (key: TypeField | 'form') =>
     errors[key] ? (
       <p role="alert" className="mt-1 text-sm text-red-800 dark:text-red-300">
         {errors[key]}
@@ -944,6 +1028,11 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({ existing, categories,
           })}
         </fieldset>
 
+        {savedExcept && (
+          <p role="status" className="alert-warning text-sm">
+            Saved, except the fields flagged above, which keep their stored values. Fix them and save again.
+          </p>
+        )}
         {errors.form && (
           <p role="alert" className="text-sm text-red-800 dark:text-red-300">
             {errors.form}

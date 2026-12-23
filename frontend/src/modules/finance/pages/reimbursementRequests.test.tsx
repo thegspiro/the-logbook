@@ -1015,7 +1015,7 @@ describe('the type dialog', () => {
     expect(
       await screen.findByText('Enter a whole number of days from 1 to 730, or leave it blank.')
     ).toBeInTheDocument();
-    expect(api.updateType).not.toHaveBeenCalled();
+    expect(api.updateType.mock.calls[0]?.[1]).not.toHaveProperty('completionWindowDays');
   });
 
   it('refuses shares that do not add up to 100%', async () => {
@@ -1034,7 +1034,7 @@ describe('the type dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Save type' }));
 
     expect(await screen.findByText('The shares must add up to 100%.')).toBeInTheDocument();
-    expect(api.updateType).not.toHaveBeenCalled();
+    expect(api.updateType.mock.calls[0]?.[1]).not.toHaveProperty('payoutStages');
   });
 
   it('keeps a saved plan, and sends it back unchanged', async () => {
@@ -1103,7 +1103,7 @@ describe('the type dialog', () => {
     await user.click(screen.getByRole('button', { name: 'Save type' }));
 
     expect(await screen.findByText('A question is asked twice.')).toBeInTheDocument();
-    expect(api.updateType).not.toHaveBeenCalled();
+    expect(api.updateType.mock.calls[0]?.[1]).not.toHaveProperty('completionQuestions');
   });
 
   it('sends a gate that is on with its mode, and one turned off as null', async () => {
@@ -1142,6 +1142,103 @@ describe('the type dialog', () => {
         documents: [{ label: 'Price comparison', required: true, nonPreferredOnly: true }],
       })
     );
+  });
+
+  it('saves the rest of an edit when the deadline is wrong, and keeps the deadline flagged', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const onPartlySaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={{ ...EMT, completionWindowDays: 60 }}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+          onPartlySaved={onPartlySaved}
+        />
+      </ConfirmProvider>
+    );
+
+    const name = screen.getByLabelText(/^Name/);
+    await user.clear(name);
+    await user.type(name, 'Paramedic school');
+    const days = screen.getByLabelText(/Completion deadline/);
+    await user.clear(days);
+    await user.type(days, '0');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onPartlySaved).toHaveBeenCalledTimes(1));
+    expect(api.updateType).toHaveBeenCalledTimes(1);
+    const sent = api.updateType.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(sent.name).toBe('Paramedic school');
+    expect(sent).not.toHaveProperty('completionWindowDays');
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByText('Enter a whole number of days from 1 to 730, or leave it blank.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Saved, except the fields flagged above/);
+  });
+
+  it('keeps every stored gate when one gate is wrong, and saves the rest', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onPartlySaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={EMT}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+          onPartlySaved={onPartlySaved}
+        />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByLabelText('Most requests one member may file in a budget year'));
+    await user.type(screen.getByLabelText(/Completion deadline/), '45');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onPartlySaved).toHaveBeenCalledTimes(1));
+    const sent = api.updateType.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect(sent).not.toHaveProperty('gates');
+    expect(sent.completionWindowDays).toBe(45);
+    expect(screen.getByText('Enter a whole number from 1 to 100.')).toBeInTheDocument();
+  });
+
+  it('flags a field the server refuses on an edit, and saves the rest', async () => {
+    api.updateType
+      .mockRejectedValueOnce({
+        response: {
+          status: 422,
+          data: { detail: [{ loc: ['body', 'completionWindowDays'], msg: 'Too long for this type' }] },
+        },
+      })
+      .mockResolvedValueOnce(EMT);
+    const onPartlySaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={EMT}
+          categories={[]}
+          chains={[]}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+          onPartlySaved={onPartlySaved}
+        />
+      </ConfirmProvider>
+    );
+
+    await user.type(screen.getByLabelText(/Completion deadline/), '45');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(onPartlySaved).toHaveBeenCalledTimes(1));
+    expect(api.updateType).toHaveBeenCalledTimes(2);
+    expect(api.updateType.mock.calls[1]?.[1]).not.toHaveProperty('completionWindowDays');
+    expect(screen.getByText('Too long for this type.')).toBeInTheDocument();
   });
 
   it('refuses a gate with no number', async () => {
