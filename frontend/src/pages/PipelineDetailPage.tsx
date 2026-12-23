@@ -52,6 +52,7 @@ import {
 import { EditProgramModal, PhaseFormModal, RequirementFormModal, MilestoneFormModal } from './PipelineEditModals';
 import { REQUIREMENT_TYPE_LABELS } from '../constants/enums';
 import { countTargetFor } from '../utils/requirementTargets';
+import { countOf } from '../utils/countOf';
 import { enumLabel } from '../utils/displayValue';
 import { getErrorDetail, getErrorMessage } from '../utils/errorHandling';
 import { formatDate } from '../utils/dateFormatting';
@@ -299,7 +300,7 @@ const RequirementList: React.FC<{
                   {(pr.custom_deadline_days != null || pr.notification_message) && (
                     <div className="text-theme-text-muted mt-1 flex flex-wrap items-center gap-x-3 text-xs">
                       {pr.custom_deadline_days != null && (
-                        <span>Due {pr.custom_deadline_days} days after enrollment</span>
+                        <span>Due {countOf(pr.custom_deadline_days, 'day')} after enrollment</span>
                       )}
                       {pr.notification_message && <span>Completion message set</span>}
                     </div>
@@ -310,8 +311,12 @@ const RequirementList: React.FC<{
                         {target.value} {target.unit}
                       </span>
                     )}
-                    {pr.requirement?.checklist_items && <span>{pr.requirement.checklist_items.length} items</span>}
-                    {pr.requirement?.recency_days != null && <span>within last {pr.requirement.recency_days}d</span>}
+                    {pr.requirement?.checklist_items && (
+                      <span>{countOf(pr.requirement.checklist_items.length, 'item')}</span>
+                    )}
+                    {pr.requirement?.recency_days != null && (
+                      <span>Within the last {countOf(pr.requirement.recency_days, 'day')}</span>
+                    )}
                     {pr.requirement?.required_courses?.length ? (
                       <span>
                         {pr.requirement.required_courses.length} course
@@ -691,7 +696,7 @@ function requirementTarget(req?: TrainingRequirementEnhanced): { value: number; 
   const counted = countTargetFor(req.requirement_type, req);
   if (counted) return { value: counted.value, label: counted.unit };
   if (req.requirement_type === 'courses' && req.required_courses?.length)
-    return { value: req.required_courses.length, label: 'courses' };
+    return { value: req.required_courses.length, label: req.required_courses.length === 1 ? 'course' : 'courses' };
   return null;
 }
 

@@ -495,6 +495,7 @@ describe('TrainingProgramsPage', () => {
     await userEvent.click(await screen.findByRole('tab', { name: /Requirements/i }));
 
     expect(await screen.findByText('EMT National Component')).toBeInTheDocument();
+    expect(screen.getByText('National', { exact: true })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Edit EMT National Component/i })).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Registry requirement \(read-only\)/i)).toBeInTheDocument();
   });
