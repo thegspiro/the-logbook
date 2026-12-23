@@ -19,7 +19,8 @@ Uploads are read from `/app/uploads` inside the running backend container
 `LOGBOOK_CONTAINER_PREFIX` in `.env` uses only its own `<prefix>-backend` and
 `<prefix>-mysql`; set `BACKEND_CONTAINER` for any other name), which reaches the `uploads` volume or the
 Unraid appdata bind mount. On a traditional install with no backend container
-they are read from `uploads/` in the install directory. If neither exists the
+they are read from `/app/uploads` on the host, where the backend keeps them
+there too, or else from `uploads/` in the install directory. If none exists the
 backup still completes, but prints a warning that uploaded files were **not**
 backed up — so run the script while the stack is up. A restore writes the
 files back to the same place.

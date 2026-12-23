@@ -271,8 +271,8 @@ backup_database() {
 # container. The main compose stack keeps that in the named volume `uploads`
 # and the Unraid stacks bind it from /mnt/user/appdata/the-logbook/uploads;
 # neither puts anything at $PROJECT_DIR/uploads, so on a Docker install the
-# files are only reachable through the backend container. The traditional
-# (non-Docker) layout keeps them at $PROJECT_DIR/uploads.
+# files are only reachable through the backend container. A traditional
+# (non-Docker) install has the same fixed path on the host itself.
 
 UPLOADS_CONTAINER_PATH="/app/uploads"
 
@@ -285,17 +285,22 @@ detect_backend_container() {
 }
 
 # Sets UPLOADS_SOURCE to "container" (UPLOADS_CONTAINER names it), "host"
-# ($PROJECT_DIR/uploads), or "" when neither holds the uploads.
+# (UPLOADS_HOST_PARENT/uploads), or "" when neither holds the uploads.
 resolve_uploads_source() {
     UPLOADS_SOURCE=""
+    UPLOADS_HOST_PARENT="$PROJECT_DIR"
     UPLOADS_CONTAINER="${BACKEND_CONTAINER:-}"
     if [[ -z "$UPLOADS_CONTAINER" ]] && command -v docker >/dev/null 2>&1; then
         UPLOADS_CONTAINER="$(detect_backend_container)"
     fi
     if [[ -n "$UPLOADS_CONTAINER" ]]; then
         UPLOADS_SOURCE="container"
+    elif [[ -d "$UPLOADS_CONTAINER_PATH" ]]; then
+        UPLOADS_SOURCE="host"
+        UPLOADS_HOST_PARENT="${UPLOADS_CONTAINER_PATH%/*}"
     elif [[ -d "$PROJECT_DIR/uploads" ]]; then
         UPLOADS_SOURCE="host"
+        UPLOADS_HOST_PARENT="$PROJECT_DIR"
     fi
 }
 
@@ -322,10 +327,10 @@ backup_uploads() {
             fi
             ;;
         host)
-            bk_archive_folder "$PROJECT_DIR" uploads "$archive" || return 1
+            bk_archive_folder "$UPLOADS_HOST_PARENT" uploads "$archive" || return 1
             ;;
         *)
-            print_warning "Uploaded files were NOT backed up: no running backend container ($wanted — start the stack, or set BACKEND_CONTAINER for another name) and no $PROJECT_DIR/uploads directory"
+            print_warning "Uploaded files were NOT backed up: no running backend container ($wanted — start the stack, or set BACKEND_CONTAINER for another name) and no $UPLOADS_CONTAINER_PATH or $PROJECT_DIR/uploads directory"
             return 0
             ;;
     esac
@@ -698,7 +703,7 @@ restore_uploads() {
         tar -cf - -C "$staged/uploads" . \
             | docker exec -i "$UPLOADS_CONTAINER" tar -xf - --no-overwrite-dir -C "$UPLOADS_CONTAINER_PATH"
     else
-        python3 "$SCRIPT_DIR/safe_extract_tar.py" "$archive" "$PROJECT_DIR"
+        python3 "$SCRIPT_DIR/safe_extract_tar.py" "$archive" "$UPLOADS_HOST_PARENT"
     fi
     print_success "Uploads restored"
 }

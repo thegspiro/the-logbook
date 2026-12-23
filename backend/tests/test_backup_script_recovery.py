@@ -238,6 +238,28 @@ class TestFileChangedWhileArchived:
         assert SIDECAR.read_text().count("! bk_archive_folder / ") == 2
 
 
+class TestTraditionalInstallUploads:
+    """Without Docker the backend still writes to the fixed /app/uploads."""
+
+    def test_they_are_backed_up_and_restored_in_place(self, env, tmp_path):
+        uploads = tmp_path / "app" / "uploads"
+        uploads.mkdir(parents=True)
+        (uploads / "form.pdf").write_text("signed")
+        (tmp_path / "project").mkdir()
+        setup = (
+            f'PROJECT_DIR="{tmp_path}/project"\nUPLOADS_CONTAINER_PATH="{uploads}"\n'
+        )
+
+        backup = _source(env, setup + "create_backup_dir\nbackup_uploads")
+        archive = f"/tmp/{env['TEST_NAME']}/uploads.tar.gz"
+        (uploads / "form.pdf").unlink()
+        restore = _source(env, setup + f'restore_uploads "{archive}" "{tmp_path}/work"')
+
+        assert backup.returncode == 0, backup.stdout + backup.stderr
+        assert restore.returncode == 0, restore.stdout + restore.stderr
+        assert (uploads / "form.pdf").read_text() == "signed"
+
+
 class TestMariaDb:
     """MySQL's mysqldump asks for a table MariaDB (the ARM install) lacks."""
 
