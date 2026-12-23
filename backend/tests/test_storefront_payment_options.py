@@ -209,6 +209,20 @@ class TestRetiredMethodStillPayable:
             "zelle",
         }
 
+    def test_a_methods_own_instructions_are_not_repeated_as_the_general_note(self):
+        from app.services.storefront_service import StorefrontService
+
+        settings = _settings(zelle_instructions="Ask for Pat.")
+        settings.payment_instructions = "Questions? Ask the treasurer."
+        payload = StorefrontService(None).build_payment_instructions(
+            self._order(StorePaymentMethod.ZELLE), settings
+        )
+        assert payload is not None
+        # The screen prints the method's own text beside the method, and this
+        # field under all of them as the note for every order.
+        assert payload["options"][0]["instructions"] == "Ask for Pat."
+        assert payload["instructions"] == "Questions? Ask the treasurer."
+
 
 class TestOnlyAcceptedMethodsAreOffered:
     """A department must never be shown paying by a method it does not take."""

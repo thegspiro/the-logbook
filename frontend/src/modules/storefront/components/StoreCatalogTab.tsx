@@ -12,6 +12,7 @@ import { formatCurrency } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { storefrontService } from '../services/api';
 import { StoreProductStatus, type StoreProduct } from '../types';
+import { LoadFailed } from './LoadFailed';
 import { ProductFormModal } from './ProductFormModal';
 
 /** Matches the Status choices in ProductFormModal. */
@@ -21,19 +22,24 @@ const PRODUCT_STATUS_LABELS: Record<string, string> = {
   [StoreProductStatus.ARCHIVED]: 'Archived',
 };
 
+/** A removed option stays on the record for past orders, but is not for sale. */
+const optionCount = (product: StoreProduct): number => product.variants.filter((variant) => variant.isActive).length;
+
 export const StoreCatalogTab: React.FC = () => {
   const [products, setProducts] = useState<StoreProduct[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [includeArchived, setIncludeArchived] = useState(false);
   const [editing, setEditing] = useState<StoreProduct | null>(null);
   const [formOpen, setFormOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       setProducts(await storefrontService.getProducts({ includeArchived }));
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not load the catalog'));
+      setLoadError(getErrorMessage(err, 'Could not load the catalog'));
     } finally {
       setLoading(false);
     }
@@ -85,6 +91,8 @@ export const StoreCatalogTab: React.FC = () => {
         <div className="flex justify-center py-12" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-6 w-6 animate-spin" />
         </div>
+      ) : loadError ? (
+        <LoadFailed message={loadError} onRetry={() => void load()} />
       ) : products.length === 0 ? (
         <EmptyState
           icon={Package}
@@ -113,9 +121,9 @@ export const StoreCatalogTab: React.FC = () => {
                 <span className="badge bg-theme-surface-secondary text-theme-text-muted border-theme-surface-border border">
                   {PRODUCT_STATUS_LABELS[product.status] ?? product.status}
                 </span>
-                {product.variants.length > 0 && (
+                {optionCount(product) > 0 && (
                   <span className="badge bg-theme-surface-secondary text-theme-text-muted border-theme-surface-border border">
-                    {product.variants.length} {product.variants.length === 1 ? 'option' : 'options'}
+                    {optionCount(product)} {optionCount(product) === 1 ? 'option' : 'options'}
                   </span>
                 )}
                 {product.trackStock && (

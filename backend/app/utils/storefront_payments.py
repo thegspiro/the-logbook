@@ -24,7 +24,13 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional, Set
 from urllib.parse import quote, urlparse
 
-from app.models.storefront import StorePaymentMethod, StoreSettings
+from app.models.storefront import (
+    StoreOrder,
+    StoreOrderStatus,
+    StorePaymentMethod,
+    StorePaymentStatus,
+    StoreSettings,
+)
 
 # Venmo usernames are 5-30 chars of letters, digits, dashes and underscores.
 _VENMO_HANDLE_RE = re.compile(r"^[A-Za-z0-9_-]{3,30}$")
@@ -34,6 +40,35 @@ _PAYPAL_SLUG_RE = re.compile(r"^[A-Za-z0-9]{1,40}$")
 # case-insensitive letters/digits/underscores after that.
 _CASHTAG_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,19}$")
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s.]+\.[^@\s]+$")
+
+
+def format_money(value: Optional[Decimal], currency: str = "USD") -> str:
+    """An amount as members read it: ``$12.34``, or ``CAD 12.34``."""
+    amount = Decimal(value or 0).quantize(Decimal("0.01"))
+    symbol = "$" if currency == "USD" else f"{currency} "
+    return f"{symbol}{amount:,.2f}"
+
+
+# Payment statuses the department is not collecting on, whatever total and
+# amount paid say. A full refund is here because the money was given back on
+# purpose: chasing the member for it again undoes the refund.
+NOTHING_OWED_STATUSES = (StorePaymentStatus.WAIVED, StorePaymentStatus.REFUNDED)
+
+
+def amount_owed(order: StoreOrder) -> Decimal:
+    """What the department is still collecting on this order.
+
+    Not always total less paid: a cancelled, waived or fully refunded order
+    owes nothing, and an overpaid one is owed money rather than owing it.
+    """
+    if (
+        order.status == StoreOrderStatus.CANCELLED
+        or order.payment_status in NOTHING_OWED_STATUSES
+    ):
+        return Decimal("0")
+    return max(
+        Decimal(order.total or 0) - Decimal(order.amount_paid or 0), Decimal("0")
+    )
 
 
 def _format_amount(amount: Optional[Decimal]) -> Optional[str]:

@@ -31,6 +31,7 @@ vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
 
+import toast from 'react-hot-toast';
 import { OrderDetailModal } from './OrderDetailModal';
 
 const shippedOrder = {
@@ -584,5 +585,75 @@ describe('OrderDetailModal payment reports', () => {
     await within(dialog).findByText('Ship to the member');
 
     expect(within(dialog).queryByRole('button', { name: 'Not received' })).not.toBeInTheDocument();
+  });
+});
+
+describe('OrderDetailModal reloading', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetOrder.mockReset();
+    mockGetOrder.mockResolvedValue(structuredClone(shippedOrder));
+  });
+
+  it('keeps what is typed in the other sections when one is saved', async () => {
+    mockUpdateOrderStatus.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderModal();
+    await user.type(await screen.findByLabelText('Internal notes'), 'Call the vendor');
+    await user.clear(screen.getByLabelText('Amount'));
+    await user.type(screen.getByLabelText('Amount'), '20');
+
+    await user.click(screen.getByRole('button', { name: 'Update status' }));
+    await waitFor(() => expect(mockGetOrder).toHaveBeenCalledTimes(2));
+
+    expect(await screen.findByLabelText('Internal notes')).toHaveValue('Call the vendor');
+    expect(screen.getByLabelText('Amount')).toHaveValue(20);
+  });
+
+  it('does not claim the member was notified, which the settings may prevent', async () => {
+    mockUpdateOrderStatus.mockResolvedValue({});
+    const user = userEvent.setup();
+    renderModal();
+    await user.click(await screen.findByRole('button', { name: 'Update status' }));
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Status updated'));
+  });
+
+  it('offers a retry when the order cannot be loaded', async () => {
+    mockGetOrder.mockRejectedValueOnce(new Error('Network Error'));
+    const user = userEvent.setup();
+    renderModal();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('A. Member')).toBeInTheDocument();
+  });
+
+  it('does not carry text typed for one order into the next', async () => {
+    const user = userEvent.setup();
+    const view = renderModal();
+    await user.type(await screen.findByLabelText(/^Reason for cancelling/), 'Wrong size');
+
+    mockGetOrder.mockResolvedValue({ ...structuredClone(shippedOrder), id: 'o2', orderNumber: 'ORD-2026-0008' });
+    view.rerender(
+      <ConfirmProvider>
+        <OrderDetailModal orderId="o2" onClose={vi.fn()} onChanged={vi.fn()} />
+      </ConfirmProvider>
+    );
+    await screen.findByRole('dialog', { name: /ORD-2026-0008/ });
+
+    expect(await screen.findByLabelText(/^Reason for cancelling/)).toHaveValue('');
+  });
+
+  it('shows a refunded order as owing nothing', async () => {
+    mockGetOrder.mockResolvedValue({ ...structuredClone(shippedOrder), paymentStatus: 'refunded' });
+    renderModal();
+    const dialog = await findOrderDialog();
+    await within(dialog).findByText('A. Member');
+
+    expect(within(dialog).queryByText('Balance due')).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('heading', { name: 'Waive payment' })).not.toBeInTheDocument();
   });
 });

@@ -114,6 +114,21 @@ describe('MyOrdersPage', () => {
     expect(mockGetMyOrders).toHaveBeenCalledWith();
   });
 
+  it('asks nothing of a member whose collected order was refunded, and files it as finished', async () => {
+    // The balance on the record is total less paid, so a refund raises it.
+    mockGetMyOrders.mockResolvedValue([
+      { ...unpaidOrder, status: 'fulfilled', paymentStatus: 'refunded', paymentInstructions: null },
+      { ...unpaidOrder, id: 'o2', orderNumber: 'ORD-2026-0002' },
+    ]);
+    renderPage();
+    await screen.findByRole('heading', { name: 'ORD-2026-0002' });
+
+    expect(screen.getByRole('heading', { name: 'Settled orders' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /ORD-2026-0001/ }));
+    // Only the unpaid order beside it still asks for money.
+    expect(screen.getAllByText('Balance due')).toHaveLength(1);
+  });
+
   it('tells a member whose order ships that it is ready to ship, not ready for pickup', async () => {
     mockGetMyOrders.mockResolvedValue([
       {

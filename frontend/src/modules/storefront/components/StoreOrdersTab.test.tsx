@@ -9,6 +9,7 @@ const mockGetWindows = vi.fn();
 const mockMarkOrderPaid = vi.fn();
 const mockBulkMarkPaid = vi.fn();
 const mockBulkUpdateStatus = vi.fn();
+const mockExportOrders = vi.fn();
 
 vi.mock('../services/api', () => ({
   storefrontService: {
@@ -17,7 +18,7 @@ vi.mock('../services/api', () => ({
     markOrderPaid: (...args: unknown[]) => mockMarkOrderPaid(...args) as unknown,
     bulkMarkPaid: (...args: unknown[]) => mockBulkMarkPaid(...args) as unknown,
     bulkUpdateStatus: (...args: unknown[]) => mockBulkUpdateStatus(...args) as unknown,
-    exportOrders: vi.fn(),
+    exportOrders: (...args: unknown[]) => mockExportOrders(...args) as unknown,
     getOrder: vi.fn(),
   },
 }));
@@ -328,7 +329,7 @@ describe('StoreOrdersTab payment handling', () => {
     mockGetOrders.mockResolvedValue('<html>Sign in to Wi-Fi</html>');
     renderTab();
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Could not load orders'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load orders');
   });
 
   it('unticks orders when a filter changes, so a bulk action cannot reach a hidden one', async () => {
@@ -354,5 +355,63 @@ describe('StoreOrdersTab payment handling', () => {
     renderTab();
     await screen.findByRole('checkbox', { name: 'Select order ORD-2026-0001' });
     expect(screen.getByTestId('select-order-o1')).toHaveClass('touch-target-phone');
+  });
+
+  it('exports the orders the filters show, not every order', async () => {
+    const user = userEvent.setup();
+    mockExportOrders.mockRejectedValue(new Error('stop before the download'));
+    renderTab({ initialPaymentFilter: 'pending_verification', initialOpenOnly: true, initialSubmittedWithinHours: 24 });
+    await screen.findByText(/ORD-2026-0001/);
+
+    await user.type(screen.getByRole('searchbox', { name: 'Search orders' }), 'member');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by payment method' }), 'venmo');
+    await user.click(screen.getByRole('button', { name: /Export CSV/ }));
+
+    await waitFor(() => expect(mockExportOrders).toHaveBeenCalled());
+    expect(mockExportOrders).toHaveBeenCalledWith({
+      windowId: undefined,
+      status: undefined,
+      paymentStatus: 'pending_verification',
+      paymentMethod: 'venmo',
+      search: 'member',
+      submittedWithinHours: 24,
+      openOnly: true,
+      excludeCancelled: true,
+    });
+  });
+
+  it('shows nothing due on a refunded order', async () => {
+    mockGetOrders.mockResolvedValue({
+      items: [order({ paymentStatus: 'refunded', status: 'fulfilled' })],
+      total: 1,
+      page: 1,
+      pageSize: 25,
+    });
+    renderTab();
+    await screen.findByText(/ORD-2026-0001/);
+
+    expect(screen.queryByText(/ due/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Mark ORD-\S+ paid$/ })).not.toBeInTheDocument();
+  });
+
+  it('does not call a failed load an empty list', async () => {
+    mockGetOrders.mockRejectedValue(new Error('Network Error'));
+    renderTab();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    expect(screen.queryByText('Orders placed by members will appear here.')).not.toBeInTheDocument();
+  });
+
+  it('says a skipped order was not changed, without guessing it was settled', async () => {
+    const user = userEvent.setup();
+    mockBulkMarkPaid.mockResolvedValue({ updated: 0, skipped: 1 });
+    renderTab();
+    await user.click(await screen.findByRole('checkbox', { name: 'Select order ORD-2026-0001' }));
+    await user.click(screen.getByRole('button', { name: /Mark selected paid/ }));
+
+    // A cancelled order is skipped too, and it is not settled.
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('0 orders marked paid, 1 skipped (already settled or cancelled)')
+    );
   });
 });

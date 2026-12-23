@@ -165,3 +165,25 @@ describe('WindowFormModal errors and discarding', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('WindowFormModal offerings', () => {
+  it('keeps the price and limits already set on an offering', async () => {
+    updateWindow.mockReset();
+    updateWindow.mockResolvedValue(fallOrder);
+    const user = userEvent.setup();
+    renderModal({
+      ...fallOrder,
+      includeAllProducts: false,
+      offerings: [
+        { id: 'of-1', productId: 'p-1', priceOverride: '15.00', quantityLimit: 40, maxPerMember: 2, sortOrder: 0 },
+      ],
+    });
+    await screen.findByDisplayValue('Fall 2026 apparel order');
+    await user.click(screen.getByRole('button', { name: 'Save window' }));
+
+    await waitFor(() => expect(updateWindow).toHaveBeenCalledTimes(1));
+    expect((updateWindow.mock.calls[0]?.[1] as { offerings: unknown }).offerings).toEqual([
+      { productId: 'p-1', priceOverride: 15, quantityLimit: 40, maxPerMember: 2, sortOrder: 0 },
+    ]);
+  });
+});

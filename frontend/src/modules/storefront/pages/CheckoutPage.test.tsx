@@ -53,6 +53,7 @@ const cart: CartLine[] = [
     productName: 'Job Shirt',
     variantLabel: 'L',
     personalizationText: 'J. SMITH',
+    personalizationMethod: PersonalizationMethod.EMBROIDERY,
     unitPrice: 73,
     quantity: 1,
     isTaxable: true,
@@ -90,7 +91,29 @@ describe('CheckoutPage', () => {
     expect(await screen.findByRole('heading', { name: 'Review your order' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText(/Job Shirt/)).toBeInTheDocument();
-    expect(screen.getByText(/Size L · Embroidered “J. SMITH”/)).toBeInTheDocument();
+    expect(screen.getByText(/L · Embroidered “J. SMITH”/)).toBeInTheDocument();
+  });
+
+  it('describes an engraved item as engraved, in the line and in the summary', async () => {
+    useStorefrontStore.setState({
+      cart: [
+        {
+          productId: 'p1',
+          productName: 'Challenge Coin',
+          variantLabel: 'Silver',
+          personalizationText: 'J. SMITH',
+          personalizationMethod: PersonalizationMethod.ENGRAVING,
+          unitPrice: 20,
+          quantity: 1,
+          isTaxable: true,
+        },
+      ],
+    });
+    renderPage();
+    await screen.findByRole('heading', { name: 'Review your order' });
+
+    expect(screen.getByText('Silver · Engraved “J. SMITH”')).toBeInTheDocument();
+    expect(screen.queryByText(/embroider/i)).not.toBeInTheDocument();
   });
 
   it('names where the money goes for each accepted method', async () => {
