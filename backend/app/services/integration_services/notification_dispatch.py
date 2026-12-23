@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.integration import Integration
 from app.models.user import Organization
 from app.schemas.integration import WEBHOOK_EVENT_TYPES
+from app.services.community_engagement_service import event_type_label
 from app.services.integration_health import record_integration_run
 from app.utils.org_timezone import ZONED_DATE_TIME_FORMAT, format_in_org_timezone
 
@@ -46,7 +47,8 @@ _TIME_FIELDS = ("start_time", "end_time")
 def localize_chat_times(
     payload: dict[str, Any], organization: Organization | None
 ) -> dict[str, Any]:
-    """A copy of ``payload`` with its timestamps as the department's wall clock.
+    """A copy of ``payload`` as people read it: times on the department's wall
+    clock, and the event type by its name rather than its stored value.
 
     Callers pass ISO text because the same payload goes on to the generic
     webhook, whose receiver is a program. A chat message is read by people and
@@ -55,6 +57,8 @@ def localize_chat_times(
     dict is not changed. A value that is not a timestamp ("TBD") is left as is.
     """
     localized = dict(payload)
+    if localized.get("event_type"):
+        localized["event_type"] = event_type_label(localized["event_type"])
     for key in _TIME_FIELDS:
         value = localized.get(key)
         if not isinstance(value, str) or not value:

@@ -41,6 +41,10 @@ _MAX_RETRY_DELAY_SECONDS = 120.0
 _INSTANCE_URL_RE = re.compile(r"^https://[a-zA-Z0-9.-]+\.salesforce\.com$")
 
 
+class SalesforceMissingFieldError(Exception):
+    """A query named a field the target org has not created."""
+
+
 class SalesforceService:
     """Client for the Salesforce REST API."""
 
@@ -292,6 +296,11 @@ class SalesforceService:
         response = await self._request("GET", url, params={"q": soql})
         if response.status_code != 200:
             logger.warning("Salesforce query failed ({})", response.status_code)
+            if self._is_unknown_field(response):
+                raise SalesforceMissingFieldError(
+                    "Salesforce does not have a field this sync reads. Run "
+                    "Check readiness to see which fields to create."
+                )
             raise Exception(f"Salesforce query failed (HTTP {response.status_code})")
 
         data = response.json()
@@ -315,6 +324,20 @@ class SalesforceService:
             records.extend(data.get("records", []))
 
         return records
+
+    @staticmethod
+    def _is_unknown_field(response: "httpx.Response") -> bool:  # noqa: F821
+        """Whether a query was refused for naming a field the org lacks."""
+        if response.status_code != 400:
+            return False
+        try:
+            errors = response.json()
+        except Exception:
+            return False
+        return isinstance(errors, list) and any(
+            isinstance(e, dict) and e.get("errorCode") == "INVALID_FIELD"
+            for e in errors
+        )
 
     def _extract_unknown_fields(
         self, response: "httpx.Response", payload: dict[str, Any]  # noqa: F821

@@ -306,9 +306,9 @@ by email without them, but tasks and events may be duplicated.
 
 | Button                         | What it does                                                                                                                                                                               |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Members → Contacts**         | Sends active members to Salesforce as contacts                                                                                                                                             |
+| **Members → Contacts**         | Sends every member on file to Salesforce as contacts, with their status                                                                                                                    |
 | **Training Records → Tasks**   | Sends training records and certifications                                                                                                                                                  |
-| **Events → Salesforce Events** | Sends department events                                                                                                                                                                    |
+| **Events → Salesforce Events** | Sends published events. Leaves out drafts, cancelled events and restricted meetings                                                                                                        |
 | **Contacts → Members**         | Updates members you already have from their Salesforce contact: names, phones, station and address only. Never creates or removes a member, and never changes rank, email, status or dates |
 
 ### How to Sync
@@ -354,9 +354,10 @@ is no screen to view or change this.
 
 ### Updates sent from Salesforce
 
-Salesforce can also send contact changes to The Logbook as they happen. Your
-Salesforce administrator sets this up with a shared secret. Without a secret,
-every message is refused. Each message received is recorded in the audit log,
+Salesforce can also send contact changes to The Logbook as they happen. Enter a
+**Webhook Secret** on the Salesforce card (when connecting, or later under
+**Settings**), then give your Salesforce administrator that secret and the
+address shown below the box. Without a secret, every message is refused. Each message received is recorded in the audit log,
 without the contact's details.
 
 _(2026-12-16)_ Each message must also carry the time it was sent, signed
@@ -382,7 +383,7 @@ does not use them.
 | A field does not match                             | Skipped, with a note in the log                                                                                                                                 |
 | Sandbox and production are mixed up                | A warning is shown; sandbox data does not go to production                                                                                                      |
 | The sign-in expires                                | Renewed automatically                                                                                                                                           |
-| Both sides changed the same record                 | There is no setting for this. The direction you chose decides which change lands last                                                                           |
+| Both sides changed the same record                 | A **Bidirectional** sync brings Salesforce's change in first, then sends The Logbook's record out. The very first sync keeps The Logbook's values               |
 
 ---
 
@@ -1054,6 +1055,10 @@ one, including an officer, can see another member's link.
 2. Paste its address and select **Connect**.
 3. Select **Test** on the card. Messages arrive as cards in the channel.
 
+To move Slack, Discord or Teams to another channel, use **Settings** on the
+connected card and paste the new address. The box is blank because the saved
+address is never shown; left blank, the saved one is kept.
+
 _(2026-12-01)_ **Test** and every send now count any "accepted" answer as
 delivered. Before, a Workflows address (which answers "accepted, 202") and a
 Discord address ending `?wait=true` (which answers 200) were reported failed
@@ -1407,6 +1412,9 @@ The **NWS Weather Alerts** integration talks to the National Weather Service
 > [weather.gov/pdd/gis](https://www.weather.gov/pdd/gis). Search by county or
 > zone.
 
+To change the zone or how members hear later, use **Settings** on the connected
+card.
+
 ### How It Works
 
 The Logbook checks your zone every 15 minutes. Only **Severe** and
@@ -1429,7 +1437,7 @@ twice.
 
 **Test** asks the weather service for your zone's current alerts and tells you
 whether the zone is valid and how many alerts are active, for example "Zone
-VAZ053 is valid. 2 active alert(s)."
+VAZ053 is valid. 2 active alerts."
 
 > **Important.** This is a convenience, not an alerting system. If the weather
 > service or the connection to it is down, nothing is shown and nobody is told.

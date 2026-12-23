@@ -25,7 +25,7 @@ from app.core.audit import log_audit_event
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.security_middleware import check_rate_limit, get_client_ip
-from app.core.utils import sanitize_connector_error
+from app.core.utils import list_within_detail_limit, sanitize_connector_error
 from app.mcp.constants import MCP_INTEGRATION_TYPE, MCP_MOUNT_PATH
 from app.mcp.keys import McpKeyService
 from app.mcp.oauth import McpOAuthService
@@ -279,14 +279,22 @@ INTEGRATION_CATALOG: list[_CatalogEntry] = [
     {
         "integration_type": "documenso",
         "name": "Documenso",
-        "description": "Send documents for electronic signature via Documenso, the open-source DocuSign alternative. Works with Documenso Cloud or a self-hosted instance.",
+        "description": (
+            "Move an applicant on when they finish signing in Documenso, the "
+            "open-source DocuSign alternative. Documents are sent from "
+            "Documenso. Works with Documenso Cloud or a self-hosted instance."
+        ),
         "category": "Documents",
         "status": "available",
     },
     {
         "integration_type": "calcom",
         "name": "Cal.com",
-        "description": "Pull scheduled bookings from Cal.com, the open-source Calendly alternative. Surface member interviews, inspections, and appointments as Logbook events.",
+        "description": (
+            "Let applicants book interviews in Cal.com, the open-source "
+            "Calendly alternative, see the upcoming bookings here, and move "
+            "an applicant on when their meeting has finished."
+        ),
         "category": "Scheduling",
         "status": "available",
     },
@@ -723,7 +731,21 @@ def _validate_config(integration_type: str, config: dict[str, Any]) -> dict[str,
             # validation verdict now propagates and becomes a generic 500.
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail=f"Invalid config for {integration_type}: {e}",
+                # Field by field: the exception's own text also prints each
+                # rejected value, which may be a mistyped secret.
+                detail=list_within_detail_limit(
+                    "",
+                    [
+                        (
+                            f"{_field_label(integration_type, str(err['loc'][0]))}: "
+                            f"{err['msg'].removeprefix('Value error, ')}"
+                            if err["loc"]
+                            else err["msg"].removeprefix("Value error, ")
+                        )
+                        for err in e.errors()
+                    ],
+                    separator="; ",
+                ),
             )
     return config
 
@@ -762,6 +784,8 @@ _FIELD_LABELS: dict[str, str] = {
     "client_secret": "Client Secret",
     "api_key": "API Key",
     "api_token": "API Token",
+    "webhook_secret": "Webhook Secret",
+    "refresh_token": "Refresh Token",
 }
 
 # Where one integration's form words a setting differently from the default.

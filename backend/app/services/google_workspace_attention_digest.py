@@ -113,21 +113,30 @@ def _record_digest(
     organization.settings = current
 
 
+def _counted(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
 def _secret_section(info: DirectoryProviderInfo, expires_on: str, days: int) -> str:
     where = (
         f"Integrations &rarr; {html.escape(info.product)} &rarr; "
         "<strong>Settings</strong>"
     )
-    if days <= 0:
+    if days < 0:
         return (
             f"<p><strong>The {html.escape(info.product)} client secret expired "
             f"on {html.escape(expires_on)}.</strong> Until a new one is entered "
             f"under {where}, The Logbook cannot create, suspend or change any "
             "account.</p>"
         )
+    when = (
+        f"today, {html.escape(expires_on)}"
+        if days == 0
+        else f"on {html.escape(expires_on)}, in {_counted(days, 'day')}"
+    )
     return (
-        f"<p><strong>The {html.escape(info.product)} client secret expires on "
-        f"{html.escape(expires_on)}, in {days} day(s).</strong> Create a new "
+        f"<p><strong>The {html.escape(info.product)} client secret expires "
+        f"{when}.</strong> Create a new "
         "secret in Entra ID (App registrations &rarr; the app &rarr; "
         "Certificates &amp; secrets), then enter its value and its expiry date "
         f"under {where}.</p>"
@@ -239,7 +248,8 @@ def _long_suspended_section(info: DirectoryProviderInfo, members: list[User]) ->
         for m in members[:DIGEST_ROWS_SHOWN]
     )
     return (
-        f"<p><strong>{len(members)} departed member(s) have had their "
+        f"<p><strong>{_counted(len(members), 'departed member')} "
+        f"{'has' if len(members) == 1 else 'have'} had their "
         f"{html.escape(info.vendor)} account suspended for over 90 days.</strong> "
         "A suspended account keeps its license until the license is removed or "
         f"the account is deleted in {html.escape(info.admin_console)}. The "
@@ -261,7 +271,7 @@ def _reactivated_section(info: DirectoryProviderInfo, members: list[User]) -> st
         for m in members[:DIGEST_ROWS_SHOWN]
     )
     return (
-        f"<p><strong>{len(members)} departed member(s) had their {info.vendor} "
+        f"<p><strong>{_counted(len(members), 'departed member')} had their {info.vendor} "
         f"account turned back on in {info.admin_console}.</strong> The Logbook "
         "suspended each one again. If that was deliberate (to export a "
         "mailbox, say), the account will be suspended again every morning "
@@ -287,14 +297,16 @@ def _body(info: DirectoryProviderInfo, items: list[AttentionItem]) -> str:
     )
     departed = sum(1 for i in items if i.issue == AttentionIssue.NOT_SUSPENDED)
     lead = (
-        f"<p><strong>{departed} member(s) who have left still have a working "
+        f"<p><strong>{_counted(departed, 'departed member')} still "
+        f"{'has' if departed == 1 else 'have'} a working "
         f"{info.vendor} account.</strong> The Logbook has been retrying for over "
         "a day.</p>"
         if departed
         else ""
     )
     return (
-        lead + f"<p>{len(items)} {info.product} account(s) have been waiting "
+        lead + f"<p>{_counted(len(items), f'{info.product} account')} "
+        f"{'has' if len(items) == 1 else 'have'} been waiting "
         "over a day for something The Logbook could not finish on its own.</p>"
         f"<ul>{rows}</ul>"
         + (f"<p>…and {more} more.</p>" if more > 0 else "")
@@ -342,9 +354,14 @@ async def send_google_workspace_attention_digest(
     administrators = await _administrators(db, org_id)
     count = len(overdue) + len(reactivated) + len(long_suspended)
     subject = (
-        f"{count} {info.product} account(s) need attention"
+        f"{_counted(count, f'{info.product} account')} "
+        f"need{'s' if count == 1 else ''} attention"
         if count
-        else f"{info.product} client secret needs replacing"
+        else (
+            f"{info.product} client secret has expired"
+            if days_left is not None and days_left < 0
+            else f"{info.product} client secret needs replacing"
+        )
     )
     # Every administrator gets a bell entry, emailed or not. Refreshed in
     # place while unread, so the daily retry after a failed send (nothing is
@@ -358,7 +375,9 @@ async def send_google_workspace_attention_digest(
         message=(
             f"{subject}. Each member's profile shows the reason and a Retry."
             if count
-            else f"{subject} before it expires."
+            else (
+                f"{subject}. Enter a new one under Settings on the Integrations page."
+            )
         ),
         action_url="/integrations",
         replace_unread=True,

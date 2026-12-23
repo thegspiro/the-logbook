@@ -136,7 +136,7 @@ describe('CalendarPublishPanel — what is published', () => {
 
   it('reports a refused save', async () => {
     const user = userEvent.setup();
-    mockUpdateIntegration.mockRejectedValue(new Error('Unknown event type(s): x'));
+    mockUpdateIntegration.mockRejectedValue(new Error('Unknown event types: x'));
     renderPanel();
     await user.click(screen.getByRole('button', { name: 'Save publishing settings' }));
     await waitFor(() => {

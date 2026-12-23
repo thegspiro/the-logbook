@@ -107,13 +107,13 @@ const INTEGRATION_UI: Record<string, { icon: React.ReactNode; color: string; bgC
     icon: <MessageSquare className="h-6 w-6" />,
     color: 'text-purple-700 dark:text-purple-400',
     bgColor: 'bg-purple-500/10',
-    features: ['Event alerts', 'Training reminders', 'Custom channels'],
+    features: ['New event alerts', 'New shift alerts', 'One channel per webhook'],
   },
   discord: {
     icon: <MessageSquare className="h-6 w-6" />,
     color: 'text-indigo-700 dark:text-indigo-400',
     bgColor: 'bg-indigo-500/10',
-    features: ['Webhook notifications', 'Event reminders', 'Duty alerts'],
+    features: ['New event alerts', 'New shift alerts', 'One channel per webhook'],
   },
   'csv-import': {
     icon: <Database className="h-6 w-6" />,
@@ -167,7 +167,7 @@ const INTEGRATION_UI: Record<string, { icon: React.ReactNode; color: string; bgC
     icon: <Users className="h-6 w-6" />,
     color: 'text-blue-700 dark:text-blue-400',
     bgColor: 'bg-blue-500/10',
-    features: ['Contact sync', 'Donor management', 'Event push', 'Bidirectional sync'],
+    features: ['Contact sync', 'Event push', 'Training push', 'Bidirectional sync'],
   },
   'nfc-id-cards': {
     icon: <CreditCard className="h-6 w-6" />,
@@ -185,7 +185,7 @@ const INTEGRATION_UI: Record<string, { icon: React.ReactNode; color: string; bgC
     icon: <CalendarClock className="h-6 w-6" />,
     color: 'text-slate-700 dark:text-slate-300',
     bgColor: 'bg-slate-500/10',
-    features: ['Booking sync', 'Interviews', 'Self-hostable'],
+    features: ['Upcoming bookings', 'Interviews', 'Self-hostable'],
   },
   paypal: {
     icon: <Wallet className="h-6 w-6" />,
@@ -294,6 +294,7 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   CRM: <Users className="h-3.5 w-3.5" />,
   Documents: <FileSignature className="h-3.5 w-3.5" />,
   Scheduling: <CalendarClock className="h-3.5 w-3.5" />,
+  Payments: <Wallet className="h-3.5 w-3.5" />,
   'Access Control': <KeyRound className="h-3.5 w-3.5" />,
   'AI Assistants': <Bot className="h-3.5 w-3.5" />,
 };
@@ -404,9 +405,12 @@ const lockedFieldClass = 'bg-theme-surface-secondary text-theme-text-secondary c
 
 // Public inbound-webhook URL a department pastes into the provider's dashboard
 // so its events reach us: Documenso/Cal.com advance a prospect's pipeline stage,
-// PayPal settles a store order, Zeffy records a fundraising payment.
-const webhookCallbackUrl = (provider: 'documenso' | 'calcom' | 'paypal' | 'zeffy', integrationId: string): string =>
-  `${window.location.origin}/api/public/v1/webhooks/${provider}/${integrationId}`;
+// PayPal settles a store order, Zeffy records a fundraising payment, Salesforce
+// updates a member's contact details.
+const webhookCallbackUrl = (
+  provider: 'documenso' | 'calcom' | 'paypal' | 'zeffy' | 'salesforce',
+  integrationId: string
+): string => `${window.location.origin}/api/public/v1/webhooks/${provider}/${integrationId}`;
 
 // The members a link run leaves alone, and why, in one sentence each.
 const describeGoogleLinkSkips = (result: GoogleWorkspaceLinkResult): string => {
@@ -498,6 +502,7 @@ const IntegrationsPage: React.FC = () => {
   const [sfClientId, setSfClientId] = useState('');
   const [sfClientSecret, setSfClientSecret] = useState('');
   const [sfRefreshToken, setSfRefreshToken] = useState('');
+  const [sfWebhookSecret, setSfWebhookSecret] = useState('');
   const [sfEnvironment, setSfEnvironment] = useState('production');
   const [sfSyncDirection, setSfSyncDirection] = useState('push');
   const [sfMatchStrategy, setSfMatchStrategy] = useState('email');
@@ -722,6 +727,7 @@ const IntegrationsPage: React.FC = () => {
     setSfClientId('');
     setSfClientSecret('');
     setSfRefreshToken('');
+    setSfWebhookSecret('');
     setSfEnvironment(stored['environment'] === 'sandbox' ? 'sandbox' : 'production');
     setSfSyncDirection(typeof stored['sync_direction'] === 'string' ? stored['sync_direction'] : 'push');
     setSfMatchStrategy(typeof stored['match_strategy'] === 'string' ? stored['match_strategy'] : 'email');
@@ -830,10 +836,10 @@ const IntegrationsPage: React.FC = () => {
           // secret back, so sending '' would wipe working credentials.
           client_id: paypalClientId.trim() || undefined,
           client_secret: paypalClientSecret.trim() || undefined,
-          webhook_id: paypalWebhookId.trim() || undefined,
           auto_apply_payments: paypalAutoApply,
           // Public, and sent as typed: a blank box clears it, unlike the
           // credentials, which are never echoed back.
+          webhook_id: paypalWebhookId.trim(),
           paypal_me_url: paypalMeUrl.trim(),
           account_email: paypalAccountEmail.trim(),
         };
@@ -901,6 +907,7 @@ const IntegrationsPage: React.FC = () => {
           client_id: sfClientId || undefined,
           client_secret: sfClientSecret || undefined,
           refresh_token: sfRefreshToken || undefined,
+          webhook_secret: sfWebhookSecret.trim() || undefined,
           sync_direction: sfSyncDirection,
           match_strategy: sfMatchStrategy,
           graceful_fields: sfGracefulFields,
@@ -1208,14 +1215,20 @@ const IntegrationsPage: React.FC = () => {
         toast.success(result.message);
       } else if (syncType === 'pull-contacts') {
         const result = await integrationsService.salesforcePullContacts();
-        if (!result.inbound_enabled) {
+        const pulled = `Pulled ${result.count} contact${result.count === 1 ? '' : 's'}`;
+        if (result.count === 0) {
+          toast.success('No contacts have changed in Salesforce since the last pull.');
+        } else if (!result.inbound_enabled) {
           toast.success(
-            `Pulled ${result.count} contacts but did not apply them. Set sync direction to Pull or Bidirectional to update members.`
+            `${pulled} but applied nothing. Set sync direction to Pull or Bidirectional to update members.`
           );
         } else {
-          toast.success(
-            `Pulled ${result.count} contacts: ${result.updated} member(s) updated, ${result.unmatched} unmatched.`
-          );
+          const counts = [
+            `${result.updated} member${result.updated === 1 ? '' : 's'} updated`,
+            `${result.unmatched} unmatched`,
+            ...(result.failed > 0 ? [`${result.failed} could not be applied`] : []),
+          ];
+          toast.success(`${pulled}: ${counts.join(', ')}.`);
         }
       }
     } catch (err: unknown) {
@@ -1296,7 +1309,9 @@ const IntegrationsPage: React.FC = () => {
             <p className="text-theme-text-muted mt-1 text-xs">
               {itype === 'slack' && 'Create an incoming webhook in your Slack workspace settings.'}
               {itype === 'discord' && 'Create a webhook in your Discord channel settings.'}
-              {itype === 'microsoft-teams' && 'Create an incoming webhook in your Teams channel.'}
+              {itype === 'microsoft-teams' &&
+                'Create an incoming webhook, or a Workflows flow that posts webhook requests, in your Teams channel.'}
+              {editingSettings && ' Leave it blank to keep the saved address.'}
             </p>
           </div>
         </div>
@@ -1731,6 +1746,29 @@ const IntegrationsPage: React.FC = () => {
                   ? 'Paste a token only to replace the stored one, or use "Re-authorize with Salesforce" above.'
                   : 'Only for a manual connection: paste the token, then click Connect below. Leave blank if you use "Connect with Salesforce" above.'}
               </p>
+            </div>
+            <div>
+              <label htmlFor="sf-webhook-secret" className={labelClass}>
+                Webhook Secret (optional)
+              </label>
+              <input
+                id="sf-webhook-secret"
+                type="password"
+                value={sfWebhookSecret}
+                onChange={(e) => setSfWebhookSecret(e.target.value)}
+                placeholder="Signing secret for changes sent from Salesforce"
+                className={inputClass}
+                autoComplete="off"
+              />
+              <p className="text-theme-text-muted mt-1 text-xs">
+                Set a secret to accept contact changes as they happen in Salesforce.
+                {editingSettings && ' Leave it blank to keep the saved secret, if one was entered.'} They apply only
+                when sync direction is Pull or Bidirectional. Have Salesforce send them, signed with the same secret,
+                to:
+              </p>
+              <code className="bg-theme-surface-secondary text-theme-text-secondary mt-1 block rounded px-2 py-1 text-xs break-all">
+                {webhookCallbackUrl('salesforce', integration.id)}
+              </code>
             </div>
             <div>
               <label htmlFor="sf-sync-direction" className={labelClass}>
@@ -2762,6 +2800,8 @@ const IntegrationsPage: React.FC = () => {
                         integration.integration_type === 'calcom' ||
                         integration.integration_type === 'documenso' ||
                         integration.integration_type === 'salesforce' ||
+                        integration.integration_type === 'nws-weather' ||
+                        WEBHOOK_TYPES.has(integration.integration_type) ||
                         (isDirectory(integration.integration_type) && canChange(integration.integration_type))) && (
                         <button
                           onClick={() => {
@@ -2781,11 +2821,13 @@ const IntegrationsPage: React.FC = () => {
                           <span className="flex items-center space-x-1 rounded-lg bg-amber-500/10 px-3 py-1.5 text-sm text-amber-800 dark:text-amber-300">
                             <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>
-                              {integration.credential_days_left <= 0
+                              {integration.credential_days_left < 0
                                 ? 'Client secret expired'
-                                : `Client secret expires in ${integration.credential_days_left} day${
-                                    integration.credential_days_left === 1 ? '' : 's'
-                                  }`}
+                                : integration.credential_days_left === 0
+                                  ? 'Client secret expires today'
+                                  : `Client secret expires in ${integration.credential_days_left} day${
+                                      integration.credential_days_left === 1 ? '' : 's'
+                                    }`}
                             </span>
                           </span>
                         )}
@@ -3130,7 +3172,8 @@ const IntegrationsPage: React.FC = () => {
                     <p className="text-xs text-blue-700 dark:text-blue-400">
                       Matches contacts to existing members (by ID, then email) and updates their contact details.
                       Members are never created or deleted. Changes apply only when sync direction is Pull or
-                      Bidirectional. Real-time updates also arrive via the Salesforce webhook.
+                      Bidirectional. Salesforce can also send changes as they happen, once a Webhook Secret is set under
+                      Settings.
                     </p>
                   </div>
                 </div>

@@ -12,7 +12,7 @@ Mapping strategy:
 """
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 from loguru import logger
@@ -26,7 +26,10 @@ from app.models.user import User
 from app.services.integration_services.salesforce_oauth_service import (
     get_client_credentials,
 )
-from app.services.integration_services.salesforce_service import SalesforceService
+from app.services.integration_services.salesforce_service import (
+    SalesforceMissingFieldError,
+    SalesforceService,
+)
 
 # Logbook User attributes an inbound Salesforce sync may overwrite. Deliberately
 # limited to contact/demographic fields. Authorization and identity fields
@@ -103,6 +106,14 @@ INCIDENT_TO_TASK: dict[str, str] = {
     "notes": "Description",
 }
 
+# Every Contact field the inbound pull reads.
+_PULLED_CONTACT_FIELDS: tuple[str, ...] = (
+    "Id",
+    *MEMBER_TO_CONTACT.values(),
+    "Logbook_Member_ID__c",
+    "LastModifiedDate",
+)
+
 # Reverse mappings for inbound (Salesforce → Logbook)
 CONTACT_TO_MEMBER: dict[str, str] = {v: k for k, v in MEMBER_TO_CONTACT.items()}
 
@@ -119,6 +130,11 @@ TASK_EXTERNAL_ID_FIELDS: tuple[str, ...] = (
     "Logbook_Training_ID__c",
     "Logbook_Call_ID__c",
 )
+
+# Key in ``Integration.config`` holding how far the inbound pull has read. Kept
+# apart from ``last_sync_at``, which every push advances too: a pull that
+# started from there never saw a Contact edited before an events push.
+CONTACTS_CURSOR_KEY = "contacts_cursor"
 
 # Supported per-org matching strategies for reconciling members with Contacts
 # that may already exist in the department's Salesforce org.
@@ -317,23 +333,24 @@ class SalesforceSyncService:
             safe_last = _soql_quote(last_name)
             soql += f" AND LastName = '{safe_last}'"
         soql += " LIMIT 1"
-        try:
-            records = await self.sf.query(soql)
-            if records:
-                return records[0].get("Id")
-        except Exception:
-            logger.opt(exception=True).debug("Contact email lookup failed")
-        return None
+        # A failed lookup propagates: answering "no match" would create a
+        # second Contact for somebody Salesforce already has.
+        records = await self.sf.query(soql)
+        return records[0].get("Id") if records else None
 
-    async def push_event(self, event: dict[str, Any]) -> str | None:
-        """Push an event to Salesforce as an Event object."""
+    async def push_event(self, event: dict[str, Any]) -> tuple[str | None, str]:
+        """Push an event to Salesforce as an Event object.
+
+        Returns ``(salesforce_id, action)`` where action is ``created``,
+        ``updated`` or ``failed``.
+        """
         sf_fields = _map_fields(
             event,
             EVENT_TO_SF_EVENT,
             custom_overrides=self._custom_mappings.get("event"),
         )
         if not sf_fields.get("Subject"):
-            return None
+            return None, "failed"
 
         sf_fields["Logbook_Event_ID__c"] = event.get("id", "")
         # Salesforce Events require DurationInMinutes or EndDateTime
@@ -344,26 +361,30 @@ class SalesforceSyncService:
             "Event", "Logbook_Event_ID__c", event.get("id", "")
         )
         if existing:
-            await self.sf.update_record("Event", existing, sf_fields)
-            return existing
+            if not await self.sf.update_record("Event", existing, sf_fields):
+                return None, "failed"
+            return existing, "updated"
 
         record_id = await self.sf.create_record("Event", sf_fields)
         logger.info("Created Salesforce Event {}", record_id)
-        return record_id
+        return record_id, "created"
 
     async def push_training_record(
         self,
         record: dict[str, Any],
         contact_id: str | None = None,
-    ) -> str | None:
-        """Push a training completion to Salesforce as a Task."""
+    ) -> tuple[str | None, str]:
+        """Push a training completion to Salesforce as a Task.
+
+        Returns ``(salesforce_id, action)`` as ``push_event`` does.
+        """
         sf_fields = _map_fields(
             record,
             TRAINING_RECORD_TO_TASK,
             custom_overrides=self._custom_mappings.get("training"),
         )
         if not sf_fields.get("Subject"):
-            return None
+            return None, "failed"
 
         sf_fields["Logbook_Training_ID__c"] = record.get("id", "")
         # Link to the Contact if we know the Salesforce ID
@@ -388,12 +409,13 @@ class SalesforceSyncService:
             "Task", "Logbook_Training_ID__c", record.get("id", "")
         )
         if existing:
-            await self.sf.update_record("Task", existing, sf_fields)
-            return existing
+            if not await self.sf.update_record("Task", existing, sf_fields):
+                return None, "failed"
+            return existing, "updated"
 
         record_id = await self.sf.create_record("Task", sf_fields)
         logger.info("Created Salesforce Task (training) {}", record_id)
-        return record_id
+        return record_id, "created"
 
     # ============================================================
     # Inbound: Salesforce → Logbook
@@ -407,27 +429,39 @@ class SalesforceSyncService:
         If *since* is provided only Contacts modified after that timestamp
         are returned (incremental sync).
         """
-        soql = (
-            "SELECT Id, FirstName, LastName, Email, Phone, MobilePhone, "
-            "Title, Department, MailingStreet, MailingCity, MailingState, "
-            "MailingPostalCode, MailingCountry, Birthdate, "
-            "Employee_Number__c, Membership_Type__c, Member_Status__c, "
-            "Hire_Date__c, Logbook_Member_ID__c, LastModifiedDate "
-            "FROM Contact"
-        )
-        if since:
-            ts = since.strftime("%Y-%m-%dT%H:%M:%SZ")
-            soql += f" WHERE LastModifiedDate > {ts}"
-        soql += " ORDER BY LastModifiedDate ASC"
-
-        records = await self.sf.query(soql)
+        try:
+            records = await self._query_contacts(_PULLED_CONTACT_FIELDS, since)
+        except SalesforceMissingFieldError as exc:
+            if not self.sf.skip_unknown_fields:
+                # The base type: connector errors of any other type reach the
+                # administrator as a generic message.
+                raise Exception(str(exc)) from exc
+            # The org has not created every custom field yet, so ask it which
+            # ones it has rather than failing a pull that does not need them.
+            present = await self.sf.get_field_names("Contact")
+            fields = tuple(
+                f
+                for f in _PULLED_CONTACT_FIELDS
+                if f in present or not f.endswith("__c")
+            )
+            records = await self._query_contacts(fields, since)
         mapped: list[dict[str, Any]] = []
         for rec in records:
             lb_fields = _reverse_map_fields(rec, CONTACT_TO_MEMBER)
             lb_fields["salesforce_id"] = rec.get("Id", "")
             lb_fields["logbook_member_id"] = rec.get("Logbook_Member_ID__c", "")
+            lb_fields["last_modified"] = rec.get("LastModifiedDate", "")
             mapped.append(lb_fields)
         return mapped
+
+    async def _query_contacts(
+        self, fields: tuple[str, ...], since: Optional[datetime]
+    ) -> list[dict[str, Any]]:
+        soql = f"SELECT {', '.join(fields)} FROM Contact"  # nosec B608
+        if since:
+            ts = since.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            soql += f" WHERE LastModifiedDate > {ts}"
+        return await self.sf.query(soql + " ORDER BY LastModifiedDate ASC")
 
     def parse_inbound_contact(self, sf_contact: dict[str, Any]) -> dict[str, Any]:
         """Convert an inbound Salesforce Contact payload to Logbook fields.
@@ -508,18 +542,28 @@ class SalesforceSyncService:
         if not user:
             return "unmatched"
 
-        changed = False
-        for field in INBOUND_UPDATABLE_FIELDS:
-            if field not in lb_fields:
-                continue
-            value = lb_fields[field]
-            if value is None or value == "":
-                continue
-            if getattr(user, field, None) != value:
-                setattr(user, field, value)
-                changed = True
-
-        return "updated" if changed else "unchanged"
+        changes = {
+            field: lb_fields[field]
+            for field in INBOUND_UPDATABLE_FIELDS
+            if lb_fields.get(field) not in (None, "")
+            and getattr(user, field, None) != lb_fields[field]
+        }
+        if not changes:
+            return "unchanged"
+        try:
+            # Its own savepoint, flushed here: a value the database refuses (a
+            # station name longer than the column) would otherwise surface on
+            # a later contact and undo every one before it.
+            async with self.db.begin_nested():
+                for field, value in changes.items():
+                    setattr(user, field, value)
+                await self.db.flush()
+        except Exception:
+            # The rollback expired this row, which may be the signed-in
+            # administrator's own; reading it later would fail.
+            await self.db.refresh(user)
+            raise
+        return "updated"
 
     async def sync_inbound_contacts(
         self, contacts: list[dict[str, Any]]
@@ -576,20 +620,28 @@ class SalesforceSyncService:
         counts = {"created": 0, "updated": 0, "failed": 0}
         for rec in records:
             try:
-                existing = await self._find_record_by_external_id(
-                    "Task",
-                    "Logbook_Training_ID__c",
-                    rec.get("id", ""),
-                )
-                result = await self.push_training_record(rec)
-                if result:
-                    counts["updated" if existing else "created"] += 1
-                else:
-                    counts["failed"] += 1
+                _sf_id, action = await self.push_training_record(rec)
+                counts[action] += 1
             except Exception:
                 logger.opt(exception=True).warning(
                     "Failed to sync training record {}",
                     rec.get("id", "?"),
+                )
+                counts["failed"] += 1
+        return {**counts, "skipped_fields": sorted(self.sf.skipped_fields)}
+
+    async def sync_all_events_to_salesforce(
+        self, events: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        """Push events. Returns counts keyed by action."""
+        counts = {"created": 0, "updated": 0, "failed": 0}
+        for event in events:
+            try:
+                _sf_id, action = await self.push_event(event)
+                counts[action] += 1
+            except Exception:
+                logger.opt(exception=True).warning(
+                    "Failed to sync event {}", event.get("id", "?")
                 )
                 counts["failed"] += 1
         return {**counts, "skipped_fields": sorted(self.sf.skipped_fields)}
@@ -738,16 +790,13 @@ class SalesforceSyncService:
         )
         try:
             records = await self.sf.query(soql)
-            if records:
-                return records[0].get("Id")
-        except Exception:
-            logger.opt(exception=True).debug(
-                "External ID lookup failed for {}.{}={}",
-                sobject,
-                field,
-                value,
-            )
-        return None
+        except SalesforceMissingFieldError:
+            # The org has not created the ID field yet, so nothing can carry
+            # it. Any other failure propagates: answering "no match" for a
+            # lookup that never ran would create a duplicate.
+            logger.debug("{} has no {} field to match on", sobject, field)
+            return None
+        return records[0].get("Id") if records else None
 
 
 # ============================================================
@@ -867,6 +916,22 @@ def event_to_dict(event: Any) -> dict[str, Any]:
 # ============================================================
 
 
+def events_for_salesforce(organization_id: str) -> Any:
+    """The events a push sends: published, not cancelled, open to everyone."""
+    from app.core.event_audience import public_event_clause
+    from app.models.event import Event
+
+    return select(Event).where(
+        Event.organization_id == organization_id,
+        Event.is_cancelled.is_(False),
+        # A draft is not announced inside the department yet.
+        Event.is_draft.is_not(True),
+        # A restricted meeting never leaves the department, whoever presses
+        # the button.
+        public_event_clause(),
+    )
+
+
 async def push_org_to_salesforce(
     db: AsyncSession,
     sync_service: "SalesforceSyncService",
@@ -878,8 +943,7 @@ async def push_org_to_salesforce(
     Does not commit — outbound pushes write to Salesforce, not the local DB.
     The caller owns any local writes (e.g. last_sync_at).
     """
-    from app.core.event_audience import not_from_restricted_event, public_event_clause
-    from app.models.event import Event
+    from app.core.event_audience import not_from_restricted_event
     from app.models.training import TrainingRecord
 
     results: dict[str, Any] = {}
@@ -920,35 +984,114 @@ async def push_org_to_salesforce(
 
     if "events" in sync_types:
         event_rows = (
-            (
-                await db.execute(
-                    select(Event).where(
-                        Event.organization_id == organization_id,
-                        Event.is_cancelled.is_(False),
-                        # A restricted meeting never leaves the department.
-                        public_event_clause(),
-                    )
-                )
-            )
-            .scalars()
-            .all()
+            (await db.execute(events_for_salesforce(organization_id))).scalars().all()
         )
-        synced = 0
-        failed = 0
-        for event in event_rows:
-            try:
-                if await sync_service.push_event(event_to_dict(event)):
-                    synced += 1
-                else:
-                    failed += 1
-            except Exception:
-                logger.opt(exception=True).warning(
-                    "Auto-sync event push failed for {}", event.id
-                )
-                failed += 1
-        results["events"] = {"synced": synced, "failed": failed}
+        results["events"] = await sync_service.sync_all_events_to_salesforce(
+            [event_to_dict(e) for e in event_rows]
+        )
 
     return results
+
+
+def read_contacts_cursor(integration: Integration) -> Optional[datetime]:
+    """How far the inbound pull has read, or None to read every Contact.
+
+    A cursor belongs to the Salesforce org it was read from, so one saved
+    before the department moved to another org is ignored.
+    """
+    config = integration.config or {}
+    cursor = config.get(CONTACTS_CURSOR_KEY)
+    if not isinstance(cursor, dict):
+        return None
+    if cursor.get("instance") != config.get("instance_url"):
+        return None
+    return _parse_timestamp(cursor.get("at"))
+
+
+def _parse_timestamp(value: Any) -> Optional[datetime]:
+    """An ISO timestamp, or Salesforce's ``...T10:00:00.000+0000``, as UTC."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+async def advance_contacts_cursor(
+    db: AsyncSession, integration: Integration, reached: Optional[datetime]
+) -> None:
+    """Move the pull cursor forward to *reached*. Does not commit.
+
+    The row is locked and re-read first: a sync can run for minutes, and
+    writing back the config it started with would undo a setting saved in the
+    meantime.
+    """
+    if reached is None:
+        return
+    instance = (integration.config or {}).get("instance_url")
+    await db.execute(
+        select(Integration)
+        .where(
+            Integration.id == integration.id,
+            Integration.organization_id == integration.organization_id,
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    config = dict(integration.config or {})
+    if config.get("instance_url") != instance:
+        return
+    current = read_contacts_cursor(integration)
+    if current is not None and current >= reached:
+        return
+    config[CONTACTS_CURSOR_KEY] = {"instance": instance, "at": reached.isoformat()}
+    integration.config = config
+
+
+async def pull_and_apply_contacts(
+    db: AsyncSession,
+    sync_service: "SalesforceSyncService",
+    integration: Integration,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Read the Contacts changed since the last pull and apply them.
+
+    Returns the Contacts and the counts by action. A push-only department's
+    Contacts are read for review and not applied, and leave the cursor where
+    it is so they are still there once the direction changes. A Contact that
+    could not be applied leaves it too, so the next pull tries it again.
+    Does not commit.
+    """
+    counts = {"updated": 0, "unchanged": 0, "unmatched": 0, "failed": 0}
+    contacts = await sync_service.pull_contacts(since=read_contacts_cursor(integration))
+    if not contacts or not sync_service.inbound_enabled:
+        return contacts, counts
+    counts = await sync_service.sync_inbound_contacts(contacts)
+    if not counts["failed"]:
+        stamps = [_parse_timestamp(c.get("last_modified")) for c in contacts]
+        await advance_contacts_cursor(
+            db, integration, max((s for s in stamps if s), default=None)
+        )
+    return contacts, counts
+
+
+async def skip_own_contact_writes(
+    db: AsyncSession,
+    sync_service: "SalesforceSyncService",
+    integration: Integration,
+) -> None:
+    """After a members push, move the pull cursor past the push itself.
+
+    The push stamps every Contact as just modified. Left in the next pull,
+    they would put back the value a member had at the push over a change made
+    in The Logbook since. With no cursor yet the first pull still reads every
+    Contact, which is what brings over details only Salesforce holds.
+    """
+    if sync_service.inbound_enabled and read_contacts_cursor(integration):
+        await advance_contacts_cursor(db, integration, datetime.now(timezone.utc))
 
 
 async def pull_org_from_salesforce(
@@ -961,13 +1104,10 @@ async def pull_org_from_salesforce(
     Mutates matched User rows on the session but does not commit — the caller
     owns the transaction. Respects the org's sync direction.
     """
-    empty = {"updated": 0, "unchanged": 0, "unmatched": 0, "failed": 0}
     if not sync_service.inbound_enabled:
-        return empty
-    contacts = await sync_service.pull_contacts(since=integration.last_sync_at)
-    if not contacts:
-        return empty
-    return await sync_service.sync_inbound_contacts(contacts)
+        return {"updated": 0, "unchanged": 0, "unmatched": 0, "failed": 0}
+    _contacts, counts = await pull_and_apply_contacts(db, sync_service, integration)
+    return counts
 
 
 async def run_salesforce_sync(
@@ -977,8 +1117,14 @@ async def run_salesforce_sync(
 
     Shared by the scheduled auto-sync and Retry Sync so both do the same
     thing. Returns the per-direction counts; raises when Salesforce is not
-    connected or a call fails. Does not commit and does not touch
-    ``last_sync_at`` — the caller records the run.
+    connected or a call fails. Does not touch ``last_sync_at`` — the caller
+    records the run and commits.
+
+    A two-way sync pulls before it pushes, because the push writes every
+    mapped field of every Contact and would overwrite an edit made in
+    Salesforce before it was read. The first one is the other way round: with
+    nothing read yet, a pull brings every Contact, and The Logbook's own
+    records must not be replaced by whatever Salesforce held before.
     """
     org_id = str(integration.organization_id)
     sync_service = await get_salesforce_sync_service(db, org_id)
@@ -988,10 +1134,18 @@ async def run_salesforce_sync(
     direction = str(config.get("sync_direction", "push")).lower()
     sync_types = config.get("sync_types") or ["members", "training", "events"]
     results: dict[str, Any] = {}
+    pull_first = direction == "both" and read_contacts_cursor(integration) is not None
+    if pull_first:
+        results["pull"] = await pull_org_from_salesforce(db, sync_service, integration)
+        # Committed before the push, which can take minutes, so the members it
+        # changed are not locked meanwhile and a failed push does not undo them.
+        await db.commit()
     if direction in ("push", "both"):
         results["push"] = await push_org_to_salesforce(
             db, sync_service, org_id, sync_types
         )
-    if direction in ("pull", "both"):
+        if pull_first and "members" in sync_types:
+            await skip_own_contact_writes(db, sync_service, integration)
+    if direction in ("pull", "both") and not pull_first:
         results["pull"] = await pull_org_from_salesforce(db, sync_service, integration)
     return results

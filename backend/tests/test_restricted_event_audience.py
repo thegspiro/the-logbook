@@ -1624,9 +1624,9 @@ class TestNotPushedToSalesforce:
         pushed = []
 
         class _Sync:
-            async def push_event(self, event):
-                pushed.append(event["title"])
-                return "sf-id"
+            async def sync_all_events_to_salesforce(self, events):
+                pushed.extend(event["title"] for event in events)
+                return {}
 
         await push_org_to_salesforce(db_session, _Sync(), department.org_id, ["events"])
 

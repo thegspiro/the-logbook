@@ -124,7 +124,7 @@ class GenericWebhookConfig(BaseModel):
         unknown = sorted(set(value) - set(WEBHOOK_EVENT_TYPES.values()))
         if unknown:
             raise ValueError(
-                list_within_detail_limit("Unknown webhook event type(s): ", unknown)
+                list_within_detail_limit("Unknown webhook event types: ", unknown)
             )
         return list(dict.fromkeys(value))
 
@@ -169,9 +169,7 @@ class _CalendarPublishConfig(BaseModel):
     def _known_event_types(cls, value: List[str]) -> List[str]:
         unknown = sorted(set(value) - CALENDAR_PUBLISH_EVENT_TYPES)
         if unknown:
-            raise ValueError(
-                list_within_detail_limit("Unknown event type(s): ", unknown)
-            )
+            raise ValueError(list_within_detail_limit("Unknown event types: ", unknown))
         return list(dict.fromkeys(value))
 
 
@@ -217,7 +215,7 @@ class ICalConfig(BaseModel):
         known = {t.value for t in EventType}
         unknown = sorted({v for v in value if v not in known})
         if unknown:
-            raise ValueError(f"Unknown event type(s): {', '.join(unknown)}")
+            raise ValueError(f"Unknown event types: {', '.join(unknown)}")
         return list(dict.fromkeys(value))
 
 
@@ -237,6 +235,9 @@ class SalesforceConfig(BaseModel):
     client_id: str = ""
     client_secret: str = ""
     refresh_token: str = ""
+    # Signs the Contact changes Salesforce sends here. Without one every
+    # delivery is refused (see api/public/salesforce_webhook.py).
+    webhook_secret: str = ""
     # If refresh_token is omitted, the backend uses Salesforce's OAuth 2.0
     # client-credentials flow for a Connected App configured with a Run As
     # integration user. No service-account password is stored or transmitted.

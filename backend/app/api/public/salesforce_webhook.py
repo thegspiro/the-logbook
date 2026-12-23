@@ -39,7 +39,7 @@ from app.services.integration_services.salesforce_sync_service import (
     build_salesforce_credentials,
 )
 from app.utils.constant_time import text_equals
-from app.utils.webhook_replay import is_duplicate_webhook
+from app.utils.webhook_replay import forget_webhook_on_failure, is_duplicate_webhook
 
 router = APIRouter(
     prefix="/public/v1/webhooks/salesforce",
@@ -188,6 +188,12 @@ async def salesforce_inbound_webhook(
             detail="Invalid JSON payload",
         )
 
+    if not isinstance(payload, dict):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Payload must be a JSON object",
+        )
+
     sobject = payload.get("sobject", "")
     action = payload.get("action", "")
     records = payload.get("records", [])
@@ -196,6 +202,19 @@ async def salesforce_inbound_webhook(
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Payload must include 'sobject' and 'records'",
+        )
+
+    if (
+        not isinstance(sobject, str)
+        or not isinstance(action, str)
+        or not isinstance(records, list)
+        or not all(isinstance(record, dict) for record in records)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=(
+                "'sobject' and 'action' must be text and 'records' a list of objects"
+            ),
         )
 
     if len(records) > MAX_RECORDS_PER_WEBHOOK:
@@ -212,7 +231,8 @@ async def salesforce_inbound_webhook(
     # payload gets treated as an already-handled duplicate (200) instead of
     # being validated and rejected again -- silently dropping it forever
     # once the provider stops retrying on that 200.
-    if await is_duplicate_webhook(f"salesforce:{integration_id}", body):
+    scope = f"salesforce:{integration_id}"
+    if await is_duplicate_webhook(scope, body):
         logger.info(
             "Ignoring duplicate Salesforce webhook for integration {}",
             integration_id,
@@ -250,10 +270,12 @@ async def salesforce_inbound_webhook(
         counts = {"updated": 0, "unchanged": 0, "unmatched": 0, "failed": 0}
     else:
         parsed = [sync_service.parse_inbound_contact(rec) for rec in records]
-        counts = await sync_service.sync_inbound_contacts(parsed)
-        await db.commit()
+        async with forget_webhook_on_failure(scope, body):
+            counts = await sync_service.sync_inbound_contacts(parsed)
+            await db.commit()
+        updated = counts["updated"]
         detail = (
-            f"{counts['updated']} member(s) updated, "
+            f"{updated} member{'' if updated == 1 else 's'} updated, "
             f"{counts['unmatched']} unmatched."
         )
 
