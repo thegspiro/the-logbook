@@ -135,6 +135,7 @@ from app.services.suspension_policy import (
 )
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.event_queries import published_event_clause
+from app.utils.hours import split_minutes_by_percentage, sum_minutes_to_quarter
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
 from app.utils.org_scoping import is_in_org
@@ -1650,14 +1651,23 @@ class EventService:
         if not event.start_datetime or not event.end_datetime:
             return None, None
 
-        duration_hours = (
-            event.end_datetime - event.start_datetime
-        ).total_seconds() / 3600
-        if duration_hours <= 0:
+        # Whole minutes straight from the seconds, as attendance measures
+        # them: by way of float hours, 123 minutes came back as 122.
+        duration_minutes = int(
+            (event.end_datetime - event.start_datetime).total_seconds() // 60
+        )
+        if duration_minutes <= 0:
             return None, None
 
-        total_percentage = sum(percentage for percentage, _ in matched)
-        credited = round(duration_hours * total_percentage / 100, 1)
+        # The figure credit_event_attendance would enter for someone there
+        # start to finish: each mapping's whole minutes, shown to the quarter
+        # hour like every other hours figure. Rounded to a tenth, a 52-minute
+        # event promised 0.9 (printed as 1 hour) and credited 0.75.
+        credited = sum_minutes_to_quarter(
+            split_minutes_by_percentage(
+                duration_minutes, [percentage for percentage, _ in matched]
+            )
+        )
         if credited <= 0:
             return None, None
 

@@ -13,7 +13,7 @@ import secrets
 from collections.abc import AsyncIterator, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, NoReturn, Optional, Union
 
 from loguru import logger
@@ -256,6 +256,18 @@ _GRANT_PAYABLE_STATUSES: dict[str, frozenset[str]] = {
     KIND_CHECK: frozenset({"approved"}),
     KIND_EXPENSE: frozenset({"approved"}),
 }
+
+
+def budget_percent_used(used: Decimal, budget: Decimal) -> float:
+    """Share of a budget spent or committed, to one decimal, halves up.
+
+    One definition for the line list, the fiscal-year summary and the
+    budget-vs-actual report, which printed the same budget as 62.5, 62.45 and
+    62.449999 between them. Rounded as a ``Decimal`` because ``round()`` on
+    the float sends an exact half either way (0.25 gives 0.2).
+    """
+    share = (used / budget * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return float(share)
 
 
 def _status_value(status: Any) -> str:
@@ -2335,7 +2347,7 @@ class FinanceService:
             )
             data["amount_remaining"] = budgeted - used
             data["percent_used"] = (
-                round(float(used / budgeted * 100), 1) if budgeted > 0 else 0.0
+                budget_percent_used(used, budgeted) if budgeted > 0 else 0.0
             )
             rows.append(data)
         return rows
@@ -3444,7 +3456,10 @@ class FinanceService:
         # beside it count it: spending alone read 20% used beside a budget
         # only half left.
         percent_used = (
-            ((total_spent + total_encumbered) / total_budgeted * 100)
+            budget_percent_used(
+                Decimal(total_spent or 0) + Decimal(total_encumbered or 0),
+                Decimal(total_budgeted),
+            )
             if total_budgeted > 0
             else 0
         )
@@ -3453,7 +3468,7 @@ class FinanceService:
             "total_spent": total_spent,
             "total_encumbered": total_encumbered,
             "total_remaining": total_remaining,
-            "percent_used": round(float(percent_used), 2),
+            "percent_used": percent_used,
             "category_breakdown": [],
         }
 
@@ -10352,6 +10367,16 @@ class FinanceService:
         # re-record one.
         if dues.status == DuesStatus.WAIVED:
             raise ValueError("These dues are already waived.")
+        # A waiver forgives what is still owed. On a record paid in full it
+        # forgave nothing, yet it took the record out of the paid count and
+        # left money collected against dues the department no longer expected
+        # (owner decision 2026-12-16, FIN2-5).
+        if dues.status == DuesStatus.PAID or (
+            dues.amount_due > 0 and dues.amount_paid >= dues.amount_due
+        ):
+            raise ValueError(
+                "These dues are paid in full, so there is nothing left to waive."
+            )
 
         dues.status = DuesStatus.WAIVED
         dues.waived_by = waived_by
@@ -10436,8 +10461,14 @@ class FinanceService:
             Decimal("0.00"),
         )
         total_outstanding = total_expected - total_collected - total_waived
+        # Waived money is not money the department still expects, so it leaves
+        # the denominator: a schedule whose every record is paid or waived
+        # reads 100%, not the share that happened to be paid (owner decision
+        # 2026-12-16, FIN2-5). A part payment made before a waiver stays on
+        # both sides, since only the unpaid part was forgiven.
+        total_collectable = total_expected - total_waived
         collection_rate = (
-            (total_collected / total_expected * 100) if total_expected > 0 else 0
+            (total_collected / total_collectable * 100) if total_collectable > 0 else 0
         )
 
         return {

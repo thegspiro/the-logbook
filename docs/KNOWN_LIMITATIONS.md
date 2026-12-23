@@ -1766,10 +1766,10 @@ the guide must be revisited when it is made.
   honours it. _(2026-12-22)_ Built: the exemption now
   applies everywhere, and both guides say so.
 - **A whole month on leave** (TR2-5). Guide 02 said it is excused in full; the
-  one-month floor contradicts that for a monthly requirement and for a fully
-  excused period. _(2026-12-16)_ TR2-5 and TR2-6 were decided on 2026-12-15
-  (remove the floor; apply the tier exemption everywhere) and guide 02 says
-  so; both guides need revisiting again when the code is built.
+  one-month floor contradicted that. _(2026-12-22)_ The floor is removed and
+  guide 02 describes the code. TR2-6 (apply the tier exemption everywhere,
+  decided 2026-12-15) is not built; guides 01 and 02 need revisiting when it
+  is.
 - **When dues read Overdue** (FIN2-6). Guide 11 said the day after the due
   date in four places; the code made it the due date itself. _(2026-12-22)_ Built
   as decided, from the end of the due day (#5561); guide 11 and
@@ -12754,7 +12754,7 @@ can read 70% collected, and the dashboard repeats that figure.
 **The decision:** refuse waiving a paid record, and choose whether waived money
 leaves the collection rate's denominator.
 
-✅ **Owner decision 2026-12-16: waiving a paid record is refused, and waived money leaves the collection rate's denominator.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: waiving a paid record is refused, and waived money leaves the collection rate's denominator.** Built 2026-12-22 (`waive_dues` and `get_dues_summary` in `finance_service.py`).
 
 ### FIN2-6 — When dues become overdue
 
@@ -12815,7 +12815,7 @@ hours at finalize, but an unfinalized shift reports the inflated figure.
 **The decision:** cap a self check-out at the shift's end plus a grace period
 (and say so to the member), or keep the raw figure for the officer to correct.
 
-✅ **Owner decision 2026-12-15: a late self check-out credits at most one hour past the shift's end, and the member is told.** An officer can correct it. Recorded, not yet built.
+✅ **Owner decision 2026-12-15: a late self check-out credits at most one hour past the shift's end, and the member is told.** An officer can correct it. Built 2026-12-22 (`self_check_out_time` in `scheduling_service.py`; the NFC check-out uses the same path).
 
 ### SCH2-6 — Time off cancels seats on past, unfinalized shifts
 
@@ -12873,7 +12873,7 @@ exclude with `duty_shifts_only`.
 
 **The decision:** whether coverage means duty shifts only.
 
-✅ **Owner decision 2026-12-15: coverage means duty shifts only.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: coverage means duty shifts only.** Built 2026-12-22.
 
 ### SCH2-11 — Call Volume's average response is unweighted
 
@@ -12922,7 +12922,7 @@ promises that a month the leave covers entirely is always excused.
 "nothing required means met" rule, which shifts and calls already have), or
 change the documented promise.
 
-✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Partly built: a period excused in full counts as met and reads Excused (`fully_excused` in `training_waiver_service.py`, checked by `_excused_for_whole_period` in `training_compliance.py`). The floor itself is still in `adjust_required`, so a period excused for all but part of a month still owes one month's share. _(Status checked 2026-12-20.)_
+✅ **Owner decision 2026-12-15: remove the one-month floor; a fully excused period counts as met.** Built 2026-12-22: `adjust_required` in `training_waiver_service.py` has no floor, a period excused in full reads Excused (`fully_excused`), and an hours target that prorates to nothing is met.
 
 ### TR2-6 — "Exempt from training requirements" on a membership tier is read by one report
 
@@ -13119,7 +13119,7 @@ are capped at 24 hours.
 **The decision:** whether a session over 24 hours (or another length) on a
 category with no limit should go to Pending.
 
-✅ **Owner decision 2026-12-16: a session over 24 hours on a category with no limit goes to Pending.** Recorded, not yet built.
+✅ **Owner decision 2026-12-16: a session over 24 hours on a category with no limit goes to Pending.** Built 2026-12-22 (`clock_out` in `admin_hours_service.py`).
 
 ### AH2-4 — Approving one's own entries from Pending Review
 
@@ -16089,7 +16089,7 @@ and month figures; that is fixed in #5309, SCH2-82.)
 **The decision:** whether the three counts are duty shifts only, to match
 the hours figure, or stay as every shift and sheet on record.
 
-✅ **Owner decision 2026-12-15: the three shift counts are duty shifts only, matching the hours figure.** Recorded, not yet built.
+✅ **Owner decision 2026-12-15: the three shift counts are duty shifts only, matching the hours figure.** Built 2026-12-22.
 
 ### SCH2-84 (MEDIUM) — A shift officer who leaves the crew is still the shift's officer
 

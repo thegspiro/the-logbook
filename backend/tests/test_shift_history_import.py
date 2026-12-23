@@ -525,7 +525,7 @@ class TestCommit:
         assert shift.shift_date == date(2025, 3, 1)
         # Crew call count is the crew's calls, not their sum.
         assert shift.call_count == 4
-        assert shift.total_hours == round((24 * 60 + 23 * 60 + 45) / 60, 1)
+        assert shift.total_hours == 47.75
 
         assignments = {
             a.user_id: a

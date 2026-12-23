@@ -894,7 +894,7 @@ the leave and the hours earned during it are both on the record.
 total_months  = months in evaluation period
                 = (end.year - start.year) × 12 + (end.month - start.month) + 1
 
-active_months = MAX(total_months - waived_share, 1)
+active_months = MAX(total_months - waived_share, 0)
 
 adjusted_required = base_required × (active_months / total_months)
 ```
@@ -946,7 +946,7 @@ Waived months = 5
 
 ```
 total_months     = 12  (Jan – Dec)
-active_months    = MAX(12 - 5, 1) = 7
+active_months    = 12 - 5 = 7
 adjusted_required = 36 × (7 / 12) = 21.0 hours
 ```
 
@@ -1314,8 +1314,9 @@ Note that `expired` and `in_progress` cells do **not** count toward
   matrix did not.
 - If `total_months = 0`, no adjustment is applied (original requirement
   stands).
-- `active_months` is clamped to a minimum of 1 to prevent negative or zero
-  values.
+- `active_months` is never negative. It has no floor of one month (owner
+  decision 2026-12-15, TR2-5): a period excused in full owes nothing and
+  reads **Excused**, and a target that prorates to zero is met.
 - A department with **no active requirements** still gets 100 from
   `compute_org_compliance_pct` — arithmetically true — but no screen shows it
   _(2026-09-29)_. Callers check `count_active_requirements()` first: the

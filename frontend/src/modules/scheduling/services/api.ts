@@ -362,6 +362,9 @@ export interface ShiftAttendanceRecord {
   duration_minutes?: number;
   call_count?: number;
   created_at: string;
+  // True on the member's own check-out when it came more than an hour after
+  // the shift ended, and so was recorded at that hour instead.
+  check_out_capped?: boolean;
   // Populated by /scheduling/my-attendance-history so the frontend can
   // render attendance-only shifts without a separate shift lookup.
   shift_date?: string;

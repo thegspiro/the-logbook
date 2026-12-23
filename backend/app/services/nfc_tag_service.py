@@ -661,9 +661,17 @@ class NfcTagService:
                 error or "Unable to check out.",
                 target_name=target_name,
             )
+        message = f"Checked out of {target_name}."
+        if record.check_out_capped:
+            # The station prints this line; without it a member whose time
+            # was cut read an ordinary confirmation (SCH2-5).
+            message += (
+                " Your time counts to one hour after the shift ended."
+                " An officer can correct it."
+            )
         return self._result(
             NfcCheckInStatus.CHECKED_OUT,
-            f"Checked out of {target_name}.",
+            message,
             target_name=target_name,
             occurred_at=record.checked_out_at,
             duration_minutes=record.duration_minutes,

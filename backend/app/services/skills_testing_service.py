@@ -22,6 +22,7 @@ from loguru import logger
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.utils.edit_window import as_utc
+from app.utils.rounding import round_half_up
 
 if TYPE_CHECKING:
     from app.models.skills_testing import SkillTemplate, SkillTest
@@ -462,7 +463,9 @@ def build_score_breakdown(
         # and a negative percentage is not a mark anyone can act on. The
         # deductions are reported in full alongside, so the clamp hides nothing.
         net_earned = max(total_earned - total_deducted, 0.0)
-        percentage: float | None = round((net_earned / total_available) * 100, 1)
+        percentage: float | None = round_half_up(
+            (net_earned / total_available) * 100, 1
+        )
     else:
         # Templates built entirely from pass/fail, checklist or timed steps
         # carry no point pool. Older clients wrote a per-section percentage;
@@ -474,7 +477,7 @@ def build_score_breakdown(
             if isinstance(sr, dict) and sr.get("section_score") is not None
         ]
         percentage = (
-            round(sum(section_scores) / len(section_scores), 1)
+            round_half_up(sum(section_scores) / len(section_scores), 1)
             if section_scores
             else None
         )

@@ -2200,17 +2200,19 @@ template may have left since.
   edit (Update, Cancel, or deleting that submission) empties the form, so the
   next Submit does not file a second copy.
 - **Member Visibility Settings.** A refused save now says why.
+- **Leave proration has no one-month floor** _(2026-12-22, TR2-5)_: a period
+  excused for all but part of a month owes only that part, and a fully
+  excused period counts as met.
 - **Built 2026-12-22** (TR2-6, TR2-7, TR2-9; owner decisions 2026-12-15): the
   tier's "Exempt from training requirements" applies everywhere members are
   graded (`TierExemptions` in `training_compliance.py`); a self-report any
   active requirement would credit goes to review even under auto-approve; My
   Training shows the newest certificate per course and the server leaves voided
   records out.
-- **Decided, not built in this change** (TR2-5, TR2-8, in
-  `docs/KNOWN_LIMITATIONS.md` → "Training — Decisions From App Review B18
-  Pass 6"): remove the one-month floor on leave proration so a fully excused
-  period counts as met; require a second officer for an officer's own created,
-  imported or edited record (qualifications included).
+- **Decided, not yet built** (TR2-8, in `docs/KNOWN_LIMITATIONS.md` →
+  "Training — Decisions From App Review B18 Pass 6"): require a second officer
+  for an officer's own created, imported or edited record (qualifications
+  included).
 
 ## Certification expiry on the matrix, its CSV and printout _(2026-11-23)_
 

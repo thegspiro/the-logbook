@@ -90,6 +90,7 @@ import { SeatClearanceBadge } from './SeatClearanceBadge';
 import { useEnabledModules } from '../../hooks/useEnabledModules';
 import { PromptDialog } from '../../components/ux/PromptDialog';
 import { POSITION_LABELS, ASSIGNMENT_STATUS_COLORS, AssignmentStatus, ShiftDutyType } from '../../constants/enums';
+import { lateCheckOutMessage } from '../../modules/scheduling/utils/lateCheckOut';
 import { positionLabel } from '../../modules/scheduling/utils/positionLabels';
 import { NfcTagWriter } from '../../components/nfc/NfcTagWriter';
 import { PrintDocumentButton } from '../../components/PrintDocumentButton';
@@ -888,7 +889,8 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     try {
       const result = await schedulingService.checkOut(shift.id);
       setMyAttendance(result);
-      toast.success(`Checked out (${formatHours((result.duration_minutes ?? 0) / 60)} hrs)`);
+      const hrs = formatHours((result.duration_minutes ?? 0) / 60);
+      toast.success(result.check_out_capped ? lateCheckOutMessage(hrs) : `Checked out (${hrs} hrs)`);
       await refreshAttendance();
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to check out'));
