@@ -35,7 +35,9 @@ from app.models.document import (
     system_folder_fields,
 )
 from app.models.inventory import CheckOutRecord, ItemAssignment, ItemIssuance
+from app.models.operational_rank import OperationalRank
 from app.models.user import Organization, User
+from app.utils.item_value import unit_value
 from app.utils.org_timezone import resolve_org_today
 
 
@@ -160,7 +162,7 @@ class PropertyReturnService:
 
         for a in assignments:
             item = a.item
-            value = Decimal(str(item.current_value or item.purchase_price or 0))
+            value = unit_value(item) or Decimal("0")
             total_value += value
             items.append(
                 {
@@ -181,7 +183,7 @@ class PropertyReturnService:
 
         for c in checkouts:
             item = c.item
-            value = Decimal(str(item.current_value or item.purchase_price or 0))
+            value = unit_value(item) or Decimal("0")
             total_value += value
             items.append(
                 {
@@ -207,7 +209,7 @@ class PropertyReturnService:
         for iss in issuances:
             item = iss.item
             qty = iss.quantity_issued or 1
-            value = Decimal(str(item.current_value or item.purchase_price or 0)) * qty
+            value = (unit_value(item) or Decimal("0")) * qty
             total_value += value
             items.append(
                 {
@@ -233,7 +235,8 @@ class PropertyReturnService:
         # -- which can put the deadline in the past when the drop was entered
         # late; the owner chose that (2026-10-21) over a deadline the letter
         # would otherwise misdate.
-        effective = effective_date or datetime.now(org_tz).date()
+        today = datetime.now(org_tz).date()
+        effective = effective_date or today
         return_deadline = effective + timedelta(days=return_deadline_days)
 
         report_data = {
@@ -252,6 +255,9 @@ class PropertyReturnService:
                 else "Involuntary Separation"
             ),
             "reason": reason,
+            # The day the letter was written, which a back-dated drop's
+            # effective date is not.
+            "letter_date": today.strftime("%B %d, %Y"),
             "effective_date": effective.strftime("%B %d, %Y"),
             "return_deadline": return_deadline.strftime("%B %d, %Y"),
             "return_deadline_days": return_deadline_days,
@@ -262,7 +268,9 @@ class PropertyReturnService:
                 officer.full_name if officer else "Department Administration"
             ),
             "performed_by_title": (
-                officer.rank if officer and officer.rank else "Administrator"
+                await self._rank_name(organization_id, officer.rank)
+                if officer and officer.rank
+                else "Administrator"
             ),
             "generated_at": datetime.now(timezone.utc).isoformat(),
         }
@@ -421,6 +429,16 @@ class PropertyReturnService:
     # Private helpers
     # ------------------------------------------------------------------
 
+    async def _rank_name(self, organization_id: str, rank_code: str) -> str:
+        """The rank as the department names it, for the signature block."""
+        name: Optional[str] = await self.db.scalar(
+            select(OperationalRank.display_name).where(
+                OperationalRank.organization_id == str(organization_id),
+                OperationalRank.rank_code == rank_code,
+            )
+        )
+        return name or rank_code.replace("_", " ").title()
+
     @staticmethod
     def _format_address(user: User) -> str:
         parts = []
@@ -491,7 +509,7 @@ class PropertyReturnService:
                 <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">{escape(item['name'])}</td>
                 <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">{escape(item['serial_number'])}</td>
                 <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">{escape(item['asset_tag'])}</td>
-                <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-transform:capitalize;">{escape(item['condition'])}</td>
+                <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-transform:capitalize;">{escape(item['condition'].replace('_', ' '))}</td>
                 <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;">{item_type_label}</td>
                 <td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;text-align:right;">${item['value']:,.2f}</td>
             </tr>"""
@@ -571,7 +589,7 @@ class PropertyReturnService:
     </div>
 
     <!-- Date -->
-    <p style="text-align:right;color:#4b5563;margin:0 0 24px 0;">{escape(data['effective_date'])}</p>
+    <p style="text-align:right;color:#4b5563;margin:0 0 24px 0;">{escape(data['letter_date'])}</p>
 
     <!-- Member address block (for window envelope) -->
     <div style="margin-bottom:32px;">
@@ -676,7 +694,7 @@ class PropertyReturnService:
     <!-- Footer -->
     <div style="border-top:1px solid #d1d5db;padding-top:12px;font-size:11px;color:#6b7280;">
         <p style="margin:0;">
-            This document was generated on {escape(data['effective_date'])} and constitutes an official
+            This document was generated on {escape(data['letter_date'])} and constitutes an official
             departmental record. A copy has been placed in the member's file.
             Items listed reflect the department inventory system as of the date of this notice.
         </p>

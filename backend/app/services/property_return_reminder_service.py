@@ -14,10 +14,10 @@ left, which an officer may have entered weeks after the fact -- not from when
 the drop was recorded (``effective_separation_at``).
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from html import escape
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo
 
 from loguru import logger
@@ -26,7 +26,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.constants import ADMIN_NOTIFY_ROLE_SLUGS
-from app.models.inventory import CheckOutRecord, ItemAssignment, PropertyReturnReminder
+from app.models.inventory import (
+    CheckOutRecord,
+    DepartureClearance,
+    ItemAssignment,
+    ItemIssuance,
+    PropertyReturnReminder,
+)
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User, UserStatus
 from app.services.email_policy import (
     EmailKind,
@@ -37,6 +43,7 @@ from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     effective_separation_at,
 )
+from app.utils.item_value import unit_value
 from app.utils.org_timezone import scheduling_timezone
 
 # Reminder thresholds in days
@@ -44,6 +51,15 @@ REMINDER_THRESHOLDS: List[Dict[str, Any]] = [
     {"days": 30, "type": "30_day", "label": "30-Day"},
     {"days": 90, "type": "90_day", "label": "90-Day"},
 ]
+
+# A reminder whose email failed is tried again on each run for this many days
+# after the first attempt. Bounded so a mailbox that refuses everything is not
+# written to every morning until the next reminder is due.
+MEMBER_EMAIL_RETRY_DAYS = 7
+
+# The return period a drop uses when no other is given, for a former member
+# whose drop opened no departure clearance.
+DEFAULT_RETURN_DAYS = 14
 
 
 def latest_due_threshold(days_since_drop: int) -> Optional[Dict[str, Any]]:
@@ -171,7 +187,8 @@ class PropertyReturnReminderService:
                     PropertyReturnReminder.reminder_type == threshold["type"],
                 )
             )
-            if existing.scalar_one_or_none():
+            earlier = existing.scalar_one_or_none()
+            if earlier is not None and not self._may_retry_member(earlier, now):
                 continue  # Already sent
 
             # Check if member still has outstanding items
@@ -180,6 +197,23 @@ class PropertyReturnReminderService:
             )
             if items_info["count"] == 0:
                 continue  # Nothing to remind about
+
+            if earlier is not None:
+                sent = await self._retry_member_email(
+                    earlier,
+                    member=member,
+                    org=org,
+                    org_name=org_name,
+                    org_tz=org_tz,
+                    organization_id=organization_id,
+                    threshold=threshold,
+                    days_since_drop=days_since_drop,
+                    items_info=items_info,
+                    dropped_on=dropped_on,
+                )
+                if sent is not None:
+                    results.append(sent)
+                continue
 
             # Generate and send the reminder
             reminder_result = await self._send_reminder(
@@ -199,7 +233,11 @@ class PropertyReturnReminderService:
             "organization_id": organization_id,
             "processed_at": now.isoformat(),
             "dropped_members_checked": len(dropped_members),
-            "reminders_sent": len(results),
+            "reminders_sent": sum(1 for r in results if r["member_email_sent"]),
+            # The officers were told of these; the member was not reached.
+            "members_not_emailed": sum(
+                1 for r in results if not r["member_email_sent"]
+            ),
             "details": results,
         }
 
@@ -255,7 +293,7 @@ class PropertyReturnReminderService:
                     PropertyReturnReminder.organization_id == organization_id,
                 )
             )
-            sent_reminders = [r.reminder_type for r in reminder_result.scalars().all()]
+            reminders = reminder_result.scalars().all()
 
             local_drop_date = self._to_local(dropped_on, org_tz)
             overdue_list.append(
@@ -269,7 +307,15 @@ class PropertyReturnReminderService:
                     "items_outstanding": items_info["count"],
                     "total_value": float(items_info["total_value"]),
                     "items": items_info["items"],
-                    "reminders_sent": sent_reminders,
+                    "reminders_sent": [
+                        r.reminder_type for r in reminders if r.sent_to_member
+                    ],
+                    # Recorded, and the officers told, but nothing reached the
+                    # member: no address, the template switched off, or a
+                    # failed send.
+                    "reminders_not_emailed": [
+                        r.reminder_type for r in reminders if not r.sent_to_member
+                    ],
                 }
             )
 
@@ -309,6 +355,20 @@ class PropertyReturnReminderService:
         )
         checkouts = checkout_result.scalars().all()
 
+        # Units issued from a pool and not returned, such as uniform pieces.
+        # The return letter, the departure clearance and auto-archiving all
+        # count them, so a member holding only these is reminded too.
+        issuance_result = await self.db.execute(
+            select(ItemIssuance)
+            .where(
+                ItemIssuance.organization_id == organization_id,
+                ItemIssuance.user_id == user_id,
+                ItemIssuance.is_returned.is_(False),
+            )
+            .options(selectinload(ItemIssuance.item))
+        )
+        issuances = issuance_result.scalars().all()
+
         items = []
         # Accumulate as Decimal — this total is persisted to the Numeric
         # total_value_outstanding column and shown to the member as the value of
@@ -318,7 +378,7 @@ class PropertyReturnReminderService:
         total_value = Decimal("0")
 
         for a in assignments:
-            val = Decimal(str(a.item.current_value or a.item.purchase_price or 0))
+            val = unit_value(a.item) or Decimal("0")
             total_value += val
             items.append(
                 {
@@ -331,7 +391,7 @@ class PropertyReturnReminderService:
             )
 
         for c in checkouts:
-            val = Decimal(str(c.item.current_value or c.item.purchase_price or 0))
+            val = unit_value(c.item) or Decimal("0")
             total_value += val
             items.append(
                 {
@@ -343,9 +403,79 @@ class PropertyReturnReminderService:
                 }
             )
 
+        for issued in issuances:
+            quantity = issued.quantity_issued or 1
+            val = (unit_value(issued.item) or Decimal("0")) * quantity
+            total_value += val
+            name = issued.item.name
+            items.append(
+                {
+                    "name": f"{name} (x{quantity})" if quantity > 1 else name,
+                    "serial_number": "-",
+                    "asset_tag": issued.item.asset_tag or "-",
+                    "value": float(val),
+                    "type": "issued",
+                }
+            )
+
         return {"count": len(items), "total_value": total_value, "items": items}
 
-    async def _send_reminder(
+    async def _return_deadline(
+        self, member_id: str, organization_id: str, dropped_on: datetime
+    ) -> datetime:
+        """The deadline the member was given in the letter sent when they left.
+
+        The drop's departure clearance holds it. Without one, the period a drop
+        uses by default is counted from the drop.
+        """
+        deadline: Optional[datetime] = await self.db.scalar(
+            select(DepartureClearance.return_deadline)
+            .where(
+                DepartureClearance.organization_id == organization_id,
+                DepartureClearance.user_id == member_id,
+                DepartureClearance.return_deadline.is_not(None),
+                # A member who left before, came back and left again has an
+                # older clearance with a deadline of its own.
+                DepartureClearance.return_deadline >= dropped_on,
+            )
+            .order_by(DepartureClearance.initiated_at.desc())
+            .limit(1)
+        )
+        return deadline or dropped_on + timedelta(days=DEFAULT_RETURN_DAYS)
+
+    @staticmethod
+    def _may_retry_member(reminder: PropertyReturnReminder, now: datetime) -> bool:
+        """Whether a recorded reminder never reached the member and still may."""
+        if reminder.sent_to_member or reminder.sent_at is None:
+            return False
+        first_try = reminder.sent_at
+        if first_try.tzinfo is None:
+            first_try = first_try.replace(tzinfo=timezone.utc)
+        return now - first_try <= timedelta(days=MEMBER_EMAIL_RETRY_DAYS)
+
+    async def _retry_member_email(
+        self, reminder: PropertyReturnReminder, **details: Any
+    ) -> Optional[Dict[str, Any]]:
+        """Send a reminder the member never got; the officers know already."""
+        sent, _why_not = await self._email_member(**details)
+        if not sent:
+            return None
+        reminder.sent_to_member = True
+        await self.db.commit()
+        member: User = details["member"]
+        items_info: Dict[str, Any] = details["items_info"]
+        return {
+            "user_id": str(member.id),
+            "member_name": member.display_name,
+            "reminder_type": reminder.reminder_type,
+            "days_since_drop": details["days_since_drop"],
+            "items_outstanding": items_info["count"],
+            "total_value": float(items_info["total_value"]),
+            "member_email_sent": True,
+            "admin_email_sent": False,
+        }
+
+    async def _email_member(
         self,
         member: User,
         org: Optional[Organization],
@@ -355,27 +485,15 @@ class PropertyReturnReminderService:
         threshold: Dict[str, Any],
         days_since_drop: int,
         items_info: Dict[str, Any],
-        dropped_on: Optional[datetime] = None,
-    ) -> Dict[str, Any]:
-        """Generate a reminder email and record it.
+        dropped_on: datetime,
+    ) -> Tuple[bool, str]:
+        """Email the member their reminder.
 
-        ``dropped_on`` is the effective drop moment the caller counted
-        ``days_since_drop`` from; without it the recording is used.
+        Returns whether it was sent and, when it was not, why.
         """
         from app.services.email_template_service import (
             build_items_list_html,
             build_items_list_text,
-        )
-
-        reminder_label = threshold["label"]
-        reminder_type = threshold["type"]
-
-        local_drop_date = self._to_local(dropped_on or dropped_at(member), org_tz)
-        drop_date_display = local_drop_date.strftime("%B %d, %Y")
-        drop_type_display = (
-            member.status.value.replace("_", " ").title()
-            if member.status
-            else "Dropped"
         )
 
         items = items_info.get("items", [])
@@ -383,11 +501,10 @@ class PropertyReturnReminderService:
         items_html = build_items_list_html(items, total_val)
         items_text = build_items_list_text(items, total_val)
 
-        # Compute a rough return deadline (30 days from drop date by default)
-        from datetime import timedelta
-
-        return_deadline = local_drop_date + timedelta(days=30)
-        return_deadline_display = return_deadline.strftime("%B %d, %Y")
+        deadline = await self._return_deadline(
+            str(member.id), organization_id, dropped_on
+        )
+        return_deadline_display = self._to_local(deadline, org_tz).strftime("%B %d, %Y")
 
         context = {
             "member_name": member.display_name,
@@ -433,36 +550,76 @@ class PropertyReturnReminderService:
                 EmailTemplateType.PROPERTY_RETURN_REMINDER, context, organization=org
             )
 
-        # Send email to member, unless the department switched the template
-        # off. The quartermaster's summary below still goes out and says the
-        # member was not emailed, and the reminder is still recorded so the
-        # next run does not try again.
-        member_sent = False
-        member_email_off = await EmailTemplateService(self.db).is_switched_off(
+        if not member.email:
+            return False, "no email address is on file"
+        # The department may have switched the template off. The officers'
+        # summary still goes out and says so.
+        if await EmailTemplateService(self.db).is_switched_off(
             organization_id, EmailTemplateType.PROPERTY_RETURN_REMINDER
-        )
-        if member.email and not member_email_off:
-            try:
-                from app.services.email_service import EmailService
+        ):
+            return False, "this email is turned off in Email Templates"
+        try:
+            from app.services.email_service import EmailService
 
-                email_svc = EmailService(org)
-                success, _ = await email_svc.send_email(
-                    to_emails=[member.email],
-                    subject=subject,
-                    html_body=html_body,
-                    text_body=text_body,
-                    db=self.db,
-                    template_type=EmailTemplateType.PROPERTY_RETURN_REMINDER.value,
-                    # The member's notice is sent without the template's
-                    # copies, as it always was: the officers get the summary
-                    # below instead.
-                    apply_template_copies=False,
-                )
-                member_sent = success > 0
-            except Exception as e:
-                logger.error(
-                    f"Failed to send {reminder_type} reminder to {member.email}: {e}"
-                )
+            success, _ = await EmailService(org).send_email(
+                to_emails=[member.email],
+                subject=subject,
+                html_body=html_body,
+                text_body=text_body,
+                db=self.db,
+                template_type=EmailTemplateType.PROPERTY_RETURN_REMINDER.value,
+                # The member's notice is sent without the template's copies, as
+                # it always was: the officers get the summary instead.
+                apply_template_copies=False,
+            )
+        except Exception as e:
+            logger.error(
+                "Failed to send the {} property return reminder to member {}: {}",
+                threshold["type"],
+                member.id,
+                e,
+            )
+            success = 0
+        return (True, "") if success > 0 else (False, "the email could not be sent")
+
+    async def _send_reminder(
+        self,
+        member: User,
+        org: Optional[Organization],
+        org_name: str,
+        org_tz: str,
+        organization_id: str,
+        threshold: Dict[str, Any],
+        days_since_drop: int,
+        items_info: Dict[str, Any],
+        dropped_on: Optional[datetime] = None,
+    ) -> Dict[str, Any]:
+        """Email the member and the officers, and record the reminder.
+
+        ``dropped_on`` is the effective drop moment the caller counted
+        ``days_since_drop`` from; without it the recording is used.
+        """
+        reminder_label = threshold["label"]
+        reminder_type = threshold["type"]
+        dropped_on = dropped_on or dropped_at(member)
+        drop_date_display = self._to_local(dropped_on, org_tz).strftime("%B %d, %Y")
+        drop_type_display = (
+            member.status.value.replace("_", " ").title()
+            if member.status
+            else "Dropped"
+        )
+
+        member_sent, why_not = await self._email_member(
+            member=member,
+            org=org,
+            org_name=org_name,
+            org_tz=org_tz,
+            organization_id=organization_id,
+            threshold=threshold,
+            days_since_drop=days_since_drop,
+            items_info=items_info,
+            dropped_on=dropped_on,
+        )
 
         # Send summary to admin/quartermaster
         admin_sent = False
@@ -471,8 +628,10 @@ class PropertyReturnReminderService:
             f"{items_info['count']} items (${items_info['total_value']:,.2f})"
         )
         admin_html = (
-            f"<p><strong>{reminder_label} property return reminder</strong> was sent to "
-            f"<strong>{escape(member.display_name)}</strong> ({escape(member.email or 'no email')}).</p>"
+            f"<p><strong>{reminder_label} property return reminder</strong> "
+            f"{'was sent to' if member_sent else 'was not sent to'} "
+            f"<strong>{escape(member.display_name)}</strong> ({escape(member.email or 'no email')})"
+            f"{'' if member_sent else ': ' + why_not}.</p>"
             f"<p>Separation: {escape(drop_date_display)} ({escape(drop_type_display)})<br/>"
             f"Days Since Drop: {days_since_drop}<br/>"
             f"Items Outstanding: {items_info['count']}<br/>"
@@ -520,6 +679,7 @@ class PropertyReturnReminderService:
                 f"{reminder_label} property return reminder for "
                 f"{member.display_name}: {items_info['count']} item(s) "
                 f"outstanding (${items_info['total_value']:,.2f})."
+                + ("" if member_sent else f" The member was not emailed: {why_not}.")
             ),
             action_url=f"/members/{member.id}",
             metadata={"user_id": str(member.id), "reminder_type": reminder_type},

@@ -4128,6 +4128,11 @@ DEFAULT_SHIFT_REMINDER_COPY_SUBJECT = (
 )
 
 
+def _condition_label(condition: Any) -> str:
+    """ "Out Of Service" for the stored ``out_of_service``."""
+    return str(condition).replace("_", " ").title()
+
+
 def build_items_list_html(
     items: List[Dict[str, Any]],
     total_value: float,
@@ -4162,7 +4167,7 @@ def build_items_list_html(
         details = []
         if include_condition:
             cond = item.get("condition", "unknown")
-            details.append(f"Condition: {_h.escape(str(cond).title())}")
+            details.append(f"Condition: {_h.escape(_condition_label(cond))}")
         # One identifier per line: joined on one line they wrapped at every
         # hyphen of a serial number, and a serial is read as one value.
         details.extend(
@@ -4218,7 +4223,9 @@ def build_items_list_text(
             f'Asset Tag: {item.get("asset_tag", "-")}',
         ]
         if include_condition:
-            parts.append(f'Condition: {str(item.get("condition", "unknown")).title()}')
+            parts.append(
+                f'Condition: {_condition_label(item.get("condition", "unknown"))}'
+            )
         parts.append(f'${item.get("value", 0):,.2f}')
         lines.append(" \u2014 ".join(parts))
     lines.append("")

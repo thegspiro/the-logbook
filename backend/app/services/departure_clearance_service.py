@@ -34,6 +34,7 @@ from app.models.inventory import (
     ItemIssuance,
 )
 from app.models.user import User
+from app.utils.item_value import unit_value
 from app.utils.org_scoping import assert_in_org
 
 
@@ -145,7 +146,7 @@ class DepartureClearanceService:
                         item_name=item.name if item else "Unknown Item",
                         item_serial_number=item.serial_number if item else None,
                         item_asset_tag=item.asset_tag if item else None,
-                        item_value=item.current_value if item else None,
+                        item_value=unit_value(item),
                         quantity=1,
                         disposition=ClearanceLineDisposition.PENDING,
                     )
@@ -173,7 +174,7 @@ class DepartureClearanceService:
                         item_name=item.name if item else "Unknown Item",
                         item_serial_number=item.serial_number if item else None,
                         item_asset_tag=item.asset_tag if item else None,
-                        item_value=item.current_value if item else None,
+                        item_value=unit_value(item),
                         quantity=1,
                         disposition=ClearanceLineDisposition.PENDING,
                     )
@@ -191,12 +192,7 @@ class DepartureClearanceService:
             )
             for issuance in issuance_result.scalars().all():
                 item = issuance.item
-                per_unit_value = (
-                    float(item.current_value or 0)
-                    / max(1, (item.quantity or 0) + (item.quantity_issued or 0))
-                    if item
-                    else 0
-                )
+                value = unit_value(item)
                 line_items.append(
                     DepartureClearanceItem(
                         clearance_id=clearance.id,
@@ -207,8 +203,8 @@ class DepartureClearanceService:
                         item_name=item.name if item else "Unknown Item",
                         item_serial_number=None,  # pool items don't have individual serials
                         item_asset_tag=None,
-                        item_value=Decimal(
-                            str(round(per_unit_value * issuance.quantity_issued, 2))
+                        item_value=(
+                            None if value is None else value * issuance.quantity_issued
                         ),
                         quantity=issuance.quantity_issued,
                         disposition=ClearanceLineDisposition.PENDING,

@@ -11275,29 +11275,26 @@ they import from now on reads "Imported". What remains is the records they
 imported before then: nothing distinguishes them, and they still read "The
 Logbook".
 
-## LIFE-2 — A Pool Issuance Is Valued Three Ways, and the Departure Clearance's Figure Is Wrong (2026-08-05, evidence added 2026-11-10, app review A6)
+## LIFE-2 — A Pool Issuance Is Valued Two Ways: Today's Value and Its Cost When Issued (2026-08-05, narrowed 2026-12-23)
 
 A departing member's unreturned pool issuance (uniform pieces and the like) is
-valued differently by the three places that state what the member owes:
+valued two ways by the places that state what the member owes:
 
-| Where                                                  | Formula                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------- |
-| Member charges (`inventory_service.py:8550`)           | `unit_cost_at_issuance × quantity issued`                        |
-| Property-return letter (`property_return_service.py`)  | `current_value × quantity issued`                                |
-| Departure clearance (`departure_clearance_service.py`) | `current_value ÷ (quantity + quantity_issued) × quantity issued` |
+| Where                                                    | Formula                                   |
+| -------------------------------------------------------- | ----------------------------------------- |
+| Member charges (`inventory_service.py`)                  | `unit_cost_at_issuance × quantity issued` |
+| Property-return letter (`property_return_service.py`)    | `current_value × quantity issued`         |
+| Return reminders (`property_return_reminder_service.py`) | `current_value × quantity issued`         |
+| Departure clearance (`departure_clearance_service.py`)   | `current_value × quantity issued`         |
 
-`current_value` is a per-unit value: every inventory valuation total sums
-`current_value * quantity`. So the clearance divides a per-unit value by the
-pool's whole size and **understates the item by that factor**. A pool of 40
-shirts at $25 each, two of them issued, shows $1.25 outstanding on the clearance and
-$50 on the letter.
+**Fixed 2026-12-23:** the clearance divided the per-unit value by the whole
+pool's size, so two $25 shirts from a pool of 40 showed $1.25 outstanding. It now
+agrees with the letter. Clearances opened before then keep the values they
+stored.
 
 Which basis is right — today's value, or the cost recorded at issuance that
-charges already use — is an accounting decision. Whichever is chosen, the
-clearance and the letter should both use it; the clearance's current formula
-is wrong under either. Existing clearances store their line values, so a
-change applies to new clearances unless the owner also wants open ones
-recomputed.
+charges already use — is an accounting decision for the owner. Whichever is
+chosen, all four should use it.
 
 ## DASH-2 — `GET /dashboard/stats` Returns Three Made-Up Figures, and Nothing Calls It (2026-08-05, recorded here 2026-11-10, app review A7)
 
