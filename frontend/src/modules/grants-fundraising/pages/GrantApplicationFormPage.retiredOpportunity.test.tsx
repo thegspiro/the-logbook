@@ -31,6 +31,7 @@ vi.mock('react-hot-toast', () => ({ default: { error: vi.fn(), success: vi.fn() 
 // The Assigned To picker loads the roster; these tests are not about it.
 vi.mock('@/services/api', () => ({ userService: { getUsers: () => Promise.resolve([]) } }));
 
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import GrantApplicationFormPage from './GrantApplicationFormPage';
 
 const opportunity = (id: string, name: string, isActive: boolean): GrantOpportunity =>
@@ -56,10 +57,12 @@ describe('GrantApplicationFormPage — a retired linked opportunity', () => {
   const renderEdit = () =>
     render(
       <MemoryRouter initialEntries={['/grants/applications/app-1/edit']}>
-        <Routes>
-          <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
-          <Route path="/grants/applications/:id" element={<p>Detail</p>} />
-        </Routes>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
+            <Route path="/grants/applications/:id" element={<p>Detail</p>} />
+          </Routes>
+        </ConfirmProvider>
       </MemoryRouter>
     );
 

@@ -27,6 +27,7 @@ import type { BudgetAmounts, ContactRow } from '../utils/applicationStructuredFi
 import { getErrorMessage, toAppError } from '@/utils/errorHandling';
 import { formCoercions } from '@/utils/formValues';
 import { FormField } from '@/components/ux/FormField';
+import { useLeaveForm } from '@/modules/finance/hooks/useLeaveForm';
 import { mapServerFieldErrors, type ServerFieldSpec } from '@/utils/serverFieldErrors';
 import { displayNameOf } from '@/utils/memberName';
 import { isActiveAccount } from '@/constants/enums';
@@ -201,6 +202,8 @@ export const GrantApplicationFormPage: React.FC = () => {
   const assignableMembers = members.filter((m) => isActiveAccount(m.status));
   const storedAssignee = members.find((m) => m.id === formData.assignedTo);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const leave = useLeaveForm(dirty, '/grants/applications');
   // An edit starts loading, so the blank form is never on screen before the
   // record is; and a failed load shows no form at all. Saving the blank form
   // that used to stand in sent a PUT that nulled every field left untouched.
@@ -219,11 +222,9 @@ export const GrantApplicationFormPage: React.FC = () => {
       try {
         const data = await grantsService.listOpportunities();
         const linkedId = initialOpportunityIdRef.current;
-        // An org with more than 100 opportunities may have linked one from
-        // outside this unfiltered first page (the opportunities page's own
-        // search/filter can reach it, this dropdown's default fetch can't).
-        // Fetch it directly so the "Apply" flow's link stays visible and
-        // selected instead of silently showing "-- None --".
+        // The list holds active opportunities only. A link to a retired one is
+        // fetched directly, so it stays visible and selected instead of
+        // silently showing "-- None --".
         if (linkedId && !data.some((opp) => opp.id === linkedId)) {
           try {
             const linked = await grantsService.getOpportunity(linkedId);
@@ -427,7 +428,10 @@ export const GrantApplicationFormPage: React.FC = () => {
           refused = mapped.fieldErrors;
           const rest: Partial<GrantApplication> = { ...payload };
           for (const key of keys) delete rest[key];
-          await grantsService.updateApplication(id, rest);
+          const saved = await grantsService.updateApplication(id, rest);
+          // The page stays open, so the picker follows the status just saved.
+          setSavedStatus(saved.applicationStatus);
+          setAllowedNextStatuses(saved.allowedNextStatuses ?? null);
         }
         const firstRefused = (Object.keys(refused) as ServerField[])[0];
         if (firstRefused) {
@@ -493,7 +497,7 @@ export const GrantApplicationFormPage: React.FC = () => {
         <button
           type="button"
           aria-label="Back to applications"
-          onClick={() => void navigate('/grants/applications')}
+          onClick={leave}
           className="text-theme-text-muted hover:bg-theme-surface-hover hover:text-theme-text-primary touch-target-phone rounded-lg p-2 transition-colors"
         >
           <ArrowLeft className="h-5 w-5" />
@@ -514,6 +518,7 @@ export const GrantApplicationFormPage: React.FC = () => {
         onSubmit={(e) => {
           void handleSubmit(e);
         }}
+        onChange={() => setDirty(true)}
         className="space-y-6"
       >
         {/* Program Information */}
@@ -995,7 +1000,10 @@ export const GrantApplicationFormPage: React.FC = () => {
                       />
                       <button
                         type="button"
-                        onClick={() => setContactRows((prev) => prev.filter((_, i) => i !== index))}
+                        onClick={() => {
+                          setDirty(true);
+                          setContactRows((prev) => prev.filter((_, i) => i !== index));
+                        }}
                         aria-label={`Remove contact ${index + 1}`}
                         className="btn-icon text-theme-text-muted hover:text-red-700"
                       >
@@ -1007,7 +1015,10 @@ export const GrantApplicationFormPage: React.FC = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setContactRows((prev) => [...prev, { ...EMPTY_CONTACT_ROW }])}
+                onClick={() => {
+                  setDirty(true);
+                  setContactRows((prev) => [...prev, { ...EMPTY_CONTACT_ROW }]);
+                }}
                 className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 mt-2 inline-flex items-center gap-1 text-sm font-medium"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -1039,7 +1050,7 @@ export const GrantApplicationFormPage: React.FC = () => {
         <div className="flex items-center justify-end gap-3">
           <button
             type="button"
-            onClick={() => void navigate('/grants/applications')}
+            onClick={leave}
             className="bg-theme-surface-hover text-theme-text-primary hover:bg-theme-surface touch:min-h-11 inline-flex items-center gap-2 rounded-lg px-6 py-2.5 text-sm font-medium transition-colors"
           >
             <X className="h-4 w-4" />

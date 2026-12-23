@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { DollarSign, Search, Filter, Receipt, Heart, Plus, Pencil } from 'lucide-react';
+import { DollarSign, Search, Filter, Heart, Plus, Pencil } from 'lucide-react';
 import { fundraisingService } from '../services/api';
 import type { Donation, Donor } from '../types';
 import { formatDate } from '../../../utils/dateFormatting';
@@ -9,10 +9,6 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, donorDisplayName } from '../utils/labels';
 import { getErrorMessage } from '@/utils/errorHandling';
-
-// The API's own ceiling; the page totals what it loaded, so it loads as much as
-// it may (the same bound the pledges page uses).
-const LIST_LIMIT = 1000;
 
 const PAYMENT_STATUS_COLORS: Record<string, string> = {
   pending: 'bg-yellow-100 text-yellow-900 dark:bg-yellow-500/20 dark:text-yellow-300',
@@ -35,7 +31,7 @@ const DonationsPage: React.FC = () => {
   useEffect(() => {
     const loadDonations = async () => {
       try {
-        const data = await fundraisingService.listDonations({ limit: LIST_LIMIT });
+        const data = await fundraisingService.listDonations();
         setDonations(data);
       } catch (err: unknown) {
         // W69: a failed load used to read "No donations recorded yet."
@@ -53,7 +49,7 @@ const DonationsPage: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     fundraisingService
-      .listDonors({ limit: LIST_LIMIT })
+      .listDonors()
       .then((list) => {
         if (!cancelled) setDonors(list);
       })
@@ -205,12 +201,6 @@ const DonationsPage: React.FC = () => {
                     scope="col"
                     className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
                   >
-                    Receipt
-                  </th>
-                  <th
-                    scope="col"
-                    className="text-theme-text-secondary px-4 py-3 text-left text-xs font-medium tracking-wider uppercase"
-                  >
                     Dedication
                   </th>
                   {canManage && (
@@ -252,15 +242,6 @@ const DonationsPage: React.FC = () => {
                       >
                         {PAYMENT_STATUS_LABELS[donation.paymentStatus] ?? donation.paymentStatus}
                       </span>
-                    </td>
-                    <td data-label="Receipt" className="px-4 py-3 whitespace-nowrap">
-                      {donation.receiptSent ? (
-                        <span className="flex items-center gap-1 text-xs text-green-800 dark:text-green-300">
-                          <Receipt className="h-3 w-3" /> Sent
-                        </span>
-                      ) : (
-                        <span className="text-theme-text-secondary text-xs">—</span>
-                      )}
                     </td>
                     <td data-label="Dedication" className="text-theme-text-secondary px-4 py-3 text-sm">
                       {donation.dedicationType

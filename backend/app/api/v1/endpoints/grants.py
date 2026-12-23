@@ -412,6 +412,9 @@ async def update_application(
         payload.grant_notes = await _notes_with_authors(
             db, reloaded.grant_notes, str(current_user.organization_id)
         )
+        payload.expenditures = await _expenditure_responses(
+            db, str(current_user.organization_id), reloaded.expenditures
+        )
         return payload
     except HTTPException:
         raise
@@ -1034,7 +1037,10 @@ async def create_note(
             user_id=str(current_user.id),
             organization_id=str(current_user.organization_id),
         )
-        return note
+        (response,) = await _notes_with_authors(
+            db, [note], str(current_user.organization_id)
+        )
+        return response
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1741,6 +1747,7 @@ async def list_pledges(
         None, alias="status", description="Filter by pledge status"
     ),
     campaign_id: Optional[UUID] = Query(None, description="Filter by campaign"),
+    donor_id: Optional[UUID] = Query(None, description="Filter by donor"),
     pagination: PaginationParams = Depends(),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("fundraising.view")),
@@ -1757,6 +1764,7 @@ async def list_pledges(
             organization_id=str(current_user.organization_id),
             status=status_filter,
             campaign_id=str(campaign_id) if campaign_id else None,
+            donor_id=str(donor_id) if donor_id else None,
             skip=pagination.skip,
             limit=pagination.limit,
         )

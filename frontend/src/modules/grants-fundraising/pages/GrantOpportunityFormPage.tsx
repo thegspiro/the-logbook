@@ -17,7 +17,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { grantsService } from '../services/api';
@@ -27,6 +27,7 @@ import { getErrorMessage } from '@/utils/errorHandling';
 import { FormField } from '@/components/ux/FormField';
 import { mapServerFieldErrors, type ServerFieldSpec } from '@/utils/serverFieldErrors';
 import { blankToNull } from '@/utils/formValues';
+import { useLeaveForm } from '@/modules/finance/hooks/useLeaveForm';
 import { GRANT_CATEGORY_LABELS } from '../utils/labels';
 
 const DEADLINE_TYPE_LABELS: Record<DeadlineType, string> = {
@@ -206,6 +207,8 @@ const GrantOpportunityFormPage: React.FC = () => {
   const [form, setForm] = useState<FormState>(EMPTY);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const leave = useLeaveForm(dirty, '/grants/opportunities');
   const [loading, setLoading] = useState(isEditing);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -359,13 +362,14 @@ const GrantOpportunityFormPage: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <Link
-        to="/grants/opportunities"
+      <button
+        type="button"
+        onClick={leave}
         className="text-theme-text-secondary hover:text-theme-text-primary touch:min-h-11 inline-flex items-center gap-2 text-sm"
       >
         <ArrowLeft className="h-4 w-4" />
         Back to Opportunities
-      </Link>
+      </button>
       <div>
         <h1 className="text-theme-text-primary text-2xl font-bold">
           {isEditing ? 'Edit Grant Opportunity' : 'Add Grant Opportunity'}
@@ -388,7 +392,7 @@ const GrantOpportunityFormPage: React.FC = () => {
       )}
 
       {!loading && !loadError && (
-        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+        <form onSubmit={handleSubmit} onChange={() => setDirty(true)} noValidate className="space-y-6">
           <section className="card space-y-4 p-6" aria-labelledby="opportunity-program-heading">
             <h2 id="opportunity-program-heading" className="text-theme-text-primary font-semibold">
               Program
@@ -523,9 +527,9 @@ const GrantOpportunityFormPage: React.FC = () => {
           </section>
 
           <div className="flex flex-wrap justify-end gap-3">
-            <Link to="/grants/opportunities" className="btn-secondary">
+            <button type="button" onClick={leave} className="btn-secondary">
               Cancel
-            </Link>
+            </button>
             <button type="submit" disabled={saving} className="btn-primary">
               {isEditing ? 'Save changes' : 'Add opportunity'}
             </button>

@@ -23,9 +23,10 @@ import type { GrantReport, FundraisingReport } from '../types';
 import { COMPLIANCE_STATUS_COLORS } from '../types';
 import { budgetItemCategoryLabel } from '../utils/labels';
 
-import { formatCurrencyWhole } from '@/utils/currencyFormatting';
+import { formatCurrency, formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
 import { useTimezone } from '@/hooks/useTimezone';
+import { FIELD_ERROR_CLASS } from '@/components/ux/FormField';
 
 const formatPercent = (value: number): string =>
   new Intl.NumberFormat('en-US', {
@@ -153,9 +154,19 @@ const GrantsReportsPage: React.FC = () => {
   // report and says so, rather than leaving the previous range's figures
   // under the new dates.
   const loadRequest = useRef(0);
+  const rangeReversed = Boolean(startDate && endDate && endDate < startDate);
   const loadReports = useCallback(async () => {
     const request = ++loadRequest.current;
     const isCurrent = () => request === loadRequest.current;
+    if (rangeReversed) {
+      setGrantReport(null);
+      setFundraisingReport(null);
+      setGrantFailed(false);
+      setFundraisingFailed(false);
+      setIsLoadingGrants(false);
+      setIsLoadingFundraising(false);
+      return;
+    }
     setIsLoadingGrants(true);
     setIsLoadingFundraising(true);
     const dateParams: { startDate?: string; endDate?: string } = {};
@@ -187,7 +198,7 @@ const GrantsReportsPage: React.FC = () => {
     } finally {
       if (isCurrent()) setIsLoadingFundraising(false);
     }
-  }, [startDate, endDate]);
+  }, [startDate, endDate, rangeReversed]);
 
   const loadFailedNotice = (what: string) => (
     <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
@@ -268,6 +279,11 @@ const GrantsReportsPage: React.FC = () => {
             className="form-input-sm"
           />
         </div>
+        {rangeReversed && (
+          <p role="alert" className={`mt-2 text-sm ${FIELD_ERROR_CLASS}`}>
+            The end date cannot be before the start date.
+          </p>
+        )}
       </div>
 
       {/* Tabs */}
@@ -345,7 +361,7 @@ const GrantsReportsPage: React.FC = () => {
               {/* Compliance Summary */}
               <div className="card p-5">
                 <h2 className="text-theme-text-primary mb-3 font-semibold">Compliance Summary</h2>
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                   <div className="flex items-center gap-2">
                     <span className="bg-theme-surface-secondary text-theme-text-secondary inline-flex rounded-full px-2 py-0.5 text-xs font-medium">
                       Total
@@ -381,6 +397,16 @@ const GrantsReportsPage: React.FC = () => {
                     </span>
                     <span className="text-theme-text-primary font-bold">{grantReport.complianceSummary.pending}</span>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${COMPLIANCE_STATUS_COLORS['waived'] ?? ''}`}
+                    >
+                      Waived
+                    </span>
+                    <span data-testid="compliance-waived" className="text-theme-text-primary font-bold">
+                      {grantReport.complianceSummary.waived}
+                    </span>
+                  </div>
                 </div>
               </div>
 
@@ -388,7 +414,7 @@ const GrantsReportsPage: React.FC = () => {
               {spendingByCategory.length > 0 && (
                 <div className="card p-5">
                   <h2 className="text-theme-text-primary mb-4 font-semibold">Spending by Category</h2>
-                  <HorizontalBarChart items={spendingByCategory} formatValue={formatCurrencyWhole} />
+                  <HorizontalBarChart items={spendingByCategory} formatValue={formatCurrency} />
                 </div>
               )}
             </div>
@@ -438,7 +464,7 @@ const GrantsReportsPage: React.FC = () => {
                 />
                 <KpiCard
                   label="Average Gift"
-                  value={formatCurrencyWhole(fundraisingReport.averageGift)}
+                  value={formatCurrency(fundraisingReport.averageGift)}
                   icon={<TrendingUp className="h-5 w-5 text-purple-600 dark:text-purple-400" />}
                   color="bg-purple-100 dark:bg-purple-900/30"
                 />
@@ -459,7 +485,7 @@ const GrantsReportsPage: React.FC = () => {
                           </span>
                           <div className="flex items-center gap-3">
                             <span className="text-theme-text-primary text-sm font-medium">
-                              {formatCurrencyWhole(amount)}
+                              {formatCurrency(amount)}
                             </span>
                             <span className="text-theme-text-secondary w-14 text-right text-xs">
                               {formatPercent(pct)}
@@ -498,7 +524,7 @@ const GrantsReportsPage: React.FC = () => {
                                 : row.month}
                             </td>
                             <td className="text-theme-text-primary py-2 text-right font-medium">
-                              {formatCurrencyWhole(row.total)}
+                              {formatCurrency(row.total)}
                             </td>
                           </tr>
                         ))}

@@ -274,7 +274,9 @@ describe('Grant application form (W68)', () => {
     const user = userEvent.setup();
     render(
       <MemoryRouter initialEntries={['/grants/applications/new']}>
-        <GrantApplicationFormPage />
+        <ConfirmProvider>
+          <GrantApplicationFormPage />
+        </ConfirmProvider>
       </MemoryRouter>
     );
 
@@ -307,9 +309,11 @@ describe('Grant application form (W68)', () => {
     });
     render(
       <MemoryRouter initialEntries={['/grants/applications/app-1/edit']}>
-        <Routes>
-          <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
-        </Routes>
+        <ConfirmProvider>
+          <Routes>
+            <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
+          </Routes>
+        </ConfirmProvider>
       </MemoryRouter>
     );
 

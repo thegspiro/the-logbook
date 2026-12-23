@@ -255,6 +255,7 @@ class TestExpenditureBudgetItemLockOrdering:
 
         db = MagicMock()
         db.execute = execute
+        db.refresh = AsyncMock()
         db.flush = AsyncMock(side_effect=lambda: order.append("FLUSH"))
         svc = GrantService(db)
         svc._budget_item_in_application = AsyncMock(return_value=True)
@@ -291,6 +292,7 @@ class TestExpenditureBudgetItemLockOrdering:
 
         db = MagicMock()
         db.execute = execute
+        db.refresh = AsyncMock()
         db.delete = AsyncMock(side_effect=lambda obj: order.append("DELETE"))
         db.flush = AsyncMock(side_effect=lambda: order.append("FLUSH"))
         svc = GrantService(db)

@@ -44,6 +44,7 @@ import type { SortDirection } from '@/components/ux/SortableHeader';
 import { DEFAULT_PAGE_SIZE } from '@/constants/config';
 import { useMemberNames } from '../hooks/useMemberNames';
 import { useAuthStore } from '../../../stores/authStore';
+import { awaitsSubmission } from '../utils/labels';
 import type { MemberNames } from '../hooks/useMemberNames';
 
 // =============================================================================
@@ -161,7 +162,7 @@ const PipelineCard: React.FC<PipelineCardProps> = ({ application, timezone, name
   // A calendar date: overdue from the day after it, in the department's zone,
   // not from UTC midnight at its start.
   const daysLeft = calendarDaysFromToday(application.applicationDeadline, timezone);
-  const isOverdue = daysLeft !== null && daysLeft < 0;
+  const isOverdue = daysLeft !== null && daysLeft < 0 && awaitsSubmission(application.applicationStatus);
 
   return (
     <button
@@ -287,19 +288,23 @@ const PipelineColumn: React.FC<PipelineColumnProps> = ({ status, filters, timezo
 
       {/* Cards */}
       <div className="flex-1 space-y-2 overflow-y-auto p-2">
-        {error ? (
-          <p className="py-4 text-center text-xs text-red-700 dark:text-red-400">{error}</p>
-        ) : items.length === 0 && !isLoading ? (
+        {items.map((app) => (
+          <PipelineCard key={app.id} application={app} timezone={timezone} nameOf={nameOf} />
+        ))}
+        {items.length === 0 && !isLoading && !error && (
           <p className="text-theme-text-secondary py-4 text-center text-xs">No applications</p>
-        ) : (
-          items.map((app) => <PipelineCard key={app.id} application={app} timezone={timezone} nameOf={nameOf} />)
+        )}
+        {error && (
+          <p role="alert" className="py-4 text-center text-xs text-red-700 dark:text-red-400">
+            {error}
+          </p>
         )}
         {isLoading && (
           <div className="flex justify-center py-2">
             <Loader2 className="h-4 w-4 animate-spin text-red-500" aria-label="Loading" />
           </div>
         )}
-        {!isLoading && !error && items.length < total && (
+        {!isLoading && items.length < total && (
           <button
             type="button"
             onClick={() => void load(items.length)}
@@ -532,7 +537,13 @@ const ApplicationsTable: React.FC<ApplicationsTableProps> = ({ filters, timezone
                   data-label="Program Name"
                   className="rwd-table-lead text-theme-text-primary px-4 py-3 text-sm font-medium"
                 >
-                  {app.grantProgramName}
+                  <Link
+                    to={`/grants/applications/${app.id}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="hover:underline"
+                  >
+                    {app.grantProgramName}
+                  </Link>
                 </td>
                 <td data-label="Agency" className="text-theme-text-secondary px-4 py-3 text-sm">
                   {app.grantAgency}
@@ -634,7 +645,11 @@ export const GrantApplicationsPage: React.FC = () => {
       <FileText className="text-theme-text-secondary h-16 w-16 opacity-40" />
       <h3 className="text-theme-text-primary mt-4 text-lg font-semibold">No grant applications found</h3>
       <p className="text-theme-text-secondary mt-1 text-sm">
-        {hasFilters ? 'Try a different search or clear the filters.' : 'Add an application to start tracking a grant.'}
+        {hasFilters
+          ? 'Try a different search or clear the filters.'
+          : canManage
+            ? 'Add an application to start tracking a grant.'
+            : 'None have been added yet.'}
       </p>
       {!hasFilters && canManage && (
         <Link

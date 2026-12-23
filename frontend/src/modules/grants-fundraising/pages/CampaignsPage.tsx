@@ -13,7 +13,7 @@ import { fundraisingService } from '../services/api';
 import type { FundraisingCampaign } from '../types';
 import { CAMPAIGN_STATUS_COLORS } from '../types';
 import { formatDate } from '../../../utils/dateFormatting';
-import { formatCurrencyWhole } from '@/utils/currencyFormatting';
+import { formatCurrency, formatCurrencyWhole } from '@/utils/currencyFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { CampaignPublicWebsiteControl } from '../components/CampaignPublicWebsiteControl';
@@ -772,9 +772,10 @@ const CampaignsPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {filteredCampaigns.map((campaign) => {
+            // Rounded down, so 100% means the goal is met.
             const progress =
               campaign.goalAmount > 0
-                ? Math.min(100, Math.round((campaign.currentAmount / campaign.goalAmount) * 100))
+                ? Math.min(100, Math.floor((campaign.currentAmount / campaign.goalAmount) * 100))
                 : 0;
 
             return (
@@ -824,7 +825,7 @@ const CampaignsPage: React.FC = () => {
                 <div>
                   <div className="mb-1 flex items-center justify-between text-sm">
                     <span className="text-theme-text-primary font-medium">
-                      {formatCurrencyWhole(campaign.currentAmount)}
+                      {formatCurrency(campaign.currentAmount)}
                     </span>
                     <span className="text-theme-text-secondary">
                       of {formatCurrencyWhole(campaign.goalAmount)} ({progress}%)
