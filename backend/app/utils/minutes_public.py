@@ -30,12 +30,17 @@ from typing import Any, Dict, List, Optional
 from app.utils.minutes_attendance import is_listed, normalize_listing
 from app.utils.rich_text import (
     FORMAT_HTML,
+    MAX_HTML_LENGTH,
     normalize_format,
     sanitize_html,
     section_is_printed,
 )
 
 MAX_TEXT = 20_000
+# A whole section is always shown. Rich text is held to this length when it is
+# saved, and cutting it here could stop inside a tag and would drop the rest of
+# the section without saying so.
+MAX_SECTION = MAX_HTML_LENGTH
 MAX_SHORT = 500
 MAX_ITEMS = 500
 
@@ -116,10 +121,10 @@ def _section(entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     if isinstance(raw, str):
         # Cleaned again on the way out: the stored value was cleaned on write,
         # and a public page is the last place to rely on that.
-        content = sanitize_html(raw) if is_html else raw.strip()
+        content = sanitize_html(raw) if is_html else raw.strip()[:MAX_SECTION]
     section: Dict[str, Any] = {
         "title": title,
-        "content": content[:MAX_TEXT],
+        "content": content,
         "format": "html" if is_html else "text",
     }
     presenter = _text(entry.get("presenter"), 200)
@@ -205,7 +210,8 @@ def _election(entry: Dict[str, Any]) -> Dict[str, Any]:
         "superseded_on": _text(entry.get("superseded_display"), 100),
         "replaces_superseded_on": _text(entry.get("replaces_display"), 100),
         "eligible_voters": _number(snapshot.get("total_eligible_voters")),
-        "ballots_cast": _number(snapshot.get("total_votes")),
+        # Votes, one for each race a ballot marked, so never "people who voted".
+        "votes_cast": _number(snapshot.get("total_votes")),
         "turnout_percentage": _number(snapshot.get("voter_turnout_percentage")),
         "contests": contests,
     }

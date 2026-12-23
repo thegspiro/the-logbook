@@ -95,25 +95,30 @@ def settle_roll_call(
     the person the minutes say was there, not to whoever the client names.
     Raises ``ValueError`` naming the problem, which reaches the caller as a 400.
     """
-    here: Dict[str, Optional[str]] = {}
+    # Two members may share a name, so a name holds as many votes as people.
+    here: Dict[str, List[Optional[str]]] = {}
     for attendee in attendees or []:
         if in_the_room(attendee):
             name = str(attendee.get("name") or "").strip()
             if name:
-                here.setdefault(name, attendee.get("user_id") or None)
+                here.setdefault(name, []).append(attendee.get("user_id") or None)
 
     settled: List[Dict[str, Any]] = []
-    seen: set[str] = set()
+    waiting = {name: list(ids) for name, ids in here.items()}
     for entry in roll_call:
         name = str(entry.get("name") or "").strip()
         if name not in here:
             raise ValueError(f"{name or 'That person'} is not recorded as present")
-        if name in seen:
+        if not waiting[name]:
             raise ValueError(f"{name} appears twice in the roll call")
         if entry.get("vote") not in VOTES:
             raise ValueError(f"{name}'s vote must be yes, no, abstain or recuse")
-        seen.add(name)
-        settled.append({"user_id": here[name], "name": name, "vote": entry["vote"]})
+        # Between two members of one name, the id sent says which of them it is.
+        # It is used only if the roll holds it under that name.
+        sent = entry.get("user_id") or None
+        user_id = sent if sent in waiting[name] else waiting[name][0]
+        waiting[name].remove(user_id)
+        settled.append({"user_id": user_id, "name": name, "vote": entry["vote"]})
     return settled
 
 
@@ -130,9 +135,10 @@ def vote_summary(motion: Any) -> str:
     and shown in the app, and deliberately left off the copies that leave it.
     """
     votes_for = getattr(motion, "votes_for", None)
-    if votes_for is None:
+    # A count with only the votes against entered is still a recorded vote.
+    if votes_for is None and not getattr(motion, "votes_against", None):
         return ""
-    text = f"Vote {votes_for}-{getattr(motion, 'votes_against', None) or 0}"
+    text = f"Vote {votes_for or 0}-{getattr(motion, 'votes_against', None) or 0}"
     extras = []
     if getattr(motion, "votes_abstain", None):
         extras.append(f"{motion.votes_abstain} abstain")

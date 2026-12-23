@@ -56,6 +56,12 @@ const ELECTION_STATUS_LABELS: Record<string, string> = {
 export const getStatusLabel = (status: string): string =>
   ELECTION_STATUS_LABELS[status] ?? status.charAt(0).toUpperCase() + status.slice(1);
 
+/** An election's type as read on a card: the stored word, capitalised. */
+export const electionTypeLabel = (type: string): string => {
+  const words = type.replace(/_/g, ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 /** Whether a runoff's title already ends in "- Runoff Round N", the form the
  * backend generates (`_RUNOFF_SUFFIX` in election_service.py). The detail
  * header then shows no separate round badge, which only repeated it. */

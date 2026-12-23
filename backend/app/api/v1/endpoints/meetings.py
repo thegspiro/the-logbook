@@ -16,6 +16,7 @@ from app.api.dependencies import require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import safe_error_detail, sanitize_error_message
+from app.models.meeting import MeetingStatus, MeetingType
 from app.models.user import User
 from app.schemas.meetings import (
     ActionItemCreate,
@@ -61,8 +62,8 @@ def _member_view_only(user: User) -> bool:
 
 @router.get("", response_model=MeetingsListResponse)
 async def list_meetings(
-    meeting_type: str | None = None,
-    status: str | None = None,
+    meeting_type: MeetingType | None = None,
+    status: MeetingStatus | None = None,
     search: str | None = None,
     from_date: date | None = None,
     skip: int = Query(0, ge=0),
@@ -74,8 +75,8 @@ async def list_meetings(
     service = MeetingsService(db)
     meetings, total = await service.get_meetings(
         current_user.organization_id,
-        meeting_type=meeting_type,
-        status=status,
+        meeting_type=meeting_type.value if meeting_type else None,
+        status=status.value if status else None,
         search=search,
         from_date=from_date,
         skip=skip,

@@ -105,7 +105,9 @@ export const ArchiveSearchResults: React.FC<ArchiveSearchResultsProps> = ({ quer
           !error &&
           result &&
           result.hits.length > 0 &&
-          `${result.hits.length} set${result.hits.length === 1 ? '' : 's'} of minutes, newest first.`}
+          (result.more
+            ? `The newest ${result.hits.length} sets of minutes are shown. More match: add a word or choose a meeting type to narrow the search.`
+            : `${result.hits.length} set${result.hits.length === 1 ? '' : 's'} of minutes, newest first.`)}
       </div>
 
       {!searching && error && (

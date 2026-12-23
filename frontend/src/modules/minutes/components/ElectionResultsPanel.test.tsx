@@ -148,13 +148,15 @@ describe('ElectionResultsPanel', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('renders nothing when the results cannot be loaded and the user cannot edit', async () => {
-    mockList.mockRejectedValue(new Error('404'));
-    const { container } = renderWithRouter(
-      <ElectionResultsPanel minutesId="m1" canFile={false} canRemoveDrafted={false} />
-    );
-    await waitFor(() => expect(mockList).toHaveBeenCalled());
-    expect(container).toBeEmptyDOMElement();
+  it('says so when the results cannot be loaded, and loads them on a second try', async () => {
+    const user = userEvent.setup();
+    mockList.mockRejectedValueOnce(new Error('offline'));
+    renderWithRouter(<ElectionResultsPanel minutesId="m1" canFile={false} canRemoveDrafted={false} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The election results could not be loaded.');
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /^Election results/ })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('invites a manager to file one when none is filed', async () => {

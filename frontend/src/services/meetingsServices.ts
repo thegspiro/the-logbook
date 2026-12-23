@@ -77,6 +77,20 @@ export const meetingsService = {
     return { ...response.data, meetings: asArray(response.data?.meetings) };
   },
 
+  /**
+   * Every meeting that matches, all pages. The list endpoint returns 100 unless
+   * asked for more, so a screen that lists meetings showed only the newest.
+   */
+  async getAllMeetings(params?: { meeting_type?: string; search?: string }): Promise<MeetingRecord[]> {
+    const PAGE = 500;
+    const all: MeetingRecord[] = [];
+    for (let skip = 0; ; skip += PAGE) {
+      const { meetings } = await this.getMeetings({ ...params, skip, limit: PAGE });
+      all.push(...meetings);
+      if (meetings.length < PAGE) return all;
+    }
+  },
+
   async createMeeting(data: Record<string, unknown>): Promise<MeetingRecord> {
     const response = await api.post<MeetingRecord>('/meetings', data);
     return response.data;

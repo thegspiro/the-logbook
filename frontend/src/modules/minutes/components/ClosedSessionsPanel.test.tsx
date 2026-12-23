@@ -106,7 +106,7 @@ describe('ClosedSessionsPanel', () => {
     fireEvent.change(within(dialog).getByLabelText('Closed session ended'), { target: { value: '2026-10-01T20:40' } });
     await user.click(within(dialog).getByRole('button', { name: 'Add everyone present at the meeting' }));
     await user.type(within(dialog).getByLabelText(/Add someone by name/), 'Counsel{Enter}');
-    await user.type(within(dialog).getByLabelText('What may be said publicly'), 'No action.');
+    await user.type(within(dialog).getByLabelText('Summary'), 'No action.');
     await user.click(within(dialog).getByRole('button', { name: 'Save closed session' }));
 
     const start = localToUTC('2026-10-01T20:10', TZ);
@@ -175,7 +175,7 @@ describe('ClosedSessionsPanel', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit closed session 1' }));
     const dialog = await screen.findByRole('dialog');
     await user.clear(within(dialog).getByLabelText('Authority (bylaw or statute)'));
-    await user.clear(within(dialog).getByLabelText('What may be said publicly'));
+    await user.clear(within(dialog).getByLabelText('Summary'));
     await user.click(within(dialog).getByRole('button', { name: 'Save closed session' }));
 
     expect(mockUpdate).toHaveBeenCalledWith(
@@ -205,5 +205,40 @@ describe('ClosedSessionsPanel', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Edit closed session 1' }));
     expect(screen.queryByLabelText('Motion that opened it')).not.toBeInTheDocument();
+  });
+
+  it('lists someone with no account once, however often the button is pressed', async () => {
+    mockList.mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderWithRouter(
+      <ClosedSessionsPanel
+        minutesId="m1"
+        canEdit
+        attendees={[{ name: 'Old Timer', status: 'present', present: true }]}
+        motions={[]}
+      />
+    );
+    await user.click(await screen.findByRole('button', { name: 'Record a closed session' }));
+    const everyone = screen.getByRole('button', { name: 'Add everyone present at the meeting' });
+    await user.click(everyone);
+    await user.click(everyone);
+    expect(screen.getAllByText('Old Timer')).toHaveLength(1);
+  });
+
+  it('asks before Cancel throws away what was typed', async () => {
+    const user = userEvent.setup();
+    render(true);
+    await user.click(await screen.findByRole('button', { name: 'Record a closed session' }));
+    await user.type(screen.getByLabelText('Reason'), 'Litigation');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText('Reason')).toHaveValue('Litigation');
+  });
+
+  it('says the sessions could not be loaded rather than that there are none', async () => {
+    mockList.mockRejectedValue(new Error('offline'));
+    render(true);
+    expect(await screen.findByRole('alert')).toHaveTextContent('The closed sessions could not be loaded.');
+    expect(screen.queryByText(/No closed session recorded/)).not.toBeInTheDocument();
   });
 });

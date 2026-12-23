@@ -38,9 +38,11 @@ import { MyActionItemsPanel } from '../components/MyActionItemsPanel';
 import { OutlinePickerDialog } from '../components/OutlinePickerDialog';
 import { getActionFailureMessage, getErrorMessage, getLoadFailureMessage } from '../../../utils/errorHandling';
 import type { MeetingType, MinutesListItem, MinutesStats } from '../types/minutes';
-import { formatCalendarDate, formatTimeOfDay } from '../../../utils/dateFormatting';
+import { formatCalendarDate, formatDate, formatTimeOfDay } from '../../../utils/dateFormatting';
+import { useTimezone } from '../../../hooks/useTimezone';
+import { Pagination } from '../../../components/ux/Pagination';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../../../constants/config';
 import TimeQuarterHour from '../../../components/ux/TimeQuarterHour';
-import { asArray } from '../../../utils/asArray';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { GovernancePageHeader } from '../../../components/governance/GovernancePageHeader';
 import { StatGrid } from '@/components/ux/StatGrid';
@@ -131,7 +133,38 @@ const isFiltering = (typeFilter: string, search: string): boolean => typeFilter 
 /** Matches ArchiveSearchResults, so the list and the archive search settle together. */
 const SEARCH_DEBOUNCE_MS = 350;
 
+interface LooseMinutesProps {
+  id: string;
+  title: string;
+  minutes: MinutesListItem[];
+  timezone: string;
+}
+
+/** Minutes linked on their own, for want of a meeting card to sit under. */
+const LooseMinutes: React.FC<LooseMinutesProps> = ({ id, title, minutes, timezone }) =>
+  minutes.length === 0 ? null : (
+    <section className="card mb-4 p-4" aria-labelledby={id}>
+      <h2 id={id} className="text-theme-text-primary text-sm font-semibold">
+        {title}
+      </h2>
+      {minutes.map((m) => (
+        <Link
+          key={m.id}
+          to={`/minutes/${m.id}`}
+          className="mt-2 flex items-center gap-1.5 text-sm font-medium text-cyan-800 hover:underline dark:text-cyan-400"
+        >
+          <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{m.title}</span>
+          <span className="text-theme-text-muted font-normal">
+            · {formatDate(m.meeting_date, timezone)} · {MINUTES_STATUS_LABELS[m.status] ?? m.status}
+          </span>
+        </Link>
+      ))}
+    </section>
+  );
+
 const MinutesPage: React.FC = () => {
+  const tz = useTimezone();
   const navigate = useNavigate();
   const { confirm } = useConfirm();
   const { checkPermission } = useAuthStore();
@@ -150,11 +183,10 @@ const MinutesPage: React.FC = () => {
   // Minutes by the meeting they were written from, newest first. Without
   // these the page could create minutes but never lead back to them (W51-2).
   const [minutesByMeeting, setMinutesByMeeting] = useState<Map<string, MinutesListItem[]>>(new Map());
-  // Minutes circulated for review whose meeting the list does not show. A
-  // member sees only approved meetings, but may read submitted minutes, which
-  // are written while their meeting is still a draft; without this list the
-  // link to minutes they are meant to review would have nowhere to render.
-  const [circulatedWithoutMeeting, setCirculatedWithoutMeeting] = useState<MinutesListItem[]>([]);
+  // Minutes the caller may read whose meeting the list does not show: it was
+  // deleted (its minutes are kept), they never had one, or it is still a draft,
+  // which a member does not see. Without this list nothing would link to them.
+  const [minutesWithoutMeeting, setMinutesWithoutMeeting] = useState<MinutesListItem[]>([]);
   const [minutesStats, setMinutesStats] = useState<MinutesStats | null>(null);
   const [openingMeetingId, setOpeningMeetingId] = useState<string | null>(null);
   const [pickingFor, setPickingFor] = useState<{ id: string; type: string } | null>(null);
@@ -172,6 +204,8 @@ const MinutesPage: React.FC = () => {
   // Only the newest list request may write the page; an earlier, slower one
   // would show results for a filter the controls no longer name.
   const latestRequest = useRef(0);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const filtering = isFiltering(typeFilter, appliedSearch);
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -214,14 +248,14 @@ const MinutesPage: React.FC = () => {
       if (appliedSearch) {
         params.search = appliedSearch;
       }
-      const [meetingsRes, summaryRes, minutesList, stats] = await Promise.all([
-        meetingsService.getMeetings(params),
+      const [meetingsList, summaryRes, minutesList, stats] = await Promise.all([
+        meetingsService.getAllMeetings(params),
         meetingsService.getSummary(),
         minutesService.listAllMinutes(),
         minutesService.getStats(),
       ]);
       if (request !== latestRequest.current) return;
-      setMeetings(asArray(meetingsRes.meetings));
+      setMeetings(meetingsList);
       setSummary(summaryRes);
       const byMeeting = new Map<string, MinutesListItem[]>();
       for (const item of [...minutesList].sort((a, b) => b.created_at.localeCompare(a.created_at))) {
@@ -229,14 +263,14 @@ const MinutesPage: React.FC = () => {
         byMeeting.set(item.meeting_id, [...(byMeeting.get(item.meeting_id) ?? []), item]);
       }
       setMinutesByMeeting(byMeeting);
-      const shownMeetings = new Set(asArray(meetingsRes.meetings).map((m) => m.id));
+      const shownMeetings = new Set(meetingsList.map((m) => m.id));
       // Only with no filter applied: a meeting a filter hid is not missing.
       const unfiltered = !isFiltering(typeFilter, appliedSearch);
-      setCirculatedWithoutMeeting(
+      setMinutesWithoutMeeting(
         unfiltered
-          ? minutesList.filter(
-              (item) => item.status === 'submitted' && !!item.meeting_id && !shownMeetings.has(item.meeting_id)
-            )
+          ? minutesList
+              .filter((item) => !item.meeting_id || !shownMeetings.has(item.meeting_id))
+              .sort((a, b) => b.meeting_date.localeCompare(a.meeting_date))
           : []
       );
       setMinutesStats(stats);
@@ -250,6 +284,11 @@ const MinutesPage: React.FC = () => {
   useEffect(() => {
     void fetchData();
   }, [fetchData]);
+
+  // A narrower list may not reach the page being read.
+  useEffect(() => {
+    setPage(1);
+  }, [typeFilter, appliedSearch]);
 
   useEffect(() => {
     const timer = setTimeout(() => setAppliedSearch(searchQuery.trim()), SEARCH_DEBOUNCE_MS);
@@ -341,8 +380,10 @@ const MinutesPage: React.FC = () => {
     try {
       const outlines = await minutesService.getOutlines();
       choices = outlines.filter((o) => o.meeting_type === meetingType).length;
-    } catch {
-      choices = 0;
+    } catch (err: unknown) {
+      // Going on would lay down the default outline without having asked.
+      toast.error(getErrorMessage(err, 'The outlines could not be loaded, so no minutes were created. Try again.'));
+      return;
     }
     if (choices > 1) {
       setPickingFor({ id: meetingId, type: meetingType });
@@ -422,6 +463,10 @@ const MinutesPage: React.FC = () => {
     isDirty: JSON.stringify(minutesForm) !== JSON.stringify(EMPTY_MEETING_FORM),
     onClose: closeCreateModal,
   });
+  // Deleting the last meeting of the last page leaves that page empty.
+  const currentPage = Math.min(page, Math.max(1, Math.ceil(meetings.length / pageSize)));
+  const shownPage = meetings.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
   const dialogRef = useDialog<HTMLDivElement>({ isOpen: showCreateModal, onClose: requestCloseCreateModal });
 
   return (
@@ -563,31 +608,27 @@ const MinutesPage: React.FC = () => {
           </div>
         )}
 
-        {!loading && circulatedWithoutMeeting.length > 0 && (
-          <section className="card mb-4 p-4" aria-labelledby="circulated-minutes-heading">
-            <h2 id="circulated-minutes-heading" className="text-theme-text-primary text-sm font-semibold">
-              Minutes circulated for review
-            </h2>
-            {circulatedWithoutMeeting.map((m) => (
-              <Link
-                key={m.id}
-                to={`/minutes/${m.id}`}
-                className="mt-2 flex items-center gap-1.5 text-sm font-medium text-cyan-800 hover:underline dark:text-cyan-400"
-              >
-                <BookOpen className="h-4 w-4" aria-hidden="true" />
-                <span>{m.title}</span>
-                <span className="text-theme-text-muted font-normal">
-                  · {MINUTES_STATUS_LABELS[m.status] ?? m.status}
-                </span>
-              </Link>
-            ))}
-          </section>
+        {!loading && (
+          <>
+            <LooseMinutes
+              id="circulated-minutes-heading"
+              title="Minutes circulated for review"
+              minutes={minutesWithoutMeeting.filter((m) => m.status === 'submitted')}
+              timezone={tz}
+            />
+            <LooseMinutes
+              id="other-minutes-heading"
+              title="Minutes with no meeting in the list below"
+              minutes={minutesWithoutMeeting.filter((m) => m.status !== 'submitted')}
+              timezone={tz}
+            />
+          </>
         )}
 
         {/* Content Area */}
         {!loading && meetings.length > 0 && (
           <div className="space-y-4">
-            {meetings.map((meeting) => {
+            {shownPage.map((meeting) => {
               const typeInfo = getMeetingTypeInfo(meeting.meeting_type);
               return (
                 <div key={meeting.id} className="stat-card hover:border-theme-text-muted/40 transition-colors">
@@ -797,6 +838,19 @@ const MinutesPage: React.FC = () => {
                 </div>
               );
             })}
+            {meetings.length > PAGE_SIZE_OPTIONS[0] && (
+              <Pagination
+                currentPage={currentPage}
+                totalItems={meetings.length}
+                pageSize={pageSize}
+                onPageChange={setPage}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+                pageSizeOptions={[...PAGE_SIZE_OPTIONS]}
+              />
+            )}
           </div>
         )}
 

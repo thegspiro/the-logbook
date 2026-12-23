@@ -103,8 +103,10 @@ class TestMemberView:
         org, _, _ = await _department(db_session)
         member = _caller(org, ["meetings.view", "minutes.view"])
 
-        assert await _titles(db_session, member, meeting_type="executive") == []
-        assert await _titles(db_session, member, status="draft") == []
+        assert (
+            await _titles(db_session, member, meeting_type=MeetingType.EXECUTIVE) == []
+        )
+        assert await _titles(db_session, member, status=MeetingStatus.DRAFT) == []
 
     @pytest.mark.parametrize("label", ["draft", "pending", "executive"])
     async def test_an_unpublished_meeting_answers_not_found(self, db_session, label):

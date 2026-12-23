@@ -402,6 +402,8 @@ export interface ArchiveSearchResponse {
   hits: ArchiveHit[];
   searched: number;
   truncated: boolean;
+  /** More sets of minutes match than the list holds. */
+  more?: boolean;
 }
 
 // ── Roll call suggestions ──

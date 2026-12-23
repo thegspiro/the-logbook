@@ -31,7 +31,7 @@ vi.mock('../../../services/api', () => ({
     getEnabledModules: vi.fn().mockResolvedValue({ configured: false, enabled_modules: [] }),
   },
   meetingsService: {
-    getMeetings: (...a: unknown[]) => mockGetMeetings(...a) as unknown,
+    getAllMeetings: async (...a: unknown[]) => ((await mockGetMeetings(...a)) as { meetings: unknown[] }).meetings,
     getSummary: (...a: unknown[]) => mockGetSummary(...a) as unknown,
     createMeeting: (...a: unknown[]) => mockCreateMeeting(...a) as unknown,
   },
@@ -52,7 +52,7 @@ vi.mock('../../../stores/authStore', () => {
 });
 
 import MinutesPage from './MinutesPage';
-import { renderWithRouter } from '../../../test/utils';
+import { nth, renderWithRouter } from '../../../test/utils';
 
 const meeting = (id: string, title: string) => ({
   id,
@@ -137,14 +137,48 @@ describe('MinutesPage links meetings to their minutes (W51)', () => {
     expect(screen.queryByRole('region', { name: 'Minutes circulated for review' })).not.toBeInTheDocument();
   });
 
-  it('leaves approved minutes to their meeting card', async () => {
+  // Deleting a meeting keeps its minutes, and some never had one. Nothing on
+  // the page linked to them, so they could be found only by searching.
+  it.each([
+    ['whose meeting is gone', { meeting_id: 'deleted-meeting' }],
+    ['written with no meeting', { meeting_id: null }],
+  ])('lists adopted minutes %s', async (_case, fields) => {
     mockGetMeetings.mockResolvedValue({ meetings: [] });
-    mockListAllMinutes.mockResolvedValue([minutesItem({ status: 'approved' })]);
+    mockListAllMinutes.mockResolvedValue([minutesItem({ status: 'approved', ...fields })]);
     renderWithRouter(<MinutesPage />);
 
-    // The empty state renders only once the lists have loaded.
-    await screen.findByText(/Structured templates for recording meeting minutes/);
+    const section = await screen.findByRole('region', { name: 'Minutes with no meeting in the list below' });
+    expect(within(section).getByRole('link', { name: /Minutes: October Business Meeting/ })).toHaveAttribute(
+      'href',
+      '/minutes/min-1'
+    );
+    expect(within(section).getByText(/Adopted/)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Minutes circulated for review' })).not.toBeInTheDocument();
+  });
+
+  it('shows a page of meetings at a time and reaches the rest', async () => {
+    const user = userEvent.setup();
+    mockListAllMinutes.mockResolvedValue([]);
+    mockGetMeetings.mockResolvedValue({
+      meetings: Array.from({ length: 30 }, (_, i) => meeting(`m-${i + 1}`, `Meeting number ${i + 1}`)),
+    });
+    renderWithRouter(<MinutesPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Meeting number 25' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Meeting number 26' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /next page/i }));
+    expect(screen.getByRole('heading', { name: 'Meeting number 30' })).toBeInTheDocument();
+  });
+
+  it('creates nothing when the outlines cannot be read, rather than using the default unasked', async () => {
+    const user = userEvent.setup();
+    mockListAllMinutes.mockResolvedValue([]);
+    mockGetOutlines.mockRejectedValue(new Error('offline'));
+    renderWithRouter(<MinutesPage />);
+
+    await user.click(nth(await screen.findAllByRole('button', { name: /^Create minutes from/ }), 0));
+    expect(mockCreateFromMeeting).not.toHaveBeenCalled();
+    expect(mockGetOutlines).toHaveBeenCalled();
   });
 
   it('counts minutes awaiting approval from the minutes service', async () => {

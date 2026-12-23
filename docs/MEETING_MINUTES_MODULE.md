@@ -1304,7 +1304,17 @@ election results, action items, attachments and approved versions are panels
 panel is kept. The approved-versions panel unfolds itself and says "Needs
 attention" when the record no longer matches the approved version, so a failed
 integrity check cannot be hidden behind a fold. Attendance, the suggestions
-panel and the sections stay open.
+panel and the sections stay open. A panel whose list could not be read says so
+and offers **Try again**, rather than reading as empty. _(2026-12-23)_
+
+### The Meeting Minutes page _(2026-12-23)_
+
+The page lists every meeting the reader may see, a page at a time. Minutes
+appear under their meeting. Minutes whose meeting is not in the list are linked
+on their own above it, so nothing readable is reachable by search alone:
+**Minutes circulated for review**, and **Minutes with no meeting in the list
+below** for the rest (the meeting was deleted, there never was one, or a member
+may not see it yet).
 
 ### Rich text sections _(2026-10-14)_
 

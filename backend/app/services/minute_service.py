@@ -11,7 +11,7 @@ from uuid import UUID
 
 from fastapi import HTTPException
 from loguru import logger
-from sqlalchemy import func
+from sqlalchemy import Text, cast, func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -422,7 +422,7 @@ class MinuteService:
         longer name a difference, because the agenda moved again since the
         preview, are ignored rather than applied blind.
         """
-        minutes = await self.get_minutes(minutes_id, organization_id)
+        minutes = await self._locked_minutes(minutes_id, organization_id)
         if not minutes:
             return None
         if minutes.status not in (
@@ -799,7 +799,7 @@ class MinuteService:
         minutes lack are added empty; sections only the minutes have stay if
         they hold text and go if they are empty.
         """
-        minutes = await self.get_minutes(minutes_id, organization_id)
+        minutes = await self._locked_minutes(minutes_id, organization_id)
         if not minutes:
             return None
         if minutes.status not in (
@@ -821,6 +821,11 @@ class MinuteService:
                 wanted["content"] = have.get("content", "")
                 wanted["format"] = normalize_format(have.get("format"))
                 wanted["title"] = have.get("title") or wanted["title"]
+                # What the secretary recorded about the item, and what ties it
+                # to the agenda, are the minutes' own and not the outline's.
+                for name in ("presenter", "not_taken_up", "agenda_key", "documents"):
+                    if have.get(name):
+                        wanted[name] = have[name]
             merged.append(wanted)
         for leftover in existing.values():
             # An agenda item is part of the meeting's order of business even
@@ -967,6 +972,12 @@ class MinuteService:
         # Create inline motions
         if data.motions:
             for i, motion_data in enumerate(data.motions):
+                self._check_motion_section(minutes, motion_data.section_key)
+                self._check_motion_result(motion_data.status)
+                if motion_data.acceptance:
+                    raise ValueError(
+                        "Only the motion accepting the previous minutes has that"
+                    )
                 await self._check_motion_ballot(
                     motion_data.election_id, motion_data.ballot_item_id, organization_id
                 )
@@ -981,6 +992,7 @@ class MinuteService:
                     minutes_id=minutes.id,
                     order=motion_data.order if motion_data.order else i,
                     motion_text=motion_data.motion_text,
+                    section_key=motion_data.section_key,
                     moved_by=motion_data.moved_by,
                     seconded_by=motion_data.seconded_by,
                     discussion_notes=motion_data.discussion_notes,
@@ -1099,8 +1111,8 @@ class MinuteService:
         """List meeting minutes with filtering.
 
         ``restricted=True`` (a caller without ``minutes.manage``) confines the
-        listing to approved, non-executive minutes regardless of the requested
-        status/meeting-type filters.
+        listing to circulated or adopted, non-executive minutes, whatever
+        status or meeting type is asked for.
 
         ``summary_only=True`` leaves the body columns (the reports, the
         sections JSON, attendees) unloaded and does not load motions or
@@ -1140,12 +1152,12 @@ class MinuteService:
             query = query.where(MeetingMinutes.meeting_type == meeting_type)
 
         if restricted:
-            # Members see only ratified, non-executive minutes; a requested
-            # status filter cannot widen this.
+            # Members see only circulated or adopted, non-executive minutes; a
+            # requested status narrows this and cannot widen it.
             query = query.where(
                 *member_visible_conditions(),
             )
-        elif status:
+        if status:
             query = query.where(MeetingMinutes.status == status)
 
         if search:
@@ -1164,6 +1176,13 @@ class MinuteService:
                     MeetingMinutes.announcements.ilike(
                         search_term, escape=LIKE_ESCAPE_CHAR
                     ),
+                    # Where minutes written since sections existed keep their text.
+                    cast(
+                        func.json_extract(
+                            MeetingMinutes.sections, "$[*].title", "$[*].content"
+                        ),
+                        Text,
+                    ).ilike(search_term, escape=LIKE_ESCAPE_CHAR),
                 )
             )
 
@@ -2266,11 +2285,25 @@ class MinuteService:
         total_result = await self.db.execute(base)
         total = total_result.scalar() or 0
 
-        # This month
-        now = datetime.now(timezone.utc)
-        month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        # This month, by the department's calendar: a meeting on the evening of
+        # the 31st is this month's even where it is already the 1st in UTC, and
+        # one already minuted for next month is not.
+        tz = await resolve_scheduling_timezone(self.db, organization_id)
+        first = datetime.now(tz).date().replace(day=1)
+        following = first.replace(
+            year=first.year + first.month // 12, month=first.month % 12 + 1
+        )
         this_month_result = await self.db.execute(
-            base.where(MeetingMinutes.meeting_date >= month_start)
+            base.where(
+                MeetingMinutes.meeting_date
+                >= datetime.combine(first, time.min, tzinfo=tz).astimezone(
+                    timezone.utc
+                ),
+                MeetingMinutes.meeting_date
+                < datetime.combine(following, time.min, tzinfo=tz).astimezone(
+                    timezone.utc
+                ),
+            )
         )
         this_month = this_month_result.scalar() or 0
 
@@ -2319,82 +2352,37 @@ class MinuteService:
         limit: int = 20,
         restricted: bool = False,
     ) -> List[dict]:
-        """Full-text search across meeting minutes content.
+        """The archive search, as one line per set of minutes.
 
-        ``restricted=True`` (a caller without ``minutes.manage``) confines
-        matches to approved, non-executive minutes so unpublished drafts and
-        executive-session snippets aren't surfaced to plain viewers.
+        Reads what ``search_archive`` reads, so both answer the same question
+        the same way: the sections, where minutes keep their text, included.
         """
-        search_term = like_pattern(query)
-
-        # Search across all text fields
-        search_fields = [
-            ("title", MeetingMinutes.title),
-            ("notes", MeetingMinutes.notes),
-            ("agenda", MeetingMinutes.agenda),
-            ("old_business", MeetingMinutes.old_business),
-            ("new_business", MeetingMinutes.new_business),
-            ("announcements", MeetingMinutes.announcements),
-            ("treasurer_report", MeetingMinutes.treasurer_report),
-            ("chief_report", MeetingMinutes.chief_report),
-            ("committee_reports", MeetingMinutes.committee_reports),
-        ]
-
-        results: List[dict] = []
-        seen_ids = set()
-
-        for field_name, field in search_fields:
-            if len(results) >= limit:
-                break
-
-            stmt = (
-                select(MeetingMinutes)
-                .where(MeetingMinutes.organization_id == str(organization_id))
-                .where(field.ilike(search_term, escape=LIKE_ESCAPE_CHAR))
-                .order_by(MeetingMinutes.meeting_date.desc())
-                .limit(limit - len(results))
+        found = await self.search_archive(
+            organization_id, query, limit=limit, restricted=restricted
+        )
+        results = []
+        for hit in found["hits"]:
+            first = hit["matches"][0] if hit["matches"] else None
+            results.append(
+                {
+                    **{
+                        key: hit[key]
+                        for key in (
+                            "id",
+                            "title",
+                            "meeting_type",
+                            "meeting_date",
+                            "status",
+                        )
+                    },
+                    "snippet": (
+                        "".join(part["text"] for part in first["parts"])
+                        if first
+                        else hit["title"]
+                    ),
+                    "match_field": first["label"] if first else "Title",
+                }
             )
-            if restricted:
-                stmt = stmt.where(
-                    *member_visible_conditions(),
-                )
-
-            res = await self.db.execute(stmt)
-            for row in res.scalars().all():
-                if row.id not in seen_ids:
-                    seen_ids.add(row.id)
-                    field_value = getattr(row, field_name) or ""
-                    # Extract a snippet around the match
-                    lower_val = field_value.lower()
-                    idx = lower_val.find(query.lower())
-                    start = max(0, idx - 50)
-                    end = min(len(field_value), idx + len(query) + 50)
-                    snippet = (
-                        ("..." if start > 0 else "")
-                        + field_value[start:end]
-                        + ("..." if end < len(field_value) else "")
-                    )
-
-                    results.append(
-                        {
-                            "id": row.id,
-                            "title": row.title,
-                            "meeting_type": (
-                                row.meeting_type
-                                if isinstance(row.meeting_type, str)
-                                else row.meeting_type.value
-                            ),
-                            "meeting_date": row.meeting_date,
-                            "status": (
-                                row.status
-                                if isinstance(row.status, str)
-                                else row.status.value
-                            ),
-                            "snippet": snippet,
-                            "match_field": field_name,
-                        }
-                    )
-
         return results
 
     async def search_archive(
@@ -2416,7 +2404,13 @@ class MinuteService:
         terms = parse_query(query)
         patterns = compile_terms(terms)
         if not patterns:
-            return {"terms": [], "hits": [], "searched": 0, "truncated": False}
+            return {
+                "terms": [],
+                "hits": [],
+                "searched": 0,
+                "truncated": False,
+                "more": False,
+            }
 
         stmt = (
             select(MeetingMinutes)
@@ -2449,13 +2443,17 @@ class MinuteService:
                     **found,
                 }
             )
-            if len(hits) == limit:
+            if len(hits) > limit:
                 break
+        # One past the limit is read to know that there is one, never shown.
+        more = len(hits) > limit
+        hits = hits[:limit]
         return {
             "terms": terms,
             "hits": hits,
             "searched": len(rows),
-            "truncated": len(rows) == ARCHIVE_SCAN_LIMIT and len(hits) < limit,
+            "truncated": len(rows) == ARCHIVE_SCAN_LIMIT and not more,
+            "more": more,
         }
 
     # ============================================

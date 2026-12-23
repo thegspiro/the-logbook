@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { renderWithRouter } from '../test/utils';
@@ -84,9 +84,9 @@ describe('ActionItemsPage', () => {
       ])
     );
     renderWithRouter(<ActionItemsPage />);
-    expect(await screen.findByText('urgent')).toBeInTheDocument();
-    expect(screen.getByText('high')).toBeInTheDocument();
-    expect(screen.getByText('medium')).toBeInTheDocument();
+    expect(await screen.findByText('Urgent')).toBeInTheDocument();
+    expect(screen.getByText('High')).toBeInTheDocument();
+    expect(screen.getByText('Medium')).toBeInTheDocument();
     expect(screen.queryByText('2')).not.toBeInTheDocument();
   });
 });
@@ -158,5 +158,22 @@ describe('ActionItemsPage opened from a dashboard card (DASH-37)', () => {
     await screen.findByText('Order radios');
     expect(mockGetActionItems).toHaveBeenCalledWith(PAGE_ONE);
     expect(screen.getByLabelText('Filter action items by status')).toHaveValue('');
+  });
+
+  it('lists the newest filter, whichever answer arrives last', async () => {
+    let release: (page: ActionItemPage) => void = () => undefined;
+    mockGetActionItems.mockReset();
+    mockGetActionItems.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    mockGetActionItems.mockResolvedValue(pageOf([item({ id: 'b', status: 'completed', description: 'Finished' })]));
+    renderWithRouter(<ActionItemsPage />);
+
+    await userEvent.selectOptions(screen.getByLabelText('Filter action items by status'), 'completed');
+    await screen.findByText('Finished');
+    await act(async () => {
+      release(pageOf([item({ description: 'From the first filter' })]));
+      await Promise.resolve();
+    });
+    expect(screen.getByText('Finished')).toBeInTheDocument();
+    expect(screen.queryByText('From the first filter')).not.toBeInTheDocument();
   });
 });

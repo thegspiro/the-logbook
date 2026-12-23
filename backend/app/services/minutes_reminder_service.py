@@ -73,6 +73,11 @@ from app.utils.org_timezone import (
 # the task runs; the weekly list still shows them.
 MAX_OVERDUE_DAYS_REMINDED = 90
 
+
+def _items(count: int, kind: str = "") -> str:
+    return f"{count} {kind}action item{'' if count == 1 else 's'}"
+
+
 DIGEST_MIN_GAP_DAYS = 7
 DIGEST_ROWS_SHOWN = 50
 
@@ -259,11 +264,11 @@ class MinutesReminderService:
         link = f"{app_settings.FRONTEND_URL.rstrip('/')}/action-items"
 
         if overdue:
-            summary = f"{len(overdue)} overdue action item(s)" + (
+            summary = f"{_items(len(overdue), 'overdue ')}" + (
                 f" and {len(soon)} due soon" if soon else ""
             )
         else:
-            summary = f"{len(soon)} action item(s) due soon"
+            summary = f"{_items(len(soon))} due soon"
         try:
             email_service = EmailService(organization)
             rendered = await email_service.render_notice(
@@ -381,7 +386,8 @@ class MinutesReminderService:
             text_lines.append(f"…and {more} more.")
         link = f"{app_settings.FRONTEND_URL.rstrip('/')}/action-items"
         summary = (
-            f"{len(items)} action item(s) from adopted minutes are still open"
+            f"{_items(len(items))} from adopted minutes "
+            f"{'is' if len(items) == 1 else 'are'} still open"
             + (f", {len(overdue)} of them overdue" if overdue else "")
             + "."
         )

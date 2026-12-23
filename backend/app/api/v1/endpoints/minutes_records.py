@@ -4,7 +4,7 @@ Meeting Minutes Record-Keeping Endpoints
 Attendance, election results, attachments, carry-forward of action items,
 approved versions and the printable PDF. They share ``/minutes-records`` with
 ``minutes.py`` and follow its access rules: a caller without ``minutes.manage``
-sees only approved, non-executive minutes, and everything attached to a set of
+sees only circulated or adopted, non-executive minutes, and everything attached to a set of
 minutes is exactly as visible as the minutes themselves.
 """
 
@@ -1187,17 +1187,6 @@ async def apply_agenda_sync(
 # ============================================
 # PDF
 # ============================================
-
-
-def _parse(value: Optional[str]) -> Optional[datetime]:
-    """A closed-session participant's time, stored as ISO text in JSON."""
-    return datetime.fromisoformat(value.replace("Z", "+00:00")) if value else None
-
-
-def _aware(value: Optional[datetime]) -> Optional[datetime]:
-    if value is not None and value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value
 
 
 @router.get("/{minutes_id}/pdf")

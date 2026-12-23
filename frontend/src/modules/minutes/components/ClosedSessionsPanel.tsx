@@ -8,7 +8,7 @@
  * only on a draft, and covered by the adopted version's hash.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
 import { DoorClosed, Pencil, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '../../../components/Modal';
@@ -20,6 +20,9 @@ import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
 import { minutesService } from '../services/api';
 import { PanelDisclosure } from './PanelDisclosure';
+import { PanelLoadError } from './PanelLoadError';
+import { usePanelList } from '../hooks/usePanelList';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import type { AttendeeEntry, ClosedSession, ClosedSessionParticipant, Motion } from '../types/minutes';
 import { statusOf } from '../utils/attendance';
 
@@ -69,40 +72,42 @@ export const ClosedSessionsPanel: React.FC<ClosedSessionsPanelProps> = ({
 }) => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
-  const [sessions, setSessions] = useState<ClosedSession[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const {
+    items: sessions,
+    loaded,
+    failed,
+    reload: load,
+  } = usePanelList<ClosedSession>(useCallback(() => minutesService.getClosedSessions(minutesId), [minutesId]));
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>(emptyDraft());
+  // The form as it was opened, to tell whether anything has been typed.
+  const [opened, setOpened] = useState<Draft>(emptyDraft());
   const [guestName, setGuestName] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    try {
-      setSessions(await minutesService.getClosedSessions(minutesId));
-    } catch {
-      setSessions([]);
-    } finally {
-      setLoaded(true);
-    }
-  }, [minutesId]);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const requestClose = useDiscardGuard({
+    isDirty: editing !== null && (guestName.trim() !== '' || JSON.stringify(draft) !== JSON.stringify(opened)),
+    onClose: () => setEditing(null),
+  });
 
   const toLocalInput = (iso?: string | null) => (iso ? formatForDateTimeInput(iso, tz) : '');
   const toIso = (local: string) => (local ? localToUTC(local, tz) : null);
 
-  const openNew = () => {
-    setDraft(emptyDraft());
+  const openForm = (next: Draft) => {
+    setDraft(next);
+    setOpened(next);
     setGuestName('');
     setFormError(null);
+  };
+
+  const openNew = () => {
+    openForm(emptyDraft());
     setEditing('new');
   };
 
   const openEdit = (session: ClosedSession) => {
-    setDraft({
+    openForm({
       reason: session.reason,
       legal_basis: session.legal_basis ?? '',
       started: toLocalInput(session.started_at),
@@ -116,17 +121,17 @@ export const ClosedSessionsPanel: React.FC<ClosedSessionsPanelProps> = ({
         left: toLocalInput(p.left_at),
       })),
     });
-    setGuestName('');
-    setFormError(null);
     setEditing(session.id);
   };
 
   const addFromRoll = () => {
     const present = attendees.filter((a) => ['present', 'late', 'left_early'].includes(statusOf(a)));
     setDraft((current) => {
-      const known = new Set(current.participants.map((p) => p.user_id).filter(Boolean));
+      // Someone recorded without an account is known by name, so pressing the
+      // button again does not list them twice.
+      const known = new Set(current.participants.map((p) => p.user_id ?? `name:${p.name.trim()}`));
       const added = present
-        .filter((a) => !a.user_id || !known.has(a.user_id))
+        .filter((a) => !known.has(a.user_id ?? `name:${a.name.trim()}`))
         .map((a) => ({
           user_id: a.user_id ?? null,
           name: a.name,
@@ -206,7 +211,8 @@ export const ClosedSessionsPanel: React.FC<ClosedSessionsPanelProps> = ({
     }
   };
 
-  if (!loaded || (sessions.length === 0 && !canEdit)) return null;
+  if (!loaded) return failed ? <PanelLoadError what="closed sessions" onRetry={load} /> : null;
+  if (!failed && sessions.length === 0 && !canEdit) return null;
 
   return (
     <PanelDisclosure
@@ -228,6 +234,7 @@ export const ClosedSessionsPanel: React.FC<ClosedSessionsPanelProps> = ({
         )
       }
     >
+      {failed && <PanelLoadError what="closed sessions" stale onRetry={load} />}
       {sessions.length === 0 && (
         <p className="text-theme-text-muted mt-2 text-xs italic">
           No closed session recorded. If the body met in closed session, record why, when, and who stayed.
@@ -300,7 +307,7 @@ export const ClosedSessionsPanel: React.FC<ClosedSessionsPanelProps> = ({
 
       <Modal
         isOpen={editing !== null}
-        onClose={() => setEditing(null)}
+        onClose={requestClose}
         title={editing === 'new' ? 'Record a closed session' : 'Edit closed session'}
         size="lg"
         onSubmit={(e) => {
@@ -308,7 +315,7 @@ export const ClosedSessionsPanel: React.FC<ClosedSessionsPanelProps> = ({
         }}
         footer={
           <>
-            <button type="button" onClick={() => setEditing(null)} className="btn-secondary">
+            <button type="button" onClick={requestClose} className="btn-secondary">
               Cancel
             </button>
             <button type="submit" disabled={saving} className="btn-primary">
@@ -471,7 +478,7 @@ export const ClosedSessionsPanel: React.FC<ClosedSessionsPanelProps> = ({
 
           <div>
             <label htmlFor="cs-summary" className="form-label">
-              What may be said publicly
+              Summary
             </label>
             <textarea
               id="cs-summary"
@@ -483,8 +490,8 @@ export const ClosedSessionsPanel: React.FC<ClosedSessionsPanelProps> = ({
               className="form-input"
             />
             <p className="text-theme-text-muted mt-1 text-xs">
-              This appears on the published minutes. Record what was discussed in the executive-session section, which
-              stays restricted.
+              Members read this on the minutes, the printed copy and the copy in Documents. The public page leaves it
+              out. Record what was discussed in the executive-session section, which stays restricted.
             </p>
           </div>
         </div>
