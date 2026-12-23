@@ -1018,7 +1018,6 @@ reaches the routes their role allows without the permission listed.
 | `PUT`    | `/pipelines/{pipeline_id}`                    | `members.manage` \| `prospective_members.manage` | Update pipeline (including inactivity config, `conversion_config`) |
 | `DELETE` | `/pipelines/{pipeline_id}`                    | `members.manage` \| `prospective_members.manage` | Delete pipeline                                                    |
 | `POST`   | `/pipelines/{pipeline_id}/duplicate`          | `members.manage` \| `prospective_members.manage` | Copy a pipeline                                                    |
-| `POST`   | `/pipelines/{pipeline_id}/seed-templates`     | `members.manage` \| `prospective_members.manage` | Seed the default steps                                             |
 | `PATCH`  | `/pipelines/{pipeline_id}/report-settings`    | `members.manage` \| `prospective_members.manage` | Report stage groups                                                |
 | `GET`    | `/pipelines/{pipeline_id}/steps`              | view                                             | List steps                                                         |
 | `POST`   | `/pipelines/{pipeline_id}/steps`              | `members.manage` \| `prospective_members.manage` | Add step                                                           |

@@ -673,26 +673,6 @@ async def duplicate_pipeline(
     return pipeline
 
 
-@router.post(
-    "/pipelines/{pipeline_id}/seed-templates", status_code=status.HTTP_201_CREATED
-)
-async def seed_templates(
-    pipeline_id: str = "default",
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(
-        require_permission("members.manage", "prospective_members.manage")
-    ),
-):
-    """
-    Seed default pipeline templates for the organization.
-
-    **Requires permission: members.manage or prospective_members.manage**
-    """
-    service = MembershipPipelineService(db)
-    await service.seed_default_templates(current_user.organization_id, current_user.id)
-    return {"message": "Default pipeline templates created"}
-
-
 # ============================================
 # Pipeline Step Endpoints
 # ============================================
