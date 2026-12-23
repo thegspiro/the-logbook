@@ -20,7 +20,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import text
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints import external_shift_hours as endpoint
@@ -216,6 +216,37 @@ class TestMemberSelfService:
         row = await db_session.get(ExternalShiftHours, result["id"])
         assert row.organization_id == org_id
         assert row.duration_minutes == 720
+
+    async def test_a_resent_entry_is_logged_once(self, db_session, org_and_member):
+        """SCH2-41: the first answer was lost and the member tapped Save again."""
+        org_id, user_id = org_and_member
+        unit_id = await _unit(db_session, org_id)
+        member = await db_session.get(User, user_id)
+
+        async def send(request_id):
+            return await endpoint.log_external_shift(
+                ExternalShiftHoursCreate(
+                    shift_date=date(2025, 6, 3),
+                    hours=12,
+                    external_apparatus_id=unit_id,
+                    client_request_id=request_id,
+                ),
+                db_session,
+                member,
+            )
+
+        first = await send("form-1-attempt")
+        again = await send("form-1-attempt")
+        another = await send("form-2-attempt")
+
+        assert again["id"] == first["id"]
+        assert another["id"] != first["id"]
+        rows = await db_session.execute(
+            select(func.count())
+            .select_from(ExternalShiftHours)
+            .where(ExternalShiftHours.user_id == user_id)
+        )
+        assert rows.scalar_one() == 2
 
     async def test_future_date_is_refused(self, db_session, org_and_member):
         org_id, user_id = org_and_member

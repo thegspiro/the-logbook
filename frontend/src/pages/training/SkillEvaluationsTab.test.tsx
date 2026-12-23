@@ -16,6 +16,7 @@ vi.mock('../../services/skillEvaluationService', () => ({
     create: (...args: unknown[]) => create(...args) as unknown,
     update: (...args: unknown[]) => update(...args) as unknown,
     remove: (...args: unknown[]) => remove(...args) as unknown,
+    listPendingSignoffs: vi.fn().mockResolvedValue([]),
   },
 }));
 vi.mock('../../services/api', () => ({

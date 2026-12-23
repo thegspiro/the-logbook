@@ -114,7 +114,8 @@ export interface IPExceptionAuditLog {
   id: string;
   exceptionId: string;
   action: string;
-  performedBy: string;
+  /** Null when the daily expiry sweep acted, not a person. */
+  performedBy: string | null;
   performedAt?: string | null;
   details?: string | null;
   ipAddress?: string | null;

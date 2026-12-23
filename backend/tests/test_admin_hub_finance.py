@@ -298,20 +298,21 @@ class TestQueue:
         treasurer = await _officer(db_session, org_id)
         member = await _officer(db_session, org_id, ["finance.request"])
         past = datetime.now(timezone.utc) - timedelta(days=10)
-        schedule = DuesSchedule(
-            organization_id=org_id,
-            name="Annual dues",
-            amount=Decimal("100.00"),
-            frequency=DuesFrequency.ANNUAL,
-            due_date=past,
-            created_by=treasurer.id,
-        )
-        db_session.add(schedule)
-        await db_session.flush()
         future = datetime.now(timezone.utc) + timedelta(days=30)
         # Two overdue bills for one member, and one not yet due, which is in
-        # neither the count nor the amount.
-        for due in (past, past, future):
+        # neither the count nor the amount. Each is its own schedule's: a
+        # member has one bill a schedule.
+        for number, due in enumerate((past, past, future)):
+            schedule = DuesSchedule(
+                organization_id=org_id,
+                name=f"Annual dues {number}",
+                amount=Decimal("100.00"),
+                frequency=DuesFrequency.ANNUAL,
+                due_date=due,
+                created_by=treasurer.id,
+            )
+            db_session.add(schedule)
+            await db_session.flush()
             db_session.add(
                 MemberDues(
                     organization_id=org_id,

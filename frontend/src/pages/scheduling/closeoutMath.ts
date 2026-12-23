@@ -51,16 +51,23 @@ export const deriveCallTotal = (counts: Record<string, string>): number | null =
 export const MAX_ATTENDANCE_HOURS = 48;
 
 /**
+ * The least the Hours box records: the quarter hour its step and its message
+ * both state. A shorter stretch is still recorded by setting the two times.
+ */
+export const MIN_ATTENDANCE_HOURS = 0.25;
+
+/**
  * Parse a typed hours figure, or null when it cannot be recorded.
  *
  * Zero is refused along with blanks and rubbish: an attendance row with no
  * time on it is how "not entered" is stored, and a zero-length span is
- * rejected server-side as leaving before arriving.
+ * rejected server-side as leaving before arriving. So is anything under
+ * `MIN_ATTENDANCE_HOURS`.
  */
 export const parseHoursEntry = (v: string): number | null => {
   if (v.trim() === '') return null;
   const n = Number(v);
-  if (!Number.isFinite(n) || n <= 0 || n > MAX_ATTENDANCE_HOURS) return null;
+  if (!Number.isFinite(n) || n < MIN_ATTENDANCE_HOURS || n > MAX_ATTENDANCE_HOURS) return null;
   return n;
 };
 

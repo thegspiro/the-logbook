@@ -6,9 +6,10 @@
  * the event.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { AttendancePetition } from '../../types/event';
+import { renderWithRouter } from '../../test/utils';
 
 const mockApprove = vi.fn();
 
@@ -41,7 +42,7 @@ const petition = (checkIn: string | null, checkOut: string | null): AttendancePe
 });
 
 const renderDialog = (p: AttendancePetition) =>
-  render(
+  renderWithRouter(
     <AttendancePetitionApproveDialog
       eventId="evt-1"
       petition={p}
@@ -73,6 +74,33 @@ describe('AttendancePetitionApproveDialog', () => {
       check_out_at: '2026-11-08T05:45:00.000Z',
       review_note: undefined,
     });
+  });
+
+  it('asks before approving times the server says do not match the event', async () => {
+    const user = userEvent.setup();
+    mockApprove.mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: {
+          detail: {
+            warning_type: 'correction_outside_event',
+            message: 'This credits 5 hours 45 minutes for an event that ran 2 hours.',
+          },
+        },
+      },
+    });
+    renderDialog(petition('2026-11-08T00:00:00Z', '2026-11-08T05:45:00Z'));
+
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText(/an event that ran 2 hours/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save these times' }));
+
+    expect(mockApprove).toHaveBeenCalledTimes(2);
+    expect(mockApprove).toHaveBeenLastCalledWith(
+      'evt-1',
+      'pet-1',
+      expect.objectContaining({ confirm_outside_event: true })
+    );
   });
 
   it('says nothing when the times sit within the event', async () => {

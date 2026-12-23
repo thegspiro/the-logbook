@@ -102,6 +102,7 @@ from app.models.membership_pipeline import (
     ProspectFormRequest,
     ProspectInterview,
     ProspectiveMember,
+    ProspectReference,
     ProspectStepProgress,
 )
 from app.models.notification import PushSubscription
@@ -121,6 +122,7 @@ from app.models.user import (
     UserStatus,
 )
 from app.services import file_storage_service as file_storage
+from app.services import form_files
 from app.services.attendance_waiver_attachments import remove_member_attachments
 from app.services.attendance_waiver_service import MEETING_WAIVER_TEXT
 from app.services.file_storage_service import StorageArea
@@ -618,13 +620,22 @@ class MemberAnonymizationService:
                 action_result = progress.action_result
                 if not isinstance(action_result, dict):
                     continue
-                linked_submission = action_result.get("form_submission_id")
-                if linked_submission:
-                    submission_ids.add(str(linked_submission))
-                if action_result.get("mapped_data") is not None:
-                    # New top-level dict — a nested in-place edit would be
+                earlier = action_result.get("earlier_answers") or []
+                for answers in (action_result, *earlier):
+                    if answers.get("form_submission_id"):
+                        submission_ids.add(str(answers["form_submission_id"]))
+                if any(
+                    answers.get("mapped_data") is not None
+                    for answers in (action_result, *earlier)
+                ):
+                    # New dicts throughout — a nested in-place edit would be
                     # invisible to the plain JSON column (pitfall #12).
-                    progress.action_result = {**action_result, "mapped_data": None}
+                    scrubbed = {**action_result, "mapped_data": None}
+                    if earlier:
+                        scrubbed["earlier_answers"] = [
+                            {**answers, "mapped_data": None} for answers in earlier
+                        ]
+                    progress.action_result = scrubbed
                     step_progress_scrubbed += 1
 
             # Follow-up forms: each one's submission is the applicant's own
@@ -644,6 +655,10 @@ class MemberAnonymizationService:
                 form_request.changes = None
 
             if submission_ids:
+                # The files too, not only the links to them.
+                await form_files.delete_for_submissions(
+                    self.db, submission_ids, user.organization_id
+                )
                 result = await self.db.execute(
                     update(FormSubmission)
                     .where(
@@ -705,6 +720,13 @@ class MemberAnonymizationService:
                 update(ProspectInterview)
                 .where(ProspectInterview.prospect_id == prospect.id)
                 .values(notes=None, recommendation_notes=None)
+            )
+            # The references are other people, named because they know the
+            # applicant; only that they were asked, and the outcome, is kept.
+            await self.db.execute(
+                update(ProspectReference)
+                .where(ProspectReference.prospect_id == prospect.id)
+                .values(name="Removed", contact_info=None, notes=None)
             )
             # An election package keeps its own copy of the applicant's
             # details -- contact details, notes, follow-up answers -- taken
