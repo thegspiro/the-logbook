@@ -41,7 +41,7 @@ describe('ExpiringCertsTab alert settings', () => {
     manager = false;
     render(<ExpiringCertsTab />);
 
-    await screen.findByText(/No certifications expiring within/);
+    await screen.findByText(/No certifications have expired or expire within/);
     expect(screen.queryByText('alert settings panel')).not.toBeInTheDocument();
   });
 });
@@ -102,8 +102,16 @@ describe('ExpiringCertsTab after a failed load', () => {
 
     await user.selectOptions(screen.getByLabelText('Expiring within'), '180');
 
-    expect(await screen.findByText(/No certifications expiring within/)).toBeInTheDocument();
+    expect(await screen.findByText(/No certifications have expired or expire within/)).toBeInTheDocument();
     expect(screen.queryByText('Failed to load expiring certifications')).not.toBeInTheDocument();
     expect(mockExpiring).toHaveBeenLastCalledWith(180);
+  });
+
+  it('says that certificates already expired are listed too', async () => {
+    mockExpiring.mockResolvedValue([]);
+    render(<ExpiringCertsTab />);
+
+    expect(await screen.findByText('No certifications have expired or expire within 90 days')).toBeInTheDocument();
+    expect(screen.getByText('Certifications that have expired or expire within the next 90 days')).toBeInTheDocument();
   });
 });

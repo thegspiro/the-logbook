@@ -14,6 +14,7 @@ const reviewSubmission = vi.fn();
 const getUserEnrollments = vi.fn();
 const getPrograms = vi.fn();
 const getEnrollmentProgress = vi.fn();
+const applyTrainingRecord = vi.fn();
 
 vi.mock('../services/api', () => ({
   trainingSubmissionService: {
@@ -33,7 +34,7 @@ vi.mock('../services/api', () => ({
     getUserEnrollments: (...args: unknown[]) => getUserEnrollments(...args) as unknown,
     getPrograms: (...args: unknown[]) => getPrograms(...args) as unknown,
     getEnrollmentProgress: (...args: unknown[]) => getEnrollmentProgress(...args) as unknown,
-    applyTrainingRecord: vi.fn(),
+    applyTrainingRecord: (...args: unknown[]) => applyTrainingRecord(...args) as unknown,
   },
 }));
 
@@ -115,6 +116,28 @@ describe('ReviewSubmissionsPage — record editor', () => {
     expect(await screen.findByLabelText('Hours Completed')).toHaveValue(20);
     expect(screen.getByLabelText('Issuing Agency')).toHaveValue('State EMS Office');
     expect(getRecords).toHaveBeenCalledWith({ user_id: 'user-1' });
+  });
+
+  it('starts the pipeline choice again once a requirement is applied', async () => {
+    applyTrainingRecord.mockReset();
+    applyTrainingRecord.mockResolvedValue({});
+    getUserEnrollments.mockResolvedValue([{ id: 'enr-a', program_id: 'prog-a', user_id: 'user-1', status: 'active' }]);
+    getPrograms.mockResolvedValue([{ id: 'prog-a', name: 'Driver Operator' }]);
+    getEnrollmentProgress.mockReset();
+    getEnrollmentProgress.mockResolvedValue({
+      requirement_progress: [{ id: 'rp-a', requirement_id: 'req-a', requirement: { name: 'Pump operations' } }],
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<ReviewSubmissionsPage />);
+    await user.click(await screen.findByRole('button', { name: /EMT Recertification/ }));
+    await user.selectOptions(await screen.findByLabelText('Program'), 'enr-a');
+    await screen.findByRole('option', { name: 'Pump operations' });
+    await user.selectOptions(screen.getByLabelText('Requirement'), 'req-a');
+
+    await user.click(screen.getByRole('button', { name: 'Apply to requirement' }));
+
+    await waitFor(() => expect(applyTrainingRecord).toHaveBeenCalledWith('rec-1', 'prog-a', 'req-a'));
+    await waitFor(() => expect(screen.getByLabelText('Program')).toHaveValue(''));
   });
 
   it('sends only what the officer changed against the record', async () => {
@@ -306,5 +329,21 @@ describe('ReviewSubmissionsPage — reviewing a pending submission', () => {
     getUserEnrollments.mockResolvedValue([]);
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText(/isn.t enrolled in any active training program/)).toBeInTheDocument();
+  });
+
+  it("says a program's requirements could not be loaded, and loads them on Try again", async () => {
+    getEnrollmentProgress.mockRejectedValueOnce(new Error('Server error'));
+    getEnrollmentProgress.mockResolvedValue({
+      requirement_progress: [{ id: 'rp-a', requirement_id: 'req-a', requirement: { name: 'Pump operations' } }],
+    });
+    const user = await openSubmission();
+    await user.click(screen.getByRole('checkbox', { name: /Apply this training toward a pipeline requirement/ }));
+    await user.selectOptions(await screen.findByLabelText('Program'), 'enr-a');
+
+    expect(await screen.findByText(/requirements could not be loaded/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByRole('option', { name: 'Pump operations' })).toBeInTheDocument();
+    expect(screen.queryByText(/requirements could not be loaded/i)).not.toBeInTheDocument();
   });
 });

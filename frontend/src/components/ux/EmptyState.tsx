@@ -102,6 +102,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             const ActionIcon = action.icon;
             return (
               <button
+                type="button"
                 key={index}
                 onClick={action.onClick}
                 className={

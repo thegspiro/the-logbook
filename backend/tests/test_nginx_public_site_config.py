@@ -60,3 +60,12 @@ def test_the_backends_own_policy_is_replaced_not_doubled():
     assert "proxy_hide_header Content-Security-Policy;" in block
     assert block.count("add_header Content-Security-Policy") == 1
     assert "upgrade-insecure-requests" not in re.sub(r"#.*", "", block)
+
+
+def test_static_files_never_answer_for_the_api():
+    # The static rule is a regex, which nginx prefers over a plain prefix: the
+    # History widget's logo (/api/public/v1/branding/icon/192.png) was looked
+    # for on disk and answered 404. ^~ keeps every /api path on the proxy.
+    conf = (Path(__file__).resolve().parents[2] / "frontend" / "nginx.conf").read_text()
+    assert "location ^~ /api {" in conf
+    assert "location /api {" not in conf

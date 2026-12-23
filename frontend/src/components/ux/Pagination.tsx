@@ -45,6 +45,8 @@ export const Pagination: React.FC<PaginationProps> = ({
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageSize + 1;
   const endItem = Math.min(currentPage * pageSize, totalItems);
 
+  const pageSizeId = React.useId();
+
   const getPageNumbers = (): (number | 'ellipsis')[] => {
     const pages: (number | 'ellipsis')[] = [];
     const maxVisible = 5;
@@ -83,11 +85,11 @@ export const Pagination: React.FC<PaginationProps> = ({
             unconditional 44px beside 40px numbers and a 33px select. */}
         {onPageSizeChange && (
           <div className="flex items-center gap-2">
-            <label htmlFor="page-size" className="text-theme-text-muted text-sm">
+            <label htmlFor={pageSizeId} className="text-theme-text-muted text-sm">
               Per page:
             </label>
             <select
-              id="page-size"
+              id={pageSizeId}
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               className="form-input-sm md:pointer-fine:min-h-10"
@@ -106,6 +108,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             last page used to throw a keyboard user out of the list. */}
         <nav aria-label="Pagination" className="flex items-center gap-0.5">
           <button
+            type="button"
             onClick={() => {
               if (currentPage === 1) return;
               onPageChange(1);
@@ -117,6 +120,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             <ChevronsLeft className="h-4 w-4" />
           </button>
           <button
+            type="button"
             onClick={() => {
               if (currentPage === 1) return;
               onPageChange(currentPage - 1);
@@ -135,6 +139,7 @@ export const Pagination: React.FC<PaginationProps> = ({
               </span>
             ) : (
               <button
+                type="button"
                 key={page}
                 onClick={() => onPageChange(page)}
                 className={`touch:h-11 touch:min-w-[44px] inline-flex h-10 min-w-[40px] items-center justify-center rounded-md text-sm font-medium transition-all duration-150 ${
@@ -150,6 +155,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           )}
 
           <button
+            type="button"
             onClick={() => {
               if (currentPage === totalPages) return;
               onPageChange(currentPage + 1);
@@ -161,6 +167,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             <ChevronRight className="h-4 w-4" />
           </button>
           <button
+            type="button"
             onClick={() => {
               if (currentPage === totalPages) return;
               onPageChange(totalPages);
