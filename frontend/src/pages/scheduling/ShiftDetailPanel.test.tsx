@@ -1444,8 +1444,12 @@ describe('ShiftDetailPanel crew count while loading', () => {
     };
     renderWithRouter(<ShiftDetailPanel shift={shortened as never} onClose={vi.fn()} />);
 
-    const extra = (await screen.findByRole('heading', { name: 'Additional Crew' })).parentElement;
-    expect(extra).toHaveTextContent(member.user_name);
+    const extra = await screen.findByRole('heading', { name: 'Additional Crew' });
+    // The only mention of the member is the row under that heading, not one in the seats above it.
+    const name = screen.getByText(member.user_name);
+    expect(extra.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
   });
 
   it('counts the seats this shift names, not the usual ones for its apparatus', async () => {
