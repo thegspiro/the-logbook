@@ -226,7 +226,15 @@ class TestApprovedMinutesKeepTheirBar:
         db = _db([_one(minutes), _one(_ORG), _scalar(10)])
         await QuorumService(db).calculate_quorum("min-1", "org-1")
         assert minutes.quorum_required == 5
-        assert minutes.quorum_basis == "50.0% of 10 active members = 5 required"
+        assert minutes.quorum_basis == "50% of 10 active members = 5 required"
+
+    async def test_a_bar_of_one_member_is_singular(self):
+        minutes = _minutes(
+            quorum_type="count", quorum_threshold=1.0, attendees=_attendees(1)
+        )
+        db = _db([_one(minutes), _one(_ORG)])
+        await QuorumService(db).calculate_quorum("min-1", "org-1")
+        assert minutes.quorum_basis == "1 member required"
 
 
 class TestDisabledQuorumIsRecorded:

@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
+from app.models.user import UserStatus
 from app.schemas.organization import OrganizationSettingsUpdate
 from app.services.minutes_signature_service import accepted_names, can_sign
 from app.utils.minutes_settings import (
@@ -78,12 +79,15 @@ class TestReadingSlots:
         )
 
 
-def _user(first="Pat", last="Chief", preferred=None, positions=()):
+def _user(first="Pat", last="Chief", preferred=None, positions=(), rank=None):
     roles = [SimpleNamespace(slug=slug, permissions=perms) for slug, perms in positions]
     return SimpleNamespace(
         full_name=f"{first} {last}",
         display_name=f"{preferred or first} {last}",
+        positions=roles,
         roles=roles,
+        rank=rank,
+        status=UserStatus.ACTIVE,
     )
 
 
@@ -110,6 +114,16 @@ class TestWhoMaySign:
         slot = SignatureSlot("chair", "Chair", "president")
         assert can_sign(_user(positions=[("president", [])]), slot)
         assert not can_sign(_user(positions=[("secretary", ["minutes.manage"])]), slot)
+
+    def test_a_rank_that_is_also_the_position_counts_as_holding_it(self):
+        slot = SignatureSlot("chair", "Chair", "fire_chief")
+        assert can_sign(_user(rank="fire_chief"), slot)
+        assert not can_sign(_user(rank="captain"), slot)
+
+    def test_a_rank_that_manages_minutes_may_sign_an_open_slot(self):
+        slot = SignatureSlot("clerk", "Clerk")
+        assert can_sign(_user(rank="fire_chief"), slot)
+        assert not can_sign(_user(rank="firefighter"), slot)
 
 
 class TestSlotsSetting:

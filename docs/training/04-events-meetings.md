@@ -3748,7 +3748,7 @@ requirement is never less than one member. Before, it rounded down. Adopted minu
 recounted the next time its quorum is checked.
 
 _(2026-12-15)_ Each quorum check now also records the bar it was measured
-against: the number required and how it was worked out (for example "50.0% of
+against: the number required and how it was worked out (for example "50% of
 40 active members = 20 required"). Adopted minutes keep that bar with their
 result, and it is sealed into the approved version. Before, the result was
 kept but the number required was worked out again from today's member list,
@@ -3971,8 +3971,9 @@ fingerprint.
 department's signature slots sign them in the app. The slots default to a
 **Recording Secretary** and a **Presiding Officer**, both open to anyone who
 manages minutes; a settings administrator can rename them or name positions
-instead (up to six) under **Minutes → Settings → Signatures**. To sign, type your name as it
-stands on your account and confirm your password, so the signature belongs to a
+instead (up to six) under **Minutes → Settings → Signatures**. A member whose
+rank is the named position, such as the Chief, may sign too. To sign, type your
+name as it stands on your account and confirm your password, so the signature belongs to a
 person at the keyboard. An account that signs in only through single sign-on
 cannot sign. A slot is signed once, a person may sign more than one slot, and
 the person who circulated or adopted the minutes may sign too. A signature is
