@@ -5349,5 +5349,107 @@
       "file": "wiki/Module-Prospective-Members.md",
       "heading": "## Working the pipeline"
     }
+  ],
+  "22-quartermaster-01-job": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Inventory Administration Hub"
+    }
+  ],
+  "22-quartermaster-02-ways": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Item Assignments"
+    }
+  ],
+  "22-quartermaster-03-hand": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Item Distribution"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Scanning a Member's ID Card"
+    }
+  ],
+  "22-quartermaster-04-sizes": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Member Size Preferences"
+    }
+  ],
+  "22-quartermaster-05-kit": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Gear Kits"
+    }
+  ],
+  "22-quartermaster-06-request": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Reviewing Requests (Admin)"
+    }
+  ],
+  "22-quartermaster-07-shelf": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Equipment Request Fulfillment"
+    }
+  ],
+  "22-quartermaster-08-limits": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Issuance Allowances"
+    }
+  ],
+  "22-quartermaster-09-loans": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Temporary loans"
+    }
+  ],
+  "22-quartermaster-10-back": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### When a member says they are bringing gear back"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Batch Return"
+    }
+  ],
+  "22-quartermaster-11-damaged": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### Charges"
+    },
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "### What happens to returned gear"
+    }
+  ],
+  "22-quartermaster-12-leaves": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Departure Clearance"
+    }
+  ],
+  "22-quartermaster-13-plan": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Impact Planner"
+    }
+  ],
+  "22-quartermaster-14-store": [
+    {
+      "file": "docs/training/18-storefront.md",
+      "heading": "## Store Overview"
+    }
+  ],
+  "22-quartermaster-15-routine": [
+    {
+      "file": "docs/training/05-inventory.md",
+      "heading": "## Members Inventory View (Admin)"
+    }
   ]
 }

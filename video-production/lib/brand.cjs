@@ -41,11 +41,13 @@ const FIT_SCRIPT = `window.fitText = () => {
     el.style.lineHeight = String(lh);
     for (let size = max; size >= min; size -= 2) {
       el.style.fontSize = size + 'px';
-      if (el.offsetHeight <= Math.ceil(size * lh * lines) + 2) break;
+      if (el.offsetHeight <= Math.ceil(size * lh * lines) + 2 && el.scrollWidth <= el.clientWidth) break;
     }
   }
 };`;
-// `max`/`min` font sizes in px, at most `lines` lines at line-height `lh`.
+// `max`/`min` font sizes in px, at most `lines` lines at line-height `lh`,
+// and no word wider than its box: one long word never wraps, so it would run
+// over the picture beside it.
 // The size is set by the script, so the element's own style holds no font size.
 const fit = (max, min, lines, lh) => `data-fit="${max},${min},${lines},${lh}"`;
 

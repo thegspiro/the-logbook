@@ -166,7 +166,7 @@ export function recordedGuide(
           ...(data === undefined ? {} : { data }),
         });
         if (!answer.ok()) throw new Error(`${method} ${path}: ${answer.status()} ${await answer.text()}`);
-        return (await answer.json()) as T;
+        return (answer.status() === 204 ? undefined : await answer.json()) as T;
       });
     }
     await open(start);
