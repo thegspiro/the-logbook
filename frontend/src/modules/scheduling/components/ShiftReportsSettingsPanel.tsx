@@ -41,6 +41,7 @@ import EditableTagList from './EditableTagList';
 import TagChip from './TagChip';
 import { tagChipKeys } from './tagChipKeys';
 import {
+  DEFAULT_COMPETENCY_LABELS,
   SAMPLE_SKILLS,
   SAMPLE_TASKS,
   SAMPLE_APPARATUS_SKILLS,
@@ -136,12 +137,21 @@ function useAsyncSave(): [(fn: () => Promise<void>, successMsg: string, errorMsg
 }
 
 const checkboxClass = 'form-checkbox';
+
+/** A report's rating is stored on a 1 to 5 scale, so a sixth level could be named but never chosen. */
+const MAX_RATING_LEVELS = 5;
+
 // ─── Component ─────────────────────────────────────────────────────────────
 
 export const ShiftReportsSettingsPanel: React.FC = () => {
   const [activeSection, setActiveSection] = useState<SectionKey>('feature-toggles');
   const [settings, setSettings] = useState<ShiftReportSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
+  // Saving over settings that never loaded would replace the department's own
+  // with this screen's defaults, so nothing is offered until they have.
+  const [settingsFailed, setSettingsFailed] = useState(false);
+  const [trainingFailed, setTrainingFailed] = useState(false);
+  const [windowHours, setWindowHours] = useState('');
 
   const [trainingConfig, setTrainingConfig] = useState<TrainingModuleConfig | null>(null);
   const [loadingTraining, setLoadingTraining] = useState(true);
@@ -170,61 +180,60 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
 
   // ── Load settings ──
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const orgSettings = await organizationService.getSettings();
-        const obj = orgSettings as Record<string, unknown>;
-        const saved = obj.shift_reports as Partial<ShiftReportSettings> | undefined;
-        if (saved) {
-          setSettings({
-            authorship: saved.authorship === 'shift_officer' ? 'shift_officer' : 'any_officer',
-            post_shift_validation: { ...DEFAULT_SETTINGS.post_shift_validation, ...saved.post_shift_validation },
-          });
-        }
-      } catch {
-        // Use defaults
-      } finally {
-        setLoading(false);
-      }
-    };
-    void load();
+  const loadSettings = useCallback(async () => {
+    setLoading(true);
+    setSettingsFailed(false);
+    try {
+      const orgSettings = await organizationService.getSettings();
+      const obj = orgSettings as Record<string, unknown>;
+      const saved = obj.shift_reports as Partial<ShiftReportSettings> | undefined;
+      const validation = { ...DEFAULT_SETTINGS.post_shift_validation, ...saved?.post_shift_validation };
+      setSettings({
+        authorship: saved?.authorship === 'shift_officer' ? 'shift_officer' : 'any_officer',
+        post_shift_validation: validation,
+      });
+      setWindowHours(String(validation.validation_window_hours));
+    } catch {
+      setSettingsFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        const config = await trainingModuleConfigService.getConfig();
-        setTrainingConfig(config);
-        setSkills(config.shift_review_default_skills?.length ? config.shift_review_default_skills : SAMPLE_SKILLS);
-        setTasks(config.shift_review_default_tasks?.length ? config.shift_review_default_tasks : SAMPLE_TASKS);
-        setAppTypeSkills(
-          config.apparatus_type_skills && Object.keys(config.apparatus_type_skills).length > 0
-            ? config.apparatus_type_skills
-            : SAMPLE_APPARATUS_SKILLS
-        );
-        setAppTypeTasks(
-          config.apparatus_type_tasks && Object.keys(config.apparatus_type_tasks).length > 0
-            ? config.apparatus_type_tasks
-            : SAMPLE_APPARATUS_TASKS
-        );
-        setRatingLabels(
-          config.rating_scale_labels ?? {
-            '1': 'Needs Improvement',
-            '2': 'Developing',
-            '3': 'Meets Expectations',
-            '4': 'Exceeds Expectations',
-            '5': 'Outstanding',
-          }
-        );
-      } catch {
-        // Training module may not be enabled
-      } finally {
-        setLoadingTraining(false);
-      }
-    };
-    void load();
+    void loadSettings();
+  }, [loadSettings]);
+
+  const loadTrainingConfig = useCallback(async () => {
+    setLoadingTraining(true);
+    setTrainingFailed(false);
+    try {
+      const config = await trainingModuleConfigService.getConfig();
+      setTrainingConfig(config);
+      setSkills(config.shift_review_default_skills?.length ? config.shift_review_default_skills : SAMPLE_SKILLS);
+      setTasks(config.shift_review_default_tasks?.length ? config.shift_review_default_tasks : SAMPLE_TASKS);
+      setAppTypeSkills(
+        config.apparatus_type_skills && Object.keys(config.apparatus_type_skills).length > 0
+          ? config.apparatus_type_skills
+          : SAMPLE_APPARATUS_SKILLS
+      );
+      setAppTypeTasks(
+        config.apparatus_type_tasks && Object.keys(config.apparatus_type_tasks).length > 0
+          ? config.apparatus_type_tasks
+          : SAMPLE_APPARATUS_TASKS
+      );
+      // The names reports use until the department chooses its own.
+      setRatingLabels(config.rating_scale_labels ?? DEFAULT_COMPETENCY_LABELS);
+    } catch {
+      setTrainingFailed(true);
+    } finally {
+      setLoadingTraining(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadTrainingConfig();
+  }, [loadTrainingConfig]);
 
   useEffect(() => {
     trainingModuleConfigService
@@ -237,9 +246,9 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
 
   useEffect(() => {
     schedulingService
-      .getBasicApparatus({ is_active: true })
-      .then((list) => {
-        const fromApi = list.map((a) => a.apparatus_type);
+      .getApparatusOptions()
+      .then(({ options }) => {
+        const fromApi = options.map((a) => a.apparatus_type);
         const sampleTypes = Object.keys(SAMPLE_APPARATUS_SKILLS);
         const merged = [...new Set([...fromApi, ...sampleTypes])];
         merged.sort();
@@ -312,7 +321,6 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
         ...settings,
         post_shift_validation: { ...settings.post_shift_validation, [field]: value },
       };
-      setSettings(updated);
       void saveSettings(updated);
     },
     [settings, saveSettings]
@@ -371,6 +379,15 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
     );
   }
 
+  const loadFailed = (retry: () => Promise<void>) => (
+    <div className="alert-danger flex flex-wrap items-center justify-between gap-3" role="alert">
+      <p>These settings could not be loaded, so they are not shown here.</p>
+      <button type="button" className="btn-secondary btn-sm" onClick={() => void retry()}>
+        Try again
+      </button>
+    </div>
+  );
+
   // Under Skills Testing the skill lists in Feedback Defaults and Apparatus
   // Skills feed a form section that is switched off. They stay editable, so a
   // department that switches back keeps its lists, but they say so rather
@@ -378,6 +395,11 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
   const skillsOff = trainingConfig ? !offersShiftSignoffs(trainingConfig.practical_skills_method ?? null) : false;
 
   const renderSection = () => {
+    if (activeSection === 'post-shift') {
+      if (settingsFailed) return loadFailed(loadSettings);
+    } else if (trainingFailed) {
+      return loadFailed(loadTrainingConfig);
+    }
     switch (activeSection) {
       case 'feature-toggles':
         return (
@@ -474,7 +496,6 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
                       ...settings,
                       authorship: e.target.checked ? 'shift_officer' : 'any_officer',
                     };
-                    setSettings(updated);
                     void saveSettings(updated);
                   }}
                   disabled={saving}
@@ -531,7 +552,10 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
                   </label>
 
                   <div>
-                    <label className="text-theme-text-primary mb-1 block text-sm font-medium">
+                    <label
+                      htmlFor="shift-report-validation-window"
+                      className="text-theme-text-primary mb-1 block text-sm font-medium"
+                    >
                       Validation window (hours after shift end)
                     </label>
                     <p className="text-theme-text-muted mb-2 text-xs">
@@ -541,11 +565,19 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
                       type="number"
                       min={1}
                       max={24}
-                      value={settings.post_shift_validation.validation_window_hours}
-                      onChange={(e) => {
-                        const val = parseInt(e.target.value, 10);
-                        if (val >= 1 && val <= 24) {
-                          updateValidation('validation_window_hours', val);
+                      id="shift-report-validation-window"
+                      value={windowHours}
+                      onChange={(e) => setWindowHours(e.target.value)}
+                      // Saved on leaving the box: saving each keystroke stored
+                      // the 1 of a 12 and locked the box before the 2.
+                      onBlur={() => {
+                        const saved = settings.post_shift_validation.validation_window_hours;
+                        const hours = Number(windowHours);
+                        if (windowHours.trim() === '' || !Number.isInteger(hours) || hours < 1 || hours > 24) {
+                          toast.error('Enter a whole number of hours from 1 to 24');
+                          setWindowHours(String(saved));
+                        } else if (hours !== saved) {
+                          updateValidation('validation_window_hours', hours);
                         }
                       }}
                       disabled={saving}
@@ -904,8 +936,8 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
         return (
           <div>
             <p className="text-theme-text-muted mb-4 text-sm">
-              Define the rating levels officers use when evaluating trainees. You can add, remove, rename, and reorder
-              levels. Each level gets a numeric value starting at 1.
+              Define the rating levels officers use when evaluating trainees. You can add, remove and rename levels,
+              from two up to five. Each level gets a numeric value starting at 1.
             </p>
 
             {/* Scale type */}
@@ -994,8 +1026,11 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
                             const updated = { ...ratingLabels };
                             delete updated[key];
                             const renumbered: Record<string, string> = {};
-                            Object.values(updated)
-                              .sort()
+                            // In level order: sorted by name, removing one level
+                            // shuffled what every other number meant.
+                            Object.keys(updated)
+                              .sort((a, b) => Number(a) - Number(b))
+                              .map((k) => updated[k] ?? '')
                               .forEach((v, i) => {
                                 renumbered[String(i + 1)] = v;
                               });
@@ -1004,6 +1039,7 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
                           disabled={Object.keys(ratingLabels).length <= 2}
                           className="text-theme-text-muted mobile-touch-target transition-colors hover:text-red-500 disabled:opacity-30"
                           title="Remove level"
+                          aria-label={`Remove level ${key}`}
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -1020,7 +1056,8 @@ export const ShiftReportsSettingsPanel: React.FC = () => {
                       [nextKey]: '',
                     }));
                   }}
-                  className="mobile-touch-target mt-2 gap-1 text-xs text-violet-600 hover:underline dark:text-violet-400"
+                  disabled={Object.keys(ratingLabels).length >= MAX_RATING_LEVELS}
+                  className="mobile-touch-target mt-2 gap-1 text-xs text-violet-600 hover:underline disabled:opacity-50 disabled:hover:no-underline dark:text-violet-400"
                 >
                   <Plus className="h-3 w-3" /> Add level
                 </button>

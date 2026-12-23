@@ -1,7 +1,7 @@
 import React from 'react';
 import { MessageSquare } from 'lucide-react';
 import { StarRating } from './StarRating';
-import { SKILL_SCORE_LABELS } from '../constants/shiftReportConstants';
+import { DEFAULT_COMPETENCY_LABELS } from '../constants/shiftReportConstants';
 import { callTypesAreOrgSlugs, summarizeCallTypes, useCallTypeLabels } from '../hooks/useCallTypeLabels';
 import type { ShiftCompletionReport } from '../../../types/training';
 
@@ -16,10 +16,19 @@ interface ReportContentDisplayProps {
    * fetch here.
    */
   scoreLabels?: Record<string, string>;
+  /** What the department calls the rating, and whether it is stars or named levels. */
+  ratingLabel?: string;
+  ratingScaleType?: string;
 }
 
-export const ReportContentDisplay: React.FC<ReportContentDisplayProps> = ({ report, scoreLabels }) => {
-  const labelFor = (score: number): string => scoreLabels?.[String(score)] ?? SKILL_SCORE_LABELS[score] ?? '';
+export const ReportContentDisplay: React.FC<ReportContentDisplayProps> = ({
+  report,
+  scoreLabels,
+  ratingLabel = 'Performance Rating',
+  ratingScaleType = 'stars',
+}) => {
+  const labelFor = (score: number): string =>
+    scoreLabels?.[String(score)] ?? DEFAULT_COMPETENCY_LABELS[String(score)] ?? '';
   // Only a count-only report holds slugs — filled in from the shift's own
   // tally rather than typed by an officer, and unreadable as `mutual_aid`. A
   // detailed report holds the officer's own wording and is shown as written.
@@ -28,10 +37,14 @@ export const ReportContentDisplay: React.FC<ReportContentDisplayProps> = ({ repo
     <div className="space-y-3">
       {report.performance_rating != null && report.performance_rating > 0 && (
         <div>
-          <p className="text-theme-text-secondary mb-1 text-xs font-semibold tracking-wider uppercase">
-            Performance Rating
-          </p>
-          <StarRating value={report.performance_rating} size="sm" />
+          <p className="text-theme-text-secondary mb-1 text-xs font-semibold tracking-wider uppercase">{ratingLabel}</p>
+          {ratingScaleType === 'stars' ? (
+            <StarRating value={report.performance_rating} size="sm" />
+          ) : (
+            <p className="text-theme-text-primary text-sm">
+              {labelFor(report.performance_rating) || `Level ${report.performance_rating}`}
+            </p>
+          )}
         </div>
       )}
 

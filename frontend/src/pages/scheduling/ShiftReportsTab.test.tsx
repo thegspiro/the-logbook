@@ -3,6 +3,7 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { formatTime } from '../../utils/dateFormatting';
 import { renderWithRouter } from '../../test/utils';
+import toast from 'react-hot-toast';
 import { ShiftReportsTab } from './ShiftReportsTab';
 import type { OfficerShiftAnalytics, ShiftCompletionReport } from '../../types/training';
 
@@ -21,6 +22,10 @@ const mockGetEvaluationRoster = vi.fn();
 const mockGetShift = vi.fn();
 const mockBatchCreate = vi.fn();
 const mockUpdateReport = vi.fn();
+const mockGetReport = vi.fn();
+const mockReviewReport = vi.fn();
+const mockBatchReview = vi.fn();
+const mockSubmitAll = vi.fn();
 const mockGetOrgSettings = vi.fn();
 const mockGetReviewAccess = vi.fn();
 let canManage = true;
@@ -39,6 +44,10 @@ vi.mock('../../services/api', () => ({
     getShiftCrewStatus: (...a: unknown[]) => mockGetShiftCrewStatus(...a) as unknown,
     batchCreateReports: (...a: unknown[]) => mockBatchCreate(...a) as unknown,
     updateReport: (...a: unknown[]) => mockUpdateReport(...a) as unknown,
+    getReport: (...a: unknown[]) => mockGetReport(...a) as unknown,
+    reviewReport: (...a: unknown[]) => mockReviewReport(...a) as unknown,
+    batchReviewReports: (...a: unknown[]) => mockBatchReview(...a) as unknown,
+    submitAllDrafts: (...a: unknown[]) => mockSubmitAll(...a) as unknown,
     getReviewAccess: (...a: unknown[]) => mockGetReviewAccess(...a) as unknown,
   },
   trainingModuleConfigService: {
@@ -205,14 +214,14 @@ describe('ShiftReportsTab — a member with no reports', () => {
     expect(await screen.findByRole('heading', { name: 'No shift reports yet' })).toBeInTheDocument();
     expect(screen.getByText(/When an officer files a report for a shift you worked/)).toBeInTheDocument();
     expect(screen.getByText(/A place to acknowledge it/)).toBeInTheDocument();
-    expect(screen.queryByText(/reviews each report before it is shared/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Each report is reviewed before it is shared with you/)).not.toBeInTheDocument();
   });
 
   it('says reports are reviewed first when the department requires review', async () => {
     mockGetConfig.mockResolvedValue({ report_review_required: true });
     renderWithRouter(<ShiftReportsTab />);
 
-    expect(await screen.findByText(/reviews each report before it is shared/)).toBeInTheDocument();
+    expect(await screen.findByText(/Each report is reviewed before it is shared with you/)).toBeInTheDocument();
   });
 });
 
@@ -1371,5 +1380,250 @@ describe('ShiftReportsTab opened by a dashboard staffing tile', () => {
 
     await waitFor(() => expect(mockGetOfficerAnalytics).toHaveBeenCalledWith('department'));
     expect(screen.queryByText(/Filtered to/)).not.toBeInTheDocument();
+  });
+});
+
+describe('ShiftReportsTab — full review 2026-12-23', () => {
+  const report = (overrides: Partial<ShiftCompletionReport> = {}): ShiftCompletionReport =>
+    ({
+      id: 'r1',
+      organization_id: 'org-1',
+      shift_id: 'sh1',
+      shift_date: '2026-12-20',
+      trainee_id: 'trainee-1',
+      trainee_name: 'Pat Doe',
+      officer_id: 'officer-9',
+      officer_name: 'Lee Officer',
+      hours_on_shift: 12,
+      calls_responded: 2,
+      call_types: [],
+      review_status: 'pending_review',
+      trainee_acknowledged: false,
+      created_at: '2026-12-21T00:00:00Z',
+      ...overrides,
+    }) as unknown as ShiftCompletionReport;
+
+  beforeEach(() => {
+    for (const mock of [
+      mockGetReport,
+      mockReviewReport,
+      mockBatchReview,
+      mockSubmitAll,
+      mockUpdateReport,
+      mockBatchCreate,
+    ])
+      mock.mockReset();
+    vi.spyOn(toast, 'error').mockImplementation(() => '');
+    vi.spyOn(toast, 'success').mockImplementation(() => '');
+  });
+
+  const open = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) =>
+    user.click(await screen.findByRole('button', { name }));
+
+  describe('a reviewer by the department role', () => {
+    beforeEach(() => {
+      canManage = false;
+      mockGetReviewAccess.mockResolvedValue({ can_review: true, by_role: true });
+    });
+
+    it('names the queue rather than calling it reports about them', async () => {
+      searchParams = new URLSearchParams('view=pending-review');
+      mockGetPendingReview.mockResolvedValue([report()]);
+      renderWithRouter(<ShiftReportsTab />);
+
+      expect(await screen.findByRole('heading', { name: 'Reports waiting for your review' })).toBeInTheDocument();
+      expect(screen.queryByText('Shift reports about you')).not.toBeInTheDocument();
+    });
+
+    it('shows why a report was flagged and lets them review it again', async () => {
+      const user = userEvent.setup();
+      searchParams = new URLSearchParams('view=flagged');
+      mockGetFlagged.mockResolvedValue([report({ review_status: 'flagged', reviewer_notes: 'Which hose?' })]);
+      renderWithRouter(<ShiftReportsTab />);
+
+      await open(user, /Pat Doe/);
+
+      expect(screen.getByText('Which hose?')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Re-Review Report' })).toBeInTheDocument();
+    });
+  });
+
+  it('prints the report on its own page, not the list on screen', async () => {
+    const user = userEvent.setup();
+    mockGetByOfficer.mockResolvedValue([report({ officer_id: 'user-1' })]);
+    renderWithRouter(<ShiftReportsTab />);
+
+    await open(user, /Pat Doe/);
+
+    expect(screen.getByRole('link', { name: 'Print Report' })).toHaveAttribute(
+      'href',
+      '/scheduling/shift-reports/print?id=r1'
+    );
+  });
+
+  describe('a report a notice links to', () => {
+    beforeEach(() => {
+      searchParams = new URLSearchParams('report=r1');
+    });
+
+    it('is shown when the list it opens on does not hold it', async () => {
+      mockGetReport.mockResolvedValue(report({ review_status: 'approved', areas_for_improvement: 'Hose work' }));
+      renderWithRouter(<ShiftReportsTab />);
+
+      expect(await screen.findByRole('heading', { name: 'The report you were sent to' })).toBeInTheDocument();
+      expect(screen.getByText('Hose work')).toBeInTheDocument();
+      expect(mockGetReport).toHaveBeenCalledWith('r1');
+    });
+
+    it('is not repeated when the list holds it', async () => {
+      mockGetReport.mockResolvedValue(report());
+      mockGetByOfficer.mockResolvedValue([report()]);
+      renderWithRouter(<ShiftReportsTab />);
+
+      expect(await screen.findByRole('button', { name: /Pat Doe/ })).toBeInTheDocument();
+      await waitFor(() => expect(mockGetReport).toHaveBeenCalled());
+      expect(screen.getAllByRole('button', { name: /Pat Doe/ })).toHaveLength(1);
+    });
+
+    it('says so when it cannot be opened', async () => {
+      mockGetReport.mockRejectedValue(new Error('404'));
+      renderWithRouter(<ShiftReportsTab />);
+
+      expect(await screen.findByText(/The report you were sent to could not be opened/)).toBeInTheDocument();
+    });
+  });
+
+  describe('a report flagged back to the officer who filed it', () => {
+    beforeEach(() => {
+      canManage = false;
+      searchParams = new URLSearchParams('report=r1');
+      mockGetReport.mockResolvedValue(
+        report({
+          officer_id: 'user-1',
+          review_status: 'flagged',
+          reviewer_notes: 'Which hose?',
+          officer_narrative: 'ok',
+        })
+      );
+    });
+
+    const revise = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(await screen.findByRole('button', { name: 'Revise Report' }));
+      await user.type(screen.getByLabelText('Officer Narrative'), ' then');
+      await user.click(screen.getByRole('button', { name: 'Save and Send for Review' }));
+    };
+
+    it('shows the comment and can be revised, leaving its status to the server', async () => {
+      const user = userEvent.setup();
+      mockUpdateReport.mockResolvedValue(report({ review_status: 'pending_review' }));
+      renderWithRouter(<ShiftReportsTab />);
+
+      expect(await screen.findByText('Which hose?')).toBeInTheDocument();
+      await revise(user);
+
+      const [id, sent] = mockUpdateReport.mock.calls[0] as [string, Record<string, unknown>];
+      expect(id).toBe('r1');
+      expect(sent.officer_narrative).toBe('ok then');
+      expect(sent).not.toHaveProperty('review_status');
+      expect(toast.success).toHaveBeenCalledWith('Report revised and sent back for review');
+    });
+
+    it('says when nothing was changed and it is still flagged', async () => {
+      const user = userEvent.setup();
+      mockUpdateReport.mockResolvedValue(report({ review_status: 'flagged' }));
+      renderWithRouter(<ShiftReportsTab />);
+      await revise(user);
+
+      expect(toast.error).toHaveBeenCalledWith('Nothing was changed, so the report is still flagged');
+    });
+  });
+
+  it('keeps the review queue while reports wait in it after review was switched off', async () => {
+    mockGetConfig.mockResolvedValue({ report_review_required: false });
+    mockGetPendingReview.mockResolvedValue([report()]);
+    renderWithRouter(<ShiftReportsTab />);
+
+    expect(await screen.findByRole('button', { name: 'Review Queue' })).toBeInTheDocument();
+  });
+
+  it('keeps the fields when a report is flagged rather than approved', async () => {
+    const user = userEvent.setup();
+    searchParams = new URLSearchParams('view=pending-review');
+    mockGetPendingReview.mockResolvedValue([report()]);
+    mockReviewReport.mockResolvedValue({});
+    renderWithRouter(<ShiftReportsTab />);
+    await open(user, /Pat Doe/);
+    await user.click(screen.getByRole('button', { name: 'Review Report' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Officer Narrative' }));
+    await user.type(screen.getByLabelText('Reviewer Comment'), 'Say more');
+    await user.click(screen.getByRole('button', { name: 'Flag for Revision' }));
+
+    expect(mockReviewReport).toHaveBeenCalledWith('r1', {
+      review_status: 'flagged',
+      reviewer_notes: 'Say more',
+      redact_fields: undefined,
+    });
+  });
+
+  it('says how many reports in a batch could not be reviewed', async () => {
+    const user = userEvent.setup();
+    searchParams = new URLSearchParams('view=pending-review');
+    mockGetPendingReview.mockResolvedValue([report(), report({ id: 'r2' })]);
+    mockBatchReview.mockResolvedValue({ reviewed: 1, failed: 1 });
+    renderWithRouter(<ShiftReportsTab />);
+    await user.click(await screen.findByRole('checkbox', { name: /Select all/ }));
+    await user.click(screen.getByRole('button', { name: 'Approve Selected' }));
+
+    expect(toast.error).toHaveBeenCalledWith('1 report approved. 1 could not be approved');
+  });
+
+  describe('drafts', () => {
+    beforeEach(() => {
+      searchParams = new URLSearchParams('view=drafts');
+    });
+
+    it('offers to submit only the drafts that are the viewer’s own', async () => {
+      mockGetDraftReports.mockResolvedValue([
+        report({ review_status: 'draft', officer_id: 'user-1' }),
+        report({ id: 'r2', review_status: 'draft' }),
+      ]);
+      renderWithRouter(<ShiftReportsTab />);
+
+      expect(await screen.findByRole('button', { name: 'Submit My Drafts (1)' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Submit All Drafts' })).not.toBeInTheDocument();
+    });
+
+    it('does not report success when some drafts stayed behind', async () => {
+      const user = userEvent.setup();
+      mockGetDraftReports.mockResolvedValue([report({ review_status: 'draft', officer_id: 'user-1' })]);
+      mockSubmitAll.mockResolvedValue({ submitted: 1, total: 3 });
+      renderWithRouter(<ShiftReportsTab />);
+      await user.click(await screen.findByRole('button', { name: 'Submit All Drafts' }));
+
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Submitted 1 of 3 drafts'));
+    });
+
+    it('asks for the rating on the department’s scale and leaves out switched-off sections', async () => {
+      const user = userEvent.setup();
+      mockGetConfig.mockResolvedValue({
+        rating_scale_type: 'competency',
+        rating_scale_labels: { '1': 'Not yet', '2': 'Ready' },
+        form_show_officer_narrative: false,
+        form_show_areas_of_strength: false,
+      });
+      mockGetDraftReports.mockResolvedValue([
+        report({ review_status: 'draft', officer_id: 'user-1', areas_of_strength: 'Calm' }),
+      ]);
+      renderWithRouter(<ShiftReportsTab />);
+      await open(user, /Pat Doe/);
+      await user.click(screen.getByRole('button', { name: 'Complete Draft' }));
+
+      expect(screen.getByRole('button', { name: 'Ready' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: '5 stars' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Officer Narrative')).not.toBeInTheDocument();
+      // Switched off, but it holds something: it stays so it can be cleared.
+      expect(screen.getByLabelText('Areas of Strength')).toHaveValue('Calm');
+    });
   });
 });

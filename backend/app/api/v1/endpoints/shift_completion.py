@@ -678,21 +678,21 @@ async def submit_all_drafts(
     )
 
     submitted = 0
-    failed = 0
     manages = _manages_training(current_user)
+    own_drafts = []
     for draft in drafts:
         if draft.officer_id != str(current_user.id):
             continue
         # Without training.manage, only drafts on a shift the caller is the
         # Shift Officer of: a draft assigned to someone who has since lost
         # the permission and the officer seat is not theirs to release.
-        if not manages and not await _is_officer_of_shift(
-            db, current_user, draft.shift_id
-        ):
-            continue
+        if manages or await _is_officer_of_shift(db, current_user, draft.shift_id):
+            own_drafts.append((str(draft.id), draft.shift_date))
+
+    for draft_id, shift_date in own_drafts:
         try:
             await service.update_report(
-                report_id=draft.id,
+                report_id=draft_id,
                 organization_id=(current_user.organization_id),
                 officer_id=str(current_user.id),
                 updates={
@@ -700,8 +700,13 @@ async def submit_all_drafts(
                 },
             )
             submitted += 1
-        except ValueError:
-            failed += 1
+        except ValueError as exc:
+            logger.warning(
+                "Draft shift report {} for {} was not submitted: {}",
+                draft_id,
+                shift_date,
+                exc,
+            )
 
     if submitted > 0:
         await log_audit_event(
@@ -711,7 +716,7 @@ async def submit_all_drafts(
             severity="info",
             event_data={
                 "submitted_count": submitted,
-                "total_drafts": len(drafts),
+                "total_drafts": len(own_drafts),
                 "target_status": target_status,
             },
             user_id=str(current_user.id),
@@ -720,7 +725,7 @@ async def submit_all_drafts(
 
     return {
         "submitted": submitted,
-        "total": len(drafts),
+        "total": len(own_drafts),
     }
 
 
@@ -880,7 +885,12 @@ async def acknowledge_report(
         user_id=str(current_user.id),
         username=current_user.username,
     )
-    return report
+    # The same view the trainee reads it in: the stored report also carries the
+    # reviewer's notes and whatever else the department keeps from trainees.
+    config = await TrainingModuleConfigService(db).get_config(
+        current_user.organization_id
+    )
+    return _trainee_view(report, config.to_visibility_dict())
 
 
 @router.post(
@@ -923,7 +933,9 @@ async def review_report(
         event_data={
             "report_id": report_id,
             "review_status": review.review_status,
-            "redacted_fields": review.redact_fields,
+            "redacted_fields": (
+                review.redact_fields if review.review_status == "approved" else None
+            ),
             "trainee_id": report.trainee_id,
         },
         user_id=str(current_user.id),
