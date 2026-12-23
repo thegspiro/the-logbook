@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**478 tables · 7235 columns · 1582 foreign keys**
+**478 tables · 7236 columns · 1582 foreign keys**
 
 ---
 
@@ -353,7 +353,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`finance_qb_chart_accounts`](#finance_qb_chart_accounts) | `QuickBooksChartAccount` | 6 | One account of the department's QuickBooks chart of accounts, as the |
 | [`fiscal_years`](#fiscal_years) | `FiscalYear` | 21 | Fiscal year definition for the organization |
 | [`grant_cover_approvals`](#grant_cover_approvals) | `GrantCoverApproval` | 11 | The owner's decision on using a department line to cover a grant overrun. |
-| [`member_dues`](#member_dues) | `MemberDues` | 20 | Individual member dues payment record |
+| [`member_dues`](#member_dues) | `MemberDues` | 21 | Individual member dues payment record |
 | [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 38 | Purchase request submitted by a member |
 | [`quickbooks_connections`](#quickbooks_connections) | `QuickBooksConnection` | 18 | A department's connection to its QuickBooks Online company. |
 | [`quickbooks_postings`](#quickbooks_postings) | `QuickBooksPosting` | 18 | One payment's journey to QuickBooks Online as a Purchase. |
@@ -5791,6 +5791,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `dues_schedule_id` | VARCHAR(36) | no | FK, IDX |  | → `dues_schedules.id` ON DELETE CASCADE |
 | `user_id` | VARCHAR(36) | no | FK, IDX |  | → `users.id` ON DELETE CASCADE |
+| `billing_period` | VARCHAR(10) | no |  |  |  |
 | `amount_due` | NUMERIC(12, 2) | no |  |  |  |
 | `amount_paid` | NUMERIC(12, 2) | no |  | `0` |  |
 | `status` | ENUM(`pending`, `paid`, `partial`, `overdue`, `waived`, `exempt`) | no |  | `'pending'` |  |
@@ -5816,7 +5817,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Constraints**
 
-- UNIQUE `uq_member_dues_schedule_user` (`dues_schedule_id`, `user_id`)
+- UNIQUE `uq_member_dues_schedule_user_period` (`dues_schedule_id`, `user_id`, `billing_period`)
 
 ### `purchase_requests`
 

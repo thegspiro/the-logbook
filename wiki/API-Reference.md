@@ -1158,6 +1158,8 @@ POST   /api/v1/finance/dues/{dues_id}/unwaive    # Reverse a waiver; reason requ
 POST   /api/v1/finance/dues/{dues_id}/exempt     # Mark a member's dues exempt; reason required (finance.manage)
 POST   /api/v1/finance/dues/{dues_id}/unexempt   # Remove the exemption; reason required (finance.manage)
 GET    /api/v1/finance/my-dues                   # The caller's own dues, balances, late fees and payments (any member)
+GET    /api/v1/finance/dues-schedules/{schedule_id}/periods   # Periods the schedule can bill now (finance.manage)
+POST   /api/v1/finance/dues-schedules/{schedule_id}/generate  # Bill members for one period; optional body {"period": "2027-Q2"} (finance.manage)
 GET    /api/v1/finance/dues-schedules/membership-type-options  # Tiers a schedule may target (finance.manage)
 ```
 

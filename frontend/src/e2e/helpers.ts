@@ -5458,6 +5458,7 @@ const routes = ({
         organizationId: 'e2e-org',
         duesScheduleId: 'e2e-dues-schedule',
         userId: `${id}-member`,
+        billingPeriod: '2026',
         amountDue: '150.00',
         amountPaid,
         status,
@@ -5486,6 +5487,13 @@ const routes = ({
         createdAt: '2026-01-02T15:00:00Z',
         updatedAt: '2026-01-02T15:00:00Z',
       },
+    ],
+  ],
+  [
+    '**/api/v1/finance/dues-schedules/*/periods',
+    () => [
+      { key: '2026', label: '2026', dueDate: '2026-03-01T05:00:00Z', membersBilled: 4, suggested: false },
+      { key: '2027', label: '2027', dueDate: '2027-03-01T05:00:00Z', membersBilled: 0, suggested: true },
     ],
   ],
   [

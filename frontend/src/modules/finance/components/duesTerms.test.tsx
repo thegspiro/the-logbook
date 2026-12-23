@@ -71,10 +71,13 @@ beforeEach(() => {
 });
 
 describe('the schedule form', () => {
-  it('says a schedule bills each member once, whatever its frequency', () => {
+  it('says how a schedule bills its later periods', () => {
     render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
     expect(screen.getByLabelText(/^Frequency/)).toHaveAccessibleDescription(
-      'A label for the list. Each schedule bills a member once, so add another schedule for the next period.'
+      'How often members owe it. Generate dues once each period; it is fixed once members have been billed.'
+    );
+    expect(screen.getByLabelText(/^Due date/)).toHaveAccessibleDescription(
+      'When the first period is due. Later periods fall due on the same day of the month.'
     );
   });
 
@@ -187,6 +190,7 @@ describe('the payment history', () => {
     organizationId: 'org',
     duesScheduleId: 'sch-1',
     userId: 'u-terry',
+    billingPeriod: '2027',
     amountDue: '120.00',
     amountPaid: '40.00',
     status: 'partial',

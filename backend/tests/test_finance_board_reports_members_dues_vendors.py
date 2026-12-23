@@ -226,6 +226,7 @@ class TestDuesDelinquency:
             return MemberDues(
                 organization_id=member.organization_id,
                 dues_schedule_id=(on or own).id,
+                billing_period="2027",
                 user_id=member.id,
                 amount_due=Decimal(amount_due),
                 amount_paid=Decimal(amount_paid),

@@ -1368,11 +1368,22 @@ export interface DuesSchedule {
   updatedAt: string;
 }
 
+/** A period a dues schedule can bill now. */
+export interface DuesPeriod {
+  key: string;
+  label: string;
+  dueDate: string;
+  membersBilled: number;
+  suggested: boolean;
+}
+
 export interface MemberDues {
   id: string;
   organizationId: string;
   duesScheduleId: string;
   userId: string;
+  /** "2027", "2027-H1", "2027-Q2" or "2027-03", by the schedule's frequency. */
+  billingPeriod: string;
   amountDue: MonetaryAmount;
   amountPaid: MonetaryAmount;
   status: DuesStatus;

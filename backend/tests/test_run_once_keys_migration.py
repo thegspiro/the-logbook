@@ -392,7 +392,8 @@ class TestMedicalScreeningFolder:
 @pytest.mark.parametrize(
     ("model", "columns"),
     [
-        (MemberDues, ("dues_schedule_id", "user_id")),
+        # The period joined this key later (5b7e19c4d2a8).
+        (MemberDues, ("dues_schedule_id", "user_id", "billing_period")),
         (Candidate, ("election_id", "user_id", "position")),
         (ManualBallotBatch, ("election_id", "client_batch_key")),
         (ExternalShiftHours, ("user_id", "client_request_id")),

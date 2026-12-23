@@ -139,6 +139,7 @@ async def _schedule_with_two_members(db):
         row = MemberDues(
             organization_id=org,
             dues_schedule_id=schedule.id,
+            billing_period="2027",
             user_id=await _user(db, org),
             amount_due=Decimal("100.00"),
             amount_paid=Decimal("0"),
