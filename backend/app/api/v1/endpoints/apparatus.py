@@ -1201,6 +1201,9 @@ async def list_operators(
     apparatus_id: str | None = Query(None, description="Filter by apparatus"),
     user_id: str | None = Query(None, description="Filter by user"),
     is_active: bool | None = Query(True, description="Filter by active status"),
+    include_inactive: bool = Query(
+        False, description="List every operator, active or not"
+    ),
     pagination: PaginationParams = Depends(),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
@@ -1218,7 +1221,7 @@ async def list_operators(
         organization_id=current_user.organization_id,
         apparatus_id=apparatus_id,
         user_id=user_id,
-        is_active=is_active,
+        is_active=None if include_inactive else is_active,
         skip=pagination.skip,
         limit=pagination.limit,
     )

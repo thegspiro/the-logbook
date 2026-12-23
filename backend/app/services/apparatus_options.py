@@ -32,7 +32,11 @@ async def department_apparatus_options(
         from app.models.apparatus import ApparatusType
 
         result = await db.execute(
-            select(FullApparatus, ApparatusType.name.label("type_name"))
+            select(
+                FullApparatus,
+                ApparatusType.name.label("type_name"),
+                ApparatusType.code.label("type_code"),
+            )
             .join(
                 ApparatusType,
                 FullApparatus.apparatus_type_id == ApparatusType.id,
@@ -42,13 +46,16 @@ async def department_apparatus_options(
             .where(FullApparatus.is_archived.is_(False))
             .order_by(FullApparatus.unit_number)
         )
-        for apparatus, type_name in result.all():
+        for apparatus, type_name, type_code in result.all():
             options.append(
                 ApparatusOption(
                     id=apparatus.id,
                     name=apparatus.name or apparatus.unit_number,
                     unit_number=apparatus.unit_number,
-                    apparatus_type=(type_name or "other").lower(),
+                    # The code, which checklists and shift templates are matched
+                    # on (ApparatusRef.type_slug): "Ladder/Aerial" is stored
+                    # as "ladder", so its lowercased name matched nothing.
+                    apparatus_type=type_code or (type_name or "other").lower(),
                     source="apparatus",
                     positions=normalize_stored_positions(apparatus.crew_positions),
                     min_staffing=apparatus.min_staffing,
