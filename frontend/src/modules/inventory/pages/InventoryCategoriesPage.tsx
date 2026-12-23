@@ -399,10 +399,12 @@ const InventoryCategoriesPage: React.FC = () => {
                   </span>
                 )}
               </div>
-              {cat.low_stock_threshold != null && cat.low_stock_threshold > 0 && (
+              {cat.low_stock_threshold != null && (
                 <div className="border-theme-surface-border mt-auto flex items-center gap-1.5 border-t pt-2 text-xs text-amber-900 dark:text-amber-300">
                   <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                  Low stock alert at {cat.low_stock_threshold} items
+                  {cat.low_stock_threshold === 0
+                    ? 'Low stock alert when none are left'
+                    : `Low stock alert at ${cat.low_stock_threshold} item${cat.low_stock_threshold === 1 ? '' : 's'}`}
                 </div>
               )}
             </div>
@@ -589,7 +591,7 @@ const ToggleSwitch: React.FC<ToggleSwitchProps> = ({ id, label, checked, onChang
         onChange={(e) => onChange(e.target.checked)}
         className="peer sr-only"
       />
-      <div className="bg-theme-surface-border h-5 w-9 rounded-full transition-colors peer-checked:bg-blue-500" />
+      <div className="bg-theme-surface-border h-5 w-9 rounded-full transition-colors peer-checked:bg-blue-500 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-500 peer-focus-visible:ring-offset-2" />
       <div className="absolute top-0.5 left-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4 dark:bg-gray-200" />
     </div>
   </label>

@@ -17,6 +17,7 @@ const mockGetItemColors = vi.fn();
 const mockPinItem = vi.fn();
 const mockUnpinItem = vi.fn();
 const mockReorderItemPins = vi.fn();
+const mockGetItemPins = vi.fn();
 const mockExportItemsCsv = vi.fn();
 const mockUpdateVariantGroup = vi.fn();
 
@@ -36,6 +37,7 @@ vi.mock('../../../services/api', () => ({
     updateItem: (...a: unknown[]) => mockUpdateItem(...a) as unknown,
     pinItem: (...a: unknown[]) => mockPinItem(...a) as unknown,
     unpinItem: (...a: unknown[]) => mockUnpinItem(...a) as unknown,
+    getItemPins: (...a: unknown[]) => mockGetItemPins(...a) as unknown,
     reorderItemPins: (...a: unknown[]) => mockReorderItemPins(...a) as unknown,
     exportItemsCsv: (...a: unknown[]) => mockExportItemsCsv(...a) as unknown,
     updateVariantGroup: (...a: unknown[]) => mockUpdateVariantGroup(...a) as unknown,
@@ -412,8 +414,37 @@ describe('InventoryItemsPage', () => {
     renderWithRouter(<InventoryItemsPage />);
     await screen.findAllByText('Cordless Drill');
 
+    // One tap must not retire: there is no way back from it.
     await user.click(screen.getByRole('button', { name: 'Retire' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(mockRetireItem).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Retire' }));
     await waitFor(() => expect(mockRetireItem).toHaveBeenCalledWith('it-1'));
+  });
+
+  it('says when selected items are not in the list on screen, before retiring them', async () => {
+    mockGetItems.mockResolvedValue({ items: [makeItem()], total: 1 });
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryItemsPage />);
+    await screen.findAllByText('Cordless Drill');
+    await user.click(screen.getByRole('checkbox', { name: /Cordless Drill/ }));
+    mockGetItems.mockResolvedValue({ items: [makeItem({ id: 'it-2', name: 'Halligan' })], total: 1 });
+    await user.type(screen.getByRole('textbox', { name: /Search/ }), 'hall');
+
+    expect(await screen.findByText('1 not in the list below')).toBeInTheDocument();
+  });
+
+  it('does not offer a status only a holding can give', async () => {
+    mockGetItems.mockResolvedValue({ items: [makeItem()], total: 1 });
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryItemsPage />);
+    await screen.findAllByText('Cordless Drill');
+    await user.click(screen.getByRole('checkbox', { name: /Cordless Drill/ }));
+    await user.click(screen.getByRole('button', { name: /Change Status/ }));
+
+    const select = await screen.findByLabelText('New status');
+    expect(within(select).getByRole('option', { name: 'In Maintenance' })).toBeInTheDocument();
+    expect(within(select).queryByRole('option', { name: /Assigned|Checked Out|Loan/i })).not.toBeInTheDocument();
   });
 });
 
@@ -856,6 +887,8 @@ describe('InventoryItemsPage — pinned shortlist', () => {
     mockPinItem.mockResolvedValue({ id: 'pin-1', item_id: 'it-ladder', position: 2 });
     mockUnpinItem.mockResolvedValue(undefined);
     mockReorderItemPins.mockResolvedValue([]);
+    mockGetItemPins.mockReset();
+    mockGetItemPins.mockResolvedValue([{ item_id: 'it-polo' }, { item_id: 'it-boots' }]);
     mockCheckPermission.mockReturnValue(true);
   });
 
@@ -912,6 +945,15 @@ describe('InventoryItemsPage — pinned shortlist', () => {
     // A partial list is indistinguishable from a stale tab dropping a pin, so
     // the backend rejects one — the page must send the whole order.
     await waitFor(() => expect(mockReorderItemPins).toHaveBeenCalledWith(['it-boots', 'it-polo']));
+  });
+
+  it('keeps the pins a filter hides in the order it sends', async () => {
+    mockGetItemPins.mockResolvedValue([{ item_id: 'it-hidden' }, { item_id: 'it-polo' }, { item_id: 'it-boots' }]);
+    const user = userEvent.setup();
+    renderWithRouter(<InventoryItemsPage />);
+
+    await user.click(await screen.findByRole('button', { name: /Move Duty Boots up/i }));
+    await waitFor(() => expect(mockReorderItemPins).toHaveBeenCalledWith(['it-hidden', 'it-boots', 'it-polo']));
   });
 
   it('disables Move up on the first pinned row and Move down on the last', async () => {

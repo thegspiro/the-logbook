@@ -93,6 +93,12 @@ describe('InventoryCategoriesPage', () => {
     });
   });
 
+  it('says what a threshold of zero means', async () => {
+    mockGetCategories.mockResolvedValue([makeCategory({ low_stock_threshold: 0 })]);
+    renderWithRouter(<InventoryCategoriesPage />);
+    expect(await screen.findByText(/Low stock alert when none are left/)).toBeInTheDocument();
+  });
+
   it('shows empty state when no categories', async () => {
     mockGetCategories.mockResolvedValue([]);
     renderWithRouter(<InventoryCategoriesPage />);

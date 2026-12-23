@@ -270,7 +270,7 @@ describe('EquipmentRequestsPage', () => {
     await user.click(screen.getByText('Review'));
     const notesField = await screen.findByPlaceholderText(/Shown to the member on their request/);
     await user.type(notesField, 'Not available');
-    await user.click(screen.getByRole('button', { name: 'Deny' }));
+    await user.click(screen.getByRole('button', { name: 'Decline' }));
     await waitFor(() => {
       expect(mockReviewEquipmentRequest).toHaveBeenCalledWith('req-1', {
         status: 'denied',
@@ -827,6 +827,39 @@ describe('EquipmentRequestsPage', () => {
         notify_member: false,
       });
     });
+    // The list is read again now, not only once the item is issued: closing the
+    // second dialog left the approved request reading Pending.
+    await waitFor(() => expect(mockGetEquipmentRequests).toHaveBeenCalledTimes(2));
+  });
+
+  it('names a restriction in words and explains the disabled button only when it is disabled', async () => {
+    const user = userEvent.setup();
+    mockGetEquipmentRequests.mockResolvedValue({
+      requests: [
+        makeRequest({
+          item_id: 'item-9',
+          requested_item: {
+            tracking_type: 'individual',
+            status: 'available',
+            available_quantity: 1,
+            min_rank_order: 3,
+            restricted_to_positions: ['quartermaster'],
+            min_rank_name: 'Captain',
+            restricted_position_names: ['Quartermaster'],
+          },
+        }),
+      ],
+      total: 1,
+      skip: 0,
+      limit: 25,
+    });
+    renderWithRouter(<EquipmentRequestsPage />);
+    await user.click(await screen.findByText('Review'));
+
+    expect(screen.getByText(/Captain or above, or position: Quartermaster/)).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: /Approve & fulfill now/ });
+    await waitFor(() => expect(button).toBeEnabled());
+    expect(button).not.toHaveAttribute('title');
   });
 
   it('displays fulfillment details for fulfilled requests', async () => {
@@ -837,7 +870,7 @@ describe('EquipmentRequestsPage', () => {
     });
     renderWithRouter(<EquipmentRequestsPage />);
     await waitFor(() => {
-      expect(screen.getByText(/Fulfilled via issuance/)).toBeInTheDocument();
+      expect(screen.getByText(/Handed over by issuance/)).toBeInTheDocument();
     });
     expect(screen.queryByText('Fulfill')).not.toBeInTheDocument();
   });
@@ -849,8 +882,8 @@ describe('EquipmentRequestsPage', () => {
       ],
     });
     renderWithRouter(<EquipmentRequestsPage />);
-    expect(await screen.findByText(/Fulfilled via temporary loan/)).toBeInTheDocument();
-    expect(screen.queryByText(/Fulfilled via checkout/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/Handed over by temporary loan/)).toBeInTheDocument();
+    expect(screen.queryByText(/Handed over by checkout/)).not.toBeInTheDocument();
   });
 });
 
@@ -886,6 +919,16 @@ describe('EquipmentRequestsPage — opened from the attention queue', () => {
     renderWithRouter(<EquipmentRequestsPage />);
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('loads what a linked request can be issued with, as the list button does', async () => {
+    mockGetEquipmentRequests.mockResolvedValue({ requests: [onPageOne], total: 1, skip: 0, limit: 25 });
+    mockGetFulfillmentOptions.mockResolvedValue(fulfillmentOptions({ can_fulfill_now: true }));
+    window.history.pushState({}, '', '/inventory/admin/requests?request=req-1');
+    renderWithRouter(<EquipmentRequestsPage />);
+
+    await screen.findByRole('dialog');
+    await waitFor(() => expect(screen.getByRole('button', { name: /Approve & fulfill now/ })).toBeEnabled());
   });
 
   it('turns to the page holding a request the first page does not carry', async () => {

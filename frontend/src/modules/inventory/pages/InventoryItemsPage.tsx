@@ -1481,7 +1481,12 @@ const InventoryItemsPage: React.FC = () => {
     try {
       // Every pinned id, not just the ones that moved — the backend rejects a
       // partial list rather than guessing which pins were dropped.
-      await inventoryService.reorderItemPins(next);
+      // The list on screen may be filtered, so the pins it leaves out are read
+      // back and keep their places around the ones that moved.
+      const all = (await inventoryService.getItemPins()).map((pin) => pin.item_id);
+      const shown = new Set(next);
+      const queue = next.filter((id) => all.includes(id));
+      await inventoryService.reorderItemPins(all.map((id) => (shown.has(id) ? (queue.shift() ?? id) : id)));
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to reorder pinned items'));
       // Reload rather than restore a local snapshot. The rejection this path
@@ -1569,6 +1574,15 @@ const InventoryItemsPage: React.FC = () => {
   const selectionIsAllMatching =
     allMatching !== null && allMatching.ids.length === selIds.size && allMatching.ids.every((id) => selIds.has(id));
 
+  // A selection outlives a filter change, so an officer can gather items from
+  // several searches; an action on it has to say what it covers off screen.
+  const offListCount = useMemo(() => {
+    const listed = new Set(items.map((i) => i.id));
+    return Array.from(selIds).filter((id) => !listed.has(id)).length;
+  }, [items, selIds]);
+  const selectionOffList =
+    offListCount > 0 ? `${offListCount} of them ${offListCount === 1 ? 'is' : 'are'} not in the list below. ` : '';
+
   /* ---- bulk ops ---- */
   const printLabels = () =>
     void navigate(
@@ -1604,7 +1618,7 @@ const InventoryItemsPage: React.FC = () => {
     if (
       !(await confirm({
         title: 'Retire items',
-        message: `Retire ${selIds.size} item(s)? This cannot be undone.`,
+        message: `Retire ${selIds.size} item(s)? ${selectionOffList}This cannot be undone.`,
         confirmLabel: 'Retire',
         cancelLabel: 'Keep them',
       }))
@@ -1725,7 +1739,16 @@ const InventoryItemsPage: React.FC = () => {
     void loadItems(true);
     void loadSummary();
   };
-  const retireOne = (it: InventoryItem) => {
+  const retireOne = async (it: InventoryItem) => {
+    if (
+      !(await confirm({
+        title: 'Retire item',
+        message: `Retire ${it.name}? This cannot be undone.`,
+        confirmLabel: 'Retire',
+        cancelLabel: 'Keep it',
+      }))
+    )
+      return;
     void inventoryService
       .retireItem(it.id)
       .then(() => {
@@ -2306,6 +2329,9 @@ const InventoryItemsPage: React.FC = () => {
           <span className="text-theme-text-primary text-sm font-medium">
             {selectionIsAllMatching ? `All ${formatNumber(selIds.size)} matching selected` : `${selIds.size} selected`}
           </span>
+          {!selectionIsAllMatching && offListCount > 0 && (
+            <span className="text-theme-text-muted text-xs">{offListCount} not in the list below</span>
+          )}
           {!selectionIsAllMatching &&
             total > selIds.size &&
             (total <= MAX_LABEL_BATCH ? (
@@ -2402,7 +2428,9 @@ const InventoryItemsPage: React.FC = () => {
           </>
         }
       >
-        <p className="text-theme-text-secondary mb-3 text-sm">Set status for {selIds.size} item(s):</p>
+        <p className="text-theme-text-secondary mb-3 text-sm">
+          Set status for {selIds.size} item(s). {selectionOffList}
+        </p>
         <select
           className="form-input"
           value={bulkNewStatus}
@@ -2413,8 +2441,9 @@ const InventoryItemsPage: React.FC = () => {
           {/* Retiring is Retire's job alone -- the backend rejects a
               status/condition pair of retired through this generic PATCH
               path, so offering it here would deterministically 400. Use
-              the dedicated Retire action (above) instead. */}
-          {STATUS_OPTIONS.filter((s) => s.value !== 'retired').map((s) => (
+              the dedicated Retire action (above) instead. Assigned and
+              checked out come only from giving the item to a member. */}
+          {STATUS_OPTIONS.filter((s) => !['retired', 'assigned', 'checked_out'].includes(s.value)).map((s) => (
             <option key={s.value} value={s.value}>
               {s.label}
             </option>
@@ -2575,7 +2604,7 @@ const InventoryItemsPage: React.FC = () => {
             showStatus
             canManage={canManage}
             onEdit={openEdit}
-            onRetire={retireOne}
+            onRetire={(it) => void retireOne(it)}
             onTogglePin={(item) => void togglePin(item)}
             onMovePin={(id, to) => void movePin(id, to)}
             pinnedMode
@@ -2596,7 +2625,7 @@ const InventoryItemsPage: React.FC = () => {
             showStatus={false}
             canManage={canManage}
             onEdit={openEdit}
-            onRetire={retireOne}
+            onRetire={(it) => void retireOne(it)}
             onTogglePin={(item) => void togglePin(item)}
             truncated={hasMore}
             groupBy={loadedGroupBy}
@@ -2624,7 +2653,7 @@ const InventoryItemsPage: React.FC = () => {
             showStatus
             canManage={canManage}
             onEdit={openEdit}
-            onRetire={retireOne}
+            onRetire={(it) => void retireOne(it)}
             onTogglePin={(item) => void togglePin(item)}
             truncated={hasMore}
             groupBy={loadedGroupBy}

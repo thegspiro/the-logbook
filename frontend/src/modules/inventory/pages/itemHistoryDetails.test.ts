@@ -15,6 +15,12 @@ import { formatHistoryDetails } from './itemHistoryDetails';
 const TZ = 'America/New_York';
 
 describe('formatHistoryDetails', () => {
+  it('reads a stored condition or type as words', () => {
+    expect(formatHistoryDetails({ return_condition: 'out_of_service', assignment_type: 'permanent' }, 'UTC')).toBe(
+      'Return condition: Out of service · Assignment type: Permanent'
+    );
+  });
+
   it('formats a UTC instant in the organization timezone', () => {
     const line = formatHistoryDetails({ expected_return: '2026-08-20T23:40:15+00:00' }, TZ);
 

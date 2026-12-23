@@ -16,6 +16,8 @@ const mockGetLocations = vi.fn();
 const mockCheckPermission = vi.fn();
 const mockUnassignItem = vi.fn();
 const mockCreateTemporaryLoan = vi.fn();
+const mockCompleteDecon = vi.fn();
+const mockCreateExposure = vi.fn();
 
 vi.mock('../../../services/api', () => ({
   // Read by the Operations section strip in the page header.
@@ -31,6 +33,8 @@ vi.mock('../../../services/api', () => ({
     getNFPACompliance: (...a: unknown[]) => mockGetNFPACompliance(...a) as unknown,
     getExposureRecords: (...a: unknown[]) => mockGetExposureRecords(...a) as unknown,
     assignItem: vi.fn(),
+    completeExposureDecon: (...a: unknown[]) => mockCompleteDecon(...a) as unknown,
+    createExposureRecord: (...a: unknown[]) => mockCreateExposure(...a) as unknown,
     createTemporaryLoan: (...a: unknown[]) => mockCreateTemporaryLoan(...a) as unknown,
     unassignItem: (...a: unknown[]) => mockUnassignItem(...a) as unknown,
   },
@@ -130,6 +134,93 @@ describe('ItemDetailPage', () => {
     renderPage();
     expect((await screen.findAllByText('Thermal Camera')).length).toBeGreaterThan(0);
     expect(mockGetItem).toHaveBeenCalledWith('it-1');
+  });
+
+  describe('exposures', () => {
+    const nfpaCategory = {
+      id: 'cat-1',
+      name: 'Turnouts',
+      item_type: 'ppe',
+      nfpa_tracking_enabled: true,
+      requires_maintenance: false,
+    };
+    const exposure = {
+      id: 'exp-1',
+      item_id: 'it-1',
+      exposure_type: 'structure_fire',
+      exposure_date: '2026-01-10',
+      decon_required: true,
+      decon_completed: false,
+    };
+    beforeEach(() => {
+      mockGetItem.mockResolvedValue(makeItem({ category_id: 'cat-1' }));
+      mockGetCategories.mockResolvedValue([nfpaCategory]);
+      mockGetExposureRecords.mockReset();
+      mockGetExposureRecords.mockResolvedValue([exposure]);
+      mockCompleteDecon.mockReset();
+      mockCompleteDecon.mockResolvedValue({});
+      mockCreateExposure.mockReset();
+      mockCreateExposure.mockResolvedValue({});
+    });
+
+    it('closes a pending decontamination', async () => {
+      const user = userEvent.setup();
+      renderPage('/inventory/items/it-1?tab=exposures');
+      await user.click(await screen.findByRole('button', { name: 'Record decon done' }));
+      fireEvent.change(screen.getByLabelText('Date done'), { target: { value: '2026-01-12' } });
+      await user.type(screen.getByLabelText('Method (optional)'), 'Extractor');
+      await user.click(screen.getByRole('button', { name: 'Record' }));
+
+      await waitFor(() =>
+        expect(mockCompleteDecon).toHaveBeenCalledWith('it-1', 'exp-1', {
+          decon_completed_date: '2026-01-12',
+          decon_method: 'Extractor',
+        })
+      );
+      expect(mockGetExposureRecords).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not file decon as done once "required" is unticked', async () => {
+      const user = userEvent.setup();
+      renderPage('/inventory/items/it-1?tab=exposures');
+      await user.click(await screen.findByRole('button', { name: '+ Add Exposure' }));
+      const required = screen.getByRole('checkbox', { name: 'Decon required' });
+      await user.click(required);
+      await user.click(screen.getByRole('checkbox', { name: 'Decon completed' }));
+      fireEvent.change(screen.getByLabelText('Decon Completed Date'), { target: { value: '2026-01-12' } });
+      await user.click(required);
+      fireEvent.change(screen.getByLabelText('Exposure Date'), { target: { value: '2026-01-10' } });
+      await user.click(screen.getByRole('button', { name: 'Log Exposure' }));
+
+      await waitFor(() => expect(mockCreateExposure).toHaveBeenCalledTimes(1));
+      expect(mockCreateExposure.mock.calls[0]?.[1]).toMatchObject({
+        decon_required: false,
+        decon_completed: false,
+        decon_completed_date: undefined,
+      });
+    });
+
+    it('says a tab did not load instead of calling it empty', async () => {
+      mockGetExposureRecords.mockRejectedValueOnce(new Error('Network Error'));
+      renderPage('/inventory/items/it-1?tab=exposures');
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+      expect(screen.queryByText('No exposure records found.')).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows how many of a pool item are on hand whatever its type', async () => {
+    mockGetItem.mockResolvedValue(makeItem({ tracking_type: 'pool', quantity: 42, quantity_issued: 3 }));
+    renderPage();
+    expect(await screen.findByText('Qty On Hand')).toBeInTheDocument();
+    expect(screen.getByText('42')).toBeInTheDocument();
+  });
+
+  it('does not offer to assign an item that is not available', async () => {
+    mockGetItem.mockResolvedValue(makeItem({ status: 'in_maintenance' }));
+    renderPage();
+    expect(await screen.findByText('Not currently assigned')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Assign Item' })).not.toBeInTheDocument();
   });
 
   it('creates a check-in-able loan when the quartermaster chooses Temporary', async () => {
@@ -348,7 +439,7 @@ describe('ItemDetailPage', () => {
     });
     renderPage();
     await waitFor(() => expect(mockGetItemHistory).toHaveBeenCalledWith('it-1'));
-    expect(await screen.findByText('Temporary loaned to Engine 1')).toBeInTheDocument();
+    expect(await screen.findByText('Lent to Engine 1')).toBeInTheDocument();
   });
 
   // The history names everyone who has held the item and the server refuses it

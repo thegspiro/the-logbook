@@ -1186,7 +1186,7 @@ Needs the **Manage gear, uniforms and equipment** permission.
 3. Optionally type **Review Notes**. They are shown to the member on their
    request, for example why it was declined or when to expect it.
 4. Choose one:
-   - **Deny**
+   - **Decline**
    - **Approve for later fulfillment**
    - **Approve & fulfill now**. When it is greyed out, hovering it explains:
      _"Nothing matching is on hand to issue right now — approve it and fulfil
@@ -1285,10 +1285,9 @@ it is saved: the request stays **Approved** with nothing issued, and you can
 try again.
 
 The request then shows **Issued** and a line saying how and when, for example
-"Fulfilled via issuance on 8/11/2026"; a loan reads "Fulfilled via temporary
-loan" _(2026-12-12; it read "Fulfilled via checkout" before)_. The line does not name who fulfilled it
-or link to the record created. To trace it, find the issuance or loan by member
-and date.
+"Handed over by issuance on 8/11/2026"; a loan reads "Handed over by temporary
+loan". The line does not name who fulfilled it or link to the record created. To
+trace it, find the issuance or loan by member and date.
 
 Only **Approved** requests can be fulfilled, so the same request cannot be
 handed out twice by accident.
@@ -3079,6 +3078,10 @@ affected PPE item with **+ Add Exposure**. The Logbook records:
 - The exposure type and date
 - The incident number
 - Whether cleaning (decontamination) is needed, and whether it is done
+
+When the cleaning is done later, open the item's **Exposures** tab and select
+**Record decon done** on that exposure, then give the date and, if you like, the
+method. The date cannot be before the exposure or in the future.
 
 ### SCBA Fields (NFPA 1852)
 
