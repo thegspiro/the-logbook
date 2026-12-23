@@ -24,8 +24,8 @@ from app.schemas.training_program import ReminderConditions
 from app.services.struggling_member_service import StrugglingMemberService
 from app.utils.org_timezone import org_today
 from app.utils.reminder_conditions import (
+    due_warning_offset,
     normalize_reminder_conditions,
-    should_send_warning,
 )
 
 
@@ -88,26 +88,33 @@ class TestNormalization:
         ]
 
 
-class TestShouldSendWarning:
+class TestDueWarningOffset:
     CONDITIONS = {"days_before_deadline": [30, 7], "send_if_below_percentage": 100.0}
 
     def test_a_warning_day_sends(self):
-        assert should_send_warning(30, 10.0, self.CONDITIONS) is True
+        assert due_warning_offset(30, 10.0, self.CONDITIONS) == 30
 
-    def test_an_ordinary_day_does_not(self):
-        assert should_send_warning(29, 10.0, self.CONDITIONS) is False
+    def test_a_missed_day_is_still_that_step(self):
+        assert due_warning_offset(29, 10.0, self.CONDITIONS) == 30
+
+    def test_the_closest_step_wins(self):
+        assert due_warning_offset(6, 10.0, self.CONDITIONS) == 7
+
+    def test_nothing_before_the_first_step_or_after_the_date(self):
+        assert due_warning_offset(31, 10.0, self.CONDITIONS) is None
+        assert due_warning_offset(-1, 10.0, self.CONDITIONS) is None
 
     def test_a_member_on_track_is_left_alone(self):
         conditions = {"days_before_deadline": [30], "send_if_below_percentage": 40.0}
-        assert should_send_warning(30, 75.0, conditions) is False
+        assert due_warning_offset(30, 75.0, conditions) is None
 
     def test_a_member_behind_still_hears_about_it(self):
         conditions = {"days_before_deadline": [30], "send_if_below_percentage": 40.0}
-        assert should_send_warning(30, 25.0, conditions) is True
+        assert due_warning_offset(30, 25.0, conditions) == 30
 
     def test_no_progress_recorded_counts_as_behind(self):
         conditions = {"days_before_deadline": [30], "send_if_below_percentage": 40.0}
-        assert should_send_warning(30, None, conditions) is True
+        assert due_warning_offset(30, None, conditions) == 30
 
 
 class TestReminderConditionsSchema:
@@ -174,9 +181,9 @@ class TestSendDeadlineWarnings:
     async def test_a_configured_schedule_replaces_the_default(self):
         program = SimpleNamespace(
             warning_days_before=30,
-            reminder_conditions={"days_before_deadline": [60]},
+            reminder_conditions={"days_before_deadline": [10]},
         )
-        on_a_warning_day = _enrollment(60, 10.0, program)
+        on_a_warning_day = _enrollment(10, 10.0, program)
         on_the_old_default = _enrollment(30, 10.0, program)
         svc = self._service([on_a_warning_day, on_the_old_default])
 

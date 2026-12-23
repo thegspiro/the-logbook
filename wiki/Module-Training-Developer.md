@@ -308,8 +308,8 @@ list and renumber in one transaction.
 **Deadline reminders.** `reminder_conditions` takes `days_before_deadline`
 (an int or a list of non-negative ints) and `send_if_below_percentage`
 (0–100; members at or above it are not warned). Unset, the schedule is
-`warning_days_before` (default 30) plus 14- and 7-day follow-ups. The weekly
-`enrollment_deadline_warnings` task (Mondays 07:30) reads it per program.
+`warning_days_before` (default 30) plus 14- and 7-day follow-ups. The daily
+`enrollment_deadline_warnings` task (07:30) reads it per program.
 `milestone_threshold` is accepted and ignored — `ProgramMilestone` rows
 already fire progress-based notifications.
 

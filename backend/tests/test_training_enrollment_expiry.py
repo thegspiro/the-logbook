@@ -299,6 +299,8 @@ class TestExpiryIsScheduledDaily:
         assert TASK_INTERVALS_SECONDS["enrollment_expiry"] == 86400
         assert SCHEDULE["enrollment_expiry"]["frequency"] == "daily"
 
-    def test_the_warning_sweep_no_longer_expires_anything(self):
-        # The two were briefly one task; warnings stay weekly, expiry is daily.
-        assert TASK_INTERVALS_SECONDS["enrollment_deadline_warnings"] == 604800
+    def test_the_warning_sweep_runs_every_day_too(self):
+        # It was weekly while it warned only on the exact 30th, 14th and 7th
+        # day, so most members were never warned.
+        assert TASK_INTERVALS_SECONDS["enrollment_deadline_warnings"] == 86400
+        assert SCHEDULE["enrollment_deadline_warnings"]["frequency"] == "daily"

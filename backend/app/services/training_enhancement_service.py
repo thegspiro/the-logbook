@@ -58,6 +58,7 @@ from app.services.training_compliance import (
     HeldSession,
     KnowledgeTestCredits,
     MemberCompliance,
+    certification_record_matches,
     grade_members,
     load_compliance_grading,
     load_credited_shift_dates,
@@ -75,6 +76,7 @@ from app.services.training_waiver_service import WaiverPeriod, fetch_org_waivers
 from app.utils import streamed_query
 from app.utils.certification_currency import newest_per_card, not_renewed
 from app.utils.csv_export import SafeCsvChunks, collect_csv
+from app.utils.hours import round_hours_to_quarter, sum_hours_to_quarter
 from app.utils.model_updates import apply_updates
 from app.utils.org_scoping import (
     assert_all_in_org,
@@ -89,6 +91,7 @@ from app.utils.org_timezone import (
     today_in,
 )
 from app.utils.streamed_query import iter_row_batches
+from app.utils.training_labels import export_score, training_type_label
 
 
 def _stringify_uuids(data: dict) -> dict:
@@ -195,6 +198,16 @@ def _requirement_cells(
     return cells
 
 
+def _hours_text(hours: Optional[float]) -> str:
+    """Hours as the training screens show them: to the quarter hour. One
+    decimal place turned 2.25 h into 2.2."""
+    return f"{round_hours_to_quarter(hours):g}"
+
+
+def _counted(value: float, noun: str) -> str:
+    return f"{value:g} {noun}" if value == 1 else f"{value:g} {noun}s"
+
+
 class _PeriodTotals(NamedTuple):
     """A member's completed hours and record count inside a report period."""
 
@@ -220,7 +233,11 @@ async def _period_totals(
     rows = await db.execute(
         select(
             TrainingRecord.user_id,
-            func.coalesce(func.sum(TrainingRecord.hours_completed), 0),
+            # Each record to its quarter hour before adding, as the screens
+            # do, so the total equals the figures listed under it.
+            func.coalesce(
+                func.sum(func.floor(TrainingRecord.hours_completed * 4 + 0.5) / 4), 0
+            ),
             func.count(TrainingRecord.id),
         )
         .where(TrainingRecord.organization_id == organization_id)
@@ -391,6 +408,14 @@ class RecertificationService:
         for pathway in pathways:
             if not pathway.source_requirement_id:
                 continue
+            requirement = await self.db.scalar(
+                select(TrainingRequirement).where(
+                    TrainingRequirement.id == pathway.source_requirement_id,
+                    TrainingRequirement.organization_id == organization_id,
+                )
+            )
+            if requirement is None:
+                continue
 
             window_start = today + timedelta(days=pathway.renewal_window_days)
 
@@ -405,7 +430,11 @@ class RecertificationService:
                 .where(not_renewed())
             )
             result = await self.db.execute(expiring_query)
-            expiring_records = result.scalars().all()
+            expiring_records = [
+                record
+                for record in result.scalars().all()
+                if certification_record_matches(requirement, record)
+            ]
 
             for record in expiring_records:
                 # Check if a renewal task already exists
@@ -757,18 +786,15 @@ class InstructorQualificationService:
             .where(InstructorQualification.active.is_(True))
             .where(InstructorQualification.course_id == course_id)
         )
-        qual = result.scalar_one_or_none()
-        if not qual:
-            return False
-
-        # Check expiration on the department's calendar: a qualification is
-        # good through its expiration date, which in UTC ends hours early.
-        if qual.expiration_date and qual.expiration_date < await resolve_org_today(
-            self.db, organization_id
-        ):
-            return False
-
-        return True
+        # A member may hold several for one course (instructor and evaluator,
+        # or a renewed one beside the lapsed one); any current one is enough.
+        # Expiration is checked on the department's calendar: a qualification
+        # is good through its expiration date, which in UTC ends hours early.
+        today = await resolve_org_today(self.db, organization_id)
+        return any(
+            qual.expiration_date is None or qual.expiration_date >= today
+            for qual in result.scalars().all()
+        )
 
     async def get_qualified_instructors(
         self, course_id: str, organization_id: str
@@ -1151,12 +1177,15 @@ class XAPIService:
 
         for i, raw in enumerate(statements):
             try:
-                await self.ingest_statement(
-                    organization_id,
-                    raw,
-                    source_provider_id,
-                    _provider_validated=True,
-                )
+                # Its own savepoint: a statement the database refuses is
+                # undone alone, and the ones after it are still stored.
+                async with self.db.begin_nested():
+                    await self.ingest_statement(
+                        organization_id,
+                        raw,
+                        source_provider_id,
+                        _provider_validated=True,
+                    )
                 accepted += 1
             except Exception as e:
                 rejected += 1
@@ -1206,7 +1235,13 @@ class XAPIService:
                 user_id=stmt.user_id,
                 course_name=stmt.object_name or "External Course",
                 training_type="continuing_education",
-                status="completed",
+                # "Completed" says the member reached the end; success says
+                # whether they passed. A failed course credits nothing.
+                status=(
+                    TrainingStatus.FAILED
+                    if stmt.success is False
+                    else TrainingStatus.COMPLETED
+                ),
                 hours_completed=min(reported_hours, XAPI_MAX_CREDITED_HOURS),
                 completion_date=(
                     local_date(stmt.statement_timestamp, tz)
@@ -1400,7 +1435,7 @@ class ReportExportService:
                     row = [
                         f"{user.first_name} {user.last_name}",
                         user.email,
-                        f"{figures.hours:.1f}",
+                        _hours_text(figures.hours),
                         str(figures.records),
                     ]
                     row.extend(
@@ -1488,11 +1523,7 @@ class ReportExportService:
             )
 
             for r in records:
-                training_type = (
-                    r.training_type.value
-                    if hasattr(r.training_type, "value")
-                    else str(r.training_type)
-                )
+                training_type = training_type_label(r.training_type)
                 cert_cells = [
                     r.certification_number or "",
                     r.issuing_agency or "",
@@ -1504,10 +1535,10 @@ class ReportExportService:
                         r.course_code or "",
                         training_type,
                         str(r.completion_date) if r.completion_date else "",
-                        f"{r.hours_completed:.1f}" if r.hours_completed else "0",
-                        f"{r.credit_hours:.1f}" if r.credit_hours else "",
+                        _hours_text(r.hours_completed),
+                        _hours_text(r.credit_hours) if r.credit_hours else "",
                         *(cert_cells if include_certifications else []),
-                        f"{r.score:.1f}" if r.score else "",
+                        export_score(r.score),
                         r.instructor or "",
                         r.location or "",
                         sources[str(r.id)].label,
@@ -1896,7 +1927,7 @@ class ReportExportService:
                         ("Active requirements", len(requirement_names)),
                         (
                             "Training hours in period",
-                            f"{sum(r.hours for r in member_rows):.1f}",
+                            _hours_text(sum(r.hours for r in member_rows)),
                         ),
                         ("Unmet requirement cells", unmet),
                     ],
@@ -1939,7 +1970,7 @@ class ReportExportService:
                                     fit_width=member_w - 12,
                                 ),
                             ],
-                            pdf_num(f"{row.hours:.1f}"),
+                            pdf_num(_hours_text(row.hours)),
                             pdf_num(row.records),
                             *[
                                 pdf_cell(
@@ -1976,13 +2007,9 @@ class ReportExportService:
             rows.append(
                 {
                     "course": r.course_name or "",
-                    "type": (
-                        r.training_type.value
-                        if hasattr(r.training_type, "value")
-                        else str(r.training_type or "")
-                    ),
+                    "type": training_type_label(r.training_type),
                     "completed": str(r.completion_date) if r.completion_date else "",
-                    "hours": f"{r.hours_completed:.1f}" if r.hours_completed else "0",
+                    "hours": _hours_text(r.hours_completed),
                     "cert": r.certification_number or "",
                     "expires": str(r.expiration_date) if r.expiration_date else "",
                     "source": sources[str(r.id)].label,
@@ -2092,7 +2119,7 @@ class ReportExportService:
         rows = self._individual_rows(
             records, await record_sources(self.db, organization_id, records)
         )
-        total_hours = sum(r.hours_completed or 0 for r in records)
+        total_hours = sum_hours_to_quarter(r.hours_completed for r in records)
         period_label = (
             f"{start_date} to {end_date}"
             if start_date
@@ -2119,7 +2146,7 @@ class ReportExportService:
                 kpi_strip(
                     [
                         ("Completed records", len(rows)),
-                        ("Training hours", f"{total_hours:.1f}"),
+                        ("Training hours", _hours_text(total_hours)),
                     ],
                     width,
                 ),
@@ -2207,11 +2234,7 @@ class ReportExportService:
                 member_name = f"{user.first_name} {user.last_name}"
 
                 for r in records:
-                    training_type = (
-                        r.training_type.value
-                        if hasattr(r.training_type, "value")
-                        else str(r.training_type)
-                    )
+                    training_type = training_type_label(r.training_type)
                     writer.writerow(
                         [
                             member_name,
@@ -2220,12 +2243,12 @@ class ReportExportService:
                             r.course_code or "",
                             training_type,
                             str(r.completion_date) if r.completion_date else "",
-                            f"{r.hours_completed:.1f}" if r.hours_completed else "0",
-                            f"{r.credit_hours:.1f}" if r.credit_hours else "",
+                            _hours_text(r.hours_completed),
+                            _hours_text(r.credit_hours) if r.credit_hours else "",
                             r.certification_number or "",
                             r.issuing_agency or "",
                             str(r.expiration_date) if r.expiration_date else "",
-                            f"{r.score:.1f}" if r.score else "",
+                            export_score(r.score),
                             r.instructor or "",
                             r.location or "",
                             lookup.of(r).label,
@@ -2287,6 +2310,9 @@ class ReportExportService:
                 select(User)
                 .where(User.id.in_(list(records_by_user)))
                 .where(User.organization_id == organization_id)
+                # The members the combined CSV lists.
+                .where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))
+                .where(User.deleted_at.is_(None))
                 .order_by(User.last_name, User.first_name)
             )
             ordered_users = list(users_result.scalars().all())
@@ -2296,8 +2322,8 @@ class ReportExportService:
                 id=str(user.id),
                 name=f"{user.first_name} {user.last_name}",
                 rows=self._individual_rows(records_by_user[str(user.id)], sources),
-                hours=float(
-                    sum(r.hours_completed or 0 for r in records_by_user[str(user.id)])
+                hours=sum_hours_to_quarter(
+                    r.hours_completed for r in records_by_user[str(user.id)]
                 ),
             )
             for user in ordered_users
@@ -2338,8 +2364,8 @@ class ReportExportService:
                     bookmark(member.name, f"member-{member.id}"),
                     CondPageBreak(120),
                     section_heading(
-                        f"{member.name} · {len(member.rows)} records · "
-                        f"{member.hours:.1f} hours",
+                        f"{member.name} · {_counted(len(member.rows), 'record')} · "
+                        f"{_counted(member.hours, 'hour')}",
                         styles,
                     ),
                     *self._individual_table(member.rows, width, True, styles),
@@ -2407,11 +2433,7 @@ class ReportExportService:
 
                 buckets: Dict[tuple, Dict[str, float]] = {}
                 for r in records:
-                    training_type = (
-                        r.training_type.value
-                        if hasattr(r.training_type, "value")
-                        else str(r.training_type)
-                    )
+                    training_type = training_type_label(r.training_type)
                     category = (
                         category_names.get(str(r.category_id), "Uncategorized")
                         if r.category_id
@@ -2421,8 +2443,8 @@ class ReportExportService:
                         (category, training_type),
                         {"hours": 0.0, "credit": 0.0, "count": 0.0},
                     )
-                    bucket["hours"] += float(r.hours_completed or 0)
-                    bucket["credit"] += float(r.credit_hours or 0)
+                    bucket["hours"] += round_hours_to_quarter(r.hours_completed)
+                    bucket["credit"] += round_hours_to_quarter(r.credit_hours)
                     bucket["count"] += 1
 
                 member_name = f"{user.first_name} {user.last_name}"
@@ -2433,8 +2455,8 @@ class ReportExportService:
                             user.email,
                             category,
                             training_type,
-                            f"{agg['hours']:.1f}",
-                            f"{agg['credit']:.1f}",
+                            _hours_text(agg["hours"]),
+                            _hours_text(agg["credit"]),
                             str(int(agg["count"])),
                         ]
                     )
@@ -2480,6 +2502,8 @@ class ReportExportService:
                     TrainingRecord.training_type == TrainingType.CERTIFICATION,
                 )
             )
+            # A renewed card's old record would read "Expired" for good.
+            .where(not_renewed())
             .order_by(TrainingRecord.expiration_date, TrainingRecord.id)
         )
 

@@ -360,7 +360,11 @@ async def get_training_dashboard_summary(
             )
         )
     )
-    expiring_records = [r for r in records if r.id in current_ids]
+    # Soonest first: the card lists five, and they must be the five to act on.
+    expiring_records = sorted(
+        (r for r in records if r.id in current_ids),
+        key=lambda r: r.expiration_date or date.max,
+    )
     user_map = {str(m.id): m for m in members}
     recent = sorted(
         [
@@ -431,6 +435,7 @@ async def get_training_dashboard_summary(
             TrainingSession.organization_id == org_id,
             Event.start_datetime >= now,
             Event.max_attendees.isnot(None),
+            Event.is_cancelled.isnot(True),
         )
     )
     # The same draft rule as the training calendar (owner decision
@@ -543,7 +548,9 @@ async def get_training_dashboard_summary(
                 "name": r.name,
                 "due_date": r.due_date.isoformat() if r.due_date else None,
             }
-            for r in requirements[:5]
+            for r in sorted(
+                requirements, key=lambda r: (r.due_date or date.max, r.name.lower())
+            )[:5]
         ],
         "members_needing_intervention": sorted(
             intervention, key=lambda x: x["unmet_count"], reverse=True
@@ -557,9 +564,11 @@ async def get_training_dashboard_summary(
                 "members_at_risk": risk_counts[str(r.id)],
                 "applicable_members": applicable_counts[str(r.id)],
             }
-            for r in requirements
+            for r in sorted(
+                requirements, key=lambda r: (-risk_counts[str(r.id)], r.name.lower())
+            )[:5]
             if risk_counts[str(r.id)] > 0
-        ][:5],
+        ],
     }
 
 
@@ -1192,7 +1201,7 @@ async def _sync_qualifications(db: AsyncSession, records) -> None:
 async def list_records(
     response: Response,
     user_id: UUID | None = None,
-    status: str | None = None,
+    status: TrainingStatus | None = None,
     start_date: date | None = None,
     end_date: date | None = None,
     skip: int = Query(0, ge=0),
@@ -1447,7 +1456,8 @@ async def _check_duplicate_records(
     Check for potential duplicate training records.
 
     A duplicate is defined as: same member + same course name (case-insensitive)
-    + same completion date (or within 1 day).
+    + same completion date (or within 1 day). A cancelled, voided or failed
+    record credits nothing, so entering the training again is not a repeat.
     """
     if not completion_date:
         return []
@@ -1457,6 +1467,12 @@ async def _check_duplicate_records(
         .where(TrainingRecord.organization_id == organization_id)
         .where(TrainingRecord.user_id == user_id)
         .where(func.lower(TrainingRecord.course_name) == course_name.lower())
+        .where(TrainingRecord.voided_at.is_(None))
+        .where(
+            TrainingRecord.status.notin_(
+                [TrainingStatus.CANCELLED, TrainingStatus.FAILED]
+            )
+        )
         .where(TrainingRecord.completion_date >= completion_date - timedelta(days=1))
         .where(TrainingRecord.completion_date <= completion_date + timedelta(days=1))
     )
@@ -3107,7 +3123,9 @@ async def get_requirements_progress(
 
 @router.get("/certifications/expiring", response_model=list[TrainingRecordResponse])
 async def get_expiring_certifications(
-    days_ahead: int = Query(90, description="Number of days to look ahead"),
+    days_ahead: int = Query(
+        90, ge=0, le=3650, description="Number of days to look ahead"
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):

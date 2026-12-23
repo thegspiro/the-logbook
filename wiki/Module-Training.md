@@ -983,9 +983,8 @@ An enrollment past its `target_completion_date` moves to `expired`.
 - **Reopen leaves progress rows untouched** — the member keeps everything they
   finished — and re-runs the rollup, so someone who completed the work while
   expired is marked complete rather than waiting for the next edit.
-- Expiry is **its own daily task**, separate from the weekly
-  `enrollment_deadline_warnings` sweep, so a member-visible state change does
-  not wait on the cadence of a reminder.
+- Expiry is **its own daily task**, separate from the
+  `enrollment_deadline_warnings` reminder sweep, which is also daily.
 
 **See also:** [Compliance Module](Module-Compliance) |
 [Scheduling Module](Module-Scheduling)
