@@ -1109,7 +1109,7 @@ would be looking at a partial schedule with nothing to say so.
 - **Or narrow the promise.** The tile opens the relevant tab at today's date,
   its accessible name drops "filtered", and the script says so.
 
-✅ **Owner decision 2026-12-22: build the filters: each destination tab honours the tile's parameters and shows a "Filtered to …" chip with Clear.** Recorded, not yet built.
+✅ **Owner decision 2026-12-22: build the filters: each destination tab honours the tile's parameters and shows a "Filtered to …" chip with Clear.** Built 2026-12-22 (#5562): the lists are filtered by `app/services/shift_scope.py`, which also gives the tiles their window.
 
 ## Found by the December 20 – 21 Documentation Pass (2026-12-21)
 
@@ -1126,7 +1126,7 @@ guides describe each as it is. Each was read from the code, not run.
   `EventListItem.is_restricted` is sent for one. Until a screen exists they
   are set through the API. **Decision needed:** build the controls, or hold
   the feature back from the guides' audience.
-  ✅ **Owner decision 2026-12-22: build the controls: Create and Edit Event get the restriction, audience, attendance mode and meeting link, and the calendar marks a restricted event.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: build the controls: Create and Edit Event get the restriction, audience, attendance mode and meeting link, and the calendar marks a restricted event.** Built: the form controls in #5524, the calendar's lock and **Restricted** badge in #5562 (2026-12-22).
 - **Restricted meetings still count toward voting attendance** (#5478). The
   PR's notes record the owner's wish to leave them out, but
   `membership_tier_service._load_attendance` still counts them. **Fix needed.**
@@ -1144,7 +1144,7 @@ guides describe each as it is. Each was read from the code, not run.
   so they commit in the old zone with no warning. The guides tell the user to
   upload the file again. **Decision needed:** block or warn on such batches
   as standalone drafts are.
-  ✅ **Owner decision 2026-12-22: block such batches as standalone drafts are.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: block such batches as standalone drafts are.** Built 2026-12-22 (#5562); the batch's review page offers the re-read.
 - **The compliance settings route admits `settings.manage` alone**
   (`frontend/src/modules/training/routes.tsx`), but `GET /compliance/config`
   needs `training.manage` or `compliance.manage`
@@ -1157,7 +1157,7 @@ guides describe each as it is. Each was read from the code, not run.
   still says "Nothing is charged from them yet", though every held visit is now
   priced. **Decision needed:** whether a finance list of charges is planned;
   otherwise correct both strings.
-  ✅ **Owner decision 2026-12-22: no finance list of charges is planned; correct both strings.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: no finance list of charges is planned; correct both strings.** Built 2026-12-22 (#5562).
 - **The cover picker hides itself once a line's checks are used up** (#5494).
   After ten shortfall checks on a line in a day, `GrantCoverPicker.tsx` hides
   the cover box, so that member can only save without a cover for 24 hours.
@@ -1188,7 +1188,7 @@ only. The guides describe each as it is.
   to pay or cancel first. **Decision needed:** should an approved request with
   a hold or an unpaid stage block the lock, or be listed as a non-blocking
   open item the way cash advances are?
-  ✅ **Owner decision 2026-12-22: an approved request with a hold or an unpaid stage blocks the lock.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: an approved request with a hold or an unpaid stage blocks the lock.** Built 2026-12-22 (#5562). A request paid in full and waiting only for its completion claim does not block: it holds nothing, and the claim can be verified after the lock.
 - **No screen calls the event attendance roster** (#5474). The PR announced
   an officer roster screen, but nothing in the frontend calls
   `GET /compliance/event-requirements` or `GET /compliance/event-requirements/{id}/roster`
@@ -1196,7 +1196,7 @@ only. The guides describe each as it is.
   figures through the **Event Attendance Requirements** report (#5475) and
   each member's profile card. **Decision needed:** build the roster screen,
   or accept the report in its place and retire the two endpoints.
-  ✅ **Owner decision 2026-12-22: accept the report in its place and retire the two endpoints.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: accept the report in its place and retire the two endpoints.** Built 2026-12-22 (#5562).
 - **Engineers see every colleague's event attendance** (#5477). The card is
   shown to holders of View or Manage compliance records, and the default
   `engineer` rank holds `compliance.view`
@@ -1231,7 +1231,7 @@ each as it is.
   "Budget line “X” would be $250.00 over its $5,000.00 budget." Found by
   reading the code, not run. **Decision needed:** gate the field on
   `finance.view`, `finance.approve` or `finance.manage`, or accept it.
-  ✅ **Owner decision 2026-12-22: gate `grant_warnings` on `finance.view`, `finance.approve` or `finance.manage`; a requester sees grant line names only.** Recorded, not yet built.
+  ✅ **Owner decision 2026-12-22: gate `grant_warnings` on `finance.view`, `finance.approve` or `finance.manage`; a requester sees grant line names only.** Built (1b2bdde9). A viewer with `fundraising.view` also sees the figures.
 - **The NFC tag lookups still show other members' holders** (#5414).
   #5414 redacts `assigned_to_user_id` in `GET /inventory/lookup` for a
   member who is not staff. `POST /inventory/nfc/resolve` and
@@ -14775,7 +14775,7 @@ scheduled reminder goes to every current member who is not on leave, including
 members who answered Not Going. The "Remind everyone" button on the event page
 goes only to members who have not answered. The two could follow one rule.
 
-✅ **Owner decision 2026-12-22: one rule: the scheduled reminder skips members who answered Not Going, as Remind everyone does.** Recorded, not yet built.
+✅ **Owner decision 2026-12-22: one rule: the scheduled reminder skips members who answered Not Going, as Remind everyone does.** Built 2026-12-22 (#5562). **Remind All Members** on the event page reached them too, and now follows the same rule.
 
 ### EV2-100 (LOW) — Small things seen in the events screens and not changed
 
