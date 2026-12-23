@@ -157,6 +157,17 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### The apparatus report settings table is deleted (2026-12-23)
+
+Nothing blocks a restart. Migration `1c4857b759ad` drops
+`apparatus_report_configs` and every row in it. It held schedules for apparatus
+reports that were never sent, and no screen used it.
+
+- **To keep the rows,** export the table before upgrading:
+  `mysqldump <database> apparatus_report_configs`.
+- **Rolling back.** The previous version needs the table. The downgrade creates
+  it again, empty. Restoring the previous image alone does not.
+
 ### Duplicate dues, candidates and check results are settled (2026-12-22)
 
 Migration `2d48f7a99f89` adds five unique keys. It settles stored duplicates

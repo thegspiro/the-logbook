@@ -177,7 +177,6 @@ documented with it.
 | `apparatus_location_history`  | Station/location assignment history                                          |
 | `apparatus_status_history`    | Status change history with reason and actor                                  |
 | `apparatus_nfpa_compliance`   | NFPA compliance items per apparatus                                          |
-| `apparatus_report_configs`    | Unused since 2026-12-22 (AP2-49): its routes are gone, nothing writes it     |
 | `evoc_levels`                 | The EVOC certification ladder, per org                                       |
 | `apparatus_operators`         | Operator records — member, level, certification dates and expiry             |
 | `driver_exceptions`           | Time-boxed exceptions to the EVOC requirement, with review chain             |
