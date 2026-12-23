@@ -512,6 +512,14 @@ spreadsheet import or converting an applicant. A built-in rank such as
 hold such a rank keep it, but to give it to someone new, add it back in this
 editor first.
 
+**Retire a rank you no longer give out.** A rank members hold cannot be deleted
+until they are reassigned, so retire it instead: select its pencil, turn on
+**Retired** and save. A retired rank is marked **Retired** in the ladder and
+leaves every list you choose a member's rank from. The member form, an import
+and converting an applicant all refuse it. Members who already hold it keep it,
+with its name, its permissions and the shift seats it can fill. To use the rank
+again, edit it and turn **Retired** off.
+
 ![The Operational Ranks section — the rank ladder with each rank's fillable shift seats](./images/08-79-members-settings-ranks.png)
 
 ![The Delete rank confirmation for Probationary Firefighter, a rank nobody holds, over the Operational Ranks ladder: its warning that the rank's place and eligible positions go with it, and the Keep it and Delete buttons](./images/08-89-rank-delete-confirm.png)

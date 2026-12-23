@@ -107,6 +107,21 @@ describe('MemberAdminEditPage rank field', () => {
     expect(screen.queryByText(/do not hold an operational rank/i)).not.toBeInTheDocument();
   });
 
+  // Rank options list the ranks in use. Without its own option the select
+  // showed "Select Rank", as if the member had none.
+  it('shows a retired rank the member still holds, and leaves it alone on save', async () => {
+    const user = userEvent.setup();
+    mockGetUserWithRoles.mockResolvedValue(member({ rank: 'commodore' }));
+    await renderPage();
+
+    expect(rankSelect()).toHaveValue('commodore');
+
+    await user.type(screen.getByDisplayValue('Dana'), 'e');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+    await waitFor(() => expect(mockUpdateUserProfile).toHaveBeenCalled());
+    expect(mockUpdateUserProfile.mock.calls[0]?.[1]).not.toHaveProperty('rank');
+  });
+
   it('disables and explains the rank field for an administrative member', async () => {
     mockGetUserWithRoles.mockResolvedValue(
       member({ membership_type: 'administrative', member_class: 'administrative', rank: '' })

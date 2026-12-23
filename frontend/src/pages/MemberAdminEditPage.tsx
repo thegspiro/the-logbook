@@ -20,6 +20,7 @@ import type { Location } from '../services/api';
 import type { UserWithRoles } from '../types/role';
 import type { UserProfileUpdate, EmergencyContact } from '../types/user';
 import { useRanks } from '../hooks/useRanks';
+import { withStoredOption } from '../utils/storedOption';
 import { ADMINISTRATIVE_RANK_HINT, canonicalMemberStatus, effectiveMemberClass } from '../utils/membership';
 import { blankToNull } from '../utils/formValues';
 import { formatMemberName } from '../utils/memberName';
@@ -168,16 +169,6 @@ function createEmptyContact(): EmergencyContact {
     is_primary: false,
   };
 }
-
-/** `options` plus the stored value when the list lacks it, so it is not shown as unset. */
-const withStoredOption = (
-  options: { value: string; label: string }[],
-  stored: string | undefined,
-  label = stored
-): { value: string; label: string }[] =>
-  !stored || options.some((o) => o.value === stored)
-    ? options
-    : [...options, { value: stored, label: label || stored }];
 
 /**
  * Keyed by member, so going from one member's edit page to another's starts a

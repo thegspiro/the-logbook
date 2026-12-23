@@ -173,6 +173,36 @@ describe('useRankEditor with code editing withheld', () => {
   });
 });
 
+describe('useRankEditor retiring a rank', () => {
+  beforeEach(installDefaults);
+
+  const saveWith = async (stored: ReturnType<typeof rank>, retired: boolean) => {
+    const { result } = renderHook(() => useRankEditor({ allowCodeEdit: false }));
+    act(() => {
+      result.current.setEditingRank(stored);
+      result.current.setRankForm({ rank_code: 'captain', display_name: 'Captain', retired });
+    });
+    await act(async () => {
+      await result.current.handleUpdateRank();
+    });
+  };
+
+  it('retires a rank that is in use', async () => {
+    await saveWith(rank(), true);
+    expect(updateRank).toHaveBeenCalledWith('rank-1', { display_name: 'Captain', is_active: false });
+  });
+
+  it('brings a retired rank back', async () => {
+    await saveWith(rank({ is_active: false }), false);
+    expect(updateRank).toHaveBeenCalledWith('rank-1', { display_name: 'Captain', is_active: true });
+  });
+
+  it('says nothing about it when the switch was not moved', async () => {
+    await saveWith(rank({ is_active: false }), true);
+    expect(updateRank).toHaveBeenCalledWith('rank-1', { display_name: 'Captain' });
+  });
+});
+
 describe('useRankEditor loading and failures', () => {
   beforeEach(installDefaults);
 

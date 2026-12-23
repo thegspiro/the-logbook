@@ -11,6 +11,8 @@ import { getErrorDetail } from '../utils/errorHandling';
 export interface RankForm {
   rank_code: string;
   display_name: string;
+  /** Set while editing an existing rank; a new rank is always in use. */
+  retired?: boolean;
 }
 
 const EMPTY_FORM: RankForm = { rank_code: '', display_name: '' };
@@ -166,10 +168,12 @@ export function useRankEditor(options: UseRankEditorOptions = {}) {
     // Left out when it was not touched: normalizing a stored code that has
     // capitals or spaces would turn a name change into a rename.
     const codeChanged = allowCodeEdit && rankForm.rank_code !== editingRank.rank_code;
+    const retired = rankForm.retired ?? !editingRank.is_active;
     try {
       await ranksService.updateRank(editingRank.id, {
         display_name: rankForm.display_name.trim(),
         ...(codeChanged ? { rank_code: codeFor(rankForm) } : {}),
+        ...(retired === editingRank.is_active ? { is_active: !retired } : {}),
       });
       setEditingRank(null);
       setRankForm(EMPTY_FORM);

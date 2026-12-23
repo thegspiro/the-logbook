@@ -137,6 +137,19 @@ def rank_not_configured_message(rank: str) -> str:
     )
 
 
+def rank_retired_message(rank: str) -> str:
+    """The refusal for giving a member a rank the department has retired.
+
+    Separate from "not configured": that one tells the officer to add the
+    rank, which the duplicate-code check would then refuse.
+    """
+    return (
+        f"The rank '{rank}' is retired, so it cannot be given to a member. "
+        "Bring it back under Members Administration → Settings → Operational "
+        "Ranks first, or pick another one."
+    )
+
+
 # Which ranks an agency of each type is seeded, and what it calls them, are one
 # decision shared with the position registry — ``app/core/permissions`` owns it
 # (``is_seeded_for`` / ``label_for``). Two copies is how ``chief`` and
@@ -606,7 +619,8 @@ class OperationalRankService:
             noun = "member" if member_count == 1 else "members"
             raise ValueError(
                 f"Cannot delete rank '{rank.display_name}' while it is assigned "
-                f"to {member_count} {noun}. Reassign those members first."
+                f"to {member_count} {noun}. Reassign those members first, or "
+                "retire the rank so nobody new is given it."
             )
 
         # A seat names its rank by code, with no foreign key, so a deleted rank
@@ -678,7 +692,11 @@ class OperationalRankService:
     # ------------------------------------------------------------------
 
     async def resolve_rank_code(
-        self, organization_id: str, rank_code: str
+        self,
+        organization_id: str,
+        rank_code: str,
+        *,
+        held_rank: Optional[str] = None,
     ) -> Optional[str]:
         """The canonical code for ``rank_code``, or ``None`` if it is not a rank.
 
@@ -698,6 +716,12 @@ class OperationalRankService:
         ``DEFAULT_RANKS`` adds that rung in the rank editor to assign it;
         members already holding it keep it, and keep their seats through the
         eligibility fallback, which this does not touch.
+
+        A rank the department retired is on the ladder but is not given to
+        anyone new: it raises ``ValueError``, unless ``held_rank`` (the rank
+        the member already has) is that same rank. A profile save sends every
+        field, so refusing it there would stop an officer correcting a phone
+        number for a member who holds a retired rank.
 
         **It returns the canonical spelling rather than a yes/no, and callers
         must persist what it returns.** Every downstream consumer of
@@ -728,14 +752,16 @@ class OperationalRankService:
         # both questions from one snapshot means a concurrent first seed cannot
         # fall between them.
         result = await self.db.execute(
-            select(OperationalRank.rank_code).where(
+            select(OperationalRank.rank_code, OperationalRank.is_active).where(
                 OperationalRank.organization_id == organization_id,
             )
         )
-        stored: List[str] = [row[0] for row in result.all() if row[0]]
-        for stored_code in stored:
+        stored = [(row[0], row[1]) for row in result.all() if row[0]]
+        for stored_code, is_active in stored:
             if stored_code.strip().lower() == folded:
-                return stored_code
+                if not is_active and (held_rank or "").strip().lower() != folded:
+                    raise ValueError(rank_retired_message(stored_code))
+                return str(stored_code)
         if not stored and folded in DEFAULT_RANK_CODES:
             return folded
         return None
@@ -769,6 +795,7 @@ class OperationalRankService:
         result = await self.db.execute(
             select(OperationalRank.rank_code).where(
                 OperationalRank.organization_id == organization_id,
+                OperationalRank.is_active.is_(True),
                 func.lower(OperationalRank.rank_code) == code.lower(),
             )
         )
@@ -782,7 +809,10 @@ class OperationalRankService:
         path that goes on to *store* the rank — this answers whether the value
         is acceptable, not what should be written.
         """
-        return await self.resolve_rank_code(organization_id, rank_code) is not None
+        try:
+            return await self.resolve_rank_code(organization_id, rank_code) is not None
+        except ValueError:  # retired
+            return False
 
     async def validate_ranks(
         self,

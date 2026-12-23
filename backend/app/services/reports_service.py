@@ -151,11 +151,13 @@ class ReportsService:
         self.db = db
 
     async def _get_rank_display_map(self, organization_id: UUID) -> Dict[str, str]:
-        """Build a rank_code → display_name mapping for the organization."""
+        """Build a rank_code → display_name mapping for the organization.
+
+        Retired ranks included: members who hold one keep it.
+        """
         result = await self.db.execute(
             select(OperationalRank.rank_code, OperationalRank.display_name).where(
                 OperationalRank.organization_id == str(organization_id),
-                OperationalRank.is_active.is_(True),
             )
         )
         return {row.rank_code: row.display_name for row in result}

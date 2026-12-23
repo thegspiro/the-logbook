@@ -23,12 +23,14 @@ export interface UseRanksOptions {
  * Returns { ranks, loading, refetch }.
  *
  * The `ranks` array is sorted by sort_order (highest rank first).
- * Only active ranks are returned by default.
+ * Retired ranks are left out by default, since `ranks` and `rankOptions` fill
+ * pickers. `formatRank` names every rank on the ladder either way: a member who
+ * holds a retired rank keeps it, and their profile must not show its code.
  */
 export function useRanks(activeOnly = true, { enabled = true }: UseRanksOptions = {}) {
   const organizationId = useAuthStore((state) => state.user?.organization_id ?? null);
-  const cacheKey = useMemo<RanksCacheKey>(() => ({ activeOnly, organizationId }), [activeOnly, organizationId]);
-  const cacheKeyString = JSON.stringify([organizationId, activeOnly]);
+  const cacheKey = useMemo<RanksCacheKey>(() => ({ organizationId }), [organizationId]);
+  const cacheKeyString = JSON.stringify([organizationId]);
   const currentKeyRef = useRef(cacheKeyString);
   currentKeyRef.current = cacheKeyString;
 
@@ -39,7 +41,7 @@ export function useRanks(activeOnly = true, { enabled = true }: UseRanksOptions 
   }));
   const [loadingState, setLoadingState] = useState({ key: cacheKeyString, loading: initialCachedRanks === null });
   // Keyed like `rankState` and `loadingState`, and for the same reason: a
-  // failure belongs to the organization and filter it happened under. Left as a
+  // failure belongs to the organization it happened under. Left as a
   // bare boolean, a hook that failed for one key and then switched to one whose
   // ranks are already cached took the cache-hit path — which sets ranks and
   // loading and returns — and never cleared it, so `ITTeamBackupAccess` hid a
@@ -48,12 +50,13 @@ export function useRanks(activeOnly = true, { enabled = true }: UseRanksOptions 
   const failed = failedState.key === cacheKeyString && failedState.failed;
   const setFailed = useCallback((value: boolean) => setFailedState({ key: currentKeyRef.current, failed: value }), []);
 
-  // Never expose results belonging to the previous filter or organization,
+  // Never expose results belonging to the previous organization,
   // even during the render before the key-change effect runs.
-  const ranks = useMemo(
+  const ladder = useMemo(
     () => (rankState.key === cacheKeyString ? rankState.ranks : (getCachedRanks(cacheKey) ?? [])),
     [cacheKey, cacheKeyString, rankState]
   );
+  const ranks = useMemo(() => (activeOnly ? ladder.filter((r) => r.is_active) : ladder), [activeOnly, ladder]);
   const loading =
     enabled && (loadingState.key === cacheKeyString ? loadingState.loading : getCachedRanks(cacheKey) === null);
 
@@ -74,7 +77,7 @@ export function useRanks(activeOnly = true, { enabled = true }: UseRanksOptions 
       // that the failure is now knowable, and that a garbage body is no longer
       // written into the shared cache as a legitimate empty ladder for every
       // later consumer to read.
-      const data = await ranksService.getRankLadder(activeOnly ? { is_active: true } : undefined);
+      const data = await ranksService.getRankLadder();
       setCachedRanks(cacheKey, data);
       if (currentKeyRef.current === cacheKeyString) {
         setRankState({ key: cacheKeyString, ranks: data });
@@ -92,7 +95,7 @@ export function useRanks(activeOnly = true, { enabled = true }: UseRanksOptions 
         setLoadingState({ key: cacheKeyString, loading: false });
       }
     }
-  }, [activeOnly, cacheKey, cacheKeyString, setFailed]);
+  }, [cacheKey, cacheKeyString, setFailed]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -123,11 +126,11 @@ export function useRanks(activeOnly = true, { enabled = true }: UseRanksOptions 
   const formatRank = useCallback(
     (code: string | null | undefined): string => {
       if (!code) return '';
-      const found = ranks.find((r: OperationalRankResponse) => r.rank_code === code);
+      const found = ladder.find((r: OperationalRankResponse) => r.rank_code === code);
       if (found) return found.display_name;
       return code.replace(/_/g, ' ');
     },
-    [ranks]
+    [ladder]
   );
 
   return { ranks, rankOptions, loading, failed, refetch, formatRank };

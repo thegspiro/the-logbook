@@ -174,7 +174,7 @@ const ProfileLoadFailure: React.FC<{ what: string; onRetry: () => void }> = ({ w
 export const UserSettingsPage: React.FC = () => {
   const { user, endSessionLocally } = useAuthStore();
   const navigate = useNavigate();
-  const { rankOptions } = useRanks();
+  const { formatRank } = useRanks();
   const { isModuleOn, isLoading: modulesLoading } = useEnabledModules();
   const notificationsOn = !modulesLoading && isModuleOn('notifications');
   const { theme, setTheme } = useTheme();
@@ -1053,9 +1053,7 @@ export const UserSettingsPage: React.FC = () => {
                         <input
                           id="rank"
                           type="text"
-                          value={
-                            rankOptions.find((r) => r.value === profileForm.rank)?.label || profileForm.rank || '—'
-                          }
+                          value={formatRank(profileForm.rank) || '—'}
                           readOnly
                           className="form-input bg-theme-surface-secondary block cursor-not-allowed px-3 opacity-60 sm:text-sm"
                           disabled

@@ -1328,7 +1328,10 @@ async def _enforce_role_grant_ceiling(
 
 
 async def _canonical_rank_or_400(
-    rank: Optional[str], organization_id: str, db: AsyncSession
+    rank: Optional[str],
+    organization_id: str,
+    db: AsyncSession,
+    held_rank: Optional[str] = None,
 ) -> Optional[str]:
     """Refuse a rank the organization does not have; return the one it does.
 
@@ -1351,11 +1354,22 @@ async def _canonical_rank_or_400(
 
     Clearing a rank stays allowed — an empty value is "no rank", not a bad one
     — and comes back as ``None`` so the caller writes the cleared value.
+
+    A retired rank is refused too, except for the member who already has it:
+    pass their stored rank as ``held_rank``.
     """
     if rank is None or not str(rank).strip():
         return None
     service = OperationalRankService(db)
-    canonical = await service.resolve_rank_code(organization_id, str(rank))
+    try:
+        canonical = await service.resolve_rank_code(
+            organization_id, str(rank), held_rank=held_rank
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=safe_error_detail(exc),
+        ) from exc
     if canonical is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -2516,7 +2530,10 @@ async def update_user_profile(
         # settings.manage/security.manage. Only enforced on an actual change.
         if "rank" in update_data:
             update_data["rank"] = await _canonical_rank_or_400(
-                update_data["rank"], str(current_user.organization_id), db
+                update_data["rank"],
+                str(current_user.organization_id),
+                db,
+                held_rank=user.rank,
             )
             if update_data["rank"] != user.rank:
                 await _enforce_rank_grant_ceiling(

@@ -5282,9 +5282,12 @@ class MembershipPipelineService:
             )
 
             rank_service = OperationalRankService(self.db)
-            canonical = await rank_service.resolve_rank_code(
-                str(prospect.organization_id), str(rank)
-            )
+            try:
+                canonical = await rank_service.resolve_rank_code(
+                    str(prospect.organization_id), str(rank)
+                )
+            except ValueError as exc:  # a retired rank
+                return {"success": False, "message": str(exc)}
             if canonical is None:
                 return {
                     "success": False,
