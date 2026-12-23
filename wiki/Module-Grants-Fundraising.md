@@ -323,13 +323,16 @@ guarded by the application's `compliance_tasks_generated` flag):
   date plus n periods _(2026-11-27)_, so a January 31 start gives Feb 28,
   Mar 31, Apr 30; stepping from the previous date used to hold every later
   report on the 28th;
-- a **Grant Closeout Report** due 90 days after the grant end date;
+- a **Grant Closeout Report** due on `final_report_due` when entered, otherwise
+  120 days after the grant end date _(2026-12-22, GF2-5)_;
 - a **Grant-Funded Equipment Inventory** task when the linked opportunity's
   category is `equipment` or `vehicles`.
 
-Generation runs only on a status change **into** `awarded`. An application
-created as `awarded`, or awarded before its dates were entered, gets none (or
-only what the dates allowed) and is not revisited (KNOWN_LIMITATIONS, GF2-3).
+Generation runs on a status change into `awarded` and on creation as `awarded`.
+An update that adds dates or a frequency to an awarded, active or reporting
+grant adds the tasks newly called for, never one the old dates already called
+for, so a deleted task stays deleted. The update locks the application's row, so
+two at once make one set _(2026-12-22, GF2-3, GF2-34)_.
 
 ### Dashboard figures _(2026-11-27)_
 
