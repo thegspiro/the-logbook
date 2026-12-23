@@ -5954,6 +5954,13 @@ const routes = ({
     '**/api/v1/scheduling/platoons/overview',
     () => ({ platoons_enabled: platoonsEnabled, groups: empty ? [] : PLATOON_GROUPS }),
   ],
+  [
+    '**/api/v1/scheduling/eligibility/settings',
+    () => ({
+      excluded_membership_types: empty ? [] : ['administrative'],
+      open_positions: empty ? [] : ['probationary'],
+    }),
+  ],
   ['**/api/v1/scheduling/eligibility/roster?**', (request) => positionRoster(request, empty)],
   // The check-in screen. `/pre-shift-work/active` answers null for a member
   // with no session running; the catch-all's `{}` is truthy, so the page took

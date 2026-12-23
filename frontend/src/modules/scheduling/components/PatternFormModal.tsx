@@ -17,29 +17,18 @@ import PatternTemplateInactiveNotice from './PatternTemplateInactiveNotice';
 const CONFIG_DRIVEN_TYPES = new Set(['weekly', 'custom']);
 
 type PatternField =
-  | 'name'
-  | 'description'
-  | 'pattern_type'
-  | 'template_id'
-  | 'rotation_days'
-  | 'days_on'
-  | 'days_off'
-  | 'start_date'
-  | 'end_date';
+  'name' | 'description' | 'pattern_type' | 'template_id' | 'days_on' | 'days_off' | 'start_date' | 'end_date';
 
 const PATTERN_FIELDS: FieldSpecs<PatternField> = {
   name: { id: 'pattern-name', label: 'Name' },
   description: { id: 'pattern-description', label: 'Description' },
   pattern_type: { id: 'pattern-type', label: 'Pattern type' },
   template_id: { id: 'pattern-template', label: 'Shift template' },
-  rotation_days: { id: 'pattern-rotation', label: 'Rotation days' },
   days_on: { id: 'pattern-days-on', label: 'Days on' },
   days_off: { id: 'pattern-days-off', label: 'Days off' },
   start_date: { id: 'pattern-start-date', label: 'Start date' },
   end_date: { id: 'pattern-end-date', label: 'End date' },
 };
-
-const WHOLE_DAYS_MESSAGE = 'Enter a whole number of 1 or more.';
 
 /** What stops a save, checked before anything is sent (forms review F-3). */
 function checkPattern(form: PatternFormData, showsRotation: boolean): FieldErrors<PatternField> {
@@ -51,9 +40,14 @@ function checkPattern(form: PatternFormData, showsRotation: boolean): FieldError
     errors.end_date = 'The end date must be on or after the start date.';
   }
   if (showsRotation) {
-    for (const key of ['rotation_days', 'days_on', 'days_off'] as const) {
-      const raw = form[key];
-      if (raw !== '' && !(Number.isInteger(Number(raw)) && Number(raw) >= 1)) errors[key] = WHOLE_DAYS_MESSAGE;
+    for (const [key, least] of [
+      ['days_on', 1],
+      ['days_off', 0],
+    ] as const) {
+      const raw = form[key].trim();
+      if (raw === '' || !Number.isInteger(Number(raw)) || Number(raw) < least) {
+        errors[key] = `Enter a whole number of ${least} or more.`;
+      }
     }
   }
   return errors;
@@ -104,7 +98,13 @@ const PatternFormModal: React.FC<PatternFormModalProps> = ({
   const requestClose = useDiscardGuard({ isDirty, onClose });
   const dialogRef = useDialog<HTMLDivElement>({ isOpen: isOpen, onClose: requestClose });
 
-  const showsRotation = formData.pattern_type === 'platoon' || formData.pattern_type === 'custom';
+  const isRotation = formData.pattern_type === 'platoon';
+  const showsRotation = isRotation && formData.cycle_days === undefined;
+  const typedCycle = Number(formData.days_on) + Number(formData.days_off);
+  const cycleDays =
+    showsRotation && formData.days_on.trim() !== '' && formData.days_off.trim() !== '' && Number.isInteger(typedCycle)
+      ? typedCycle
+      : null;
 
   // A stored weekly/custom pattern keeps its own type on screen, so an edit
   // here cannot silently change it; it still cannot be switched to one.
@@ -130,20 +130,21 @@ const PatternFormModal: React.FC<PatternFormModalProps> = ({
       // blank field is sent as null, because the update endpoint reads the
       // payload with exclude_unset and an omitted key keeps the stored value —
       // "No template" or an emptied end date would otherwise snap back
-      // (CLAUDE.md pitfall #1). Generation falls back to 1 for a null
-      // days_on / days_off, so clearing them is safe.
-      const { text, pick, num } = formCoercions(initialData !== undefined);
+      // (CLAUDE.md pitfall #1).
+      const { text, pick } = formCoercions(initialData !== undefined);
       const payload: Record<string, unknown> = {
         name: formData.name,
         pattern_type: formData.pattern_type,
         start_date: formData.start_date,
         description: text(formData.description),
         template_id: pick(formData.template_id),
-        rotation_days: num(formData.rotation_days),
-        days_on: num(formData.days_on),
-        days_off: num(formData.days_off),
         end_date: pick(formData.end_date),
       };
+      if (showsRotation) {
+        payload.days_on = Number(formData.days_on);
+        payload.days_off = Number(formData.days_off);
+        payload.rotation_days = cycleDays;
+      }
       try {
         await onSubmit(payload);
       } catch (err) {
@@ -233,7 +234,13 @@ const PatternFormModal: React.FC<PatternFormModalProps> = ({
             label="Pattern Type"
             required
             error={fieldErrors.errors.pattern_type}
-            hint="A weekly pattern's days and a custom pattern's dates stay as they are here. To change them, make a new pattern with New Pattern."
+            hint={
+              isRotation && formData.cycle_days !== undefined
+                ? `This pattern's ${formData.cycle_days}-day cycle stays as it is here. To change it, make a new pattern with New Pattern.`
+                : CONFIG_DRIVEN_TYPES.has(formData.pattern_type)
+                  ? "A weekly pattern's days and a custom pattern's dates stay as they are here. To change them, make a new pattern with New Pattern."
+                  : undefined
+            }
           >
             {(field) => (
               <select
@@ -284,29 +291,39 @@ const PatternFormModal: React.FC<PatternFormModalProps> = ({
           </div>
 
           {showsRotation && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {(
-                [
-                  ['rotation_days', 'Rotation Days', 'e.g., 3'],
-                  ['days_on', 'Days On', 'e.g., 1'],
-                  ['days_off', 'Days Off', 'e.g., 2'],
-                ] as const
-              ).map(([key, label, placeholder]) => (
-                <FormField key={key} id={PATTERN_FIELDS[key].id} label={label} error={fieldErrors.errors[key]}>
-                  {(field) => (
-                    <input
-                      {...field}
-                      type="number"
-                      inputMode="numeric"
-                      value={formData[key]}
-                      onChange={(e) => update(key, e.target.value)}
-                      className="form-input"
-                      min="1"
-                      placeholder={placeholder}
-                    />
-                  )}
-                </FormField>
-              ))}
+            <div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {(
+                  [
+                    ['days_on', 'Days On', 1, 'e.g., 1'],
+                    ['days_off', 'Days Off', 0, 'e.g., 2'],
+                  ] as const
+                ).map(([key, label, least, placeholder]) => (
+                  <FormField
+                    key={key}
+                    id={PATTERN_FIELDS[key].id}
+                    label={label}
+                    required
+                    error={fieldErrors.errors[key]}
+                  >
+                    {(field) => (
+                      <input
+                        {...field}
+                        type="number"
+                        inputMode="numeric"
+                        value={formData[key]}
+                        onChange={(e) => update(key, e.target.value)}
+                        className="form-input"
+                        min={least}
+                        placeholder={placeholder}
+                      />
+                    )}
+                  </FormField>
+                ))}
+              </div>
+              {cycleDays !== null && (
+                <p className="text-theme-text-muted mt-2 text-xs">The rotation repeats every {cycleDays} days.</p>
+              )}
             </div>
           )}
 

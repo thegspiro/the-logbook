@@ -91,3 +91,21 @@ describe('EligibilitySettingsCard', () => {
     });
   });
 });
+
+describe('EligibilitySettingsCard when its settings do not load', () => {
+  // Save writes both lists whole, so an empty card offered for saving replaced
+  // the department's stored lists with nothing.
+  it('offers nothing to save, and loads on Try again', async () => {
+    const user = userEvent.setup();
+    mockGetEligibility.mockRejectedValueOnce(new Error('offline'));
+    render(<EligibilitySettingsCard />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    const excluded = await screen.findByRole('group', { name: 'Excluded from Self-Signup' });
+    expect(within(excluded).getByRole('button', { name: 'Prospective' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});

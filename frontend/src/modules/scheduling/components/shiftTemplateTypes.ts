@@ -393,11 +393,16 @@ export interface PatternFormData {
   description: string;
   pattern_type: 'daily' | 'weekly' | 'platoon' | 'custom';
   template_id: string;
-  rotation_days: string;
   days_on: string;
   days_off: string;
   start_date: string;
   end_date: string;
+  /**
+   * The length of a cycle stored day by day (a preset or the Custom Builder).
+   * Generation follows those days and ignores days on and days off, so the form
+   * says how long the cycle is instead of offering the two numbers.
+   */
+  cycle_days?: number;
 }
 
 export const PATTERN_TYPES: { value: string; label: string; description: string }[] = [
@@ -459,27 +464,33 @@ export const newTemplateForm = (defaults: {
   };
 };
 
+const storedCycle = (config: unknown): Pick<PatternFormData, 'cycle_days'> => {
+  const cycle = (config as { cycle_pattern?: unknown } | null | undefined)?.cycle_pattern;
+  return Array.isArray(cycle) && cycle.length > 0 ? { cycle_days: cycle.length } : {};
+};
+
 /** A stored pattern as the edit form starts from it. */
 export const patternToFormData = (p: {
   name: string;
   description?: string | null | undefined;
   pattern_type: PatternFormData['pattern_type'];
   template_id?: string | null | undefined;
-  rotation_days?: number | null | undefined;
   days_on?: number | null | undefined;
   days_off?: number | null | undefined;
   start_date: string;
   end_date?: string | null | undefined;
+  schedule_config?: unknown;
 }): PatternFormData => ({
   name: p.name,
   description: p.description || '',
   pattern_type: p.pattern_type,
   template_id: p.template_id || '',
-  rotation_days: p.rotation_days ? String(p.rotation_days) : '',
   days_on: p.days_on ? String(p.days_on) : '',
-  days_off: p.days_off ? String(p.days_off) : '',
+  // 0 is an answer here ("no days off"), not a blank.
+  days_off: p.days_off === null || p.days_off === undefined ? '' : String(p.days_off),
   start_date: p.start_date,
   end_date: p.end_date || '',
+  ...storedCycle(p.schedule_config),
 });
 
 export const emptyPatternForm: PatternFormData = {
@@ -487,7 +498,6 @@ export const emptyPatternForm: PatternFormData = {
   description: '',
   pattern_type: 'daily',
   template_id: '',
-  rotation_days: '',
   days_on: '',
   days_off: '',
   start_date: '',

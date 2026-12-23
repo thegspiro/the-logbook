@@ -1595,12 +1595,12 @@ export const schedulingService = {
    */
   async openLateSignup(shiftId: string, minutes: number): Promise<ShiftRecord> {
     const response = await api.post<ShiftRecord>(`/scheduling/shifts/${shiftId}/late-signup`, { minutes });
-    return response.data;
+    return normalizeShift(response.data);
   },
   /** Withdraw a late-signup window, returning the shift to the org rule. */
   async closeLateSignup(shiftId: string): Promise<ShiftRecord> {
     const response = await api.delete<ShiftRecord>(`/scheduling/shifts/${shiftId}/late-signup`);
-    return response.data;
+    return normalizeShift(response.data);
   },
 
   /**

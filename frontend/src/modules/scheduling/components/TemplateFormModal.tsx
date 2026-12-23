@@ -25,6 +25,8 @@ import {
   resourcePositionName,
 } from './shiftTemplateTypes';
 import { getCachedShiftSettings } from '../services/shiftSettingsApi';
+import { positionLabel } from '../utils/positionLabels';
+import { DraftNumberInput } from './DraftNumberInput';
 
 /**
  * A hex field is developer-facing, and the old default was the same red the
@@ -112,6 +114,16 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
   const [savedExcept, setSavedExcept] = useState<TemplateField | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const positionOptions = getPositionOptions();
+  /**
+   * The seat choices for a row already holding `position`. A seat the list does
+   * not offer (Captain on a stored crew, a custom seat since removed) is added
+   * for that row; without it the box showed the first option while the stored
+   * seat was what got saved.
+   */
+  const positionOptionsFor = (position: string) =>
+    positionOptions.some((opt) => opt.value === position)
+      ? positionOptions
+      : [...positionOptions, { value: position, label: positionLabel(position) }];
   const fieldErrors = useFieldErrors(TEMPLATE_FIELDS);
   const clearErrors = fieldErrors.clear;
   const setFieldError = fieldErrors.setError;
@@ -250,6 +262,8 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
     return formData.resources.reduce((sum, r) => sum + r.positions.length * r.quantity, 0);
   }, [formData.resources]);
 
+  const usesCrewSize = !(formData.category === 'event' && totalResourceStaffing > 0);
+
   const applyStarter = (starter: {
     name: string;
     eventType: EventType;
@@ -330,7 +344,6 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
       if (runsMultipleDays) problems.duration = 'Enter the total hours on duty.';
       else if (!problems.start && !problems.end) problems.end = 'Set a start and end time so the shift has a length.';
     }
-    const usesCrewSize = !(formData.category === 'event' && totalResourceStaffing > 0);
     const crew = Number(formData.min_staffing);
     if (usesCrewSize && !(Number.isInteger(crew) && crew >= 1)) {
       problems.min_staffing = 'Enter a crew size of 1 or more.';
@@ -366,10 +379,7 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
         start_time_of_day: formData.start_time_of_day,
         end_time_of_day: formData.end_time_of_day,
         duration_hours: effectiveDuration,
-        min_staffing:
-          formData.category === 'event' && totalResourceStaffing > 0
-            ? totalResourceStaffing
-            : parseInt(formData.min_staffing, 10),
+        min_staffing: usesCrewSize ? parseInt(formData.min_staffing, 10) : totalResourceStaffing,
         is_default: formData.is_default,
         open_to_all_members: formData.open_to_all_members,
         positions: effectivePositions.length > 0 ? effectivePositions : null,
@@ -788,18 +798,22 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                                 <span className="text-theme-text-primary text-sm font-medium">{res.label}</span>
                               </div>
                               <div className="flex items-center gap-2">
-                                <label className="text-theme-text-muted text-[10px]">Qty:</label>
-                                <input
-                                  type="number"
+                                <span className="text-theme-text-muted text-[10px]">Qty:</span>
+                                <DraftNumberInput
+                                  aria-label={`Quantity of ${res.label}`}
                                   min={1}
                                   max={20}
+                                  whole
                                   value={res.quantity}
-                                  onChange={(e) => updateResourceQuantity(ri, parseInt(e.target.value, 10) || 1)}
+                                  onValueChange={(qty) => updateResourceQuantity(ri, qty)}
                                   className="bg-theme-input-bg border-theme-input-border text-theme-text-primary w-14 rounded-sm border px-1.5 py-0.5 text-center text-xs"
                                 />
+                                {/* `type` stated: a bare button submits the form. */}
                                 <button
+                                  type="button"
                                   onClick={() => removeResource(ri)}
                                   className="rounded-sm p-0.5 text-red-500 hover:bg-red-500/10"
+                                  aria-label={`Remove ${res.label}`}
                                   title="Remove resource"
                                 >
                                   <X className="h-3.5 w-3.5" />
@@ -813,12 +827,11 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                                   key={pi}
                                   className="inline-flex items-center gap-0.5 rounded-sm bg-purple-500/10 px-1.5 py-0.5 text-[10px] text-purple-700 capitalize dark:text-purple-300"
                                 >
-                                  {positionOptions.find((o) => o.value === resourcePositionName(pos))?.label ||
-                                    resourcePositionName(pos)}
+                                  {positionLabel(resourcePositionName(pos))}
                                   <label className="ml-1 inline-flex items-center gap-0.5 normal-case">
                                     <input
                                       type="checkbox"
-                                      aria-label={`Allow administrative members for ${resourcePositionName(pos)}`}
+                                      aria-label={`Allow administrative members for ${positionLabel(resourcePositionName(pos))}`}
                                       checked={typeof pos !== 'string' && pos.allow_administrative_members === true}
                                       onChange={(event) => {
                                         const updated = [...res.positions];
@@ -880,7 +893,8 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                       })}
                       <div className="flex items-center justify-between rounded-lg border border-purple-500/20 bg-purple-500/5 p-2">
                         <span className="text-xs font-medium text-purple-700 dark:text-purple-400">
-                          Total staffing: {totalResourceStaffing} personnel
+                          Total staffing: {totalResourceStaffing} personnel. With fewer, the shift is flagged as running
+                          short.
                         </span>
                       </div>
                     </div>
@@ -950,11 +964,13 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                     <span className="font-medium">
                       {runsMultipleDays && !isNaN(effectiveDuration) ? effectiveDuration : spanHours} hours
                     </span>
-                    {spanHours >= 24
-                      ? ', a full day'
-                      : formData.end_time_of_day <= formData.start_time_of_day
-                        ? ', ending the next day'
-                        : ', the same day'}
+                    {runsMultipleDays && effectiveDuration > 24
+                      ? ', over more than one day'
+                      : spanHours >= 24
+                        ? ', a full day'
+                        : formData.end_time_of_day <= formData.start_time_of_day
+                          ? ', ending the next day'
+                          : ', the same day'}
                     .
                   </>
                 )}
@@ -1005,7 +1021,7 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                   Calendar colour
                 </span>
                 <div className="flex flex-wrap gap-1.5" role="group" aria-labelledby="template-color-label">
-                  {TEMPLATE_COLORS.some((c) => c.value === formData.color) ? null : (
+                  {!formData.color || TEMPLATE_COLORS.some((c) => c.value === formData.color) ? null : (
                     <button
                       type="button"
                       aria-pressed={true}
@@ -1038,27 +1054,31 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                   })}
                 </div>
               </div>
-              <FormField
-                id={TEMPLATE_FIELDS.min_staffing.id}
-                label="Smallest crew that can run"
-                required
-                error={fieldErrors.errors.min_staffing}
-                hint="Below this, the shift is flagged as running short."
-              >
-                {(field) => (
-                  <input
-                    {...field}
-                    type="number"
-                    value={formData.min_staffing}
-                    onChange={(e) => {
-                      edited('min_staffing');
-                      setFormData((prev) => ({ ...prev, min_staffing: e.target.value }));
-                    }}
-                    className="form-input w-28"
-                    min="1"
-                  />
-                )}
-              </FormField>
+              {/* An event's crew is every seat on its resources: that total is
+                  what is saved, so a second number here would be ignored. */}
+              {usesCrewSize && (
+                <FormField
+                  id={TEMPLATE_FIELDS.min_staffing.id}
+                  label="Smallest crew that can run"
+                  required
+                  error={fieldErrors.errors.min_staffing}
+                  hint="Below this, the shift is flagged as running short."
+                >
+                  {(field) => (
+                    <input
+                      {...field}
+                      type="number"
+                      value={formData.min_staffing}
+                      onChange={(e) => {
+                        edited('min_staffing');
+                        setFormData((prev) => ({ ...prev, min_staffing: e.target.value }));
+                      }}
+                      className="form-input w-28"
+                      min="1"
+                    />
+                  )}
+                </FormField>
+              )}
             </div>
 
             {/* Crew Positions (not shown for event templates — they use resources editor) */}
@@ -1090,7 +1110,7 @@ const TemplateFormModal: React.FC<TemplateFormModalProps> = ({
                           }}
                           className="form-input-sm flex-1 rounded-lg"
                         >
-                          {positionOptions.map((opt) => (
+                          {positionOptionsFor(entry.position).map((opt) => (
                             <option key={opt.value} value={opt.value}>
                               {opt.label}
                             </option>

@@ -7,8 +7,10 @@
  * member's hours reaches them.
  */
 
-import React, { useId, useMemo } from 'react';
+import React, { useEffect, useId, useState } from 'react';
+import { POSITION_LABELS } from '../../constants/enums';
 import { getPositionOptions } from '../../modules/scheduling/components/shiftTemplateTypes';
+import { ensureShiftSettingsLoaded } from '../../modules/scheduling/services/shiftSettingsApi';
 import { SEAT_PERIOD_LABELS, SeatPeriod } from './rosterSeatPeriod';
 
 interface Props {
@@ -17,9 +19,35 @@ interface Props {
   onChange: (next: { position: string; period: SeatPeriod }) => void;
 }
 
+/**
+ * Every seat a member can have time in: the ones a template offers, plus
+ * Captain and Lieutenant, which crews made before the seat list was settled
+ * hold and which the seat-hours figures count.
+ */
+const seatChoices = () => {
+  const offered = getPositionOptions();
+  return [
+    ...offered,
+    ...['captain', 'lieutenant']
+      .filter((seat) => !offered.some((option) => option.value === seat))
+      .map((seat) => ({ value: seat, label: POSITION_LABELS[seat] ?? seat })),
+  ];
+};
+
 export const RosterSeatFilter: React.FC<Props> = ({ position, period, onChange }) => {
   const id = useId();
-  const seats = useMemo(() => getPositionOptions(), []);
+  const [seats, setSeats] = useState(seatChoices);
+  // The department's own seats arrive with its settings, which nothing else on
+  // the roster loads.
+  useEffect(() => {
+    let mounted = true;
+    void ensureShiftSettingsLoaded().then(() => {
+      if (mounted) setSeats(seatChoices());
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
   return (
     <div className="flex items-center gap-2">
       <label htmlFor={`${id}-seat`} className="sr-only">

@@ -5,8 +5,9 @@
  * Includes inline editing with the shared PositionListEditor.
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useId, useState, useMemo } from 'react';
 import { Truck } from 'lucide-react';
+import { DraftNumberInput } from './DraftNumberInput';
 import { PositionListEditor } from './PositionListEditor';
 import type { ApparatusTypeDefaults, PositionOption, ShiftSettings } from '../types/shiftSettings';
 import { DEFAULT_APPARATUS_TYPE_POSITIONS } from '../types/shiftSettings';
@@ -33,6 +34,7 @@ export const ApparatusTypeDefaultsCard: React.FC<ApparatusTypeDefaultsCardProps>
   const [editingType, setEditingType] = useState<string | null>(null);
   const [editPositions, setEditPositions] = useState<string[]>([]);
   const [editMinStaffing, setEditMinStaffing] = useState(1);
+  const minStaffingId = useId();
 
   // The types this department is offered: whatever the server sent, plus the
   // vehicles it actually owns.
@@ -114,18 +116,21 @@ export const ApparatusTypeDefaultsCard: React.FC<ApparatusTypeDefaultsCardProps>
                         onClick={saveEdit}
                         className="mobile-touch-target px-2 text-xs font-medium text-violet-600 hover:underline dark:text-violet-400"
                       >
-                        Save
+                        Done
                       </button>
                     </div>
                   </div>
                   <div>
-                    <label className="text-theme-text-secondary mb-1 block text-xs font-medium">Min Staffing</label>
-                    <input
-                      type="number"
+                    <label htmlFor={minStaffingId} className="text-theme-text-secondary mb-1 block text-xs font-medium">
+                      Min Staffing
+                    </label>
+                    <DraftNumberInput
+                      id={minStaffingId}
                       value={editMinStaffing}
                       min={1}
                       max={20}
-                      onChange={(e) => setEditMinStaffing(parseInt(e.target.value, 10) || 1)}
+                      whole
+                      onValueChange={setEditMinStaffing}
                       className="form-input-sm w-24"
                     />
                   </div>

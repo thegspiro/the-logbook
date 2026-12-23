@@ -3,9 +3,9 @@ A designated shift officer must be seated on the crew board.
 
 `_sync_officer_assignment` decided whether the board had an "officer" seat by
 reading `BasicApparatus.positions` alone. The response builder resolves the
-same list differently — apparatus positions when the rig has them, the shift's
-own otherwise (`_enrich_shift_dict`, `apparatus_positions`) — and the panel
-renders from that.
+same list differently — the shift's own seats when it has them, the
+apparatus's otherwise (`_enrich_shift_dict`, `apparatus_positions`) — and the
+panel renders from that.
 
 The two disagreed on exactly the departments that run the full Apparatus
 module, which deliberately does not model riding positions. There
@@ -102,13 +102,35 @@ class TestOfficerSeating:
         assert created.position == ShiftPosition.OFFICER
         assert created.assignment_status == AssignmentStatus.ASSIGNED
 
-    async def test_apparatus_positions_still_win(self, service, mock_db):
-        """The rig's own riding positions take precedence, as before the fix."""
+    async def test_the_shifts_own_seats_win(self, service, mock_db):
+        """A seat only the rig has is not on this shift's board."""
         shift = _shift([{"position": "firefighter", "required": True}])
 
         await _seat(service, mock_db, shift, _apparatus(["officer", "driver"]))
 
+        mock_db.add.assert_not_called()
+
+    async def test_the_rigs_seats_are_used_when_the_shift_names_none(
+        self, service, mock_db
+    ):
+        shift = _shift(None)
+
+        await _seat(service, mock_db, shift, _apparatus(["officer", "driver"]))
+
         assert mock_db.add.call_count == 1
+
+    def test_the_crew_board_offers_the_seats_the_server_grants(self, service):
+        """Signup and assignment are held to the shift's own seats, so a board
+        listing the rig's offered seats that were then refused."""
+        rig = _apparatus(["officer", "driver", "firefighter"])
+
+        def board(positions):
+            shift = {"apparatus_id": "e1", "positions": positions, "min_staffing": 1}
+            seats = service._enrich_shift_dict(shift, {"e1": rig})
+            return [seat["position"] for seat in seats["apparatus_positions"]]
+
+        assert board([{"position": "ems", "required": True}]) == ["ems"]
+        assert board(None) == ["officer", "driver", "firefighter"]
 
     async def test_no_officer_seat_anywhere_seats_nobody(self, service, mock_db):
         """A rig with no officer seat is not given one by the shift officer."""

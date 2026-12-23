@@ -79,7 +79,7 @@ export const ResourceTypeDefaultsCard: React.FC<ResourceTypeDefaultsCardProps> =
                         onClick={() => saveEdit(type)}
                         className="mobile-touch-target px-2 text-xs font-medium text-violet-600 hover:underline dark:text-violet-400"
                       >
-                        Save
+                        Done
                       </button>
                     </div>
                   </div>
