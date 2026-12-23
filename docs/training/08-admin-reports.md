@@ -2684,6 +2684,10 @@ address changes later, the emails you were already sent stay in your log.
 Medical screening notices are left out on purpose, as they are from the
 department's email history.
 
+The dashboard's **Notification failures** figure counts deliveries that failed
+in the last 30 days _(2026-12-23)_, and opens this tab on exactly those, for
+every member. Older failures leave the figure but stay in the log.
+
 Text messages are not recorded in the Send Log, so there is no text-message
 filter.
 

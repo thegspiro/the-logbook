@@ -309,6 +309,79 @@ describe('CheckLogPage', () => {
     expect(await screen.findByText('—')).toBeInTheDocument();
   });
 
+  describe('the unresolved list the dashboard links to', () => {
+    beforeEach(() => {
+      mockGetCheckLog.mockReset();
+      mockGetCheckLog.mockImplementation((params: { unresolved?: boolean }) =>
+        Promise.resolve(
+          params.unresolved
+            ? makeResponse({
+                rows: [],
+                entries: [
+                  makeEntry({
+                    checkId: 'old',
+                    shiftId: null,
+                    shiftDate: '2026-01-04',
+                    status: 'failed',
+                    templateName: 'Pump Check',
+                  }),
+                  makeEntry({
+                    checkId: 'older',
+                    shiftId: null,
+                    shiftDate: '2026-01-03',
+                    status: 'partial',
+                    templateName: 'Pump Check',
+                    unitLabel: '',
+                  }),
+                ],
+              })
+            : makeResponse()
+        )
+      );
+      window.history.replaceState({}, '', '/inventory/checklists/log?unresolved=1');
+    });
+
+    afterEach(() => {
+      window.history.replaceState({}, '', '/');
+    });
+
+    it('asks the server for the list and shows no window, grid or rate beside it', async () => {
+      renderWithRouter(<CheckLogPage />);
+
+      expect(await screen.findAllByText('Pump Check')).toHaveLength(2);
+      expect(screen.getByText('No unit')).toBeInTheDocument();
+      expect(mockGetCheckLog).toHaveBeenCalledTimes(1);
+      expect(mockGetCheckLog).toHaveBeenCalledWith({ unresolved: true });
+      expect(
+        within(screen.getByRole('status', { name: 'Active filter' })).getByText(
+          'failed or unfinished checks not passed since'
+        )
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Window length' })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('check-log-summary')).not.toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    it('returns to the ordinary log from Show all checks', async () => {
+      renderWithRouter(<CheckLogPage />);
+      await screen.findAllByText('Pump Check');
+
+      await userEvent.click(screen.getByRole('button', { name: 'Show all checks' }));
+
+      expect(await screen.findByText('Engine Daily Check')).toBeInTheDocument();
+      expect(window.location.search).toBe('');
+      expect(mockGetCheckLog).toHaveBeenLastCalledWith({ dates: 14 });
+      expect(screen.getByRole('group', { name: 'Window length' })).toBeInTheDocument();
+    });
+
+    it('says so when every fault has been passed since', async () => {
+      mockGetCheckLog.mockResolvedValue(makeResponse({ rows: [], entries: [] }));
+      renderWithRouter(<CheckLogPage />);
+
+      expect(await screen.findByText('No unresolved checks')).toBeInTheDocument();
+    });
+  });
+
   describe('the summary line', () => {
     beforeEach(() => {
       mockGetCheckLog.mockReset();

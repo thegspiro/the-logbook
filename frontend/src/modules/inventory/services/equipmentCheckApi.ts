@@ -494,7 +494,12 @@ export const equipmentCheckService = {
    * without `inventory.check_view` gets only their own checks and no grid —
    * so there is no client-side flag to get wrong here.
    */
-  async getCheckLog(params?: { dates?: number; apparatus_id?: string }): Promise<CheckLogResponse> {
+  async getCheckLog(params?: {
+    dates?: number;
+    apparatus_id?: string;
+    /** Every failed check no later one has passed, whatever its date; `dates` is then not read. */
+    unresolved?: boolean;
+  }): Promise<CheckLogResponse> {
     const response = await api.get<CheckLogResponse>('/equipment-checks/log', { params });
     return response.data;
   },

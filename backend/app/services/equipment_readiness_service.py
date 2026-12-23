@@ -45,9 +45,9 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import aliased, selectinload
 
 from app.models.apparatus import (
     Apparatus,
@@ -158,7 +158,7 @@ class FleetUnit:
 class _Occasion:
     """One expected check: a shift, a template, and whatever was submitted."""
 
-    shift_id: str
+    shift_id: Optional[str]
     shift_date: date
     unit_key: str
     template_id: str
@@ -237,6 +237,144 @@ class EquipmentReadinessService:
             "entries": entries,
             "summary": summary,
         }
+
+    async def get_unresolved_checks(
+        self,
+        organization_id: str,
+        *,
+        apparatus_id: Optional[str] = None,
+        only_user_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """The checks :meth:`count_unresolved_checks` counts, as log entries.
+
+        In the check log's shape, but with no window and no grid: a fault
+        nobody has fixed is listed however long ago it was found.
+        """
+        fleet = await self._load_fleet(organization_id)
+        if apparatus_id:
+            fleet = {k: v for k, v in fleet.items() if k == apparatus_id}
+            if not fleet:
+                return self._empty_log(DEFAULT_LOG_DATES)
+        unit_key, criteria = self._unresolved_criteria(organization_id, fleet)
+        if apparatus_id:
+            criteria.append(unit_key == apparatus_id)
+        result = await self.db.execute(
+            select(
+                ShiftEquipmentCheck,
+                unit_key,
+                Shift.shift_date,
+                EquipmentCheckTemplate.name,
+            )
+            .outerjoin(Shift, Shift.id == ShiftEquipmentCheck.shift_id)
+            .join(
+                EquipmentCheckTemplate,
+                EquipmentCheckTemplate.id == ShiftEquipmentCheck.template_id,
+            )
+            .options(selectinload(ShiftEquipmentCheck.items))
+            .where(*criteria)
+        )
+        org_tz = await resolve_scheduling_timezone(self.db, organization_id)
+        occasions: List[_Occasion] = []
+        for check, key, shift_date, template_name in result.all():
+            occ = _Occasion(
+                shift_id=str(check.shift_id) if check.shift_id else None,
+                # A check run on demand has no duty date, only its own. The
+                # database stamps that, though the column allows none.
+                shift_date=shift_date
+                or local_date(check.checked_at or datetime.now(timezone.utc), org_tz),
+                unit_key=key,
+                template_id=str(check.template_id),
+                template_name=template_name,
+                check_timing=check.check_timing,
+                template_revision=check.template_revision,
+            )
+            self._attach_check(occ, check)
+            occasions.append(occ)
+        return {
+            **self._empty_log(DEFAULT_LOG_DATES),
+            "scope": "own" if only_user_id else "fleet",
+            "entries": self._log_entries(fleet, occasions, only_user_id),
+            "summary": self._log_summary(occasions, only_user_id),
+        }
+
+    async def count_unresolved_checks(
+        self, organization_id: str
+    ) -> Tuple[int, Optional[datetime]]:
+        """How many failed checks nobody has since passed, and the oldest."""
+        fleet = await self._load_fleet(organization_id)
+        _, criteria = self._unresolved_criteria(organization_id, fleet)
+        row = (
+            await self.db.execute(
+                select(
+                    func.count(ShiftEquipmentCheck.id),
+                    func.min(ShiftEquipmentCheck.checked_at),
+                )
+                .outerjoin(Shift, Shift.id == ShiftEquipmentCheck.shift_id)
+                .join(
+                    EquipmentCheckTemplate,
+                    EquipmentCheckTemplate.id == ShiftEquipmentCheck.template_id,
+                )
+                .where(*criteria)
+            )
+        ).one()
+        return int(row[0] or 0), row[1]
+
+    @staticmethod
+    def _unresolved_criteria(
+        organization_id: str, fleet: Dict[str, FleetUnit]
+    ) -> Tuple[ColumnElement[str], List[ColumnElement[bool]]]:
+        """The check's unit, and what makes a failed check unresolved.
+
+        Owner decision 2026-12-23: a failed or unfinished check is resolved
+        once a later check of the same unit and checklist passes. "Later" is
+        by duty date between two shift checks, as on the fleet board, so a
+        pass filed late for yesterday does not clear today's fault; a check
+        run on demand has no duty date and is compared by when it was filed.
+
+        A checklist taken out of use and a unit no longer in the fleet can
+        never pass again, so neither holds a check open. A checklist being
+        edited can (EC2-22), and does.
+
+        The query must outer join ``Shift`` and join the checklist.
+        """
+        later = aliased(ShiftEquipmentCheck)
+        later_shift = aliased(Shift)
+        # '' for a check of no unit in particular, which is its own group.
+        unit_key = func.coalesce(
+            Shift.apparatus_id, ShiftEquipmentCheck.apparatus_id, ""
+        )
+        filed_later = later.checked_at > ShiftEquipmentCheck.checked_at
+        passed_later = (
+            select(later.id)
+            .outerjoin(later_shift, later_shift.id == later.shift_id)
+            .where(
+                later.organization_id == organization_id,
+                later.template_id == ShiftEquipmentCheck.template_id,
+                func.coalesce(later_shift.apparatus_id, later.apparatus_id, "")
+                == unit_key,
+                later.overall_status == "pass",
+                or_(
+                    later_shift.shift_date > Shift.shift_date,
+                    and_(
+                        or_(
+                            later_shift.shift_date == Shift.shift_date,
+                            later_shift.shift_date.is_(None),
+                            Shift.shift_date.is_(None),
+                        ),
+                        filed_later,
+                    ),
+                ),
+            )
+            .correlate(ShiftEquipmentCheck, Shift)
+            .exists()
+        )
+        return unit_key, [
+            ShiftEquipmentCheck.organization_id == organization_id,
+            ShiftEquipmentCheck.overall_status.in_(["fail", "incomplete"]),
+            in_supply_use(),
+            unit_key.in_(["", *fleet]),
+            ~passed_later,
+        ]
 
     async def get_fleet_readiness(
         self,
@@ -835,13 +973,7 @@ class EquipmentReadinessService:
                 check=check,
             )
             if check is not None:
-                occ.status = self._status_for_check(check)
-                occ.findings = [
-                    item.item_name
-                    for item in check.items
-                    if item.status in FINDING_STATUSES
-                ]
-                occ.finding_count = len(occ.findings)
+                self._attach_check(occ, check)
             elif shift.shift_date in unavailable.get(unit_key, set()):
                 occ.status = STATUS_OUT_OF_SERVICE
             elif shift.shift_date > today:
@@ -874,6 +1006,16 @@ class EquipmentReadinessService:
         for check in result.scalars().all():
             checks[(str(check.shift_id), str(check.template_id or check.id))] = check
         return checks
+
+    @classmethod
+    def _attach_check(cls, occ: _Occasion, check: ShiftEquipmentCheck) -> None:
+        """Record what a submitted check found on its occasion."""
+        occ.check = check
+        occ.status = cls._status_for_check(check)
+        occ.findings = [
+            item.item_name for item in check.items if item.status in FINDING_STATUSES
+        ]
+        occ.finding_count = len(occ.findings)
 
     @staticmethod
     def _status_for_check(check: ShiftEquipmentCheck) -> str:
@@ -1091,7 +1233,9 @@ class EquipmentReadinessService:
                     "template_revision": occ.template_revision,
                     "status": occ.status,
                     "checked_at": check.checked_at if check else None,
-                    "checked_by": str(check.checked_by) if check else None,
+                    "checked_by": (
+                        str(check.checked_by) if check and check.checked_by else None
+                    ),
                     "checked_by_name": None,
                     "total_items": check.total_items if check else None,
                     "completed_items": check.completed_items if check else None,

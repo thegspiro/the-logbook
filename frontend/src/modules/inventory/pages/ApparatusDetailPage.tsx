@@ -311,7 +311,7 @@ export const ApparatusDetailPage: React.FC = () => {
                       member not on that shift's crew will not find it there,
                       which is why it does not say "Start". */}
                     <Link
-                      to={`/inventory/checklists/my?shift=${encodeURIComponent(entry.shiftId)}`}
+                      to={`/inventory/checklists/my?shift=${encodeURIComponent(entry.shiftId ?? '')}`}
                       className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover touch:min-h-11 inline-flex shrink-0 items-center gap-1 rounded-lg border px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors"
                     >
                       In my checklists
