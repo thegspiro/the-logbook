@@ -474,7 +474,7 @@ screen at **Members → Administration → Settings**. The other five:
 Each section has its own page address, so you can send an officer straight to
 the one they need.
 
-![Members Administration → Settings with its five sections across the top and Operational Ranks open](./images/20-05-members-settings-ranks.png)
+![Members Administration → Settings with its eight sections across the top and Operational Ranks open](./images/20-05-members-settings-ranks.png)
 
 > **Important.** Opening the screen needs permission to manage members, but
 > that does not save every section. Contact Visibility and Membership IDs need
@@ -1124,11 +1124,7 @@ add a **Target** column. Because it lists every member's attendance, the card
 appears only for officers with **View compliance records** or **Manage
 compliance records**.
 
-> **Screenshot needed**: `08-209-event-attendance-requirements-report` — the
-> Event Attendance Requirements report for the current year: the Requirements,
-> Members, Met and Not Met cards, and rows for several members on Community
-> outreach reading "1 of 3" In progress and "3 of 3" Met, with the counted
-> events listed.
+![The Event Attendance Requirements report for the year: the Requirements, Members, Met and Not Met cards, and rows for members on Community outreach, such as 1 of 3 In progress and 3 of 3 Met, each with the events that counted](./images/08-209-event-attendance-requirements-report.png)
 
 > **Important: two reports measure training-program progress, not
 > compliance.** **Program Requirement Progress** and the **Program Progress by
@@ -1390,7 +1386,7 @@ every time, because most downloads are working copies nobody signs, and the
 member's training history, the training **Member Records** export and the
 equipment-check compliance and failure reports.
 
-![The report's Add signature lines to PDF checkbox is checked alongside the CSV and PDF export buttons](./images/08-130-report-signature-lines.png)
+![The report's Add signature lines to PDF checkbox is checked alongside the CSV, Excel and PDF export buttons](./images/08-130-report-signature-lines.png)
 
 ![The report PDF shows Prepared by, Reviewed by and Approved by signature and date lines](./images/08-126-report-pdf-signature-block.png)
 
@@ -3530,12 +3526,7 @@ Opening the tab is recorded in the audit log (`recipient_report_viewed`).
 
 ![Email recipients by position, with the Fire Chief row open to show messages received by its holder](./images/08-184-email-recipients-by-position.png)
 
-> **Screenshot needed**: `08-210-inapp-recipients-subjects-hidden` — the
-> Recipients tab on **In-app notifications**, **By message**, with two rows
-> open: a shift reminder listing its subject lines, and an archived-member (or
-> action-item) notification showing its count, recipients and positions with
-> "Subject lines are not shown for this notification because they can name a
-> member or quote a record." in place of the list.
+![Recipients on In-app notifications, By message: a Shift Reminder row above an open Member Archived row, which shows its count, position and recipient and says its subject lines are not shown because they can name a member or quote a record](./images/08-210-inapp-recipients-subjects-hidden.png)
 
 | What if …?                                                  | What happens                                                                                                                                                                     |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -4513,13 +4504,7 @@ example "Community outreach: 3 events / year", with ", quarterly reminders"
 when they are on. A profile can hold up to 20. The trash button beside one
 removes it when you save.
 
-> **Screenshot needed**: `08-207-event-attendance-requirement-editor` — the
-> profile form's **Required Event Attendance** section with one requirement
-> filled in: Name "Community outreach", Events 3, Per year, Periods start on
-> January 1, Scale by the time left in the period with its note, Public
-> Education ticked under Events that count, and Email quarterly reminders
-> ticked. Below the form, the profile card's green "Community outreach: 3
-> events / year, quarterly reminders" tag.
+![Edit Profile with Required Event Attendance filled in: Community outreach, 3 events per year from January 1, scaled by the time left in the period, Public Education ticked and Email quarterly reminders ticked. The profile's card below carries the green tag Community outreach: 3 events / year, quarterly reminders](./images/08-207-event-attendance-requirement-editor.png)
 
 **What counts.** A member's validated check-in counts: they checked in, or an
 officer recorded their check-in, at an event of a ticked type or category that
@@ -4543,10 +4528,7 @@ not be loaded it says so, with **Try again**. Officers with **View compliance
 records** or **Manage compliance records** see the same card on any member's
 profile. Other members cannot.
 
-> **Screenshot needed**: `08-208-member-event-attendance-card` — a member's
-> profile page with the **Event Attendance Requirements** card: Community
-> outreach, "2 of 3 events", the amber bar, the period's dates and In progress,
-> with **Events that counted (2)** opened to two linked events.
+![A member's Event Attendance Requirements card: Community outreach at 2 of 3 events with an amber bar, the period's dates and In progress, and Events that counted (2) open on two linked events](./images/08-208-member-event-attendance-card.png)
 
 **Quarterly reminders.** With **Email quarterly reminders** ticked, in the
 first week of each quarter each member who owes the requirement and has not
