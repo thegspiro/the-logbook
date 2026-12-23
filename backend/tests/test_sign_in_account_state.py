@@ -12,16 +12,19 @@ Found reading the sign-in code end to end (application review, 2026-12):
 """
 
 import hashlib
+import inspect
 import uuid
 from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
 import pytest
-from fastapi import BackgroundTasks, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException
+from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from starlette.requests import Request
 
 from app.api.v1.endpoints import auth as auth_ep
+from app.core.database import get_db
 from app.core.security import create_mfa_pending_token, hash_password
 from app.models.user import Organization, User
 from app.schemas.auth import (
@@ -30,7 +33,6 @@ from app.schemas.auth import (
     PasswordReset,
     PasswordResetRequest,
 )
-from app.schemas.user import AdminPasswordReset
 from app.services import mfa_service
 from app.services.auth_service import AuthService
 
@@ -139,21 +141,35 @@ class TestPasswordReset:
         await db_session.flush()
         admin = MagicMock(id=str(uuid.uuid4()), organization_id=user.organization_id)
 
+        # Sent as a request, so FastAPI supplies whatever the endpoint asks for.
+        app = FastAPI()
+        app.include_router(users_ep.router, prefix="/users")
+        signature = inspect.signature(users_ep.admin_reset_password)
+        for name in ("current_user", "_stepup"):
+            guard = signature.parameters[name].default.dependency
+            app.dependency_overrides[guard] = lambda: admin
+        app.dependency_overrides[users_ep._rate_limit_admin_reset] = lambda: None
+        app.dependency_overrides[get_db] = lambda: db_session
+
         with (
             patch.object(users_ep, "_enforce_account_reset_ceiling", AsyncMock()),
             patch.object(users_ep, "log_audit_event", AsyncMock()),
+            # A notice is delivered on its own session, which would wait on the
+            # rows this test has not committed.
+            patch(
+                "app.utils.security_notifications.deliver_security_notice",
+                AsyncMock(),
+            ),
         ):
-            await users_ep.admin_reset_password(
-                user_id=uuid.UUID(user.id),
-                reset_data=AdminPasswordReset(
-                    new_password=_NEW_PASSWORD, force_change=True
-                ),
-                db=db_session,
-                current_user=admin,
-                _stepup=admin,
-                request=_request(),
-            )
+            async with AsyncClient(
+                transport=ASGITransport(app=app), base_url="http://test"
+            ) as client:
+                response = await client.post(
+                    f"/users/{user.id}/reset-password",
+                    json={"new_password": _NEW_PASSWORD, "force_change": True},
+                )
 
+        assert response.status_code == 200, response.text
         assert await AuthService(db_session).validate_reset_token(token) == (
             False,
             None,
