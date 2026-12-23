@@ -227,7 +227,7 @@ describe('TrainingSection', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('29,610 completed training records');
     // Nothing is deleted, so the dialog is not drawn as a deletion.
-    expect(within(dialog).getByRole('button', { name: 'Import records' })).toHaveClass('bg-blue-600');
+    expect(within(dialog).getByRole('button', { name: 'Import records' })).toHaveClass('bg-blue-800');
     await user.click(within(dialog).getByRole('button', { name: 'Import records' }));
 
     await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1'));

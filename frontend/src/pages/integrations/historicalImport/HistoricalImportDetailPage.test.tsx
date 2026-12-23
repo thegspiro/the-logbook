@@ -144,7 +144,7 @@ describe('HistoricalImportDetailPage', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('11,777 shift and on-call rows');
     // Nothing is deleted, so the dialog is not drawn as a deletion.
-    expect(within(dialog).getByRole('button', { name: 'Send to review' })).toHaveClass('bg-blue-600');
+    expect(within(dialog).getByRole('button', { name: 'Send to review' })).toHaveClass('bg-blue-800');
     await user.click(within(dialog).getByRole('button', { name: 'Send to review' }));
 
     await waitFor(() => expect(mockBatches).toHaveBeenCalledWith('hist-1'));
