@@ -59,9 +59,9 @@
 
 ### THE DASHBOARD (0:20 – 1:05)
 
-**[SCREEN: Finance → Dashboard. Highlight the four tiles, left to right.]**
+**[SCREEN: Finance → Dashboard. Highlight the four figures under the title, left to right.]**
 
-> "Open Finance and you land on the dashboard. Four numbers run across the top: what's budgeted, what's been spent, how many approvals are pending, and how dues collection is going. The two budget numbers are for the fiscal year that's active right now. Approvals and dues count everything on the books, older years included."
+> "Open Finance and you land on the dashboard. Four numbers run across the top: what's budgeted, what's been spent, how many approvals are pending, and how many things need attention. The two budget numbers are for the fiscal year that's active right now. Approvals count everything on the books, older years included. If something needs you, it's listed right underneath, with a button that takes you there."
 
 **[SCREEN: Scroll to Budget Health. Highlight one bar's three parts.]**
 
@@ -71,9 +71,9 @@
 
 ### FINDING THE REST (1:05 – 1:25)
 
-**[SCREEN: The Finance menu open. Then the dashboard's Quick Links.]**
+**[SCREEN: The Finance menu open. Then the area cards across the top of the dashboard: Overview, Budgets, Approvals, Dues, Reports, Settings.]**
 
-> "The Finance menu holds the everyday work: purchase requests, expense reports, check requests, reimbursements and approvals. The setup screens and the paperwork are down here, in Quick Links on the dashboard. That's budgets, dues, reports, approval chains, settings and the QuickBooks export."
+> "The Finance menu holds the everyday work: purchase requests, expense reports, check requests, reimbursements and approvals. The setup screens and the paperwork are on these cards: budgets, approvals, dues, reports and settings. Open one, and the row under it lists its pages. Settings is where approval chains and the QuickBooks export live."
 
 ### NOBODY PAYS THEMSELVES (1:25 – 1:55)
 
@@ -90,13 +90,19 @@ view and manage finance, approve requests and configure approval chains. It does
 not hold the settings administrator's permission, which Episode 4 depends on.
 Finance is optional: a department that has not enabled it sees none of this.]**
 
+**[PRODUCTION NOTE — 2026-12-23. Since #5536 the officer pages sit inside Finance
+Administration: area cards replace the dashboard's Quick Links, and a finance
+manager's four figures are Total budgeted, Total spent, Pending approvals and Needs
+attention. Dues collection can be picked under Overview → Headline Metrics. This
+script is updated to match.]**
+
 ---
 
 ## EPISODE 2: Treasurer: Set Up the Fiscal Year (0:00 – 2:00)
 
 ### WHAT THE YEAR NEEDS (0:00 – 0:20)
 
-**[SCREEN: Quick Links → Settings. The page title reads "Finance Settings".]**
+**[SCREEN: Settings → Fiscal Years & Categories. The page title reads "Finance Settings".]**
 
 > "Before The Logbook can track a dollar, it needs three things from you: a fiscal year, the categories you spend in, and an amount for each one. All of it can be done in an evening, with last year's budget open next to you."
 
@@ -126,7 +132,7 @@ Finance is optional: a department that has not enabled it sees none of this.]**
 
 ### ADD THE AMOUNTS (1:25 – 2:00)
 
-**[SCREEN: Quick Links → Budgets → Add budget line. Pick the year, a category, Department-wide, an amount. Save. Then the table.]**
+**[SCREEN: Budgets card → Add budget line. Pick the year, a category, Department-wide, an amount. Save. Then the table.]**
 
 > "Now open Budgets and add a budget line for each category. If a station has its own money, pick the station. Otherwise leave it department-wide."
 
@@ -201,7 +207,7 @@ changes, so keep that figure out of the shot.]**
 
 ### BUILD A CHAIN (0:20 – 1:00)
 
-**[SCREEN: Quick Links → Approval Chains → New Chain. Fill in Name, Applies To, Min and Max Amount. Create Chain.]**
+**[SCREEN: Settings → Approval Chains → New Chain. Fill in Name, Applies To, Min and Max Amount. Create Chain.]**
 
 > "From the dashboard, open Approval Chains, and choose New Chain. Say what it applies to, like purchase requests. You can limit it to one budget category, or to a range of amounts. So big purchases can take a longer road than small ones."
 
@@ -336,7 +342,7 @@ uses **Request Reimbursement** on the same request, which Episode 7 picks up.]**
 
 ### REIMBURSEMENT TYPES (0:55 – 1:30)
 
-**[SCREEN: Quick Links → Reimbursement Types → Add type. Show the cost lines, documents and payout plan. Then a request with Verify claim and Send back.]**
+**[SCREEN: Settings → Reimbursement Types → Add type. Show the cost lines, documents and payout plan. Then a request with Verify claim and Send back.]**
 
 > "The second is for the things you pay back by rule. Say the department covers an EMT class: half when the request is approved, half when they pass. Set that up once as a reimbursement type. Choose what costs it covers, what paperwork you need, and how it pays out."
 
@@ -410,7 +416,7 @@ amendment.]**
 
 ### SET THE SCHEDULE (0:00 – 0:25)
 
-**[SCREEN: Quick Links → Dues. The four tiles. New schedule: name, amount, frequency, due date, grace period, late fee, who it applies to. Create schedule.]**
+**[SCREEN: Dues card. The four tiles. New schedule: name, amount, frequency, due date, grace period, late fee, who it applies to. Create schedule.]**
 
 > "Dues can be the most awkward part of this job. Let's make it boring instead."
 
@@ -449,9 +455,9 @@ amendment.]**
 > "If your members pay through Zeffy, those payments wait for you too. Open Zeffy, under Grants and Fundraising. Check that it matched the right person, confirm the member, and credit the dues. Matching names is a guess. You're the one who knows there are two Mike Sullivans."
 
 **[PRODUCTION NOTE — 2026-12-21. Use invented members only, and do not film a
-waiver reason that names an illness or a family matter. A row turns overdue on the
-due date itself today; the owner has decided it should be the day after, so leave
-the exact day out of the narration until that ships. Zeffy appears only where the
+waiver reason that names an illness or a family matter. Since
+2026-12-22 (#5561) a row turns overdue the day after the due date, and the late fee
+follows the last day of the grace period. Zeffy appears only where the
 department has connected it.]**
 
 ---
@@ -501,7 +507,7 @@ Money Goes Through Finance" in Script 4 is the chief's view of the same flow.]**
 
 ### TEN MINUTES BEFORE THE MEETING (0:00 – 0:15)
 
-**[SCREEN: Quick Links → Reports, the tabs across the top.]**
+**[SCREEN: Reports card, the tabs across the top.]**
 
 > "The meeting starts in ten minutes, and you owe them a treasurer's report. From the dashboard, open Reports. Here are the three to print."
 

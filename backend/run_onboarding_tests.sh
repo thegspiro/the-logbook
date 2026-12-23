@@ -6,10 +6,9 @@
 # It's designed to be run in the Docker container or locally.
 #
 # Usage:
-#   ./run_onboarding_tests.sh              # Run all onboarding tests
+#   ./run_onboarding_tests.sh              # Run the onboarding integration tests
 #   ./run_onboarding_tests.sh -v           # Run with verbose output
-#   ./run_onboarding_tests.sh --integration # Run only integration tests
-#   ./run_onboarding_tests.sh --unit       # Run only unit tests
+#   ./run_onboarding_tests.sh --all        # Run every onboarding test file
 
 set -e  # Exit on error
 
@@ -41,14 +40,6 @@ while [[ $# -gt 0 ]]; do
     case $1 in
         -v|--verbose)
             PYTEST_ARGS="-vv -s"
-            shift
-            ;;
-        --integration)
-            TEST_PATH="tests/test_onboarding_integration.py"
-            shift
-            ;;
-        --unit)
-            TEST_PATH="tests/test_onboarding_service.py"
             shift
             ;;
         --all)

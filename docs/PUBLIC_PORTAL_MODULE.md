@@ -129,10 +129,10 @@ config's `cache_ttl_seconds` is not read.
 
 ### 7. Monitoring & Auditing
 
-- **Access Logs**: Permanent audit trail of all access
-- **Usage Dashboard**: Show request volume, popular endpoints
-- **Security Events**: Track and alert on security issues
-- **Compliance**: Logs retained for compliance requirements
+- **Access Logs**: Every request and every refusal, kept for 90 days and then
+  deleted by the daily `prune_public_portal_access_log` task
+- **Usage Dashboard**: Request volume, popular endpoints and suspicious
+  requests, on the **Statistics** tab
 
 ## API Endpoints
 
@@ -174,7 +174,11 @@ GET /api/public/v1/events/public
   published no location)
 ```
 
-The same router also serves `GET /api/public/v1/health` and the
+Published History records are served to the same keys from
+`backend/app/api/public/history.py`, under `/api/public/v1/history`; see
+[HISTORY_MODULE.md](./HISTORY_MODULE.md).
+
+The portal router also serves `GET /api/public/v1/health` and the
 [application status endpoints](PUBLIC_API_DOCUMENTATION.md#9-prospective-member-application-status)
 for viewing an application, downloading its upcoming meeting, or withdrawing
 it. Application status uses the emailed token, not an API key.
@@ -321,9 +325,9 @@ What it reports now:
 - **Rate-limit hits** have a producer. A 429 is raised by the
   `authenticate_api_key` dependency, which runs before the handler body that
   calls `log_access`, so no 429 row had ever been written; `_log_refusal` now
-  commits one (best-effort — a logging failure never replaces the 429). The
-  401 half (an unknown key, which cannot be attributed to an organization) is
-  still unlogged — PUB-8 in `docs/security-review/PUB-03-public-surface-webhooks.md`.
+  commits one (best-effort — a logging failure never replaces the 429). A
+  401 is recorded the same way (PUB-8). One for a key that matches nothing
+  belongs to no organization, so no department's figures include it.
 - **Top Endpoints (last 7 days)** measures each endpoint against the week's
   total, not against the ten shown; the average response time is the all-time
   mean and is no longer shown under a "(24h)" heading.
@@ -363,7 +367,7 @@ ask **Close without saving the key?** (**Keep it open** / **Close**);
 
 **Not built:**
 
-- The roster, training-certification and volunteer-hour endpoints
+- Roster and training-certification endpoints
 - Per-portal CORS (`allowed_origins` is stored, not read)
 - Response caching (`cache_ttl_seconds` is stored, not read)
 - Alerting on suspicious activity
@@ -434,12 +438,3 @@ async function fetchPublicEvents() {
 - Real-time data via WebSocket (with strict auth)
 - Public dashboard embeds (iframe widgets)
 - Analytics for public site traffic
-
-## Success Metrics
-
-- Zero security incidents
-- < 100ms average response time
-- 99.9% uptime
-- Successful rate limit enforcement
-- No PII leaks
-- Positive user feedback

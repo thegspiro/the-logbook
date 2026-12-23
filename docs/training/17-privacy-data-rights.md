@@ -499,7 +499,7 @@ delete the record. It stays on the **Withdrawn** tab.
 ## Anonymizing a Departed Member (Admin)
 
 > **Required Permission:** "Manage member profiles", and you confirm it's you
-> (**Confirm it&rsquo;s you**) before it runs.
+> (**Confirm it's you**) before it runs.
 
 When a member leaves, the department still needs their operational history —
 training completions, attendance percentages, property they were issued. It
@@ -545,9 +545,8 @@ _(2026-11-17)_. The training record and submission stay, so the completion
 still counts, but the uploaded file is removed and downloading it returns
 "not found", as it does after the retention period. A file another record
 still uses is kept. The confirmation dialog now lists **Certificates uploaded
-with their training reports**. _Screenshot: create one of the Anonymize Member
-dialog's Removed list showing the new lines (the guide has no image of the
-dialog yet)._
+with their training reports**. It is pictured in
+[Membership](./01-membership.md#anonymizing-a-former-member).
 
 **Documents attached to a training record are deleted too** _(2026-11-20)_.
 Files an officer or the member attached to the member's own training

@@ -6,7 +6,12 @@
 This document evaluates which ISO (and closely related) standards are relevant
 to The Logbook, how close the current codebase already is to each one, and what
 concrete engineering work would move us toward alignment. File references point
-at the implementation that exists today.
+at the implementation as it was on that date.
+
+> **Read the gaps with the [roadmap](#prioritized-roadmap).** The "Gaps" lists
+> below describe the code on 2026-07-31. All 16 roadmap items have since been
+> built. [COMPLIANCE.md](./COMPLIANCE.md) has the current controls and what is
+> still open.
 
 ## Two framing notes
 
@@ -109,7 +114,7 @@ normalization), ISO 8601 as the de facto wire format (~373 `isoformat()`/
 `toISOString()` call sites), centralized display formatting
 (`frontend/src/utils/dateFormatting.ts`) with ESLint bans on non-conformant
 APIs. Remaining: a backend lint rule against naive `datetime.now()`, and a
-one-paragraph conformance statement in `docs/ARCHITECTURE.md`.
+one-paragraph conformance statement in `ARCHITECTURE.md`.
 
 ---
 
@@ -218,24 +223,24 @@ coverage-ratchet approach.
 
 ## Prioritized roadmap
 
-| #   | Item                                                                                              | Standard(s)  | Effort | Type       | Status                                                                                                                                                  |
-| --- | ------------------------------------------------------------------------------------------------- | ------------ | ------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Remove unused `pysaml2`/`python-ldap` deps (or implement SAML/LDAP)                               | 27001 A.8.8  | S      | Code       | ✅ 2026-07-31 (removed; docs corrected)                                                                                                                 |
-| 2   | `security.txt` endpoint + advisory lifecycle & breach-clock doc                                   | 29147/30111  | S      | Code + doc | ✅ 2026-07-31 (`/.well-known/security.txt`, config-driven)                                                                                              |
-| 3   | Dependabot config; make `npm audit` blocking; add gitleaks + Trivy + SBOM                         | 27001 A.8.8  | S      | CI         | ✅ 2026-07-31 (all parts — Trivy vuln sweep + Syft SBOM in supply-chain.yml)                                                                            |
-| 4   | Privacy-policy + ToS pages (org-configurable content)                                             | 27701        | S–M    | Code       | ✅ 2026-07-31                                                                                                                                           |
-| 5   | Audit-log archival job enforcing `HIPAA_AUDIT_RETENTION_DAYS`                                     | 27001, 15489 | M      | Code       | ✅ 2026-07-31 (export-and-purge with attested chain hand-off)                                                                                           |
-| 6   | Off-host audit-log shipping (JSONL/syslog/webhook)                                                | 27001        | M      | Code       | ✅ 2026-07-31 (HMAC-signed NDJSON webhook, watermarked)                                                                                                 |
-| 7   | Fix broken `docs/BACKUP.md` / `docs/COMPLIANCE.md` links by writing them; DR runbook with RTO/RPO | 22301        | M      | Doc        | ✅ 2026-07-31                                                                                                                                           |
-| 8   | Compose-integrated backup sidecar + automated restore verification                                | 22301        | M      | Code       | ✅ 2026-07-31 (nightly sidecar + throwaway-schema restore drills; audit archives now on a persistent volume)                                            |
-| 9   | Expand axe specs beyond Modal + a11y gate in CI                                                   | 40500/WCAG   | M      | CI + tests | ✅ 2026-07-31 (UX library + legal pages; keyboard audit still open)                                                                                     |
-| 10  | Encryption key versioning + rotation command                                                      | 27001        | M      | Code       | ✅ 2026-07-31 (legacy-key ring + rotate_encryption_key.py + KEY_ROTATION.md)                                                                            |
-| 11  | Per-user data export endpoint                                                                     | 27701        | M      | Code       | ✅ 2026-07-31                                                                                                                                           |
-| 12  | Member anonymization workflow (generalize elections pattern)                                      | 27701        | M–L    | Code       | ✅ 2026-07-31                                                                                                                                           |
-| 13  | Org-configurable retention schedules + enforcement job                                            | 27701, 15489 | L      | Code       | ✅ 2026-07-31 (log-class records; documents/minutes deliberately manual)                                                                                |
-| 14  | Consent tracking model + UI                                                                       | 27701        | M      | Code       | ✅ 2026-07-31                                                                                                                                           |
-| 15  | Backend mypy + coverage gates; enforce frontend coverage in CI                                    | 25010        | M      | CI         | ◐ 2026-07-31 — coverage ratchets landed (backend 46/44, frontend raised); mypy needs a typing campaign first (4,927 errors measured, see COMPLIANCE.md) |
-| 16  | Policy set / Statement of Applicability skeleton from SECURITY.md                                 | 27001        | M      | Doc        | ✅ 2026-07-31 (docs/policies/ — 5 policies + SoA skeleton with [DEPARTMENT:] placeholders)                                                              |
+| #   | Item                                                                                              | Standard(s)  | Effort | Type       | Status                                                                                                       |
+| --- | ------------------------------------------------------------------------------------------------- | ------------ | ------ | ---------- | ------------------------------------------------------------------------------------------------------------ |
+| 1   | Remove unused `pysaml2`/`python-ldap` deps (or implement SAML/LDAP)                               | 27001 A.8.8  | S      | Code       | ✅ 2026-07-31 (removed; docs corrected)                                                                      |
+| 2   | `security.txt` endpoint + advisory lifecycle & breach-clock doc                                   | 29147/30111  | S      | Code + doc | ✅ 2026-07-31 (`/.well-known/security.txt`, config-driven)                                                   |
+| 3   | Dependabot config; make `npm audit` blocking; add gitleaks + Trivy + SBOM                         | 27001 A.8.8  | S      | CI         | ✅ 2026-07-31 (all parts — Trivy vuln sweep + Syft SBOM in supply-chain.yml)                                 |
+| 4   | Privacy-policy + ToS pages (org-configurable content)                                             | 27701        | S–M    | Code       | ✅ 2026-07-31                                                                                                |
+| 5   | Audit-log archival job enforcing `HIPAA_AUDIT_RETENTION_DAYS`                                     | 27001, 15489 | M      | Code       | ✅ 2026-07-31 (export-and-purge with attested chain hand-off)                                                |
+| 6   | Off-host audit-log shipping (JSONL/syslog/webhook)                                                | 27001        | M      | Code       | ✅ 2026-07-31 (HMAC-signed NDJSON webhook, watermarked)                                                      |
+| 7   | Fix broken `docs/BACKUP.md` / `docs/COMPLIANCE.md` links by writing them; DR runbook with RTO/RPO | 22301        | M      | Doc        | ✅ 2026-07-31                                                                                                |
+| 8   | Compose-integrated backup sidecar + automated restore verification                                | 22301        | M      | Code       | ✅ 2026-07-31 (nightly sidecar + throwaway-schema restore drills; audit archives now on a persistent volume) |
+| 9   | Expand axe specs beyond Modal + a11y gate in CI                                                   | 40500/WCAG   | M      | CI + tests | ✅ 2026-07-31 (UX library + legal pages; keyboard audit still open)                                          |
+| 10  | Encryption key versioning + rotation command                                                      | 27001        | M      | Code       | ✅ 2026-07-31 (legacy-key ring + rotate_encryption_key.py + KEY_ROTATION.md)                                 |
+| 11  | Per-user data export endpoint                                                                     | 27701        | M      | Code       | ✅ 2026-07-31                                                                                                |
+| 12  | Member anonymization workflow (generalize elections pattern)                                      | 27701        | M–L    | Code       | ✅ 2026-07-31                                                                                                |
+| 13  | Org-configurable retention schedules + enforcement job                                            | 27701, 15489 | L      | Code       | ✅ 2026-07-31 (log-class records; documents/minutes deliberately manual)                                     |
+| 14  | Consent tracking model + UI                                                                       | 27701        | M      | Code       | ✅ 2026-07-31                                                                                                |
+| 15  | Backend mypy + coverage gates; enforce frontend coverage in CI                                    | 25010        | M      | CI         | ✅ coverage ratchets 2026-07-31; mypy is now enforced at zero errors                                         |
+| 16  | Policy set / Statement of Applicability skeleton from SECURITY.md                                 | 27001        | M      | Doc        | ✅ 2026-07-31 (docs/policies/ — 5 policies + SoA skeleton with [DEPARTMENT:] placeholders)                   |
 
 Effort: S = under a day, M = days, L = a week-plus.
 

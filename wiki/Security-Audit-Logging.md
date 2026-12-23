@@ -95,11 +95,15 @@ Entry[n].hash = HMAC-SHA256(signing_key, Entry[n].data + Entry[n-1].hash)
 
 ### Verifying the Chain
 
+The commands on this page send the session saved in `cookies.txt` by
+[signing in](API-Reference#signing-in). In a browser where you are already
+signed in, open the same address instead.
+
 ```bash
 # Full integrity check (permission audit.view); optional start_id / end_id,
 # each at least 1 (a 0 bound is refused with 422; before 2026-12-01 it was read
 # as "no bound" and skipped both truncation checks, SEC7-3)
-curl http://YOUR-IP:3001/api/v1/security/audit-log/integrity
+curl -b cookies.txt https://<your address>/api/v1/security/audit-log/integrity
 
 # Response:
 {
@@ -301,19 +305,19 @@ GET /api/v1/audit-logs/{log_id}   # single entry
 
 ```bash
 # Recent entries
-curl "http://YOUR-IP:3001/api/v1/audit-logs?limit=50"
+curl -b cookies.txt "https://<your address>/api/v1/audit-logs?limit=50"
 
 # Filter by user
-curl "http://YOUR-IP:3001/api/v1/audit-logs?user_id=<user-id>"
+curl -b cookies.txt "https://<your address>/api/v1/audit-logs?user_id=<user-id>"
 
 # Filter by event type
-curl "http://YOUR-IP:3001/api/v1/audit-logs?event_type=login"
+curl -b cookies.txt "https://<your address>/api/v1/audit-logs?event_type=login"
 
 # Filter by an exact time range (instants, both ends included)
-curl "http://YOUR-IP:3001/api/v1/audit-logs?start_date=2026-01-01T00:00:00Z&end_date=2026-02-01T00:00:00Z"
+curl -b cookies.txt "https://<your address>/api/v1/audit-logs?start_date=2026-01-01T00:00:00Z&end_date=2026-02-01T00:00:00Z"
 
 # Filter by whole days on the department's calendar (end day included)
-curl "http://YOUR-IP:3001/api/v1/audit-logs?start_date=2026-01-01&end_date=2026-01-31"
+curl -b cookies.txt "https://<your address>/api/v1/audit-logs?start_date=2026-01-01&end_date=2026-01-31"
 ```
 
 `start_date` and `end_date` each take one of two forms, and the form decides

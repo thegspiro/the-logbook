@@ -74,8 +74,8 @@ four to the baseline.
 | Position (slug)                                                           | Priority | What it manages beyond the baseline                                                                                                                                                                                               |
 | ------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **IT Manager** (`it_manager`)                                             | 100      | `*` — every permission. The System Owner position held by whoever sets up the platform                                                                                                                                            |
-| **Chief** (`fire_chief`)                                                  | 95       | Full operational and administrative authority: members, positions, organization settings, security, every module, juvenile firesetter cases                                                                                       |
-| **President** (`president`)                                               | 95       | Full administrative authority: members, positions, organization settings, security, every module, not juvenile firesetter cases                                                                                                   |
+| **Chief** (`fire_chief`)                                                  | 95       | Full operational and administrative authority: members, positions, organization settings, security, member evaluations, juvenile firesetter cases and most modules; not finance, medical screening or history records             |
+| **President** (`president`)                                               | 95       | Full administrative authority: members, positions, organization settings, security and most modules; not finance, member evaluations, medical screening, history records or juvenile firesetter cases                             |
 | **Deputy Chief** (`deputy_chief`)                                         | 90       | Members and position assignment, training, compliance, scheduling, inventory, apparatus, facilities, events, elections, fundraising, integrations, short links; not positions or organization settings                            |
 | **Assistant Chief** (`assistant_chief`)                                   | 85       | As Deputy Chief, without elections, fundraising, integrations or deletes on apparatus, facilities, events and locations                                                                                                           |
 | **Quartermaster** (`quartermaster`)                                       | 85       | Gear, uniforms, medical supplies, equipment checklists, storefront                                                                                                                                                                |
@@ -100,7 +100,7 @@ four to the baseline.
 | **Scheduling Officer** (`scheduling_officer`)                             | 55       | Scheduling and equipment checklists                                                                                                                                                                                               |
 | **Apparatus Officer** (`apparatus_officer`)                               | 50       | Apparatus records and maintenance, apparatus NFC tags, inventory including medical supplies, equipment checklists, storefront                                                                                                     |
 | **Assistant Membership Coordinator** (`assistant_membership_coordinator`) | 50       | The applicant pipeline and member ID cards, with a read-only roster                                                                                                                                                               |
-| **Historian** (`historian`)                                               | 50       | Documents and the photo-use consent roster                                                                                                                                                                                        |
+| **Historian** (`historian`)                                               | 50       | Documents, history records (edit and publish) and the photo-use consent roster                                                                                                                                                    |
 | **Facilities Manager** (`facilities_manager`)                             | 50       | Facilities, room NFC tags, inventory, storefront                                                                                                                                                                                  |
 | **Engineer / Driver Operator** (`engineer`)                               | 40       | Apparatus maintenance                                                                                                                                                                                                             |
 | **Firefighter** (`firefighter`)                                           | 15       | Baseline only                                                                                                                                                                                                                     |
@@ -114,7 +114,8 @@ four to the baseline.
 The **baseline** (the Member position) is read access to the member directory,
 organization, training, scheduling, inventory, storefront, meetings, elections,
 events, forms, minutes, documents and locations, plus `scheduling.swap`,
-`inventory.check_submit`, `storefront.order` and `finance.request`.
+`inventory.check_submit`, `storefront.order`, `finance.request` and
+`apparatus_events.signup`.
 
 The summaries above are a guide; the exact grant list for each position is the
 `permissions` entry in `DEFAULT_POSITIONS`. A department can change any
@@ -151,7 +152,7 @@ migration, not just a registry edit**: see
 
 ## Permission catalogue
 
-The registry (`ALL_PERMISSIONS`) holds 120 permissions. The categories are the
+The registry (`ALL_PERMISSIONS`) holds 141 permissions. The categories are the
 groups the Role Management screen shows.
 
 | Category                                   | Permission                           | Description                                                                                  |
@@ -187,14 +188,21 @@ groups the Role Management screen shows.
 |                                            | `legal.propose`                      | View legal documents and propose revisions                                                   |
 |                                            | `legal.publish`                      | Publish legal document revisions to the public pages                                         |
 | Security                                   | `security.manage`                    | Manage IP security and access controls                                                       |
+|                                            | `security.kiosk_session`             | Run a long-lived station kiosk session                                                       |
 | Training                                   | `training.view`                      | View training records                                                                        |
 |                                            | `training.manage`                    | Manage training records                                                                      |
 |                                            | `training.configure`                 | Configure training module settings                                                           |
 |                                            | `training.view_all`                  | View all training records across organization                                                |
 |                                            | `training.view_analytics`            | View department-wide shift report analytics                                                  |
+| Evaluations                                | `evaluations.configure`              | Build evaluation templates and their workflows                                               |
+|                                            | `evaluations.manage`                 | Open and close evaluation review periods                                                     |
+|                                            | `evaluations.conduct`                | Evaluate members as their assigned evaluator                                                 |
+|                                            | `evaluations.view_all`               | View every member's evaluations and record that calibration is complete                      |
+|                                            | `evaluations.delete`                 | Delete an evaluation, with a reason kept on the member's history                             |
 | Compliance and medical screening           | `compliance.view`                    | View compliance records                                                                      |
 |                                            | `compliance.manage`                  | Manage compliance records                                                                    |
 |                                            | `medical_screening.view`             | View member medical screenings                                                               |
+|                                            | `medical_screening.view_details`     | View the clinical detail of medical screenings (provider, results, notes)                    |
 |                                            | `medical_screening.manage`           | Manage member medical screenings                                                             |
 |                                            | `medical_screening.approve_gap`      | Allow a first annual screening more than 13 months after the entry screening                 |
 | Scheduling                                 | `scheduling.view`                    | View schedules                                                                               |
@@ -242,6 +250,7 @@ groups the Role Management screen shows.
 |                                            | `locations.manage_nfc_tags`          | Write NFC check-in tags for rooms                                                            |
 | Forms                                      | `forms.view`                         | View forms and submissions                                                                   |
 |                                            | `forms.manage`                       | Create, edit, and manage forms                                                               |
+|                                            | `sensitive_answers.view`             | View answers to form fields marked Sensitive                                                 |
 | Administration and system                  | `admin.access`                       | Full administrative access                                                                   |
 |                                            | `system.run_tasks`                   | Trigger platform-wide background tasks                                                       |
 |                                            | `system.manage_link_domain`          | Change the address links in outgoing email use                                               |
@@ -249,6 +258,9 @@ groups the Role Management screen shows.
 |                                            | `minutes.manage`                     | Create, edit, and manage meeting minutes                                                     |
 | Documents                                  | `documents.view`                     | View documents                                                                               |
 |                                            | `documents.manage`                   | Manage documents and folders                                                                 |
+| History                                    | `history.view`                       | View unpublished history records, research and change history                                |
+|                                            | `history.manage`                     | Create and edit history records, the title list and the clearance list                       |
+|                                            | `history.publish`                    | Publish history records to the department and the public                                     |
 | Apparatus                                  | `apparatus.view`                     | View apparatus and fleet information                                                         |
 |                                            | `apparatus.create`                   | Create new apparatus records                                                                 |
 |                                            | `apparatus.edit`                     | Edit apparatus records                                                                       |
@@ -286,6 +298,7 @@ groups the Role Management screen shows.
 |                                            | `finance.budget_review`              | Adjust next year's budget requests during leadership review                                  |
 | Prospective members                        | `prospective_members.view`           | View prospective member pipeline                                                             |
 |                                            | `prospective_members.manage`         | Manage prospective members and pipeline                                                      |
+|                                            | `prospective_members.view_all`       | View every prospective member, assigned or not                                               |
 
 ### Grants worth knowing
 

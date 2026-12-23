@@ -15,11 +15,11 @@ The onboarding wizard includes a **Module Selection** step where you choose whic
 Navigate to **Settings > Modules** to enable or disable modules at any time. Changes take effect immediately.
 
 > **Module availability is per-organization, not per-deployment.** It is stored in
-> the organization's settings (`enabled_modules`) and configured entirely inside
-> the app (Organization/Admin Settings → Modules). There are **no**
-> deployment-level `MODULE_*_ENABLED` environment variables — the backend never
-> reads them and all API routers register unconditionally. In a multi-tenant
-> install each organization controls its own enabled modules independently.
+> the organization's settings and configured entirely inside the app (Settings →
+> Modules). There are **no** deployment-level `MODULE_*_ENABLED` environment
+> variables; the backend never reads them. A module that is switched off
+> disappears from the navigation, and the API refuses its requests with a 403
+> ("The … module is not enabled for this organization").
 
 ---
 
@@ -33,26 +33,42 @@ Navigate to **Settings > Modules** to enable or disable modules at any time. Cha
 | **Dashboard**               | Organization dashboard with module-specific widgets         |
 | **Documents**               | File storage with folder hierarchy                          |
 | **[Events](Module-Events)** | Event management, QR check-in, reminders                    |
-| **Settings**                | Organization and system configuration                       |
+| **Settings**                | Organization and system configuration, including positions  |
 
-### Optional Modules
+These have no switch of their own either, because they follow permissions rather
+than a module: **[Admin Hours](Module-Admin-Hours)** and
+**[Compliance](Module-Compliance)** (which draws on Training data).
 
-| Module                                                                                                        | Description                                                                                                                | Dependencies |
-| ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------ |
-| **[Training](Module-Training)**                                                                               | Training records, requirements, programs, multi-class courses and cohorts, compliance                                      | —            |
-| **[Compliance](Module-Compliance)**                                                                           | Compliance matrix, competency tracking, cert alerts                                                                        | Training     |
-| **[Scheduling](Module-Scheduling)**                                                                           | Shift scheduling, signup, swap/time-off requests                                                                           | —            |
-| **In-App Notifications**                                                                                      | Bell, inbox, push notifications, and notification rules. On by default; email notices can still be sent when it is off.    | —            |
-| **[Elections](Module-Elections)**                                                                             | Ranked-choice voting, ballot forensics                                                                                     | —            |
-| **[Inventory](Module-Inventory)**                                                                             | Equipment tracking, assignments, pool items, labels                                                                        | —            |
-| **[Facilities](https://github.com/thegspiro/the-logbook/blob/main/docs/training/06-apparatus-facilities.md)** | Building management, maintenance, inspections                                                                              | —            |
-| **[Apparatus](Module-Apparatus)**                                                                             | Vehicle management, crew positions, maintenance                                                                            | —            |
-| **Forms**                                                                                                     | Custom form builder with public forms and QR codes                                                                         | —            |
-| **Meeting Minutes**                                                                                           | Meeting minutes with templates and publish workflow                                                                        | —            |
-| **[Admin Hours](Module-Admin-Hours)**                                                                         | Administrative hours tracking with QR code clock-in/clock-out                                                              | —            |
-| **Prospective Members**                                                                                       | Applicant pipeline with stages and election packages                                                                       | —            |
-| **[History](Module-History)**                                                                                 | Department archive: past members, Honor Roll, roster import, photos, recordings and documents, clearance before publishing | —            |
-| **[Short Links](Module-Short-Links)**                                                                         | The department's own link shortener: short addresses on its own site, QR codes, click counts. Off by default               | —            |
+### Standard Modules (On by Default)
+
+| Module                                                                                                        | Description                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **[Training](Module-Training)**                                                                               | Training records, requirements, programs, multi-class courses and cohorts, compliance, knowledge and skills tests            |
+| **[Inventory](Module-Inventory)**                                                                             | Equipment tracking, assignments, pool items, labels, equipment checklists                                                    |
+| **[Scheduling](Module-Scheduling)**                                                                           | Shift scheduling, signup, swap/time-off requests                                                                             |
+| **[Apparatus](Module-Apparatus)**                                                                             | Vehicle management, crew positions, maintenance                                                                              |
+| **[Meeting Minutes](Module-Meeting-Minutes)**                                                                 | Meeting minutes with templates and publish workflow, action items                                                            |
+| **Reports & Analytics**                                                                                       | Report builder, exports and analytics                                                                                        |
+| **In-App Notifications**                                                                                      | Bell, inbox, push notifications, and notification rules. Email notices are still sent when it is off                         |
+| **Custom Forms**                                                                                              | Custom form builder with public forms and QR codes. Switching it off hides the builder; forms other modules use keep working |
+| **External Integrations**                                                                                     | Connections to calendars, chat tools, Salesforce, payment providers and others                                               |
+| **[Facilities](https://github.com/thegspiro/the-logbook/blob/main/docs/training/06-apparatus-facilities.md)** | Building management, maintenance, inspections                                                                                |
+| **[Prospective Members](Module-Prospective-Members)**                                                         | Applicant pipeline with stages and election packages                                                                         |
+| **[Public Information](Public-Website)**                                                                      | The department's public website, public programs and outreach                                                                |
+
+### Additional Modules (Off by Default)
+
+| Module                                                | Description                                                                                                                |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **[Elections](Module-Elections)**                     | Ballots, ranked-choice voting, ballot forensics                                                                            |
+| **[Finance](Module-Finance)**                         | Budgets, dues, expense reports, purchase and check requests                                                                |
+| **[Grants & Fundraising](Module-Grants-Fundraising)** | Grant applications, campaigns, donors, pledges                                                                             |
+| **Department Store**                                  | Catalog, order windows, payment tracking                                                                                   |
+| **[Medical Screening](Module-Medical-Screening)**     | Physicals, clearances and expiration tracking                                                                              |
+| **[Medical Supplies](Module-Medical-Supplies)**       | Medical stock, lots and expiration                                                                                         |
+| **[History](Module-History)**                         | Department archive: past members, Honor Roll, roster import, photos, recordings and documents, clearance before publishing |
+| **[Short Links](Module-Short-Links)**                 | The department's own link shortener: short addresses on its own site, QR codes, click counts                               |
+| **[Testing Checklist](Module-Testing-Checklist)**     | The list a department works through when it checks an installation                                                         |
 
 ### Module Interactions
 
@@ -63,8 +79,8 @@ Some modules provide enhanced functionality when used together:
 - **Training + Scheduling**: Shift reports auto-credit training programs
 - **Compliance + Training**: Compliance draws from training data
 - **Elections + Prospective Members**: Pipeline stages can trigger election packages
-- **Facilities vs Locations**: Facilities module replaces the lightweight Locations page
-- **Apparatus Full vs Basic**: When disabled, a lightweight Apparatus Basic page is available
+- **Facilities vs Locations**: Facilities replaces the lightweight Locations page
+- **Apparatus Full vs Basic**: When Apparatus is off, a lightweight Apparatus Basic page is available
 - **Elections + Meetings**: Elections can be linked to meeting records for procedural compliance
 - **Meeting Minutes gates Action Items**: switching Meeting Minutes off also closes **Action Items** (`/action-items`) and removes **Add an action item** from Quick Add
 - **Apparatus + Scheduling for vehicle check-in codes**: the Check-In QR Codes page lists vehicle shift check-in codes only when both are on

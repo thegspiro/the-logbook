@@ -1147,7 +1147,7 @@ or a chosen group.
   for your acknowledgment — and in the notification **bell**. Anyone signed in
   can read the messages sent to them.
 - **Officers** write and manage them at **Administration → Forms & Comms →
-  Messages**. This needs a role that can manage notification rules.
+  Department Messages**. This needs a role that can manage notification rules.
 
 ### Posting a message
 
@@ -1341,14 +1341,17 @@ Members choose how they are reached under **My Account → Notifications**:
   Going or Maybe to was cancelled or moved), **Training and certification reminders**, **Shift
   notices**, **Equipment and inventory updates**, **Store announcements**,
   **Your store balance** (reminders that a store order still has money owing),
-  **Volunteer calls**, **Election notices** and **Suggestion box**. Members
-  with an officer role also see the emails for their duties (events,
-  scheduling, training, elections, quartermaster, membership and store). The
-  notice still appears in the bell either way.
+  **Volunteer calls**, **Election notices**, **Suggestion box**, your dues and
+  finance requests, severe weather alerts, the monthly training summary, event
+  attendance reminders, action items, and minutes circulated for review.
+  Members with an officer role also see the emails for their duties, such as
+  events, scheduling, training, elections, evaluations, finance, quartermaster,
+  membership and store. The notice still appears in the bell either way.
 - **Always emailed to you** — the emails nobody can turn off: account and
   security, election ballots, **department messages**, leaving-the-department
-  notices, store receipts, skills test results and overdue equipment. Any
-  optional email the department has made required is listed here too.
+  notices, store receipts, skills test results, overdue equipment, your
+  performance evaluations and changes to your training record. Any optional
+  email the department has made required is listed here too.
 - **Urgent Text Messages** — get a text for urgent messages. It needs a mobile
   number on file, text messaging set up by the department, **and** your express
   consent under **My Account → Privacy → Privacy Choices**. Turning texts off,
@@ -1693,8 +1696,8 @@ when something arrives. They cannot open it: their notice says which box
 received a submission and that its reviewers have it, nothing more. Use it for
 someone who needs to know a box is being used — such as a chief who wants to
 know the Compliance box has something in it — without making them a reviewer.
-The reviewers' email can be edited under **Communications → Email Templates →
-Suggestion Boxes → Suggestion Submitted**.
+The reviewers' email can be edited under **Administration → Forms & Comms →
+Email Templates → Suggestion Boxes → Suggestion Submitted**.
 
 **Forwarding one suggestion.** A box's reviewer can select **Forward** and
 choose members or positions.
@@ -1757,8 +1760,10 @@ Integrations you can connect today include:
 | **Slack**, **Discord**, **Microsoft Teams**                       | Post the department's notifications to a channel      |
 | **Salesforce**, **Documenso**, **Cal.com**, **PayPal** and others | See guide 16                                          |
 
-Integrations marked **Coming Soon** — among them **CSV Import/Export**,
-**Google Calendar** and **Microsoft Outlook** — cannot be connected yet. They have no **Connect** button.
+Integrations marked **Coming Soon**, such as **CSV Import/Export**, cannot be
+connected yet and have no **Connect** button. **Google Calendar** and
+**Microsoft Outlook** read Coming Soon only until whoever runs your server
+turns calendar publishing on.
 
 The full list, with what each one does, is in
 [Integrations → Integration Catalog](./16-integrations.md#integration-catalog).

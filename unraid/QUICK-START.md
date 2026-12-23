@@ -179,15 +179,12 @@ TZ=America/New_York
 
 **Direct label printing** to a network printer needs
 `LABEL_PRINTER_ALLOWED_NETWORKS` (printer IPs or CIDR ranges, e.g.
-`192.168.10.0/24`), and the Unraid compose files do not pass it through. Add
-`LABEL_PRINTER_ALLOWED_NETWORKS: ${LABEL_PRINTER_ALLOWED_NETWORKS:-}` to the
-backend service's `environment:` block and set the value in `.env`. Left
-empty, direct printing stays off; browser and PDF printing are unaffected.
+`192.168.10.0/24`). Set it in `.env`. Left empty, direct printing stays off; browser and PDF printing are unaffected.
 
-After changing `.env`, restart:
+After changing `.env`, apply it (a `restart` keeps the old settings):
 
 ```bash
-docker compose restart
+docker compose up -d
 ```
 
 ---
@@ -376,7 +373,7 @@ docker compose ps
 docker compose logs --tail=50
 
 # Config (redact passwords!)
-cat .env | grep -v PASSWORD | grep -v KEY
+grep -vE 'PASSWORD|KEY|SALT|SECRET|TOKEN' .env
 ```
 
 ---
@@ -387,8 +384,8 @@ cat .env | grep -v PASSWORD | grep -v KEY
 # Installation
 curl -sSL https://raw.githubusercontent.com/thegspiro/the-logbook/main/unraid/unraid-setup.sh | bash
 
-# Access
-http://YOUR-UNRAID-IP:7880
+# Access: your reverse proxy's HTTPS address, which forwards to
+# http://YOUR-UNRAID-IP:7880
 
 # Logs
 cd /mnt/user/appdata/the-logbook && docker compose logs -f

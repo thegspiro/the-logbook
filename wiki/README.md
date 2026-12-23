@@ -45,14 +45,14 @@ Per-module pages are listed in full in `_Sidebar.md`. Added most recently:
 One page per month (`Recent-Changes-YYYY-MM.md`), each holding one section per
 documentation pass, newest first. A pass adds its section at the top of the
 current month's page; a new month starts a new page. The current one is
-**Recent-Changes-2026-10.md**; `_Sidebar.md` links every month.
+**Recent-Changes-2026-12.md**; `_Sidebar.md` links every month.
 
 ### Security
 
 - **Security-Overview.md** - Security policy and compliance
 - **Security-Authentication.md** - Auth systems (local, OAuth/OIDC, MFA)
 - **Security-Encryption.md** - Encryption implementation
-- **Security-Audit-Logging.md** - Tamper-proof audit trails
+- **Security-Audit-Logging.md** - Tamper-evident audit trails
 - **Security-HIPAA.md** - Security features aligned with HIPAA requirements
 
 ### Troubleshooting
@@ -145,6 +145,9 @@ cp /path/to/the-logbook/wiki/*.md .
 # Troubleshooting.md is generated, not stored here — add it too
 cp /path/to/the-logbook/docs/TROUBLESHOOTING.md Troubleshooting.md
 ```
+
+The script does more than this copy: it leaves out this README, builds
+`Error-Codes.md` from `docs/ERROR_CODES.md`, and copies `images/`. Prefer it.
 
 ### Step 4: Commit and Push
 
@@ -335,7 +338,7 @@ Three things follow from that, worth knowing before adding one:
   one rather than accumulating every image ever published.
 - **Images are committed to this repository**, where they are reviewable in a
   pull request alongside the page that uses them. Keep them reasonably sized —
-  `docs/training/images/` is 44 MB across 516 captures, and the wiki does not
+  `docs/training/images/` is about 117 MB across more than 1,300 captures, and the wiki does not
   need that scale.
 
 An external URL still works where the image genuinely lives elsewhere (a shields.io
@@ -418,25 +421,19 @@ Home.md (landing page)
 
 ### Syncing with Documentation
 
-When main documentation files are updated:
+Wiki pages are edited here, not copied from other files. When a document under
+`docs/` changes, update the wiki page that covers the same subject in the same
+pull request. `Security-Overview.md` in particular is its own page: do not
+overwrite it with `SECURITY.md`.
 
-```bash
-# Copy updated files to wiki directory
-cp ../SECURITY.md Security-Overview.md
-```
-
-Commit and merge the copy; the merge to `main` publishes it. (By hand, on a
-fork: `./setup-wiki.sh`.)
-
-> **Troubleshooting is not in that list.** `Troubleshooting.md` is generated
-> from `docs/TROUBLESHOOTING.md` by `setup-wiki.sh` itself, so it is always
+> **Troubleshooting and Error Codes are the exceptions.** `Troubleshooting.md`
+> is generated from `docs/TROUBLESHOOTING.md` by `setup-wiki.sh` itself, so it is always
 > current as of the last publish and there is nothing here to copy or edit.
 > That guide is the single source for troubleshooting content — the former
 > `docs/troubleshooting/README.md` and the hand-maintained wiki copy were
 > consolidated into it after the three drifted apart.
 >
-> **Development-Backend is not in that list either.** It is edited here
-> directly; `docs/backend/python-backend.md` only points to it.
+> **Development-Backend** is the maintained backend guide; `docs/backend/python-backend.md` only points to it.
 
 ### Regular Updates
 
@@ -504,9 +501,9 @@ pwd  # Should end with /wiki
 
 ## 📊 Wiki Statistics
 
-Published pages: **70** (68 in this directory, plus the generated
+Published pages: **80** (78 in this directory, plus the generated
 Troubleshooting and Error-Codes)
-Total lines in this directory: **~31,000**
+Total lines in this directory: **~46,000**
 Coverage:
 
 - ✅ Installation & Setup

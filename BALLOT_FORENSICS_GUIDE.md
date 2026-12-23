@@ -1,6 +1,6 @@
 # Ballot Forensics Guide
 
-**Last Updated:** 2026-10-04
+**Last Updated:** 2026-12-23
 **Audience:** Election administrators, system auditors, organization leadership
 
 ---
@@ -24,8 +24,10 @@ This guide explains how to investigate a disputed election using The Logbook's b
 | **Paper Batches**        | `GET /elections/{id}/manual-ballots`     | Paper-tally batches with recorder, status, and attestation trail                                             |
 | **Certified Results**    | `GET /elections/{id}/certified-results`  | Formal results PDF: tallies, quorum, attestation trail, integrity result, signature lines (closed elections) |
 
-All endpoints require `elections.manage` permission, except receipt verification,
-which is public (rate-limited) so voters can check their own receipts.
+Officers reach these on the election's **Integrity & Audit** section. All
+endpoints require `elections.manage`, with two exceptions: results are readable
+with `elections.view` once they are released, and receipt verification is
+public (rate-limited) so voters can check their own receipts.
 
 ---
 
@@ -66,6 +68,7 @@ In the forensics report, look at the `vote_integrity` section:
 
 - **PASS** — All vote signatures are valid. No database-level tampering detected.
 - **FAIL** — One or more votes have been modified after casting. The `tampered_vote_ids` array identifies exactly which votes were altered.
+- **CHAIN_BROKEN** — Every signature is valid, but the votes no longer link in order: a vote row was removed, added or reordered outside the application.
 
 **How it works:** Each vote is signed with
 `HMAC-SHA256(vote_id:election_id:candidate_id:voter_hash:position:vote_rank:is_proxy_vote:proxy_delegating_user_id:voted_at, VOTE_SIGNING_KEY)`.
@@ -257,7 +260,7 @@ The `audit_log.entries` array shows a chronological history:
   Voided votes stay in the hash chain and **Run Check** verifies them with
   every other row, so an officer's own void (a single vote or a paper batch)
   reads **PASS** with a line under it — _"N vote(s) voided by <officer>:
-  <reason>"_ — on the Forensics panel and on the certified PDF. Voiding the
+  <reason>"_ — on the **Integrity & Audit** section and on the certified PDF. Voiding the
   chain's last vote is reported the same way rather than passing silently. A
   voided row whose recorded fields were altered still fails its signature,
   so CHAIN_BROKEN or FAIL now means something other than a recorded void.
@@ -386,9 +389,10 @@ these together, and the forensics and results counters disagreed. On a named
 
 The audit log uses blockchain-inspired hash chains. Each entry's hash depends on the previous entry, making it impossible to insert, delete, or modify entries without detection.
 
-The system automatically verifies the audit chain on startup (in production). To manually verify:
+The system verifies the audit chain by itself:
 
-- The audit log integrity is verified automatically in the background
+- In the background each time the server starts in production, and again
+  before each scheduled archive of old entries
 - Any tampering triggers `CRITICAL` severity logging
 - The `forensics_report_generated` events in the audit log show who has been reviewing the data
 
@@ -416,7 +420,7 @@ For anonymous elections:
 
 - `voter_id` is **never stored** on votes
 - Voters are tracked via `voter_hash` (HMAC-SHA256 of user ID + election-specific salt)
-- The salt (`voter_anonymity_salt`) is destroyed automatically when the election closes, making de-anonymization **permanently impossible**
+- The salt (`voter_anonymity_salt`) is destroyed automatically when the election closes, so the running system can no longer match a voter to a ballot. A database backup, replica or transaction log from before the close may still hold the salt: protect those accordingly
 - Per-vote **IP addresses and user-agents are purged at close** as well (since 2026-07) — they exist only while voting is open, for live fraud detection
 - The **audit log records no voter IPs** for anonymous elections (since 2026-07) — audit rows are hash-chained and can never be scrubbed, so voter-action events omit the IP at write time (rows written before that change retain theirs)
 - Voting tokens are stored as **SHA-256 hashes** (since 2026-07) — database read access never yields a live ballot credential, and the raw token travels only in the emailed link's URL fragment (never sent to any server)
@@ -426,11 +430,13 @@ For anonymous elections:
 
 ## Environment Configuration
 
-| Variable           | Purpose                      | Default                                       |
-| ------------------ | ---------------------------- | --------------------------------------------- |
-| `VOTE_SIGNING_KEY` | HMAC key for vote signatures | `default-signing-key` (change in production!) |
+| Variable           | Purpose                      | Default                     |
+| ------------------ | ---------------------------- | --------------------------- |
+| `VOTE_SIGNING_KEY` | HMAC key for vote signatures | Empty: `SECRET_KEY` is used |
 
-**Important:** Change `VOTE_SIGNING_KEY` to a strong random value in production. If the key is compromised, an attacker could forge valid vote signatures.
+**Important:** Set `VOTE_SIGNING_KEY` to its own strong random value before the
+first election. Without it votes are signed with `SECRET_KEY`, and changing
+`SECRET_KEY` later makes their signatures fail. If the key is compromised, an attacker could forge valid vote signatures.
 
 ---
 
@@ -498,7 +504,7 @@ server or proxy access log.
   "counted": true,
   "voided": false,
   "message": "Your vote has been recorded and is counted",
-  "voted_at": "2026-02-10T09:15:00Z",
+  "voted_at": "2026-02-10T09:00:00Z",
   "position": "Chief"
 }
 ```
@@ -512,8 +518,12 @@ other answers:
 | Voided by an officer | false      | false     | true     | "This vote was voided by an officer" (since 2026-09-30; it read "No matching vote found") |
 | Test-ballot vote     | true       | false     | false    | "This was a test vote. It was recorded but is not counted toward the election results."   |
 
-Receipts are shown by the emailed ballot's confirmation screen; the in-app
-**Cast Vote** tab does not show one.
+On an anonymous election `voted_at` is the start of the hour the vote was cast
+in, not the minute.
+
+The receipt is shown once, straight after voting: on the emailed ballot's
+confirmation screen, and on the **Cast Vote** section for a member who votes in
+the app.
 
 Useful in disputes: a voter who saved their receipt can prove their vote was
 recorded (or expose that it wasn't) without anyone learning who they voted for.
@@ -522,7 +532,7 @@ recorded (or expose that it wasn't) without anyone learning who they voted for.
 
 ## Audit Event Reference
 
-All election events are logged to the tamper-proof `audit_logs` table with `event_category = "elections"`.
+Election events are logged to the tamper-proof `audit_logs` table with `event_category = "elections"`. The main ones:
 
 | Event Type                                                              | When                                     | Data Included                                                                        |
 | ----------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------ |

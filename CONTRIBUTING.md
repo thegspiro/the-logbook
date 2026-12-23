@@ -1,8 +1,7 @@
 # Contributing to The Logbook
 
-> **Canonical source.** A copy of this guide is published to the GitHub Wiki
-> from [`wiki/Contributing.md`](wiki/Contributing.md). The two are not synced
-> automatically — if you change this file, update the wiki page too.
+> The wiki's [Contributing page](wiki/Contributing.md) is a short summary that
+> links here.
 
 First off, thank you for considering contributing to The Logbook! It's people like you that make this platform a great tool for fire departments and emergency services worldwide.
 
@@ -238,9 +237,12 @@ less than it enforces — is a warning. Use `--list-warnings` to see those, and
 - Use Python 3.13+ features where appropriate
 - Use type hints for function signatures
 - Use `async`/`await` for all database operations (SQLAlchemy async)
-- Use `catch (err: unknown)` pattern — never use bare `except:` or `except Exception`
+- Catch the narrowest exception that applies; never use a bare `except:`. An
+  endpoint that turns an exception into a response passes it through
+  `safe_error_detail()`
 - Always use `HTTPException` for API error responses, never return error tuples
-- Follow flake8 rules (configured in `.flake8`, max-line-length=120)
+- Format with Black (88 columns) and isort, and follow the flake8 rules in
+  `backend/.flake8`
 
 ### Best Practices
 
@@ -253,15 +255,17 @@ less than it enforces — is a warning. Use `--list-warnings` to see those, and
 
 ### File Naming
 
-- Use kebab-case for file names: `user-service.ts`
 - React components: PascalCase: `UserProfile.tsx`
+- Other TypeScript files: camelCase: `userServices.ts`, `useTimezone.ts`
+- Python files: snake_case: `training_service.py`
+- URL paths: kebab-case: `/operational-ranks`
 - Test files: `*.test.ts` or `*.spec.ts`
 
 ### Database
 
 - Always create migrations for schema changes
-- Include both `up` and `down` migrations
-- Test migrations before committing
+- Write both `upgrade()` and `downgrade()`
+- Test migrations before committing, with rows already in the table
 - Document any data transformations
 
 ### API Design
@@ -440,7 +444,9 @@ async function verifyLogIntegrity(
 - Use environment variables for configuration
 - Sanitize all user inputs
 - Follow principle of least privilege
-- Report security vulnerabilities privately to security@intranet-platform.org
+- Report security vulnerabilities privately through a
+  [GitHub security advisory](https://github.com/thegspiro/the-logbook/security/advisories/new), never
+  in a public issue
 
 ## License
 
@@ -449,8 +455,7 @@ By contributing, you agree that your contributions will be licensed under the MI
 ## Questions?
 
 - Open a [Discussion](https://github.com/thegspiro/the-logbook/discussions)
-- Join our [Community Forum](https://community.the-logbook.org)
-- Email: dev@the-logbook.org
+- Report a problem in [Issues](https://github.com/thegspiro/the-logbook/issues)
 
 ## Recognition
 

@@ -12,9 +12,9 @@ An open-source, modular intranet platform designed for fire departments, emergen
 - **HIPAA-Oriented Security** — Built with healthcare privacy and security standards in mind (external review required for compliance certification)
 - **Flexible Configuration** — Customize workflows, rules, and policies to match your organization
 - **Tamper-Proof Logging** — Cryptographic audit trails with integrity verification
-- **Multi-Tenancy Ready** — Host multiple organizations on a single installation
+- **One Install per Department** — Each department runs its own installation, with its own data, settings and backups
 - **Integration Framework** — Connect with Microsoft 365, Google Workspace, and more
-- **Role-Based Access Control** — Granular permissions with 31 default positions
+- **Role-Based Access Control** — Granular permissions with a full set of default positions
 - **Mobile Responsive** — Progressive Web App (PWA) support
 - **Public Kiosk Displays** — Tablet-friendly pages for room QR code check-in, no login required
 - **Unified Location System** — Single source of truth for all rooms, buildings, and venues across every module
@@ -24,7 +24,7 @@ An open-source, modular intranet platform designed for fire departments, emergen
 | Module                               | Description                                                                                                                                                       |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **User Management & Authentication** | Member profiles, roles, permissions, OAuth 2.0 SSO (Google, Microsoft), MFA                                                                                       |
-| **Document Management**              | 7 system folders (SOPs, Policies, Forms, Reports, Training Materials, Meeting Minutes, General), custom folders, grid/list views, document viewer                 |
+| **Document Management**              | 8 system folders (SOPs, Policies, Forms, Reports, Training Materials, Meeting Minutes, General, Member Files), custom folders, grid/list views, document viewer   |
 | **Communication Tools**              | Announcements, messaging, notifications                                                                                                                           |
 | **Calendar & Scheduling**            | Week/month views, shift templates (day, night, morning), staffing requirements, optional platoon rotations (A/B/C) with leave-aware staffing and hold-over roster |
 | **Dashboard**                        | Organization stats, training progress widget, member overview                                                                                                     |
@@ -308,12 +308,14 @@ See the [Onboarding Guide](ONBOARDING.md) or the [project Wiki](https://github.c
 | **Synology NAS** (DS+, XS+ series)                       | x86_64        | minimal, standard | ✅ Full support  |
 | **Unraid**                                               | x86_64        | standard          | ✅ Optimized     |
 
-Every cloud row means the Docker Compose stack on a virtual machine. Container
-services — AWS ECS and Fargate, Azure Container Instances, Google Cloud Run,
-DigitalOcean App Platform — are not supported: the repository ships no
-definitions for them, and they would need the persistent `uploads` and
-`audit_archives` volumes, the ClamAV sidecar and the startup migration lock
-re-created by hand.
+The cloud rows above mean the Docker Compose stack on a virtual machine. On AWS
+the recommended deployment is instead
+[ECS on EC2](docs/deployment/aws-ecs.md), built by the CDK app in
+`infrastructure/aws/`. Other container services (AWS Fargate, Azure Container
+Instances, Google Cloud Run, DigitalOcean App Platform) are not supported: the
+repository ships no definitions for them, and they would need the persistent
+`uploads` and `audit_archives` volumes, the ClamAV sidecar and the startup
+migration lock re-created by hand.
 
 ARMv7 (32-bit) hosts cannot run the stack: the ClamAV image every profile requires is published for amd64, arm64 and ppc64le only.
 
@@ -332,7 +334,8 @@ ARMv7 (32-bit) hosts cannot run the stack: the ClamAV image every profile requir
 
 - [One Install per Department](docs/DEPARTMENT_INSTALLS.md) — Standing up and running each department's own install
 - [General Deployment Guide](docs/DEPLOYMENT.md) — Overview of all deployment methods
-- [AWS Deployment](docs/deployment/aws.md) — EC2, RDS, and ElastiCache
+- [AWS Deployment: ECS on EC2](docs/deployment/aws-ecs.md) — The recommended AWS deployment, built with CDK
+- [AWS Deployment: One EC2 VM](docs/deployment/aws.md) — EC2, RDS, and ElastiCache
 - [Azure Deployment](docs/deployment/azure.md) — Azure VM, Azure Database for MySQL, and Azure Managed Redis
 - [Google Cloud Deployment](docs/deployment/gcp.md) — Compute Engine, Cloud SQL for MySQL, and Memorystore for Redis
 - [DigitalOcean Deployment](docs/deployment/digitalocean.md) — Droplet, Managed MySQL, and Managed Valkey
@@ -352,7 +355,7 @@ ARMv7 (32-bit) hosts cannot run the stack: the ClamAV image every profile requir
 - [Public API](docs/PUBLIC_API_DOCUMENTATION.md) — Public forms and kiosk display endpoints
 - [Drop Notifications](docs/DROP_NOTIFICATIONS.md) — Configurable notifications, CC recipients, email templates
 - [Application Pages](APPLICATION_PAGES.md) — Complete page inventory and route map
-- [Role System](ROLE_SYSTEM_README.md) — Role-based access control (31 default positions)
+- [Role System](ROLE_SYSTEM_README.md) — Role-based access control and the default positions
 
 ### Development
 
@@ -372,20 +375,19 @@ ARMv7 (32-bit) hosts cannot run the stack: the ClamAV image every profile requir
 
 ## Technology Stack
 
-| Layer              | Technologies                                                    |
-| ------------------ | --------------------------------------------------------------- |
-| **Backend**        | Python 3.13, FastAPI, SQLAlchemy (async), Alembic               |
-| **Frontend**       | React 19, TypeScript, Tailwind CSS                              |
-| **Database**       | MySQL 8.0+                                                      |
-| **Cache**          | Redis 7+                                                        |
-| **Search**         | Elasticsearch (optional)                                        |
-| **File Storage**   | Local, S3, Azure Blob, Google Cloud Storage                     |
-| **Authentication** | OAuth 2.0 (Google, Microsoft), passkey or authenticator-app MFA |
+| Layer              | Technologies                                                               |
+| ------------------ | -------------------------------------------------------------------------- |
+| **Backend**        | Python 3.13, FastAPI, SQLAlchemy (async), Alembic                          |
+| **Frontend**       | React 19, TypeScript, Tailwind CSS                                         |
+| **Database**       | MySQL 8.0+                                                                 |
+| **Cache**          | Redis 7+                                                                   |
+| **File Storage**   | Local, or the department's own S3-compatible bucket or Google Shared Drive |
+| **Authentication** | OAuth 2.0 (Google, Microsoft), passkey or authenticator-app MFA            |
 
 ## Security & Compliance
 
 - **Password Security** — Argon2id hashing (OWASP recommended)
-- **Encryption** — AES-256 at rest for sensitive data, TLS 1.3 in transit
+- **Encryption** — AES-256 at rest for sensitive data, TLS 1.2 and 1.3 in transit
 - **Multi-Factor Authentication** — passkeys or TOTP authenticator apps
 - **Tamper-Proof Audit Logs** — Blockchain-inspired hash chain with enforced 7-year retention (signed archives before purge) and optional off-host shipping to a SIEM
 - **Session Security** — JWT with automatic timeout

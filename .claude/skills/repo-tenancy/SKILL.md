@@ -23,8 +23,8 @@ holds a permission _in their own org_, which constrains nothing about which
 org's row they then fetch — so an org-A admin can mutate an org-B row behind a
 passing permission check.
 
-This is the dominant finding class in the 2026-07 audit and it has **no
-repo-wide machine check**, so its full text stays in `CLAUDE.md` as pitfall
+This is the dominant finding class in the 2026-07 audit and only part of it has
+a machine check (`test_org_scoping_ratchet.py`), so its full text stays in `CLAUDE.md` as pitfall
 **#14** rather than moving behind this skill. Read it there.
 
 ## Before you finish

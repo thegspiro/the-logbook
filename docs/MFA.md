@@ -157,6 +157,15 @@ Turning it off stops **new** registrations only. Passkeys already registered
 keep working until the member or an administrator removes them, so no member
 silently loses their second factor.
 
+## Privileged Members Must Use MFA
+
+A member who holds an administration or health-record permission
+(`PRIVILEGED_PERMISSIONS` in `backend/app/services/mfa_policy.py`) must enroll
+whatever the department chose. The server gives them `MFA_GRACE_DAYS` (default 14) from the first request it sees without MFA, emails them and shows a
+countdown; after that they can reach only the enrollment screens. The list of
+permissions and the positions it covers is in
+[Authentication](../wiki/Security-Authentication.md#mandatory-mfa-for-privileged-members-and-step-up-re-verification).
+
 ## Org-Wide Requirement (Admin)
 
 Administrators with `settings.manage` (or `organization.update_settings`) can

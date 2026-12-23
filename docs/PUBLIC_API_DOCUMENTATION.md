@@ -319,7 +319,7 @@ curl https://your-logbook-instance.com/api/public/v1/forms/a1b2c3d4e5f6
   "id": "123e4567-e89b-12d3-a456-426614174000",
   "name": "Membership Interest Form",
   "description": "Interested in joining? Fill out this form and we'll be in touch.",
-  "category": "membership",
+  "category": "administration",
   "allow_multiple_submissions": true,
   "require_authentication": false,
   "organization_name": "Springfield Volunteer Fire Department",
@@ -639,7 +639,7 @@ description is withheld**, matching the kiosk display.
 {
   "event_id": "…",
   "event_name": "Volunteer Interest Night",
-  "event_type": "community_event",
+  "event_type": "recruitment",
   "start_datetime": "2026-08-14T23:00:00+00:00",
   "end_datetime": "2026-08-15T01:00:00+00:00",
   "location_name": "Station 1 — Community Room",
@@ -763,6 +763,22 @@ An unknown or expired token, or a status page that is not enabled for the
 pipeline, returns 404. See [Prospective Members](PROSPECTIVE_MEMBERS_MODULE.md)
 for the applicant workflow.
 
+### 10. Other Public Endpoints
+
+These serve The Logbook's own public pages and emailed links. None takes an API
+key: a `{token}` in the path is the credential, so treat the URL as private.
+
+| Method and path                                                   | What it serves                                                                    |
+| ----------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `GET /legal`                                                      | The department's own Privacy and Terms wording, where it has published any        |
+| `GET /minutes`, `GET /minutes/{copy_id}`                          | Minutes the department has posted publicly. 404 when posting is off               |
+| `GET /branding/…`                                                 | The department's logo as an app icon, splash screen or email logo                 |
+| `GET`, `POST /event-guest/{token}/…`                              | Guest sign-in from an event's own QR code: the same four calls as section 8 above |
+| `GET /follow-up-forms/{token}`, `PUT …/draft`, `POST …/submit`    | An applicant's follow-up form: read it, save a draft, submit it                   |
+| `GET /shift-evaluations/{token}`, `POST …/submit`                 | An outside preceptor's shift evaluation, submitted once                           |
+| `GET /physicals/{token}`, `GET …/documents/{document_id}`         | The physicals information page for an applicant, and its forms                    |
+| `GET /finance/approvals/{token}`, `POST …/approve`, `POST …/deny` | A finance request sent to an approver with no account                             |
+
 ### Security Notes
 
 #### Guest Check-In Protection _(2026-08-09)_
@@ -797,89 +813,35 @@ Public form endpoints include multiple layers of protection:
 
 ## Integration Examples
 
-### JavaScript / Fetch API
+Every example runs on **your own server**. The API key must never reach a
+browser.
+
+### JavaScript (Node.js)
 
 ```javascript
-const API_KEY = "your-api-key-here";
+const API_KEY = process.env.LOGBOOK_API_KEY;
 const BASE_URL = "https://your-logbook-instance.com/api/public/v1";
 
 async function getOrganizationInfo() {
-  try {
-    const response = await fetch(`${BASE_URL}/organization/info`, {
-      headers: {
-        "X-API-Key": API_KEY,
-        "Content-Type": "application/json",
-      },
-    });
+  const response = await fetch(`${BASE_URL}/organization/info`, {
+    headers: { "X-API-Key": API_KEY },
+  });
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error("Error fetching organization info:", error);
-    throw error;
+  if (!response.ok) {
+    throw new Error(`HTTP error! status: ${response.status}`);
   }
+
+  return response.json();
 }
 
 // Usage
 getOrganizationInfo()
-  .then((org) => {
-    console.log("Organization:", org.name);
-    document.getElementById("org-name").textContent = org.name;
-  })
+  .then((org) => console.log("Organization:", org.name))
   .catch((err) => console.error(err));
 ```
 
-### React Example
-
-```jsx
-import { useState, useEffect } from "react";
-
-const API_KEY = "your-api-key-here";
-const BASE_URL = "https://your-logbook-instance.com/api/public/v1";
-
-function OrganizationInfo() {
-  const [org, setOrg] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  useEffect(() => {
-    fetch(`${BASE_URL}/organization/info`, {
-      headers: {
-        "X-API-Key": API_KEY,
-      },
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("Failed to fetch");
-        return res.json();
-      })
-      .then((data) => {
-        setOrg(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        setError(err.message);
-        setLoading(false);
-      });
-  }, []);
-
-  if (loading) return <div>Loading...</div>;
-  if (error) return <div>Error: {error}</div>;
-
-  return (
-    <div>
-      <h1>{org.name}</h1>
-      <p>{org.description}</p>
-      {org.logo && <img src={org.logo} alt={org.name} />}
-      <p>Phone: {org.phone}</p>
-      <p>Email: {org.email}</p>
-    </div>
-  );
-}
-```
+To show the result on a web page, have the page call a route on your own
+server that returns it, as in [Security](#4-security) below.
 
 ### Python Example
 
@@ -975,7 +937,8 @@ async function getCachedOrgInfo() {
 
 ### 2. Handle Rate Limits
 
-Implement exponential backoff for rate limit errors:
+Wait before trying again after a 429. The per-key limit says when it resets;
+the per-IP limit clears within a minute:
 
 ```javascript
 async function fetchWithRetry(url, options, maxRetries = 3) {
@@ -983,8 +946,9 @@ async function fetchWithRetry(url, options, maxRetries = 3) {
     const response = await fetch(url, options);
 
     if (response.status === 429) {
-      const retryAfter = response.headers.get("Retry-After") || 60;
-      await new Promise((r) => setTimeout(r, retryAfter * 1000));
+      const reset = Number(response.headers.get("X-RateLimit-Reset"));
+      const waitMs = reset ? Math.max(0, reset * 1000 - Date.now()) : 60000;
+      await new Promise((r) => setTimeout(r, waitMs));
       continue;
     }
 
@@ -1003,10 +967,8 @@ async function safeAPICall() {
   try {
     return await getOrganizationInfo();
   } catch (error) {
-    if (error.response?.status === 503) {
-      return { message: "Portal temporarily unavailable" };
-    }
-    // Fallback data or error message
+    // getOrganizationInfo throws on any status outside 200-299
+    console.error("The Logbook API could not be read:", error);
     return null;
   }
 }
@@ -1025,7 +987,8 @@ const API_KEY = "logbook_abc123...";
 // ✅ GOOD - API call from server
 // server.js
 app.get("/api/org-info", async (req, res) => {
-  const data = await getOrganizationInfo(process.env.LOGBOOK_API_KEY);
+  // getOrganizationInfo reads LOGBOOK_API_KEY from the server's environment
+  const data = await getOrganizationInfo();
   res.json(data);
 });
 ```
@@ -1068,7 +1031,7 @@ curl https://your-logbook-instance.com/api/public/v1/display/x7k9m2p3
     {
       "event_id": "uuid-string",
       "event_name": "Monthly Business Meeting",
-      "event_type": "meeting",
+      "event_type": "business_meeting",
       "start_datetime": "2026-02-18T19:00:00",
       "end_datetime": "2026-02-18T21:00:00",
       "check_in_start": "2026-02-18T18:00:00",
@@ -1078,7 +1041,9 @@ curl https://your-logbook-instance.com/api/public/v1/display/x7k9m2p3
       "require_checkout": false
     }
   ],
-  "has_overlap": false
+  "has_overlap": false,
+  "timezone": "America/New_York",
+  "badge_check_in_enabled": false
 }
 ```
 
@@ -1089,7 +1054,9 @@ curl https://your-logbook-instance.com/api/public/v1/display/x7k9m2p3
   "location_id": "uuid-string",
   "location_name": "Station 1 — Training Room A",
   "current_events": [],
-  "has_overlap": false
+  "has_overlap": false,
+  "timezone": "America/New_York",
+  "badge_check_in_enabled": false
 }
 ```
 
@@ -1109,6 +1076,17 @@ curl https://your-logbook-instance.com/api/public/v1/display/x7k9m2p3
 - The frontend kiosk page at `/display/{code}` polls this endpoint every 30 seconds
 - Display codes are generated automatically when locations are created and can be found on the Locations management page
 
+### Record an ID Card Tap
+
+**Endpoint:** `POST /display/{display_code}/badge-tap`
+
+Checks a member in to the event open in the room, or out if they are already
+in. It answers only while the room's own card reader and the department's NFC
+ID Cards integration are both on, which `badge_check_in_enabled` reports. Send
+`tag_uid`, and `tag_payload` when the card carries one. An unknown card, or no
+open event, is a 200 with a `status` and `message` for the kiosk to show. The
+member is named by first name and last initial only.
+
 **Finding Display Codes:**
 
 - Navigate to **Locations** (or **Facilities**) in the admin interface
@@ -1122,7 +1100,7 @@ curl https://your-logbook-instance.com/api/public/v1/display/x7k9m2p3
 For API support:
 
 - Contact your organization administrator
-- Report issues to: [support link]
+- Report issues at <https://github.com/thegspiro/the-logbook/issues>
 - API Status: Check `/health` endpoint
 
 ## Changelog

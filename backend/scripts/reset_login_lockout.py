@@ -18,17 +18,17 @@ script shows the true state and pinpoints the cause:
 Run inside the backend container so it uses the app's DB configuration:
 
     # Full diagnosis (no changes):
-    docker exec -it intranet-backend python scripts/reset_login_lockout.py gabrielspiro
+    docker exec -it intranet-backend python scripts/reset_login_lockout.py <username>
 
     # Check whether a specific password matches the stored hash (no login, no
     # rate limit, no lockout — pure hash comparison):
-    docker exec -it intranet-backend python scripts/reset_login_lockout.py gabrielspiro --verify-password 'Guess!123'
+    docker exec -it intranet-backend python scripts/reset_login_lockout.py <username> --verify-password 'Guess!123'
 
     # Clear a lockout:
-    docker exec -it intranet-backend python scripts/reset_login_lockout.py gabrielspiro --unlock
+    docker exec -it intranet-backend python scripts/reset_login_lockout.py <username> --unlock
 
     # Set a known password (also unlocks + clears must-change-password):
-    docker exec -it intranet-backend python scripts/reset_login_lockout.py gabrielspiro --set-password 'NewP@ssw0rd!2026'
+    docker exec -it intranet-backend python scripts/reset_login_lockout.py <username> --set-password 'NewP@ssw0rd!2026'
 
 The identifier matches either username or email.
 """

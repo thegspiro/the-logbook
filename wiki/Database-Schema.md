@@ -17,7 +17,7 @@ versioned with Alembic.
 ## How the schema is organised
 
 The models live in `backend/app/models/`, roughly one file per domain, and the
-schema has a little over 300 tables. The table below names a handful of real
+schema has about 470 tables. The table below names a handful of real
 tables per domain as a starting point; the generated reference groups every
 table by model file.
 
@@ -39,6 +39,10 @@ table by model file.
 | Forms and documents            | `forms.py`, `document.py`, `legal.py`                                                                                            | `forms`, `form_fields`, `form_submissions`, `documents`, `document_folders`, `legal_document_revisions`                                                                                   |
 | Communications                 | `notification.py`, `email_template.py`                                                                                           | `department_messages`, `notification_rules`, `notification_logs`, `push_subscriptions`, `email_templates`, `scheduled_emails`                                                             |
 | Storefront                     | `storefront.py`                                                                                                                  | `store_products`, `store_product_variants`, `store_orders`, `store_order_items`, `store_order_windows`                                                                                    |
+| History                        | `history.py`, `member_position_term.py`                                                                                          | `historical_members`, `history_media`, `history_sources`, `history_revisions`, `member_position_terms`                                                                                    |
+| Community risk reduction       | `crr.py`, `outreach_goal.py`, `youth_firesetter.py`                                                                              | `crr_activities`, `outreach_goals`, `youth_firesetter_cases`                                                                                                                              |
+| Evaluations                    | `evaluation.py`, `shift_evaluation.py`                                                                                           | `evaluation_templates`, `evaluations`, `evaluation_signatures`, `shift_evaluations`                                                                                                       |
+| Public website and short links | `public_site.py`, `short_link.py`                                                                                                | `public_site_settings`, `public_site_posts`, `short_links`, `short_link_clicks`                                                                                                           |
 | Other modules                  | `suggestion.py`, `org_chart.py`, `public_portal.py`, `medical_screening.py`, `admin_hours.py`, `integration.py`, `onboarding.py` | `suggestions`, `org_chart_nodes`, `public_portal_config`, `screening_records`, `admin_hours_entries`, `integrations`, `onboarding_sessions`                                               |
 
 ---
@@ -98,10 +102,6 @@ The `organizations.settings` JSON column stores email platform configuration und
 | `microsoft_client_secret`          | string (encrypted) | microsoft  | Entra ID client secret; `oauth` only                                                          |
 | `cloudflare_account_id`            | string             | cloudflare | Cloudflare Account ID (32-char hex)                                                           |
 | `cloudflare_api_token`             | string (encrypted) | cloudflare | Cloudflare API token with email sending permission                                            |
-
----
-
-## Recent Schema Changes (2026-10-05 → 10-06)
 
 ---
 

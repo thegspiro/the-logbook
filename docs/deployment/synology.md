@@ -13,12 +13,14 @@ Synology NAS devices with Docker support can run The Logbook as a self-hosted in
 
 ### Hardware Requirements
 
-| NAS Model Series         | CPU                 | RAM    | Profile            | Status        |
-| ------------------------ | ------------------- | ------ | ------------------ | ------------- |
-| **DS224+, DS423+**       | Intel Celeron J4125 | 2 GB   | —                  | Add RAM first |
-| **DS723+, DS923+**       | AMD Ryzen R1600     | 4 GB   | minimal / standard | Works well    |
-| **DS1522+, DS1621+**     | AMD Ryzen R1600     | 8 GB   | standard / full    | Recommended   |
-| **DS1823xs+, DS3622xs+** | Intel Xeon          | 16+ GB | full               | Excellent     |
+Any "+" or "xs+" model with an x86_64 CPU works; memory decides. Check the RAM
+fitted to yours, not only the model name.
+
+| RAM          | Configuration                              | Status        |
+| ------------ | ------------------------------------------ | ------------- |
+| 2 GB         | —                                          | Add RAM first |
+| 4 GB         | Standard, or the low-memory override below | Works         |
+| 8 GB or more | Standard                                   | Recommended   |
 
 > **Minimum**: 4 GB RAM recommended. A 2 GB model is not enough even with the low-memory override: that override shrinks the application to about 1 GB, but ClamAV alone uses 1.5–3 GB (see [Memory Profiles](../../wiki/Deployment-Docker.md#memory-profiles)). Add RAM first.
 
@@ -86,15 +88,11 @@ sudo sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=${DB_PASSWORD}|" .env
 sudo sed -i "s|^REDIS_PASSWORD=.*|REDIS_PASSWORD=${REDIS_PASSWORD}|" .env
 sudo sed -i "s|^MYSQL_ROOT_PASSWORD=.*|MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}|" .env
 
-# Set ALLOWED_ORIGINS to your NAS IP
-NAS_IP=$(hostname -I | awk '{print $1}')
-sudo sed -i "s|^ALLOWED_ORIGINS=.*|ALLOWED_ORIGINS=http://${NAS_IP}:3000|" .env
-
-# Links in outgoing email are built from FRONTEND_URL; use the address members
-# will open (your HTTPS hostname once a reverse proxy is in front)
-# A LAN IP only opens inside the station's network; with email on, the
-# startup log warns that members reading mail elsewhere cannot follow links.
-sudo sed -i "s|^FRONTEND_URL=.*|FRONTEND_URL=http://${NAS_IP}:3000|" .env
+# The HTTPS address members will open, through the DSM reverse proxy you set up
+# below. The backend answers only this hostname, and builds email links from it
+PUBLIC_URL=https://logbook.yourdomain.com
+sudo sed -i "s|^ALLOWED_ORIGINS=.*|ALLOWED_ORIGINS=${PUBLIC_URL}|" .env
+sudo sed -i "s|^FRONTEND_URL=.*|FRONTEND_URL=${PUBLIC_URL}|" .env
 
 # Set production mode
 sudo sed -i "s|^ENVIRONMENT=.*|ENVIRONMENT=production|" .env
@@ -115,7 +113,7 @@ printf '%s\n' SECURITY_REQUIRE_TLS=false DB_SSL=false REDIS_SSL=false | sudo tee
 # Standard deployment (4+ GB RAM) — production override layered on the base file
 sudo docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
 
-# For NAS with limited RAM (2-4 GB), add the minimal profile as well — and set
+# For a NAS with 4 GB, add the minimal profile as well — and set
 # COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml:docker-compose.minimal.yml
 # in .env so later bare `docker compose` commands keep it
 sudo docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.minimal.yml up -d
@@ -142,7 +140,10 @@ sudo docker compose ps
 
 ### Step 6: Access The Logbook
 
-Open your browser: `http://YOUR-SYNOLOGY-IP:3000`
+Set up the [DSM reverse proxy](#reverse-proxy-with-dsm) and its certificate,
+then open `https://logbook.yourdomain.com`. Signing in over plain
+`http://YOUR-SYNOLOGY-IP:3000` does not work in production: the browser will not
+send the session cookies without HTTPS.
 
 Complete the onboarding wizard to set up your organization.
 
@@ -175,7 +176,7 @@ sudo cp .env.example .env
 ```
 
 3. Flatten the production stack into a single compose file in its own project
-   directory (add `-f docker-compose.minimal.yml` for a NAS with 2-4 GB of RAM).
+   directory (add `-f docker-compose.minimal.yml` for a NAS with 4 GB of RAM).
    This needs `docker compose version` v2.24.4 or later:
 
 ```bash
@@ -237,28 +238,10 @@ BACKEND_PORT=7881
 
 ### Volume Paths
 
-By default, Docker volumes are stored in `/volume1/@docker/volumes/`. For better organization or to use a specific volume/share:
-
-```bash
-# Edit docker-compose.yml to use bind mounts instead of named volumes
-# Example: store MySQL data on a specific share
-# volumes:
-#   - /volume1/docker/the-logbook/data/mysql:/var/lib/mysql
-```
-
-> **Tip**: Keep the default named volumes unless you have a specific reason to change. They work well with Synology's storage management.
-
-### Shared Folder Permissions
-
-If you encounter permission errors:
-
-```bash
-# Fix ownership for the project directory
-sudo chown -R 1000:1000 /volume1/docker/the-logbook/uploads
-
-# Ensure Docker socket is accessible
-sudo chmod 666 /var/run/docker.sock
-```
+The database and uploads live in Docker named volumes under
+`/volume1/@docker/volumes/`. Keep them there. That folder is not a shared
+folder, so Hyper Backup does not see it; see [Backups](#backups) for how to get
+the data into one.
 
 ### Static IP (Recommended)
 
@@ -273,24 +256,18 @@ Or configure at your router level via DHCP reservation.
 
 ### Resource Limits
 
-Synology Container Manager allows setting resource limits per container. For a NAS with limited RAM:
-
-**Via SSH:**
+For a NAS with limited RAM, over SSH:
 
 ```bash
 # Use the minimal profile which sets conservative resource limits
-sudo docker compose -f docker-compose.yml -f docker-compose.minimal.yml up -d
+# (keep the production override in the list, or the development stack starts)
+sudo docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.minimal.yml up -d
 ```
 
-**Via Container Manager UI:**
-
-1. Go to **Container** tab
-2. Select a container > **Edit**
-3. Under **Resources**, set:
-   - Backend: 1 GB memory limit
-   - MySQL: 1 GB memory limit
-   - Redis: 256 MB memory limit
-   - Frontend: 256 MB memory limit
+To keep it for every later command, add `docker-compose.minimal.yml` to the
+`COMPOSE_FILE` line in `.env`. Do not set limits in the Container Manager
+screens: Compose recreates the containers from the files at the next update and
+the change is lost.
 
 ---
 
@@ -304,32 +281,18 @@ Synology DSM has a built-in reverse proxy that's the easiest way to add HTTPS an
 2. Click **Reverse Proxy**
 3. Click **Create** and configure:
 
-**Rule 1 — Frontend:**
-
-| Setting                  | Value                             |
-| ------------------------ | --------------------------------- |
-| **Description**          | The Logbook Frontend              |
-| **Source Protocol**      | HTTPS                             |
-| **Source Hostname**      | `logbook.yourdomain.com` (or `*`) |
-| **Source Port**          | 443                               |
-| **Destination Protocol** | HTTP                              |
-| **Destination Hostname** | `localhost`                       |
-| **Destination Port**     | 3000                              |
-
-**Rule 2 — Backend API:**
-
 | Setting                  | Value                    |
 | ------------------------ | ------------------------ |
-| **Description**          | The Logbook API          |
+| **Description**          | The Logbook              |
 | **Source Protocol**      | HTTPS                    |
 | **Source Hostname**      | `logbook.yourdomain.com` |
 | **Source Port**          | 443                      |
-| **Source Path**          | `/api/*`                 |
 | **Destination Protocol** | HTTP                     |
 | **Destination Hostname** | `localhost`              |
-| **Destination Port**     | 3001                     |
+| **Destination Port**     | 3000                     |
 
-> **Note**: Create the `/api/*` rule first (more specific), then the catch-all frontend rule.
+One rule is enough. The frontend container forwards `/api` to the backend
+itself, and the production stack does not publish the backend's port.
 
 ### SSL with Let's Encrypt
 
@@ -350,52 +313,42 @@ If you don't have a static public IP, use Synology's built-in DDNS:
 1. Go to **Control Panel** > **External Access** > **DDNS**
 2. Click **Add** and select a provider (Synology offers a free one)
 3. Configure your hostname (e.g., `my-station.synology.me`)
-4. Use this hostname in your reverse proxy and `ALLOWED_ORIGINS`
+4. Use this hostname in your reverse proxy, and in `ALLOWED_ORIGINS` and
+   `FRONTEND_URL` in `.env`, then run `sudo docker compose up -d`
 
 ---
 
 ## Backups
 
-### Hyper Backup (Recommended)
+The production stack takes a consistent backup of the database and uploads
+every night at `BACKUP_TIME` (default 02:00 UTC) and tests restoring them. Check
+it with `sudo docker compose logs backup`. Those archives are in a Docker volume
+on the same NAS, so they do not survive losing the NAS. Copy them off it:
 
-Use Synology's Hyper Backup to back up the entire Docker project:
+1. **Turn on backup encryption** once, with `sudo ./scripts/backup-keygen.sh`.
+   See [Encrypted backups](../BACKUP.md#encrypted-backups).
+2. **Write a copy into the shared folder every day.** In DSM, open **Control
+   Panel** > **Task Scheduler** > **Create** > **Scheduled Task** >
+   **User-defined script**, choose the `root` user, and enter:
 
-1. Open **Hyper Backup** from DSM
-2. Click **+** to create a new backup task
-3. Select your backup destination (external drive, another NAS, cloud)
-4. Under **Data Backup**, select the folder: `/volume1/docker/the-logbook`
-5. Set a schedule (daily recommended)
+   ```bash
+   cd /volume1/docker/the-logbook && ./scripts/backup.sh
+   ```
 
-### Application-Level Backup
+   It writes `logbook_backup_…` files to `/volume1/docker/the-logbook/backups`.
 
-The production stack already takes nightly database-consistent backups: the
-`backup` sidecar in `docker-compose.prod.yml` dumps the database and archives
-uploads at `BACKUP_TIME` (default 02:00 UTC), with automated
-restore-verification drills. Check it with
-`sudo docker compose logs backup`.
+3. **Send that folder off the NAS.** In **Hyper Backup**, create a task with an
+   external drive, another NAS or a cloud service as the destination, select
+   `/volume1/docker/the-logbook/backups`, and schedule it after the script.
 
-For a manual, on-demand backup (`backup.sh` is a host-side script — it is not
-shipped inside the backend image):
+Do not select the whole `/volume1/docker/the-logbook` folder and count it as a
+backup: the database and uploads are not in it, and it would put `.env`, which
+holds the encryption keys, beside the archives they open. Keep a copy of
+`ENCRYPTION_KEY` and `ENCRYPTION_SALT` somewhere separate; without them a
+restored database cannot be read.
 
-```bash
-# Manual backup
-cd /volume1/docker/the-logbook && sudo ./scripts/backup.sh
-
-# Optional extra schedule via DSM Task Scheduler:
-# Control Panel > Task Scheduler > Create > Scheduled Task > User-defined script
-# Command:
-cd /volume1/docker/the-logbook && ./scripts/backup.sh
-```
-
-### Database Dump
-
-```bash
-# Export database
-sudo docker compose exec mysql mysqldump -u root -p the_logbook > /volume1/docker/the-logbook/backup.sql
-
-# Restore database
-sudo docker compose exec -T mysql mysql -u root -p the_logbook < /volume1/docker/the-logbook/backup.sql
-```
+To restore, use `./scripts/backup.sh --restore`. See
+[Backup and Disaster Recovery](../BACKUP.md).
 
 ---
 
@@ -478,9 +431,8 @@ sudo docker stats --no-stream
 # Check available memory
 free -h
 
-# Switch to minimal profile
-sudo docker compose down
-sudo docker compose -f docker-compose.yml -f docker-compose.minimal.yml up -d
+# Switch to the low-memory override (see Resource Limits above)
+sudo docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.minimal.yml up -d
 
 # Consider adding RAM to your NAS (most models support upgrades)
 ```
@@ -500,7 +452,7 @@ sudo docker compose down && sudo docker compose up -d
 ### DSM Reverse Proxy Returns 502
 
 1. Verify the containers are running: `sudo docker compose ps`
-2. Test direct access: `http://YOUR-NAS-IP:3000`
+2. Test direct access: `curl http://localhost:3000/health` on the NAS
 3. Check that the reverse proxy destination port matches the container port
 4. If using WebSocket features, add custom headers in the reverse proxy:
    - **Control Panel** > **Login Portal** > **Reverse Proxy** > select rule > **Custom Header**
@@ -517,16 +469,16 @@ sudo docker compose down && sudo docker compose up -d
 
 ## Summary
 
-| Step | Action                                        |
-| ---- | --------------------------------------------- |
-| 1    | Install Container Manager from Package Center |
-| 2    | Enable SSH, connect to NAS                    |
-| 3    | Clone repo to `/volume1/docker/the-logbook`   |
-| 4    | Configure `.env` with secure credentials      |
-| 5    | Run `sudo docker compose up -d`               |
-| 6    | Access at `http://YOUR-NAS-IP:3000`           |
-| 7    | Complete onboarding wizard                    |
-| 8    | (Optional) Set up DSM reverse proxy with SSL  |
-| 9    | Configure Hyper Backup for automated backups  |
+| Step | Action                                               |
+| ---- | ---------------------------------------------------- |
+| 1    | Install Container Manager from Package Center        |
+| 2    | Enable SSH, connect to NAS                           |
+| 3    | Clone repo to `/volume1/docker/the-logbook`          |
+| 4    | Configure `.env` with secure credentials             |
+| 5    | Run `sudo docker compose up -d`                      |
+| 6    | Set up the DSM reverse proxy with SSL                |
+| 7    | Open `https://logbook.yourdomain.com`                |
+| 8    | Complete onboarding wizard                           |
+| 9    | Schedule `backup.sh` and copy its folder off the NAS |
 
 **Need help?** See the [Troubleshooting Guide](../TROUBLESHOOTING.md) or open a [GitHub Issue](https://github.com/thegspiro/the-logbook/issues).

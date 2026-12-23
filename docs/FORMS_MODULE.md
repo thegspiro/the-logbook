@@ -4,13 +4,13 @@ Comprehensive form builder with public-facing forms, cross-module integrations, 
 
 ## Overview
 
-The Forms module allows organizations to create custom forms for both internal workflows and public-facing data collection. Forms can be linked to other modules (Membership, Inventory) to automatically process submissions.
+The Forms module allows organizations to create custom forms for both internal workflows and public-facing data collection. Forms can be linked to other modules (Membership, Inventory, Events) to automatically process submissions.
 
 ### Key Capabilities
 
-- **15+ Field Types**: Text, textarea, email, phone, number, date, time, datetime, select, multiselect, checkbox, radio, file, signature, section_header, member_lookup
+- **16 Field Types**: Text, textarea, email, phone, number, date, time, datetime, select, multiselect, checkbox, radio, file, signature, section_header, member_lookup
 - **Public Forms**: Share forms via unique URLs or QR codes without requiring authentication
-- **Cross-Module Integrations**: Route form submissions to Membership or Inventory modules
+- **Cross-Module Integrations**: Route form submissions to the Membership, Inventory or Events module
 - **Submission Management**: View, filter, and manage all submissions
 - **Security**: Input sanitization, rate limiting, bot detection, and type validation
 
@@ -232,8 +232,9 @@ The public form page (`/f/:slug`) is a standalone React page with:
 
 When a public form has a **Membership** integration:
 
-- Form submissions are stored with mapped fields (e.g., form "Full Name" -> membership "first_name")
-- Data is available for admin review in the submissions list
+- The mapped answers open an applicant in the Prospective Members pipeline, or
+  match the applicant already there with the same email
+- The submission itself stays available for review in the submissions list
 - Marked with `integration_processed = true` and results stored in `integration_result`
 
 ### Equipment Assignment
@@ -412,24 +413,18 @@ field into that pair is refused with an explanation.
 
 ## Starter Templates
 
-### Membership Interest Form (Public)
+Seven templates are defined in `frontend/src/pages/formConstants.tsx`. Each
+opens as an ordinary form to edit before it is published.
 
-Pre-configured with 15 fields:
-
-- Personal info (name, email, phone, address)
-- Experience and availability
-- Emergency contact
-- Motivation (textarea)
-- Designed for public access with membership integration
-
-### Equipment Assignment Form (Internal)
-
-Pre-configured with 10 fields:
-
-- Member lookup field (searches existing members)
-- Equipment details (type, serial number, condition)
-- Assignment metadata (date, notes, acknowledgment)
-- Designed for internal use with inventory integration
+| Template                | Questions | Used for                                              |
+| ----------------------- | --------- | ----------------------------------------------------- |
+| Incident Report         | 15        | Internal                                              |
+| Membership Interest     | 16        | Public; sends responses to Membership                 |
+| Equipment Inspection    | 12        | Internal                                              |
+| Equipment Assignment    | 10        | Internal; assigns the item to the member in Inventory |
+| Apparatus Check-off     | 20        | Internal                                              |
+| Member Feedback Survey  | 10        | Internal                                              |
+| Community Event Request | 12        | Public; sends responses to Events                     |
 
 ---
 
@@ -549,9 +544,6 @@ Public form submission requires no permissions or authentication.
     controlling field was edited after the submission — no rule history is
     kept, so anything newer is skipped and listed for a person. Each change is
     audited without the answer values. See `backend/scripts/README.md`.
-- **Calculated fields**: Fields that auto-compute values from other fields
-- **Hidden fields**: Metadata fields not shown to the form filler
-- **Novice UX**: Guided tooltips and simplified interface for first-time form builders
 
 ### FormResultsPanel
 
@@ -592,7 +584,7 @@ Integration configuration includes a visual field mapping interface:
 
 ---
 
-## Recent Changes (March 2026)
+## Recent Changes
 
 ### December 22, 2026 (owner decisions FORM2-9, FORM2-36, FORM2-37)
 
@@ -677,9 +669,8 @@ Integration configuration includes a visual field mapping interface:
 - **Integration health dashboard**: Added integration health view with result display and reprocess support
 - **Form dropdown selector**: New dropdown-based form selection for integration field mapping
 - **Survey results panel**: New `FormResultsPanel` with per-field aggregation
-- **Industry-standard form builder**: Drag-and-drop via `@dnd-kit`, field duplication, conditional visibility, calculated fields, hidden fields
+- **Industry-standard form builder**: Drag-and-drop via `@dnd-kit`, field duplication, conditional visibility
 - **Incomplete field highlighting**: Visual indicators for fields missing required configuration
-- **Novice UX improvements**: Guided tooltips and simplified interface
 - **Public form fixes**: Fixed doubled `/v1` in API URL path; removed forced name/email section
 - **Permission fix**: Forms page now uses `forms.view` instead of `settings.manage`
 - **Theme compatibility**: Fixed form editor background and tab text for light/dark themes

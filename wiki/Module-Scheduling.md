@@ -165,8 +165,10 @@ An empty department's board says shifts have not been published yet.
 <!-- video: 8ah-claim-shift-vertical.mp4 -->
 <!-- /video -->
 
-- **A signup goes straight onto the schedule.** It is stored as `assigned`; the
-  member confirms it themselves. No officer queue approves signups.
+- **A signup goes straight onto the schedule.** It is stored as
+  `confirmed`, because the member's own tap is their commitment. A seat an
+  officer assigns, or a standing claim fills, is stored as `assigned` and waits
+  for the member to confirm it. No officer queue approves signups.
 - **Re-signing up after a decline or cancellation works**: the inactive row is
   cleared under the shift lock once the signup passes its checks, so the
   one-row-per-member-per-shift constraint does not refuse it.
@@ -1051,8 +1053,13 @@ lists. Each skill shows green when it matches a `SkillEvaluation` record
 `rating_scale_type` (`stars` or `descriptive`), `rating_scale_labels` (per-level
 labels; a descriptive scale with none falls back to 1–5).
 
-**Reviewer role** (`report_review_role`) is shown but **not in effect yet**:
-approving a report is gated on `training.manage`.
+**Reviewer role** (`report_review_role`) _(2026-10-31)_ — while report review is
+required, members holding the chosen position or rank (Training Officer, Captain
+or Chief, where Chief covers the fire, deputy and assistant chief positions) may
+work the review queue in addition to holders of `training.manage`. They see and
+review only pending and flagged reports, never one about themselves or one they
+filed. The screen asks `GET /api/v1/training/shift-reports/review-access` who
+may review.
 
 ---
 
@@ -1065,7 +1072,7 @@ feature is **opt-in** and **off by default**.
 ### Department toggle
 
 `org.settings["scheduling"]["platoons_enabled"]` (default `false`), under
-**Settings → Platoons**. When off, no platoon fields, badges or roster appear
+**Settings → General** (the **Platoon Scheduling** card). When off, no platoon fields, badges or roster appear
 and generation ignores platoons.
 
 ### Person-level platoon membership
@@ -1255,9 +1262,10 @@ Notification links open the scheduling page with the shift pre-selected;
   days, weeks ahead 1–52) are checked on their own boxes before saving; a
   cleared hours limit used to save as `0` and switch the advisory off. Each
   saves on its own key, so the card's other number still saves.
-- **Department Defaults** (default duration, minimum staffing, overtime
-  threshold) are stored but marked **Not in effect yet** — no shift, template or
-  warning reads them.
+- **Department Defaults** (default duration, minimum staffing) _(2026-10-31)_ —
+  a new shift template starts from them: its end time is set that many hours
+  after the 08:00 start and its minimum staffing is filled in. The overtime
+  threshold that used to sit here is gone; use **Overtime advisory**.
 
 ---
 

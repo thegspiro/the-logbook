@@ -1094,7 +1094,9 @@ limit counts the words, not the formatting. A section with nothing but
 formatting is saved empty, and an answer with no words stops the save. The
 office fields stay plain text, because they are copied into emails. A page
 written before this keeps its look until someone saves it; opening it in the
-editor does not count as a change. 5. Select **Save page**. The message **Information page saved** confirms it.
+editor does not count as a change.
+
+When the page is ready, select **Save page**. The message **Information page saved** confirms it.
 
 - **Every field is saved as it stands.** Clearing a box and saving removes
   that part from the page.
@@ -1539,7 +1541,7 @@ handling expirations.
 
 ### Background
 
-**Falls Church Volunteer Fire Department** has 45 active members across three
+**Oakville Volunteer Fire Department** has 45 active members across three
 stations. The Health and Safety Officer, **Captain Diane Alvarez**, needs to
 track annual NFPA 1582 physicals. The department also requires a
 pre-employment drug screening for every new member.
@@ -1610,7 +1612,7 @@ Captain Alvarez sets **Show** to **Not compliant (overdue or missing)** and
 selects **View** on each row. Seven members have no current physical:
 
 1. **FF James Kowalski** — physical expired 2026-04-15.
-2. **FF/EMT Priya Patel** — physical expired 2026-05-28.
+2. **FF/EMT Priya Patel** — physical expired 2026-05-12.
 3. **Lt. Mike Chen** — no physical on record.
 4. **FF Rosa Martinez** — physical expired 2026-05-20, 38 days ago.
 5. **FF David Kim** — no physical on record (joined 2026-06-01).
