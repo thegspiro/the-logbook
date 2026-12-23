@@ -5,9 +5,10 @@
  * defined positions and account for its open_to_all_members flag.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { schedulingService } from '../modules/scheduling/services/api';
+import { getErrorMessage } from '../utils/errorHandling';
 
 interface UseEligiblePositionsResult {
   positions: string[];
@@ -31,23 +32,31 @@ export function useEligiblePositions(shiftId?: string): UseEligiblePositionsResu
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // Only the latest request may answer: a slow one for the shift shown before
+  // would replace this shift's seats with the other's.
+  const latest = useRef(0);
+
   const fetch = useCallback(() => {
+    const request = ++latest.current;
     setLoading(true);
     setError(null);
     schedulingService
       .getEligiblePositions(shiftId)
       .then((data) => {
+        if (request !== latest.current) return;
         setPositions(data.positions);
         setOpenPositions(data.open_positions ?? data.positions);
         setIsExcluded(data.is_excluded);
       })
       .catch((err: unknown) => {
-        const message = err instanceof Error ? err.message : 'Failed to load eligible positions';
-        setError(message);
+        if (request !== latest.current) return;
+        setError(getErrorMessage(err, 'Failed to load eligible positions'));
         setPositions([]);
         setOpenPositions([]);
       })
-      .finally(() => setLoading(false));
+      .finally(() => {
+        if (request === latest.current) setLoading(false);
+      });
   }, [shiftId]);
 
   useEffect(() => {

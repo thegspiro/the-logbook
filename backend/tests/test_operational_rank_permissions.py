@@ -106,6 +106,7 @@ class TestLadderOrdering:
     async def test_reorder_is_refused_without_the_ordering_grant(self):
         with pytest.raises(HTTPException) as exc:
             await operational_ranks.reorder_ranks(
+                request=MagicMock(client=None, headers={}),
                 data=SimpleNamespace(ranks=[]),
                 db=MagicMock(),
                 current_user=_caller(["members.manage"]),
@@ -121,6 +122,7 @@ class TestLadderOrdering:
             new=AsyncMock(return_value=[]),
         ) as reordered:
             result = await operational_ranks.reorder_ranks(
+                request=MagicMock(client=None, headers={}),
                 data=SimpleNamespace(ranks=[]),
                 db=MagicMock(),
                 current_user=_caller(["settings.manage"]),
@@ -334,7 +336,14 @@ class TestRenameCeiling:
     """A rename is checked at both ends, because it can strip as well as grant."""
 
     async def _rename(self, caller, frm, to, service_update):
-        existing = SimpleNamespace(rank_code=frm)
+        existing = SimpleNamespace(
+            rank_code=frm,
+            display_name="Probationary",
+            description=None,
+            sort_order=0,
+            is_active=True,
+            eligible_positions=[],
+        )
         with patch.object(
             operational_ranks.OperationalRankService,
             "get_rank",

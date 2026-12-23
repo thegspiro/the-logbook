@@ -153,6 +153,9 @@ const OfficerRow: React.FC<OfficerRowProps> = ({ office, members, isSaving, onSa
   }, [office]);
 
   const badge = SOURCE_BADGES[office.source];
+  // Not `source === 'assigned'`: a holder who has left stays stored while the
+  // office reads as auto-detected or vacant, and Clear is the way to remove it.
+  const hasStoredAssignment = OFFICER_ORDER.some((field) => stored[field] !== '');
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,7 +210,7 @@ const OfficerRow: React.FC<OfficerRowProps> = ({ office, members, isSaving, onSa
 
         <div className="flex shrink-0 items-center gap-2">
           {isSaving && <Loader2 className="text-theme-text-muted h-4 w-4 animate-spin" />}
-          {office.source === 'assigned' && !isEditing && (
+          {hasStoredAssignment && !isEditing && (
             <button
               onClick={() => {
                 void onClear(office.office_key);

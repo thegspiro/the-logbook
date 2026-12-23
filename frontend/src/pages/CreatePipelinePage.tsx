@@ -47,7 +47,9 @@ import type {
   TrainingCourse,
   TrainingRequirementEnhanced,
 } from '../types/training';
+import { REQUIREMENT_TYPE_LABELS } from '../constants/enums';
 import { getErrorDetail } from '../utils/errorHandling';
+import { countTargetError, countTargetField, countTargetFor } from '../utils/requirementTargets';
 import { FormField } from '../components/ux/FormField';
 import { useFieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
 import {
@@ -317,6 +319,35 @@ const DRAFT_SAVE_DELAY_MS = 1000;
 // settings. The build payload
 // rejects a requirement carrying both an id and a name, so the two shapes stay
 // strictly separate.
+/** Only the fields the chosen type uses. One filled in before the type was
+ * changed would be stored, shown and graded beside the ones that apply. */
+const typeSpecificFields = (reqData: RequirementFormData) => {
+  const type = reqData.requirement_type;
+  const field = countTargetField(type);
+  const target = countTargetFor(type, reqData);
+  return {
+    ...(field && target ? { [field]: target.value } : {}),
+    evaluation_excludes_lowest_rating: type === 'evaluated_shifts' && reqData.evaluation_excludes_lowest_rating,
+    ...(type === 'calls' && reqData.required_call_types.length > 0
+      ? { required_call_types: reqData.required_call_types }
+      : {}),
+    ...(type === 'knowledge_test'
+      ? {
+          passing_score: reqData.passing_score ? parseFloat(reqData.passing_score) : undefined,
+          max_attempts: reqData.max_attempts ? parseInt(reqData.max_attempts) : undefined,
+        }
+      : {}),
+    ...(type === 'checklist' ? { checklist_items: reqData.checklist_items.filter((i) => i.text.trim()) } : {}),
+    ...(type === 'courses' || type === 'certification'
+      ? {
+          required_courses: reqData.required_courses.length > 0 ? reqData.required_courses : undefined,
+          recency_days: reqData.recency_days,
+        }
+      : {}),
+    allows_external_credit: (type === 'hours' || type === 'courses') && reqData.allows_external_credit,
+  };
+};
+
 const toRequirementPayload = (reqData: RequirementFormData) =>
   reqData.source === 'library'
     ? {
@@ -330,33 +361,24 @@ const toRequirementPayload = (reqData: RequirementFormData) =>
         description: reqData.description || undefined,
         requirement_type: reqData.requirement_type,
         frequency: reqData.frequency,
-        required_hours: reqData.required_hours ? parseFloat(reqData.required_hours) : undefined,
-        required_shifts: reqData.required_shifts ? parseInt(reqData.required_shifts) : undefined,
-        required_calls: reqData.required_calls ? parseInt(reqData.required_calls) : undefined,
-        required_transports: reqData.required_transports ? parseInt(reqData.required_transports) : undefined,
-        required_refusals: reqData.required_refusals ? parseInt(reqData.required_refusals) : undefined,
-        evaluation_excludes_lowest_rating:
-          reqData.requirement_type === 'evaluated_shifts' && reqData.evaluation_excludes_lowest_rating,
-        ...(reqData.requirement_type === 'calls' && reqData.required_call_types.length > 0
-          ? { required_call_types: reqData.required_call_types }
-          : {}),
-        passing_score: reqData.passing_score ? parseFloat(reqData.passing_score) : undefined,
-        max_attempts: reqData.max_attempts ? parseInt(reqData.max_attempts) : undefined,
-        checklist_items: reqData.checklist_items.filter((i) => i.text.trim()),
-        required_courses: reqData.required_courses.length > 0 ? reqData.required_courses : undefined,
-        recency_days: reqData.recency_days,
-        allows_external_credit: reqData.allows_external_credit,
+        ...typeSpecificFields(reqData),
         is_required: reqData.is_required,
         sort_order: reqData.sort_order,
         ...toProgramRequirementSettingsCreate(reqData),
       };
 
+// A milestone with no percentage typed waits for the whole program.
+const milestoneThreshold = (msData: MilestoneFormData): number =>
+  msData.completion_percentage_threshold ? parseFloat(msData.completion_percentage_threshold) : 100;
+
+/** The order every other screen lists milestones in. */
+const inPercentageOrder = (milestones: MilestoneFormData[]): MilestoneFormData[] =>
+  [...milestones].sort((a, b) => milestoneThreshold(a) - milestoneThreshold(b));
+
 const toMilestonePayload = (msData: MilestoneFormData) => ({
   name: msData.name,
   description: msData.description || undefined,
-  completion_percentage_threshold: msData.completion_percentage_threshold
-    ? parseFloat(msData.completion_percentage_threshold)
-    : 100,
+  completion_percentage_threshold: milestoneThreshold(msData),
   notification_message: msData.notification_message || undefined,
 });
 
@@ -1191,15 +1213,14 @@ const StepMilestones: React.FC<{
   onAddMilestone: (groupKey: string) => void;
   onRemoveMilestone: (groupKey: string, msId: string) => void;
   onUpdateMilestone: (groupKey: string, msId: string, field: string, value: string) => void;
-  onMoveMilestone: (groupKey: string, msId: string, direction: 'up' | 'down') => void;
-}> = ({ groups, onAddMilestone, onRemoveMilestone, onUpdateMilestone, onMoveMilestone }) => (
+}> = ({ groups, onAddMilestone, onRemoveMilestone, onUpdateMilestone }) => (
   <div className="space-y-6">
     <div>
       <h2 className="text-theme-text-primary mb-1 text-xl font-semibold">
         Milestones <span className="text-theme-text-muted text-sm font-normal">(optional)</span>
       </h2>
       <p className="text-theme-text-muted text-sm">
-        Define milestones to celebrate member progress and trigger notifications. Use the arrows to reorder.
+        Define milestones to celebrate member progress and trigger notifications. They are listed by percentage.
       </p>
     </div>
 
@@ -1237,29 +1258,10 @@ const StepMilestones: React.FC<{
             <p className="text-theme-text-muted py-4 text-center text-sm">No milestones for this phase (optional).</p>
           ) : (
             <div className="space-y-3">
-              {phase.milestones.map((ms, msIndex) => (
+              {phase.milestones.map((ms) => (
                 <div key={ms.id} className="bg-theme-surface-secondary space-y-3 rounded-lg p-3">
                   <div className="flex items-start justify-between">
                     <div className="flex items-start space-x-2">
-                      {/* Reorder buttons */}
-                      <div className="flex flex-col space-y-0.5 pt-1">
-                        <button
-                          onClick={() => onMoveMilestone(phase.key, ms.id, 'up')}
-                          disabled={msIndex === 0}
-                          className="text-theme-text-muted hover:text-theme-text-primary p-0.5 disabled:cursor-not-allowed disabled:opacity-30"
-                          aria-label="Move milestone up"
-                        >
-                          <ChevronUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          onClick={() => onMoveMilestone(phase.key, ms.id, 'down')}
-                          disabled={msIndex === phase.milestones.length - 1}
-                          className="text-theme-text-muted hover:text-theme-text-primary p-0.5 disabled:cursor-not-allowed disabled:opacity-30"
-                          aria-label="Move milestone down"
-                        >
-                          <ChevronDown className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
                       <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2">
                         <div>
                           <label
@@ -1451,67 +1453,72 @@ const StepReview: React.FC<{
             {group.requirements.length > 0 && (
               <div className="mb-2 space-y-1">
                 <p className="text-theme-text-muted text-xs font-medium uppercase">Requirements:</p>
-                {group.requirements.map((req) => (
-                  <div key={req.id} className="text-theme-text-secondary text-sm">
-                    {req.source === 'library' ? (
-                      <div className="flex items-center space-x-2">
-                        <Link2 className="h-3 w-3 text-blue-700 dark:text-blue-400" />
-                        {req.requirement_id ? (
-                          <>
-                            <span>{libraryById.get(req.requirement_id)?.name ?? 'Unknown requirement'}</span>
-                            <span className="text-theme-text-muted text-xs">(linked from the department)</span>
-                          </>
-                        ) : (
-                          <span className="text-amber-700 dark:text-amber-400">
-                            No requirement picked — go back and choose one, or remove the entry.
+                {group.requirements.map((req) => {
+                  const target = countTargetFor(req.requirement_type, req);
+                  return (
+                    <div key={req.id} className="text-theme-text-secondary text-sm">
+                      {req.source === 'library' ? (
+                        <div className="flex items-center space-x-2">
+                          <Link2 className="h-3 w-3 text-blue-700 dark:text-blue-400" />
+                          {req.requirement_id ? (
+                            <>
+                              <span>{libraryById.get(req.requirement_id)?.name ?? 'Unknown requirement'}</span>
+                              <span className="text-theme-text-muted text-xs">(linked from the department)</span>
+                            </>
+                          ) : (
+                            <span className="text-amber-700 dark:text-amber-400">
+                              No requirement picked — go back and choose one, or remove the entry.
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="flex items-center space-x-2">
+                          <ListChecks className="h-3 w-3 text-blue-700 dark:text-blue-400" />
+                          <span>{req.name || 'Untitled'}</span>
+                          <span className="text-theme-text-muted text-xs">
+                            ({REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type})
                           </span>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex items-center space-x-2">
-                        <ListChecks className="h-3 w-3 text-blue-700 dark:text-blue-400" />
-                        <span>{req.name || 'Untitled'}</span>
-                        <span className="text-theme-text-muted text-xs">({req.requirement_type})</span>
-                        {req.required_hours && (
-                          <span className="text-theme-text-muted text-xs">- {req.required_hours}h</span>
-                        )}
-                      </div>
-                    )}
-                    {req.required_courses.length > 0 && (
-                      <p className="text-theme-text-muted pl-5 text-xs">
-                        {req.required_courses.map((id) => courseNameById.get(id) ?? 'Unknown course').join(', ')}
-                      </p>
-                    )}
-                    {req.required_courses.length === 0 && req.requirement_type === 'courses' && (
-                      <p className="pl-5 text-xs text-amber-700 dark:text-amber-400">
-                        No course linked — members can&apos;t earn credit for this yet.
-                      </p>
-                    )}
-                    {req.recency_days != null && (
-                      <p className="text-theme-text-muted pl-5 text-xs">
-                        Must be completed within the last {req.recency_days} days
-                      </p>
-                    )}
-                    {req.custom_deadline_days.trim() && (
-                      <p className="text-theme-text-muted pl-5 text-xs">
-                        Due {req.custom_deadline_days.trim()} days after enrollment
-                      </p>
-                    )}
-                  </div>
-                ))}
+                          {target && (
+                            <span className="text-theme-text-muted text-xs">
+                              - {target.value} {target.unit}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      {req.required_courses.length > 0 && (
+                        <p className="text-theme-text-muted pl-5 text-xs">
+                          {req.required_courses.map((id) => courseNameById.get(id) ?? 'Unknown course').join(', ')}
+                        </p>
+                      )}
+                      {req.required_courses.length === 0 && req.requirement_type === 'courses' && (
+                        <p className="pl-5 text-xs text-amber-700 dark:text-amber-400">
+                          No course linked — members can&apos;t earn credit for this yet.
+                        </p>
+                      )}
+                      {req.recency_days != null && (
+                        <p className="text-theme-text-muted pl-5 text-xs">
+                          Must be completed within the last {req.recency_days} days
+                        </p>
+                      )}
+                      {req.custom_deadline_days.trim() && (
+                        <p className="text-theme-text-muted pl-5 text-xs">
+                          Due {req.custom_deadline_days.trim()} days after enrollment
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
 
             {group.milestones.length > 0 && (
               <div className="space-y-1">
                 <p className="text-theme-text-muted text-xs font-medium uppercase">Milestones:</p>
-                {group.milestones.map((ms) => (
+                {inPercentageOrder(group.milestones).map((ms) => (
                   <div key={ms.id} className="text-theme-text-secondary flex items-center space-x-2 text-sm">
                     <Flag className="h-3 w-3 text-yellow-700 dark:text-yellow-400" />
                     <span>{ms.name || 'Untitled'}</span>
-                    {ms.completion_percentage_threshold && (
-                      <span className="text-theme-text-muted text-xs">at {ms.completion_percentage_threshold}%</span>
-                    )}
+                    <span className="text-theme-text-muted text-xs">at {milestoneThreshold(ms)}%</span>
                   </div>
                 ))}
               </div>
@@ -1821,23 +1828,6 @@ const CreatePipelinePage: React.FC = () => {
     editMilestones(groupKey, (ms) => ms.map((m) => (m.id === msId ? { ...m, [field]: value } : m)));
   };
 
-  const moveMilestone = (groupKey: string, msId: string, direction: 'up' | 'down') => {
-    editMilestones(groupKey, (ms) => {
-      const idx = ms.findIndex((m) => m.id === msId);
-      if (idx < 0) return ms;
-      const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
-      if (swapIdx < 0 || swapIdx >= ms.length) return ms;
-      const updated = [...ms];
-      const a = updated[idx];
-      const b = updated[swapIdx];
-      if (a && b) {
-        updated[idx] = b;
-        updated[swapIdx] = a;
-      }
-      return updated;
-    });
-  };
-
   /**
    * Everything the server would reject, checked here first so the message names
    * the phase and the field. A 422 from the build endpoint identifies the
@@ -1859,18 +1849,9 @@ const CreatePipelinePage: React.FC = () => {
         if (req.source === 'new' && !req.name.trim()) {
           return `${group.title} has a requirement with no name. Name it or remove it.`;
         }
-        // A count-based requirement with no target can never reach 100%, so the
-        // member would be stuck on it forever with no way to finish the program.
-        const missingTarget =
-          (req.requirement_type === 'hours' && !req.required_hours.trim()) ||
-          (req.requirement_type === 'shifts' && !req.required_shifts.trim()) ||
-          (req.requirement_type === 'calls' && !req.required_calls.trim()) ||
-          (req.requirement_type === 'evaluated_calls' && !req.required_calls.trim()) ||
-          (req.requirement_type === 'evaluated_shifts' && !req.required_shifts.trim()) ||
-          (req.requirement_type === 'transports' && !req.required_transports.trim()) ||
-          (req.requirement_type === 'refusals' && !req.required_refusals.trim());
-        if (req.source === 'new' && missingTarget) {
-          return `"${req.name.trim()}" in ${group.title} needs a number to count toward, or nobody can ever complete it.`;
+        const targetProblem = req.source === 'new' ? countTargetError(req.requirement_type, req.name, req) : null;
+        if (targetProblem) {
+          return `${group.title}: ${targetProblem}`;
         }
         const settingsProblem = programRequirementSettingsError(req);
         if (settingsProblem) {
@@ -2084,7 +2065,6 @@ const CreatePipelinePage: React.FC = () => {
               onAddMilestone={addMilestone}
               onRemoveMilestone={removeMilestone}
               onUpdateMilestone={updateMilestone}
-              onMoveMilestone={moveMilestone}
             />
           )}
           {currentStep === 'review' && (

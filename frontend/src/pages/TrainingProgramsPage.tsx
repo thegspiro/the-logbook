@@ -30,7 +30,9 @@ import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { ProgramImportSummaryView } from '../components/training/ProgramImportSummaryView';
+import { REQUIREMENT_FREQUENCY_LABELS, REQUIREMENT_TYPE_LABELS } from '@/constants/enums';
 import { enumLabel } from '@/utils/displayValue';
+import { countTargetFor } from '@/utils/requirementTargets';
 import { departmentSeatLabel, useDepartmentSeats } from '../components/training/targetPositions';
 import type {
   TrainingProgram,
@@ -676,87 +678,80 @@ const TrainingProgramsPage: React.FC<{ embedded?: boolean }> = ({ embedded = fal
                           )}
                         </div>
                       )
-                    : filteredRequirements.map((req) => (
-                        <div
-                          key={req.id}
-                          className="bg-theme-surface-secondary hover:bg-theme-surface-hover rounded-lg p-6 transition-colors"
-                        >
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                                <h3 className="text-theme-text-primary text-lg font-semibold">{req.name}</h3>
-                                <span
-                                  className={`rounded px-2 py-1 text-xs ${
-                                    req.source === 'national'
-                                      ? 'bg-blue-500/20 text-blue-700 dark:text-blue-400'
-                                      : req.source === 'state'
-                                        ? 'bg-green-500/20 text-green-800 dark:text-green-400'
-                                        : 'bg-theme-surface-secondary text-theme-text-muted'
-                                  }`}
-                                >
-                                  {req.source}
-                                </span>
-                                {req.registry_name && (
-                                  <span className="rounded-sm bg-purple-500/20 px-2 py-1 text-xs text-purple-700 dark:text-purple-400">
-                                    {req.registry_name}
+                    : filteredRequirements.map((req) => {
+                        const target = countTargetFor(req.requirement_type, req);
+                        return (
+                          <div
+                            key={req.id}
+                            className="bg-theme-surface-secondary hover:bg-theme-surface-hover rounded-lg p-6 transition-colors"
+                          >
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                  <h3 className="text-theme-text-primary text-lg font-semibold">{req.name}</h3>
+                                  <span
+                                    className={`rounded px-2 py-1 text-xs ${
+                                      req.source === 'national'
+                                        ? 'bg-blue-500/20 text-blue-700 dark:text-blue-400'
+                                        : req.source === 'state'
+                                          ? 'bg-green-500/20 text-green-800 dark:text-green-400'
+                                          : 'bg-theme-surface-secondary text-theme-text-muted'
+                                    }`}
+                                  >
+                                    {req.source}
                                   </span>
+                                  {req.registry_name && (
+                                    <span className="rounded-sm bg-purple-500/20 px-2 py-1 text-xs text-purple-700 dark:text-purple-400">
+                                      {req.registry_name}
+                                    </span>
+                                  )}
+                                  <span className="rounded-sm bg-orange-500/20 px-2 py-1 text-xs text-orange-800 dark:text-orange-400">
+                                    {REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type}
+                                  </span>
+                                </div>
+                                {req.description && (
+                                  <p className="text-theme-text-muted mb-2 text-sm">{req.description}</p>
                                 )}
-                                <span className="rounded-sm bg-orange-500/20 px-2 py-1 text-xs text-orange-800 dark:text-orange-400">
-                                  {req.requirement_type}
-                                </span>
+                                <div className="text-theme-text-muted flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                                  {target && (
+                                    <span>
+                                      {target.value} {target.unit}
+                                    </span>
+                                  )}
+                                  <span>{REQUIREMENT_FREQUENCY_LABELS[req.frequency] ?? req.frequency}</span>
+                                </div>
                               </div>
-                              {req.description && (
-                                <p className="text-theme-text-muted mb-2 text-sm">{req.description}</p>
-                              )}
-                              <div className="text-theme-text-muted flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                                {req.required_hours && <span>{req.required_hours} hours</span>}
-                                {req.required_shifts && (
-                                  <span>
-                                    {req.required_shifts}{' '}
-                                    {req.requirement_type === 'evaluated_shifts' ? 'evaluated shifts' : 'shifts'}
-                                  </span>
-                                )}
-                                {req.required_calls && (
-                                  <span>
-                                    {req.required_calls}{' '}
-                                    {req.requirement_type === 'evaluated_calls' ? 'evaluated calls' : 'calls'}
-                                  </span>
-                                )}
-                                {req.required_transports && <span>{req.required_transports} transports</span>}
-                                {req.required_refusals && <span>{req.required_refusals} refusals</span>}
-                                <span>{req.frequency}</span>
-                              </div>
-                            </div>
-                            {/* Registry-imported requirements are locked upstream
+                              {/* Registry-imported requirements are locked upstream
                               (the backend refuses to update them), so the edit
                               affordance is replaced by the read-only marker
                               rather than shown and failing on save. Both are
                               manager-facing: the marker exists to explain the
                               missing button, so a member gets neither. */}
-                            {canManage &&
-                              (req.is_editable === false ? (
-                                <div aria-label="Registry requirement (read-only)">
-                                  <AlertCircle
-                                    className="h-5 w-5 text-yellow-700 dark:text-yellow-500"
-                                    aria-hidden="true"
-                                  />
-                                </div>
-                              ) : (
-                                <button
-                                  onClick={() => {
-                                    setEditingRequirement(req);
-                                    setShowRequirementModal(true);
-                                  }}
-                                  className="ml-4 rounded-lg bg-blue-600/20 p-2 text-blue-700 transition-colors hover:bg-blue-600/30 dark:text-blue-400"
-                                  title="Edit"
-                                  aria-label={`Edit ${req.name}`}
-                                >
-                                  <Edit className="h-5 w-5" aria-hidden="true" />
-                                </button>
-                              ))}
+                              {canManage &&
+                                (req.is_editable === false ? (
+                                  <div aria-label="Registry requirement (read-only)">
+                                    <AlertCircle
+                                      className="h-5 w-5 text-yellow-700 dark:text-yellow-500"
+                                      aria-hidden="true"
+                                    />
+                                  </div>
+                                ) : (
+                                  <button
+                                    onClick={() => {
+                                      setEditingRequirement(req);
+                                      setShowRequirementModal(true);
+                                    }}
+                                    className="ml-4 rounded-lg bg-blue-600/20 p-2 text-blue-700 transition-colors hover:bg-blue-600/30 dark:text-blue-400"
+                                    title="Edit"
+                                    aria-label={`Edit ${req.name}`}
+                                  >
+                                    <Edit className="h-5 w-5" aria-hidden="true" />
+                                  </button>
+                                ))}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                 </div>
 
                 {/* Below the list, as on the hub's Requirements tab. Listing and
