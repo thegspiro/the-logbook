@@ -229,3 +229,44 @@ class TestConvenienceHelpers:
         assert exc_info.value.status_code == 400
         assert "0xdeadbeef" not in str(exc_info.value.detail)
         assert "encoder error" not in str(exc_info.value.detail)
+
+
+class TestPictureIsKept:
+    """Re-encoding must not change what the logo looks like."""
+
+    @staticmethod
+    def _decoded(out):
+        return Image.open(io.BytesIO(base64.b64decode(out.split(",")[1])))
+
+    @pytest.mark.parametrize("mode", ["P", "LA"])
+    def test_a_clear_background_stays_clear(self, validator, mode):
+        buf = io.BytesIO()
+        if mode == "P":
+            logo = Image.new("P", (32, 32), 0)
+            logo.putpalette([0, 0, 0, 200, 0, 0])
+            logo.paste(1, (0, 0, 16, 32))
+            logo.save(buf, format="PNG", transparency=bytes([0, 128]))
+        else:
+            Image.new("LA", (32, 32), (0, 0)).save(buf, format="PNG")
+
+        out, _ = validator.validate_and_process(
+            base64.b64encode(buf.getvalue()).decode()
+        )
+
+        assert self._decoded(out).convert("RGBA").getpixel((24, 16))[3] == 0
+
+    def test_a_turned_photo_is_stored_upright(self, validator):
+        """The output has no EXIF, so the turn it recorded has to be applied."""
+        exif = Image.Exif()
+        exif[0x0112] = 6
+        buf = io.BytesIO()
+        Image.new("RGB", (64, 32), "white").save(
+            buf, format="JPEG", exif=exif.tobytes()
+        )
+
+        out, meta = validator.validate_and_process(
+            base64.b64encode(buf.getvalue()).decode()
+        )
+
+        assert self._decoded(out).size == (32, 64)
+        assert meta["dimensions"] == "32x64"

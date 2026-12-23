@@ -28,6 +28,7 @@ from app.utils.label_renderer import (
     sanitize_barcode_value,
     validate_symbology,
 )
+from app.utils.printer_text import printable_ascii
 
 # Resolutions Zebra ships. 203 dpi ("standard") and 300 dpi ("high") cover
 # essentially every desktop unit; 600 dpi appears on some industrial models.
@@ -65,17 +66,8 @@ def _escape_zpl(text: str) -> str:
     return text.replace("_", "_5F").replace("^", "_5E").replace("~", "_7E")
 
 
-def _ascii_only(text: str) -> str:
-    """Drop characters the printer's resident font cannot render.
-
-    A degree sign or smart quote pasted from a spec sheet prints as garbage on
-    a resident-font-only printer, so it is removed rather than shown wrong.
-    """
-    return "".join(ch for ch in text if 32 <= ord(ch) < 127)
-
-
 def _clean_text(text: Optional[str]) -> str:
-    return _ascii_only(str(text or "").strip())
+    return printable_ascii(str(text or "").strip())
 
 
 def _truncate(text: str, font_height: int, max_width_dots: int) -> str:

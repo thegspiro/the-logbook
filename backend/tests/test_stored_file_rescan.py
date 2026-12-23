@@ -44,6 +44,8 @@ class FakeScanner:
         self.calls.append(data)
         if self.down:
             raise MalwareScanUnavailable("clamd is unreachable")
+        if data.startswith(b"TOO-LARGE"):
+            raise MalwareScanUnavailable("INSTREAM size limit exceeded. ERROR")
         if b"EICAR" in data:
             return ScanResult(infected=True, signature="Eicar-Test-Signature")
         return ScanResult(infected=False)
@@ -390,8 +392,9 @@ class TestNoVerdict:
 
         assert result["scanned"] == 0
         assert result["scanner_unavailable"] is True
-        # Gives up after a few consecutive failures rather than trying all.
-        assert len(scanner.calls) == rescan_module.MAX_CONSECUTIVE_UNAVAILABLE
+        # Gives up after a few consecutive failures and one check of the scanner
+        # itself, rather than trying all.
+        assert len(scanner.calls) == rescan_module.MAX_CONSECUTIVE_UNAVAILABLE + 1
         assert await _ledger(db_session, org_id) == []
 
         scanner.down = False
@@ -452,3 +455,21 @@ class TestWiring:
         assert "stored_file_malware_scan" in TASK_RUNNERS
         assert TASK_INTERVALS_SECONDS["stored_file_malware_scan"] == 3600
         assert "stored_file_malware_scan" in SCHEDULE
+
+    async def test_files_the_scanner_refuses_do_not_hold_up_the_rest(
+        self, db_session, upload_root, scanner
+    ):
+        """A file over clamd's size limit never gets a verdict. Three of them
+        ended every run at the same place, so nothing behind them was ever
+        scanned."""
+        org_id = await _org(db_session)
+        for _ in range(4):
+            await _document(db_session, upload_root, org_id, b"TOO-LARGE")
+        for _ in range(3):
+            await _document(db_session, upload_root, org_id, CLEAN)
+
+        result = await _run(db_session, org_id)
+
+        assert result["scanned"] == 3
+        assert result["scanner_unavailable"] is False
+        assert result["remaining"] == 4

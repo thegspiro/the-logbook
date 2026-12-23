@@ -398,7 +398,7 @@ class TestRecordShiftCallsValidation:
             self._shift(), "org-1", total_calls=2, type_counts={"grass_fire": 1}
         )
         assert created == 0
-        assert "grass_fire" in err
+        assert err == "Unknown call type: grass_fire"
         svc.db.add.assert_not_called()
 
     async def test_rejects_tally_over_total(self):
@@ -434,6 +434,7 @@ class TestRecordShiftCallsValidation:
             self._shift(), "org-1", total_calls=1
         )
         assert created == 0
+        assert "recorded on 2 calls shared with another unit" in err
         assert "Detach a shared call first" in err
         svc.db.add.assert_not_called()
 

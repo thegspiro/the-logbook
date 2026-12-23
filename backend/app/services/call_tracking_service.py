@@ -50,6 +50,10 @@ from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 MAX_ATTACHABLE_CALLS = 200
 
 
+def _calls(count: int, noun: str = "call") -> str:
+    return f"{count} {noun}" if count == 1 else f"{count} {noun}s"
+
+
 class CallTrackingService:
     """Records and rolls up PII-free call volume."""
 
@@ -323,7 +327,8 @@ class CallTrackingService:
             valid = await self._valid_type_slugs(organization_id, for_update=True)
             unknown = sorted(set(type_counts) - valid)
             if unknown:
-                return 0, f"Unknown call type(s): {', '.join(unknown)}"
+                label = "call type" if len(unknown) == 1 else "call types"
+                return 0, f"Unknown {label}: {', '.join(unknown)}"
             if sum(type_counts.values()) > total_calls:
                 return 0, "Call types add up to more than the total call count"
 
@@ -343,7 +348,7 @@ class CallTrackingService:
             # officer signed off on. Detaching is an explicit act, not
             # something a lowered total should do behind their back.
             return 0, (
-                f"This shift is already recorded on {len(shared)} call(s) "
+                f"This shift is already recorded on {_calls(len(shared))} "
                 f"shared with another unit, which is more than the "
                 f"{total_calls} reported. Detach a shared call first."
             )
@@ -354,10 +359,11 @@ class CallTrackingService:
         # types sorted last — now that the close-out picker makes shared calls
         # routine, that loss would be routine too.
         if sum(type_counts.values()) > owned_needed:
+            keep = "keeps" if len(shared) == 1 else "keep"
             return 0, (
-                f"Call types add up to more than the {owned_needed} call(s) "
-                f"this shift logged itself — the {len(shared)} shared call(s) "
-                f"keep the type the other unit gave them"
+                f"Call types add up to more than the {_calls(owned_needed)} this "
+                f"shift logged itself. The {_calls(len(shared), 'shared call')} "
+                f"{keep} the type the other unit gave."
             )
         wanted_types = self._expand_type_slots(type_counts, owned_needed)
 

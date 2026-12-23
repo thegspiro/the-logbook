@@ -245,7 +245,8 @@ async def get_organization_info(
     Returns basic organization details like name, type, logo, and contact info.
     Only returns fields that are whitelisted for public access.
 
-    Rate limit: 100 requests/hour per API key
+    Rate limit: the key's own, or the portal's default (1,000 requests an hour
+    until an administrator changes it)
     """
     start_time = time.time()
 
@@ -369,7 +370,8 @@ async def get_organization_stats(
     Returns aggregate statistics like volunteer hours, total calls, etc.
     Only returns fields that are whitelisted for public access.
 
-    Rate limit: 100 requests/hour per API key
+    Rate limit: the key's own, or the portal's default (1,000 requests an hour
+    until an administrator changes it)
     """
     start_time = time.time()
 

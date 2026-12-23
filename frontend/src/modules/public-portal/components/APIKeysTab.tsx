@@ -29,6 +29,7 @@ const CreateKeyModal: React.FC<CreateKeyModalProps> = ({ isOpen, onClose, onCrea
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
+  const [expiryError, setExpiryError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,12 +41,18 @@ const CreateKeyModal: React.FC<CreateKeyModalProps> = ({ isOpen, onClose, onCrea
       return;
     }
     setNameError(null);
+    const expiresAt = (formData.expires_at && localToUTC(formData.expires_at, tz)) || undefined;
+    if (expiresAt && new Date(expiresAt).getTime() <= Date.now()) {
+      setExpiryError('Choose a time that is still to come, or leave this blank for a key that never expires.');
+      return;
+    }
+    setExpiryError(null);
     setIsSubmitting(true);
     try {
       const submitData = {
         ...formData,
         name,
-        expires_at: (formData.expires_at && localToUTC(formData.expires_at, tz)) || undefined,
+        expires_at: expiresAt,
       };
       await onCreate(submitData);
       setFormData({ name: '', rate_limit_override: undefined, expires_at: undefined });
@@ -152,14 +159,22 @@ const CreateKeyModal: React.FC<CreateKeyModalProps> = ({ isOpen, onClose, onCrea
             <DateTimeQuarterHour
               id="api-key-expiration"
               value={formData.expires_at || ''}
-              onChange={(val) =>
+              onChange={(val) => {
                 setFormData({
                   ...formData,
                   expires_at: val || undefined,
-                })
-              }
+                });
+                setExpiryError(null);
+              }}
+              aria-invalid={expiryError ? true : undefined}
+              aria-describedby={expiryError ? 'api-key-expiration-error' : undefined}
               className="form-input"
             />
+            {expiryError && (
+              <p id="api-key-expiration-error" role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">
+                {expiryError}
+              </p>
+            )}
             <p className="text-theme-text-muted mt-1 text-xs">Optional. Leave blank for a key that never expires</p>
           </div>
         </div>

@@ -11,11 +11,14 @@ from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import select
+from starlette.requests import Request
 
 from app.api.v1.public_portal_admin import bulk_update_whitelist
 from app.models.public_portal import PublicPortalConfig, PublicPortalDataWhitelist
 from app.models.user import Organization
 from app.schemas.public_portal import PublicPortalDataWhitelistBulkUpdate
+
+_REQUEST = Request({"type": "http", "headers": [], "client": ("192.0.2.44", 443)})
 
 
 async def _seed(db):
@@ -50,12 +53,13 @@ class TestBulkWhitelistUpdate:
         org, entries = await _seed(db_session)
         # Read before the route's commit expires the instance.
         org_id = org.id
-        caller = SimpleNamespace(organization_id=org_id)
+        caller = SimpleNamespace(organization_id=org_id, id=None)
 
         result = await bulk_update_whitelist(
             bulk_update=PublicPortalDataWhitelistBulkUpdate(
                 updates=[_update("name", True), _update("phone", False)]
             ),
+            request=_REQUEST,
             current_user=caller,
             db=db_session,
         )
@@ -76,12 +80,13 @@ class TestBulkWhitelistUpdate:
         org, entries = await _seed(db_session)
         # Read before the route's commit expires the instance.
         org_id = org.id
-        caller = SimpleNamespace(organization_id=org_id)
+        caller = SimpleNamespace(organization_id=org_id, id=None)
 
         result = await bulk_update_whitelist(
             bulk_update=PublicPortalDataWhitelistBulkUpdate(
                 updates=[_update("name", bad), _update("email", True)]
             ),
+            request=_REQUEST,
             current_user=caller,
             db=db_session,
         )

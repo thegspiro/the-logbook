@@ -30,8 +30,10 @@ than adding that record to every upload path.
 the database, so it starts by itself the first time scanning is enabled. An
 unreachable scanner, a timeout or an unreadable file writes nothing, and the
 object is tried again on the next run. After
-:data:`MAX_CONSECUTIVE_UNAVAILABLE` scanner failures in a row the run stops,
-rather than spending a timeout on every remaining file.
+:data:`MAX_CONSECUTIVE_UNAVAILABLE` failures in a row the run asks the scanner
+for a verdict on a few bytes. Without one the scanner is down and the run stops,
+rather than spending a timeout on every remaining file; with one, those files
+are the problem (larger than clamd accepts, say) and the run goes on to the rest.
 
 **An infected object gets the upload path's treatment.** On upload an infected
 file is refused, so it is never stored, and ``upload_malware_detected`` is
@@ -244,6 +246,9 @@ class StoredFileRescan:
             if outcome == "unavailable":
                 consecutive_unavailable += 1
                 if consecutive_unavailable >= MAX_CONSECUTIVE_UNAVAILABLE:
+                    if await self._scanner_answers():
+                        consecutive_unavailable = 0
+                        continue
                     report.scanner_unavailable = True
                     logger.warning(
                         "Stored-file malware scan paused: the scanner gave no "
@@ -265,6 +270,14 @@ class StoredFileRescan:
                 summary["remaining"],
             )
         return summary
+
+    @staticmethod
+    async def _scanner_answers() -> bool:
+        try:
+            await malware_scan_service.scan_bytes(b"scanner check")
+        except MalwareScanUnavailable:
+            return False
+        return True
 
     # ------------------------------------------------------------------
     # What is stored

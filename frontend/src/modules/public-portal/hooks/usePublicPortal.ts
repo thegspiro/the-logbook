@@ -256,7 +256,9 @@ export const useDataWhitelist = (category?: string) => {
         setWhitelist(data);
       } catch (err: unknown) {
         const message = getErrorMessage(err, 'Failed to load data fields');
-        setError(message);
+        // A failed re-read leaves the list as it is; only a first load that
+        // failed has nothing to show.
+        if (showSpinner) setError(message);
         toast.error(message);
       } finally {
         if (showSpinner) setLoading(false);
@@ -271,6 +273,9 @@ export const useDataWhitelist = (category?: string) => {
     async (entryId: string, isEnabled: boolean) => {
       try {
         await api.updateWhitelistEntry(entryId, isEnabled);
+        setWhitelist((prev) =>
+          prev.map((entry) => (entry.id === entryId ? { ...entry, is_enabled: isEnabled } : entry))
+        );
         await loadWhitelist(false);
         toast.success(`Field ${isEnabled ? 'enabled' : 'disabled'}`);
       } catch (err: unknown) {
