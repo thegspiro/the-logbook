@@ -221,12 +221,16 @@ class OrgChartHolder(BaseModel):
     did not choose deserves to know the roster is what put it there, and an
     officer editing the seat needs to know which names they cannot delete from
     this screen.
+
+    ``display_name`` is the typed override on its own, so the editor can show
+    it and send it back; without it an unrelated save drops the override.
     """
 
     model_config = _RESPONSE_CONFIG
 
     user_id: Optional[str] = None
     name: str
+    display_name: Optional[str] = None
     from_link: bool = False
 
 

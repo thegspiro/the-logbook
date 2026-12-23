@@ -220,6 +220,11 @@ def _get_user_permissions(user: User) -> Set[str]:
     return perms
 
 
+def member_folder_name(user: User) -> str:
+    """What a member's personal folder is called: "Last, First"."""
+    return f"{user.last_name}, {user.first_name}"
+
+
 def _get_user_position_ids(user: User) -> Set[str]:
     """The ids of a user's positions, which a folder's allowed_roles holds.
 
@@ -2448,7 +2453,7 @@ class DocumentsService:
         )
 
         if not member_folder:
-            folder_name = f"{user.last_name}, {user.first_name}"
+            folder_name = member_folder_name(user)
             member_folder = DocumentFolder(
                 organization_id=organization_id,
                 parent_id=members_root.id,
@@ -2465,6 +2470,54 @@ class DocumentsService:
             logger.info("Created member folder for user {}", user_id_str)
 
         return member_folder
+
+    async def rename_record_folder(
+        self,
+        organization_id: UUID | str,
+        old_name: str,
+        new_name: str,
+        *,
+        slug: Optional[str] = None,
+        owner_user_id: Optional[str] = None,
+    ) -> None:
+        """Keep a record's own folder named after it when the record is renamed.
+
+        A member's personal folder and an apparatus, facility or event folder
+        take the record's name once, when they are made, and Documents went on
+        showing a member's former surname or an engine's old unit number. Only
+        a folder still carrying that name follows: one a manager renamed by
+        hand keeps the name they gave it. Runs in the caller's transaction.
+        """
+        if new_name == old_name:
+            return
+        query = (
+            select(DocumentFolder.id)
+            .where(DocumentFolder.organization_id == str(organization_id))
+            .where(DocumentFolder.is_system.is_(False))
+            .where(DocumentFolder.name == old_name)
+        )
+        if owner_user_id is not None:
+            query = query.where(
+                DocumentFolder.owner_user_id == str(owner_user_id),
+                DocumentFolder.visibility == FolderVisibility.OWNER,
+            )
+        elif slug is not None:
+            query = query.where(DocumentFolder.slug == slug)
+        else:
+            raise ValueError("Name the folder by its slug or its owner")
+        # Not flushed first: filing into the folder locks it and then the
+        # record it belongs to, so the folder has to be written before the
+        # caller's change to the record or the two can deadlock. Found by a
+        # plain read and written by id, which locks this folder alone.
+        with self.db.no_autoflush:
+            folder_ids = (await self.db.execute(query)).scalars().all()
+            if folder_ids:
+                await self.db.execute(
+                    update(DocumentFolder)
+                    .where(DocumentFolder.id.in_(folder_ids))
+                    .where(DocumentFolder.name == old_name)
+                    .values(name=new_name)
+                )
 
     # ============================================
     # Per-Apparatus Folder Management

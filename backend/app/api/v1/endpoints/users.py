@@ -108,6 +108,7 @@ from app.services.directory_account_service import (
     credentials_text,
     provider_info,
 )
+from app.services.documents_service import DocumentsService, member_folder_name
 from app.services.email_policy import (
     EMAIL_POLICIES,
     EmailAudience,
@@ -2601,9 +2602,21 @@ async def update_user_profile(
     previous_status = (
         user.status.value if isinstance(user.status, UserStatus) else user.status
     )
+    renamed_from = (
+        member_folder_name(user)
+        if {"first_name", "last_name"} & update_data.keys()
+        else None
+    )
     for field, value in update_data.items():
         if field in ALLOWED_PROFILE_FIELDS and hasattr(user, field):
             setattr(user, field, value)
+    if renamed_from is not None:
+        await DocumentsService(db).rename_record_folder(
+            current_user.organization_id,
+            renamed_from,
+            member_folder_name(user),
+            owner_user_id=str(user.id),
+        )
 
     await db.commit()
     # A class/status write may have moved the account status at flush (the

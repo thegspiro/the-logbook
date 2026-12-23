@@ -79,6 +79,7 @@ from app.schemas.facilities import (
     FacilityUtilityReadingCreate,
     FacilityUtilityReadingUpdate,
 )
+from app.services.documents_service import DocumentsService
 from app.services.location_service import (
     LocationInUseError,
     LocationService,
@@ -1021,8 +1022,15 @@ class FacilitiesService:
         ):
             raise ValueError("Invalid facility status")
 
+        old_name = facility.display_name
         update_data = facility_data.model_dump(exclude_unset=True)
         apply_updates(facility, update_data)
+        await DocumentsService(self.db).rename_record_folder(
+            organization_id,
+            old_name,
+            facility.display_name,
+            slug=f"facility-{facility.id}",
+        )
 
         await self._commit_facility_number(facility_data.facility_number)
         await self.db.refresh(facility)

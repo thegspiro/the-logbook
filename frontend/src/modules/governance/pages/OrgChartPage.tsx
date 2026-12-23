@@ -4,8 +4,10 @@ import toast from 'react-hot-toast';
 
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { SkeletonPage } from '../../../components/ux/Skeleton';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
+import { getErrorMessage } from '../../../utils/errorHandling';
 import { OrgChartDiagram } from '../components/OrgChartDiagram';
 import { OrgChartNodeModal, type OrgChartNodeDraft } from '../components/OrgChartNodeModal';
 import { OrgChartOutline } from '../components/OrgChartOutline';
@@ -28,7 +30,8 @@ import { GovernancePageHeader } from '../../../components/governance/GovernanceP
  * conventional boxes-and-connectors chart and is what a desktop opens on. A
  * phone opens on the indented outline: a centred diagram narrowed to 390px
  * either shrinks the names past reading or scrolls in two directions at once.
- * Either can be chosen explicitly, and the choice sticks for the session.
+ * Either can be chosen explicitly, and the choice holds until the reader leaves
+ * the page.
  */
 
 const ViewMode = {
@@ -45,10 +48,17 @@ interface EditorTarget {
 
 const OrgChartPage: React.FC = () => {
   const { confirm } = useConfirm();
-  const { chart, isLoading, isSaving, error, fetchChart, createNode, updateNode, moveNode, deleteNode } =
+  const { chart, isSaving, error, fetchChart, createNode, updateNode, moveNode, deleteNode, clearError } =
     useOrgChartStore();
   const [search, setSearch] = useState('');
-  const [editor, setEditor] = useState<EditorTarget | null>(null);
+  const [editor, setEditorTarget] = useState<EditorTarget | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  /** A failure belongs to the action it answered, so opening or closing the editor drops it. */
+  const setEditor = (target: EditorTarget | null) => {
+    clearError();
+    setSaveError(null);
+    setEditorTarget(target);
+  };
   // Null until the reader picks one, so the breakpoint keeps deciding while
   // they have not — a phone rotated to landscape gets the diagram, and a
   // deliberate choice is never overridden by a resize.
@@ -120,6 +130,9 @@ const OrgChartPage: React.FC = () => {
       userId: holder.userId || undefined,
       displayName: holder.displayName || undefined,
     }));
+    setSaveError(null);
+    // Set once the details are in, when only the reporting line is left to fail.
+    let detailsSaved = false;
     try {
       if (existing) {
         // Update: every field the form owns travels on every save, and an
@@ -141,6 +154,7 @@ const OrgChartPage: React.FC = () => {
           rankCode: link.rankCode ?? null,
           holders,
         });
+        detailsSaved = true;
         // A changed reporting line is a second call: /move renumbers the
         // siblings the seat lands among, which a field update has no business
         // doing. Second, not first, so a rejected move still leaves the
@@ -169,9 +183,11 @@ const OrgChartPage: React.FC = () => {
         toast.success('Position added');
       }
       setEditor(null);
-    } catch {
-      // The store already surfaced the message; keep the editor open so the
-      // typed values are not thrown away.
+    } catch (err: unknown) {
+      // The editor stays open so the typed values are not thrown away, and
+      // says why itself: the page's own banner is behind it.
+      const reason = getErrorMessage(err, 'Could not save the organizational chart');
+      setSaveError(detailsSaved ? `The details were saved, but not who this position reports to: ${reason}` : reason);
     }
   };
 
@@ -208,7 +224,7 @@ const OrgChartPage: React.FC = () => {
     }
   };
 
-  if (isLoading && !chart) return <SkeletonPage />;
+  if (!chart && !error) return <SkeletonPage />;
 
   const viewProps = {
     nodes: visibleNodes,
@@ -236,7 +252,8 @@ const OrgChartPage: React.FC = () => {
         }
       />
 
-      {error ? (
+      {error && !chart ? <LoadFailedNotice message={error} onRetry={() => void fetchChart()} /> : null}
+      {error && chart && !editor ? (
         <p className="alert-danger text-sm" role="alert">
           {error}
         </p>
@@ -297,7 +314,7 @@ const OrgChartPage: React.FC = () => {
         </div>
       ) : null}
 
-      {nodes.length === 0 ? (
+      {!chart ? null : nodes.length === 0 ? (
         <EmptyState
           icon={Network}
           title="No organizational chart yet"
@@ -331,6 +348,7 @@ const OrgChartPage: React.FC = () => {
         roles={chart?.roles ?? []}
         ranks={chart?.ranks ?? []}
         isSaving={isSaving}
+        saveError={saveError}
         onCancel={() => setEditor(null)}
         onSave={handleSave}
       />

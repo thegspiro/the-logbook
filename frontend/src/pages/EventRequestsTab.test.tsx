@@ -784,7 +784,7 @@ describe('EventRequestsTab showing a request with no email', () => {
     expect(within(drawer).getByText('Came in by: Phone call')).toBeInTheDocument();
     expect(within(drawer).getByText('Entered by Casey Morgan from a phone call')).toBeInTheDocument();
     expect(within(drawer).getByText('No email given')).toBeInTheDocument();
-    expect(within(drawer).getByRole('link', { name: /703-555-0142/ })).toHaveAttribute('href', 'tel:703-555-0142');
+    expect(within(drawer).getByRole('link', { name: /703-555-0142/ })).toHaveAttribute('href', 'tel:7035550142');
     expect(within(drawer).queryByRole('link', { name: /email app/ })).not.toBeInTheDocument();
     expect(mailtoLinks(drawer)).toHaveLength(0);
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 const mockGet = vi.fn();
@@ -148,5 +148,33 @@ describe('LegalPage', () => {
     renderAt('/privacy');
     expect(screen.getByRole('link', { name: 'Terms of Service' })).toHaveAttribute('href', '/terms');
     expect(await screen.findByRole('link', { name: /Back to sign in/ })).toHaveAttribute('href', '/login');
+  });
+
+  it('shows no text as the policy in force until it knows which one is', () => {
+    mockGet.mockReturnValue(new Promise(() => undefined));
+    renderAt('/privacy');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
+    expect(screen.queryByText(/Information we collect/)).not.toBeInTheDocument();
+  });
+
+  it('says the department may have its own text when that could not be loaded', async () => {
+    mockGet.mockReset();
+    mockGet.mockRejectedValueOnce(new Error('down'));
+    renderAt('/privacy');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/own text could not be loaded/);
+    expect(screen.getByText(/Information we collect/)).toBeInTheDocument();
+
+    mockGet.mockResolvedValue({
+      data: {
+        organizationName: 'Falls Church VFD',
+        privacyPolicy: 'Our very own policy.',
+        termsOfService: null,
+        privacyPolicyLastUpdated: null,
+        termsOfServiceLastUpdated: null,
+      },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Our very own policy.')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

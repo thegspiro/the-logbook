@@ -103,6 +103,7 @@ from app.schemas.training_session import (
 )
 from app.services import event_attendance_rate as attendance_rule
 from app.services.admin_hours_service import AdminHoursService
+from app.services.documents_service import DocumentsService
 from app.services.email_policy import (
     EmailKind,
     department_required_kinds,
@@ -1591,6 +1592,9 @@ class EventService:
         )
         for field, value in update_data.items():
             setattr(event, field, value)
+        await DocumentsService(self.db).rename_record_folder(
+            organization_id, old_title, event.title, slug=f"event-{event.id}"
+        )
         self._settle_meeting_link(event, update_data)
         await EventAudienceService(self.db).replace(
             [event], audience, organization_id, updated_by
@@ -2280,6 +2284,9 @@ class EventService:
                 if field == "custom_fields":
                     value = self._with_own_lifecycle_markers(event, value)
                 setattr(event, field, value)
+            await DocumentsService(self.db).rename_record_folder(
+                organization_id, old_title, event.title, slug=f"event-{event.id}"
+            )
             self._settle_meeting_link(event, update_data)
             follow_up = await self._follow_training_changes(
                 event, was_training, old_title, organization_id

@@ -17,9 +17,19 @@ import pytest
 from app.models.event import RSVPStatus
 from app.schemas.event import EventUpdate
 from app.services import event_service
+from app.services.documents_service import DocumentsService
 from app.services.event_service import EventService
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def _no_record_folder(monkeypatch):
+    """A retitled event renames its document folder; these mocks have none.
+
+    ``test_record_folder_names.py`` covers the rename against real rows.
+    """
+    monkeypatch.setattr(DocumentsService, "rename_record_folder", AsyncMock())
 
 
 def _one(value):

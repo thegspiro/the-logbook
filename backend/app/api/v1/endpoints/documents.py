@@ -28,6 +28,8 @@ from app.models.document import HISTORY_DOCUMENT_SOURCE_TYPE, Document, Document
 from app.models.minute import MeetingMinutes, MinutesAttachment
 from app.models.user import Position, User
 from app.schemas.documents import (
+    DESCRIPTION_MAX,
+    TAGS_MAX,
     DocumentFolderCreate,
     DocumentFolderResponse,
     DocumentFolderUpdate,
@@ -548,9 +550,9 @@ async def list_documents(
 async def upload_document(
     file: UploadFile = File(...),
     name: str = Form(None),
-    description: str = Form(None),
+    description: str = Form(None, max_length=DESCRIPTION_MAX),
     folder_id: str = Form(None),
-    tags: str = Form(None),
+    tags: str = Form(None, max_length=TAGS_MAX),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("documents.manage")),
 ):

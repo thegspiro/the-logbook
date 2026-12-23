@@ -101,20 +101,26 @@ class LegalDocumentService:
     # ── Reads ────────────────────────────────────────────────────────────
 
     async def get_revision(
-        self, revision_id: str, organization_id: str
+        self, revision_id: str, organization_id: str, *, for_update: bool = False
     ) -> LegalDocumentRevision:
         """Fetch one revision, scoped to the caller's organization.
 
         Org-scoped on purpose even though every caller already passed a
         permission check: a permission is held *within* an organization and says
         nothing about which org a path id belongs to (pitfall #14b).
+
+        ``for_update`` locks the row and re-reads it, for a caller about to act
+        on its status: the endpoint has already loaded the revision, so without
+        ``populate_existing`` the status checked would be the one it had then,
+        and an edit could land on text published a moment earlier.
         """
-        result = await self.db.execute(
-            select(LegalDocumentRevision).where(
-                LegalDocumentRevision.id == revision_id,
-                LegalDocumentRevision.organization_id == organization_id,
-            )
+        query = select(LegalDocumentRevision).where(
+            LegalDocumentRevision.id == revision_id,
+            LegalDocumentRevision.organization_id == organization_id,
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         revision: LegalDocumentRevision | None = result.scalar_one_or_none()
         if revision is None:
             raise ValueError("Revision not found")
@@ -130,8 +136,8 @@ class LegalDocumentService:
     ) -> tuple[list[LegalDocumentRevision], int]:
         """One page of a document's drafts, or of its published history.
 
-        Paged (owner decision DOC-8): every revision carries a body of up to
-        100,000 characters, and nothing caps how many drafts a department
+        Paged (owner decision DOC-8): every revision carries a full document
+        body, and nothing caps how many drafts a department
         accumulates, so returning them all made every load of the screen cost
         more than the last. Newest first, with ``id`` breaking ties so an
         offset never skips or repeats a row whose timestamp it shares.
@@ -332,7 +338,9 @@ class LegalDocumentService:
         changed the wording since. ``None`` is an internal caller with no
         member behind it and attributes nothing.
         """
-        revision = await self.get_revision(revision_id, organization_id)
+        revision = await self.get_revision(
+            revision_id, organization_id, for_update=True
+        )
         if revision.status != LegalRevisionStatus.DRAFT:
             # Editing a published revision in place would rewrite what the
             # department is on record as having published on a date.
@@ -363,7 +371,9 @@ class LegalDocumentService:
         return revision
 
     async def delete_draft(self, revision_id: str, organization_id: str) -> None:
-        revision = await self.get_revision(revision_id, organization_id)
+        revision = await self.get_revision(
+            revision_id, organization_id, for_update=True
+        )
         if revision.status != LegalRevisionStatus.DRAFT:
             raise ValueError("Only drafts can be deleted")
         await self.db.delete(revision)
@@ -375,15 +385,21 @@ class LegalDocumentService:
         self, revision_id: str, organization_id: str, published_by: str
     ) -> LegalDocumentRevision:
         """Make a draft the live text on its public page."""
-        revision = await self.get_revision(revision_id, organization_id)
+        # The organization first, so the status below is the one left by any
+        # publish this request waited for: two people publishing the same draft
+        # at once would otherwise both pass the check, and the second would
+        # re-date the first.
+        organization = await self._get_organization_for_update(organization_id)
+        if organization is None:
+            raise ValueError("Organization not found")
+
+        revision = await self.get_revision(
+            revision_id, organization_id, for_update=True
+        )
         if revision.status == LegalRevisionStatus.PUBLISHED:
             raise ValueError("This revision is already published")
         if revision.status != LegalRevisionStatus.DRAFT:
             raise ValueError("Only drafts can be published")
-
-        organization = await self._get_organization_for_update(organization_id)
-        if organization is None:
-            raise ValueError("Organization not found")
 
         await self._archive_published(organization_id, revision.document_type)
 

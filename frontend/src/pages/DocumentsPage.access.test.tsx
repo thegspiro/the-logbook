@@ -139,4 +139,56 @@ describe('DocumentsPage access cues and keyboard upload (W53)', () => {
     const dialog = screen.getByRole('alertdialog', { name: 'Delete Document' });
     expect(dialog).toHaveAccessibleDescription(/permanently deletes the document/);
   });
+
+  it('says which positions-only and permission-limited folders are restricted', async () => {
+    mockGetFolders.mockResolvedValue({
+      folders: [
+        { ...folder('f1', 'Training Drills', 'organization'), allowed_roles: ['pos-1'] },
+        { ...folder('f2', 'Apparatus Files', 'organization'), required_permissions: ['apparatus.view'] },
+        {
+          ...folder('f3', 'Budget', 'organization'),
+          allowed_roles: ['pos-1'],
+          required_permissions: ['finance.view'],
+        },
+      ],
+      total: 3,
+      skip: 0,
+      limit: 12,
+    });
+    renderWithRouter(<DocumentsPage />);
+
+    const card = await screen.findByRole('button', { name: /Training Drills/ });
+    expect(within(card).getByText('Specific positions only')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('button', { name: /Apparatus Files/ })).getByText('Needs a permission')
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('button', { name: /Budget/ })).getByText('Specific positions only · Needs a permission')
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the documents already shown when the next page fails', async () => {
+    const first = await (mockGetDocuments() as Promise<{ documents: unknown[] }>);
+    mockGetDocuments.mockReset();
+    mockGetDocuments.mockResolvedValueOnce({ ...first, total: 2 });
+    mockGetDocuments.mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup();
+    renderWithRouter(<DocumentsPage />);
+
+    await user.click(await screen.findByRole('button', { name: /SOPs & Procedures/ }));
+    await user.click(await screen.findByRole('button', { name: 'Load more' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load more documents/);
+    expect(screen.getByText('hose-test.txt')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  it('offers the folders again after they fail to load', async () => {
+    mockGetFolders.mockRejectedValueOnce(new Error('down'));
+    const user = userEvent.setup();
+    renderWithRouter(<DocumentsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: /Officer Board/ })).toBeInTheDocument();
+  });
 });

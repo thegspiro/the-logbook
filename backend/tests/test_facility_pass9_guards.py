@@ -107,7 +107,10 @@ class TestFacilityNumber:
 
     async def test_a_duplicate_on_rename_is_a_400(self, service, mock_db):
         facility = SimpleNamespace(
-            id=str(uuid4()), facility_number="STA-02", status_id=None
+            id=str(uuid4()),
+            facility_number="STA-02",
+            status_id=None,
+            display_name="Station 2",
         )
         mock_db.execute.return_value = MagicMock(
             scalar_one_or_none=MagicMock(return_value=None)

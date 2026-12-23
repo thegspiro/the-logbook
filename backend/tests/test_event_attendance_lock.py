@@ -28,6 +28,7 @@ from app.models.admin_hours import AdminHoursEntryMethod, AdminHoursEntryStatus
 from app.models.event import CheckInWindowType, EventType
 from app.schemas.event import EventUpdate
 from app.services.admin_hours_service import AdminHoursService
+from app.services.documents_service import DocumentsService
 from app.services.event_service import (
     ATTENDANCE_LOCKED_PREFIX,
     EventService,
@@ -47,6 +48,15 @@ def _no_staffing_sheet(monkeypatch):
     ``test_outreach_sheet_credit.py``.
     """
     monkeypatch.setattr(EventService, "_mirror_staffing_sheet", AsyncMock())
+
+
+@pytest.fixture(autouse=True)
+def _no_record_folder(monkeypatch):
+    """A retitled event renames its document folder; these mocks have none.
+
+    ``test_record_folder_names.py`` covers the rename against real rows.
+    """
+    monkeypatch.setattr(DocumentsService, "rename_record_folder", AsyncMock())
 
 
 def _one(value):

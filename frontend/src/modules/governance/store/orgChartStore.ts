@@ -19,6 +19,7 @@ interface OrgChartState {
   updateNode: (nodeId: string, payload: OrgChartNodeUpdate) => Promise<void>;
   moveNode: (nodeId: string, payload: OrgChartNodeMove) => Promise<void>;
   deleteNode: (nodeId: string) => Promise<void>;
+  clearError: () => void;
 }
 
 export const useOrgChartStore = create<OrgChartState>((set) => {
@@ -73,5 +74,6 @@ export const useOrgChartStore = create<OrgChartState>((set) => {
     updateNode: (nodeId, payload) => mutate(() => orgChartService.updateNode(nodeId, payload)),
     moveNode: (nodeId, payload) => mutate(() => orgChartService.moveNode(nodeId, payload)),
     deleteNode: (nodeId) => mutate(() => orgChartService.deleteNode(nodeId)),
+    clearError: () => set({ error: null }),
   };
 });

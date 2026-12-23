@@ -263,14 +263,17 @@ may change anyone's. Published and archived revisions are immutable.
 
 Departments replace the wording via organization settings
 (`legal.privacy_policy` / `legal.terms_of_service`), served by
-`GET /api/public/v1/legal`. Custom text renders as **plain paragraphs, never
-HTML**, so an administrator cannot inject markup into a public page. Custom
+`GET /api/public/v1/legal`. Custom text renders as **paragraphs, headings
+and lists, never HTML**, so an administrator cannot inject markup into a public
+page. Custom
 text replaces a document wholesale — a department's counsel-reviewed notice is
 not merged with the defaults, so a replacement must restate the control and
 access language itself. Values are read defensively (`settings["legal"]` is
 unvalidated JSON): a non-string or non-dict degrades to the defaults rather
-than 500-ing a page anonymous visitors reach, and text is capped at 100,000
-characters. On a multi-organization install the endpoint returns defaults
+than 500-ing a page anonymous visitors reach, and text is limited to 65,535
+bytes when it is saved. While the endpoint is loading the page says so, and if it
+fails the page shows the built-in text with a notice that the department's own
+may apply. On a multi-organization install the endpoint returns defaults
 only — with no authenticated org context, one tenant's text is never shown to
 another's visitors.
 

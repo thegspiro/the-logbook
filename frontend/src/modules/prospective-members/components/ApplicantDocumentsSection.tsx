@@ -26,7 +26,8 @@ import { applicantService } from '../services/api';
 import { ApplicantStatus, StageType } from '../../../constants/enums';
 import { formatDate } from '../../../utils/dateFormatting';
 import { enumLabel } from '../../../utils/displayValue';
-import { getErrorMessage } from '../../../utils/errorHandling';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
+import { getErrorMessage, getLoadFailureMessage } from '../../../utils/errorHandling';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useApplicantAccess } from './ApplicantAccessContext';
 
@@ -64,6 +65,8 @@ const ApplicantDocumentsSection: React.FC<ApplicantDocumentsSectionProps> = ({ a
   const { confirm } = useConfirm();
   const [documents, setDocuments] = useState<ApplicantDocument[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   // Which required label the pending file picker is filing under. Held in a
   // ref rather than state: the picker's change event fires long after the
@@ -101,13 +104,16 @@ const ApplicantDocumentsSection: React.FC<ApplicantDocumentsSectionProps> = ({ a
     // late answer for the previous one would otherwise replace this one's.
     let cancelled = false;
     setIsLoading(true);
+    setLoadError(null);
     applicantService
       .getDocuments(applicant.id)
       .then((rows) => {
         if (!cancelled) setDocuments(rows);
       })
-      .catch(() => {
-        if (!cancelled) setDocuments([]);
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setDocuments([]);
+        setLoadError(getLoadFailureMessage(err, 'the documents'));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -115,7 +121,7 @@ const ApplicantDocumentsSection: React.FC<ApplicantDocumentsSectionProps> = ({ a
     return () => {
       cancelled = true;
     };
-  }, [applicant.id]);
+  }, [applicant.id, loadAttempt]);
 
   const handleUpload = useCallback(
     async (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -214,7 +220,7 @@ const ApplicantDocumentsSection: React.FC<ApplicantDocumentsSectionProps> = ({ a
         would put an applicant one typo away from a requirement that can never
         be met and gives no clue why.
       */}
-      {canEdit && requiredTypes.length > 0 && (
+      {canEdit && !loadError && requiredTypes.length > 0 && (
         <div className="mb-3">
           <p className="text-theme-text-muted mb-2 text-xs">This step needs each of these before it can advance:</p>
           <div className="flex flex-wrap gap-2">
@@ -226,7 +232,7 @@ const ApplicantDocumentsSection: React.FC<ApplicantDocumentsSectionProps> = ({ a
                   type="button"
                   onClick={() => chooseFileFor(documentType)}
                   disabled={isUploading}
-                  aria-label={filed ? `Replace the ${documentType} document` : `Upload the ${documentType} document`}
+                  aria-label={filed ? `Upload another ${documentType} document` : `Upload the ${documentType} document`}
                   className={`mobile-touch-target focus:ring-theme-focus-ring flex items-center gap-1.5 rounded-md border px-3 py-2 text-xs font-medium transition-colors focus:ring-2 focus:outline-hidden disabled:opacity-50 ${
                     filed
                       ? 'border-green-600/40 text-green-700 dark:text-green-400'
@@ -250,6 +256,8 @@ const ApplicantDocumentsSection: React.FC<ApplicantDocumentsSectionProps> = ({ a
         <div className="flex items-center justify-center py-4" role="status" aria-live="polite">
           <Loader2 className="text-theme-text-muted h-4 w-4 animate-spin" />
         </div>
+      ) : loadError ? (
+        <LoadFailedNotice message={loadError} onRetry={() => setLoadAttempt((n) => n + 1)} />
       ) : documents.length === 0 ? (
         <p className="text-theme-text-muted text-xs">
           No documents yet. Up to {FILE_UPLOAD_LIMITS.maxSizeLabel} each —{' '}

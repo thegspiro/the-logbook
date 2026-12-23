@@ -21,12 +21,22 @@ import pytest
 
 from app.models.event import CheckInWindowType, EventType
 from app.schemas.event import EventUpdate
+from app.services.documents_service import DocumentsService
 from app.services.event_service import (
     ATTENDANCE_LOCKED_PREFIX,
     EventService,
     attendance_is_finalized,
     attendance_locked_error,
 )
+
+
+@pytest.fixture(autouse=True)
+def _no_record_folder(monkeypatch):
+    """A retitled event renames its document folder; these mocks have none.
+
+    ``test_record_folder_names.py`` covers the rename against real rows.
+    """
+    monkeypatch.setattr(DocumentsService, "rename_record_folder", AsyncMock())
 
 
 def _scalar(value):
