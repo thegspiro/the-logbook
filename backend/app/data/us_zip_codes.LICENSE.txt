@@ -7,5 +7,5 @@ long as credit is given to GeoNames, for example with a link to
 www.geonames.org. The application's footer carries that credit.
 
 The data is provided "as is" without warranty or any representation of
-accuracy, timeliness or completeness. Only the ZIP code, place name, state code
-and county are kept. Rebuild with backend/scripts/build_us_zip_codes.py.
+accuracy, timeliness or completeness. Only the ZIP code, place name, state code,
+county, latitude and longitude are kept. Rebuild with backend/scripts/build_us_zip_codes.py.

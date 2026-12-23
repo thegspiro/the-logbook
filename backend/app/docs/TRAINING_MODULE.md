@@ -1331,14 +1331,14 @@ Contains 14 requirements, one per NFPA standard:
 ### EMS Requirements (NREMT)
 
 One file per provider level, so a department imports only the levels it staffs.
-Each holds the level's national component and its life-support certifications:
+Each holds the level's two-year recertification hours and its life-support certifications:
 
-| File                          | Requirements                                          |
-| ----------------------------- | ----------------------------------------------------- |
-| `emr_requirements.json`       | NREMR national component, CPR/BLS                     |
-| `emt_requirements.json`       | NREMT national component, CPR/BLS, PHTLS              |
-| `aemt_requirements.json`      | NRAEMT national component, CPR/BLS, ACLS, PALS, PHTLS |
-| `paramedic_requirements.json` | NRP national component, CPR/BLS, ACLS, PALS, PHTLS    |
+| File                          | Requirements                         |
+| ----------------------------- | ------------------------------------ |
+| `emr_requirements.json`       | 16 hours, CPR/BLS                    |
+| `emt_requirements.json`       | 40 hours, CPR/BLS, PHTLS             |
+| `aemt_requirements.json`      | 50 hours, CPR/BLS, ACLS, PALS, PHTLS |
+| `paramedic_requirements.json` | 60 hours, CPR/BLS, ACLS, PALS, PHTLS |
 
 ### Pro Board Requirements
 
