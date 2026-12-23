@@ -41,6 +41,7 @@ const FIT_SCRIPT = `window.fitText = () => {
     el.style.lineHeight = String(lh);
     for (let size = max; size >= min; size -= 2) {
       el.style.fontSize = size + 'px';
+      // A single long word does not wrap, so it has to fit across as well.
       if (el.offsetHeight <= Math.ceil(size * lh * lines) + 2 && el.scrollWidth <= el.clientWidth) break;
     }
   }

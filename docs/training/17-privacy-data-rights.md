@@ -246,6 +246,9 @@ publishes them. Your department cannot choose to show them on the roster.
 <!-- video: 8gy-photo-use-consent-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 26-communications-15-photos.mp4 -->
+<!-- /video -->
+
 You set whether your photograph may be used under **My Account → Privacy →
 Privacy Choices**. The people who publish — choosing images for a newsletter, a
 social post or a press release — see the whole department's answers on one

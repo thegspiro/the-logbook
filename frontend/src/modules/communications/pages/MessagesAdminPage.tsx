@@ -283,7 +283,7 @@ const MessagesAdminPage: React.FC = () => {
           value={priorityFilter}
           onChange={(e) => changePriority(e.target.value)}
           aria-label="Filter by priority"
-          className="form-input px-3 text-sm"
+          className="form-input px-3 text-sm sm:w-48"
         >
           <option value="">All priorities</option>
           <option value="normal">Normal</option>

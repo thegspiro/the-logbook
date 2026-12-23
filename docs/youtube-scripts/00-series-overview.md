@@ -98,10 +98,10 @@ services.
 > public interest form through every stage of a pipeline to the membership vote
 > and her new member record, so a coordinator sees how the stages connect.
 
-> **Script 26 is a series of 16 short episodes about the communications tools.** The
+> **Script 26 is a series of 19 short episodes about the communications tools.** The
 > map (1), department messages (2–4), who gets which notification (5–6), email
-> (7–10), forms (11–13), suggestion boxes, photos and short links (14–15), and the
-> routine (16). The Communications Officer position cannot open Forms, Email
+> (7–10), forms (11–13), suggestion boxes (14), photo releases, the public website
+> and its news (15–17), short links (18), and the routine (19). The Communications Officer position cannot open Forms, Email
 > Templates or Email settings on day one, so some episodes are filmed as the Chief
 > or the Secretary.
 

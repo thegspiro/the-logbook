@@ -109,6 +109,11 @@
       "name": "Knowledge & Skills Tests",
       "tag": "Testing",
       "description": "Make a test, give it, and prove it later"
+    },
+    "26": {
+      "name": "Communications Guide",
+      "tag": "Communications",
+      "description": "Say it once, and know they got it"
     }
   },
   "thumbnails": {

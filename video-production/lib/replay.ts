@@ -61,22 +61,26 @@ export interface Department {
 }
 
 /**
- * Give each status-link and guest sign-in token a readable name, in the answers
- * and in the URLs that carry it. A random one reads as a leaked secret to the
- * repository's scan.
+ * A privileged member without two-step sign-in gets a banner counting down the
+ * days to set it up, on every page. The demo's officers have none, because a
+ * recording signs in with a password alone, and the banner is not the subject.
+ */
+function withoutGraceBanner(json: string): string {
+  return json.replaceAll(/mfa_grace_ends_at\\":\\"[^"\\]*\\"/g, "mfa_grace_ends_at\\\":null");
+}
+
+/**
+ * Give each status-link token, guest sign-in token and suggestion follow-up key
+ * a readable name, in the answers and in the URLs that carry it. A random one reads as a leaked
+ * secret to the repository's scan, and a filmed follow-up key opens its thread.
  */
 function plainTokens(json: string): string {
-  const tokens = [
-    ...new Set(
-      [...json.matchAll(/(?:status|confirm)_token\\*":\\*"([\w.-]{20,})/g)].map(
-        (found) => found[1] ?? "",
-      ),
-    ),
-  ];
-  return tokens.reduce(
-    (text, token, n) => text.replaceAll(token, `demo-status-link-${n + 1}`),
-    json,
-  );
+  const rename = (text: string, field: RegExp, name: string) => {
+    const tokens = [...new Set([...text.matchAll(field)].map((found) => found[1] ?? ""))];
+    return tokens.reduce((renamed, token, n) => renamed.replaceAll(token, `${name}-${n + 1}`), text);
+  };
+  const links = rename(json, /(?:status|confirm)_token\\*":\\*"([\w.-]{20,})/g, "demo-status-link");
+  return rename(links, /follow_?up_?key\\*":\\*"([\w-]{20,})/gi, "demo-follow-up-key");
 }
 
 /** Answer the page's API calls for guide `id`. Call before the first navigation. */
@@ -233,7 +237,10 @@ export async function department(
     done: () => {
       if (RECORDING) {
         mkdirSync(dirname(file), { recursive: true });
-        writeFileSync(file, `${plainTokens(JSON.stringify(recording))}\n`);
+        writeFileSync(
+          file,
+          `${withoutGraceBanner(plainTokens(JSON.stringify(recording)))}\n`,
+        );
       } else if (missing.size > 0) {
         throw new Error(
           `calls with no recorded answer; record ${id} again:\n${[...missing].join("\n")}`,

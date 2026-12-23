@@ -1141,7 +1141,7 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                                   }`}
                                 >
                                   <SubIcon className="mr-3 h-4 w-4 shrink-0" aria-hidden="true" />
-                                  <span className="text-sm">{subItem.label}</span>
+                                  <span className="text-left text-sm">{subItem.label}</span>
                                 </button>
                               </li>
                             );
