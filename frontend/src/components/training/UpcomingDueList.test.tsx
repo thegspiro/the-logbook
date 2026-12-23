@@ -27,3 +27,26 @@ describe('UpcomingDueList skills tests', () => {
     expect(screen.getByText('Expired 3 days ago')).toBeInTheDocument();
   });
 });
+
+describe('UpcomingDueList shortfalls', () => {
+  const short = (overrides: Partial<UpcomingItem>): UpcomingItem =>
+    skill({
+      key: 'short-1',
+      kind: 'shortfall',
+      title: 'Annual Hours',
+      detail: '',
+      date: null,
+      days: null,
+      ...overrides,
+    });
+
+  it('prints a quarter hour still to earn as it is', () => {
+    render(<UpcomingDueList items={[short({ amountShort: 1.25, shortUnit: 'hrs' })]} />);
+    expect(screen.getByText('1.25 hrs to go')).toBeInTheDocument();
+  });
+
+  it('names what is still to do in its own unit', () => {
+    render(<UpcomingDueList items={[short({ amountShort: 1, shortUnit: 'shift' })]} />);
+    expect(screen.getByText('1 shift to go')).toBeInTheDocument();
+  });
+});

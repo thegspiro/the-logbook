@@ -82,6 +82,23 @@ describe('SchedulingReportsPage shift compliance', () => {
     expect(held).toHaveTextContent('1/27 compliant');
   });
 
+  // Stored as "biannual" for a two-year cycle, which reads as twice a year.
+  it('says how often as the requirement form does', async () => {
+    mockGetComplianceReport.mockResolvedValue({
+      requirements: [requirement({ requirement_name: 'Officer Shifts', frequency: 'biannual' })],
+      reference_date: '2026-09-29',
+      total_requirements: 1,
+    });
+    const user = userEvent.setup();
+    renderWithRouter(<SchedulingReportsPage />);
+    await user.click(screen.getByRole('tab', { name: /Shift Compliance/ }));
+    await user.click(await screen.findByRole('button', { name: 'Check Compliance' }));
+
+    const row = await screen.findByRole('button', { name: /Officer Shifts/ });
+    expect(row).toHaveTextContent('Every 2 years');
+    expect(row).not.toHaveTextContent(/biannual/i);
+  });
+
   it('labels the summary totals as requirement checks, not members', async () => {
     // Each requirement grades its own cohort, so the totals sum
     // member-requirement pairs; a member under two requirements counts twice.

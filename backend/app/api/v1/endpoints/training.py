@@ -856,6 +856,7 @@ def _double_credit_view(pair: DuplicateCreditPair) -> DoubleCreditPair:
         event_record=_double_credit_record(pair.event_record),
         other_record=_double_credit_record(pair.other_record),
         other_from_self_report=pair.other_from_self_report,
+        other_imported=pair.other_imported,
     )
 
 

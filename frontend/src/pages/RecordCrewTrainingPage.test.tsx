@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 
@@ -251,5 +251,52 @@ describe('RecordCrewTrainingPage', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Enter the date the training took place.');
     expect(recordCrewTraining).not.toHaveBeenCalled();
+  });
+
+  it('says the form could not be loaded, not that the reader is no shift officer', async () => {
+    getCrewRecordingContext.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<RecordCrewTrainingPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByText('Shift officers only')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('button', { name: 'Send for review' })).toBeInTheDocument();
+  });
+
+  it('does not open a half-loaded form when its settings fail', async () => {
+    getConfig.mockRejectedValueOnce(new Error('Server error'));
+    renderWithRouter(<RecordCrewTrainingPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByRole('button', { name: 'Send for review' })).not.toBeInTheDocument();
+  });
+
+  it('offers the shifts of the date shown, whatever order the answers arrive in', async () => {
+    renderWithRouter(<RecordCrewTrainingPage />);
+    const date = await screen.findByLabelText(/^Date/);
+    let answerFirst: (options: unknown[]) => void = () => undefined;
+    const shift = (id: string, platoon: string) => ({
+      id,
+      platoon,
+      start_time: '2026-03-01T12:00:00Z',
+      member_ids: [],
+    });
+    getCrewShiftOptions.mockImplementation((day: string) =>
+      day === '2026-03-01'
+        ? new Promise((resolve) => {
+            answerFirst = resolve;
+          })
+        : Promise.resolve([shift('s2', 'B')])
+    );
+
+    fireEvent.change(date, { target: { value: '2026-03-01' } });
+    fireEvent.change(date, { target: { value: '2026-03-02' } });
+    expect(await screen.findByRole('option', { name: /Platoon B/ })).toBeInTheDocument();
+
+    answerFirst([shift('s1', 'A')]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.queryByRole('option', { name: /Platoon A/ })).not.toBeInTheDocument();
   });
 });

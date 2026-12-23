@@ -140,13 +140,18 @@ export const TRAINING_ADMIN_AREAS: TrainingAdminArea[] = [
       {
         id: 'double-credit',
         label: 'Possible Double Credit',
-        hint: 'Event credit beside a self-report of the same class',
+        hint: 'Event credit beside another record of the same class',
         icon: CopyCheck,
         keywords: ['duplicate records', 'double counted hours'],
       },
       { id: 'cohorts', label: 'Course Cohorts', hint: 'Groups taking a course together', icon: Users },
       { id: 'shift-reports', label: 'Shift Reports', hint: 'Training logged on shift', icon: FileText },
-      { id: 'member-status', label: 'Monthly Status', hint: 'Who has met this month’s hours', icon: BarChart3 },
+      {
+        id: 'member-status',
+        label: 'Monthly Status',
+        hint: 'Training done in a month, and each member’s standing',
+        icon: BarChart3,
+      },
     ],
   },
   {
@@ -173,7 +178,7 @@ export const TRAINING_ADMIN_AREAS: TrainingAdminArea[] = [
       {
         id: 'qualifications',
         label: 'Qualifications',
-        hint: 'Specialities the department certifies for its own seats',
+        hint: 'Specialties the department certifies for its own seats',
         icon: BadgeCheck,
         keywords: ['department qualifications', 'custom qualification', 'speciality', 'specialty'],
       },
@@ -235,7 +240,7 @@ export const TRAINING_ADMIN_AREAS: TrainingAdminArea[] = [
       {
         id: 'manual-entry',
         label: 'Manual Entry',
-        hint: 'What members may record themselves',
+        hint: 'How officers log shift hours without a shift record',
         icon: PencilRuler,
         keywords: ['manual entry rules'],
       },

@@ -223,4 +223,29 @@ describe('MemberTrainingStatusPage', () => {
       await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
     });
   });
+
+  it('waits for the second date of a custom range rather than calling the empty box out of order', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MemberTrainingStatusPage />);
+    await screen.findByText('No members to show');
+    await user.click(screen.getByRole('button', { name: 'Custom range' }));
+    const calls = getMemberPeriodStatus.mock.calls.length;
+
+    fireEvent.change(screen.getByLabelText('End date'), { target: { value: '' } });
+
+    expect(await screen.findByText('Choose a start and an end date.')).toBeInTheDocument();
+    expect(mockToastError).not.toHaveBeenCalled();
+    expect(getMemberPeriodStatus.mock.calls.length).toBe(calls);
+  });
+
+  it('tells a screen reader which period choice is on', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<MemberTrainingStatusPage />);
+    await screen.findByText('No members to show');
+
+    expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'true');
+    await user.click(screen.getByRole('button', { name: 'Custom range' }));
+    expect(screen.getByRole('button', { name: 'Custom range' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Month' })).toHaveAttribute('aria-pressed', 'false');
+  });
 });

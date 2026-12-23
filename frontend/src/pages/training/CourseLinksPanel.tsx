@@ -11,7 +11,7 @@
  * carrying the name.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { EmptyState, Pagination } from '../../components/ux';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -48,17 +48,22 @@ const CourseLinksPanel: React.FC<CourseLinksPanelProps> = ({ onLinksChanged }) =
   // Bumped after each link, so the history below re-reads.
   const [linkVersion, setLinkVersion] = useState(0);
 
+  // Searches and pages answer in any order; only the newest may write.
+  const loadSeq = useRef(0);
+
   const load = useCallback(async (target: number, query: string) => {
+    const seq = ++loadSeq.current;
     try {
-      setView(
-        await trainingService.getCourseLinks({
-          search: query || undefined,
-          offset: (target - 1) * PAGE_SIZE,
-          limit: PAGE_SIZE,
-        })
-      );
+      const next = await trainingService.getCourseLinks({
+        search: query || undefined,
+        offset: (target - 1) * PAGE_SIZE,
+        limit: PAGE_SIZE,
+      });
+      if (seq !== loadSeq.current) return;
+      setView(next);
       setLoadError(null);
     } catch (err: unknown) {
+      if (seq !== loadSeq.current) return;
       setLoadError(getErrorMessage(err, 'Could not read the unlinked course names'));
     }
   }, []);

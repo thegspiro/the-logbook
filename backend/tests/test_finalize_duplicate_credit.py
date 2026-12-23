@@ -33,6 +33,7 @@ from app.services.training_credit_duplicates import (
     keep_both,
     list_open_flags,
 )
+from app.services.training_record_source import ledger_csv_imports
 from app.services.training_session_service import TrainingSessionService
 
 pytestmark = [pytest.mark.integration]
@@ -370,6 +371,30 @@ class TestRefinalizeIsANoOp:
         assert await count_open_flags(db_session, org) == (0, None)
         flags = await _flags(db_session, org)
         assert [f["resolution"] for f in flags] == ["kept_both"]
+
+
+class TestWhereTheOtherRecordCameFrom:
+    async def test_a_hand_entered_record_is_not_called_imported(self, db_session, dept):
+        org, officer, member = dept
+        event_id, day = await _training_event(db_session, org, officer, member)
+        await _with_session(db_session, event_id, org, officer)
+        await _hand_entered(db_session, org, officer, member, "Hose Ops", day)
+        await _finalize(db_session, event_id, org, officer)
+
+        (pair,) = await list_open_flags(db_session, org)
+        assert pair.other_imported is False
+
+    async def test_a_record_an_import_wrote_is(self, db_session, dept):
+        org, officer, member = dept
+        event_id, day = await _training_event(db_session, org, officer, member)
+        await _with_session(db_session, event_id, org, officer)
+        other = await _hand_entered(db_session, org, officer, member, "Hose Ops", day)
+        record = await db_session.get(TrainingRecord, other)
+        await ledger_csv_imports(db_session, org, [record])
+        await _finalize(db_session, event_id, org, officer)
+
+        (pair,) = await list_open_flags(db_session, org)
+        assert pair.other_imported is True
 
 
 class TestResolving:

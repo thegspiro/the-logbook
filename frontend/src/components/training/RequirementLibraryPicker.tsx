@@ -15,6 +15,8 @@
 import React, { useMemo, useState } from 'react';
 import { ClipboardList, Search } from 'lucide-react';
 import { REQUIREMENT_TYPE_LABELS } from '../../constants/enums';
+import { requirementFrequencyLabel } from '../../utils/requirementFrequency';
+import { countOf } from '../../utils/countOf';
 import type { TrainingRequirementEnhanced } from '../../types/training';
 
 interface RequirementLibraryPickerProps {
@@ -32,16 +34,16 @@ interface RequirementLibraryPickerProps {
 
 const describe = (req: TrainingRequirementEnhanced): string => {
   const parts: string[] = [REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type];
-  if (req.required_hours) parts.push(`${req.required_hours} hrs`);
+  if (req.required_hours) parts.push(countOf(req.required_hours, 'hr'));
   if (req.required_shifts)
-    parts.push(`${req.required_shifts} ${req.requirement_type === 'evaluated_shifts' ? 'evaluated shifts' : 'shifts'}`);
+    parts.push(countOf(req.required_shifts, req.requirement_type === 'evaluated_shifts' ? 'evaluated shift' : 'shift'));
   if (req.required_calls)
-    parts.push(`${req.required_calls} ${req.requirement_type === 'evaluated_calls' ? 'evaluated calls' : 'calls'}`);
-  if (req.required_transports) parts.push(`${req.required_transports} transports`);
-  if (req.required_refusals) parts.push(`${req.required_refusals} refusals`);
-  if (req.checklist_items?.length) parts.push(`${req.checklist_items.length} items`);
-  if (req.frequency) parts.push(req.frequency.replace(/_/g, ' '));
-  if (req.recency_days != null) parts.push(`within last ${req.recency_days}d`);
+    parts.push(countOf(req.required_calls, req.requirement_type === 'evaluated_calls' ? 'evaluated call' : 'call'));
+  if (req.required_transports) parts.push(countOf(req.required_transports, 'transport'));
+  if (req.required_refusals) parts.push(countOf(req.required_refusals, 'refusal'));
+  if (req.checklist_items?.length) parts.push(countOf(req.checklist_items.length, 'item'));
+  if (req.frequency) parts.push(requirementFrequencyLabel(req.frequency));
+  if (req.recency_days != null) parts.push(`within the last ${countOf(req.recency_days, 'day')}`);
   return parts.join(' · ');
 };
 

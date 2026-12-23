@@ -367,3 +367,50 @@ describe('CourseLibraryPage Certifies field', () => {
     expect(screen.getByLabelText('Certifies')).toHaveValue('dept_rescue_swimmer');
   });
 });
+
+describe('CourseLibraryPage cards and loads', () => {
+  beforeEach(() => {
+    hasManagePermission = true;
+    hasMembersManage = false;
+    mockGetCourses.mockReset();
+    mockGetCourses.mockResolvedValue([course]);
+    mockGetCategories.mockReset();
+    mockGetCategories.mockResolvedValue([]);
+    mockGetCatalogue.mockReset();
+    mockGetCatalogue.mockResolvedValue({ qualifications: [] });
+  });
+
+  it('prints no stray 0 for a course that never expires', async () => {
+    mockGetCourses.mockResolvedValue([{ ...course, duration_hours: 4, credit_hours: 1, expiration_months: 0 }]);
+    await renderPage();
+
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+    expect(screen.getByText('4h')).toBeInTheDocument();
+    expect(screen.getByText('1 credit hour')).toBeInTheDocument();
+  });
+
+  it('says the courses could not be loaded, not that there are none', async () => {
+    mockGetCourses.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderWithRouter(<CourseLibraryPage />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByText('No courses in your library yet')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Fire Officer I')).toBeInTheDocument();
+  });
+
+  it('reloads after the classes dialog is closed with Escape, as with its X', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await user.click(screen.getByRole('button', { name: /classes/i }));
+    await screen.findByRole('dialog', { name: 'Classes for Fire Officer I' });
+    const before = mockGetCourses.mock.calls.length;
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(mockGetCourses.mock.calls.length).toBe(before + 1);
+  });
+});

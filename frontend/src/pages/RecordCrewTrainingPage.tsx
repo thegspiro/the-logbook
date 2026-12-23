@@ -23,6 +23,7 @@ import { ErrorSummary } from '../components/ux/ErrorSummary';
 import { FIELD_ERROR_CLASS, FormField } from '../components/ux/FormField';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { TRAINING_TYPE_LABELS } from '../constants/enums';
 import type {
   CrewMemberOption,
@@ -109,6 +110,7 @@ const RecordCrewTrainingPage: React.FC = () => {
   const [saving, setSaving] = useState(false);
   // Only the load failure; a refused send is said on its fields.
   const [error, setError] = useState('');
+  const [loadKey, setLoadKey] = useState(0);
   const crewErrors = useFieldErrors(CREW_FIELDS);
   const { errors } = crewErrors;
   const [summaryFocus, setSummaryFocus] = useState(0);
@@ -117,6 +119,8 @@ const RecordCrewTrainingPage: React.FC = () => {
 
   useEffect(() => {
     const load = async () => {
+      setLoading(true);
+      setError('');
       try {
         const context = await trainingSubmissionService.getCrewRecordingContext();
         setCanRecord(context.can_record);
@@ -140,26 +144,34 @@ const RecordCrewTrainingPage: React.FC = () => {
         ];
         setSuggestions([...new Set(names)].sort((a, b) => a.localeCompare(b)));
       } catch {
-        setError('Could not load the crew training form. Try again.');
+        setError('The crew training form could not be loaded.');
       } finally {
         setLoading(false);
       }
     };
     void load();
-  }, [currentUserId]);
+  }, [currentUserId, loadKey]);
 
   useEffect(() => {
-    if (!canRecord || !completionDate) return;
+    if (!canRecord || !completionDate) return undefined;
     setShiftId('');
     const dropped = shiftAdded.current;
     if (dropped.size > 0) {
       shiftAdded.current = new Set();
       setPresent((prev) => new Set([...prev].filter((id) => !dropped.has(id))));
     }
+    // Another date may be chosen before this one answers.
+    let current = true;
+    setShifts([]);
     trainingSubmissionService
       .getCrewShiftOptions(completionDate)
-      .then(setShifts)
-      .catch(() => setShifts([]));
+      .then((options) => {
+        if (current) setShifts(options);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
   }, [canRecord, completionDate]);
 
   const allowedTypes = useMemo(() => {
@@ -273,6 +285,17 @@ const RecordCrewTrainingPage: React.FC = () => {
     );
   }
 
+  if (error) {
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {header}
+        <div className="mx-auto max-w-3xl">
+          <LoadFailedNotice message={error} onRetry={() => setLoadKey((key) => key + 1)} />
+        </div>
+      </div>
+    );
+  }
+
   if (!canRecord) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -282,10 +305,7 @@ const RecordCrewTrainingPage: React.FC = () => {
             <EmptyState
               icon={Users}
               title="Shift officers only"
-              description={
-                error ||
-                'Crew training is recorded by members who can serve as a shift officer. Log your own training instead.'
-              }
+              description="Crew training is recorded by members who can serve as a shift officer. Log your own training instead."
               actions={[{ label: 'Log my training', onClick: () => void navigate('/training/submit') }]}
             />
           </div>

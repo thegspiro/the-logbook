@@ -295,7 +295,7 @@ describe('buildUpcomingItems', () => {
         title: 'Annual Training Hours',
         date: null,
         days: null,
-        hoursShort: 52.5,
+        amountShort: 52.5,
         urgency: 'soon',
       });
       expect(items[0]?.detail).toBe('19.5/72 hrs · counting Nov 2025 – Oct 2026');
@@ -333,7 +333,29 @@ describe('buildUpcomingItems', () => {
       // precision, and the list printed 19.6/72 and 52.4 to go beside it.
       const items = buildUpcomingItems(summary({ requirements_detail: [rolling({ completed_hours: 19.6 })] }), TODAY);
       expect(items[0]?.detail).toBe('19.5/72 hrs · counting Nov 2025 – Oct 2026');
-      expect(items[0]?.hoursShort).toBe(52.5);
+      expect(items[0]?.amountShort).toBe(52.5);
+    });
+
+    it('is listed for shifts and calls too, in their own unit', () => {
+      const items = buildUpcomingItems(
+        summary({
+          requirements_detail: [
+            rolling({
+              requirement_type: 'shifts',
+              required_hours: 12,
+              completed_hours: 11,
+              monthly_hours: null,
+              monthly_counts: [
+                { month: '2025-11', count: 5 },
+                { month: '2026-10', count: 6 },
+              ],
+            }),
+          ],
+        }),
+        TODAY
+      );
+      expect(items[0]).toMatchObject({ kind: 'shortfall', amountShort: 1, shortUnit: 'shift' });
+      expect(items[0]?.detail).toBe('11/12 shifts · counting Nov 2025 – Oct 2026');
     });
 
     it('never shows a negative shortfall', () => {
@@ -341,7 +363,7 @@ describe('buildUpcomingItems', () => {
         summary({ requirements_detail: [rolling({ completed_hours: 80, required_hours: 72 })] }),
         TODAY
       );
-      expect(items[0]?.hoursShort).toBe(0);
+      expect(items[0]?.amountShort).toBe(0);
     });
 
     it('keeps a calendar-year hours requirement on its due date', () => {

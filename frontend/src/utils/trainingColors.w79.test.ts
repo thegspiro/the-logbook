@@ -4,6 +4,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { SubmissionStatus } from '../constants/enums';
 import { getTrainingStatusLabel } from './trainingColors';
 
 describe('getTrainingStatusLabel (W79)', () => {
@@ -23,6 +24,13 @@ describe('getTrainingStatusLabel (W79)', () => {
     expect(getTrainingStatusLabel('not_started')).toBe('Not started');
     expect(getTrainingStatusLabel('verified')).toBe('Verified');
     expect(getTrainingStatusLabel('waived')).toBe('Waived');
+  });
+
+  // My Training lists a member's own submissions, saved drafts among them.
+  it('names every submission status, a draft included', () => {
+    for (const status of Object.values(SubmissionStatus)) {
+      expect(getTrainingStatusLabel(status)).toMatch(/^[A-Z]/);
+    }
   });
 
   it('reads an unknown status as itself, every underscore replaced', () => {

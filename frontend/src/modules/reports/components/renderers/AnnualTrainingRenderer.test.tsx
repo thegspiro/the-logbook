@@ -73,3 +73,12 @@ describe('AnnualTrainingRenderer leave column', () => {
     expect(rows[1]).toMatchObject({ leave_months: 0, leave_periods_text: '' });
   });
 });
+
+describe('AnnualTrainingRenderer training types', () => {
+  it('names each training type', () => {
+    const data = report([entry({})]);
+    data.summary.training_by_type = { policy_acknowledgment: 3 };
+    render(<AnnualTrainingRenderer data={data} />);
+    expect(screen.getByText(/^Policy Acknowledgment:/)).toBeInTheDocument();
+  });
+});

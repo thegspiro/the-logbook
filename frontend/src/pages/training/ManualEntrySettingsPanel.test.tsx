@@ -77,4 +77,29 @@ describe('ManualEntrySettingsPanel', () => {
       })
     );
   });
+
+  // The form's own starting values are not the department's. Shown after a
+  // failed load they could be saved over the stored settings.
+  it.each([
+    ['settings', getConfig],
+    ['apparatus list', getApparatusOptions],
+  ])('offers nothing to save when the %s cannot be loaded', async (_part, mock) => {
+    mock.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    render(<ManualEntrySettingsPanel />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be loaded');
+    expect(screen.queryByRole('button', { name: /Save Settings/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('checkbox', { name: /Engine 1/ })).toBeChecked();
+  });
+
+  it('names the default start time and duration boxes', async () => {
+    render(<ManualEntrySettingsPanel />);
+
+    expect(await screen.findByLabelText('Default Start Time')).toHaveValue('07:00');
+    expect(screen.getByLabelText('Default Shift Duration (hours)')).toHaveValue(24);
+  });
 });

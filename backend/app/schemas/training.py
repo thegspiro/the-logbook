@@ -1714,9 +1714,10 @@ class DoubleCreditPair(BaseModel):
     detected_at: datetime
     event_record: DoubleCreditRecord
     other_record: DoubleCreditRecord
-    # The other record came from an approved self-report; otherwise an officer
-    # entered it.
+    # The other record came from an approved self-report, or an import wrote it;
+    # neither means an officer entered it.
     other_from_self_report: bool
+    other_imported: bool = False
 
 
 class DoubleCreditView(BaseModel):

@@ -33,6 +33,7 @@ import type {
   AvailabilityRecord,
 } from '../modules/scheduling/types';
 import { useTimezone } from '../hooks/useTimezone';
+import { requirementFrequencyLabel } from '../utils/requirementFrequency';
 import { formatCalendarDate, formatDate, getTodayLocalDate } from '../utils/dateFormatting';
 import { formatHours, formatHoursExact, roundHoursToQuarter, sumHoursToQuarter } from '../utils/hoursFormatting';
 import { DateRangePicker } from '../components/ux/DateRangePicker';
@@ -1132,8 +1133,8 @@ export const SchedulingReportsPage: React.FC = () => {
                               <span className="inline-flex items-center rounded-sm bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-700 dark:bg-blue-500/20 dark:text-blue-400">
                                 {req.requirement_type === 'shifts' ? 'Shifts' : 'Hours'}
                               </span>
-                              <span className="text-theme-text-muted text-xs capitalize">
-                                {req.frequency.replace('_', ' ')}
+                              <span className="text-theme-text-muted text-xs">
+                                {requirementFrequencyLabel(req.frequency)}
                               </span>
                               <span className="text-theme-text-muted text-xs">
                                 {compliancePeriodLabel(req.period_start, req.period_end, tz)}

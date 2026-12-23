@@ -7,6 +7,7 @@
 import React from 'react';
 import { AlertTriangle, Award, CalendarClock, CalendarPlus, CheckCircle2, ClipboardCheck, Clock } from 'lucide-react';
 import { formatCalendarDate } from '../../utils/dateFormatting';
+import { formatHoursExact } from '../../utils/hoursFormatting';
 import { UPCOMING_WINDOW_DAYS, type UpcomingItem, type UpcomingUrgency } from '../../utils/trainingUpcoming';
 
 const PILL: Record<UpcomingUrgency, string> = {
@@ -30,7 +31,7 @@ const ICON_FOR = (item: UpcomingItem): React.ElementType => {
 };
 
 const describe = (item: UpcomingItem): string => {
-  if (item.kind === 'shortfall') return `${String(Math.round((item.hoursShort ?? 0) * 10) / 10)} hrs to go`;
+  if (item.kind === 'shortfall') return `${formatHoursExact(item.amountShort)} ${item.shortUnit ?? ''} to go`;
   const date = formatCalendarDate(item.date);
   const days = item.days ?? 0;
   if (item.kind === 'window') {

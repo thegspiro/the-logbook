@@ -107,4 +107,9 @@ describe('CourseLibraryPicker', () => {
 
     expect(screen.getByText('Course no longer in the library')).toBeInTheDocument();
   });
+
+  it('counts one credit hour as one', () => {
+    renderPicker({ courses: [course({ id: 'c9', name: 'Short Class', credit_hours: 1 })] });
+    expect(screen.getByText('Continuing Education · 1 credit hour')).toBeInTheDocument();
+  });
 });

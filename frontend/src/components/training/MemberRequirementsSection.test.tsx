@@ -159,4 +159,16 @@ describe('MemberRequirementsSection', () => {
       expect(screen.queryByText('No training requirements apply to this member.')).not.toBeInTheDocument();
     });
   });
+
+  it("does not leave the last member's requirements under the next member", async () => {
+    const { rerender } = render(<MemberRequirementsSection userId="member-1" timezone="UTC" />);
+    expect(await screen.findByText('Annual Training Hours')).toBeInTheDocument();
+
+    mockGetMemberRequirements.mockRejectedValue(new Error('Server error'));
+    rerender(<MemberRequirementsSection userId="member-2" timezone="UTC" />);
+
+    expect(await screen.findByText(/Server error|Unable to load/)).toBeInTheDocument();
+    expect(screen.queryByText('Annual Training Hours')).not.toBeInTheDocument();
+    expect(screen.queryByText('1 of 1 met')).not.toBeInTheDocument();
+  });
 });

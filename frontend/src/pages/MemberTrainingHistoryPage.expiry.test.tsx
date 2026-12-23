@@ -62,8 +62,8 @@ describe('MemberTrainingHistoryPage certificate expiry', () => {
     renderWithRouter(<MemberTrainingHistoryPage />);
 
     expect(await screen.findByText('Cert 2026-09-30')).toBeInTheDocument();
-    expect(screen.queryByText('expired')).not.toBeInTheDocument();
-    expect(screen.getByText('expiring soon')).toBeInTheDocument();
+    expect(screen.queryByText('Expired', { selector: 'li span' })).not.toBeInTheDocument();
+    expect(screen.getByText('Expiring soon')).toBeInTheDocument();
   });
 
   it('marks a certificate expired once the department date has passed it', async () => {
@@ -72,7 +72,7 @@ describe('MemberTrainingHistoryPage certificate expiry', () => {
     renderWithRouter(<MemberTrainingHistoryPage />);
 
     expect(await screen.findByText('Cert 2026-09-29')).toBeInTheDocument();
-    expect(screen.getByText('expired')).toBeInTheDocument();
+    expect(screen.getByText('Expired', { selector: 'li span' })).toBeInTheDocument();
   });
 
   it('does not count a voided certificate as expired', async () => {

@@ -549,7 +549,7 @@ export interface TrainingRecordUpdate {
   training_type?: TrainingType;
   category_id?: string | undefined;
   scheduled_date?: string;
-  completion_date?: string;
+  completion_date?: string | null;
   /** `null` clears it: an update omits a key to leave the value alone. */
   expiration_date?: string | null | undefined;
   hours_completed?: number;
@@ -3813,8 +3813,10 @@ export interface DoubleCreditPair {
   detected_at: string;
   event_record: DoubleCreditRecord;
   other_record: DoubleCreditRecord;
-  /** The other record came from an approved self-report; otherwise an officer entered it. */
+  /** The other record came from an approved self-report. */
   other_from_self_report: boolean;
+  /** An import wrote the other record. Neither this nor the above: an officer entered it. */
+  other_imported?: boolean | undefined;
 }
 
 export interface DoubleCreditView {
