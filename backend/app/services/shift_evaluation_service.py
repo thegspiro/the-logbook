@@ -210,6 +210,7 @@ def _shown_answers(
             "" if figure is None else str(figure),
         )
     responses = answers.get("responses") or {}
+    not_rated = form.get("not_applicable_label") or "Not Observed"
     for section in form.get("sections") or []:
         for item in section.get("items") or []:
             response = responses.get(item["key"]) or {}
@@ -217,7 +218,7 @@ def _shown_answers(
             shown[f"rating:{item['key']}"] = (
                 item["label"],
                 (
-                    "N/A"
+                    not_rated
                     if response.get("not_applicable")
                     else "" if rating is None else str(rating)
                 ),
@@ -1294,7 +1295,7 @@ class ShiftEvaluationService:
                 if answer.rating is not None and answer.rating not in scale_values:
                     raise ValueError(f"'{answer.rating}' is not a rating on this form")
                 if answer.not_applicable and not allow_na:
-                    raise ValueError("This form does not allow N/A")
+                    raise ValueError(f"This form needs a rating for '{item['label']}'")
                 if answer.rating is None and not answer.not_applicable:
                     problems.append(f"Rate '{item['label']}'.")
                 needs_comment = bool(item.get("comment_always_required")) or (

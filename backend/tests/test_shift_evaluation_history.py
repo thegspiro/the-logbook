@@ -62,6 +62,19 @@ async def test_a_change_is_kept_with_its_author(db_session):
     assert list(differences.values()) == [("Solid shift.", "Needs more practice.")]
 
 
+async def test_an_unrated_item_uses_the_forms_own_words(db_session):
+    scene = await _scene(db_session)
+    await _save(db_session, scene, _complete(), scene.officer)
+    edited = _complete()
+    edited.responses["radio_report"].rating = None
+    edited.responses["radio_report"].not_applicable = True
+
+    evaluation = await _save(db_session, scene, edited, scene.officer)
+
+    ((_, differences),) = await _changes(db_session, evaluation, scene.org_id)
+    assert list(differences.values()) == [("3", "Not Observed")]
+
+
 async def test_changes_read_newest_first_each_against_the_next(db_session):
     scene = await _scene(db_session)
     for comment in ("One", "Two", "Three"):
