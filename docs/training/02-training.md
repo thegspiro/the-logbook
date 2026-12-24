@@ -6753,29 +6753,16 @@ compliance is worked out, and how waivers affect requirements.
 Officers set these in **Review Submissions → Settings** (**Self-Report
 Configuration**).
 
-| What happened                                                        | What it means / what to do                                                                                                                                                                        |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Require officer approval for submissions** is turned off           | Submissions are approved straight away, with no officer review, and a training record is created on submit. One that any active requirement would credit still goes to an officer _(2026-12-22)_. |
-| The hours are under **Auto-approve under (hours)**                   | Approved straight away, even when approval is otherwise required, unless an active requirement would credit it.                                                                                   |
-| The hours are over **Max hours per submission**                      | Refused: "Hours exceed maximum of N per submission." Submit again with corrected hours.                                                                                                           |
-| The training type is not one the department allows members to submit | Refused: "Training type 'X' is not allowed for self-reporting."                                                                                                                                   |
-| A member edits a submitted (not yet decided) entry _(2026-12-08)_    | The same two limits apply to the new hours and type. Before, an entry could be edited past them once filed. A draft is still saved without checks; the limits apply when it is submitted.         |
-| An officer tries to decide a submission that was already decided     | Refused: the submission has already been reviewed.                                                                                                                                                |
-
-Since 2026-12-23:
-
-- The hours box is labelled **Auto-approve up to (hours)**, because an entry of
-  exactly that length is let through too. A certification, or an entry with
-  certificate details or a category, waits for an officer whatever is set here.
-- **Approval deadline (days)** marks an entry **Overdue** in **Pending Review**
-  once it has waited longer than that. The days count from when the member last
-  sent it, so an entry returned and sent again starts over. Nothing is decided
-  automatically.
-- The two refusals read "One submission can hold at most _N_ hours." and "Your
-  department doesn't take _type_ by self-report." With **Max hours per
-  submission** empty, the form stops at 24 hours.
-- **All Submissions** shows the newest 100. Select **Show older submissions**
-  for the rest.
+| What happened                                                                | What it means / what to do                                                                                                                                                                                                                                                         |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Require officer approval for submissions** is turned off                   | Submissions are approved straight away, with no officer review, and a training record is created on submit. One that any active requirement would credit still goes to an officer _(2026-12-22)_, and so does a certification, or an entry with certificate details or a category. |
+| The hours are at or under **Auto-approve up to (hours)**                     | Approved straight away, even when approval is otherwise required, with the same exceptions as the row above.                                                                                                                                                                       |
+| The entry has waited longer than **Approval deadline (days)** _(2026-12-23)_ | It is marked **Overdue** in **Pending Review**. The days count from when the member last sent it, so an entry returned and sent again starts over. Nothing is decided automatically.                                                                                               |
+| The hours are over **Max hours per submission**                              | Refused: "One submission can hold at most _N_ hours." Submit again with corrected hours. With the setting empty, the form stops at 24 hours.                                                                                                                                       |
+| The training type is not one the department allows members to submit         | Refused: "Your department doesn't take _type_ by self-report."                                                                                                                                                                                                                     |
+| A member edits a submitted (not yet decided) entry _(2026-12-08)_            | The same two limits apply to the new hours and type. Before, an entry could be edited past them once filed. A draft is still saved without checks; the limits apply when it is submitted.                                                                                          |
+| An officer tries to decide a submission that was already decided             | Refused: the submission has already been reviewed.                                                                                                                                                                                                                                 |
+| An older entry is not in **All Submissions**                                 | It shows the newest 100. Select **Show older submissions** for the rest.                                                                                                                                                                                                           |
 
 ### Compliance Calculation
 
