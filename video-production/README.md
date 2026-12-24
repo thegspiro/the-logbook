@@ -240,12 +240,16 @@ capture takes a different path:
 2. Run `python3 video-production/demo/seed_outreach.py`. The department is
    invented, and its dates are counted from today: a full year of finished work
    from mid-December, the same work drawn closer together before that, and
-   refused before March. A few captures pick a day by its date (episodes 1 and
-   5), so change those to the new days.
+   refused before March. A few captures pick a day by its date (episodes 1, 5
+   and 6), so change those to the new days.
 3. Keep a dump of that database. Every guide changes the data it films, so
    restore the dump before each one, and record one guide at a time.
 4. Run the capture with `VIDEO_RECORD_API=1` and `VIDEO_DRY_RUN=1`, which
    writes `api.json` and the stills without needing the narration first.
+   The screens show the time of recording. To film a time of day other than now,
+   run the database, the backend and the seeder with a shifted clock (`faketime`),
+   and pass the matching time to the capture as `VIDEO_RECORD_AT`
+   (`2026-12-24T17:30:00-05:00`).
 
 The emails on screen are `lib/outreach-mail.json`, copied from that mail
 catcher. Record all of the guides on the same day: the guides share one department, and its

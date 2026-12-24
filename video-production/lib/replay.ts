@@ -128,8 +128,10 @@ export async function department(
     throw new Error(
       `no recording at ${file}; see "Recorded guides" in README.md`,
     );
+  // A recording made at night would otherwise film a visit logged at 2 AM.
+  const filmedAt = process.env.VIDEO_RECORD_AT;
   const recording: Recording = RECORDING
-    ? { recordedAt: new Date().toISOString(), answers: {}, bodies: [] }
+    ? { recordedAt: (filmedAt ? new Date(filmedAt) : new Date()).toISOString(), answers: {}, bodies: [] }
     : (JSON.parse(readFileSync(file, "utf8")) as Recording);
   const bodyIndex = new Map<string, number>();
   const missing = new Set<string>();

@@ -34,7 +34,8 @@
     },
     {
       "id": "warn",
-      "say": "Warn only lets them, and tells you."
+      "say": "Warn only lets them, and tells you.",
+      "speak": "Warn Only, lets them, and tells you."
     },
     {
       "id": "hours",

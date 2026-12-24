@@ -51,7 +51,7 @@ outreachGuide(
       await beat(1.5);
       await tap(page, page.getByRole('gridcell', { name: /Saturday, December 26/ }));
       await beat(1.5);
-      await tap(page, page.getByRole('gridcell', { name: /Wednesday, December 23/ }));
+      await tap(page, page.getByRole('gridcell', { name: /Monday, December 28/ }));
     });
     await shot('drafts', () => tap(page, page.getByRole('gridcell', { name: /Wednesday, December 30/ })));
 
