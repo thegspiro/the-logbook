@@ -415,7 +415,8 @@ A held title's dates (`historical_member_period_titles.held_from_*` /
 placed by its service period's start: someone who served 1950–1990 and was
 Chief from 1975 is not "Chief, 1950". The archive's keepers see drafts on the
 timeline, badged. The page loads a count per decade, then one decade when it
-is opened; filters narrow it by event type and by milestone kind, and a
+is opened. An event that runs past the end of a decade is listed, and counted,
+in each decade it reaches _(2026-12-23)_. Filters narrow it by event type and by milestone kind, and a
 switch shows events alone; the viewer's choices are kept in their browser.
 
 **A person's and an apparatus's own timelines.** A person page shows the

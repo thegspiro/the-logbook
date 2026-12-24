@@ -377,10 +377,10 @@ the pending entry absent.]**
 > already voted. Search, filter, and expand any member to see exactly which
 > items they'll receive and why."
 
-**[SCREEN: Expand a red row — show the per-item reason. **The reason string is
-unchanged** by the class/status split: it still reads "membership type not
-eligible for N/M item(s) (requires: …; member has: …)". An existing capture of
-this row is still current.]**
+**[SCREEN: Expand a red row — show the per-item reason. The reason reads
+"membership type not eligible for N of M items (open only to: …; this member
+is: …)". A capture showing "item(s) (requires: …; member has: …)" is from before
+2026-12-23.]**
 
 > "This kills the number-one election headache: 'why can't I vote?' The
 > answer is right here, before it becomes a meeting-night argument."

@@ -790,9 +790,9 @@ letters, numbers and hyphens. Once the campaign has been marked for the
 website, is Active and has reached its start date, the address is fixed, even
 if you unmark it later, so a link you have printed or shared keeps working.
 
-- **The address never changes.** It is made from the campaign's name when the
-  campaign is created, and renaming the campaign later keeps the old address,
-  so a link printed on a flyer or shared on social media keeps working. A
+- **Renaming never changes the address.** It is made from the campaign's name
+  when the campaign is created, and a later rename keeps the old address, so a
+  link printed on a flyer or shared on social media keeps working. A
   second campaign with the same name gets `-2` on the end. Campaigns created
   before the upgrade were given an address by it.
 - **The page follows the same rules as the Support page.** It is there only

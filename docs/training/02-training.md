@@ -313,7 +313,7 @@ Amber means due within 90 days. Red means overdue or expired.
 | **Expires _date_ · N days**               | A certification, or any training record with an expiry date. A renewed certification is listed once, from its newest record.                                   |
 | **Expires _date_ · N days** (skills test) | A passing official skills test whose skill has a validity period. An officer sets it in the skill sheet's **Valid for (months)** field.                        |
 | **Opens _date_ · N days**                 | A requirement you have already met whose next completion window is about to open (see [When a Yearly Class Isn't Counted](#when-a-yearly-class-isnt-counted)). |
-| **_N_ hrs to go**, with no date           | An hours requirement counted over a rolling window. It has no deadline: it is met or short on any given day. It is listed last, with its window beneath.       |
+| **_N_ hrs to go**, with no date           | An hours, shift or call requirement counted over a rolling window; it reads "2 shifts to go" for shifts. It has no deadline and is listed last.                |
 
 The hours on these rows are the requirement card's own figures, at
 quarter-hour precision _(2026-12-14)_. Before, a row printed the raw sum, such
@@ -524,6 +524,10 @@ with a red asterisk.
   it with changes. A plain approval sends no notice: the hours appear on My
   Training.
 - Approved records join your training history and count toward requirements.
+- _(2026-12-23)_ If you submit with no signal, the message reads **Saved on this
+  device** and the entry is sent when the device is back online. It is not in
+  your list until then, so do not enter it again. A certificate you attached is
+  not sent with it: add it to the entry afterwards.
 
 > **What if an officer sends it back?** A notice appears at the top of Submit
 > Training with the officer's note. It says "Your hours are not counted yet".
@@ -1428,7 +1432,8 @@ the rest. Turn it off to see members who cannot be enrolled, with the reason on
 the row. They cannot be selected. A member cannot be enrolled when they:
 
 - have **not completed every prerequisite program**;
-- are already on this program (marked **Enrolled**); or
+- are already on this program (marked **Enrolled**), including an enrollment
+  that is on hold _(2026-12-23)_; or
 - have left the department (retired, dropped or archived). They are no longer
   offered at all _(2026-12-01)_; before, they were listed as eligible, could be
   enrolled and were sent the notice.
@@ -1488,7 +1493,8 @@ The controls on each requirement are **In progress**, **Mark complete**,
 Verify button: when an officer marks a requirement complete, it is verified in
 the same step and shows a **Verified** badge. A requirement counted in hours,
 shifts, calls or courses also has its own number box and **Save**, so you can
-credit part of it without completing it.
+credit part of it without completing it. Saving a number below the target on a
+completed requirement puts it back to in progress _(2026-12-23)_.
 
 > **Only officers can complete or credit a requirement.** Entering a number,
 > recording a test score, or marking a requirement complete, verified or waived
@@ -1522,6 +1528,11 @@ A completed, withdrawn, failed or expired enrollment cannot be completed this wa
 reopen or start a new cycle first. A later recalculation does not undo a hand
 completion, even if the member is below 100%. Starting a new cycle, reopening or
 withdrawing the member clears the note.
+
+**A new cycle gets a new deadline** _(2026-12-23)_. **Start new cycle**, and an
+automatic recertification reset, move the target date to the program's next
+reset date or, if it has none, give the program's full time limit again from
+that day.
 
 **Advance to next phase**, **Start new cycle** and **Reopen enrollment** in the
 progress dialog also need **Manage training records**. Without it the dialog is
@@ -1594,7 +1605,7 @@ reorder it; the eye button only changes who can read it.
 
 | What happened                                        | What it means                                                                                                                                    |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| You rename a step, or drag it to a new place         | The ticks already recorded stay with it. Moving or rewording a step does not reset it.                                                           |
+| You rename a step, or move it with the arrows        | The ticks already recorded stay with it. Moving or rewording a step does not reset it.                                                           |
 | A checklist written long ago, as plain lines of text | It still works. Each line becomes a step. Nothing needs re-entering.                                                                             |
 | Every step is hidden                                 | The member sees 0 visible steps and a "your officer records" line. It works, but the requirement probably should not be shown to members at all. |
 
@@ -1690,6 +1701,7 @@ advances automatically. An officer using **Advance to next phase** with
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
 | A phase requires itself, a phase in another program, or phases require each other in a loop | Refused when you save, with the reason.                                         |
 | You delete a phase that others list as a prerequisite                                       | It is removed from their prerequisites, so nobody behind it is blocked forever. |
+| You delete a phase that members are on                                                      | They move to the next phase, or to the one before if it was the last.           |
 | A prerequisite points at a phase that no longer exists                                      | It is ignored. A member is never stranded by it.                                |
 | The program is exported and imported into another department                                | Prerequisites carry over correctly, matched by phase number.                    |
 
@@ -1742,9 +1754,12 @@ close. Once the date passes, the enrollment becomes **Expired**.
 
 #### Reopening an expired enrollment
 
-Expired is not a dead end. An officer can **reopen** an enrollment, with a new
-deadline if wanted. This is how you give an extension to a member who ran out
-of time.
+Expired is not a dead end. An officer can **reopen** an enrollment. This is how
+you give an extension to a member who ran out of time. Give it a new deadline of
+today or later: with the old one already past, reopening is refused with _"The
+deadline has passed. Set a new one to reopen."_ _(2026-12-23)_ The box is
+labelled **New deadline (optional)**, but it can be left blank only while the
+old deadline has not passed.
 
 - **Nothing the member finished is lost.** Their completed requirements stay.
 - Overall progress is **worked out again on reopen**. A member who finished the
@@ -1752,9 +1767,9 @@ of time.
 
 There is no separate reopen window. Opening the member's progress from the
 Enrollments tab shows it all at the top: how far they got before the deadline,
-the optional new deadline, and the button.
+the new deadline, and the button.
 
-![An expired enrollment opened by an officer — the deadline it ran past, and the reopen control with its optional new date](./images/02-101-expired-enrollment-reopen.png)
+![An expired enrollment opened by an officer — the deadline it ran past, and the reopen control with its new date](./images/02-101-expired-enrollment-reopen.png)
 
 #### Deadline reminders, per program
 
@@ -2562,7 +2577,8 @@ this one window.
 months" is a running count, met or short on any day. The member's card shows
 "Counting Nov 2025 – Oct 2026" instead of a deadline. An unmet one is listed in
 [Upcoming Expirations & Due Dates](#upcoming-expirations--due-dates) by the
-hours still to go. A rolling requirement of **any other type** — a
+hours still to go. A shift or call requirement that rolls is listed the same way,
+by the shifts or calls still to go _(2026-12-23)_. A rolling requirement of **any other type** — a
 certification, a course, a checklist — keeps its due date: the member's last
 completion plus the interval.
 
@@ -2855,15 +2871,32 @@ the member's **Training History** page (from their profile):
   straight away.
 - **Edit a record.** **Edit** corrects the course name, training type,
   completion date, hours, credit hours, expiry date or certification number of
-  any record, including one imported from a training provider.
+  any record, including one imported from a training provider. It does not
+  change the record's status, so a **Scheduled** record stays scheduled.
+
+**A record started by a reimbursement request** _(2026-12-24)_. When a
+reimbursement request is approved and its type names a training course, the
+member gets a **Scheduled** record for that course, with no hours, or keeps the
+scheduled one they already had (see
+[Training Reimbursement Requests](./11-finance.md#reimbursement-requests)). It earns no
+credit. When the member finishes the course, their credit arrives the usual way,
+from a finalized session, an import or their own submission, as a separate
+record. **Void** the scheduled one then, so it does not stay listed as still to
+come.
 
 Both need **Manage training records** and are recorded in the audit log.
+
+**A record that reads "Private meeting"** _(2026-12-23)_. A restricted meeting can
+give training credit. If you were not invited to it, another member's record from it shows
+**Private meeting** in place of the course name, with no code, instructor or
+notes. The hours still count, and the member sees their own record in full.
+Editing it does not overwrite the name.
 
 **Voiding and editing tell the member:**
 
 - **A void needs a reason.** The member gets a bell notice and an email with
   the reason. The record stays in their history (My Training and Training
-  History) marked **voided**, with the reason under it. This email is a
+  History) marked **Voided**, with the reason under it. This email is a
   required kind — _Changes to your training record_ — so a member who has
   turned email off still receives it.
 - **A voided record is final.** It cannot be edited back into credit. It has no
@@ -2982,7 +3015,7 @@ waiting; finalizing again sends a new one.
 
 **Possible double credit** _(2026-11-23)_. A member may already have the class
 on their record from another route: a self-report you approved, or a record
-an officer entered by hand. Finalizing never merges the event's credit into
+an import wrote or an officer entered by hand. Finalizing never merges the event's credit into
 that record and never takes it over; the member gets the event's record beside
 it. When the two look like the same class, the pair is set aside for you to
 decide:
@@ -3001,7 +3034,7 @@ Open **Training Administration → Records → Possible Double Credit**. The hub
 attention** list also shows _"N possible double credits to review"_ with a
 **Review** link. Each pair names the member, says **Same course** or **Same
 name** and when it was found, and shows **From the event** beside
-**Self-report** or **Entered by hand**, each with its course name, hours and
+**Self-report**, **Imported** or **Entered by hand**, each with its course name, hours and
 date. Until you decide, **the member's hours count twice**.
 
 - **Keep both** — they really were two different classes. Both records stand,
@@ -4003,7 +4036,10 @@ Each stage is sent only once per certification _(2026-12-08: this now holds
 even when two alert runs overlap; before, both runs sent each notice)_. An
 officer who is both the
 training and the compliance officer gets one notice at the 7-day stage, not
-two _(2026-12-01)_. A member who has turned these emails off, or has no
+two _(2026-12-01)_. If a reminder's email cannot be sent, it is tried again on
+the next three days, without repeating the notice in the app. Changing the
+certification's expiry date starts the reminders again for the new date
+_(both 2026-12-23)_. A member who has turned these emails off, or has no
 address, is told in the app only; the officers still get their email at the
 30- and 7-day stages _(2026-12-23)_. An expired certification is
 escalated to the training and compliance officers. The chief officers are
@@ -4674,9 +4710,12 @@ cannot.
 
 5. Select **Create Waiver**.
 
+A training waiver limited to some requirements says which under its coverage in
+the list, for example _"Only: CPR Certification"_ _(2026-12-23)_.
+
 _(2026-11-30)_ Editing a waiver so its end date falls before its start date
-is refused with _"End date must be after start date"_, as creating one already
-was. Before, the edit was saved, and the waiver excused nothing while it was
+is refused with _"The end date cannot be before the start date"_, as creating
+one already was. Before, the edit was saved, and the waiver excused nothing while it was
 still listed.
 
 **Never your own waiver** _(2026-11-22)_. Nobody can create a waiver for
@@ -5742,7 +5781,8 @@ one member, as CSV or PDF files.
    did, so **This Year** sat above a lifetime hour total.
    **Scheduled**, **Expiring Soon** and **Expired** always show today's state, and
    the Expired and Expiring Soon filters search every record so they agree with
-   those cards. _(2026-11-27)_ **Expiring Soon** and **Expired** count only
+   those cards. The status filter also offers **Failed**, **Cancelled** and
+   **Voided** _(2026-12-23)_. _(2026-11-27)_ **Expiring Soon** and **Expired** count only
    certificates the member holds: a completed record that has not been
    voided. Before, a voided or cancelled record with an expiry date was
    counted and listed as expired. Only the period's start applies to the list, so upcoming
@@ -6019,7 +6059,7 @@ Officers can share training programs between departments.
    JSON"). It is at the right of each row, beside the arrow, and only training
    officers see it.
 3. A file is saved holding the program's phases, requirements, milestones and
-   linked course details.
+   recertification cycle.
 4. Share the file with the other department.
 
 ![Training Programs page listing programs with an export action](./images/02-45-training-programs.png)
@@ -6045,8 +6085,9 @@ deleting the program afterwards leaves them in your requirement list.
 
 **Edge cases:**
 
-- If the program uses a course your department already has, the existing
-  course is reused. No duplicate is made.
+- The file does not say which courses a requirement needs, because the other
+  department's library is not yours. After importing, edit each course or
+  certification requirement the import created and choose your own courses.
 - Phases are created with the names in the file, even if another of your
   programs has a phase of the same name.
 - If your department has two requirements with the same name as one in the
@@ -7095,6 +7136,11 @@ department can turn off **Enforce EVOC for drivers** so the check only warns.
 For how the check picks a member's level and what happens when it has expired,
 see [Membership > EVOC Certification](./01-membership.md#evoc-certification).
 
+A level can be linked to a training program. Completing the program lists the
+member as an operator on every rig that level covers, and raises a lower level
+they already hold there _(2026-12-23)_. See
+[Apparatus > Operators](./06-apparatus-facilities.md#apparatus-operators).
+
 ### Edge Cases
 
 | What happened                        | What it means                                                                                                                                                                                                             |
@@ -7139,7 +7185,8 @@ The printed record includes:
 The printed program includes:
 
 - the program's name, description, code and version;
-- its structure, target position, time limit and the number enrolled;
+- its structure, target position, time limit and the number enrolled, which
+  counts active and on-hold members;
 - a table of phases, and a table of every requirement with its phase and whether
   it is required;
 - the enrolled members with status, progress percentage, enrollment and target
@@ -8248,6 +8295,12 @@ member's reason or a decider's note).
   None of the four reads "(turned off)": turning the Apparatus or Inventory
   module off does not stop their data, and the other two follow their groups.
 
+- _(2026-12-23)_ **Private meetings attended** (Business meetings) lists the
+  private meetings the member was invited to, one line for each audience, for
+  example _"Board of Trustees meetings attended: 9 of 10"_. It names positions,
+  never a meeting's title. Private meetings are not part of **Business meeting
+  attendance**, and this list is shown but never scored.
+
 ### Grading by section _(2026-11-04)_
 
 <!-- video: 8fo-grading-by-section-vertical.mp4 -->
@@ -8387,9 +8440,9 @@ have moved, been renamed or work differently.
 - **The two-year frequency** reads **Every 2 Years** in the requirement form's Frequency list (it was "Biannual"). It
   means once every two years, not twice a year. Since 2026-12-13 the
   requirement and template cards on **Training Requirements** say **Every 2
-  years** too, and **One time** for a one-off. The Compliance Matrix, the
-  requirement library picker and the scheduling report's requirement list
-  still print "biannual".
+  years** too, and **One time** for a one-off. Since 2026-12-23 so do the
+  Compliance Matrix, the requirement library picker, My Training and the
+  scheduling report's requirement list.
 - **The member export period** "Lifetime" reads **All Time**.
 - **Create Session is the training-event form** _(2026-11-11)_. The same
   step-by-step form opens from **Events → Create Event** when the type is

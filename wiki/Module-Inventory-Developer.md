@@ -248,7 +248,7 @@ GET    /api/v1/inventory/items/{id}                      # Get item details
 GET    /api/v1/inventory/items/{id}/history              # Item history (inventory.manage)
 PATCH  /api/v1/inventory/items/{id}                      # Update item (cannot deactivate)
 POST   /api/v1/inventory/items/{id}/retire               # Retire item
-GET    /api/v1/inventory/items/export                    # CSV export (inventory.manage; carries a Ready Lot Stock column)
+GET    /api/v1/inventory/items/export                    # CSV export (inventory.manage; carries Ready Lot Stock and Storage Area columns)
 GET    /api/v1/inventory/items/import-template           # CSV import template (inventory.manage)
 POST   /api/v1/inventory/items/import                    # CSV import (inventory.manage); ?dry_run=true checks every row, writes nothing
 GET    /api/v1/inventory/items/pins                      # Caller's pinned items
@@ -570,7 +570,9 @@ GET    /api/v1/inventory/maintenance/due                 # Items due
 GET    /api/v1/inventory/maintenance/never-inspected     # Needs inspecting, never inspected
 ```
 
-Maintenance dates default to the department's today.
+Maintenance dates default to the department's today. An item's inspection dates
+follow its newest completed inspection: an older one logged late does not move
+them, and correcting a completed record recalculates them _(2026-12-23)_.
 
 ### Reporting & Analytics
 
@@ -653,7 +655,8 @@ retired are skipped with a reason; items already there are reported.
 **Every storage area has a barcode.** Creation assigns one when the caller
 does not supply it — the next code in a per-org sequential series (default
 prefix `SA-`, counter in `organization.settings["storage_area_barcode"]`,
-manually-taken codes skipped). A blank barcode in an update does not strip a
+manually-taken codes skipped). A typed code that another area or an item already
+has is refused, in any case _(2026-12-23)_. A blank barcode in an update does not strip a
 code already printed on the shelf, and an area without one picks a code up on
 its next edit.
 
@@ -688,7 +691,8 @@ POST   /api/v1/inventory/vendors/{id}/merge              # Fold a duplicate in; 
   (`inventory_vendor_contacts`) with as many named people as it needs,
   exactly one flagged primary. Items and reorder requests link to a vendor
   (`vendor_id`), so a vendor card shows live purchasing history — items
-  bought, open reorders, total purchased — and an item's detail page names
+  bought, open reorders (a partly received one is still open), total purchased
+  (price times every unit on file for a pool item, _2026-12-23_) — and an item's detail page names
   the supplier to call. The free-text `vendor` column remains as a fallback
   for rows nobody has linked. Deactivating a vendor keeps those links.
 - **Merge** folds a duplicate into another vendor — items, reorder requests
@@ -769,9 +773,13 @@ POST   /api/v1/inventory/reorder-requests/{id}/receipts  # Receive stock against
 DELETE /api/v1/inventory/reorder-requests/{id}           # Delete request
 ```
 
-All reorder endpoints take `inventory.manage`. Receiving requires a linked
-inventory item; an unlinked request's **Receive stock** says it cannot be
-received there. Reorder statuses display as readable labels.
+All reorder endpoints take `inventory.manage`. Receiving requires a linked,
+active inventory item; an unlinked request's **Receive stock** asks for one
+first. `/transition` takes `approve`, `mark_ordered`, `cancel` (until something
+has arrived) and `close_short` (a partly received order whose rest will not
+come; it becomes `received` and keeps both quantities). An edit moves the
+request's `version`, so an approval given on the old figures is refused
+_(2026-12-23)_. Reorder statuses display as readable labels.
 
 ### NFPA 1851/1852 Compliance
 

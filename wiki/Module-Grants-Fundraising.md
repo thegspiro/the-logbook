@@ -93,8 +93,10 @@ organization as well as on the permissions below.
   **Active** and the website's **List fundraising goals** switch is on.
   _(2026-12-09)_ While listed it also has a page of its own on the website,
   `/support/<publicSlug>`. `publicSlug` is set by the server from the name
-  when the campaign is made, is reported on every campaign, and cannot be
-  sent or changed.
+  when the campaign is made and is reported on every campaign; a rename does
+  not change it. _(2026-12-22)_ It can be edited (**Web address**) until the
+  campaign is first listed, then `publicAddressFixed` is true and a change is
+  refused.
   _(2026-12-06)_ Under **Donors** it also chooses what is said about donors
   (`publicDonorDisplay`: `off`, the default; `count`, completed gifts,
   anonymous ones included; or `names`). Names are reviewed in **Names to

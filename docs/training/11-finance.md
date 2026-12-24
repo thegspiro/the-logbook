@@ -26,6 +26,7 @@ software.
 13. [Dues & Assessments](#dues--assessments)
 14. [Board Reports](#board-reports)
     - [Screening Costs](#screening-costs)
+    - [Screening Invoices](#screening-invoices)
 15. [QuickBooks Export](#quickbooks-export)
 16. [Realistic Example: Annual Budget Cycle](#realistic-example-annual-budget-cycle)
 17. [Troubleshooting](#troubleshooting)
@@ -2134,7 +2135,7 @@ under it. Select **Add type** and fill in:
 | **Completion questions**       | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Completion deadline (days)** | Days after the course end date the member has to send the completion claim. The member is emailed 14 days before the last day; after it the approval lapses and what was set aside for it on the budget is released. Leave blank for no deadline                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Service commitment**         | Tick **Ask for a service commitment** to have the member agree to stay. Enter the **Months**, what they are **Counted from** (**The last payment**, **The course end date**, or **A date on the completion claim**, then the **Date question** whose answer starts them), **What the member agrees to**, and what leaving during the months repays (**If they leave during the months, they repay**: **Everything paid**, **A share for the whole months left**, or **A percent by when they leave**, with a tier per row: **Leaving before the end of month** … **repays** … %). Leaving before the months start always repays everything paid so far. A request keeps the words and rule the member agreed to, so changing them here applies only to requests submitted afterwards |
-| **Training course**            | Optional. When a request of this type is approved, the member is put on this course as scheduled training, so it shows on their training page. The training officer completes it as for any other record; the request never does. A course turned off later starts nothing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Training course**            | Optional. When a request of this type is approved, the member is put on this course as scheduled training, so it shows on their training page. The request never completes it, and no screen marks a scheduled record complete yet; see **Training** below. A course turned off later starts nothing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Payout plan**                | How an approved request is paid. Each stage has a name, a share of the total in percent, when it is paid (**Once approved** or **Once completion is verified**) and who it pays (**The member**, **The vendor** or **Member or vendor**). The shares must add up to 100%. With no stages, the request is paid in one payment once completion is verified. For example: _Enrollment_, 50%, once approved, to the vendor; _Certification_, 50%, once completion is verified, to the member                                                                                                                                                                                                                                                                                             |
 | **Eligibility**                | Limits on who may ask and how much (below)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
@@ -2150,8 +2151,9 @@ being submitted** or **Let it through and tell the approvers**:
 | **Most requests one member may file in a budget year** | "A member may file 1 request of this type in a budget year; 1 already is requested or approved."                       |
 
 The yearly limits count the member's other requests of the same type in the
-same budget year that are pending approval or approved; drafts, denied and
-cancelled requests do not count.
+same budget year that are pending approval, approved or paid, and the paid part
+of one that lapsed or closed when the member left. Drafts, denied and cancelled
+requests do not count.
 
 Select **Add type** at the foot of the form to save it (_"Request type
 added"_); the new type's card joins the list, in order of name. A type's
@@ -2223,14 +2225,17 @@ they end.
 **Training.** If the type names a training course, the request's page says
 _"Approval adds (course) to the member's training as scheduled."_ Once it is
 approved it reads _"(course), scheduled on the member's training record."_,
-with **See my training** for you. The training officer marks the course
-complete as for any other training; the request never does.
+with **See my training** for you. The request never
+completes the course. No screen marks a scheduled record complete yet, so the
+credit arrives as a second record: when the training officer finalizes the
+class, or when you send it in with **Submit Training**. The training officer
+then voids the scheduled one.
 
 **Leaving during a commitment.** If your membership is dropped, or you retire
 or are archived, before the months end, the next morning the request closes
 (**Closed: member left**). Anything not yet paid is cancelled, and the finance
-office is emailed what you owe back. Leave and suspension do not count as
-leaving.
+office is emailed what you owe back. You are not emailed; the finance office
+contacts you. Leave and suspension do not count as leaving.
 
 **Withdrawing.** **Withdraw Request** closes your draft (_"Withdraw this
 request?"_). After submitting, **Cancel Request** closes it for good, while it
@@ -2399,7 +2404,8 @@ Once its last step is approved, the request reads **Approved**: its total is
 held on its budget line (or planned, in a draft year), its payout stages are
 set out, its completion deadline (if its type sets one) is fixed, the
 member is put on the type's **Training course** (if it names one) as scheduled
-training, and the member is emailed _"Reimbursement request approved"_. An approver cannot
+training (one they already have for that course is used, not a second), and the
+member is emailed _"Reimbursement request approved"_. An approver cannot
 change what is asked for; to ask for a different amount, deny it with a
 reason and the member files a new request.
 
@@ -2409,7 +2415,10 @@ When a member leaves during a service commitment, finance managers are emailed
 _"Repayment due: …"_ the next morning, and the request reads **Closed: member
 left**. Its **Repayment** section says when they left, what they owed back and
 what is still owed. What is owed is worked out on what was actually paid, by
-the type's rule.
+the type's rule. If nothing is owed but unpaid stages were cancelled, the email
+is _"Member left during commitment: …"_ instead, and there is no **Repayment**
+section. A request with a payment under way is left open and checked again the
+next morning.
 
 - **Record a repayment**: the **Amount repaid** (no more than is still owed),
   the day it was **Received on** (not after today), and if you like **How it
@@ -3084,6 +3093,41 @@ you choose another, or **None**. Nothing is charged to the category: the
 setting only tells the report which budget to show.
 
 ![Screening costs for the current budget year: Expected, Booked / due and Budget, with Expected costs exceed the budget under a Medical Screenings budget; the by-month table with January marked After the year ends, not in this year's total, and a Total for the year; and the by-requirement table with each requirement's visits and cost](./images/11-38-screening-costs-report.png)
+
+### Screening Invoices
+
+_(2026-12-22)_ Record a clinic's bill for physicals and mark which visits it
+covers, so you can see whether the clinic billed what the visits cost.
+
+**Required Permission:** finance manager, or whoever manages medical
+screenings. Each visit shows only the member, the date and the cost, never the
+kind of screening or its result.
+
+Open **Medical Screening**, the **Records** tab, then **Clinic invoices**.
+Finance Administration does not list the page yet: a treasurer who cannot
+manage medical screenings opens it at `/finance/screening-invoices`.
+
+1. Select **Add invoice**. Enter the **Clinic**, the **Invoice date** and the
+   **Amount billed**, and if you have them the **Invoice number** and
+   **Notes**. Select **Record invoice**. The same clinic's invoice number is
+   refused a second time.
+2. Under **Tick the visits this invoice covers**, tick each visit, then select
+   **Save visits**. Set **Visits from** and **Visits to** to shorten the list.
+   A visit the member paid for, or one on another invoice, is not offered.
+3. Read the total. The page compares the visits' costs with the bill, for
+   example _"Billed $25.00 more than the visits marked"_, and says how many
+   marked visits have no cost yet.
+4. When the department has paid the bill, enter **Paid on** and select **Mark
+   paid**. This does not write a check or charge a budget line; pay the clinic
+   with a check request as usual.
+
+**A paid invoice locks its visits.** Their date, cost and payer cannot change in
+Medical Screening until you select **Mark open again**. An open invoice can be
+removed with **Delete invoice**, and its visits go back to being unbilled. The
+details typed on an invoice cannot be edited: delete it and add it again.
+
+Open invoices are listed first. **Paid invoices dated in** keeps only one
+year's paid ones.
 
 ### Running budget vs actual for a meeting
 

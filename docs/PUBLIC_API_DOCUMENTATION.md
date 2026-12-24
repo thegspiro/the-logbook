@@ -758,6 +758,13 @@ The shared public per-IP rate limit applies. Treat the URLs as private.
 | `GET /application-status/{token}`                  | The applicant's limited status view as JSON.                                                                                    |
 | `GET /application-status/{token}/next-meeting.ics` | An iCalendar download for the meeting shown on the status page; 404 if there is no upcoming meeting to show.                    |
 | `POST /application-status/{token}/withdraw`        | Withdraws an open application. Send a JSON object with an optional `reason`; an application that is no longer open returns 409. |
+| `POST /application-status/{token}/documents`       | Uploads a document the applicant's current stage asks for.                                                                      |
+
+The upload is `multipart/form-data` with `document_type`, `stage_id` (both from
+the status view's action) and `file` (PDF, JPEG, PNG or HEIC, up to 20 MB). It
+answers 201, 404 when that document is not being asked for now, and 409 when it
+is already on file. Each address may send 20 uploads an hour, then gets 429. The
+file cannot be read back here.
 
 An unknown or expired token, or a status page that is not enabled for the
 pipeline, returns 404. See [Prospective Members](PROSPECTIVE_MEMBERS_MODULE.md)

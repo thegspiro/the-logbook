@@ -1113,7 +1113,7 @@ seats nobody; the results screen, close report and certified PDF print
 Only a batch confirmed before the check can cause it. With `ballots_cast`
 given, each Approve/Deny item's answers in the batch must not exceed it:
 "(item) has N answers in this batch, which cannot come from M physical
-ballot(s). Double-check the tally." (checked per item, since one sheet can
+ballots. Double-check the tally." (checked per item, since one sheet can
 answer several).
 
 With attestations required (default **2**, configurable 0–3 — e.g. the
@@ -1314,11 +1314,14 @@ opened. Errors name the problem (e.g. "Election has no candidates").
 
 Drafts have an **Edit Dates** modal with **Start Now** and 15 Min / 30 Min /
 1 Hour / 1 Day quick durations; open elections have **Extend Election Time**
-(which also shortens). Quick durations and **End of Day** are computed in the
+(which also shortens). Moving an open election's end moves the expiry of every
+unused ballot link with it, up to 30 days from the day the link was issued
+(`move_token_expiry`, 2026-12-23). Quick durations and **End of Day** are computed in the
 organization's time zone.
 
-Opening an election with no ballot items warns that ballot emails cannot be
-sent once it opens and members will vote in the app only.
+An election with no ballot items and no positions cannot be opened
+_(2026-12-23)_: "This election has no ballot items or positions, so there is
+nothing to vote on. Add the races in the Ballot Builder before opening voting."
 
 ---
 
@@ -1421,6 +1424,8 @@ whether they may vote in the chosen election.
 - **May vote** comes from the election's eligibility roster, the answer the
   ballot send acts on; counts come from `tally_attendance`, the
   classification the ballot check uses.
+- Meetings linked to a [restricted event](Module-Events#restricted-events) are
+  left out of both, for every reader _(2026-12-23)_.
 - `GET /elections/{id}/attendance/{user_id}/meetings` lists one member's
   meetings, newest first, with how each counted and where the record came
   from.

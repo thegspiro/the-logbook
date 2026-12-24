@@ -335,8 +335,8 @@ up for.
 2. Choose the last date it covers. It starts one year out. You can pick from
    one week to one year ahead.
 3. Check the preview. Each date reads **Will be claimed**, **Already yours**,
-   **Skipped — you already hold a shift that day**, or **No shift scheduled
-   that day yet**.
+   **Skipped — you already hold a shift that day**, **Skipped — every seat is
+   taken** _(2026-12-23)_, or **No shift scheduled that day yet**.
 4. Select **Save this standing shift**.
 
 How it behaves:
@@ -462,6 +462,11 @@ Balance. Each opens a scheduling tab already filtered to the tile's platoon and
 days _(2026-12-22)_. Each tile remembers its own time range and filters, for
 each person. _(2026-12-23)_ The Special Operations tile and the **Station**
 filter were removed, because no shift records either.
+
+**Incomplete Closeouts counts differently** _(2026-12-23)_. It counts every
+shift that has ended and is not closed out, however old, and only its platoon
+filter narrows it. The Shift Reports tab it opens does not list those shifts.
+To see them, open **Shift Close-Out** in Scheduling Administration.
 
 A label above the list says what it is filtered to, such as **Filtered to
 Platoon A, next 14 days**, and **Clear** removes it. The days are counted from
@@ -1079,6 +1084,12 @@ in one go.
 
 The member is notified and can confirm or decline.
 
+**If you take a member off a shift, they are told** _(2026-12-23)_. The notice
+says they are "no longer expected". It is not sent for a shift that is already
+over, or when **Shift Assignment Alerts** are off. If you delete a shift that
+has not started, its crew gets a cancellation notice in the bell and by email,
+the same as when you cancel it.
+
 ![The Assign someone form on a shift, with its position and member pickers](./images/03-58-assign-member-form.png)
 
 ![Assignment form in the shift panel with member and position selectors](./images/03-05-assignment-form.png)
@@ -1300,9 +1311,9 @@ shift's scheduled end, The Logbook asks first:
 
 At or after the scheduled end, it checks you out without asking.
 
-> **Important.** **Check Out** under your assignment on the shift panel does
-> **not** ask first. One tap there ends your shift for good. If you check out
-> by mistake, ask an officer to fix your hours.
+_(2026-12-23)_ **Check Out** under your assignment on the shift panel asks the
+same question. Before, one tap there ended your shift. If you check out by
+mistake, ask an officer to fix your hours.
 
 ![Shift Check-In on a phone during a shift: the Check out early? dialog saying when the shift runs until, with Stay checked in and Check out now](./images/03-114-check-out-early.png)
 
@@ -1653,6 +1664,9 @@ event's volunteer list matches the roster.
 
 The request then appears under **Requests → Swap Requests**, where you can
 follow it or cancel it.
+
+**A shift that has ended cannot be offered** _(2026-12-23)_. The request is
+refused with "That shift has ended, so its seat cannot be offered".
 
 **Specific Shift** lists neither cancelled shifts nor shifts you are already
 on, and says so when the list was cut at 50. A request for a cancelled shift,
@@ -2022,6 +2036,8 @@ are counted from the shift's scheduled start. The end time fills itself in.
   **Next** until you fix it.
 - The footer counts anyone who still has no hours. Step 3 marks them **no
   hours recorded**, so nobody is closed out with zero hours by accident.
+  _(2026-12-23)_ A member closed out with no hours is not recorded as having
+  worked the shift, and is not credited with its calls.
 
 Step 1 may also list pre-shift work logged against the shift, for you to
 review.
@@ -3509,7 +3525,8 @@ reads **Note required**, and the box asks _"What's wrong with it?
 explains does not need a note.
 
 **Photos.** Select **Note** on an item, then **Add photo (max 3)**. Each photo
-can be up to 5 MB, in JPEG, PNG or WebP format. Only the member who did the
+can be up to 5 MB, in JPEG, PNG or WebP format. Select the **✕** on a photo to
+remove it before you submit. Only the member who did the
 check, or an officer who can edit checklists, can add photos to it.
 
 ![Check items on a phone — a quantity stepper, the note panel open with its photo button, and a pass/fail item below](./images/03-72-check-item-controls.png)
@@ -3563,6 +3580,12 @@ A compartment with count items has two buttons. They say different things:
 
 A compartment with no count items has **Pass All** instead.
 
+**These buttons leave your findings alone** _(2026-12-23)_. An item you already
+marked **Fail**, **Not on truck** or **Out of service** keeps that answer. So
+does every **Level** item: nobody has read the gauge until you enter the
+reading. The exception is a count that failed on its number, which is judged
+again from the number. An intact seal follows the same rule.
+
 **Set All to Par asks first** if it would raise any count. It names each item
 and the change, for example `18 → 24`. Choose **Keep the counts** or **Yes,
 they are full**. A compartment already at par does not ask.
@@ -3592,9 +3615,10 @@ tamper seal**. On the check, it shows a seal card:
 
 Three rules keep this safe:
 
-- **A seal clears counts only.** Expiry dates and readings still need checking,
-  because they change while the bag is shut. The card lists them under
-  **Still needs eyes on**.
+- **A seal clears counts, Function items and Present items** _(Present since
+  2026-12-23)_. Expiry dates and readings still need checking, because they
+  change while the bag is shut. So does a count nobody has recorded before.
+  They stay on the form under **Still needs eyes on**.
 - **A seal proves the bag is unchanged, not full.** It carries the last counts
   forward. A bag that was three short last time is still three short: the
   shortage goes on the restock list, and is filed as a failure if the count is
@@ -3718,7 +3742,8 @@ service, officers are alerted and the truck is flagged with a **Deficiency**
 badge. _(2026-12-22)_ This happens even if the check was filed incomplete or had
 no shift. The flag clears only when every checklist's
 latest check on that truck is free of open findings, as Fleet Readiness judges
-it, so a pass on one checklist does not clear a failure on another. A check filed incomplete with no failure leaves the flag as it was.
+it, so a pass on one checklist does not clear a failure on another. A checklist
+the truck's crews are no longer given does not hold the flag up. A check filed incomplete with no failure leaves the flag as it was.
 Logging a repair does not clear it.
 
 
@@ -4180,7 +4205,8 @@ proposals and ticks from the last time it was open are never applied.
   makes an unpublished copy, with all its locations, items, section headers,
   critical minimums and inventory links.
 - **Duplicating a location** makes an independent copy. Editing the copy does
-  not change the original.
+  not change the original. _(2026-12-23)_ The locations stored inside it are
+  copied too; before, a cabinet holding three bags was copied empty.
 - **Bulk edit** saves every item you selected.
 - **Bulk delete** is safe to retry. If it is sent twice — a weak connection, a
   double tap — the second one cannot delete rows you did not select.
@@ -4766,7 +4792,7 @@ once email is ticked.
 | Group                              | Who is told                                                                                     |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
 | **Shift Decline / Drop Alerts**    | The shift officer (if ticked) and the ranks you pick, when a member declines or drops a shift, or approved time off empties their seat |
-| **Shift Assignment Alerts**        | The member, when an officer assigns them to a shift                                             |
+| **Shift Assignment Alerts**        | The member, when an officer assigns them to a shift or takes them off one                       |
 | **Start-of-Shift Reminders**       | Members assigned to a shift that is about to start                                              |
 | **Equipment Check Alerts**         | Chosen ranks and the shift officer, when an equipment check fails                               |
 
@@ -5812,7 +5838,7 @@ assigned, time off is approved, shifts are generated, and staffing is checked.
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | Time off is approved                           | Every shift the member is assigned to in those dates that has not started is cancelled. The officer's notes say how many, e.g. "2 conflicting assignments auto-cancelled" |
 | Which assignments are cancelled                | Only active ones. Seats they already declined or that were already cancelled are left alone                                      |
-| The dates include a shift already closed out   | _(2026-11-27)_ That seat is kept, with its hours. Before, it was cancelled although the shift had been worked and credited. _(2026-12-16)_ A shift dated before today is kept too, closed out or not. A shift today is still cancelled, even one already under way |
+| The dates include a shift already closed out   | _(2026-11-27)_ That seat is kept, with its hours. Before, it was cancelled although the shift had been worked and credited. _(2026-12-22)_ Any shift that has already started, or is over, is kept too, closed out or not |
 | Pending swaps for those seats                  | Cancelled, and both members are told                                                                                              |
 | "Time-off request is no longer pending"        | Someone has already approved, denied or cancelled it. Only pending requests can be reviewed or cancelled. _(2026-12-16)_ A member who cancels at the same moment an officer approves now gets "Unable to cancel time-off request. Time-off request is no longer pending." and the approval stands. Before, the cancel could overwrite an approval that had already cancelled the member's seats. A swap cancelled as it is approved or picked up answers "Unable to cancel swap request. Swap request is no longer pending." the same way, and the seat stays moved |
 

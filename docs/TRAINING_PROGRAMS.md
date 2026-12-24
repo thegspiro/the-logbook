@@ -214,7 +214,8 @@ A pipeline is fully editable from the program detail page (Overview tab), gated 
 
 **Destructive edits auto-clean enrolled members.** Deleting a phase or removing a
 requirement clears only this program's enrolled members' progress for the affected
-items, re-anchors anyone parked on a deleted phase to the first remaining phase, and
+items, moves anyone parked on a deleted phase to the next phase (the previous one when
+it was the last), and
 recomputes/re-advances their progress. Editing a requirement's numeric target
 re-derives enrolled members' progress-row percentages against the new target.
 
@@ -365,13 +366,19 @@ The pipeline supports both a manual and an automatic reset:
   pipeline's Edit dialog and set a cycle length in months (e.g. 24 for NREMT's
   biennial recert). Optionally pin a fixed calendar anchor — a reset month and day
   (e.g. March 30) — so every cycle lands on that date; leave the anchor blank to
-  roll forward from each member's enrollment date. Each enrollment then stores its
+  roll forward from each member's enrollment date. A cycle with a fixed date must be
+  whole years (12, 24, 36 months); any other length is refused _(2026-12-23)_. Each enrollment then stores its
   next reset date. When that date passes, the enrollment is reset for a new cycle
   and the deadline advances to the following one. Resets apply lazily when a
   coordinator opens the member's progress, and a daily 5 AM scheduled sweep
   (`recert_resets`, or `POST /training/programs/recert/run-due` on demand) resets every
   past-due enrollment across the organization so members no one is actively watching still
   reset on time.
+
+Either reset also renews the enrollment's target date _(2026-12-23)_: the next reset
+date when the cycle is enabled, otherwise the program's full time limit from that day.
+Work credited before the reset stays with the old cycle: voiding or correcting it later
+takes nothing off the new one.
 
 #### Leaving a Program (Self-Service Withdrawal)
 
@@ -1466,7 +1473,8 @@ members; `training.manage`). On an update, `items` and each recipient list
 replace the stored set when sent.
 
 A duplicated program keeps every milestone's items and recipients. An export
-carries items by type and name and positions by slug, never chosen members; an
+carries the recertification cycle and each requirement's targets, but not its required
+courses, which are chosen again after an import. It carries milestone items by type and name and positions by slug, never chosen members; an
 import matches them by name and slug in the importing department and lists any
 item it could not match in `unmatched_milestone_items`.
 

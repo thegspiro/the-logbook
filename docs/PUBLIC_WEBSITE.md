@@ -191,8 +191,10 @@ the switch says, and the settings screen says so.
 What is shown is the **public copy** the Minutes module made when the minutes
 were published, read through that module's own service on every request. So a
 copy that is withdrawn, public posting being switched off, the Minutes module
-being switched off, and the separate rules for executive-session minutes all
-take effect on the website at once.
+being switched off, and the separate rules for executive-session minutes and
+_(2026-12-24)_ for private meetings all take effect on the website at once. A
+private meeting's minutes appear only while that meeting's **When final minutes
+are approved, publish to** includes the public minutes page.
 
 The page is headed **Meeting minutes** and lists the meetings newest first,
 twenty to a page, with **Newer meetings** and **Older meetings** links. Each

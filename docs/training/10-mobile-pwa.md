@@ -774,7 +774,8 @@ problems.
 | Skills-test evaluation                               | It is never deleted. You see **"Not accepted:"** with the test and candidate, and the reason. A red banner on the test repeats it. The scoring stays on the device until **you** choose **Discard from this device**. See [Scoring with no signal](./09-skills-testing.md#scoring-with-no-signal). |
 
 Attempts that never reached The Logbook (a dropped signal) do not count
-towards the five.
+towards the five. Neither does one refused only because your sign-in had ended
+while the items were sending _(2026-12-23)_.
 
 Each of these red messages, like every error message in the app, stays at the
 top of the screen until you tap its **X** _(2026-12-19)_. On a phone it sits

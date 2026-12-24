@@ -343,7 +343,8 @@ verification tolerates ±30 s of clock drift.
    the rest of the app (enforced server-side in `get_current_user`); the
    requirement is stored at `org.settings["security"]["mfa_required"]`
 
-Recovery codes are single-use and stored hashed; the MFA secret is encrypted at
+Recovery codes are single-use and stored hashed, and may be typed with or
+without their dashes; the MFA secret is encrypted at
 rest. A member who loses their authenticator and exhausts their recovery codes
 can have MFA reset by an administrator (Members admin → **Reset MFA**, or
 `POST /users/{user_id}/reset-mfa`), then re-enroll from **My Account → Security**.
@@ -398,7 +399,7 @@ the app):
 | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Access token lifetime  | 30 minutes by default (`ACCESS_TOKEN_EXPIRE_MINUTES`), renewed silently by the refresh flow                                                                                                                                                  |
 | Refresh token lifetime | 7 days by default (`REFRESH_TOKEN_EXPIRE_DAYS`)                                                                                                                                                                                              |
-| Inactivity timeout     | 15 minutes by default (`HIPAA_SESSION_TIMEOUT_MINUTES`), enforced server-side; the app warns 60 seconds before sign-out                                                                                                                      |
+| Inactivity timeout     | 15 minutes by default (`HIPAA_SESSION_TIMEOUT_MINUTES`), enforced server-side; the app warns 60 seconds before sign-out. Activity in any tab of the browser counts for all of them _(2026-12-23)_                                            |
 | Absolute lifetime      | 12 hours by default (`SESSION_ABSOLUTE_MAX_HOURS`), however active the session is; the member then signs in again                                                                                                                            |
 | Kiosk sessions         | Members with `security.kiosk_session` can switch their own session to a 12-hour idle timeout and 7-day lifetime (`SESSION_KIOSK_IDLE_TIMEOUT_MINUTES`, `SESSION_KIOSK_ABSOLUTE_MAX_HOURS`); the app warns 5 minutes before the lifetime ends |
 | Session IP monitoring  | Alerts on IP change during session                                                                                                                                                                                                           |
@@ -490,9 +491,18 @@ deactivated, and expire naturally.
   (`expires_in_minutes`, 30), and shows **No Reset Link Was Sent** with the
   server's message when the organization uses an SSO provider, instead of
   "Check Your Email". A rate-limited reset link reads **Too Many Attempts**
-  with the wait, rather than "invalid".
+  with the wait, rather than "invalid". A server that does not answer reads
+  **Could Not Check This Link**, with **Try again** _(2026-12-23)_.
+- **One reset link at a time** _(2026-12-23)_. A second request inside the
+  first link's 30 minutes sends nothing, and the page says to use the link
+  already sent. If the email could not be sent, the link is withdrawn so the
+  member can ask again. A password change or an administrator reset also
+  withdraws an open link.
+- **The member is told of every change.** Changing a password, resetting it
+  from a link and an administrator reset each send a notice in the bell and by
+  email.
 - **Both password checklists list every server rule** — length, the four
-  classes, no runs (123, abc), no character three times in a row — from the
+  classes, no runs (123, abc, qwerty), no character three times in a row — from the
   moment the form opens.
 - **Deep links survive sign-in** with their query and anchor, through one
   `postLoginRedirect` helper that keeps the open-redirect guard (a single

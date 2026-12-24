@@ -1749,7 +1749,7 @@ POST /api/v1/organization/setup-checklist/{item_key}/acknowledge?acknowledged=tr
 
 Lives in the organization API, not onboarding. Completion is derived from live
 entity counts; the `acknowledge` endpoint only accepts `kind: "review"` items
-(`org_settings`, `modules`), which have no measurable signal.
+(`roles`, `org_settings`, `modules`), which have no measurable signal.
 
 ---
 

@@ -235,7 +235,7 @@ is_complete = completed_hours >= required_hours
 
 **Possible double credit counts twice until an officer decides**
 _(2026-11-23)_. Finalizing a Training event writes the attendee their own
-record and never merges it into a self-report or a hand-entered record of the
+record and never merges it into a self-report, an imported record or a hand-entered record of the
 same class. When the two share the event's day and the same library course or
 the same name (case, spacing and punctuation ignored), the pair is flagged
 under **Records → Possible Double Credit**, but both records stay `COMPLETED`
@@ -848,7 +848,10 @@ How much of a month a waiver excuses is a department setting,
 **Months on leave** on the compliance settings page
 (`compliance_configs.leave_month_rule`, added 2026-11-02). It applies to
 leaves of absence and training waivers alike, and to every hours, shift and
-call and shift-evaluation requirement on every screen.
+call and shift-evaluation requirement on every screen. Since 2026-12-24 a leave
+of absence, but not a training waiver, lowers an admin hours requirement by the
+same rule (see
+[Leave and waiver proration](./CALCULATIONS.md#leave-and-waiver-proration)).
 
 | Rule                         | A month partly covered by leave…                                   |
 | ---------------------------- | ------------------------------------------------------------------ |
@@ -1087,7 +1090,12 @@ Alerts are sent at decreasing intervals as expiration approaches:
 
 Each tier is sent only once (tracked by `alert_*_sent_at` timestamps on
 the record). During each daily run, the system processes one tier per
-certification — the most urgent tier that hasn't been sent yet.
+certification — the most urgent tier that hasn't been sent yet. A reminder
+whose email fails is retried on the next three daily runs, without a second
+in-app notice. The CC is sent even when the member has turned these emails off;
+the officers are then the only recipients. Changing the record's expiration
+date clears the timestamps, so the tiers start again for the new date
+_(all 2026-12-23)_.
 
 #### Example: Carla's Alert Timeline
 
@@ -1610,8 +1618,8 @@ Rounded: 21.0
 
 When a leave of absence is created, the system automatically creates a
 linked training waiver (same date range) unless the leave has
-`exempt_from_training_waiver = true`. Changes to the leave's dates
-automatically update the linked waiver. Deactivating the leave also
+`exempt_from_training_waiver = true`. Changes to the leave's dates, type or
+reason automatically update the linked waiver. Deactivating the leave also
 deactivates the linked waiver.
 
 #### Example: Danielle's Leave Changes

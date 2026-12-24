@@ -1,5 +1,32 @@
 # Script currency
 
+## 2026-12-24 documentation pass
+
+Covers #5594 to #5800. The recordings made on 2026-12-24 are in the next
+section. The scripts were searched for changed terms, not read line by line.
+
+**Edited:**
+
+- **04 Fire chief**, the staffing tiles: the tiles now open filtered (#5562), so
+  this beat **can be filmed**. The narration names open slots and a platoon, and
+  the note says to skip **Incomplete Closeouts**.
+- **08 Quick tips:** 8DJ quotes the new ballot message. 8HI notes that applying a
+  payment by order number works now. 8BB notes the exception for a member who had
+  more access than the officer.
+- **12 Elections, 19 Event manager:** quoted screen text corrected.
+- **22 Quartermaster**, Episode 12's note: issued stock counts toward return
+  reminders.
+
+**Check at the next re-record:**
+
+- **8AK (the seal):** "the check still fails" is true only when the count is under
+  the item's minimum. The footage was not checked.
+- **8IY (reimbursement type):** the form gained **Service commitment** and
+  **Training course**. The narration is still true.
+
+**Candidate new shorts:** choosing where a private meeting's minutes publish
+(#5788), and recording what a member repays after leaving a commitment (#5782).
+
 ## 2026-12-24 pass
 
 Covers the combined batches. All 229 shorts and the 14 treasurer

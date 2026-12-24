@@ -301,10 +301,10 @@ fault reporting is unavailable — again, rather than claiming health.
 **After a direct print, the label pages say when they cannot tell.** The API
 carries `status_known: false`, and `LabelPrintPage` and
 `InventoryBarcodePrintPage` then show "Delivery could not be confirmed because
-this printer does not report its status. Check the tray." `PrintDocumentButton`
-(station documents) does not read it, so the shift roster and the apparatus
-check sheet still show an ordinary success toast, which means only that the job
-was accepted.
+this printer does not report its status. Check the tray." (the inventory page
+says "Check the labels."). Since 2026-12-23 `PrintDocumentButton` (station
+documents) reads it too, and follows its "Sent to …" toast with a second one
+asking you to check it printed.
 
 ---
 
@@ -491,21 +491,21 @@ worked and a downstream device did not.
 One table, `label_printers`. No seed data, so nothing to register in
 `SEED_DATA_FILES`.
 
-| Column                           | Type          | Notes                                                                                  |
-| -------------------------------- | ------------- | -------------------------------------------------------------------------------------- |
-| `id`                             | `String(36)`  | UUID primary key                                                                       |
-| `organization_id`                | `String(36)`  | FK, `CASCADE`                                                                          |
-| `name`                           | `String(100)` |                                                                                        |
-| `location`                       | `String(200)` | nullable                                                                               |
-| `language`                       | `String(20)`  | `zpl` (default) or `escpos`                                                            |
-| `host`                           | `String(255)` |                                                                                        |
-| `port`                           | `Integer`     | default 9100                                                                           |
-| `dpi`                            | `Integer`     | default 203                                                                            |
-| `label_format`                   | `String(50)`  | default `zebra_2x1`                                                                    |
-| `custom_width` / `custom_height` | `Float`       | nullable                                                                               |
-| `darkness`                       | `Integer`     | nullable                                                                               |
-| `is_default` / `is_active`       | `Boolean`     |                                                                                        |
-| `created_by_id`                  | `String(36)`  | FK, **`SET NULL` + `nullable=True`** — a printer outlives the member who registered it |
+| Column                           | Type          | Notes                                                                                   |
+| -------------------------------- | ------------- | --------------------------------------------------------------------------------------- |
+| `id`                             | `String(36)`  | UUID primary key                                                                        |
+| `organization_id`                | `String(36)`  | FK, `CASCADE`                                                                           |
+| `name`                           | `String(100)` |                                                                                         |
+| `location`                       | `String(200)` | nullable                                                                                |
+| `language`                       | `String(20)`  | `zpl` (default) or `escpos`                                                             |
+| `host`                           | `String(255)` |                                                                                         |
+| `port`                           | `Integer`     | default 9100                                                                            |
+| `dpi`                            | `Integer`     | default 203                                                                             |
+| `label_format`                   | `String(50)`  | default `zebra_2x1`                                                                     |
+| `custom_width` / `custom_height` | `Float`       | nullable                                                                                |
+| `darkness`                       | `Integer`     | nullable                                                                                |
+| `is_default` / `is_active`       | `Boolean`     | A default that is switched off hands the default to another active printer (2026-12-23) |
+| `created_by_id`                  | `String(36)`  | FK, **`SET NULL` + `nullable=True`** — a printer outlives the member who registered it  |
 
 Label presets (size and barcode style) are **not** on this table. They are
 scoped per position and per module, so the Quartermaster's inventory preset and

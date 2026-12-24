@@ -1208,6 +1208,9 @@ time, with page controls under it when more match.
    **Corrective Action Deadline** field appears once **Corrective Actions**
    has text. Emptying **Corrective Actions** also clears the deadline when you
    save _(2026-11-30)_; before, a deadline hidden this way was still saved.
+   _(2026-12-23)_ When the work is done, edit the inspection, tick **The
+   corrective actions are done** and save. The **Corrective action needed**
+   label then goes from the inspection lists.
 6. Select **Create Inspection** (**Save Changes** when editing).
 
 To keep the inspector's report, upload it on the facility's

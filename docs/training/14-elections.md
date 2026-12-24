@@ -1501,7 +1501,7 @@ to clear than the room had made it.
 **An Approve / Deny item's answers must fit the stack** _(2026-12-16)_. One
 sheet answers a motion once, so a motion's Approve and Deny together cannot be
 more than **Physical ballots in this stack**: "(item) has 6 answers in this
-batch, which cannot come from 5 physical ballot(s). Double-check the tally."
+batch, which cannot come from 5 physical ballots. Double-check the tally."
 Each motion is checked on its own, since one sheet can answer several. On a
 ballot where voters can mark more than one name, when turnout or quorum is
 worked out from paper sheets with no count, a motion's
@@ -1702,6 +1702,7 @@ an **anonymous** election it is allowed only if the absent member agrees:
 | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | A holder would exceed the limit                                             | Refused. The limit is 1 proxy per holder unless changed (1 to 10) in Election Settings                                                         |
 | The absent member also votes directly                                       | Whichever vote comes first stands. The second is refused                                                                                       |
+| The absent member has already voted                                         | The authorization is refused: "(member) has already voted in this election"                                                                    |
 | A proxy is revoked after the vote was cast                                  | The vote stands. Revoking stops future proxy votes only                                                                                        |
 | A proxy on an anonymous election was authorized without the acknowledgement | Its ballot is refused with _"Ask the secretary to revoke it and authorize the proxy again"_. Revoke it and authorize again with the box ticked |
 
@@ -1786,6 +1787,12 @@ Things to know:
   A close at the scheduled end reads as automatic. The Elections list shows
   the real close time.
 - **Extend Time** on an open election moves its end time later instead.
+  _(2026-12-23)_ Ballot links already emailed to members who have not voted move
+  with it, so nothing needs resending. No link works more than 30 days after it
+  was sent.
+- **An ended election's voter records are locked** _(2026-12-23)_. Once it is
+  closed or cancelled, its attendance list, overrides and candidates can no
+  longer be changed, and no proxy can be authorized.
 
 ### The Results & Publishing panel
 
@@ -2417,6 +2424,8 @@ no check-in time or recorder.
 
 Excused meetings and meetings during a leave of absence are not counted
 against a member, and meetings before a member joined are left out.
+_(2026-12-23)_ [Restricted meetings](./04-events-meetings.md#restricted-events-who-can-see-an-event-2026-12-20),
+such as a board meeting, are left out for everyone, here and in the voter rules.
 
 - **Joined** means the start of the member's current period of membership:
   a member who left and rejoined is counted from the rejoining.

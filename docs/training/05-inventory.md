@@ -128,7 +128,8 @@ Select the **pin** at the right of a row to pin that item. It moves to a
 
 **Export** gives you a spreadsheet of what your filters show, not the whole
 catalog. Grouping is not applied to the file: it is one list, in the same sort
-order _(2026-12-21)_.
+order _(2026-12-21)_. Its **Storage Area** column gives each item's shelf as a
+full path _(2026-12-23)_.
 
 ![The items list grouped by category, with collapsible group headings carrying whole-set counts and a Size column in place of the Category column](./images/05-03-items-grouped.png)
 
@@ -356,7 +357,8 @@ every screen, for example **One Size** and **3XL**.
 Use **Retire**. The edit form does not let you switch an item off or set it to
 retired. **Retire** refuses an item that is assigned, on loan, or (for counted
 stock) still issued to someone, and it checks who holds the item at the moment
-you press it. Officers who manage medical supplies have their own **Retire**
+you press it. **Change Status** does not offer **Assigned** or **Checked Out**
+_(2026-12-23)_: an item gets those only when you give it to a member. Officers who manage medical supplies have their own **Retire**
 action for medical items.
 
 ---
@@ -415,6 +417,11 @@ Every item is tracked one of two ways:
   with members).
 - Issuing moves units from on hand to issued. A return moves them back.
 - A pool item must start with a quantity of at least 1.
+- To give one item to several people, use **Bulk Issue** on **Inventory
+  Administration → Pool Items**. _(2026-12-23)_ If someone cannot be issued to,
+  they stay in the window with the reason beside them. The others have their
+  items and leave the window, so pressing the button again issues to nobody
+  twice.
 - A pool item is never assigned or lent whole. _(2026-12-10)_ An attempt is
   refused with "Pool items are issued from stock, not checked out or assigned
   whole. Use Issue for pool items." Before, it marked the whole stock as
@@ -585,11 +592,14 @@ empty group's detail view points you to this picker.
 
 On the **Variant Groups** page:
 
-- Each group is a card with its name, category, price and number of variants.
+- Each group is a card with its name, category, price and number of variants,
+  and how many of them are out of stock.
 - Select a card to open its detail view, with every item in the group and a
   **Stock Matrix**. Sizes run down the side and colours (or styles) across the
   top. Each cell shows the number on hand: green when there is stock, red at
-  zero. Empty sizes stay visible so you can see what to reorder.
+  zero. A dash means that size is not kept in that colour _(2026-12-23)_. Sizes
+  you have run out of stay visible so you can see what to reorder. Retired sizes
+  are left out. Items kept in dated lots count their ready lots.
 - **Active/Inactive**: switching a group off does not change its items. They
   stay linked for reporting, but the group is not offered for new items.
 - Changing a group's price does not change the cost recorded on existing
@@ -815,7 +825,7 @@ in, depending on whether you start from the item or from the person.
 
 1. Open the item's page.
 2. In the **Assignment** card, select **Assign Item**. It appears only on
-   tracked items that are not already assigned. An assigned item shows
+   tracked items whose status is **Available**. An assigned item shows
    **Unassign** instead.
 3. Search for the member and choose them.
 4. Choose **Permanent** ("Theirs until they return it or leave, like
@@ -875,8 +885,9 @@ choose the person first, then work on their gear.
    items are issued from stock whichever you choose.
 
 3. Scan each item, or type its name, barcode, serial number or asset tag and
-   press **Enter**. Items stack up in a list, each with a quantity. An item
-   added twice is refused with a message, not counted twice.
+   press **Enter**. If what you typed matches several items, choose one from the
+   list. Items stack up in a list, each with a quantity. An item added twice is
+   refused with a message, not counted twice.
 4. Select **Review _n_ Items**. Check the list; each line says what it will
    become. Then select **Confirm** in the **Confirm Distribution** box.
 
@@ -940,7 +951,8 @@ A temporary loan is a tracked item lent to a member until a set date. You
 create one with **Temporary loan** in [Item Distribution](#item-distribution).
 
 **Inventory Administration → Temporary Loans** lists them, with **Active** and
-**Overdue** tabs and a search box.
+**Overdue** tabs and a search box. The number on each tab counts every loan. The
+page shows at most 200 at once, and says so when there are more.
 
 - **Check In** closes a loan when the item comes back.
 - **Extend** gives the member a new due date. The new date runs to the end of
@@ -1203,7 +1215,8 @@ Quartermasters review the requests and hand the gear out.
 3. Choose a size. The size step starts from **your size on file** (marked "from
    your profile"), and your fit preference (such as Women's) is preselected. Any
    other size the department stocks is one tap away.
-4. For counted items, enter how many (1 to 99).
+4. For counted items, and for gear you described in your own words, enter how
+   many (1 to 99).
 5. Under **How long do you need it?**, choose **Temporary — I expect to return
    it** or **Ongoing — I need it as regular assigned gear**. This is a guide;
    the quartermaster decides how it is issued.
@@ -1448,12 +1461,13 @@ allowance for that category. Only pool items in the category count.
 
 ### Allowance Edge Cases
 
-| What happens                       | What it means                                               |
-| ---------------------------------- | ----------------------------------------------------------- |
-| The category has no allowance      | Unlimited. Issuing is never blocked                         |
-| The member holds several positions | The highest-ranking position decides                        |
-| The allowance is 0                 | The member cannot receive that category without an override |
-| You tick **Override allowance**    | The limit is skipped; the issuance is recorded normally     |
+| What happens                                                  | What it means                                               |
+| ------------------------------------------------------------- | ----------------------------------------------------------- |
+| The category has no allowance                                 | Unlimited. Issuing is never blocked                         |
+| The member holds several positions                            | The highest-ranking position decides                        |
+| You add a second allowance for the same category and position | Refused. Edit the one you have _(2026-12-23)_               |
+| The allowance is 0                                            | The member cannot receive that category without an override |
+| You tick **Override allowance**                               | The limit is skipped; the issuance is recorded normally     |
 
 > **Check it yourself (INV2-62):** two issues to the same member at the
 > same moment, from different items in one category (two sizes of the same
@@ -1484,7 +1498,7 @@ Needs the **Manage gear, uniforms and equipment** permission.
 2. Set the **Reorder Point**: the stock level at which you want a warning.
 3. Save.
 
-When the stock drops to or below the reorder point, the item goes in the daily
+When the stock drops to or below the reorder point, the item goes in the next
 low-stock email and is counted on **Pool Items**. **Waiting for action** follows
 a different number, the category's **Low Stock Threshold** (see
 [Low Stock Alerts](#low-stock-alerts)).
@@ -1523,7 +1537,11 @@ Each change of status is recorded with who made it, when, and any notes.
 
 If the supplier will not send the rest of a partially received order, select
 **Close short**. The order moves to **Received** and keeps both figures, so it
-still shows that 7 of 10 arrived.
+still shows that 7 of 10 arrived. **Cancel** is offered only until something has
+arrived.
+
+The search box on **Reorder Requests** finds an order by item, vendor or order
+number _(2026-12-23)_.
 
 **Receiving** a delivery adds the units to the item's stock straight away, so
 they can be issued at once.
@@ -1536,8 +1554,11 @@ they can be issued at once.
 - **Editing an order that has started arriving.** **Edit** can still change the
   quantity, vendor details and notes. It refuses a **Quantity requested** lower
   than what has already arrived ("Quantity requested cannot be lower than the 6
-  already received"). To stop waiting for the rest, cancel the remainder
+  already received"). To stop waiting for the rest, select **Close short**
   instead.
+- **The item has been retired.** Stock cannot be received onto a retired item
+  _(2026-12-23)_, because it would be on no list. Link the request to an active
+  item first.
 - **Restocked another way.** If stock comes back through a return rather than
   the reorder, the request stays open. Close or cancel it yourself.
 - **Deleting an order that has received stock** _(2026-12-10)_. Only a
@@ -1657,11 +1678,11 @@ the date it was received.
 
 An item's on-hand figure comes from one of two places:
 
-| Item                  | On-hand figure                    |
-| --------------------- | --------------------------------- |
-| Has lots              | The total of its **in-date** lots |
-| Has no lots           | The item's own **Quantity**       |
-| Has lots, all expired | **Zero**                          |
+| Item                  | On-hand figure                                                   |
+| --------------------- | ---------------------------------------------------------------- |
+| Has lots              | The total of its **in-date** lots, without any that are recalled |
+| Has no lots           | The item's own **Quantity**                                      |
+| Has lots, all expired | **Zero**                                                         |
 
 **Expired stock counts as nothing.** An equipment-check swap refuses it anyway,
 so counting it would hide the shortage you most need to order for.
@@ -1739,6 +1760,10 @@ pressed. Tapping **+** three times quickly adds three. (Before 2026-11-21 only
 the first press in a quick run was saved, so the screen showed one count and
 the server kept another.) If a save fails, the tab reloads the lots so you see
 the count actually stored.
+
+The line above the lots counts the units you can use now. Expired and recalled
+units are counted apart, and a recalled lot is marked **Recalled**
+_(2026-12-23)_.
 
 ### Which trucks carry this item
 
@@ -1902,7 +1927,8 @@ each other: a rack holds shelves, a shelf holds boxes.
 Select an area to expand it. Its items appear in a panel with their name,
 serial number, status and condition. Select an item to open its page. An area
 with no items says "No items found in this area." Areas with nothing inside them
-have no expand toggle.
+have no expand toggle. A large area shows its first 50 items, with **Show more**
+_(2026-12-23)_.
 
 ![Storage areas page with an expanded area listing its items](./images/05-36-storage-areas.png)
 
@@ -2028,8 +2054,10 @@ scan.
    successful read adds the item to the list.
 4. Repeat for every item, then confirm the whole batch.
 
-If a code matches more than one item (for example, the same serial number in
-two categories), all matches are shown. The same code scanned again within 3
+A scan adds an item only when the code is that item's own barcode, serial number
+or asset tag _(2026-12-23)_. Before, a scan of "123" could add the item labelled
+"1234". Typed text can match part of a name: when it matches several items, the
+page asks you to choose one from the list. The same code scanned again within 3
 seconds is ignored, so one item is not added twice.
 
 > **Tip.** On a desktop, a USB barcode scanner types the code into the search
@@ -3009,6 +3037,9 @@ inspection schedule alone.
 So a coat inspected in April and repaired in August is still due for its next
 inspection in April, as the standard requires.
 
+An old inspection entered late does not move the dates back _(2026-12-23)_. They
+always follow the newest inspection on record.
+
 ---
 
 ## Write-Off Requests
@@ -3048,6 +3079,7 @@ What approval does to the item:
   returned **Out of Service**. Before, an open checkout stayed open, kept
   counting as overdue, and checking it in later put the written-off item back
   in service.
+- A return notice the member had sent for the item is closed _(2026-12-23)_.
 - **Approve and mark lost** and **Approve and mark stolen** set the item's
   status to Lost or Stolen.
 - **Approve and retire item** (damaged beyond repair, obsolete or other)
@@ -3101,9 +3133,10 @@ button to start a clearance by hand.
    resolved, **Outstanding**, **Value outstanding**) and every line, with how it
    was held and what has happened to it.
 4. Select **Resolve** on a line and choose what happened:
-   - **Returned**: handed back in usable condition. Choose the **Condition**.
-   - **Returned damaged**: handed back damaged. The condition starts at
-     Damaged.
+   - **Returned**: handed back in usable condition. Choose the **Condition**:
+     Excellent, Good or Fair.
+   - **Returned damaged**: handed back damaged. The condition is Damaged or
+     Poor, and starts at Damaged.
    - **Written off**: lost or not coming back.
    - **Waived**: the department does not need it back.
 
@@ -3125,9 +3158,10 @@ button to start a clearance by hand.
 > not coming back, tick it on the item list and use **Change Status** to set it
 > to Lost. Do this for tracked items only. A pool item is one shared record, so
 > setting it to Lost would stop you issuing the units still on the shelf. For
-> pool units that are not coming back, the note on the line is the record: they
-> stay recorded as issued, and do not count toward return reminders or keep the
-> member from being archived.
+> pool units that are not coming back, the note on the line is the record. They
+> stay recorded as issued and do not keep the member from being archived. Until
+> the member is archived, they are still counted on the **Former members still
+> holding property** list and named in the return reminders _(2026-12-23)_.
 
 > **What if I return the gear from another page instead?** The gear goes back,
 > but the clearance line stays open. Resolve each line on the clearance instead;
@@ -3155,9 +3189,12 @@ Each run sends a member **at most one** reminder: the latest one they are due,
 if it has not gone already. An earlier reminder that was missed is skipped, not
 sent late.
 
-The reminders are based on what the member still holds (assignments and loans),
-less anything the clearance wrote off or waived. A member stops getting them once no assigned or loaned
-item is left on their record.
+The reminders list what the member still holds: assignments, loans and, since
+2026-12-23, pieces issued from stock such as uniforms. Assignments and loans the
+clearance wrote off or waived are left out. The date to return things by is the
+one in the member's own return letter. A member stops getting reminders once
+nothing is left to list. If an email cannot be sent, the officers are told why,
+and it is tried again each day for a week.
 
 ---
 
@@ -3246,7 +3283,8 @@ Needs the **Manage gear, uniforms and equipment** permission.
 3. **Choose the item category**, for example "Job Shirts" or "Turnout Coats".
 4. **Choose a size field**: Shirt, Pant, Jacket, Boot, Glove or Hat.
 5. Optionally choose a stock category to subtract current stock, or leave it on
-   **— Don't subtract current stock —**.
+   **— Don't subtract current stock —**. Only stock you could issue today is
+   subtracted: not damaged, inactive or expired stock _(2026-12-23)_.
 6. Select **Analyze**.
 
 ![Inventory impact planner with its filter panel and member analysis](./images/05-45-impact-planner.png)
@@ -3276,6 +3314,10 @@ Needs the **Manage gear, uniforms and equipment** permission.
 
 You can take up to four actions from the results. Three of them appear only
 when the analysis gives them something to act on.
+
+If you change a filter after the analysis, the page warns you that the results
+and their buttons still use the old filters. Run the analysis again first
+_(2026-12-23)_.
 
 #### Create Reorder Requests
 
@@ -3876,7 +3918,9 @@ item picker and **Catalog Links** allow for this:
 > **Swapping stock during a check.** A crew member without permission to manage
 > gear can swap stock onto the truck only within limits: the lot being replaced
 > must actually be on the item, and the quantity cannot exceed what it
-> replaces. Officers who manage gear are not limited.
+> replaces. They can also refill a short item, up to its target, here or with
+> **Swap** on **Apparatus Inventory** _(2026-12-23)_. Officers who manage gear are
+> not limited.
 
 ### Fleet views and reports
 
@@ -4034,7 +4078,7 @@ _(2026-12-06)_.
 
 A medical supply's **ready stock is the shelf plus the trucks**. Units aboard an
 apparatus count from their in-date lots, else the last count, else the position's
-target (shown as uncounted). **Low stock**, the daily alert email and automatic
+target (shown as uncounted). **Low stock**, the low-stock email and automatic
 reorder all read that one figure, so a supply that is plentiful on the rigs and
 empty on the shelf is no longer flagged, and a rig that runs short lowers the
 total. Gear is unchanged: it is still judged on the shelf alone.
@@ -4100,7 +4144,9 @@ Supplies categories page.
   before it deletes. Only medical categories are offered.
 - **A category with subcategories cannot be deleted.** Move or delete the
   subcategories first.
-- **The supplies' low-stock levels follow their new category.**
+- **The supplies count toward the new category's low-stock threshold.** That
+  threshold is compared with the whole category added together. Each supply keeps
+  its own reorder point.
 
 ![Medical supply categories: each card reads Show and its number of supplies, and Airway & Oxygen is opened to list its supplies and their stock](./images/05-91-medical-categories.png)
 
@@ -4303,8 +4349,7 @@ FF Garcia brings his gear to the station. Lt. Park resolves each line with
   member is not listed on **Members**, and their row on the card reads "Former
   member", matched by quantity and issue date. Lt. Park then resolves the line as
   **Waived**, with the note "2 of 3 pairs returned; 1 used up." The used-up
-  pair stays recorded as issued to him. Issued stock does not count toward
-  return reminders or the former-members list.
+  pair stays recorded as issued to him.
 
 As lines are resolved, the status moves to **In progress**.
 
@@ -4327,11 +4372,10 @@ Every line is now resolved:
 Lt. Park selects **Complete clearance**. The status changes to **Completed**,
 and the completion is recorded in the audit log.
 
-Because no assigned or loaned item is left on FF Garcia's record, he drops off
-the **Former
-members still holding property** panel at the top of **Member Equipment** (and
-on **Members Administration → Member Management**), and no more return reminders go to
-him.
+Every line is settled and nothing he was assigned or lent is left on FF Garcia's
+record, so The Logbook archives him. He drops off the **Former members still
+holding property** panel at the top of **Member Equipment** (and on **Members
+Administration → Member Management**), and no more return reminders go to him.
 
 > **Tip.** If FF Garcia could not be reached and some items would never come
 > back, Lt. Park could select **Close incomplete** instead. The confirmation
@@ -4427,13 +4471,13 @@ Exposure**:
 
 She does the same for the pants. Both now show that cleaning is pending.
 
-After the gear is professionally cleaned, she updates each exposure:
+After the gear is professionally cleaned, she selects **Record decon done** on
+each exposure:
 
-| Field                         | Value                     |
-| ----------------------------- | ------------------------- |
-| **Decontamination Completed** | Yes                       |
-| **Decontamination Date**      | November 8, 2026          |
-| **Decontamination Method**    | Professional ISP cleaning |
+| Field                 | Value                     |
+| --------------------- | ------------------------- |
+| **Date done**         | November 8, 2026          |
+| **Method (optional)** | Professional ISP cleaning |
 
 The pending warning clears.
 
@@ -4479,7 +4523,7 @@ do not know them.
 | A name is only spaces                   | Refused. Names are trimmed. A blank serial, asset tag or barcode is stored as empty, so two blank items do not clash                                                                                         |
 | An asset tag or barcode is already used | Refused, naming the identifier that clashes. A serial number is checked against retired items too                                                                                                            |
 | A number is too large for its field     | Refused, naming the field                                                                                                                                                                                    |
-| You change the tracking type            | Refused while the item is assigned or has stock issued. Return it first                                                                                                                                      |
+| You change the tracking type            | Refused while the item is assigned, on loan or has stock issued. Return it first                                                                                                                             |
 | A category is given itself as parent    | Refused, and so is any category below it                                                                                                                                                                     |
 | A vendor is renamed to only spaces      | Refused: "Vendor name cannot be blank" _(2026-12-10)_                                                                                                                                                        |
 
@@ -4493,17 +4537,17 @@ do not know them.
 
 ### Label Generation
 
-| What happens                                                              | What it means                                                                                                                     |
-| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| None of the chosen items has a barcode, asset tag or serial number        | "No valid items found for label generation." An item needs one of these to have a label                                           |
-| A code contains accented letters                                          | Those letters are left out of the printed barcode                                                                                 |
-| A custom label is very small                                              | Bars below the minimum readable width may not scan. Use a larger label                                                            |
-| More than 500 items are picked one by one                                 | Refused before anything prints: "A maximum of 500 inventory items can be printed in one batch. Select fewer items and try again." |
-| More than 500 items match your filters                                    | The run prints in parts of at most 500 labels each. Print and confirm each part in turn                                           |
-| More than 5,000 items match your filters                                  | Refused before anything prints: "_N_ items match. One print run can hold up to 5,000 — narrow the filters and try again."         |
-| The filters match no active items                                         | "No active items match these filters.", with **Choose different items** back to the picker                                        |
-| An item marked as labelled has its barcode changed                        | It goes back to **Needs a label**; the label on the gear no longer matches                                                        |
-| An item with no barcode, asset tag or serial number is marked as labelled | It is skipped; it has nothing to print, so it is never marked                                                                     |
+| What happens                                                              | What it means                                                                                                                                                                          |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| None of the chosen items has a barcode, asset tag or serial number        | "No valid items found for label generation." An item needs one of these to have a label                                                                                                |
+| A code contains accented letters _(2026-12-23)_                           | That code is not printed, because part of it would not scan. The asset tag or serial number prints instead. **PDF** and **Print to _printer name_** give the item a new barcode number |
+| A custom label is very small                                              | Bars below the minimum readable width may not scan. Use a larger label                                                                                                                 |
+| More than 500 items are picked one by one                                 | Refused before anything prints: "A maximum of 500 inventory items can be printed in one batch. Select fewer items and try again."                                                      |
+| More than 500 items match your filters                                    | The run prints in parts of at most 500 labels each. Print and confirm each part in turn                                                                                                |
+| More than 5,000 items match your filters                                  | Refused before anything prints: "_N_ items match. One print run can hold up to 5,000 — narrow the filters and try again."                                                              |
+| The filters match no active items                                         | "No active items match these filters.", with **Choose different items** back to the picker                                                                                             |
+| An item marked as labelled has its barcode changed                        | It goes back to **Needs a label**; the label on the gear no longer matches                                                                                                             |
+| An item with no barcode, asset tag or serial number is marked as labelled | It is skipped; it has nothing to print, so it is never marked                                                                                                                          |
 
 ### Lists that fail to load _(2026-12-10)_
 
@@ -4523,6 +4567,7 @@ invited you to re-enter what was already on file:
 | **Apparatus Inventory**                                                                                        | Nothing at all                                                                                                                          |
 | **Vendors**                                                                                                    | "No vendors yet", with **Add First Vendor**                                                                                             |
 | **Reorder Requests**                                                                                           | "No reorder requests found"                                                                                                             |
+| **Pool Items**, **Maintenance**, **Charges**, **Return Requests** _(2026-12-23)_                               | An empty list, or figures of 0                                                                                                          |
 | **Issuance Allowances**, **Categories**, **Variant Groups**, **Gear Kits**, **Storage Areas**, **Setup Guide** | The empty state and its create-first button                                                                                             |
 
 On **Gear Requests**, **Try again** after a later page fails retries that page,

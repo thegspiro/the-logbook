@@ -145,7 +145,7 @@ catch-up periods included). Neither sends a text message.
 | Setting                                       | Default     | What the member receives                                                                                                                                                          |
 | --------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Notify members when they become non-compliant | Off         | One email listing what is unmet. Not repeated while the same items stay unmet; sent again if a further requirement, or a new period, falls short. At-risk members are not sent it |
-| Reminder Days Before Deadline                 | `30, 14, 7` | A reminder that many days before an unmet requirement's deadline. Each value 0–30; empty sends no reminders                                                                       |
+| Reminder Days Before Deadline                 | `30, 14, 7` | A reminder that many days before an unmet requirement's deadline. Each value 0–30; anything else is refused; empty sends no reminders                                             |
 
 A **rolling** requirement ("72 hours in any 12 months") has no deadline: it is
 met or short on every day. It gets no reminder (a catch-up deadline aside), and
@@ -234,7 +234,7 @@ department.
 | Compliant / At-Risk Threshold Override | Replaces the department value for this group; empty uses the department default. The pair the profile ends up with must keep At-Risk at or below Compliant, counting a department value it inherits; otherwise the save is refused with the same reason _(2026-11-30)_ |
 | Required Training Requirements         | The requirements that grade this group — **only these**                                                                                                                                                                                                                |
 | Optional Requirements                  | Listed on the member's training page, marked Optional; never graded, reminded or counted                                                                                                                                                                               |
-| Required Admin Hours                   | Approved [Admin Hours](Module-Admin-Hours) per category and period (annual, biannual or quarterly)                                                                                                                                                                     |
+| Required Admin Hours                   | Approved [Admin Hours](Module-Admin-Hours) per category and period (per year or per quarter)                                                                                                                                                                           |
 | Required Event Attendance              | Check-ins at events of chosen types or categories per period, for example 3 community outreach events a year. See below _(2026-12-19)_                                                                                                                                 |
 | Active                                 | Inactive profiles are skipped                                                                                                                                                                                                                                          |
 
@@ -267,7 +267,9 @@ highest-priority matching profile that does. Before, admin hours chose a
 profile with matching rules of their own that ignored the **junior** option,
 so a junior member graded under a Junior profile could take the admin-hours
 targets of the profile matching their stored membership type (often
-Probationary) — one member under two profiles.
+Probationary) — one member under two profiles. _(2026-12-24)_ A leave of
+absence lowers the target by the department's **Months on leave** rule, as it
+does a training requirement; a training waiver does not.
 
 **Required Event Attendance** _(owner decisions 2026-12-19)_. Each entry
 names the event types and custom categories that count, how many events a

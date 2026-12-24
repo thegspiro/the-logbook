@@ -257,6 +257,13 @@ temporary assignments are not counted). **Hours for other agencies** and
 **Knowledge tests passed** are labelled "(turned off)" when Scheduling or
 Training is off; the equipment and inventory figures never are.
 
+_Updated 2026-12-23._ **Private meetings attended**
+(`events.restricted_meetings`, under Business meetings) lists the private
+meetings the member was invited to and how many they attended, one line per
+audience named after its positions ("Board of Trustees meetings attended: 9 of
+10"). It is shown, never scored, and never names a meeting. **Business meeting
+attendance** still leaves private meetings out.
+
 _Updated 2026-11-10._ **Training session attendance** follows the
 session-attendance requirement that applies to the member: only the sessions
 linked to it, attendance as finalized, every waiver and leave excusing a

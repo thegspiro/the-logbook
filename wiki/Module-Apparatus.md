@@ -344,22 +344,27 @@ In brief:
   items, targeting a specific apparatus or every apparatus of a type, and
   optionally assigned to positions (e.g. Driver/Operator checks). Presets exist
   for common apparatus types.
-- **Item types** — four kinds of answer: `level` (a number against a
+- **Item types** — five kinds of answer: `level` (a number against a
   threshold), `function` (pass/fail), `count` (a quantity; short of par is a
-  restock line, not a failure) and `expiry` (a date). `header` and `text` are
+  restock line, not a failure), `expiry` (a date) and `presence` (present or
+  absent). `header` and `text` are
   layout. `app/utils/check_types.py` is the write-side authority; the request
   schema still accepts legacy type names and normalizes them before storing.
 - **Sealed containers** — a compartment can carry a numbered tamper seal
   (`check_template_compartments.is_sealed`). Confirming an intact seal whose
-  number matches the last check carries the previous counts forward; it never
+  number matches the last check carries the previous counts forward and passes
+  the `function` and `presence` items _(`presence` since 2026-12-23)_; it never
   clears expiry dates or readings, and it does not write counts up to par.
+  Like the one-tap compartment buttons, it leaves an item the crew already
+  failed or marked not on the truck as it is.
   Nested sealed containers get their own card.
 - **Performing a check** — on a shift or standalone, with photos (up to 3 per
-  item). Expired items and items below required quantity fail regardless of
-  the submitted result.
+  item). Expired items and counts below their Min to Pass or Critical Min fail
+  regardless of the submitted result.
 - **Deficiency flag** — a failed check sets `has_deficiency` and
-  `deficiency_since` on the apparatus; a later check in which every item passes
-  clears it. Failures notify shift officers and configured roles in-app and,
+  `deficiency_since` on the apparatus. It clears only when the latest check of
+  every checklist the truck's crews are given is free of open findings
+  _(2026-12-22)_. Failures notify shift officers and configured roles in-app and,
   optionally, by email.
 - **Catalog linking, on-truck counts, restock reports and deployed lots** —
   positions link to inventory items (`inventory_item_id`), record

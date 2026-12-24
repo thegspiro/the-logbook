@@ -44,8 +44,8 @@ requests, templates, analytics, and the public outreach request pipeline.
   location
 - **Restricted events** _(2026-12-20, #5478; on the form since 2026-12-22,
   #5524)_ — an event can be limited to an audience of positions and named
-  members; everyone else cannot see it, and it never reaches a public or
-  outside reader. See [Restricted Events](#restricted-events)
+  members; everyone else sees at most that its room is busy, and the event
+  itself never reaches a public or outside reader. See [Restricted Events](#restricted-events)
 - **Virtual and hybrid events** _(2026-12-22, #5524)_ — **How members attend**
   on the event form takes a meeting link, shown as **Join the meeting** on the
   event page. See [Attendance mode](#attendance-mode)
@@ -203,8 +203,9 @@ the mirrored position, and the audience matches positions held. One already
 saved stays listed (`useAudienceChoices`). When a restricted series is edited,
 the scope choice says which lists replace later dates' own.
 
-**Not built yet:** the calendar draws no marker or busy block for a restricted
-event.
+**On the calendar.** Those who can open a restricted event see it with a lock,
+and a **Restricted** badge in the day's list. Everyone else sees at most a busy
+block for its room; see "Busy blocks on the calendar" below.
 
 **Who sees it** (`app/core/event_audience.py`, in this order):
 
@@ -224,7 +225,7 @@ id). The detail, create and edit
 responses carry the three lists; list items carry `is_restricted` and
 `attendance_mode`.
 
-**Everyone else gets nothing.** The rule is one session-wide ORM filter
+**Everyone else gets nothing of the event itself.** The rule is one session-wide ORM filter
 (`with_loader_criteria`, viewer set in `get_current_user` and in MCP
 `bind_principal`), so the event is absent from lists, calendars, counts and
 joins, and a by-id read is a 404. The same filter hides its meeting record,
@@ -239,8 +240,9 @@ connection sees what its member sees.
 the public portal's events list, room display tablets and badge taps at them,
 guest sign-in, Google/Outlook calendar sync (an event restricted after sync is
 deleted there), Slack/Discord/Teams announcements, the Salesforce event and
-training-record push, the anonymous public minutes page, and an applicant's
-meeting stage.
+training-record push, and an applicant's meeting stage. The anonymous public
+minutes page shows its minutes only where the meeting allows it; see
+[Where its minutes publish](#where-its-minutes-publish).
 
 **Mail and notices go to the audience only**
 (`EventAudienceService.keep_audience`, which mirrors the rule: organizer and
@@ -277,9 +279,9 @@ stored name alone.
 **Counted but masked as "Private meeting".** A restricted event still holds
 its room and apparatus; conflict messages name it "Private meeting" to anyone
 without `events.manage`, its own organizer included. Admin-hours entries
-(list, CSV, review and edit), cohort classes, missed-class lists, event-count
-requirement detail and the per-member list on Meeting Attendance show
-"Private meeting" to a reader outside the audience. A member's own admin-hours
+(list, CSV, review and edit), cohort classes, missed-class lists and
+event-count requirement detail show "Private meeting" to a reader outside the
+audience. A member's own admin-hours
 entries and event-count requirement detail always keep the meeting's name,
 even after they leave its audience. Attendance credit and
 session-attendance requirements read every meeting, so figures do not change
@@ -381,8 +383,7 @@ members stay **Going**, and nothing moves on an event that has ended, been
 canceled or been finalized.
 
 **Also hidden from outsiders** _(2026-12-21)_: check-in analytics and their
-export. A member's own admin-hours list shows "Private meeting" once they leave
-the audience. Minutes tied to two restricted events reach only members of both
+export. Minutes tied to two restricted events reach only members of both
 audiences.
 
 **Series.** A new series gives every occurrence the lists sent. A rolling
@@ -796,7 +797,8 @@ all read `getEventUrgency`, so they agree.
 - **Offline RSVP** — RSVPs made offline are queued in IndexedDB
   (`genericOfflineQueue`, kind `event-rsvp`) and sent when connectivity
   returns; the nav shows an "N pending sync" indicator.
-- **RSVP Activity** — a collapsible history of RSVP changes with timestamps
+- **RSVP Activity** — a collapsible history of RSVP changes with timestamps,
+  naming the officer on an answer they set for a member _(2026-12-23)_
   (`GET /events/{id}/rsvp-history`, managers), printing human labels.
 
 ### RSVP closes with the event
@@ -1932,7 +1934,8 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
 - **A template carries a restricted or online meeting** _(2026-12-22, #5537)_:
   `is_restricted`, `audience_position_ids`, `attendance_mode` and
   `virtual_meeting_url` on `event_templates` (migration `4e54a410f5a1`; existing
-  templates stay open and in person). Positions only: members added or left out
+  templates stay open and in person), and since 2026-12-24
+  `minutes_publish_target`. Positions only: members added or left out
   belong to one date. `EventService._settle_template_audience` holds a template
   to the event rules: positions in the department, no signup sheet when
   restricted, no room when virtual, no link when in person. A deleted position is

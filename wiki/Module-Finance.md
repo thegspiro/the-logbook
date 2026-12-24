@@ -540,14 +540,18 @@ school tuition, say. Numbered `RR-2026-0001`.
 - **Leaving early:** each morning, a member whose status became dropped,
   retired or archived during a commitment has the request closed (**Closed:
   member left**): unpaid stages are cancelled and what was set aside is
-  released. The finance office is emailed what is owed, and on the request's
+  released. `finance.manage` holders are emailed what is owed (the member is
+  not), and on the request's
   **Repayment** section uses **Record a repayment** or **Waive the rest**
   (with a reason) until nothing is owed. Leave and suspension change
   nothing.
 - **Training** (optional per type): a type can name a training course. When
   a request of it is approved, the member gets a scheduled training record
-  for the course, shown on their training page; the training officer
-  completes it as usual. The request never completes training.
+  for the course (or the request uses the scheduled one they already have),
+  shown on their training page; no screen marks
+  a scheduled record complete yet, so once the credit arrives as its own
+  record the training officer voids the scheduled one. The request never completes training, and a course since turned off starts
+  nothing.
 - **Approval** uses the same engine as the other requests: chains with
   **Applies To** Reimbursement Requests, the second-approver rule, emailed
   approval links, the **Approvals** queue. The page shows the member's other
@@ -591,8 +595,7 @@ school tuition, say. Numbered `RR-2026-0001`.
   morning's daily check marks the request **Lapsed**, its budget hold is
   released and anything already paid stays paid. A finance manager can
   **Extend deadline** with a reason before a claim is sent.
-- **Not built yet:** stages on different budget years and service
-  commitments.
+- **Not built yet:** stages on different budget years.
 - A member withdraws a draft or cancels their own pending or approved request;
   a finance manager can cancel anyone's. A suspended member who may sign in
   can still open their own finance requests but change none _(2026-12-18)_;
@@ -807,7 +810,15 @@ _(2026-12-21, #5511)_ The by-requirement table has one row per requirement
 **and** billing cadence: a held visit keeps the cadence it was charged under, so
 a requirement that changed cadence shows two rows. The totals are the same. The
 budget category it compares with is set on **Finance Settings → Medical
-screening costs**. No member's name or result reaches Finance.
+screening costs**. No member's name or result reaches this report.
+
+**Screening Invoices** (`/finance/screening-invoices`, `finance.manage` or
+`medical_screening.manage`) _(2026-12-22)_ records a clinic's bill and the
+visits it covers, and shows whether the clinic billed more or less than those
+visits cost. Each visit shows member, date and cost only, never the kind of
+screening or its result. Marking an invoice paid locks its visits' date, cost
+and payer. It posts nothing to the budget. It opens from **Medical Screening →
+Records → Clinic invoices**; Finance Administration does not list it yet.
 
 ## QuickBooks export
 

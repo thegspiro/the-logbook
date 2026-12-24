@@ -104,8 +104,10 @@ Pipeline** and **Set Up Integrations**.
 Most steps tick themselves once the work is done (for example, once members
 exist). The member, sign-in and two-step sign-in counts include current
 members only, so members who have left, retired or been removed do not count
-_(2026-12-13)_. **Set Up Integrations** counts the integrations shown as active
-on the **Integrations** page; before, it could never be completed. The two "Review" steps for organization settings and modules have a
+_(2026-12-13)_. **Enable Multi-Factor Authentication** ticks once every
+administrator has two-step sign-in, not just one member _(2026-12-23)_.
+**Set Up Integrations** counts the integrations shown as active
+on the **Integrations** page; before, it could never be completed. The three "Review" steps, for roles, organization settings and modules, have a
 **Mark as reviewed** button instead; select it again (**Mark as not reviewed**)
 to reopen the step. When every step is done the page reads **All done** —
 "Every step is complete. Come back here any time to review your setup."
@@ -300,8 +302,9 @@ department-wide settings.
 > own profile, password and preferences at **My Account**.
 
 The screen has these sections: **General** (Profile, Contact, Addresses),
-**Modules**, **Email**, **Department Email**, **Storage**, **Label Printers**
-and **Authentication** (Sign-in, MFA Policy). MFA Policy also holds the
+**Modules**, **Email**, **Department Email**, **Storage**, **Label Printers**,
+**Authentication** (Sign-in, MFA Policy, Security Report), **IT & Backup
+Contacts** and **Forms**. MFA Policy also holds the
 **Allow passkeys** switch _(2026-10-26)_; see
 [Using a passkey](./00-getting-started.md#using-a-passkey-for-two-step-sign-in-2026-10-26).
 
@@ -312,8 +315,9 @@ saving now would replace them with the defaults."_ with a **Try again**
 button, instead of their forms. While they load, they say _"Loading the
 department's settings..."_. Before, a failed load left the built-in defaults
 on screen (no email, local storage, password sign-in), and one **Save** of
-Sign-in could switch the department off its single sign-on provider. If you see the notice, select **Try again**; do not work
-around it.
+Sign-in could switch the department off its single sign-on provider. If you
+see the notice, select **Try again**; do not work around it. **General** and
+**Modules** have a notice and a **Try again** button too _(2026-12-23)_.
 
 The box at the top of **Storage** that says where new files go has its own
 check. If that check fails, it says "Could not check where files are stored."
@@ -327,7 +331,10 @@ Microsoft and Authentik, says whether this server is set up for it
 _(2026-12-24)_. If it is not, the page lists the settings the server
 administrator needs to add to the server's `.env` file. The credentials are
 never entered here: the Client ID and Client Secret boxes this page used to
-have were not used to sign anyone in, and have been removed.
+have were not used to sign anyone in, and have been removed. When the server is
+ready the page says **The server is set up for Google** (or the provider you
+chose). That means its settings are filled in, not that they were tested, so
+**Save** and then try the button on the sign-in page.
 
 ![Settings → Authentication → MFA Policy: the Require two-factor authentication switch, off, and the Allow passkeys switch, on by default, each with its explanation](./images/08-118-mfa-policy-passkeys.png)
 
@@ -482,8 +489,8 @@ Here you:
 
 ### The rest of Members Administration → Settings
 
-Contact Visibility and Membership IDs are two of **eight** sections on one
-screen at **Members → Administration → Settings**. The other six:
+Contact Visibility and Membership IDs are two of **nine** sections on one
+screen at **Members → Administration → Settings**. The other seven:
 
 | Section               | What it sets                                                                                                                  | Who can save it                                                                              |
 | --------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -491,20 +498,22 @@ screen at **Members → Administration → Settings**. The other six:
 | **Membership Tiers**  | The membership ladder, and what each tier gives                                                                               | Officers who manage members                                                                  |
 | **Leave of Absence**  | Leave-ending reminders and leave requests                                                                                     | Officers who manage members                                                                  |
 | **Suspension**        | What a suspended member may still do _(2026-12-16)_. See [Membership](./01-membership.md#what-a-suspension-blocks-2026-12-16) | Officers with **settings.manage** or **organization.update_settings**, or who manage members |
+| **Leaving Members**   | Who is copied when a member is dropped _(2026-12-23)_. See [Membership](./01-membership.md#property-return-process)           | Officers with **settings.manage** or **organization.update_settings**, or who manage members |
 | **Hours Board**       | The page showing each member's hours and calls _(2026-12-16)_                                                                 | Officers with **settings.manage** or who manage members                                      |
 | **EVOC Levels**       | The driver certification ladder                                                                                               | Officers with **apparatus.manage** (apparatus managers)                                      |
 
 Each section has its own page address, so you can send an officer straight to
 the one they need.
 
-![Members Administration → Settings with its eight sections across the top and Operational Ranks open](./images/20-05-members-settings-ranks.png)
+![Members Administration → Settings with its sections across the top and Operational Ranks open](./images/20-05-members-settings-ranks.png)
 
 > **Important.** Opening the screen needs permission to manage members, but
 > that does not save every section. Contact Visibility and Membership IDs need
 > a settings permission. **EVOC Levels** needs permission to manage apparatus,
 > because those levels belong to the Apparatus module. An officer who can only
-> manage members can open all eight sections and save **five**: Operational
-> Ranks, Membership Tiers, Leave of Absence, Suspension and Hours Board.
+> manage members can open all nine sections and save **six**: Operational
+> Ranks, Membership Tiers, Leave of Absence, Suspension, Leaving Members and
+> Hours Board.
 
 **Operational Ranks** is the ladder itself. Rename a rank to your own words,
 reorder it, remove ranks you do not have, add your own, and set which shift
@@ -536,6 +545,10 @@ leaves every list you choose a member's rank from. The member form, an import
 and converting an applicant all refuse it. Members who already hold it keep it,
 with its name, its permissions and the shift seats it can fill. To use the rank
 again, edit it and turn **Retired** off.
+
+A rank also cannot be deleted while an org chart seat, a training requirement,
+an inventory plan or an Hours Board list names it _(2026-12-23)_. The refusal
+lists them. Take the rank out of those first, or retire it.
 
 ![The Operational Ranks section — the rank ladder with each rank's fillable shift seats](./images/08-79-members-settings-ranks.png)
 
@@ -732,6 +745,12 @@ Interventionist**. Ask the IT Manager to assign those. To make this possible
 both offices now also hold the History permissions, and the President sees
 sensitive facility details such as access codes. A rank is given in the
 member's **Rank** field, not as a position.
+
+**A rank counts as the position of the same name** _(2026-12-23)_. Where The
+Logbook looks for the holder of a position, a member with the matching rank
+counts. So a member whose **Rank** is Chief decides the leave and waiver
+requests that go to the Chief, gets the Chief's notices, and is named as Chief
+on letters and the organization chart. They do not need a Chief position too.
 
 ### Managing Permissions
 
@@ -954,18 +973,20 @@ Training, Events, Members and Store section you are allowed to see is offered.
 The list names people, so it needs the module's own manage permission, not a
 general administrator permission:
 
-| Page      | Needs                           | Also needs                                                                                          |
-| --------- | ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Members   | Permission to manage members    | **medical_screening.view** ("View member medical screenings") for the list and the screening metric |
-| Training  | Permission to manage training   | The Training module turned on                                                                       |
-| Inventory | Permission to manage inventory  | The Inventory module turned on                                                                      |
-| Events    | Permission to manage all events | —                                                                                                   |
-| Finance   | Permission to manage finance    | The Finance module turned on. Each row shows only if you can also open the page it leads to         |
+| Page      | Needs                           | Also needs                                                                                      |
+| --------- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Members   | Permission to manage members    | **medical_screening.view** ("View member medical screenings") for the screening rows and metric |
+| Training  | Permission to manage training   | The Training module turned on                                                                   |
+| Inventory | Permission to manage inventory  | The Inventory module turned on                                                                  |
+| Events    | Permission to manage all events | —                                                                                               |
+| Finance   | Permission to manage finance    | The Finance module turned on. Each row shows only if you can also open the page it leads to     |
 
 **Medical screening is health information.** An officer who manages members but
-cannot view medical screenings sees the screening metric read **unknown** and
-an empty list. The metric does not disappear, because a missing number makes
-people hunt for it. If officers report that number as broken, check who has
+cannot view medical screenings sees the screening metric read **unknown**, and
+no screening rows in the list. They still see applications waiting over the
+time limit _(2026-12-23; before, the whole list was empty for them)_. The
+metric does not disappear, because a missing number makes people hunt for it. If
+officers report that number as broken, check who has
 **medical_screening.view**.
 
 The Members screening count counts a member and screening type only where
@@ -1668,7 +1689,9 @@ access**:
 
 The **Dues**, **Cash flow** and **Budget threshold** cards link to Finance only
 if you also hold **finance.view**. With **finance.manage** alone they show
-their figures but are not links.
+their figures but are not links. **Budget threshold** shows a dash and **No
+budget set** when there is no budget, and **Campaign progress** shows a dash and
+**No goal set** when no campaign has a goal.
 
 Asset cards show counts and links only — never facility codes, accounts,
 budgets or leases.
@@ -2443,7 +2466,8 @@ for officers who can manage everyone's hours. It has:
   10-hour requirement asks for 7.5, and the line under the bar reads
   **Reduced from 10 hrs for 3 months on leave**. A period spent entirely on
   leave reads **Excused** and asks for nothing. The member's profile shows the
-  same under **Yearly Requirements**.
+  same under **Yearly Requirements**. A member marked **Exempt from Compliance**
+  has no requirements here _(2026-12-23)_.
 - **A ranked list of categories** with bars showing each one's share, and one
   line naming the categories with nothing logged in the period.
 - **A message that says what to do** when nothing is logged yet.
@@ -3485,8 +3509,10 @@ under the variable list, because they work in every template.
    profile, so a new phone number flows through without editing a template. A
    linked member who has left (deactivated or retired) is skipped, and the
    office falls to step 3 _(2026-12-02; before, they kept signing emails with
-   their own email and phone)_.
-3. **Automatic detection** from members holding the matching position. With
+   their own email and phone)_. A title, email or phone typed for that member
+   is dropped with them _(2026-12-23)_.
+3. **Automatic detection** from members holding the matching position, or the
+   rank of the same name, such as Chief. With
    nobody assigned, Compliance Officer is found from the built-in Compliance
    Officer position.
 
@@ -4079,15 +4105,15 @@ Three more protections:
 
 ### Sign-in: what if …?
 
-| What happened                                            | What it means / what to do                                                                                                                                        |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A member asked for two password resets within 30 minutes | The second shows the same success message but no email is sent. This hides whether the account exists. Reset links last 30 minutes                                |
-| You reset a member's password with "force change"        | They may see a password-expiry warning at their next sign-in, before the change-password form. It goes away once they change it                                   |
-| A member has several tabs open when their sign-in renews | Two tabs renewing at the same moment can sign the member out of all tabs. Closing extra tabs avoids it                                                            |
-| A member was deleted                                     | Their next action is refused and they are signed out                                                                                                              |
-| The Logbook was briefly unavailable                      | Members who refreshed a page during the outage are signed out and sign in again afterwards                                                                        |
-| A member signs in on many devices                        | There is no limit. More than three at once is flagged for review but not blocked                                                                                  |
-| Emailed links open "localhost" or will not load          | The email link address is wrong. See [The email link address](#the-email-link-address). Links already sent keep the old address, so re-send anything still needed |
+| What happened                                            | What it means / what to do                                                                                                                                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A member asked for two password resets within 30 minutes | No second email is sent, and the page tells them to use the first link. Reset links last 30 minutes. A member who gets no email can ask again after that, or you can set a password for them |
+| You reset a member's password with "force change"        | They may see a password-expiry warning at their next sign-in, before the change-password form. It goes away once they change it                                                              |
+| A member has several tabs open when their sign-in renews | Nothing to do. The tabs share one sign-in, and working in any of them keeps the member signed in on all of them                                                                              |
+| A member was deleted                                     | Their next action is refused and they are signed out                                                                                                                                         |
+| The Logbook was briefly unavailable                      | Members who refreshed a page during the outage are signed out and sign in again afterwards                                                                                                   |
+| A member signs in on many devices                        | There is no limit. More than three at once is flagged for review but not blocked                                                                                                             |
+| Emailed links open "localhost" or will not load          | The email link address is wrong. See [The email link address](#the-email-link-address). Links already sent keep the old address, so re-send anything still needed                            |
 
 ### Who can read a shift completion report
 
@@ -5169,11 +5195,13 @@ have moved, been renamed or work differently.
   officers (line officers lose Facilities unless you add it back). New:
   **training.configure** (the training member-visibility panel only — every other
   training setting still needs permission to manage training) and
-  **users.view_consents** for the Historian and PIO (the photo-use consent list).
+  **users.view_consents** for the Historian, PIO, Community Outreach Manager,
+  Chief and President (the photo-use consent list).
   Nothing re-adds the removed grants. Administrative members no longer have a
   rank; see [Membership Management](./01-membership.md#member-class-and-member-status).
-- **The members screening metric and attention list need
-  medical_screening.view.** Officers without it see **unknown**.
+- **The members screening metric and the screening rows of the attention list
+  need medical_screening.view.** Officers without it see **unknown** for the
+  metric.
 - **Settings that did nothing were removed:** Public Portal **Allowed Origins**
   and **Caching**, the Elections **Defaults** section, and the Scheduling
   **Require assignment confirmation** switch.

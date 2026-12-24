@@ -81,6 +81,8 @@ The page has four sections, each opened from its own box:
 
 When any screening expires in the next 30 days, an amber line above the boxes
 says how many, for example "2 screenings expiring in the next 30 days".
+Screenings already past due but still in their grace period are counted apart:
+"1 screening past due and in the grace period" _(2026-12-23)_.
 _(2026-12-09)_ If that check fails, the line instead reads "Screenings
 expiring in the next 30 days could not be checked." with a **Check again**
 button. Before, a failed check showed no line at all, which looked the same as
@@ -523,7 +525,8 @@ counts toward nothing until you link it.
 
 **Finding a record** _(2026-12-22)_. The newest records come first, a page at a time,
 with the total above the list. Narrow it with **Screening type**, or with
-**Person** if you manage screenings. Before, the tab showed only the newest 100
+**Person** if you manage screenings. **Person** also lists former members and
+closed applicants who have a record on file. Before, the tab showed only the newest 100
 records and older ones could not be reached.
 
 ![Medical screening records tab listing completed screenings](./images/13-03-records-tab.png)
@@ -908,6 +911,12 @@ Open such a record with the pencil button. Below the record's fields, a
 
 Things to know:
 
+- **A clinic's bill can cover several visits.** Where the Finance module is on,
+  **Clinic invoices** on the **Records** tab opens the
+  [Screening Invoices](./11-finance.md#screening-invoices) page, where a bill
+  is matched to its visits. Once an invoice is marked paid, the date, cost and
+  payer of its visits can no longer change; the treasurer marks the invoice
+  open first.
 - **The cost saves on its own.** **Save cost** saves it; the record's **Save
   Changes** does not. Pressing Enter in **This visit's cost** saves the cost,
   not the record.
@@ -1019,7 +1028,9 @@ your screenings for you. See
 3. Leave **Email me a confirmation with a calendar invite** ticked to get the
    same confirmation an officer's booking sends. Your reminder comes either
    way, unless you have turned off **Training and certification reminders**.
-4. Select **Save appointment**.
+4. Select **Save appointment**. The message says whether a confirmation was
+   sent. If it reads "No confirmation was emailed", note the date and time
+   yourself _(2026-12-23)_.
 
 Booking again moves your existing appointment; it does not add a second one.
 

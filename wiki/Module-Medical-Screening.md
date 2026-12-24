@@ -133,7 +133,8 @@ _(2026-12-02)_ edits the Physicals page; a `.view`-only role sees there that
 editing needs the manage permission, with an **Open the information page**
 button.
 
-A banner across the top counts screenings expiring in the next 30 days.
+A banner across the top counts screenings expiring in the next 30 days, and
+those past due but still in their grace period separately _(2026-12-23)_.
 _(2026-12-09)_ A failed check reads "Screenings expiring in the next 30 days
 could not be checked." with **Check again**, instead of showing no banner.
 
@@ -296,6 +297,11 @@ Expired.
   record the applicant advances (see
   [Prospective Members](Module-Prospective-Members#stage-types)). An applicant
   on hold, rejected or withdrawn is never moved this way.
+
+**Clinic invoices** _(2026-12-23)_. Where Finance is on, **Clinic invoices** on
+the **Records** tab opens Screening Invoices, which matches a clinic's bill to
+its visits. A paid invoice locks the date, cost and payer of its visits until
+the treasurer marks it open.
 
 **What each visit cost** _(2026-12-18)_. Once a saved record says a visit
 took place — any status but Scheduled or Waived, with a **Completed Date** of

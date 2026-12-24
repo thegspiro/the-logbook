@@ -201,10 +201,9 @@ message. **Check status** on the printer's row in Label Printers asks on demand.
   roll before the next shift rather than during it.
 - **A printer that answers nothing** is reported as such, never as healthy.
   Older firmware that cannot answer the query says fault reporting is
-  unavailable on **Check status**. After printing a label, the page says that
-  delivery could not be confirmed and to check the tray; after printing a shift
-  roster or check sheet it shows an ordinary success message, which means only
-  that the job was accepted.
+  unavailable on **Check status**. After printing a label, a shift roster or a
+  check sheet, the page says that delivery could not be confirmed and to check
+  what came out _(2026-12-23 for the roster and check sheet)_.
 
 ## Gotchas
 

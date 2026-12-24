@@ -580,6 +580,11 @@ _(2026-11-21, #4531)_.
   filtered out of the picker. A member who signed themselves up during a leave
   carries an amber **On leave** badge _(2026-12-02)_. Officers edit times, apparatus, colour, notes and positions from
   the panel.
+- **Removing a member or deleting an upcoming shift tells those affected**
+  _(2026-12-23)_. An officer's removal notifies the member, on the same
+  settings as the assignment notice; a member giving up their own seat gets no
+  such notice. Deleting a shift sends its crew the cancellation notice, in-app
+  and by email.
 - **Cancel a shift** — cancels instead of deleting: the record is kept, the crew
   is notified, and the shift drops out of open-shift signup. Finalized shifts
   cannot be cancelled. _(owner decision 2026-12-16, SCH2-90, #5386)_ Nor can a
@@ -1337,7 +1342,9 @@ forwards to the section's route.
 
 Six tiles for `scheduling.manage` — Today's Staffing, Future Coverage Gaps,
 Open Slots, Pending Changes, Incomplete Closeouts, Workload Balance — each linking into the schedule already filtered to what it
-counted. Each tile keeps its own horizon and filters, stored per member
+counted. The exception is Incomplete Closeouts: it counts the whole close-out
+backlog, narrowed by platoon only, and those shifts are listed on Shift
+Close-Out, not on the Shift Reports tab it opens. Each tile keeps its own horizon and filters, stored per member
 (`/scheduling/dashboard/widget-preferences`).
 
 A trainee in a training seat fills a crew seat on Open Slots and Future

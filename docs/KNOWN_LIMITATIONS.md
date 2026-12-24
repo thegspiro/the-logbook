@@ -1216,30 +1216,60 @@ platoon. A click opens `/scheduling` with those filters in the
 query string (`horizon_days`, `platoon`), and each tile's
 accessible name ends "View filtered schedule."
 
-Nothing on the scheduling page reads those two parameters. It honours `tab`
-and `date` only, so a tile opens the right tab at today's date and shows
-**every** shift there: all platoons,
-and the page's own week or month rather than the tile's window. A captain whose
-tile counts 3 open slots for Platoon A lands on a list of every open slot in the
-department. Chapter 6 of the Fire Chief guide (THE STAFFING TILES ON YOUR
-DASHBOARD) says the schedule "opens already filtered to what that number
-counted", so that beat has not been filmed.
-
-Closing it is a feature rather than a fix. The Schedule, Open Shifts, Requests
-and Shift Reports tabs load their data four different ways, and none of them
-offers a platoon filter today. A screen would
-need to apply the filter and also show it, with a way to clear it, or a member
-would be looking at a partial schedule with nothing to say so.
-
-**Decision needed:**
-
-- **Build the filters.** Each destination tab honours the tile's parameters
-  and shows a "Filtered to …" chip with a Clear control. Then film the beat as
-  scripted.
-- **Or narrow the promise.** The tile opens the relevant tab at today's date,
-  its accessible name drops "filtered", and the script says so.
+Until 2026-12-22 the scheduling page read `tab` and `date` only, so a tile
+opened the right tab with nothing filtered.
 
 ✅ **Owner decision 2026-12-22: build the filters: each destination tab honours the tile's parameters and shows a "Filtered to …" chip with Clear.** Built 2026-12-22 (#5562): the lists are filtered by `app/services/shift_scope.py`, which also gives the tiles their window. The filters are the platoon and the days: on 2026-12-23 the owner chose to remove the Special Operations tile and the **Station** filter, because no screen records either on a shift.
+
+**Still open, for one tile (found 2026-12-24):** see **Incomplete Closeouts**
+under "Found by the December 23 – 24 Documentation Pass".
+
+## Found by the December 23 – 24 Documentation Pass (2026-12-24)
+
+Found while checking the docs against the code for #5594 to #5800. None was
+fixed in this pass, which changed documentation only. The guides describe each
+as it is. Each was read from the code, not run.
+
+**Needs a fix or a decision:**
+
+- **No screen completes a scheduled training record** (#5799). Approving a
+  reimbursement request can put a member on a course as scheduled training, but
+  `EditTrainingRecordModal.tsx` has no status field, nothing in the app calls
+  `trainingService.createRecord`, and finalizing a class writes its own record
+  rather than taking over a scheduled one it did not make
+  (`training_session_service.py`). The member ends with two records and the
+  scheduled one has to be voided. **Decision needed:** let an officer complete
+  a scheduled record, or have finalizing a class adopt it.
+- **A treasurer has no link to Screening Invoices.** The Finance dashboard's
+  card shows only outside the Finance Administration header
+  (`showAdminLinks = !shell`), and `/finance` is always inside it.
+  `financeHubCards.ts` has no card for the page. Only Medical Screening →
+  Records → **Clinic invoices** links to it, which a treasurer cannot open.
+  **Fix needed:** add the hub card.
+- **The Incomplete Closeouts tile opens a list that cannot match it.** It counts
+  every past shift not closed out (`scheduling_widget_service.py`), but opens
+  Shift Reports from today onward and is captioned with a day window
+  (`SchedulingWidgets.tsx`). **Fix needed:** open Shift Close-Out and drop the
+  window.
+- **An email can say nothing was paid when something was** (#5782). When a member
+  leaves a commitment owing nothing, the finance office is told "Nothing had
+  been paid" (`_lead` in `reimbursement_repayment_notifications.py`). Under a
+  0% tier, money may have been paid. **Fix needed:** reword.
+- **Written-off pool gear stays in the member's return reminders.**
+  `_get_outstanding_items` (`property_return_reminder_service.py`) leaves out
+  settled assignments and loans, not settled issued units. It lasts until the
+  member is archived. **Fix needed.**
+- **Three messages offer something the server refuses:**
+  - Reopening an enrollment whose deadline passed says "or reopen on the old
+    one" and "New deadline (optional)" (`PipelineDetailPage.tsx`). A new
+    deadline is required.
+  - Opening an election with no ballot items or positions says members can vote
+    in the app only (`ElectionDetailPage.tsx`). It cannot be opened.
+  - Deleting a reorder with stock received says "Cancel it instead"
+    (`inventory_service.py`). A partly received order is ended with **Close
+    short**.
+- **A recorded screening invoice cannot be edited on screen**, though the API
+  supports it.
 
 ## Found by the December 21 – 22 Documentation Pass (2026-12-22)
 
@@ -1252,7 +1282,9 @@ is. Each was read from the code, not run.
 - ✅ **Resolved 2026-12-22 (#5537). Event templates did not carry a restriction
   or attendance mode** (#5524). They now do. A template made before then stays
   open to everyone until it is edited.
-- **The restricted-event hint is ahead of the calendar** (#5524).
+- ✅ **Resolved 2026-12-23 (#5604): the calendar shows a "Private meeting" block
+  to members outside the audience, and a lock and badge to those who can see it.
+  The restricted-event hint was ahead of the calendar** (#5524).
   `AudienceSection.tsx` says members outside the audience "see only that the
   room is busy", but no calendar or room schedule shows a busy block; they learn
   of it only as "Private meeting" when their own booking clashes. The pull
@@ -1261,10 +1293,6 @@ is. Each was read from the code, not run.
 - ✅ **Resolved 2026-12-22 (#5537). A series' audience edit gave no warning**
   (#5524). The series choice on a restricted event now says that a list you
   change replaces that list on every later date.
-
-✅ **Owner decision 2026-12-23:** the Special Operations tile and the Station filter on these tiles were removed. No screen records either on a shift, so the tile always read 0.
-
-✅ **Owner decision 2026-12-23:** the Special Operations tile and the Station filter on these tiles were removed. No screen records either on a shift, so the tile always read 0.
 
 ## Found by the December 20 – 21 Documentation Pass (2026-12-21)
 
@@ -1318,7 +1346,8 @@ guides describe each as it is. Each was read from the code, not run.
   upload the file again. **Decision needed:** block or warn on such batches
   as standalone drafts are.
   ✅ **Owner decision 2026-12-22: block such batches as standalone drafts are.** Built 2026-12-22 (#5562); the batch's review page offers the re-read.
-- **The compliance settings route admits `settings.manage` alone**
+- ✅ **Resolved 2026-12-23: the route and its endpoints both use
+  `compliance.manage`. The compliance settings route admitted `settings.manage` alone**
   (`frontend/src/modules/training/routes.tsx`), but `GET /compliance/config`
   needs `training.manage` or `compliance.manage`
   (`backend/app/api/v1/endpoints/compliance_config.py`), so such a user opens
@@ -1405,7 +1434,8 @@ each as it is.
   reading the code, not run. **Decision needed:** gate the field on
   `finance.view`, `finance.approve` or `finance.manage`, or accept it.
   ✅ **Owner decision 2026-12-22: gate `grant_warnings` on `finance.view`, `finance.approve` or `finance.manage`; a requester sees grant line names only.** Built (1b2bdde9). A viewer with `fundraising.view` also sees the figures.
-- **The NFC tag lookups still show other members' holders** (#5414).
+- ✅ **Resolved 2026-12-23 (#5667): both lookups hide the holder. The NFC tag
+  lookups still showed other members' holders** (#5414).
   #5414 redacts `assigned_to_user_id` in `GET /inventory/lookup` for a
   member who is not staff. `POST /inventory/nfc/resolve` and
   `/inventory/nfc/resolve-any` (`inventory.view`) return the item without

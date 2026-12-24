@@ -5,6 +5,44 @@ section at the top of the current month's file, and a new month starts a
 new file. The plain-language handoff for each pass is in
 [`wiki/Recent-Changes-2026-12.md`](../wiki/Recent-Changes-2026-12.md).
 
+## Change audit: December 23 – 24, 2026
+
+Everything after `2940e351` (where the December 22 – 23 pass stopped) through
+`859316c5` (2026-12-24 13:56 UTC): 492 commits, most of them inside combined
+batches. A full review of every guide (#5732) and a wording pass (#5786) ran in
+the same window, so this pass looked for what they left: about 130 commits that
+changed the app with no documentation, and the merges after #5786. Six reviewers
+split the work by area and checked statements against the code on `main`. Nothing
+was run in the app, and small commits were judged from their descriptions.
+`CHANGELOG.md` stays closed.
+
+| Change                                                                                                                                         | Guide                                                                         | Disposition                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Where a private meeting's final minutes publish (#5788, #5797)                                                                                 | 04, MEETING_MINUTES_MODULE, wiki Module-Events                                | The module document said nothing: **added**. 04 has fuller rules.                                                        |
+| Private meetings: room block on the calendar, left out of voting attendance and mandatory counts, masked training records (#5604 and batch 13) | 04, 14, 02, EVALUATIONS_MODULE, wikis                                         | **Wrong:** 04 and the wiki said outsiders see nothing and that attendance counts these meetings. **Corrected.**          |
+| Repayment on leaving a service commitment (#5782)                                                                                              | 11, FINANCE_MODULE, wiki Module-Finance                                       | **Wrong:** the wiki listed commitments as not built. **Added** who is emailed.                                           |
+| Training record started by an approved request (#5799)                                                                                         | 11, 02, wiki Module-Finance                                                   | **Wrong:** said the training officer completes the record; no screen does. **Corrected**, and listed as open.            |
+| Screening invoices (#5603)                                                                                                                     | 11, 13, FINANCE_MODULE, wikis                                                 | **Undocumented**; **added**.                                                                                             |
+| Leave lowers admin hours targets (#5781)                                                                                                       | COMPLIANCE_CONFIG, wiki Compliance-Configuration                              | 08 and CALCULATIONS were **correct**. **Added** to these two; the wiki also named a biannual period that does not exist. |
+| Sign-in provider status (#5793)                                                                                                                | 08                                                                            | **Correct already**; the section list is now complete.                                                                   |
+| Returning members, Leaving Members, ranks counting as positions, retired ranks (batch 3)                                                       | 01, 08, 17, wiki Role-System                                                  | **Wrong:** 01 said a member with more access than the officer cannot be brought back. **Corrected.**                     |
+| Shift changes, swaps, checks and close-out (#5594, #5747)                                                                                      | 03, 06, wikis Module-Scheduling, Module-Apparatus                             | **Wrong** on early check-out, time off on a started shift, and what an intact seal clears. **Corrected.**                |
+| Training screens, programs, certificates, waivers (#5755)                                                                                      | 02, TRAINING_PROGRAMS, training-compliance-calculations, wiki Module-Training | **Wrong:** a passed deadline needs a new one to reopen; an export carries no linked courses. **Corrected.**              |
+| Inventory: reminders, reorders, bulk issue, planner, labels (#5755)                                                                            | 05, INVENTORY_MODULE, MEDICAL_SUPPLIES_MODULE, LABEL_PRINTING_MODULE, wikis   | **Wrong:** 05 said reminders ignore issued stock and that a part-received order can be cancelled. **Corrected.**         |
+| Elections (#5661)                                                                                                                              | 14, wiki Module-Elections                                                     | **Added:** extending an election moves unused links; an election with nothing to vote on cannot open.                    |
+| Store (#5616)                                                                                                                                  | 18                                                                            | **Added:** export and tick boxes follow the filters; payments apply by order number.                                     |
+| Forms, webhooks, campaigns, application documents (#5603, #5635)                                                                               | 07, 12, 16, PUBLIC_API_DOCUMENTATION                                          | **Wrong:** a campaign address can be edited until first listed. **Corrected.**                                           |
+| Unknown names in `backend/.env` stop startup (#5742)                                                                                           | wiki Installation                                                             | **Undocumented**; **added**.                                                                                             |
+| Videos and captures (#5783 – #5798)                                                                                                            | SCRIPT_CURRENCY, SCREENSHOT_CURRENCY                                          | Notes and cues in five scripts corrected.                                                                                |
+| Database retry timing (#5800), security reviews, dependency bumps                                                                              | —                                                                             | No guide change.                                                                                                         |
+
+**Found, not fixed:** seven items in `docs/KNOWN_LIMITATIONS.md` → "Found by the
+December 23 – 24 Documentation Pass". Four older entries there were marked
+resolved.
+
+**Screenshots:** 11 to replace, 9 to create, 6 to check. See
+[`training/SCREENSHOT_CURRENCY.md`](training/SCREENSHOT_CURRENCY.md).
+
 ## Change audit: December 22 – 23, 2026
 
 The 22 first-parent merges after `94e78513` (where the December 21 – 22 pass

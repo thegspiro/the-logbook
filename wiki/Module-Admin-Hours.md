@@ -466,7 +466,8 @@ it is finalized. Crediting admin hours as well counted the same hours twice
 wherever the two are added (the dashboard's My Hours, the annual compliance
 report's total). An event-type mapping for `training` is now refused when
 created or re-activated, one stored earlier is labelled **not in effect** on the
-settings screen, and finalizing a Training event removes the admin-hours entries
+settings screen (as is a mapping whose category is switched off, _2026-12-23_),
+and finalizing a Training event removes the admin-hours entries
 that event had written — approved ones included. Details and the entries this
 leaves behind are in `docs/KNOWN_LIMITATIONS.md`.
 
@@ -580,6 +581,8 @@ saying so (fixed 2026-12-06, #4998); and a retired category cannot be reactivate
   requirement. My Admin Hours and the member's profile show the lowered
   target and say what it was reduced from; a period spent entirely on leave
   reads **Excused**. A training waiver does not lower it.
+- **A member marked Exempt from Compliance has no admin hours requirement**
+  _(2026-12-23)_.
 - **"period ends" names the last day of the period,** not the day after: a
   year's requirement reads December 31, where it read January 1.
 - **An officer can correct an entry in a retired category.** The Pending

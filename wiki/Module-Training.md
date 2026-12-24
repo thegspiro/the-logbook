@@ -572,6 +572,8 @@ forecast print N/A where a requirement does not apply.
   row (Fire, EMS, Hazmat, Rescue, …); categories carry an optional
   `registry_code` for NREMT NCCR areas, and category-based compliance (NCCR
   hours, the compliance matrix) reads it.
+  Officers add, rename, retire and restore categories under **Settings & Data →
+  Categories** _(2026-12-23)_; a retired one keeps the training filed under it.
 - **Source.** `record_sources` labels a record by its provider, "Imported", or
   The Logbook, reading the `imported_source_records` ledger. Since 2026-11-15
   (#4344) both Training CSV importers (`POST /training/import/confirm` and
@@ -665,7 +667,7 @@ and never adopts a self-report's record at all; only the member's own check-in
 placeholder, or a record an earlier approved finalize of the same session
 wrote, is still taken over. The event writes its own record, and
 `flag_duplicate_credit` (`app/services/training_credit_duplicates.py`) pairs it
-with each completed record of the member's, outside a provider import, dated
+with each completed record of the member's, outside a provider sync, dated
 the event's day (department calendar or UTC) that names the same library course
 or has the same match key as the event's course name or title (case, spacing
 and punctuation ignored, nothing looser). Pairs are listed under **Records →
@@ -964,9 +966,11 @@ Pipelines can reset an enrolled member's accumulated progress for a new
 certification cycle. Officers reset a single requirement or a whole enrollment
 manually. A pipeline can also carry a stored recurring deadline (cycle length in
 months plus an optional fixed anchor date, e.g. NREMT's March 30) that
-auto-resets each enrollment when it passes — applied lazily on progress load
+auto-resets each enrollment when it passes (a cycle with a fixed date must be
+whole years) — applied lazily on progress load
 and by the daily 05:00 `recert_resets` scheduled task (also exposed as
-`POST /training/programs/recert/run-due`).
+`POST /training/programs/recert/run-due`). A reset also renews the target date:
+the next reset date, or the program's time limit again _(2026-12-23)_.
 
 ### Withdrawal
 
@@ -985,7 +989,7 @@ An enrollment past its `target_completion_date` moves to `expired`.
 | Transition           | Trigger                                                                                                                                                                                                               |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `active` → `expired` | **On read** — the progress endpoint transitions an overdue enrollment the moment anyone opens it (as `auto_reset_if_due` does) — and in the daily `enrollment_expiry` task (05:15), which covers records nobody opens |
-| `expired` → `active` | `POST /enrollments/{id}/reopen` (`training.manage`), with an optional new `target_completion_date`                                                                                                                    |
+| `expired` → `active` | `POST /enrollments/{id}/reopen` (`training.manage`), with a new `target_completion_date`; without one it is a 400 when the old date has passed _(2026-12-23)_                                                         |
 
 - Both the member and the training officers are notified on expiry.
 - Recertification treats `expired` as a renewable state.
@@ -1673,8 +1677,8 @@ the compliance row, which come from their own endpoints.
 - Program name and description, with the program's code and version beside the
   generated date
 - A four-cell strip: Structure (the stored `structure_type` — `sequential`,
-  `phases` or `flexible` — with underscores replaced by spaces, not
-  title-cased), Target Position, Time Limit and the enrolment count. The
+  `phases` or `flexible` — in words), Target Position, Time Limit and the
+  number of active and on-hold enrolments. The
   program's own status is not on the sheet
 - **Program Phases** — number, name, description, time limit and a count of the
   requirements in each phase

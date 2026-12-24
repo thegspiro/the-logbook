@@ -57,7 +57,7 @@ module's own manage permission rather than a blanket administrator gate:
 
 | Module           | Permission          | Additional                                                                                                                                                                                                            |
 | ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Members          | `members.manage`    | The queue and the screening-currency metric also require `medical_screening.view`                                                                                                                                     |
+| Members          | `members.manage`    | The queue's screening rows and the screening-currency metric also require `medical_screening.view`; stalled applications do not _(2026-12-23)_                                                                        |
 | Training         | `training.manage`   | Requires the `training` module                                                                                                                                                                                        |
 | Inventory        | `inventory.manage`  | Requires the `inventory` module. The **hub** additionally admits `inventory.check_manage` and the store grant, because it carries cards for those consoles — each card still resolves its own permission              |
 | Events           | `events.manage`     | —                                                                                                                                                                                                                     |
@@ -69,10 +69,11 @@ An inventory officer who cannot manage members has no business reading the
 member queue, and now cannot.
 
 **Medical screening is health information.** "Screening current" and the
-members queue both read it, and both were previously reachable with
-`members.manage` alone. A caller without `medical_screening.view` now sees the
+members queue's screening rows both read it, and both were previously reachable
+with `members.manage` alone. A caller without `medical_screening.view` now sees the
 metric rendered as **unknown** rather than omitted — an absent tile invites a
-second look, a stated unknown does not — and an empty queue.
+second look, a stated unknown does not — and no screening rows in the queue.
+Stalled applications still show _(2026-12-23)_.
 
 ## Edge cases worth knowing
 

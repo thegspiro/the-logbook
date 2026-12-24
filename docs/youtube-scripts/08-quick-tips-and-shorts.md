@@ -1505,6 +1505,11 @@ contents clear in one tap.]**
 **[0:32 — SCREEN: The previous check showing the bag three morphine short. The
 new check carries the shortfall forward and files as a failure.]**
 
+**[PRODUCTION NOTE — 2026-12-24. True only when the count is under the item's
+**Min to Pass** or critical minimum. A smaller shortfall passes and goes on the
+restock list. Keep the bag on screen under its minimum, or reword the line at
+the next re-record.]**
+
 > "So if the bag was three short at its last count, it's still three short, and
 > the check still fails. The numbers carry forward — nothing gets topped up
 > because a sticker was intact."
@@ -2150,6 +2155,10 @@ Member** dialog.]**
 
 > "Reactivate brings their profile, training and history back as they were — and
 > their old membership number, unless someone else holds it now."
+
+**[PRODUCTION NOTE — 2026-12-24. Still true, with one exception the line does
+not mention: if the member's old rank or positions gave more access than the
+officer has, they return without them, as a regular member.]**
 
 **[0:20 — SCREEN: **Continue prior service** and **Restart at zero**, the
 department's default marked; the **Return date**.]**
@@ -5550,7 +5559,7 @@ ballot": "Fire Chief: Dana Whitaker. Votes cannot be changed once cast…"
 > "Pick a name for Fire Chief, tap Cast Ballot, and confirm. A vote cannot be
 > changed."
 
-**[0:24 — SCREEN: "Ballot recorded. 1 vote(s) cast, 0 item(s) left open."
+**[0:24 — SCREEN: "Ballot recorded. 1 vote cast, 0 items left open."
 "You have already voted in this election." and the **Vote Receipt** hash.]**
 
 > "Your vote receipt shows just this once. Save it to check that your vote was
@@ -14589,6 +14598,10 @@ receipt when the store's payment receipts are on. Dismissing an applied
 payment is refused by `ignore_payment_event` ("An applied payment cannot be
 dismissed"), and the card hides both buttons once a payment is resolved.
 Needs **storefront.manage**.
+
+**[UPDATE — 2026-12-24. Applying an unmatched payment by order number now
+works: the box reads "Order number, e.g. ORD-2026-0042". The planned shot can
+be filmed at the next re-record; nothing in the published short is wrong.]**
 
 **[PRODUCTION NOTE — 2026-12-21, as filmed (`8hi-paypal-review-queue`). The
 planned shot of typing an order into an unmatched payment and applying it was

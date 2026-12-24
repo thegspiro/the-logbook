@@ -677,7 +677,8 @@ in either case.
 
 **The photo uploads as soon as you choose it.** There is no preview, no crop
 tool and no Save button. Crop the picture first if it needs cropping. The
-Logbook shrinks large photos to fit 512 × 512 pixels.
+Logbook shrinks large photos to fit 400 × 400 pixels, and a very detailed one
+a little further.
 
 To take a photo away, select the small **×** (**Remove photo**) on the corner
 of the picture.
@@ -729,6 +730,8 @@ editor on the page.
 - A contact can be saved without an email.
 - If a contact is missing a name, relationship or phone, The Logbook points
   this out before you save.
+- One contact is the primary one. Ticking the primary box on another contact clears
+  it from the first _(2026-12-23)_.
 
 ### Preferred Names
 
@@ -1110,7 +1113,7 @@ on screen.
 | `middleName`                                                                     |                                                                                                                                                                    |
 | `membershipNumber`                                                               | Must be unique. Leave blank to have one given when automatic numbering is on. The page's instructions name the next number, or say numbering is off _(2026-11-13)_ |
 | `username`                                                                       | Sign-in name. If blank, it is the part of the email before `@`                                                                                                     |
-| `dateOfBirth`, `joinDate`                                                        | Write dates as `YYYY-MM-DD` or `MM/DD/YYYY`                                                                                                                        |
+| `dateOfBirth`, `joinDate`                                                        | Write dates as `YYYY-MM-DD` or `MM/DD/YYYY`. A two-digit year is never read as a future birth date: `65` is 1965                                                   |
 | `street`, `city`, `state`, `zipCode`                                             | Put double quotes around any value that has a comma in it                                                                                                          |
 | `primaryPhone`, `secondaryPhone`                                                 |                                                                                                                                                                    |
 | `membershipType`                                                                 | `probationary`, `regular`, `life` or `administrative`. Blank imports as regular                                                                                    |
@@ -1148,7 +1151,7 @@ What is checked before anything is created:
 | Date format                                        | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
 | Field lengths                                      | `rank is 104 characters long; the limit is 100`                                                                                    |
 | Username at least 3 characters                     | Includes a username made from a short email, even if your file has no username column                                              |
-| Emergency contacts complete                        | Names both columns by number                                                                                                       |
+| Emergency contacts complete                        | Names the missing columns by number, even when the contact's name is the one missing                                               |
 | `role` matches a role that is set up               | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
 | No rank on an administrative member _(2026-11-13)_ | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |
 | Duplicates **inside the file**                     | `email "…" is already used on line 14 of this file`                                                                                |
@@ -1279,6 +1282,9 @@ Service History, or correct the stint's end date if that is what is wrong.
 **Emergency contacts** can be saved without an email. A contact missing its
 name, relationship or phone number is pointed out on the page before you save.
 
+**Exempt from Compliance** leaves the member out of compliance everywhere,
+including admin hours: they have no hours requirement to meet _(2026-12-23)_.
+
 **Changing a rank asks you to confirm it's you.** Saving a rank change
 opens **Confirm it's you** (so does adding or removing a position with
 **Manage Positions**). If you
@@ -1322,7 +1328,9 @@ dropped members."
 
 - **Reset Password** lists the password rules as you type. If the password
   breaks a rule, it says "Password does not meet every rule listed below". On
-  success it confirms, for example "Password reset for Casey Newhire".
+  success it confirms, for example "Password reset for Casey Newhire". The
+  member gets a notice in the bell and by email, and any reset link already
+  sent to them stops working _(2026-12-23)_.
 - **Manage Members** (a position's member list) saves one member at a time,
   then reloads. If one change is refused, the dialog stays open and names it,
   for example "1 of 2 changes saved. Not saved — Ian Two: …", with the reason.
@@ -1446,7 +1454,8 @@ There is no delete button on the profile or the Admin Edit page.
 - event attendance records;
 - shift assignments;
 - the files on their training submissions, training records and attendance
-  waiver documents _(2026-11-17)_;
+  waiver documents _(2026-11-17)_, and the evidence files on their knowledge
+  tests _(2026-12-23)_;
 - their applicant record, if they joined through the membership pipeline,
   with its documents, interviews, notes and form answers _(2026-11-21)_. The
   dialog lists it as **Applicant record, with its documents and form
@@ -1507,7 +1516,9 @@ audit event. Past and in-progress shifts are untouched.
 **To reactivate an archived member:** on **Members**, choose **Archived** in
 the status filter and select **Reactivate** on the row. Or open the member's
 profile and select their status. In Members Administration, archived and
-dropped members are on the **Former Members** page, not Member Management.
+dropped members are on the **Former Members** page, not Member Management. If
+their old access went beyond yours, they come back without it; see
+[A returning member's old access](#former-members-who-rejoin).
 
 > **What if a dropped member never becomes archived?** If they held
 > department property, a departure clearance is opened for them, and they stay
@@ -2428,6 +2439,11 @@ history records the move with the reason "Follows membership type". A status
 you set by hand in this dialog holds until the membership status is next
 changed.
 
+**Coming back while still on probation** _(2026-12-23)_. When you return a
+member to **Active** from leave, inactive, suspended, retired, dropped or
+archived, and their **Membership status** is still Probationary, they come back
+as **Probationary**. To end the probation, change their Membership status.
+
 **Archived is not in the list.** A dropped member is archived automatically
 once their property is returned and their departure clearance is completed.
 For an archived member, the status badge opens a **Reactivate Member** dialog
@@ -2453,7 +2469,9 @@ picking a refused one shows an error that lists the statuses you can choose.
 **Dropping a member.** When you choose either Dropped status, the dialog
 says: _"Dropping a member creates a property return report and may send an
 email notification."_ Both happen automatically. The dialog has no other
-options for them.
+options for them. If the letter fails, the drop still stands and a red message
+says _"The status was changed, but the property return letter could not be
+created or emailed. Contact the member about their department property."_
 
 **Previewing what they would return.** Before dropping a member, select
 **Preview property return** under **Status** on their profile (members.manage
@@ -2490,8 +2508,13 @@ cannot be undone.
 3. Select **Undo drop**, then confirm. The Logbook asks for your password or
    authenticator code if you have not given it recently.
 
-You cannot undo the drop of, or reactivate, a member whose access goes beyond
-your own _(2026-12-22)_. Changing a member's status has the same rule.
+You cannot undo the drop of a member whose access goes beyond your own
+_(2026-12-22)_. Changing a current member's status has the same rule. Bringing
+back someone who really left is different: see
+[A returning member's old access](#former-members-who-rejoin).
+
+If you restore a member as Active and their Membership status is still
+Probationary, they come back as Probationary, and the message says so.
 
 The member goes back as if the drop never happened. Their length of service
 carries on with no gap. This works even on the day of the drop.
@@ -2775,7 +2798,7 @@ Email Templates → Training & Certifications**.
 > **Correcting a leave.** On the **Active Waivers** tab, a leave has **Edit**
 > next to **Deactivate**. You can change the start date, end date (or
 > **Permanent**) and reason. Select **Save leave**. The linked training
-> waiver's dates change to match. Check the dates carefully: a changed date
+> waiver's dates and reason change to match. Check the dates carefully: a changed date
 > changes the member's compliance from the next check. If the new dates cover
 > more days, the member is also taken off any shifts on those days, as when a
 > leave is created, and so is a member whose ended leave you switch back on
@@ -2787,7 +2810,7 @@ When you create a leave with **Training Requirements** ticked, The Logbook
 **also creates a matching training waiver** with the same dates. This means:
 
 - You do not need to create a separate training waiver.
-- If you change the leave's dates, the training waiver's dates change too.
+- If you change the leave's dates or reason, the training waiver changes too.
 - If you deactivate the leave, the training waiver is deactivated too.
 - The training waiver cannot be changed or deactivated on its own
   _(2026-11-30)_. Change or end the leave instead; the Waivers page lists the
@@ -3295,6 +3318,15 @@ The dialog also asks for:
   previous service**. This is estimated from their last status change. Correct
   it if you know the real date.
 
+**A returning member's old access** _(2026-12-23)_. You can bring back a former
+member whose rank and positions had more access than yours, such as a former
+chief. They come back as a regular member: their old rank and positions are
+removed, and only the **Member** position is kept. The dialog warns you: _"If
+their old rank or roles had more access than yours, they come back as a regular
+member without them."_ Afterwards a message says they were removed. Someone who
+holds that access can give the rank and positions back. If your own access
+already covers theirs, they return as they were.
+
 **The return date must be after the last day of previous service**
 _(2026-12-06)_. A member who left today cannot come back today: under
 **Return date** the dialog says _"There is no valid return date yet. The
@@ -3720,9 +3752,10 @@ Members**, open to every member.
 - Remove every list and the board shows one list of all members, open to
   everyone.
 
-If a rank or position a list uses is later deleted, it stays ticked on the
-list, marked "(no longer offered)" for a rank or "A position that was removed",
-so you can untick it. Renaming a rank's code carries the lists along with it.
+If a rank a list uses is later retired, or a position is deleted, it stays
+ticked on the list, marked "(no longer offered)" for a rank or "A position that
+was removed", so you can untick it. A rank cannot be deleted while a list uses
+it _(2026-12-23)_. Renaming a rank's code carries the lists along with it.
 
 ![Hours Board settings, Lists: All Members and Firefighters shown to every member, an Officers list set to Leadership only with the Captain and Lieutenant ranks ticked, and the Add list button](./images/01-111-hours-board-lists.png)
 

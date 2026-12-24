@@ -5,6 +5,55 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 23 – 24, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-23--24-2026).
+Before upgrading, read
+[`docs/UPGRADING.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md):
+one kind of duplicate dues record stops the upgrade until the treasurer settles
+it.
+
+- **Private meetings.** The event form now asks where the final minutes
+  publish: nowhere (the default), the members' library, the public page, or
+  both. Members who are not invited see only a **Private meeting** block for the
+  room. These meetings no longer count toward voting attendance. See
+  [Events](Module-Events).
+- **Event check-in codes change every minute.** Show the code on a screen; a
+  printed one stops working.
+- **Reimbursement requests.** A type can ask for a service commitment and say
+  what a member repays if they leave early. The finance office is emailed and
+  records the repayment. A type can also name a training course, which goes on
+  the member's record as scheduled when the request is approved. See
+  [Finance](Module-Finance).
+- **Dues and clinic bills.** A treasurer can mark a member's dues exempt, and
+  one dues schedule can bill each period. **Screening Invoices** matches a
+  clinic's bill to the visits it covers.
+- **Leave of absence lowers admin hours targets**, as it does for training. See
+  [Admin Hours](Module-Admin-Hours).
+- **Members.** Officers can bring back a former member who had more access than
+  they do; the member returns without the old rank and positions. Ranks can be
+  retired. The Chief and the President can assign most other offices. See
+  [Roles](Role-System).
+- **Settings → Authentication** now shows whether the server is set up for
+  Google, Microsoft or Authentik sign-in. The old boxes for keys are gone.
+- **Critical security alerts are emailed** as they are raised.
+- **Inventory.** Low-stock emails go out when something changes, not every day.
+  Return reminders now include issued uniforms. The quartermaster is emailed
+  about new gear requests. End a part-delivered order with **Close short**.
+- **Scheduling.** Dashboard staffing tiles open a filtered list with a **Clear**
+  button. Members are told when they are taken off a shift. An intact seal also
+  clears a bag's **Present** and **Function** lines. See
+  [Scheduling](Module-Scheduling).
+- **Training.** There is a **Categories** screen for training categories.
+  Certificate reminders are retried, and start again when the expiry date
+  changes. See [Training](Module-Training).
+- **Videos.** Series for treasurers, historians, event managers, quartermasters,
+  inventory managers and others are filmed; many older guides were filmed again.
+
+**Screenshots:** 11 need replacing, 9 are needed and 6 need checking; see
+[`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 22 – 23, 2026
 
 The engineering audit is

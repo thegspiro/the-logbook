@@ -74,8 +74,8 @@ four to the baseline.
 | Position (slug)                                                           | Priority | What it manages beyond the baseline                                                                                                                                                                                               |
 | ------------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **IT Manager** (`it_manager`)                                             | 100      | `*` — every permission. The System Owner position held by whoever sets up the platform                                                                                                                                            |
-| **Chief** (`fire_chief`)                                                  | 95       | Full operational and administrative authority: members, positions, organization settings, security, member evaluations, juvenile firesetter cases and most modules; not finance, medical screening or history records             |
-| **President** (`president`)                                               | 95       | Full administrative authority: members, positions, organization settings, security and most modules; not finance, member evaluations, medical screening, history records or juvenile firesetter cases                             |
+| **Chief** (`fire_chief`)                                                  | 95       | Full operational and administrative authority: members, positions, organization settings, security, member evaluations, juvenile firesetter cases and most modules; not finance management or medical screening records           |
+| **President** (`president`)                                               | 95       | Full administrative authority: members, positions, organization settings, security and most modules; not finance, member evaluations, medical screening or juvenile firesetter cases                                              |
 | **Deputy Chief** (`deputy_chief`)                                         | 90       | Members and position assignment, training, compliance, scheduling, inventory, apparatus, facilities, events, elections, fundraising, integrations, short links; not positions or organization settings                            |
 | **Assistant Chief** (`assistant_chief`)                                   | 85       | As Deputy Chief, without elections, fundraising, integrations or deletes on apparatus, facilities, events and locations                                                                                                           |
 | **Quartermaster** (`quartermaster`)                                       | 85       | Gear, uniforms, medical supplies, equipment checklists, storefront                                                                                                                                                                |
@@ -150,9 +150,23 @@ the database through the seeded positions, so **changing a seeded grant needs a
 migration, not just a registry edit**: see
 [docs/rules/migrations.md](https://github.com/thegspiro/the-logbook/blob/main/docs/rules/migrations.md#a-seeded-rank-grant-reaches-the-database-through-a-position).
 
+**A rank also counts as holding its mirror position** _(2026-12-23)_.
+`app/utils/held_positions.py` is the one answer to "which positions does this
+member hold", rank included. Leave, waiver and exception decisions, officer
+notices, letters, the officer list, the organization chart, budget ownership,
+message audiences and gear rules all use it. It grants no new access, because
+the mirror carries the rank's own permissions. A department's own position that
+happens to share the name does not count.
+
+**A rank can be retired** _(2026-12-23)_ under **Members Administration →
+Settings → Operational Ranks**. Nobody new can be given it; members who hold it
+keep it and its permissions. A rank cannot be deleted while a member, an org
+chart seat, a training requirement, an inventory plan or an Hours Board list
+names it.
+
 ## Permission catalogue
 
-The registry (`ALL_PERMISSIONS`) holds 141 permissions. The categories are the
+The registry (`ALL_PERMISSIONS`) holds 142 permissions. The categories are the
 groups the Role Management screen shows.
 
 | Category                                   | Permission                           | Description                                                                                  |
@@ -407,6 +421,13 @@ Member position can be removed only from an archived member.
 The same ceiling applies to taking a position apart _(2026-12-22, ORU2-34)_:
 deleting a custom position, renaming it, or removing it from a member is
 refused when it carries permissions the person doing it does not hold.
+
+**A former member who comes back is the exception** _(2026-12-23)_. Reactivating
+an archived member, or returning a dropped or retired one to service, is
+allowed even when their old rank and positions reach beyond the officer's own
+permissions. The rank and every position but **Member** are removed as they
+return, and the audit log records it as `member_access_removed_on_return`.
+Undoing a drop keeps the ceiling and is refused.
 
 ### Editing positions
 

@@ -172,7 +172,10 @@ profile see no change.
   come from one `matching_profiles` list, so admin hours honour grading's
   `junior` membership-type option. Before, `get_user_hours_compliance` matched
   profiles itself and ignored it, so a junior member graded under a junior
-  profile took a probationary profile's admin-hours targets.
+  profile took a probationary profile's admin-hours targets. Each target is per year
+  or per quarter (`annual` or `quarterly`; nothing else is accepted since
+  2026-12-23), and a leave of absence lowers it by `leave_month_rule`
+  _(2026-12-24)_; a training waiver does not.
 - **Optional requirements are shown, never graded** _(owner decision
   2026-11-21)_. The matched profile's `optional_requirement_ids` that apply to
   the member (`requirement_applies_to_user`) are listed on My Training and on
