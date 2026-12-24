@@ -20,6 +20,7 @@ import type { Location } from '../services/api';
 import type { UserWithRoles } from '../types/role';
 import type { UserProfileUpdate, EmergencyContact } from '../types/user';
 import { useRanks } from '../hooks/useRanks';
+import { RankOptions } from '../components/RankOptions';
 import { withStoredOption } from '../utils/storedOption';
 import { ADMINISTRATIVE_RANK_HINT, canonicalMemberStatus, effectiveMemberClass } from '../utils/membership';
 import { blankToNull } from '../utils/formValues';
@@ -752,11 +753,10 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
                     disabled={saving || isAdministrative}
                   >
                     <option value="">Select Rank</option>
-                    {withStoredOption(rankOptions, initialForm?.rank, formatRank(initialForm?.rank)).map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
-                      </option>
-                    ))}
+                    <RankOptions
+                      options={withStoredOption(rankOptions, initialForm?.rank, formatRank(initialForm?.rank))}
+                      held={initialForm?.rank}
+                    />
                   </select>
                 )}
               </FormField>

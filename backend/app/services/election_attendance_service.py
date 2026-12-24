@@ -20,7 +20,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.event_audience import INCLUDE_RESTRICTED, PRIVATE_MEETING_TITLE
+from app.core.event_audience import INCLUDE_RESTRICTED, not_from_restricted_event
 from app.models.election import Election
 from app.models.meeting import Meeting, MeetingAttendee
 from app.models.user import (
@@ -30,7 +30,6 @@ from app.models.user import (
     User,
 )
 from app.services.election_service import ElectionService
-from app.services.event_audience_service import hidden_event_ids
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.membership_tier_service import (
     AttendanceTally,
@@ -80,12 +79,14 @@ class ElectionAttendanceService:
             Meeting.organization_id == organization_id,
             Meeting.meeting_date >= start,
             Meeting.meeting_date <= end,
+            # The voting check leaves restricted meetings out, so this page
+            # does too (owner decision, 2026-12-19).
+            not_from_restricted_event(Meeting.event_id),
         )
         if meeting_types:
             query = query.where(Meeting.meeting_type.in_(list(meeting_types)))
-        # Every meeting counts toward the figures whoever reads them, so they
-        # match the voting check beside them; a restricted meeting's title is
-        # masked where a row is shown (``member_meetings``).
+        # The rest count toward the figures whoever reads them, so they match
+        # the voting check beside them.
         result = await self.db.execute(
             query.order_by(
                 Meeting.meeting_date.desc(), Meeting.title
@@ -279,7 +280,6 @@ class ElectionAttendanceService:
             )
             names = {str(u.id): u.display_name for u in result.scalars().all()}
 
-        hidden = await hidden_event_ids(self.db, (m.event_id for m in meetings))
         rows = []
         for meeting in meetings:
             mid = str(meeting.id)
@@ -300,11 +300,7 @@ class ElectionAttendanceService:
             rows.append(
                 {
                     "meeting_id": mid,
-                    "title": (
-                        PRIVATE_MEETING_TITLE
-                        if str(meeting.event_id) in hidden
-                        else meeting.title
-                    ),
+                    "title": meeting.title,
                     "meeting_type": getattr(
                         meeting.meeting_type, "value", meeting.meeting_type
                     ),

@@ -206,6 +206,7 @@ const request: ReimbursementRequestRecord = {
   completionQuestions: [{ label: 'Passed the course', kind: 'yes_no', required: true, proof_required: true }],
   missingProof: [],
   canClaim: false,
+  completionPastDue: false,
   canVerify: true,
   canExtendDeadline: false,
   payouts: [

@@ -869,6 +869,25 @@ class EventTemplate(Base):
         String(500), nullable=True
     )
 
+    # The rest of what an event made from the template opens with, each in the
+    # shape Event keeps it. Member types only while the template is mandatory,
+    # where NULL is every member; NULL answers are the default pair; the
+    # pipeline follow-up only while guests can sign in
+    # (EventService._settle_template_event_settings).
+    custom_category: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    mandatory_membership_types: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True
+    )
+    allowed_rsvp_statuses: Mapped[Optional[list[str]]] = mapped_column(
+        JSON, nullable=True
+    )
+    allow_guest_check_in: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    guest_check_in_creates_prospect: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+
     # Metadata
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"

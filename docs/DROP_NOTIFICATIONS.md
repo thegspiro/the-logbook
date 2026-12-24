@@ -263,12 +263,12 @@ that it was delivered.
 
 ### Email Not Sending At All
 
-| Check                   | How                                                            |
-| ----------------------- | -------------------------------------------------------------- |
-| Email enabled globally? | Check `EMAIL_ENABLED` environment variable                     |
-| Org email enabled?      | `organization.settings.email_service.enabled`                  |
-| Email configured?       | Run the test under **Organization Settings → Email**           |
-| Check logs              | `docker logs the-logbook-backend-1 --tail 100` for SMTP errors |
+| Check                   | How                                                      |
+| ----------------------- | -------------------------------------------------------- |
+| Email enabled globally? | Check `EMAIL_ENABLED` environment variable               |
+| Org email enabled?      | `organization.settings.email_service.enabled`            |
+| Email configured?       | Run the test under **Organization Settings → Email**     |
+| Check logs              | `docker compose logs --tail 100 backend` for SMTP errors |
 
 ---
 

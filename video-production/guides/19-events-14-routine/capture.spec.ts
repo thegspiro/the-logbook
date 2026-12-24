@@ -184,7 +184,7 @@ test(`capture ${ID}`, async ({ page }) => {
         await settle(page);
         await page.waitForTimeout(2000);
         await more(page, 'Remind Non-respondents');
-        await toast(page, 'reminder(s) queued').waitFor();
+        await toast(page, /\d+ reminders sent/).waitFor();
         expect(dept.sent('POST evt-quiet/send-reminders')).toEqual([{ reminder_type: 'non_respondents' }]);
       },
       async () => {

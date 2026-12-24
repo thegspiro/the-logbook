@@ -389,3 +389,107 @@ class TestEditingATemplate:
         created = await bench.create()
         response = await bench.patch(created.json()["id"], {"attendance_mode": None})
         assert response.status_code == 400, response.text
+
+
+# The event settings a template left out until 2026-12-24: an event made from
+# it opened without them. Same bench, unrelated to the audience above.
+SETTINGS = {
+    "custom_category": "open_house",
+    "is_mandatory": True,
+    "mandatory_membership_types": ["probationary", "active"],
+    "allowed_rsvp_statuses": ["going", "maybe"],
+    "allow_guest_check_in": True,
+    "guest_check_in_creates_prospect": True,
+}
+
+
+class TestCreatingWithEventSettings:
+    async def test_keeps_every_setting(self, bench: _Bench) -> None:
+        response = await bench.create(**SETTINGS)
+        assert response.status_code == 201, response.text
+        template_id = response.json()["id"]
+        read = (await bench.client.get(f"/events/templates/{template_id}")).json()
+        assert {key: read[key] for key in SETTINGS} == SETTINGS
+
+    async def test_a_template_without_them_reads_as_before(self, bench: _Bench) -> None:
+        body = (await bench.create()).json()
+        assert body["custom_category"] is None
+        assert body["mandatory_membership_types"] is None
+        assert body["allowed_rsvp_statuses"] is None
+        assert body["allow_guest_check_in"] is False
+        assert body["guest_check_in_creates_prospect"] is False
+
+    async def test_an_optional_template_keeps_no_member_types(
+        self, bench: _Bench
+    ) -> None:
+        body = (await bench.create(mandatory_membership_types=["active"])).json()
+        assert body["mandatory_membership_types"] is None
+
+    async def test_no_pipeline_follow_up_without_guest_sign_in(
+        self, bench: _Bench
+    ) -> None:
+        body = (await bench.create(guest_check_in_creates_prospect=True)).json()
+        assert body["guest_check_in_creates_prospect"] is False
+
+    async def test_blank_and_empty_values_store_nothing(self, bench: _Bench) -> None:
+        response = await bench.create(
+            custom_category="  ",
+            is_mandatory=True,
+            mandatory_membership_types=[],
+            allowed_rsvp_statuses=[],
+        )
+        assert response.status_code == 201, response.text
+        row = await bench.stored(response.json()["id"])
+        assert row.custom_category is None
+        assert row.mandatory_membership_types is None
+        assert row.allowed_rsvp_statuses is None
+
+    async def test_an_answer_no_member_can_pick_is_refused(self, bench: _Bench) -> None:
+        response = await bench.create(allowed_rsvp_statuses=["going", "waitlisted"])
+        assert response.status_code == 422, response.text
+        assert await bench.count() == 0
+
+
+class TestEditingEventSettings:
+    async def _saved(self, bench: _Bench) -> str:
+        return (await bench.create(**SETTINGS)).json()["id"]
+
+    async def test_a_rename_leaves_them_alone(self, bench: _Bench) -> None:
+        template_id = await self._saved(bench)
+        body = (await bench.patch(template_id, {"name": "Renamed"})).json()
+        assert {key: body[key] for key in SETTINGS} == SETTINGS
+
+    async def test_null_clears_the_optional_ones(self, bench: _Bench) -> None:
+        template_id = await self._saved(bench)
+        cleared = {
+            "custom_category": None,
+            "mandatory_membership_types": None,
+            "allowed_rsvp_statuses": None,
+        }
+        response = await bench.patch(template_id, cleared)
+        assert response.status_code == 200, response.text
+        body = response.json()
+        assert {key: body[key] for key in cleared} == cleared
+        assert body["is_mandatory"] is True
+
+    async def test_no_longer_mandatory_drops_the_member_types(
+        self, bench: _Bench
+    ) -> None:
+        template_id = await self._saved(bench)
+        response = await bench.patch(template_id, {"is_mandatory": False})
+        assert response.json()["mandatory_membership_types"] is None
+        # Mandatory again is mandatory for everyone, not for the old types.
+        response = await bench.patch(template_id, {"is_mandatory": True})
+        assert response.json()["mandatory_membership_types"] is None
+
+    async def test_guest_sign_in_off_drops_the_pipeline_follow_up(
+        self, bench: _Bench
+    ) -> None:
+        template_id = await self._saved(bench)
+        response = await bench.patch(template_id, {"allow_guest_check_in": False})
+        assert response.json()["guest_check_in_creates_prospect"] is False
+
+    async def test_a_switch_cannot_be_cleared(self, bench: _Bench) -> None:
+        template_id = await self._saved(bench)
+        response = await bench.patch(template_id, {"allow_guest_check_in": None})
+        assert response.status_code == 400, response.text

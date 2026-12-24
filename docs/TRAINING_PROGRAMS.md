@@ -148,13 +148,13 @@ Members are enrolled in training programs to track their progress toward complet
   and Fire Department Safety Officer (1521)
 - **Pro Board**: Firefighter I/II, Driver/Operator, Fire Officer I/II, HazMat Ops, Instructor
 - **NREMT by provider level** — separate, individually-importable registries so a
-  department imports only the level(s) it staffs, each with the level's national
-  recertification component (NCCR hours by topic area) plus the appropriate
-  life-support certifications:
-  - **EMR** — NREMR national component + CPR/BLS
-  - **EMT** — NREMT national component + CPR/BLS + PHTLS
-  - **Advanced EMT (AEMT / EMT-A)** — NRAEMT national component + BLS/ACLS/PALS/PHTLS
-  - **Paramedic** — NRP national component + BLS/ACLS/PALS/PHTLS
+  department imports only the level(s) it staffs, each with the level's
+  National Registry recertification hours (half of them set by topic area, the
+  NCCR) plus the appropriate life-support certifications:
+  - **EMR** — 16 recertification hours + CPR/BLS
+  - **EMT** — 40 recertification hours + CPR/BLS + PHTLS
+  - **Advanced EMT (AEMT / EMT-A)** — 50 recertification hours + BLS/ACLS/PALS/PHTLS
+  - **Paramedic** — 60 recertification hours + BLS/ACLS/PALS/PHTLS
 - One-click import of registry requirements
 - Department can customize imported requirements
 

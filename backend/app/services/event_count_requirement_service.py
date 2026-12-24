@@ -31,13 +31,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.event_audience import INCLUDE_RESTRICTED, PRIVATE_MEETING_TITLE
+from app.core.event_audience import (
+    INCLUDE_RESTRICTED,
+    PRIVATE_MEETING_TITLE,
+    limited_viewer_id,
+)
 from app.models.compliance_config import ComplianceConfig, ComplianceProfile
 from app.models.event import Event, EventRSVP
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
@@ -51,6 +55,7 @@ from app.utils.event_count_requirements import (
     periods_overlapping,
     prorated_target,
 )
+from app.utils.held_positions import rank_position_ids
 from app.utils.org_timezone import (
     local_date,
     local_range_utc,
@@ -87,13 +92,15 @@ class MemberStanding:
 
 
 def event_count_profile(
-    member: User, profiles: Sequence[ComplianceProfile]
+    member: User,
+    profiles: Sequence[ComplianceProfile],
+    rank_positions: Mapping[str, str],
 ) -> Optional[ComplianceProfile]:
     """The profile a member's event count requirements come from.
 
     ``member.positions`` must be loaded.
     """
-    matched = matching_profiles(member, profiles)
+    matched = matching_profiles(member, profiles, rank_positions)
     if matched and matched[0].event_count_requirements:
         return matched[0]
     return next((p for p in matched if p.event_count_requirements), None)
@@ -185,6 +192,7 @@ class EventCountRequirementService:
             )
         ).all()
         hidden = await self._hidden_event_ids({str(r[1]) for r in rows})
+        viewer_id = limited_viewer_id()
         out: Dict[str, List[CountedEvent]] = {}
         seen: set[Tuple[str, str]] = set()
         for user_id, event_id, title, starts, kind, category in rows:
@@ -198,7 +206,14 @@ class EventCountRequirementService:
             out.setdefault(str(user_id), []).append(
                 CountedEvent(
                     event_id=str(event_id),
-                    title=(PRIVATE_MEETING_TITLE if str(event_id) in hidden else title),
+                    # A member's own history keeps the meeting's name, even
+                    # after they leave its audience (owner decision,
+                    # 2026-12-19); anyone else outside it sees the mask.
+                    title=(
+                        PRIVATE_MEETING_TITLE
+                        if str(event_id) in hidden and str(user_id) != viewer_id
+                        else title
+                    ),
                     start_datetime=starts,
                     event_type=str(getattr(kind, "value", kind)),
                     custom_category=category,
@@ -271,12 +286,13 @@ class EventCountRequirementService:
         then the order of ``members``.
         """
         profiles = await self._profiles(organization_id)
+        rank_positions = await rank_position_ids(self.db, organization_id)
         if members is None:
             members = await self._current_members(organization_id)
         by_profile: Dict[str, List[User]] = {}
         owners: Dict[str, ComplianceProfile] = {}
         for member in members:
-            profile = event_count_profile(member, profiles)
+            profile = event_count_profile(member, profiles, rank_positions)
             if profile is not None:
                 by_profile.setdefault(profile.id, []).append(member)
                 owners[profile.id] = profile

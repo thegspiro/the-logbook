@@ -51,6 +51,7 @@ const bill = (scheduleId: string): MemberDues[] =>
     id: `dues-${userId}`,
     organizationId: 'org-oakville',
     duesScheduleId: scheduleId,
+    billingPeriod: '2026',
     userId,
     memberName,
     amountDue: usd(DUES),

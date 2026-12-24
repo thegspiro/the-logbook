@@ -30,7 +30,7 @@
     },
     {
       "id": "tick",
-      "say": "On a shift, tick Rescue Swimmer training seat. The shift now says a Rescue Swimmer trainer is needed.",
+      "say": "On a shift, tick Rescue Swimmer training seat. The trainee takes the truck's spare seat, and the shift says a trainer is needed.",
       "caption": "Rescue Swimmer trainer needed"
     },
     {

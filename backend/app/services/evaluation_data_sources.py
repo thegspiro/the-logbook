@@ -75,6 +75,18 @@ DATA_SOURCES: tuple[DataSource, ...] = (
         "Business meetings attended out of those held.",
     ),
     DataSource(
+        "events.restricted_meetings",
+        "Private meetings attended",
+        "list",
+        "meetings",
+        "Private meetings the member was invited to and how many they "
+        "attended, one line per audience named after its positions (for "
+        "example Board of Trustees meetings attended: 9 of 10). A date the "
+        "member was removed from is left out; one they attended counts even "
+        "after they leave the audience. These meetings are not part of "
+        "Business meeting attendance.",
+    ),
+    DataSource(
         "events.attended_count",
         "Events attended",
         "count",

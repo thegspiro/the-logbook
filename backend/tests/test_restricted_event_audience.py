@@ -781,9 +781,11 @@ class TestATrainingSessionFollowsItsEvent:
 
 class TestAttendanceCreditOutlivesTheAudience:
     """A member who attended a restricted meeting and then left its audience
-    keeps the credit; only the meeting's name is held back from them."""
+    keeps the credit, and sees the meeting in their own history (owner
+    decision, 2026-12-19). Anyone else outside the audience sees only
+    "Private meeting"."""
 
-    async def test_the_count_stays_and_the_title_is_hidden(self, db_session):
+    async def _attended_three(self, db_session):
         from tests.test_event_count_requirement_service import (
             OUTREACH,
             _at,
@@ -807,12 +809,32 @@ class TestAttendanceCreditOutlivesTheAudience:
                 is_restricted=True,
             )
             await _rsvp(db_session, org, meeting, member, checked_in=True)
+        return org, member, _progress
+
+    async def test_the_member_keeps_the_count_and_the_titles(self, db_session):
+        org, member, _progress = await self._attended_three(db_session)
 
         with as_viewer(_caller(org.id, member.id)):
             [progress] = await _progress(db_session, org, member)
 
         assert progress.attended_count == 3
         assert progress.status == "met"
+        assert {e.title for e in progress.events} == {
+            f"{BOARD_MEETING} {day}" for day in (1, 2, 3)
+        }
+
+    async def test_an_officer_outside_it_sees_the_count_not_the_titles(
+        self, db_session
+    ):
+        from tests.test_event_count_requirement_service import _member
+
+        org, member, _progress = await self._attended_three(db_session)
+        officer = await _member(db_session, org)
+
+        with as_viewer(_caller(org.id, officer.id)):
+            [progress] = await _progress(db_session, org, member)
+
+        assert progress.attended_count == 3
         assert {e.title for e in progress.events} == {PRIVATE_MEETING_TITLE}
 
 
@@ -1898,10 +1920,9 @@ class TestAdminHoursHideRestrictedTitles:
         assert PRIVATE_MEETING_TITLE in text
         assert OPEN_DRILL in text
 
-    async def test_a_member_taken_out_of_the_audience_sees_no_title_in_their_own_hours(
+    async def test_a_member_taken_out_of_the_audience_still_sees_their_own_hours(
         self, db_session, department
     ):
-        from app.core.event_audience import PRIVATE_MEETING_TITLE
         from app.services.admin_hours_service import AdminHoursService
 
         await _board_hours(db_session, department)
@@ -1916,13 +1937,16 @@ class TestAdminHoursHideRestrictedTitles:
         )
         await db_session.flush()
 
-        with as_viewer(_caller(department.org_id, trustee)):
-            entries, _ = await AdminHoursService(db_session).list_my_entries(
-                trustee, department.org_id
-            )
+        caller = _caller(department.org_id, trustee, ["admin_hours.manage"])
+        service = AdminHoursService(db_session)
+        with as_viewer(caller):
+            mine, _ = await service.list_my_entries(trustee, department.org_id)
+            everyone, _ = await service.list_all_entries(department.org_id)
 
-        assert BOARD_MEETING not in {e["description"] for e in entries}
-        assert PRIVATE_MEETING_TITLE in {e["description"] for e in entries}
+        for entries in (mine, everyone):
+            (board,) = [e for e in entries if e["source_event_id"]]
+            assert board["description"] == BOARD_MEETING
+            assert board["source_event_name"] == BOARD_MEETING
 
 
 class TestHeldSessionsIgnoreWhoIsReading:
@@ -2198,14 +2222,17 @@ class TestDeletingKeepsWaiverRequestsPrivate:
             )
 
 
-class TestVotingAttendanceIgnoresWhoIsReading:
-    async def test_an_outsider_reads_the_same_percentage(self, db_session, department):
+class TestVotingAttendanceLeavesRestrictedMeetingsOut:
+    """Restricted meetings stay out of every voting-attendance count, held and
+    attended alike (owner decision, 2026-12-19), whoever is reading."""
+
+    async def test_the_board_meeting_counts_for_no_reader(self, db_session, department):
         from app.models.meeting import Meeting, MeetingAttendee, MeetingType
         from app.services.membership_tier_service import MembershipTierService
 
         linked = await _board_minutes(db_session, department)
-        # An open meeting the trustee missed, so the board meeting they
-        # attended is what lifts them from 0% to 50%.
+        # An open meeting the trustee missed. Counting the board meeting they
+        # attended would lift them from 0% to 50%.
         db_session.add(
             Meeting(
                 organization_id=department.org_id,
@@ -2234,8 +2261,34 @@ class TestVotingAttendanceIgnoresWhoIsReading:
                 department.people["trustee"], department.org_id
             )
 
-        assert unseen == 50.0
+        assert unseen == 0.0
         assert read_by_outsider == unseen
+
+    async def test_a_department_with_only_board_meetings_held_none(
+        self, db_session, department
+    ):
+        from app.models.meeting import MeetingAttendee
+        from app.services.membership_tier_service import MembershipTierService
+
+        linked = await _board_minutes(db_session, department)
+        db_session.add(
+            MeetingAttendee(
+                organization_id=department.org_id,
+                meeting_id=linked.record.id,
+                user_id=department.people["outsider"],
+                present=False,
+            )
+        )
+        await db_session.flush()
+
+        # No meeting held counts as full attendance, so missing the board
+        # meeting does not take an outsider's vote away.
+        assert (
+            await MembershipTierService(db_session).get_meeting_attendance_pct(
+                department.people["outsider"], department.org_id
+            )
+            == 100.0
+        )
 
 
 class TestCohortClassesFollowTheirEvent:
@@ -2418,7 +2471,8 @@ class TestPetitionDecisionsStayWithTheAudience:
 
 class TestEvaluationAttendanceIgnoresWhoIsReading:
     """An evaluation snapshot is stored and shown to every reviewer, so the
-    person refreshing it must not change what it says."""
+    person refreshing it must not change what it says. Its general meeting
+    figure leaves restricted meetings out, as the voting check does."""
 
     async def test_meeting_attendance(self, db_session, department):
         from app.models.meeting import Meeting, MeetingAttendee, MeetingType
@@ -2457,8 +2511,8 @@ class TestEvaluationAttendanceIgnoresWhoIsReading:
                 department.org_id, member, coverage
             )
 
-        assert unseen["attended"] == 1
-        assert unseen["held"] == 2
+        assert unseen["attended"] == 0
+        assert unseen["held"] == 1
         assert read_by_outsider == unseen
 
     async def test_attended_events(self, db_session, department):
@@ -2542,7 +2596,7 @@ class TestMissedClassesFollowTheirEvent:
 
 class TestOfficerAttendanceScreensIgnoreWhoIsReading:
     """The secretary's dashboard and the election attendance page show the
-    voting check's figures, which read every meeting whoever opens them."""
+    voting check's figures: restricted meetings left out, whoever opens them."""
 
     async def _attended_board_meeting(self, db_session, department):
         from app.models.meeting import Meeting, MeetingAttendee, MeetingType
@@ -2589,13 +2643,12 @@ class TestOfficerAttendanceScreensIgnoreWhoIsReading:
                 await service.get_dashboard(department.org_id)
             )
 
-        assert unseen == (1, 2)
+        assert unseen == (0, 1)
         assert read_by_outsider == unseen
 
-    async def test_a_members_meeting_list_masks_the_title(self, db_session, department):
+    async def test_a_members_meeting_list_leaves_it_out(self, db_session, department):
         from datetime import date
 
-        from app.core.event_audience import PRIVATE_MEETING_TITLE
         from app.models.user import User
         from app.services.election_attendance_service import (
             ElectionAttendanceService,
@@ -2619,8 +2672,8 @@ class TestOfficerAttendanceScreensIgnoreWhoIsReading:
         with as_viewer(_caller(department.org_id, department.people["outsider"])):
             read_by_outsider = await read()
 
-        assert unseen == [BOARD_MEETING, OPEN_DRILL]
-        assert read_by_outsider == [OPEN_DRILL, PRIVATE_MEETING_TITLE]
+        assert unseen == [OPEN_DRILL]
+        assert read_by_outsider == unseen
 
 
 class TestOnlyEventManagersChangeTheAudience:
@@ -4421,3 +4474,225 @@ class TestOutsidersSeeABusyBlock:
             )
 
         assert refused.value.status_code == 400
+
+
+class TestMandatoryCountsOnlyAgainstTheAudience:
+    """A restricted mandatory meeting counts only against its audience (owner
+    decision, 2026-12-19): nobody outside it is told they missed it, an events
+    manager who could open it included."""
+
+    async def _held_and_missed(self, db_session, department):
+        held = datetime.now(timezone.utc).replace(microsecond=0) - timedelta(days=3)
+        await db_session.execute(
+            text(
+                "UPDATE events SET is_mandatory = 1, start_datetime = :s, "
+                "end_datetime = :e WHERE id = :id"
+            ),
+            {"s": held, "e": held + timedelta(hours=2), "id": department.restricted_id},
+        )
+        db_session.expire_all()
+
+    async def _missed(self, db_session, department, who, permissions):
+        caller = _caller(department.org_id, department.people[who], permissions)
+        with as_viewer(caller):
+            rows = await EventService(db_session).list_missed_mandatory_events(
+                department.org_id,
+                department.people[who],
+                since=datetime.now(timezone.utc) - timedelta(days=30),
+            )
+        return [str(row["event"].id) for row in rows]
+
+    @pytest.mark.parametrize("who", ["trustee", "guest"])
+    async def test_the_audience_missed_it(self, db_session, department, who):
+        await self._held_and_missed(db_session, department)
+
+        assert await self._missed(db_session, department, who, ["events.view"]) == [
+            department.restricted_id
+        ]
+
+    async def test_an_events_manager_outside_it_did_not(self, db_session, department):
+        await self._held_and_missed(db_session, department)
+
+        assert (
+            await self._missed(db_session, department, "manager", ["events.manage"])
+            == []
+        )
+
+    @pytest.mark.parametrize("who", ["outsider", "recused"])
+    async def test_a_member_outside_it_did_not(self, db_session, department, who):
+        await self._held_and_missed(db_session, department)
+
+        assert await self._missed(db_session, department, who, ["events.view"]) == []
+
+
+class TestTrainingRecordsHideAPrivateMeetingsName:
+    """Training credit from a restricted meeting counts for everyone, but a
+    reader outside its audience sees "Private meeting" where the record copied
+    the meeting's name. The member's own record always keeps it, and the
+    stored name is never changed by the mask."""
+
+    async def _credit(self, db_session, department):
+        from app.models.training import TrainingRecord, TrainingStatus, TrainingType
+
+        records = []
+        for event_id, name in (
+            (department.restricted_id, BOARD_MEETING),
+            (None, OPEN_DRILL),
+        ):
+            record = TrainingRecord(
+                organization_id=department.org_id,
+                user_id=department.people["trustee"],
+                course_name=name,
+                course_code="BRD-1" if event_id else None,
+                instructor="Chair",
+                notes="Budget",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                status=TrainingStatus.COMPLETED,
+                hours_completed=1.0,
+                source_event_id=event_id,
+            )
+            db_session.add(record)
+            records.append(record)
+        await db_session.flush()
+        return records
+
+    async def _listed(self, db_session, department, who, permissions):
+        from fastapi import Response
+
+        from app.api.v1.endpoints import training as training_ep
+
+        caller = _caller(department.org_id, department.people[who], permissions)
+        with as_viewer(caller):
+            rows = await training_ep.list_records(
+                Response(),
+                user_id=uuid.UUID(department.people["trustee"]),
+                status=None,
+                start_date=None,
+                end_date=None,
+                skip=0,
+                limit=100,
+                db=db_session,
+                current_user=caller,
+            )
+        return {r.source_event_id is not None: r for r in rows}
+
+    async def test_an_officer_outside_the_audience_sees_the_mask(
+        self, db_session, department
+    ):
+        await self._credit(db_session, department)
+
+        rows = await self._listed(
+            db_session, department, "outsider", ["training.manage"]
+        )
+
+        assert rows[True].course_name == PRIVATE_MEETING_TITLE
+        assert rows[True].course_code is None
+        assert rows[True].instructor is None
+        assert rows[True].notes is None
+        assert rows[True].hours_completed == 1.0
+        assert rows[False].course_name == OPEN_DRILL
+
+    async def test_the_audience_and_the_member_see_the_name(
+        self, db_session, department
+    ):
+        await self._credit(db_session, department)
+        # The trustee is removed from the date: their own record still
+        # carries the meeting's name.
+        db_session.add(
+            EventAudienceEntry(
+                organization_id=department.org_id,
+                event_id=department.restricted_id,
+                kind=AudienceEntryKind.MEMBER_REMOVED.value,
+                user_id=department.people["trustee"],
+            )
+        )
+        await db_session.flush()
+
+        by_organizer = await self._listed(
+            db_session, department, "organizer", ["training.manage"]
+        )
+        by_member = await self._listed(
+            db_session, department, "trustee", ["events.view"]
+        )
+
+        assert by_organizer[True].course_name == BOARD_MEETING
+        assert by_member[True].course_name == BOARD_MEETING
+
+    async def test_an_edit_through_the_mask_keeps_the_stored_name(
+        self, db_session, department
+    ):
+        from fastapi import BackgroundTasks
+
+        from app.api.v1.endpoints import training as training_ep
+        from app.schemas.training import TrainingRecordUpdate
+
+        board, _ = await self._credit(db_session, department)
+        caller = _caller(
+            department.org_id, department.people["outsider"], ["training.manage"]
+        )
+        with as_viewer(caller):
+            saved = await training_ep.update_record(
+                uuid.UUID(board.id),
+                TrainingRecordUpdate(
+                    course_name=PRIVATE_MEETING_TITLE,
+                    instructor=None,
+                    notes=None,
+                    hours_completed=2.0,
+                ),
+                BackgroundTasks(),
+                reason=None,
+                db=db_session,
+                current_user=caller,
+            )
+
+        await db_session.refresh(board)
+        assert board.course_name == BOARD_MEETING
+        assert board.instructor == "Chair"
+        assert board.notes == "Budget"
+        assert board.hours_completed == 2.0
+        assert saved.course_name == PRIVATE_MEETING_TITLE
+
+    async def test_the_training_summary_report_files_it_under_the_mask(
+        self, db_session, department
+    ):
+        from app.services.reports_service import ReportsService
+
+        board, drill = await self._credit(db_session, department)
+        for record in (board, drill):
+            record.completion_date = department.start.date() - timedelta(days=30)
+        await db_session.flush()
+        report = {}
+        for who in ("outsider", "trustee"):
+            caller = _caller(
+                department.org_id, department.people[who], ["reports.view"]
+            )
+            with as_viewer(caller):
+                built = await ReportsService(db_session)._generate_training_summary(
+                    uuid.UUID(department.org_id)
+                )
+            report[who] = sorted(c["course_name"] for c in built["course_breakdown"])
+
+        assert report["outsider"] == sorted([OPEN_DRILL, PRIVATE_MEETING_TITLE])
+        # Records with no library course share one line, named after the
+        # first of them; the audience's line is never the mask.
+        assert PRIVATE_MEETING_TITLE not in report["trustee"]
+
+    async def test_the_incomplete_records_list_shows_the_mask(
+        self, db_session, department
+    ):
+        from app.services.compliance_officer_service import RecordCompletenessService
+
+        board, _ = await self._credit(db_session, department)
+        board.instructor = None
+        await db_session.flush()
+        caller = _caller(
+            department.org_id, department.people["outsider"], ["training.manage"]
+        )
+        with as_viewer(caller):
+            listed = await RecordCompletenessService(db_session).get_incomplete_records(
+                department.org_id
+            )
+
+        assert [r["course_name"] for r in listed if r["id"] == board.id] == [
+            PRIVATE_MEETING_TITLE
+        ]

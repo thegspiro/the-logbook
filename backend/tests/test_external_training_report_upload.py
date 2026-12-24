@@ -650,7 +650,7 @@ class TestPolicyAcknowledgments:
         )
 
         assert response.training_records_created == 2
-        assert "1 same-day repeat acknowledgment(s) set aside" in response.message
+        assert "1 same-day repeat acknowledgment set aside" in response.message
         assert [
             r.external_record_id for r in await _records_for(db_session, provider)
         ] == [

@@ -340,3 +340,54 @@ async def test_rehash_rejects_downgraded_row_after_trusted_boundary(monkeypatch)
 
     with pytest.raises(ValueError, match="downgrade attack"):
         await logger.rehash_chain(_FakeDB([log]))
+
+
+class _PurgedDB(_FakeDB):
+    """The rows left after a retention purge, then the purge's checkpoints."""
+
+    def __init__(self, rows, checkpoints):
+        super().__init__(rows)
+        self._results = [rows, checkpoints]
+
+    async def execute(self, _query):
+        return _FakeResult(self._results.pop(0))
+
+
+def _purged_chain(logger, version):
+    """Rows 3 and 4 of a chain whose first two were archived and purged."""
+    logs = [_make_log(n, {"a": n}, version) for n in range(1, 5)]
+    _seal_chain(logger, logs)
+    boundary = logs[1].current_hash
+    checkpoint = SimpleNamespace(
+        first_log_id=1,
+        last_log_id=2,
+        last_log_hash=boundary,
+        archive_attestation=logger.compute_archive_attestation(1, 2, boundary),
+    )
+    return logs[2:], checkpoint
+
+
+@pytest.mark.parametrize("version", [_LEGACY_HASH_VERSION, _CURRENT_HASH_VERSION])
+async def test_rehash_starts_from_the_archived_boundary(monkeypatch, version):
+    """After a purge the first row left links to the archive, not to genesis.
+
+    Starting from genesis rewrote a legacy row away from its archive, and
+    reported a keyed one as tampered with.
+    """
+    monkeypatch.setattr(audit_module.settings, "AUDIT_LOG_SIGNING_KEY", "key-A")
+    monkeypatch.setattr(audit_module.settings, "AUDIT_LOG_LEGACY_MAX_ID", 10)
+    logger = AuditLogger()
+    logs, checkpoint = _purged_chain(logger, version)
+    sealed = [(log.previous_hash, log.current_hash) for log in logs]
+
+    assert await logger.rehash_chain(_PurgedDB(logs, [checkpoint])) == 0
+    assert [(log.previous_hash, log.current_hash) for log in logs] == sealed
+
+
+async def test_rehash_refuses_a_purge_nothing_attests(monkeypatch):
+    monkeypatch.setattr(audit_module.settings, "AUDIT_LOG_SIGNING_KEY", "key-A")
+    logger = AuditLogger()
+    logs, _ = _purged_chain(logger, _CURRENT_HASH_VERSION)
+
+    with pytest.raises(ValueError, match="keyed audit entry"):
+        await logger.rehash_chain(_PurgedDB(logs, []))

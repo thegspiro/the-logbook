@@ -193,6 +193,7 @@ from app.services.suspension_policy import (
     may_attend_events,
     may_work_shifts,
 )
+from app.utils.counted import counted
 from app.utils.db_retry import DEADLOCK_ATTEMPTS, reload_user_after_deadlock
 from app.utils.delete_outcome import set_delete_outcome
 from app.utils.hours import hours_from_minutes
@@ -3009,7 +3010,7 @@ async def generate_shifts_from_pattern(
             notify_summary,
             str(current_user.organization_id),
             "🚒 Shifts published",
-            f"{len(result)} shift(s) were published to the schedule.",
+            f"{counted(len(result), 'shift was', 'shifts were')} published to the schedule.",
         )
     enriched = await _enrich_shifts(service, current_user.organization_id, result)
     response: dict = {"shifts_created": len(result), "shifts": enriched}

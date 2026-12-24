@@ -34,7 +34,7 @@ import MembersToDecide from './MembersToDecide';
 import { ReadFailed } from './ReadFailed';
 import StaffingLeftovers from './StaffingLeftovers';
 import StepUndo from './StepUndo';
-import { announceStepChanged } from './stepChanged';
+import { announceStepChanged, onStepChanged } from './stepChanged';
 
 const PAGE_SIZE = 25;
 
@@ -146,6 +146,9 @@ const StaffingCommitPanel: React.FC<StaffingCommitPanelProps> = ({ importId, dec
   useEffect(() => {
     void loadAll();
   }, [loadAll, decisionsVersion]);
+
+  // The hours and shifts the roster is written onto come from other steps.
+  useEffect(() => onStepChanged(() => void loadAll(), HistoricalUndoStep.STAFFING), [loadAll]);
 
   const changePage = (next: number) => {
     setPage(next);

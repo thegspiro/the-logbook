@@ -80,20 +80,30 @@ export const WEBSITE = "https://www.oakville-fire.invalid";
 const BACKEND = process.env.VITE_BACKEND_URL || "http://localhost:3001";
 
 /**
- * Give each status-link token, guest sign-in token and suggestion follow-up key
- * a readable name, in the answers and in the URLs that carry it. A random one reads as a leaked
- * secret to the repository's scan, and a filmed follow-up key opens its thread.
+ * A link a seeder already spelled in plain words, such as `guest-guest-1`. Its
+ * guide opens it by that name, so a replay finds it only if it is kept.
+ */
+const PLAIN_WORDS = /^[a-z]+(?:-[a-z]+)*-\d+$/;
+
+/**
+ * Give each status-link token, guest sign-in token, event check-in code and
+ * suggestion follow-up key a readable name, in the answers and in the URLs that
+ * carry it. A random one reads as a leaked secret to the repository's scan, and
+ * a filmed follow-up key opens its thread.
  */
 function plainTokens(json: string): string {
   // A signed link nobody but its owner should have, named by whoever records.
   const link = process.env.VIDEO_PRIVATE_LINK;
   if (link) json = json.replaceAll(link, PRIVATE_LINK);
   const rename = (text: string, field: RegExp, name: string) => {
-    const tokens = [...new Set([...text.matchAll(field)].map((found) => found[1] ?? ""))];
+    const tokens = [...new Set([...text.matchAll(field)].map((found) => found[1] ?? ""))].filter(
+      (token) => !PLAIN_WORDS.test(token),
+    );
     return tokens.reduce((renamed, token, n) => renamed.replaceAll(token, `${name}-${n + 1}`), text);
   };
   const links = rename(json, /(?:(?:status|confirm)_)?token\\*":\\*"([\w.-]{20,})/g, "demo-status-link");
-  return rename(links, /follow_?up_?key\\*":\\*"([\w-]{20,})/gi, "demo-follow-up-key");
+  const codes = rename(links, /(?:check_in_code|nfc_tag_key)\\*":\\*"([\w-]{20,})/g, "demo-check-in-code");
+  return rename(codes, /follow_?up_?key\\*":\\*"([\w-]{20,})/gi, "demo-follow-up-key");
 }
 
 /**

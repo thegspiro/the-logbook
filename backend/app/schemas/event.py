@@ -1761,6 +1761,10 @@ class EventTemplateTrainingDetails(BaseModel):
         return self
 
 
+# An answer a member can give. Waitlisted is the server's own.
+TemplateRsvpAnswer = Literal["going", "not_going", "maybe"]
+
+
 class EventTemplateCreate(BaseModel):
     """Schema for creating an event template"""
 
@@ -1829,6 +1833,13 @@ class EventTemplateCreate(BaseModel):
     audience_position_ids: AudienceIds = Field(None, max_length=MAX_AUDIENCE_ENTRIES)
     attendance_mode: str = Field(default=AttendanceMode.IN_PERSON.value)
     virtual_meeting_url: Optional[str] = Field(None, max_length=500)
+    custom_category: Optional[str] = Field(None, max_length=100)
+    # Membership tier ids; none is every member. Kept only while mandatory.
+    mandatory_membership_types: Optional[List[str]] = None
+    # None is the default pair, going and not_going.
+    allowed_rsvp_statuses: Optional[List[TemplateRsvpAnswer]] = None
+    allow_guest_check_in: bool = False
+    guest_check_in_creates_prospect: bool = False
 
     _check_attendance_mode = field_validator("attendance_mode")(
         _enum_check(_ATTENDANCE_MODES, "attendance_mode")
@@ -1892,6 +1903,13 @@ class EventTemplateUpdate(BaseModel):
     audience_position_ids: AudienceIds = Field(None, max_length=MAX_AUDIENCE_ENTRIES)
     attendance_mode: Optional[str] = None
     virtual_meeting_url: Optional[str] = Field(None, max_length=500)
+    custom_category: Optional[str] = Field(None, max_length=100)
+    # Membership tier ids; null is every member. Kept only while mandatory.
+    mandatory_membership_types: Optional[List[str]] = None
+    # Null is the default pair, going and not_going.
+    allowed_rsvp_statuses: Optional[List[TemplateRsvpAnswer]] = None
+    allow_guest_check_in: Optional[bool] = None
+    guest_check_in_creates_prospect: Optional[bool] = None
     is_active: Optional[bool] = None
 
     _check_attendance_mode = field_validator("attendance_mode")(
@@ -1938,6 +1956,11 @@ class EventTemplateResponse(UTCResponseBase):
     audience_position_ids: List[str] = Field(default_factory=list)
     attendance_mode: str = AttendanceMode.IN_PERSON.value
     virtual_meeting_url: Optional[str] = None
+    custom_category: Optional[str] = None
+    mandatory_membership_types: Optional[List[str]] = None
+    allowed_rsvp_statuses: Optional[List[str]] = None
+    allow_guest_check_in: bool = False
+    guest_check_in_creates_prospect: bool = False
     is_active: bool
     created_at: datetime
     updated_at: datetime

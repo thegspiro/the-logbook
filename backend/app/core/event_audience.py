@@ -375,14 +375,22 @@ def limited_viewer_id() -> Optional[str]:
     return str(viewer.user_id)
 
 
-def hidden_from_viewer(event_id: Any) -> ColumnElement[bool]:
+def hidden_from_viewer(event_id: Any, owner_id: Any = None) -> ColumnElement[bool]:
     """A row copied from event ``event_id`` that the current viewer may not
     see, for a reader that keeps the row (a member's hours or credit stand)
-    and masks what it copied (the event's title). False with no viewer."""
+    and masks what it copied (the event's title). False with no viewer.
+
+    ``owner_id`` is the member the row belongs to. A member always sees a
+    restricted meeting in their own history, even after leaving its
+    audience (owner decision, 2026-12-19), so their own row is never hidden.
+    """
     viewer = _viewer.get()
     if viewer is None or viewer.sees_all:
         return literal(False)
-    return ~linked_event_visible(event_id, viewer.user_id)
+    hidden = ~linked_event_visible(event_id, viewer.user_id)
+    if owner_id is None:
+        return hidden
+    return and_(owner_id != str(viewer.user_id), hidden)
 
 
 def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:

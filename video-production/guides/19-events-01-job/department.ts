@@ -25,6 +25,8 @@ import { ZONE, dayKey, decoyOrigin, prepare, settle, tap, zoneDay, zoned } from 
 export const VIEW = { width: 1180, height: 820 };
 export const ORG = 'org-1';
 export const ME = TEST_USER.id;
+/** The code in the event's check-in QR code. The real one changes every minute. */
+export const CHECK_IN_CODE = 'demo-check-in-code';
 export const iso = (d: Date) => d.toISOString();
 /** An instant `offset` days from the filming day, at a wall-clock time in the department's zone. */
 export const on = (offset: number, hour: number, minute = 0) => zoned(zoneDay(offset), hour, minute);
@@ -698,6 +700,11 @@ export class Department {
           timezone: ZONE,
           user_checked_in_at: this.mine(e)?.inAt?.toISOString() ?? null,
           allow_guest_check_in: false,
+          // The code is only for the people running the event; a member who
+          // opens the page from a scan of it is answered with a pass.
+          check_in_code: open && this.viewer !== 'member' ? CHECK_IN_CODE : null,
+          check_in_pass:
+            open && new URL(route.request().url()).searchParams.get('code') === CHECK_IN_CODE ? 'pass' : null,
         });
       }
       if (sub === 'attendees') {

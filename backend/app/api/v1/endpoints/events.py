@@ -214,6 +214,7 @@ from app.services.training_session_service import (
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
 from app.utils.contact_visibility import load_contact_policy
+from app.utils.counted import counted
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import lock_organization_row
 from app.utils.org_scoping import assert_current_members, assert_in_org
@@ -2402,7 +2403,7 @@ async def update_future_events(
             logger.error("Failed to tell members of a series edit: {}", notify_err)
 
         return {
-            "message": f"Successfully updated {updated_count} event(s)",
+            "message": f"Successfully updated {counted(updated_count, 'event')}",
             "updated_count": updated_count,
         }
     except EventNotFoundError:
@@ -2839,7 +2840,7 @@ async def cancel_event_series(
         )
 
         return CancelSeriesResponse(
-            message=f"Successfully cancelled {cancelled_count} event(s) in the series",
+            message=f"Successfully cancelled {counted(cancelled_count, 'event')} in the series",
             cancelled_count=cancelled_count,
         )
     except ValueError as e:

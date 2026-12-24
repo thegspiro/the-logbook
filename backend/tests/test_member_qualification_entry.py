@@ -373,6 +373,25 @@ class TestCsvImport:
         )
         assert "driver" in seats
 
+    async def test_a_row_with_too_many_values_is_refused(
+        self, db_session, setup_org_and_admin
+    ):
+        org_id, _ = setup_org_and_admin
+        await _add_member(db_session, org_id, "M-202")
+
+        result = await QualificationImportService(db_session).import_csv(
+            "membership_number,qualification,notes\nM-202,emt,County card, renewed\n",
+            org_id,
+            dry_run=True,
+        )
+
+        assert result.rows == []
+        [error] = result.errors
+        assert (error.row, "has more values than the header" in error.message) == (
+            2,
+            True,
+        )
+
     async def test_a_file_without_a_member_column_is_refused(
         self, db_session, setup_org_and_admin
     ):

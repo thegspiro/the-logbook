@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**479 tables · 7256 columns · 1586 foreign keys**
+**479 tables · 7262 columns · 1586 foreign keys**
 
 ---
 
@@ -286,7 +286,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_audience_entries`](#event_audience_entries) | `EventAudienceEntry` | 8 | One position, added member or removed member on a restricted event. |
 | [`event_external_attendees`](#event_external_attendees) | `EventExternalAttendee` | 18 | External (non-member) attendee at an event. |
 | [`event_rsvps`](#event_rsvps) | `EventRSVP` | 25 | Event RSVP model for tracking attendance |
-| [`event_templates`](#event_templates) | `EventTemplate` | 37 | Event Template model for reusable event configurations |
+| [`event_templates`](#event_templates) | `EventTemplate` | 42 | Event Template model for reusable event configurations |
 | [`events`](#events) | `Event` | 72 | Event model for managing department events |
 | [`rsvp_history`](#rsvp_history) | `RSVPHistory` | 9 | RSVP History model for tracking RSVP status changes. |
 
@@ -894,7 +894,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`store_order_events`](#store_order_events) | `StoreOrderEvent` | 11 | Timeline entry on an order — the member-visible "order updates" feed |
 | [`store_order_items`](#store_order_items) | `StoreOrderItem` | 18 | A line item on an order. |
 | [`store_order_windows`](#store_order_windows) | `StoreOrderWindow` | 28 | A time-boxed ordering period ("order window") |
-| [`store_orders`](#store_orders) | `StoreOrder` | 34 | A member order placed against an order window |
+| [`store_orders`](#store_orders) | `StoreOrder` | 35 | A member order placed against an order window |
 | [`store_payment_events`](#store_payment_events) | `StorePaymentEvent` | 19 | A payment a provider says it received, and what we did about it. |
 | [`store_product_images`](#store_product_images) | `StoreProductImage` | 9 | Uploaded product photo, stored out of line from the catalog row. |
 | [`store_product_variants`](#store_product_variants) | `StoreProductVariant` | 11 | A size/color option on a product (e.g. "L / Navy") |
@@ -4279,6 +4279,11 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `audience_position_ids` | JSON | yes |  |  |  |
 | `attendance_mode` | VARCHAR(20) | no |  | `in_person` |  |
 | `virtual_meeting_url` | VARCHAR(500) | yes |  |  |  |
+| `custom_category` | VARCHAR(100) | yes |  |  |  |
+| `mandatory_membership_types` | JSON | yes |  |  |  |
+| `allowed_rsvp_statuses` | JSON | yes |  |  |  |
+| `allow_guest_check_in` | BOOL | no |  | `0` |  |
+| `guest_check_in_creates_prospect` | BOOL | no |  | `0` |  |
 | `is_active` | BOOL | no |  | `1` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE RESTRICT |
 | `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE RESTRICT |
@@ -12813,6 +12818,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `fulfilled_at` | DATETIME | yes |  |  |  |
 | `fulfilled_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `payment_reminder_sent_at` | DATETIME | yes |  |  |  |
+| `client_request_id` | VARCHAR(64) | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -12827,6 +12833,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Constraints**
 
+- UNIQUE `uq_store_orders_member_client_request` (`user_id`, `client_request_id`)
 - UNIQUE `uq_store_orders_org_number` (`organization_id`, `order_number`)
 
 ### `store_payment_events`

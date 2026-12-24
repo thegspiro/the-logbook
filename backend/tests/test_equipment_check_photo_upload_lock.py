@@ -112,5 +112,5 @@ async def test_the_cap_is_checked_against_the_locked_count():
         await _call(db, user, ["blue"])
 
     assert refused.value.status_code == 400
-    assert "already has 3 photo(s)" in refused.value.detail
+    assert "already has 3 photos" in refused.value.detail
     db.commit.assert_not_awaited()

@@ -25,6 +25,7 @@ import type {
   Storefront,
 } from '../types';
 import { asArray } from '../../../utils/asArray';
+import { withRetryKey } from '../../../utils/retryKey';
 
 const api = createApiClient();
 
@@ -67,8 +68,12 @@ export const storefrontService = {
     return response.data;
   },
 
+  /** Sent again after a lost answer, the same checkout gets the order already placed. */
   async placeOrder(payload: PlaceOrderInput): Promise<StoreOrder> {
-    const response = await api.post<StoreOrder>('/store/orders', payload);
+    const url = '/store/orders';
+    const response = await withRetryKey(url, payload, (clientRequestId) =>
+      api.post<StoreOrder>(url, { ...payload, clientRequestId })
+    );
     return response.data;
   },
 
@@ -433,8 +438,7 @@ export const storefrontService = {
     return response.data;
   },
 
-  /** Download the line-level order export as a CSV blob. */
-  /** Takes the order list's own filters, so the file holds what the list shows. */
+  /** The line-level order export as a CSV blob, for the order list's own filters. */
   async exportOrders(params?: {
     windowId?: string | undefined;
     status?: string | undefined;
@@ -444,6 +448,7 @@ export const storefrontService = {
     submittedWithinHours?: number | undefined;
     openOnly?: boolean | undefined;
     excludeCancelled?: boolean | undefined;
+    cancelledWithMoney?: boolean | undefined;
   }): Promise<Blob> {
     const response = await api.get('/store/orders/export', {
       params: {
@@ -455,6 +460,7 @@ export const storefrontService = {
         submitted_within_hours: params?.submittedWithinHours,
         open_only: params?.openOnly,
         exclude_cancelled: params?.excludeCancelled,
+        cancelled_with_money: params?.cancelledWithMoney,
       },
       responseType: 'blob',
     });

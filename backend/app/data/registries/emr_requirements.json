@@ -1,7 +1,7 @@
 {
   "registry_name": "NREMT \u2014 EMR",
   "registry_description": "National Registry \u2014 Emergency Medical Responder recertification (NCCR model)",
-  "last_updated": "2026-04-11",
+  "last_updated": "2026-12-23",
   "source_url": "https://www.nremt.org/recertification",
   "source": "national",
   "nccr_topic_areas": [
@@ -38,12 +38,12 @@
   ],
   "requirements": [
     {
-      "name": "NREMR National Component",
-      "description": "Emergency Medical Responder (EMR) national component \u2014 NCCR topic area minimums",
+      "name": "NREMT EMR Recertification",
+      "description": "Emergency Medical Responder (EMR): 16 hours of continuing education per two-year cycle, at least 8 of them national component hours across the five topic areas",
       "registry_code": "NREMR",
       "requirement_type": "hours",
       "training_type": "continuing_education",
-      "required_hours": 40.0,
+      "required_hours": 16.0,
       "national_component_hours": 8.0,
       "frequency": "biannual",
       "applies_to_all": false,

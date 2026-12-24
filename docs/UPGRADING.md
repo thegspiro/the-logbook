@@ -788,7 +788,7 @@ Nothing blocks a restart.
 
 - **Schema.** Migration `5d393e8331be` adds two nullable columns to
   `meeting_minutes`: `quorum_required` and `quorum_basis` (the description,
-  such as "50.0% of 40 active members = 20 required"). Existing rows get
+  such as "50% of 40 active members = 20 required"). Existing rows get
   NULL, so nothing is settled first. Each step is guarded, so a re-run does
   nothing. Its downgrade drops both columns.
 - **Behaviour.** Every quorum check writes both columns beside `quorum_met`

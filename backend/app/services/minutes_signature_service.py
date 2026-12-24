@@ -7,10 +7,10 @@ ties the act to a logged-in person who is at the keyboard now, not a session
 someone walked away from.
 
 Who may sign a slot is the department's rule (``minutes.signature_slots``): a
-slot names a position, and a member holding it may sign; a slot with none is
-signed by anyone who manages minutes. Nothing forbids the person who circulated
-or adopted the minutes from signing, since signing is a separate attestation
-from adopting.
+slot names a position, and a member holding it, or the rank of the same name,
+may sign; a slot with none is signed by anyone who manages minutes. Nothing
+forbids the person who circulated or adopted the minutes from signing, since
+signing is a separate attestation from adopting.
 
 A signature belongs to the revision current when it was given and records that
 revision's hash. Minutes reopened for a correction supersede the revision, so
@@ -27,7 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.permissions import permission_matches
+from app.api.dependencies import user_has_permission
 from app.core.security import verify_password
 from app.models.minute import (
     MeetingMinutes,
@@ -38,6 +38,7 @@ from app.models.minute import (
 from app.models.user import User
 from app.services.minute_service import MinuteService
 from app.services.minutes_record_service import MinutesRecordService
+from app.utils.held_positions import authority_position_slugs
 from app.utils.minutes_settings import SignatureSlot, load_signature_slots
 
 MAX_NAME_LENGTH = 200
@@ -60,14 +61,8 @@ def accepted_names(user: User) -> set[str]:
 def can_sign(user: User, slot: SignatureSlot) -> bool:
     """Whether *user* holds what the slot asks of its signer."""
     if slot.position_slug:
-        return any(
-            getattr(role, "slug", None) == slot.position_slug
-            for role in (user.roles or [])
-        )
-    granted: set[str] = set()
-    for role in user.roles or []:
-        granted.update(role.permissions or [])
-    return permission_matches("minutes.manage", granted)
+        return slot.position_slug in authority_position_slugs(user)
+    return user_has_permission(user, "minutes.manage")
 
 
 class MinutesSignatureService:

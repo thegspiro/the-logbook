@@ -469,7 +469,7 @@ class TestGraphConnector:
         client = Graph(answer).client()
         if accepted:
             message = await client.test_connection(DOMAIN, [GROUP_ID], None)
-            assert "1 group(s)" in message
+            assert "1 group" in message
         else:
             with pytest.raises(Microsoft365Error, match="The group Members"):
                 await client.test_connection(DOMAIN, [GROUP_ID], None)

@@ -2479,7 +2479,7 @@ DEFAULT_MEMBER_DROPPED_HTML = build_shell(
         </p>
         <p><strong>Reason:</strong> {{reason}}</p>
 """
-    + facts([[fact("Outstanding items", "{{item_count}} item(s)")]])
+    + facts([[fact("Outstanding items", "{{item_count}}")]])
     + """        {{items_list_html}}
         <p>
             In accordance with department policy, all department-issued property must be
@@ -2513,7 +2513,7 @@ Your membership status with {{organization_name}} has been changed to {{drop_typ
 
 Reason: {{reason}}
 
-Outstanding Items: {{item_count}} item(s)
+Outstanding Items: {{item_count}}
 Total Assessed Value: ${{total_value}}
 Return Deadline: {{return_deadline}}
 
@@ -2721,7 +2721,7 @@ DEFAULT_PROPERTY_RETURN_REMINDER_HTML = build_shell(
     + facts(
         [
             [
-                fact("Outstanding items", "{{item_count}} item(s)"),
+                fact("Outstanding items", "{{item_count}}"),
                 fact("Days since separation", "{{days_since_drop}}"),
             ],
         ]
@@ -2746,7 +2746,7 @@ Dear {{member_name}},
 
 This is a reminder that you still have outstanding department property that needs to be returned.
 
-Outstanding Items: {{item_count}} item(s)
+Outstanding Items: {{item_count}}
 Total Assessed Value: ${{total_value}}
 Days Since Separation: {{days_since_drop}}
 Return Deadline: {{return_deadline}}
@@ -3546,10 +3546,10 @@ DEFAULT_INVENTORY_REQUEST_SUBMITTED_SUBJECT = (
 DEFAULT_EXTERNAL_COURSE_MATCH_HTML = build_shell(
     "New Course Version to Map",
     """        <p>Hello {{recipient_name}},</p>
-        <p>{{provider_name}} sent {{course_count}} course(s) the Logbook has not
-        seen before that look like courses already in your library. Members
-        who completed them are not credited toward the library course until
-        each one is mapped.</p>
+        <p>New courses from {{provider_name}} to review: {{course_count}}.
+        Each looks like a course already in your library. Members who
+        completed it are not credited toward the library course until it is
+        mapped.</p>
         {{courses_html}}
         <p>Mapping a course credits the members who already completed it.</p>
 """ + action("{{mappings_url}}", "Map Courses"),
@@ -3561,9 +3561,9 @@ DEFAULT_EXTERNAL_COURSE_MATCH_TEXT = """New Course Version to Map
 
 Hello {{recipient_name}},
 
-{{provider_name}} sent {{course_count}} course(s) the Logbook has not seen
-before that look like courses already in your library. Members who completed
-them are not credited toward the library course until each one is mapped.
+New courses from {{provider_name}} to review: {{course_count}}. Each looks
+like a course already in your library. Members who completed it are not
+credited toward the library course until it is mapped.
 
 {{courses_text}}
 

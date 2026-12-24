@@ -355,7 +355,10 @@ class TestWritingTheRoster:
         preview = await service.preview(org, import_id)
         assert preview["can_commit"] is False
         assert [m_["key"] for m_ in preview["members"]] == ["number:999"]
-        with pytest.raises(HistoricalImportNotReady, match="still need a decision"):
+        with pytest.raises(
+            HistoricalImportNotReady,
+            match="1 member in the roster still needs a decision",
+        ):
             await service.commit(org, import_id, admin)
 
         zed = await _add_user(db_session, org, "Zed", "Quinn", "999x")

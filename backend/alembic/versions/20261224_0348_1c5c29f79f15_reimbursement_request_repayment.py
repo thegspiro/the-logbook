@@ -1,7 +1,7 @@
 """Reimbursement requests: repayment when a member leaves a commitment early.
 
 Revision ID: 1c5c29f79f15
-Revises: 4d9b2e7c61f8
+Revises: 7b1f4c9e2a60
 Create Date: 2026-12-24 03:48:00.000000
 
 A member who leaves the department (dropped, retired or archived) before a
@@ -33,7 +33,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "1c5c29f79f15"
-down_revision: Union[str, None] = "4d9b2e7c61f8"
+down_revision: Union[str, None] = "7b1f4c9e2a60"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

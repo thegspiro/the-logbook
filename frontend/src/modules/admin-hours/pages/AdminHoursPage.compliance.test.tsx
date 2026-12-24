@@ -107,6 +107,9 @@ describe('AdminHoursPage requirement rows', () => {
         categoryName: 'Administration',
         categoryColor: '#2563eb',
         requiredHours: 8,
+        baseRequiredHours: 8,
+        waivedMonths: 0,
+        excused: false,
         loggedHours: 8,
         frequency: 'annual',
         status: 'at_risk',
@@ -128,6 +131,9 @@ describe('AdminHoursPage requirement rows', () => {
         categoryName: 'Administration',
         categoryColor: '#2563eb',
         requiredHours: 8,
+        baseRequiredHours: 8,
+        waivedMonths: 0,
+        excused: false,
         loggedHours: 9,
         frequency: 'annual',
         status: 'compliant',
@@ -141,5 +147,55 @@ describe('AdminHoursPage requirement rows', () => {
     const line = await screen.findByText(/Requirement met/);
     expect(line).toHaveTextContent(/period ends .*2026/);
     expect(line).not.toHaveTextContent(/2027/);
+  });
+
+  it('says why a target is lower than the one the department set', async () => {
+    getUserCompliance.mockResolvedValue([
+      {
+        categoryId: 'category-1',
+        categoryName: 'Administration',
+        categoryColor: '#2563eb',
+        requiredHours: 7.5,
+        baseRequiredHours: 10,
+        waivedMonths: 3,
+        excused: false,
+        loggedHours: 2,
+        frequency: 'annual',
+        status: 'non_compliant',
+        periodStart: '2026-01-01T05:00:00+00:00',
+        periodEnd: '2027-01-01T05:00:00+00:00',
+      },
+    ]);
+
+    renderWithRouter(<AdminHoursPage />);
+
+    expect(await screen.findByText('Reduced from 10 hrs for 3 months on leave')).toBeInTheDocument();
+    expect(screen.getByText(/5\.5 hrs still needed/)).toBeInTheDocument();
+  });
+
+  it('reads Excused, not short, for a period spent on leave', async () => {
+    getUserCompliance.mockResolvedValue([
+      {
+        categoryId: 'category-1',
+        categoryName: 'Administration',
+        categoryColor: '#2563eb',
+        requiredHours: 0,
+        baseRequiredHours: 10,
+        waivedMonths: 12,
+        excused: true,
+        loggedHours: 0,
+        frequency: 'annual',
+        status: 'compliant',
+        periodStart: '2026-01-01T05:00:00+00:00',
+        periodEnd: '2027-01-01T05:00:00+00:00',
+      },
+    ]);
+
+    renderWithRouter(<AdminHoursPage />);
+
+    expect(await screen.findByText('Excused')).toBeInTheDocument();
+    expect(screen.getByText(/On leave for the whole period/)).toBeInTheDocument();
+    expect(screen.queryByText(/Requirement met/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Reduced from/)).not.toBeInTheDocument();
   });
 });

@@ -253,15 +253,44 @@ and action-item emails and the scheduled action-item reminders and digest.
 `events.manage` holders see the event but are not its audience, so they are
 not mailed unless they are in it.
 
+**Mandatory counts only against the audience.** A restricted mandatory
+meeting appears under missed mandatory events only for members of its
+audience who did not check in. An events manager outside the audience can
+open the meeting but was never expected at it, so it is not listed for them.
+
+**Their own line on an evaluation.** The evaluation data source **Private
+meetings attended** lists the private meetings a member was invited to and how
+many they attended, one line per audience named after its positions, for
+example "Board of Trustees meetings attended: 9 of 10". A date the member was
+removed from is left out, and a meeting they attended stays on their record
+after they leave the audience. It names positions only, never a meeting's
+title.
+
+**Training credit.** A restricted meeting that gives training credit still
+credits every attendee. A reader outside its audience sees "Private meeting"
+in place of the record's name, and no code, instructor or notes, on the
+training records list, the Training Summary and Certification Expiration
+reports, the incomplete records list and the Claude tools. The member's own
+record always shows in full, and an officer's edit through the mask leaves the
+stored name alone.
+
 **Counted but masked as "Private meeting".** A restricted event still holds
 its room and apparatus; conflict messages name it "Private meeting" to anyone
 without `events.manage`, its own organizer included. Admin-hours entries
 (list, CSV, review and edit), cohort classes, missed-class lists, event-count
 requirement detail and the per-member list on Meeting Attendance show
-"Private meeting" to a reader outside the audience. Attendance credit, voting
-attendance, the Secretary's attendance dashboard, evaluation snapshots and
+"Private meeting" to a reader outside the audience. A member's own admin-hours
+entries and event-count requirement detail always keep the meeting's name,
+even after they leave its audience. Attendance credit and
 session-attendance requirements read every meeting, so figures do not change
 with who is reading.
+
+**Left out of voting attendance.** A meeting record linked to a restricted
+event counts neither as held nor as attended in any voting-attendance figure:
+the tier rule, an election's attendance rules, the Secretary's attendance
+dashboard, the Meeting Attendance page and the evaluation's general meeting
+figure. A department with only board meetings in the period has held none, so
+nobody loses a vote over them. The same holds for every reader.
 
 **Busy blocks on the calendar.** A member outside the audience sees, on the
 Events calendar, a "Private meeting" entry on each day a restricted meeting
@@ -1393,7 +1422,8 @@ The default is applied carefully rather than bluntly:
 - **Create only.** Changing an existing event's type to Recruitment does not
   flip its switches — an event that has been running with guest sign-in off
   keeps that setting. Templates prefill the form the way an edit does, so a
-  template does not trigger the automatic switch either.
+  template does not trigger the automatic switch either: the event opens with
+  the two guest sign-in switches the template was saved with.
 - **It yields to you.** Once you touch either switch yourself, the automatic
   default stops applying for the rest of that form session.
 - **It reverts cleanly.** If you pick Recruitment and then change to another
@@ -1844,7 +1874,15 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   removing the row. The template picker shows only active templates.
 - Templates carry the event defaults: type, title, description, location,
   duration, RSVP, capacity, guests, attendee visibility, check-in rules
-  (including **Minutes After End**), reminders and custom fields.
+  (including **Minutes After End**), reminders and custom fields. Since
+  2026-12-24 they also carry `custom_category`, `mandatory_membership_types`,
+  `allowed_rsvp_statuses`, `allow_guest_check_in` and
+  `guest_check_in_creates_prospect` (migration `7b1f4c9e2a60`; existing
+  templates make the same events as before). Member types are stored only while
+  the template is mandatory, and the pipeline follow-up only while guests can
+  sign in (`EventService._settle_template_event_settings`). **Save as Template**
+  names what is still left out: the date, the RSVP deadline, the organizers,
+  members invited or left out by name, and attached files.
 - **A Training template also carries the session's training details**
   _(owner decision 2026-11-20)_ in `event_templates.training_details`: the
   course (library, one-off name and code, or none), training type, credit

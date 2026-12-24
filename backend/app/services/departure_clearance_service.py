@@ -36,6 +36,7 @@ from app.models.inventory import (
     ItemStatus,
 )
 from app.models.user import User
+from app.utils.counted import counted
 from app.utils.item_value import unit_value
 from app.utils.org_scoping import assert_in_org
 
@@ -476,7 +477,7 @@ class DepartureClearanceService:
 
             if pending_count > 0 and not force_close:
                 return None, (
-                    f"{pending_count} item(s) still pending. "
+                    f"{counted(pending_count, 'item')} still pending. "
                     f"Resolve all items first or use force_close=True to close with outstanding items."
                 )
 

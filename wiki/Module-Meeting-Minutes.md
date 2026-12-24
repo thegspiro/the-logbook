@@ -140,7 +140,7 @@ check-ins (guests included), or the active member list with everyone absent.
 
 **Adopted minutes keep the bar they were graded against** _(2026-12-15,
 #5260)_. `meeting_minutes` gains `quorum_required` and `quorum_basis` (the
-description, such as "50.0% of 40 active members = 20 required"; migration
+description, such as "50% of 40 active members = 20 required"; migration
 `5d393e8331be`, nullable, no backfill). `QuorumService.calculate_quorum`
 writes them beside `quorum_met` / `quorum_count` on every calculation and, for
 approved minutes that have them, returns all four as stored without reading

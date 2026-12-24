@@ -38,10 +38,13 @@ import type {
 import { StepProgressStatus } from '../types';
 import { applicantService, pipelineService } from '../services/api';
 import { userService } from '../../../services/api';
+import { PASSWORD_MAX_LENGTH } from '../../../utils/passwordValidation';
 import { useProspectiveMembersStore } from '../store/prospectiveMembersStore';
 import TargetRolePicker from './TargetRolePicker';
 import { useConfirm } from '../../../contexts/ConfirmContext';
+import { useRanks } from '../../../hooks/useRanks';
 import { useTimezone } from '../../../hooks/useTimezone';
+import { RankOptions } from '../../../components/RankOptions';
 import { formatDate, getTodayLocalDate } from '../../../utils/dateFormatting';
 import { getErrorDetail, getErrorMessage } from '../../../utils/errorHandling';
 import { ADMINISTRATIVE_RANK_HINT, canonicalMemberStatus } from '../../../utils/membership';
@@ -171,6 +174,7 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
   const [memberClass, setMemberClass] = useState<MemberClass | ''>('');
   const [memberStatus, setMemberStatus] = useState('');
   const { tiers } = useMembershipTierOptions();
+  const { rankOptions, loading: ranksLoading, failed: ranksFailed } = useRanks(true, { enabled: isOpen });
   const [rank, setRank] = useState('');
   const [station, setStation] = useState('');
   // Seeded from the application's own target role. The conversion is the last
@@ -300,6 +304,10 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
     if (passwordDelivery === 'set') {
       if (initialPassword.length < 12) {
         setPasswordError('The password must be at least 12 characters.');
+        return;
+      }
+      if (initialPassword.length > PASSWORD_MAX_LENGTH) {
+        setPasswordError(`The password must be no more than ${PASSWORD_MAX_LENGTH} characters.`);
         return;
       }
       if (initialPassword !== confirmPassword) {
@@ -625,15 +633,21 @@ export const ConversionModal: React.FC<ConversionModalProps> = ({ isOpen, onClos
                     <label htmlFor="conv-rank" className="text-theme-text-secondary mb-1 block text-sm font-medium">
                       Rank
                     </label>
-                    <input
+                    <select
                       id="conv-rank"
-                      type="text"
                       value={rank}
                       onChange={(e) => setRank(e.target.value)}
-                      placeholder="e.g., Firefighter"
-                      disabled={isAdministrative}
-                      className="bg-theme-surface-hover border-theme-surface-border text-theme-text-primary placeholder-theme-text-muted focus:ring-theme-focus-ring w-full rounded-lg border px-3 py-2 text-sm focus:ring-2 focus:outline-hidden disabled:opacity-60"
-                    />
+                      disabled={isAdministrative || ranksLoading}
+                      className="form-input"
+                    >
+                      <option value="">{ranksLoading ? 'Loading ranks…' : 'No rank'}</option>
+                      <RankOptions options={rankOptions} />
+                    </select>
+                    {ranksFailed && (
+                      <p role="alert" className="text-theme-text-muted mt-1 text-xs">
+                        The rank list could not be loaded. You can convert without a rank and set it on their profile.
+                      </p>
+                    )}
                     {isAdministrative && (
                       <p className="text-theme-text-muted mt-1 text-xs">{ADMINISTRATIVE_RANK_HINT}</p>
                     )}
