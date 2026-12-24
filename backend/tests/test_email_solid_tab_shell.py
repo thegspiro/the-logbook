@@ -607,6 +607,19 @@ class TestTheMigrationsFrozenDefaults:
                 previous_text,
                 store_text.CURRENT[template_type],
             )
+        # f92154b774ce made four defaults' counts read right for one.
+        counts = _load("*_f92154b774ce_*.py")
+        for template_type, previous in counts.PREVIOUS.items():
+            if template_type not in MIGRATION.DEFAULTS:
+                continue
+            assert template_type not in carried, template_type
+            current = counts.CURRENT[template_type]
+            carried[template_type] = (
+                previous["html_body"],
+                current["html_body"],
+                previous["text_body"],
+                current["text_body"],
+            )
         assert set(MIGRATION.DEFAULTS) == set(_DEFAULTS) - set(_ADDED_AFTER_THE_FREEZE)
         for template_type, frozen in MIGRATION.DEFAULTS.items():
             shipped = _DEFAULTS[template_type]
