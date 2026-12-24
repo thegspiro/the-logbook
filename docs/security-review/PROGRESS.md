@@ -16,24 +16,23 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**None.** [PR #5745](https://github.com/thegspiro/the-logbook/pull/5745)
-(Feature 14, Equipment check & shifts, pass 22) merged into `main` at
-`5bb32cdd34` (as part of the owner's `claude/batch-12`, `04591298`) —
-confirmed via `gh api repos/thegspiro/the-logbook/pulls/5745`
-(`merged: true`). `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
-confirms zero open `claude/security-review-*` PRs. Row 14 is already ✅ in
-the table below (set when that PR's own commit opened it); nothing further
-to record here, per this file's "a docs-only PR is not a recordable event"
-rule — the merge was already narrated in the Log entry that opened #5745.
-Row 15 (Scheduling) is next.
+**[PR #5791](https://github.com/thegspiro/the-logbook/pull/5791)** —
+`claude/security-review-scheduling-p21`, open, not a draft, findings-only
+(no code change — `docs/security-review/PROGRESS.md` and
+`SCH-15-scheduling.md` only). Feature 15 (Scheduling, pass 21): 0 fixed,
+0 new findings. Row 15 is already ✅ in the table below (set by this PR's
+own commit). Opened just now; CI has not yet reported — the next watchdog
+tend should check it fresh rather than trust this note.
 
 **Unrelated, not this rotation's to merge:**
 [PR #5771](https://github.com/thegspiro/the-logbook/pull/5771) (the
-`ShiftDetailPanel` timeout fix spun out of the #5745 tend) is still open,
-not a draft, `mergeable_state: blocked` only because its CI run is still
-in progress (started ~05:48 UTC, normal for this repo's full suite) — no
-failing check, no review thread. Needs ordinary review/merge like any other
-`main` PR; no watchdog action taken on it.
+`ShiftDetailPanel` timeout fix spun out of an earlier #5745 tend) was still
+open as of this iteration's start; not touched here. Needs ordinary
+review/merge like any other `main` PR.
+
+<details>
+<summary>Superseded — prior Open PR notes (Feature 14, Equipment check &
+shifts, pass 22, PR #5745, merged), preserved for history</summary>
 
 **Watchdog tend (2026-12-24, ~02:50 UTC):** scheduled "Security Session
 Running" routine check-in; `ListAgents` again found no reachable agents, so
@@ -601,6 +600,8 @@ for this iteration to fix. **Still needs a maintainer's direct merge;**
 not re-notifying the user this tend either, since the blocker remains
 unchanged and was already surfaced at ~17:42 on 2026-12-21 — now roughly
 10 hours ago.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR notes (Feature 12, Facilities,
