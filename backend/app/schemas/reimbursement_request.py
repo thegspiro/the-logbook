@@ -287,6 +287,9 @@ class _TypeFields(BaseModel):
     completion_window_days: Optional[int] = Field(None, ge=1, le=MAX_WINDOW_DAYS)
     # Null: the type asks for no commitment.
     service_commitment: Optional[ServiceCommitmentDefinition] = None
+    # The training course approval starts a scheduled record for; null
+    # starts none.
+    training_course_id: Optional[str] = None
 
     @field_validator("preferred_vendors")
     @classmethod
@@ -332,7 +335,12 @@ class _TypeFields(BaseModel):
             )
         return value
 
-    @field_validator("description", "budget_category_id", "approval_chain_id")
+    @field_validator(
+        "description",
+        "budget_category_id",
+        "approval_chain_id",
+        "training_course_id",
+    )
     @classmethod
     def _blank_to_none(cls, value: Optional[str]) -> Optional[str]:
         if value is None:
@@ -377,6 +385,8 @@ class ReimbursementTypeResponse(UTCResponseBase):
     payout_stages: list[dict] = []
     completion_window_days: Optional[int] = None
     service_commitment: Optional[dict] = None
+    training_course_id: Optional[str] = None
+    training_course_name: Optional[str] = None
     request_count: int = 0
     created_at: datetime
     updated_at: datetime
@@ -715,6 +725,10 @@ class ReimbursementRequestResponse(UTCResponseBase):
     repayment_outstanding: Optional[Decimal] = None
     repayments: list[RepaymentResponse] = []
     can_record_repayment: bool = False
+    # The scheduled training record approval started, and the course: that
+    # record's, or before approval the one the type will start.
+    training_record_id: Optional[str] = None
+    training_course_name: Optional[str] = None
     created_at: datetime
     updated_at: datetime
     # Detail responses only.

@@ -50,6 +50,7 @@ from app.models.reimbursement_request import (
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
+from app.models.training import TrainingCourse
 from app.models.user import Organization, User
 from app.schemas.reimbursement_request import (
     CompletionClaim,
@@ -244,6 +245,7 @@ class ReimbursementRequestService:
             .options(
                 selectinload(ReimbursementRequestType.budget_category),
                 selectinload(ReimbursementRequestType.approval_chain),
+                selectinload(ReimbursementRequestType.training_course),
             )
             .where(ReimbursementRequestType.organization_id == org_id)
             .order_by(ReimbursementRequestType.name, ReimbursementRequestType.id)
@@ -271,6 +273,7 @@ class ReimbursementRequestService:
             .options(
                 selectinload(ReimbursementRequestType.budget_category),
                 selectinload(ReimbursementRequestType.approval_chain),
+                selectinload(ReimbursementRequestType.training_course),
             )
             .where(
                 ReimbursementRequestType.id == type_id,
@@ -284,7 +287,12 @@ class ReimbursementRequestService:
         ).scalar_one_or_none()
         return found
 
-    async def _validate_type_refs(self, org_id: str, data: dict) -> None:
+    async def _validate_type_refs(
+        self,
+        org_id: str,
+        data: dict,
+        current: Optional[ReimbursementRequestType] = None,
+    ) -> None:
         """A category and a chain the type names must be the department's
         own (CLAUDE.md pitfall #14c), and the chain one for reimbursement
         requests."""
@@ -311,6 +319,23 @@ class ReimbursementRequestService:
             if applies_to != ENTITY:
                 raise ValueError(
                     "Choose an approval chain set up for reimbursement requests"
+                )
+        course_id = data.get("training_course_id")
+        # A course turned off after the type named it stays named (and starts
+        # nothing) until someone changes it, so saving other fields still works.
+        unchanged = current is not None and course_id == current.training_course_id
+        if course_id and not unchanged:
+            active = await self.db.scalar(
+                select(TrainingCourse.active).where(
+                    TrainingCourse.id == course_id,
+                    TrainingCourse.organization_id == org_id,
+                )
+            )
+            if active is None:
+                raise ValueError("Training course not found")
+            if not active:
+                raise ValueError(
+                    "That training course is turned off; choose an active one"
                 )
 
     async def _name_taken(
@@ -398,7 +423,7 @@ class ReimbursementRequestService:
                 )
         if data.get("name") and await self._name_taken(org_id, data["name"], type_id):
             raise ValueError("A request type with this name already exists")
-        await self._validate_type_refs(org_id, data)
+        await self._validate_type_refs(org_id, data, request_type)
         # Either half may change alone: the commitment, or the question it
         # counts from.
         check_commitment_question(
@@ -441,9 +466,12 @@ class ReimbursementRequestService:
         return (
             select(ReimbursementRequest)
             .options(
-                selectinload(ReimbursementRequest.request_type),
+                selectinload(ReimbursementRequest.request_type).selectinload(
+                    ReimbursementRequestType.training_course
+                ),
                 selectinload(ReimbursementRequest.fiscal_year),
                 selectinload(ReimbursementRequest.requester),
+                selectinload(ReimbursementRequest.training_record),
                 selectinload(ReimbursementRequest.attachments).selectinload(
                     ReimbursementRequestDocument.document
                 ),

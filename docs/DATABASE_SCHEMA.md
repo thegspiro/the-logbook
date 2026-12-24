@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**479 tables · 7264 columns · 1586 foreign keys**
+**479 tables · 7266 columns · 1588 foreign keys**
 
 ---
 
@@ -810,8 +810,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`reimbursement_request_documents`](#reimbursement_request_documents) | `ReimbursementRequestDocument` | 7 | A file attached to a reimbursement request, under one of its type's |
 | [`reimbursement_request_payouts`](#reimbursement_request_payouts) | `ReimbursementRequestPayout` | 10 | One stage of how an approved request is paid, set out from its type's |
 | [`reimbursement_request_repayments`](#reimbursement_request_repayments) | `ReimbursementRequestRepayment` | 11 | Money a member who left early paid back, or the rest waived. |
-| [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 18 | A kind of reimbursement a department pre-approves, and its rules. |
-| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 47 | A member's request to be paid back for something they have yet to buy. |
+| [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 19 | A kind of reimbursement a department pre-approves, and its rules. |
+| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 48 | A member's request to be paid back for something they have yet to buy. |
 
 ### Scheduling_Module_Config
 
@@ -12071,6 +12071,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `payout_stages` | JSON | no |  | `list()` |  |
 | `completion_window_days` | INTEGER | yes |  |  |  |
 | `service_commitment` | JSON | yes |  |  |  |
+| `training_course_id` | VARCHAR(36) | yes | FK |  | → `training_courses.id` ON DELETE SET NULL |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
@@ -12136,6 +12137,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `member_left_on` | DATE | yes |  |  |  |
 | `repayment_due` | NUMERIC(12, 2) | yes |  |  |  |
 | `repayment_settled_at` | DATETIME | yes |  |  |  |
+| `training_record_id` | VARCHAR(36) | yes | FK |  | → `training_records.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -17142,7 +17144,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_sessions` | `requirement_id` | SET NULL | yes |
 | `training_unmet_since` | `requirement_id` | CASCADE | no |
 
-### → `training_courses` (12 references)
+### → `training_courses` (13 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -17154,10 +17156,28 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `instructor_qualifications` | `course_id` | CASCADE | yes |
 | `program_milestone_items` | `course_id` | CASCADE | yes |
 | `recertification_pathways` | `assessment_course_id` | SET NULL | yes |
+| `reimbursement_request_types` | `training_course_id` | SET NULL | yes |
 | `training_course_links` | `course_id` | SET NULL | yes |
 | `training_effectiveness_evaluations` | `course_id` | SET NULL | yes |
 | `training_records` | `course_id` | SET NULL | yes |
 | `training_sessions` | `course_id` | SET NULL | yes |
+
+### → `training_records` (12 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `course_cohort_missed_classes` | `training_record_id` | SET NULL | yes |
+| `external_training_imports` | `training_record_id` | SET NULL | yes |
+| `multi_agency_trainings` | `training_record_id` | SET NULL | yes |
+| `reimbursement_requests` | `training_record_id` | SET NULL | yes |
+| `renewal_tasks` | `new_record_id` | SET NULL | yes |
+| `renewal_tasks` | `training_record_id` | SET NULL | yes |
+| `training_course_link_records` | `record_id` | CASCADE | no |
+| `training_credit_duplicate_flags` | `event_record_id` | CASCADE | no |
+| `training_credit_duplicate_flags` | `other_record_id` | CASCADE | no |
+| `training_effectiveness_evaluations` | `training_record_id` | CASCADE | yes |
+| `training_submissions` | `training_record_id` | SET NULL | yes |
+| `xapi_statements` | `training_record_id` | SET NULL | yes |
 
 ### → `meeting_minutes` (11 references)
 
@@ -17190,22 +17210,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `prospect_references` | `prospect_id` | CASCADE | no |
 | `prospect_step_progress` | `prospect_id` | CASCADE | no |
 | `screening_records` | `prospect_id` | CASCADE | yes |
-
-### → `training_records` (11 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `course_cohort_missed_classes` | `training_record_id` | SET NULL | yes |
-| `external_training_imports` | `training_record_id` | SET NULL | yes |
-| `multi_agency_trainings` | `training_record_id` | SET NULL | yes |
-| `renewal_tasks` | `new_record_id` | SET NULL | yes |
-| `renewal_tasks` | `training_record_id` | SET NULL | yes |
-| `training_course_link_records` | `record_id` | CASCADE | no |
-| `training_credit_duplicate_flags` | `event_record_id` | CASCADE | no |
-| `training_credit_duplicate_flags` | `other_record_id` | CASCADE | no |
-| `training_effectiveness_evaluations` | `training_record_id` | CASCADE | yes |
-| `training_submissions` | `training_record_id` | SET NULL | yes |
-| `xapi_statements` | `training_record_id` | SET NULL | yes |
 
 ### → `budgets` (9 references)
 

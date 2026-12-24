@@ -23,6 +23,10 @@
  * - The completion deadline is days after the course end date to send the
  *   completion claim; blank means an approval never lapses
  *   (`app/services/reimbursement_request_expiry.py`).
+ * - The training course, when one is chosen, gives the member a scheduled
+ *   training record for it when a request is approved. The request never
+ *   completes it; the training officer does
+ *   (`app/services/reimbursement_request_training.py`).
  */
 
 import React, { useId, useMemo, useState } from 'react';
@@ -52,6 +56,7 @@ import {
   type ReimbursementGatesPayload,
   type ReimbursementRequestTypeRecord,
   type ReimbursementStoredGates,
+  type ReimbursementTrainingCourseOption,
   type ReimbursementTypePayload,
 } from '../types';
 
@@ -280,6 +285,10 @@ interface Props {
   existing?: ReimbursementRequestTypeRecord | undefined;
   categories: BudgetCategory[];
   chains: ApprovalChain[];
+  /** Active training courses; empty when they could not be loaded. */
+  courses?: ReimbursementTrainingCourseOption[] | undefined;
+  /** The courses could not be loaded, so only the stored one is listed. */
+  coursesUnavailable?: boolean | undefined;
   onClose: () => void;
   onSaved: () => void;
   /** An edit saved except a refused field; the dialog stays open on it. */
@@ -290,6 +299,8 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
   existing,
   categories,
   chains,
+  courses = [],
+  coursesUnavailable = false,
   onClose,
   onSaved,
   onPartlySaved,
@@ -303,6 +314,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
   const [isActive, setIsActive] = useState(existing?.isActive ?? true);
   const [categoryId, setCategoryId] = useState(existing?.budgetCategoryId ?? '');
   const [chainId, setChainId] = useState(existing?.approvalChainId ?? '');
+  const [courseId, setCourseId] = useState(existing?.trainingCourseId ?? '');
   const [lines, setLines] = useState<LineDraft[]>(
     (existing?.costLines ?? []).map((line) => ({ label: line.label, required: Boolean(line.required) }))
   );
@@ -382,6 +394,15 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
       ),
     [chains, storedChainId]
   );
+
+  // The stored course stays listed when it is turned off or the list could
+  // not load, so the save sends it back rather than clearing it unseen.
+  const storedCourseId = existing?.trainingCourseId ?? null;
+  const courseOptions = useMemo(() => {
+    if (!storedCourseId || courses.some((course) => course.id === storedCourseId)) return courses;
+    const stored = existing?.trainingCourseName ?? 'The course chosen before';
+    return [{ id: storedCourseId, name: `${stored} (turned off or not listed; starts nothing)` }, ...courses];
+  }, [courses, storedCourseId, existing?.trainingCourseName]);
 
   const vendorList = vendors
     .split('\n')
@@ -490,6 +511,7 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
       isActive,
       budgetCategoryId: categoryId || null,
       approvalChainId: chainId || null,
+      trainingCourseId: courseId || null,
       costLines: lines.map((l) => ({ label: l.label.trim(), required: l.required })),
       preferredVendors: vendorList,
       documents: docs.map((d) => ({
@@ -660,6 +682,26 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
                 {reimbursementChains.map((chain) => (
                   <option key={chain.id} value={chain.id}>
                     {chain.isActive ? chain.name : `${chain.name} (turned off; Default is used)`}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+          <FormField
+            id={`${uid}-course`}
+            label="Training course"
+            hint={
+              coursesUnavailable
+                ? 'The training courses could not be loaded, so none can be chosen now.'
+                : 'Approval puts the member on this course as scheduled training. The training officer completes it as usual.'
+            }
+          >
+            {(field) => (
+              <select {...field} value={courseId} onChange={(e) => setCourseId(e.target.value)} className="form-input">
+                <option value="">None</option>
+                {courseOptions.map((course) => (
+                  <option key={course.id} value={course.id}>
+                    {course.name}
                   </option>
                 ))}
               </select>

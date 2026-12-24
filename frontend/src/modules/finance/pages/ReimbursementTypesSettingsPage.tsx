@@ -18,11 +18,18 @@ import { SkeletonPage } from '@/components/ux/Skeleton';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { getErrorMessage, toAppError } from '@/utils/errorHandling';
 import { formatCurrency } from '@/utils/currencyFormatting';
+import { trainingService } from '@/services/trainingServices';
 import { approvalChainService, budgetCategoryService } from '../services/api';
 import { reimbursementTypeService } from '../services/reimbursementApi';
 import { ReimbursementTypeDialog } from '../components/ReimbursementTypeDialog';
 import { commitmentSummary, repaymentSummary } from '../utils/commitmentSummary';
-import type { ApprovalChain, BudgetCategory, ReimbursementRequestTypeRecord, ReimbursementStoredGates } from '../types';
+import type {
+  ApprovalChain,
+  BudgetCategory,
+  ReimbursementRequestTypeRecord,
+  ReimbursementStoredGates,
+  ReimbursementTrainingCourseOption,
+} from '../types';
 
 type DialogState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; type: ReimbursementRequestTypeRecord };
 
@@ -61,6 +68,8 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
   const [types, setTypes] = useState<ReimbursementRequestTypeRecord[]>([]);
   const [categories, setCategories] = useState<BudgetCategory[]>([]);
   const [chains, setChains] = useState<ApprovalChain[]>([]);
+  const [courses, setCourses] = useState<ReimbursementTrainingCourseOption[]>([]);
+  const [coursesUnavailable, setCoursesUnavailable] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pickerError, setPickerError] = useState<string | null>(null);
@@ -116,10 +125,24 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
     setPickersReady(true);
   }, []);
 
+  // Courses are optional on a type, so a failure here does not stop editing:
+  // the dialog keeps a type's stored course and says the list is missing.
+  const loadCourses = useCallback(async () => {
+    try {
+      const list = await trainingService.getCourses(true);
+      setCourses(list.map((course) => ({ id: course.id, name: course.name })));
+      setCoursesUnavailable(false);
+    } catch {
+      setCourses([]);
+      setCoursesUnavailable(true);
+    }
+  }, []);
+
   useEffect(() => {
     void load();
     void loadPickers();
-  }, [load, loadPickers]);
+    void loadCourses();
+  }, [load, loadPickers, loadCourses]);
 
   const handleDelete = async (type: ReimbursementRequestTypeRecord) => {
     const ok = await confirm({
@@ -237,6 +260,12 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
                       </dd>
                     </div>
                   )}
+                  {type.trainingCourseName && (
+                    <div>
+                      <dt className="inline">Starts training: </dt>
+                      <dd className="text-theme-text-primary inline">{type.trainingCourseName}</dd>
+                    </div>
+                  )}
                   {type.serviceCommitment && (
                     <div>
                       <dt className="inline">Service commitment: </dt>
@@ -290,6 +319,8 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
           existing={dialog.mode === 'edit' ? dialog.type : undefined}
           categories={categories}
           chains={chains}
+          courses={courses}
+          coursesUnavailable={coursesUnavailable}
           onClose={() => setDialog({ mode: 'closed' })}
           onSaved={() => {
             setDialog({ mode: 'closed' });

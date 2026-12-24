@@ -2694,10 +2694,19 @@ export interface ReimbursementRequestTypeRecord {
   completionWindowDays?: number | null;
   /** Null: the type asks for no service commitment. */
   serviceCommitment?: ReimbursementStoredCommitment | null;
+  /** The training course approval puts the member on, as a scheduled record; null starts none. */
+  trainingCourseId?: string | null;
+  trainingCourseName?: string | null;
   /** Requests filed under it; reported to `finance.manage` only. */
   requestCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+/** A training course a request type can start, as the dialog lists it. */
+export interface ReimbursementTrainingCourseOption {
+  id: string;
+  name: string;
 }
 
 /** `POST`/`PUT /finance/reimbursement-types`. A null clears a field. */
@@ -2715,6 +2724,7 @@ export interface ReimbursementTypePayload {
   payoutStages?: ReimbursementPayoutStageDefinition[];
   completionWindowDays?: number | null;
   serviceCommitment?: ReimbursementCommitmentPayload | null;
+  trainingCourseId?: string | null;
 }
 
 export interface ReimbursementCostLine {
@@ -2825,9 +2835,13 @@ export interface ReimbursementRequestRecord {
   repaymentDue?: MonetaryAmount | null;
   /** When repayments and a waiver covered it all. */
   repaymentSettledAt?: string | null;
+  /** The scheduled training record approval started; null before, or with no course. */
+  trainingRecordId?: string | null;
   createdAt: string;
   updatedAt: string;
   // Detail responses only.
+  /** That record's course, or before a decision the course approval will start. */
+  trainingCourseName?: string | null;
   /** What is still owed back; null when nothing was ever owed. */
   repaymentOutstanding?: MonetaryAmount | null;
   repayments?: ReimbursementRepayment[];

@@ -74,6 +74,7 @@ if TYPE_CHECKING:
         BudgetCategory,
         FiscalYear,
     )
+    from app.models.training import TrainingCourse, TrainingRecord
     from app.models.user import User
 
 
@@ -202,6 +203,19 @@ class ReimbursementRequestType(Base):
     # when it is submitted, so a later edit here does not change what a
     # member agreed to.
     service_commitment: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    # The training course a request of this type starts for the member, as a
+    # scheduled training record, when it is approved. The request never
+    # completes it: the training officer does, as for any other record
+    # (owner decision 2026-12-16). Null starts nothing.
+    training_course_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "training_courses.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_types_training_course",
+        ),
+        nullable=True,
+    )
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -220,6 +234,9 @@ class ReimbursementRequestType(Base):
     )
     approval_chain: Mapped[Optional["ApprovalChain"]] = relationship(
         "ApprovalChain", foreign_keys=[approval_chain_id]
+    )
+    training_course: Mapped[Optional["TrainingCourse"]] = relationship(
+        "TrainingCourse", foreign_keys=[training_course_id]
     )
 
     __table_args__ = (
@@ -427,6 +444,18 @@ class ReimbursementRequest(Base):
     repayment_settled_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # The scheduled training record approval started from the type's course,
+    # or an existing scheduled one for that course it adopted. The training
+    # side owns it from then on; cancelling or closing the request leaves it.
+    training_record_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "training_records.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_requests_training_record",
+        ),
+        nullable=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -444,6 +473,9 @@ class ReimbursementRequest(Base):
         "FiscalYear", foreign_keys=[fiscal_year_id]
     )
     requester: Mapped["User"] = relationship("User", foreign_keys=[requested_by])
+    training_record: Mapped[Optional["TrainingRecord"]] = relationship(
+        "TrainingRecord", foreign_keys=[training_record_id]
+    )
     budget: Mapped[Optional["Budget"]] = relationship(
         "Budget", foreign_keys=[budget_id]
     )

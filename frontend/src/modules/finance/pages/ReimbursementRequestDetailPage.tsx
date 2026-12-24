@@ -45,6 +45,7 @@ import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { useTimezone } from '@/hooks/useTimezone';
+import { useAuthStore } from '@/stores/authStore';
 import { formatCalendarDate, formatDateTime } from '@/utils/dateFormatting';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
@@ -79,6 +80,30 @@ const Detail: React.FC<{ label: string; children: React.ReactNode }> = ({ label,
     <div className="text-theme-text-primary text-sm wrap-break-word">{children}</div>
   </div>
 );
+
+/**
+ * The training the request starts (`reimbursement_request_training.py`):
+ * before approval, the course approval will put the member on; after, the
+ * scheduled record it started, which the training officer completes. Only the
+ * member is sent to their own training page.
+ */
+const TrainingLinkText: React.FC<{ request: ReimbursementRequestRecord }> = ({ request }) => {
+  const viewerId = useAuthStore((s) => s.user?.id);
+  const course = request.trainingCourseName ?? '';
+  if (!request.trainingRecordId) {
+    return <>Approval adds {course} to the member&apos;s training as scheduled.</>;
+  }
+  return (
+    <>
+      {course}, scheduled on the member&apos;s training record.{' '}
+      {viewerId === request.requestedBy && (
+        <Link to="/training/my-training" className="text-theme-text-primary font-medium underline">
+          See my training
+        </Link>
+      )}
+    </>
+  );
+};
 
 /**
  * Where an approved request stands on its line, as the server reports it
@@ -351,6 +376,11 @@ const ReimbursementRequestDetailPage: React.FC = () => {
           )}
           {r.startDate && <Detail label="Starts">{formatCalendarDate(r.startDate)}</Detail>}
           {r.endDate && <Detail label="Ends">{formatCalendarDate(r.endDate)}</Detail>}
+          {r.trainingCourseName && (
+            <Detail label="Training">
+              <TrainingLinkText request={r} />
+            </Detail>
+          )}
           {r.submittedAt && <Detail label="Submitted">{formatDateTime(r.submittedAt, tz)}</Detail>}
           {r.approvedAt && <Detail label="Approved">{formatDateTime(r.approvedAt, tz)}</Detail>}
         </div>

@@ -434,6 +434,20 @@ department set and the record of which reminders were sent.
   session. The header of `backend/app/services/scheduled_tasks.py` does not
   list this task yet.
 
+### Reimbursement request training link (2026-12-24)
+
+Nothing blocks a restart.
+
+- **Migration `abe8f723731a`** adds nullable `training_course_id` to
+  `reimbursement_request_types` and nullable `training_record_id` to
+  `reimbursement_requests`, both foreign keys with `ON DELETE SET NULL`, with
+  no backfill. No type names a course yet, so nothing already filed changes,
+  and approvals made before the upgrade start no training record.
+- **Downgrade refuses once a request has started a training record.** The
+  previous release cannot say which record came from which request. The
+  training records themselves are never removed. Restore the backup taken
+  before the upgrade instead.
+
 ### Reimbursement request repayments (2026-12-24)
 
 Nothing blocks a restart.

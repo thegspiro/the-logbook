@@ -544,6 +544,10 @@ school tuition, say. Numbered `RR-2026-0001`.
   **Repayment** section uses **Record a repayment** or **Waive the rest**
   (with a reason) until nothing is owed. Leave and suspension change
   nothing.
+- **Training** (optional per type): a type can name a training course. When
+  a request of it is approved, the member gets a scheduled training record
+  for the course, shown on their training page; the training officer
+  completes it as usual. The request never completes training.
 - **Approval** uses the same engine as the other requests: chains with
   **Applies To** Reimbursement Requests, the second-approver rule, emailed
   approval links, the **Approvals** queue. The page shows the member's other

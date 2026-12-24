@@ -2134,6 +2134,7 @@ under it. Select **Add type** and fill in:
 | **Completion questions**       | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Completion deadline (days)** | Days after the course end date the member has to send the completion claim. The member is emailed 14 days before the last day; after it the approval lapses and what was set aside for it on the budget is released. Leave blank for no deadline                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Service commitment**         | Tick **Ask for a service commitment** to have the member agree to stay. Enter the **Months**, what they are **Counted from** (**The last payment**, **The course end date**, or **A date on the completion claim**, then the **Date question** whose answer starts them), **What the member agrees to**, and what leaving during the months repays (**If they leave during the months, they repay**: **Everything paid**, **A share for the whole months left**, or **A percent by when they leave**, with a tier per row: **Leaving before the end of month** … **repays** … %). Leaving before the months start always repays everything paid so far. A request keeps the words and rule the member agreed to, so changing them here applies only to requests submitted afterwards |
+| **Training course**            | Optional. When a request of this type is approved, the member is put on this course as scheduled training, so it shows on their training page. The training officer completes it as for any other record; the request never does. A course turned off later starts nothing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Payout plan**                | How an approved request is paid. Each stage has a name, a share of the total in percent, when it is paid (**Once approved** or **Once completion is verified**) and who it pays (**The member**, **The vendor** or **Member or vendor**). The shares must add up to 100%. With no stages, the request is paid in one payment once completion is verified. For example: _Enrollment_, 50%, once approved, to the vendor; _Certification_, 50%, once completion is verified, to the member                                                                                                                                                                                                                                                                                             |
 | **Eligibility**                | Limits on who may ask and how much (below)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
@@ -2218,6 +2219,12 @@ to and when, and once the event it counts from has happened, the dates it runs
 between. It also says what leaving repays: everything paid so far if you leave
 before the months start, the type's share of it during them, and nothing after
 they end.
+
+**Training.** If the type names a training course, the request's page says
+_"Approval adds (course) to the member's training as scheduled."_ Once it is
+approved it reads _"(course), scheduled on the member's training record."_,
+with **See my training** for you. The training officer marks the course
+complete as for any other training; the request never does.
 
 **Leaving during a commitment.** If your membership is dropped, or you retire
 or are archived, before the months end, the next morning the request closes
@@ -2390,8 +2397,9 @@ request. Approve or deny it here."_ instead, with its own **Approve** and
 
 Once its last step is approved, the request reads **Approved**: its total is
 held on its budget line (or planned, in a draft year), its payout stages are
-set out, its completion deadline (if its type sets one) is fixed, and the
-member is emailed _"Reimbursement request approved"_. An approver cannot
+set out, its completion deadline (if its type sets one) is fixed, the
+member is put on the type's **Training course** (if it names one) as scheduled
+training, and the member is emailed _"Reimbursement request approved"_. An approver cannot
 change what is asked for; to ask for a different amount, deny it with a
 reason and the member files a new request.
 
