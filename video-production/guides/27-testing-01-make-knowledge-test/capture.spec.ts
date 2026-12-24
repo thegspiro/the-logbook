@@ -222,7 +222,7 @@ testingGuide(
       await ring(null);
       await tap(page, publish);
       await settle(page);
-      await ring(page.getByText(/^published · /));
+      await ring(page.getByText(/^Published · /));
     });
   }
 );
