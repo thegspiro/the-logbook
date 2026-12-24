@@ -70,7 +70,11 @@ def is_deadlock_error(exc: BaseException) -> bool:
 DEADLOCK_ATTEMPTS = 3
 # The most a retry waits, in seconds, after its rollback has released its
 # locks, so the requests that deadlocked together do not start again together.
-DEADLOCK_RETRY_JITTER = 0.05
+# It has to be several times as long as one attempt's transaction: at 0.05 the
+# retries still overlapped on a busy server, and with eight primary photos
+# chosen at once about one round in thirteen lost a request on all three
+# attempts.
+DEADLOCK_RETRY_JITTER = 0.25
 
 
 async def reload_user_after_deadlock(
