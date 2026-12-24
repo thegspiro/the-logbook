@@ -16,6 +16,22 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**[PR #5802](https://github.com/thegspiro/the-logbook/pull/5802)** —
+`claude/security-review-training-core-p21`, open, not a draft,
+findings-only (no application code change — `docs/security-review/
+PROGRESS.md` and `docs/security-review/TR-17-training-core.md` only, since
+this pass applied no fixes: TR2-8 was already fixed by other work before
+this pass began, and the one new finding, TR21-1, is flagged rather than
+fixed). Feature 17 (Training core, pass 21): 0 fixed, 1 new finding
+flagged (TR21-1, LOW); TR2-8 closed (confirmed by direct read, not this
+PR's own fix). Row 17 is already ✅ in the table below (set by this PR's
+own commit). Subscribed to PR activity.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 16, Events & requests,
+pass 21, PR #5796, merged docs-only, nothing recordable), preserved for
+history</summary>
+
 **[PR #5796](https://github.com/thegspiro/the-logbook/pull/5796)** —
 `claude/security-review-events-p21`, open, not a draft, findings-only (no
 code change — `docs/KNOWN_LIMITATIONS.md`,
@@ -42,6 +58,8 @@ merge_method=squash`); denied by this session's own auto-mode permission
 classifier ("Destructive or Unwanted Actions"), not by GitHub. Per the
 skill's own instruction, not retrying. **PR #5796 is fully green and needs
 a maintainer's direct merge.**
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 15, Scheduling, pass 21,
