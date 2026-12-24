@@ -201,8 +201,11 @@ test(`capture ${ID}`, async ({ page }) => {
       await more(page, 'Cancel Entire Series');
       const dialog = page.getByRole('dialog', { name: 'Cancel Recurring Series' });
       await dialog.waitFor();
-      const box = dialog.getByRole('checkbox', { name: /^Send cancellation notifications/ });
-      await box.hover();
+      const box = dialog.getByRole('checkbox', { name: "Notify members who RSVP'd Going or Maybe" });
+      await expect(box).not.toBeChecked();
+      await page.waitForTimeout(4000);
+      await tap(page, box);
+      await expect(box).toBeChecked();
       await page.waitForTimeout(5000);
       await tap(page, dialog.getByRole('button', { name: 'Keep Series', exact: true }));
       await tap(page, eventTab(page, 'Messages'));

@@ -235,6 +235,7 @@ const request: ReimbursementRequestRecord = {
   canEdit: false,
   canSubmit: false,
   canCancel: false,
+  completionPastDue: false,
 };
 
 test.use({ ...VIEW, deviceScaleFactor: SCALE });
