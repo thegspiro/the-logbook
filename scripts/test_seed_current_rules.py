@@ -275,6 +275,55 @@ class ShiftExchanges(unittest.TestCase):
         ]
         assert "u-partner" in sessions
 
+    def test_the_pending_exchange_is_accepted_and_spares_the_second_member(
+        self,
+    ) -> None:
+        step = seeder(None)
+        names = (
+            step.SECOND_MEMBER_USERNAME,
+            step.EXCHANGE_REQUESTER_USERNAME,
+            "partner",
+        )
+        far = str(seed.TODAY + seed.timedelta(days=30))
+        api = RecordingApi(
+            {
+                "/users": [{"id": f"u-{name}", "username": name} for name in names],
+                # The second member's exchange is already on file, so only the
+                # pending one is raised.
+                "/scheduling/swap-requests": [
+                    {
+                        "id": "old",
+                        "requesting_user_id": f"u-{step.SECOND_MEMBER_USERNAME}",
+                    }
+                ],
+                "/scheduling/my-shifts": [{"id": "mine", "shift_date": far}],
+                "/scheduling/shifts/mine/exchange-candidates": [
+                    {
+                        "shift_id": "hers",
+                        "user_id": f"u-{step.SECOND_MEMBER_USERNAME}",
+                        "shift_date": far,
+                    },
+                    {"shift_id": "theirs", "user_id": "u-partner", "shift_date": far},
+                ],
+            }
+        )
+        step = seeder(api)
+        sessions: list[str] = []
+
+        def member_session(_url: str, user_id: str, _username: str) -> RecordingApi:
+            sessions.append(user_id)
+            return api
+
+        with mock.patch.object(step, "member_session", member_session):
+            step._seed_member_exchanges()
+
+        raised = api.payloads("/scheduling/swap-requests")
+        assert [body["target_user_id"] for body in raised] == ["u-partner"]
+        assert sessions[-1] == "u-partner"
+        assert [
+            body for _verb, path, body in api.writes if path.endswith("/respond")
+        ] == [{"accept": True}]
+
 
 if __name__ == "__main__":
     unittest.main()

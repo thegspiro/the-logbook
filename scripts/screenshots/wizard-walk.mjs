@@ -2,17 +2,17 @@
  * Capture the six setup-wizard shots, five of which need the wizard PAST the
  * screen they picture.
  *
- *   20-01  /onboarding/prepare        the two lists and the "9 of 11 optional" footer
+ *   20-01  /onboarding/prepare        the two lists and the "9 of 12 optional" footer
  *   20-08  step 1, member numbering   two collapsed things opened first
- *   20-02  step 3, progress strip     mid-flow, so completed ticks exist
- *   20-03  step 4, rank ladder        clipped out of a ~5,200px page
- *   20-09  step 4, tier rights        one tier OPEN -- what 08-80 cannot show
- *   20-10  step 4, permission rows    module-filtered; must run LAST
+ *   20-02  step 4, progress strip     mid-flow, so completed ticks exist
+ *   20-03  step 5, rank ladder        clipped out of a ~5,200px page
+ *   20-09  step 5, tier rights        one tier OPEN -- what 08-80 cannot show
+ *   20-10  step 5, permission rows    module-filtered; must run LAST
  *
  * capture.mjs cannot take these. It runs against the seeded demo department,
  * and the wizard only serves while `needs_onboarding` is true -- so by the time
  * every other shot is takeable, /onboarding redirects to sign-in. These have to
- * run against an empty database, and reaching step 4 means actually creating
+ * run against an empty database, and reaching step 5 means actually creating
  * the organization and the administrator, which is what ends that window.
  *
  * So this walks the real wizard, captures, and the caller then drops the
@@ -29,7 +29,7 @@
  * an older checkout still does it.
  *
  * The order is not arrangeable. 20-08 is on the step-1 form, which stops
- * existing the moment step 1 is submitted; 20-02 needs steps 1-2 already
+ * existing the moment step 1 is submitted; 20-02 needs steps 1-3 already
  * ticked; and 20-10's subject is the "N modules you did not enable are hidden"
  * notice, which only exists once the Modules step has run -- the filter FAILS
  * OPEN on an empty answer, showing every module and no notice at all.
@@ -43,7 +43,7 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 const BASE = process.env.SCREENSHOT_BASE_URL || "http://localhost:3000";
-const OUT = "docs/training/images";
+const OUT = process.env.SCREENSHOT_OUT_DIR || "docs/training/images";
 const pw = process.env.SCREENSHOT_ADMIN_PASSWORD;
 if (!pw) {
   throw new Error("SCREENSHOT_ADMIN_PASSWORD must be set");
@@ -206,8 +206,22 @@ try {
   await page.waitForTimeout(3000);
   console.log("  ->", new URL(page.url()).pathname);
 
+  // ---- Step 3: encryption key ----------------------------------------------
+  // Required since 2026-12: the server refuses to finish setup without it, and
+  // the progress strip counts it, so the walk confirms it as a person would.
+  await page.waitForURL((u) => u.pathname.endsWith("/encryption-key"), {
+    timeout: 60_000,
+  });
+  await page.getByText("Key fingerprint:").waitFor({ timeout: 30_000 });
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Confirm and Continue" }).click();
+  await page.waitForURL((u) => u.pathname.endsWith("/modules"), {
+    timeout: 60_000,
+  });
+  console.log("  encryption key confirmed ->", new URL(page.url()).pathname);
+
   // ---- Shot: the progress indicator, mid-flow -------------------------------
-  // Taken on Modules (step 3) -- far enough in that completed, current and
+  // Taken on Modules (step 4) -- far enough in that completed, current and
   // pending steps are all on screen at once, which is what the placeholder
   // asks for. A shot on step 1 shows nothing completed.
   await page.goto(`${BASE}/onboarding/modules`, {
@@ -219,8 +233,8 @@ try {
   // the foot of a 3400px image, which pictures the module grid instead.
   //
   // It has to be taken inside THIS session. A fresh browser has no onboarding
-  // session, so the strip resets to "Step 1 of 11" and the completed ticks on
-  // steps 1 and 2 -- the whole point of a mid-flow shot -- disappear.
+  // session, so the strip resets to "Step 1 of 12" and the completed ticks on
+  // steps 1 to 3 -- the whole point of a mid-flow shot -- disappear.
   const strip = page
     .locator("div.max-w-2xl")
     .filter({ hasText: "Setup Progress" })
@@ -228,17 +242,24 @@ try {
   await strip.scrollIntoViewIfNeeded();
   await page.waitForTimeout(800);
   const stripText = await strip.innerText();
-  if (!/Step 3 of 11/.test(stripText)) {
+  if (!/Step 4 of 12/.test(stripText)) {
     throw new Error(
       `progress strip is not mid-flow: ${stripText.replace(/\n+/g, " | ").slice(0, 120)}`,
     );
   }
+  // Twelve steps overflow the strip. Scrolled so the current step sits between
+  // the ticks behind it and the first of the steps still to come.
+  await strip.getByLabel("Setup steps").evaluate((el) => {
+    const current = el.querySelector(".bg-red-800");
+    current?.scrollIntoView({ inline: "center", block: "nearest" });
+  });
+  await page.waitForTimeout(400);
   const stripTarget = `${OUT}/20-02-onboarding-progress-order.png`;
   await strip.screenshot({ path: stripTarget });
   await optimize(stripTarget);
   console.log("  + 20-02-onboarding-progress-order (clipped)");
 
-  // ---- Shot: step 4, the rank ladder ---------------------------------------
+  // ---- Shot: step 5, the rank ladder ---------------------------------------
   await page.goto(`${BASE}/onboarding/positions`, {
     waitUntil: "domcontentloaded",
   });
@@ -246,7 +267,7 @@ try {
   const headings = await page.locator("h1,h2,h3").allInnerTexts();
   console.log("  positions headings:", JSON.stringify(headings.slice(0, 8)));
 
-  // Clipped to the rank-ladder card. Step 4 is a 5,200px page carrying the
+  // Clipped to the rank-ladder card. Step 5 is a 5,200px page carrying the
   // membership ladder, the rank ladder and the full position picker; a
   // fullPage shot of it renders the ladder as one band among many and
   // pictures the position templates instead.
@@ -289,7 +310,7 @@ try {
   // ---- Shot: the tier ladder with one tier's rights open -------------------
   // 08-80 already pictures this editor at its Settings address, so the frame
   // that earns its place here is the one 08-80 does not have: a tier OPENED,
-  // showing the three rights a tier actually decides. The clip is the
+  // showing the two rights a tier decides and where voting is set. The clip is the
   // fieldset, which is what holds the automatic-advancement switch and the
   // tier list together -- the caption names both, so both have to be in frame.
   //
@@ -306,7 +327,7 @@ try {
   const tierRow = page
     .locator(`input[value="${TIER}"]`)
     .locator(
-      'xpath=ancestor::div[.//button[normalize-space()="Rights" or normalize-space()="Hide"]][1]',
+      'xpath=ancestor::div[.//button[normalize-space()="Show rights" or normalize-space()="Hide rights"]][1]',
     );
   if (!(await tierRow.count())) {
     const names = await page
@@ -319,16 +340,16 @@ try {
     );
   }
   const rights = tierRow
-    .getByRole("button", { name: /^(Rights|Hide)$/ })
+    .getByRole("button", { name: /^(Show|Hide) rights$/ })
     .first();
   await rights.waitFor({ timeout: 15_000 });
   await rights.click();
   await page.waitForTimeout(600);
-  // The toggle reads "Hide" only while ITS OWN tier is open, so this is the
+  // The toggle reads "Hide rights" only while ITS OWN tier is open, so this is the
   // one check that proves the right row opened -- the control labels below
   // would read identically whichever tier was expanded.
   const toggleText = (await rights.innerText()).trim();
-  if (toggleText !== "Hide") {
+  if (toggleText !== "Hide rights") {
     throw new Error(
       `${TIER} did not open: its toggle still reads ${JSON.stringify(toggleText)}`,
     );
@@ -346,9 +367,8 @@ try {
   // clip that missed it would still satisfy any page-level check.
   for (const phrase of [
     "Advance members automatically by years of service",
-    "Can vote in elections",
     "Can hold elected office",
-    "Must meet a meeting-attendance threshold to vote",
+    "Exempt from training requirements",
   ]) {
     if (!tierText.includes(phrase)) {
       throw new Error(
