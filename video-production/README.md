@@ -171,6 +171,8 @@ space: `[[lˈɒɡ bˌʊk. ]] Install it free`. Use these in `speak` for new line
 | The Logbook | `The [[lˈɒɡ bˌʊk]]` | "the logo"           |
 | Nadia       | `[[nˈɒ diːə]]`      | "Najar"              |
 | Nadia's     | `[[nˈɒdiːʌz]]`      | the same             |
+| Ortiz's     | `[[ɔːɹtˈiːzᵻz]]`    | "or Tees'"           |
+| written     | `[[ɹˈɪtn]]`         | "Ricken"             |
 
 To see what a capture sends while it runs, set `VIDEO_DEBUG=1`: the 8E
 capture logs each request that changes something and each console error.

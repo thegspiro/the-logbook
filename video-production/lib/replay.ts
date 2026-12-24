@@ -240,11 +240,18 @@ export async function department(
           : {},
       );
       const body = signedInWithTwoSteps(url.pathname, await answer.body());
-      await keep(key, after, {
-        status: () => answer.status(),
-        headers: () => answer.headers(),
-        body: () => Promise.resolve(body),
-      });
+      // Changing who is signed in drops the cookies under a call still on its
+      // way, and the server refuses it. The page it was for is being left, but
+      // on replay the refusal would answer that page's next look, in view.
+      const signedOutUnderIt =
+        !website && !key.startsWith("public ") && answer.status() === 401;
+      if (!signedOutUnderIt) {
+        await keep(key, after, {
+          status: () => answer.status(),
+          headers: () => answer.headers(),
+          body: () => Promise.resolve(body),
+        });
+      }
       if (WRITES.has(method)) writes += 1;
       await route.fulfill({ response: answer, body });
       return;

@@ -18,11 +18,13 @@
     {
       "id": "open",
       "section": "The program",
-      "say": "This is Jamie Ortiz's page. Jamie is a firefighter learning to drive the engine, and the department's driver program has three phases: classes, then training shifts, then a road test. Let's follow Jamie all the way through."
+      "say": "This is Jamie Ortiz's page. Jamie is a firefighter learning to drive the engine, and the department's driver program has three phases: classes, then training shifts, then a road test. Let's follow Jamie all the way through.",
+      "speak": "This is Jamie [[ɔːɹtˈiːzᵻz]] page. Jamie is a firefighter learning to drive the engine, and the department's driver program has three phases: classes, then training shifts, then a road test. Let's follow Jamie all the way through."
     },
     {
       "id": "classes",
-      "say": "Phase one is the classroom. Three of the four classes are done, so that's twelve hours of sixteen. The written exam is still to come."
+      "say": "Phase one is the classroom. Three of the four classes are done, so that's twelve hours of sixteen. The written exam is still to come.",
+      "speak": "Phase one is the classroom. Three of the four classes are done, so that's twelve hours of sixteen. The [[ɹˈɪtn]] exam is still to come."
     },
     {
       "id": "ahead",
@@ -40,7 +42,8 @@
     {
       "id": "link",
       "section": "An online exam",
-      "say": "The written exam is a knowledge test, taken online. Avery built it earlier, and under Counts toward requirements, picked the Written Exam in Jamie's program. That one link is what carries the score over."
+      "say": "The written exam is a knowledge test, taken online. Avery built it earlier, and under Counts toward requirements, picked the Written Exam in Jamie's program. That one link is what carries the score over.",
+      "speak": "The [[ɹˈɪtn]] exam is a knowledge test, taken online. Avery built it earlier, and under Counts toward requirements, picked the [[ɹˈɪtn]] Exam in Jamie's program. That one link is what carries the score over."
     },
     {
       "id": "start",
@@ -66,7 +69,8 @@
     },
     {
       "id": "giveup",
-      "say": "There's no spare seat on Engine 2, so The Logbook asks which seat the trainee will use. Robin picks the open firefighter seat. If somebody were already in it, Robin would choose who comes off the shift."
+      "say": "There's no spare seat on Engine 2, so The Logbook asks which seat the trainee will use. Robin picks the open firefighter seat. If somebody were already in it, Robin would choose who comes off the shift.",
+      "speak": "There's no spare seat on Engine 2, so The [[lˈɒɡ bˌʊk]] asks which seat the trainee will use. Robin picks the open firefighter seat. If somebody were already in it, Robin would choose who comes off the shift."
     },
     {
       "id": "board",
@@ -93,7 +97,8 @@
     },
     {
       "id": "closed",
-      "say": "Everyone aboard is credited with those three calls, Jamie included. Robin closes out the shift, and The Logbook starts a report on Jamie by itself."
+      "say": "Everyone aboard is credited with those three calls, Jamie included. Robin closes out the shift, and The Logbook starts a report on Jamie by itself.",
+      "speak": "Everyone aboard is credited with those three calls, Jamie included. Robin closes out the shift, and The [[lˈɒɡ bˌʊk]] starts a report on Jamie by itself."
     },
     {
       "id": "draft",
