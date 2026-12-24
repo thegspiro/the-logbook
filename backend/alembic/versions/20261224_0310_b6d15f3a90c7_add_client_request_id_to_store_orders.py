@@ -1,8 +1,8 @@
 """add client_request_id to store_orders
 
 Revision ID: b6d15f3a90c7
-Revises: 4d9b2e7c61f8
-Create Date: 2026-12-24 03:00:00.000000
+Revises: f92154b774ce
+Create Date: 2026-12-24 03:10:00.000000
 
 A member whose connection dropped after a store order was saved, but before the
 answer arrived, submitted again and got a second order, and the stock was taken
@@ -29,7 +29,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "b6d15f3a90c7"
-down_revision: Union[str, None] = "4d9b2e7c61f8"
+down_revision: Union[str, None] = "f92154b774ce"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
