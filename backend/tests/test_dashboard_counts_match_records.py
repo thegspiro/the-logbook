@@ -165,7 +165,10 @@ class TestEventsHub:
         evening = datetime.combine(local_day, time(20, 0), ZoneInfo(ZONE))
         frozen = datetime.combine(local_day, time(9, 0), ZoneInfo(ZONE))
 
-        class _AnyDatetime(type):
+        # type(datetime), not type: the Clock Shift workflow replaces datetime
+        # with a class that has a metaclass of its own, and a subclass's
+        # metaclass must derive from it.
+        class _AnyDatetime(type(datetime)):
             def __instancecheck__(cls, value):
                 return isinstance(value, datetime)
 
