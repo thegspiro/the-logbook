@@ -352,7 +352,7 @@ test('capture 24-membership-01-journey', async ({ page }) => {
         }),
         'maya-brooks-background-check.pdf'
       );
-      await drawer.getByRole('button', { name: 'Replace the Background Check document' }).waitFor();
+      await drawer.getByRole('button', { name: 'Upload another Background Check document' }).waitFor();
     });
     await shot(
       'paperworkDone',
@@ -371,7 +371,7 @@ test('capture 24-membership-01-journey', async ({ page }) => {
       async () => {
         await beat(page, 3);
         await tap(page, editInterview);
-        const required = page.getByLabel('Required Number of Interviews');
+        const required = page.getByLabel('Required Number of Interviewers');
         await expect(required).toHaveValue('2');
         await centre(page, required);
         await beat(page, 1.5);
@@ -404,6 +404,9 @@ test('capture 24-membership-01-journey', async ({ page }) => {
         await main.getByText('Calm, curious', { exact: false }).first().waitFor();
         await beat(page, 1.5);
         await tap(page, main.getByRole('button', { name: 'Back to prospective members' }));
+        await card.waitFor();
+        await settle(page);
+        await tap(page, card);
         await drawer.getByText('Stage History').waitFor();
         await settle(page);
         await advance();
@@ -521,7 +524,7 @@ test('capture 24-membership-01-journey', async ({ page }) => {
       await beat(page, 2.5);
       await tap(page, button(convert, 'Continue'));
       await beat(page, 3);
-      await centre(page, convert.getByText('Email them a temporary password'));
+      await centre(page, convert.getByText('Email them a link to choose a password'));
       await beat(page, 2);
       await tap(page, button(convert, 'Convert to Member'));
       await convert.getByText('Conversion Complete').waitFor({ timeout: 30_000 });

@@ -12,12 +12,13 @@ import type {
   EventTemplate,
   EventTemplateCreate,
   OutreachRole,
+  RSVPStatus,
   StaffingRoleNeed,
 } from '../types/event';
 import type { TrainingCourse } from '../types/training';
 import type { User } from '../types/user';
 import { EventType, isActiveAccount } from '../constants/enums';
-import { getEventTypeLabel } from '../utils/eventHelpers';
+import { acceptedRsvpStatuses, getEventTypeLabel } from '../utils/eventHelpers';
 import { displayNameOf } from '../utils/memberName';
 import { eventRequestService, trainingService, userService } from '../services/api';
 import { asArray } from '../utils/asArray';
@@ -30,11 +31,20 @@ import { placeApiError, useFieldErrors, type FieldErrors, type FieldSpecs } from
 import { firstRefused, saveExceptRefused } from '../utils/saveExceptRefused';
 import { useTrainingLinkageData } from '../hooks/useTrainingLinkageData';
 import { useAudiencePositions } from '../hooks/useAudiencePositions';
+import { useTemplateEventChoices } from '../hooks/useTemplateEventChoices';
 import {
   TEMPLATE_MEETING_LINK_ID,
   TEMPLATE_POSITION_FIRST_ID,
   TemplateMeetingSection,
 } from './event-form/TemplateMeetingSection';
+import {
+  TEMPLATE_MANDATORY_TYPE_FIRST_ID,
+  TemplateCategoryField,
+  TemplateGuestSignIn,
+  TemplateMandatoryFor,
+  TemplateRsvpAnswers,
+} from './event-form/TemplateEventSettings';
+import type { MandatoryScope } from './event-form/eventFormTypes';
 import { TrainingInfoStep } from './training-event/TrainingInfoStep';
 import {
   DEFAULT_TRAINING_DETAILS,
@@ -106,6 +116,7 @@ type TemplateField =
   | 'default_location'
   | 'virtual_meeting_url'
   | 'audience_position_ids'
+  | 'mandatory_membership_types'
   | TemplateTrainingField;
 
 const trainingSpec = (field: TemplateTrainingField) => {
@@ -125,15 +136,20 @@ const TEMPLATE_FIELDS: FieldSpecs<TemplateField> = {
   default_location: { id: 'template-default-location', label: 'Default Location' },
   virtual_meeting_url: { id: TEMPLATE_MEETING_LINK_ID, label: 'Meeting Link' },
   audience_position_ids: { id: TEMPLATE_POSITION_FIRST_ID, label: 'Limit to these positions' },
+  mandatory_membership_types: { id: TEMPLATE_MANDATORY_TYPE_FIRST_ID, label: 'Mandatory for' },
 } as FieldSpecs<TemplateField>;
 
 const TEMPLATE_FIELD_ORDER = Object.keys(TEMPLATE_FIELDS) as TemplateField[];
 
 // The request keys each field writes, so a refused field's keys are left out
 // of an edit. Every training detail travels in the one training_details object,
-// sent whole, so a refusal in any of them keeps the stored details.
-const templatePayloadKeys = (field: TemplateField): readonly string[] =>
-  (TEMPLATE_TRAINING_FIELDS as readonly string[]).includes(field) ? ['training_details'] : [field];
+// sent whole, so a refusal in any of them keeps the stored details. Refused
+// member types hold back the mandatory switch as well: sent alone, it would
+// make the template mandatory for every member.
+const templatePayloadKeys = (field: TemplateField): readonly string[] => {
+  if (field === 'mandatory_membership_types') return ['is_mandatory', field];
+  return (TEMPLATE_TRAINING_FIELDS as readonly string[]).includes(field) ? ['training_details'] : [field];
+};
 
 /**
  * The refusals the backend's EventTemplateTrainingDetails makes, checked here
@@ -334,6 +350,8 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
   const [name, setName] = useState(initialData?.name ?? '');
   const [description, setDescription] = useState(initialData?.description ?? '');
   const [eventType, setEventType] = useState(initialData?.event_type ?? EventType.BUSINESS_MEETING);
+  const [category, setCategory] = useState(initialData?.custom_category ?? '');
+  const eventChoices = useTemplateEventChoices();
   const [defaultTitle, setDefaultTitle] = useState(initialData?.default_title ?? '');
   const [defaultDescription, setDefaultDescription] = useState(initialData?.default_description ?? '');
 
@@ -352,6 +370,11 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
   const [requiresRsvp, setRequiresRsvp] = useState(initialData?.requires_rsvp ?? false);
   const [maxAttendees, setMaxAttendees] = useState(initialData?.max_attendees?.toString() ?? '');
   const [isMandatory, setIsMandatory] = useState(initialData?.is_mandatory ?? false);
+  const savedMandatoryTypes = initialData?.mandatory_membership_types ?? [];
+  // Kept apart from the ticks, so choosing All members and back keeps them.
+  const [mandatoryScope, setMandatoryScope] = useState<MandatoryScope>(savedMandatoryTypes.length > 0 ? 'some' : 'all');
+  const [mandatoryTypes, setMandatoryTypes] = useState<string[]>(savedMandatoryTypes);
+  const [rsvpAnswers, setRsvpAnswers] = useState<RSVPStatus[]>(() => acceptedRsvpStatuses(initialData ?? {}));
   const [allowGuests, setAllowGuests] = useState(initialData?.allow_guests ?? false);
   const [askDietary, setAskDietary] = useState(initialData?.ask_dietary_restrictions ?? false);
   // null is the "inherit the org default" state and is a real choice, so it is
@@ -379,6 +402,10 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
   );
   const [checkInMinutesAfter, setCheckInMinutesAfter] = useState(initialData?.check_in_minutes_after?.toString() ?? '');
   const [requireCheckout, setRequireCheckout] = useState(initialData?.require_checkout ?? false);
+  const [guestSignIn, setGuestSignIn] = useState(initialData?.allow_guest_check_in ?? false);
+  const [guestsBecomeProspects, setGuestsBecomeProspects] = useState(
+    initialData?.guest_check_in_creates_prospect ?? false
+  );
 
   // Collapsible sections
   const [showRsvpSection, setShowRsvpSection] = useState(
@@ -386,11 +413,12 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
       initialData?.requires_rsvp ||
       initialData?.is_mandatory ||
       initialData?.allow_guests ||
-      initialData?.ask_dietary_restrictions
+      initialData?.ask_dietary_restrictions ||
+      initialData?.allowed_rsvp_statuses?.length
     )
   );
   const [showCheckInSection, setShowCheckInSection] = useState(
-    !!(initialData?.check_in_window_type || initialData?.require_checkout)
+    !!(initialData?.check_in_window_type || initialData?.require_checkout || initialData?.allow_guest_check_in)
   );
   const [showReminderSection, setShowReminderSection] = useState(!!initialData?.send_reminders);
 
@@ -484,6 +512,10 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     if (attendanceMode !== 'in_person' && link && !/^https:\/\/\S+$/i.test(link)) {
       problems.virtual_meeting_url = 'Enter the meeting link as a full https:// address.';
     }
+    if (isMandatory && mandatoryScope === 'some' && mandatoryTypes.length === 0) {
+      problems.mandatory_membership_types = 'Select at least one member type, or choose All members.';
+      setShowRsvpSection(true);
+    }
     const isEdit = initialData !== undefined;
     fieldErrors.setFormError(null);
     fieldErrors.setErrors(problems);
@@ -515,6 +547,9 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
       send_reminders: sendReminders,
       reminder_target: sendReminders ? reminderTarget : 'none',
       require_checkout: requireCheckout,
+      allowed_rsvp_statuses: rsvpAnswers,
+      allow_guest_check_in: guestSignIn,
+      guest_check_in_creates_prospect: guestsBecomeProspects,
       is_restricted: isRestricted,
       attendance_mode: attendanceMode,
     };
@@ -525,6 +560,11 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
     const trimmedDescription = description.trim();
     if (trimmedDescription) data.description = trimmedDescription;
     else if (isEdit) data.description = null;
+    if (category) data.custom_category = category;
+    else if (isEdit) data.custom_category = null;
+    // No member types is every member.
+    if (isMandatory && mandatoryScope === 'some') data.mandatory_membership_types = mandatoryTypes;
+    else if (isEdit) data.mandatory_membership_types = null;
     const trimmedDefaultTitle = defaultTitle.trim();
     if (trimmedDefaultTitle) data.default_title = trimmedDefaultTitle;
     else if (isEdit) data.default_title = null;
@@ -697,6 +737,15 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
             ))}
           </select>
         </div>
+
+        <TemplateCategoryField
+          value={category}
+          saved={initialData?.custom_category}
+          onChange={setCategory}
+          choices={eventChoices}
+          labelClass={labelClass}
+          selectClass={selectClass}
+        />
       </div>
 
       {isTraining && (
@@ -930,6 +979,25 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
                 Mandatory attendance
               </label>
             </div>
+            {isMandatory && (
+              <TemplateMandatoryFor
+                scope={mandatoryScope}
+                onScopeChange={(scope) => {
+                  setMandatoryScope(scope);
+                  fieldErrors.setError('mandatory_membership_types', null);
+                }}
+                types={mandatoryTypes}
+                saved={savedMandatoryTypes}
+                onTypesChange={(types) => {
+                  setMandatoryTypes(types);
+                  fieldErrors.setError('mandatory_membership_types', null);
+                }}
+                choices={eventChoices}
+                error={fieldErrors.errors.mandatory_membership_types}
+                labelClass={labelClass}
+                checkboxClass={checkboxClass}
+              />
+            )}
 
             <div className="flex items-center gap-3">
               <input
@@ -956,6 +1024,13 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
                 Ask about dietary restrictions (food will be served)
               </label>
             </div>
+
+            <TemplateRsvpAnswers
+              value={rsvpAnswers}
+              onChange={setRsvpAnswers}
+              labelClass={labelClass}
+              checkboxClass={checkboxClass}
+            />
 
             <div>
               <label htmlFor="template-attendee-visibility" className={labelClass}>
@@ -1142,6 +1217,16 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
                 Require checkout
               </label>
             </div>
+
+            <TemplateGuestSignIn
+              allowed={guestSignIn}
+              createsProspects={guestsBecomeProspects}
+              onChange={(allowed, createsProspects) => {
+                setGuestSignIn(allowed);
+                setGuestsBecomeProspects(createsProspects);
+              }}
+              checkboxClass={checkboxClass}
+            />
           </div>
         )}
       </div>

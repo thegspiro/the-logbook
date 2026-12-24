@@ -1141,7 +1141,7 @@ class TestPipelineDeletionGuard:
             _make_count_result(3),  # active prospect count
         ]
 
-        with pytest.raises(ValueError, match="3 active/on-hold"):
+        with pytest.raises(ValueError, match="3 active or on-hold prospects are"):
             await service.delete_pipeline(pipeline_id, org_id)
 
     async def test_allows_deletion_when_no_active_prospects(self, mock_db):

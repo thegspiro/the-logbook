@@ -64,6 +64,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useAuthStore } from '../../../stores/authStore';
 import { StatGrid } from '@/components/ux/StatGrid';
+import { countOf } from '@/utils/countOf';
 type ApplicantField = 'first_name' | 'last_name' | 'email' | 'phone' | 'target_membership_type' | 'target_role_id';
 
 /** ProspectCreate in schemas/membership_pipeline.py: snake_case, and its limits. */
@@ -1792,7 +1793,8 @@ export const ProspectiveMembersPage: React.FC = () => {
                 </div>
                 <p className="text-theme-text-secondary mb-4 text-sm">
                   This permanently deletes <strong className="text-theme-text-primary">{selectedInactive.size}</strong>{' '}
-                  inactive application(s) and all of the personal data in them.
+                  inactive {selectedInactive.size === 1 ? 'application' : 'applications'} and all of the personal data
+                  in {selectedInactive.size === 1 ? 'it' : 'them'}.
                 </p>
               </div>
               <div className="border-theme-surface-border flex items-center justify-end gap-3 border-t p-6">
@@ -1812,10 +1814,10 @@ export const ProspectiveMembersPage: React.FC = () => {
                         // tells an officer data is gone that is still held.
                         const purged = await purgeInactiveApplicants(Array.from(selectedInactive));
                         if (purged === requested) {
-                          toast.success(`Purged ${purged} application(s)`);
+                          toast.success(`Purged ${countOf(purged, 'application')}`);
                         } else {
                           toast.error(
-                            `Purged ${purged} of ${requested} application(s). The rest are no longer inactive and were kept.`
+                            `Purged ${purged} of ${countOf(requested, 'application')}. The rest are no longer inactive and were kept.`
                           );
                         }
                         setSelectedInactive(new Set());

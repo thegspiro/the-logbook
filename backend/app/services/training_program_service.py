@@ -57,6 +57,7 @@ from app.models.user import (
     User,
     UserStatus,
 )
+from app.utils.counted import counted
 
 # Members who have left the department: never enrolled, and not offered in the
 # enroll picker. Leave and suspension are not in it, since whether a member
@@ -2226,7 +2227,7 @@ class TrainingProgramService:
         unknown = [pid for pid in ids if pid not in names]
         if unknown:
             return None, (
-                f"{len(unknown)} prerequisite phase(s) are not part of this program"
+                f"{counted(len(unknown), 'prerequisite phase is', 'prerequisite phases are')} not part of this program"
             )
 
         if phase_id is not None and str(phase_id) in ids:

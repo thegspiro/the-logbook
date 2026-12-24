@@ -737,6 +737,11 @@ order** says _"Enter the address to ship to, or choose pickup."_ under
 another reason, the reason stays on the page beside **Submit order** and your
 cart is kept.
 
+_(2026-12-24)_ If the connection drops while your order is being sent, stay on
+the page and tap **Submit order** again. If the first try did go through, you
+get that same order, not a second one. If you reloaded the page or closed the
+app, look under **My Orders** before you submit again.
+
 You get an order number like `ORD-2026-0042` and a confirmation email. That
 number links your payment to your order, so keep it.
 

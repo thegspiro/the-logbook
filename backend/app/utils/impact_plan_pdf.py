@@ -189,7 +189,14 @@ def render_impact_plan_pdf(data: Dict[str, Any], meta: Dict[str, Any]) -> BytesI
         summary_rows = [
             ["Members matched", str(data.get("total_members", 0))],
             ["Need the item", str(data.get("members_needing_item", 0))],
-            ["Already have one", str(data.get("members_with_related_item", 0))],
+            [
+                "Already have one",
+                (
+                    str(data.get("members_with_related_item", 0))
+                    if meta.get("show_existing")
+                    else "Not checked"
+                ),
+            ],
         ]
         if data.get("replacement_aware"):
             summary_rows.append(

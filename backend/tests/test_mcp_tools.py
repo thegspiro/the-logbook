@@ -1364,6 +1364,54 @@ class TestEighthRoundFindings:
         assert [r["course_name"] for r in body["items"]] == ["Dated", "Undated"]
 
     @pytest.mark.usefixtures("_use_test_session")
+    async def test_member_training_records_hide_a_private_meetings_name(
+        self, server, org_with_members, db_session
+    ):
+        from datetime import datetime, timedelta, timezone
+
+        from app.core.event_audience import PRIVATE_MEETING_TITLE
+        from app.models.event import Event, EventType
+
+        org_id, admin_id, member_id = org_with_members
+        held = datetime.now(timezone.utc) - timedelta(days=3)
+        board = Event(
+            organization_id=org_id,
+            title="Board meeting",
+            event_type=EventType.BUSINESS_MEETING,
+            start_datetime=held,
+            end_datetime=held + timedelta(hours=1),
+            is_restricted=True,
+        )
+        db_session.add(board)
+        await db_session.flush()
+        db_session.add(
+            TrainingRecord(
+                organization_id=org_id,
+                user_id=member_id,
+                course_name="Board meeting",
+                instructor="Chair",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                status=TrainingStatus.COMPLETED,
+                completion_date=held.date(),
+                hours_completed=1.0,
+                source_event_id=board.id,
+            )
+        )
+        await db_session.flush()
+
+        body = await _call(
+            server,
+            _principal(org_id, admin_id),
+            "list_member_training_records",
+            member_id=member_id,
+        )
+
+        (row,) = body["items"]
+        assert row["course_name"] == PRIVATE_MEETING_TITLE
+        assert row["instructor"] is None
+        assert row["hours_completed"] == 1.0
+
+    @pytest.mark.usefixtures("_use_test_session")
     async def test_reorder_request_refuses_a_name_the_column_cannot_hold(
         self, server, org_with_members
     ):

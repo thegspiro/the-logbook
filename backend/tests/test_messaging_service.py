@@ -134,7 +134,8 @@ class TestTargetedUsers:
 
         assert await MessagingService(db)._targeted_users(_msg(), "org-1") == []
 
-        query = db.execute.await_args.args[0]
+        # First the members; the second read is each rank's own position.
+        query = db.execute.await_args_list[0].args[0]
         sql = str(query)
         assert "users.organization_id = :organization_id_1" in sql
         # Probationary members are current members and receive messages too;
@@ -146,7 +147,11 @@ class TestTargetedUsers:
     async def test_probationary_audience_includes_ladder_probationary(self):
         def member(uid, status, member_status):
             return SimpleNamespace(
-                id=uid, roles=[], status=status, member_status=member_status
+                id=uid,
+                roles=[],
+                positions=[],
+                status=status,
+                member_status=member_status,
             )
 
         users = [
@@ -286,6 +291,7 @@ class TestReadAckVisibilityGate:
     def _user(self, roles=(), status="active"):
         return SimpleNamespace(
             roles=[SimpleNamespace(id=r, name=r) for r in roles],
+            positions=[SimpleNamespace(id=r, name=r) for r in roles],
             status=SimpleNamespace(value=status),
         )
 
@@ -483,6 +489,7 @@ class TestAcknowledgmentReport:
             display_name=first,
             username=first.lower(),
             roles=[SimpleNamespace(id=r, name=r) for r in roles],
+            positions=[SimpleNamespace(id=r, name=r) for r in roles],
             status=SimpleNamespace(value=status),
         )
 

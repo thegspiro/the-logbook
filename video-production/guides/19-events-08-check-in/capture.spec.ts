@@ -3,6 +3,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { SCALE, ZONE, centre, choose, decoyQr, recordShots, settle, tap } from '../../lib/recorder';
 import {
   CASEY,
+  CHECK_IN_CODE,
   DANA,
   Department,
   JORDAN,
@@ -100,7 +101,7 @@ test(`capture ${ID}`, async ({ page }) => {
       },
       async () => {
         dept.as('member', QUINN);
-        await page.goto(`/events/${meeting.id}/check-in`);
+        await page.goto(`/events/${meeting.id}/check-in?code=${CHECK_IN_CODE}`);
         await page.getByRole('button', { name: 'Check In to This Event' }).waitFor();
         await settle(page);
       }

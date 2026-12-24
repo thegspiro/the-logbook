@@ -35,6 +35,7 @@ from sqlalchemy import (
     case,
     cast,
     delete,
+    exists,
     func,
     literal,
     not_,
@@ -119,13 +120,13 @@ from app.models.user import (
     Position,
     User,
     UserStatus,
-    user_positions,
 )
 from app.schemas.inventory import INSPECTION_MAINTENANCE_TYPES, is_inspection_type
 from app.schemas.user import resolve_profile_visibility
 from app.services.inventory_sightings import add_sighting, record_creation_sightings
 from app.services.separation_of_duties import assert_different_person
 from app.utils.color_names import canonical_color, normalize_color
+from app.utils.counted import counted
 from app.utils.election_pdf_style import department_identity
 from app.utils.garment_styles import (
     FIT_NEUTRAL,
@@ -136,6 +137,7 @@ from app.utils.garment_styles import (
     primary_style,
     style_combinations,
 )
+from app.utils.held_positions import member_holds_position
 from app.utils.impact_plan_pdf import render_impact_plan_pdf
 from app.utils.item_dates import item_date_error, touches_item_dates
 from app.utils.item_value import unit_value
@@ -4958,7 +4960,9 @@ class InventoryService:
         itself, because each pass repays at most what it returns.
         """
         if _enum_member(return_condition) in _UNISSUABLE_CONDITIONS:
-            write_off = f"{quantity} unit(s) written off on return: not serviceable"
+            write_off = (
+                f"{counted(quantity, 'unit')} written off on return: not serviceable"
+            )
             issuance.return_notes = (
                 (issuance.return_notes or "") + "\n" + write_off
             ).strip()
@@ -5524,7 +5528,7 @@ class InventoryService:
             if qty < issuance.quantity_issued:
                 issuance.quantity_issued -= qty
                 # Record partial return details so they aren't lost
-                partial_note = f"Partial return: {qty} unit(s) returned"
+                partial_note = f"Partial return: {counted(qty, 'unit')} returned"
                 if return_condition:
                     partial_note += f" in {return_condition.value} condition"
                 if return_notes:
@@ -9155,20 +9159,35 @@ class InventoryService:
         """Return the member's highest-priority position id, used to resolve
         which issuance allowance applies. Positions carry a ``priority`` so a
         member holding several roles is evaluated against their most senior
-        one, giving deterministic allowance lookups.
+        one. The member's rank counts as the position of the same name.
         """
-        from app.models.user import Position, user_roles
+        user_id = str(user_id)
+        primary = await self._primary_position_ids(str(organization_id), [user_id])
+        return UUID(primary[user_id]) if user_id in primary else None
 
-        result = await self.db.execute(
-            select(Position.id)
-            .join(user_roles, Position.id == user_roles.c.position_id)
-            .where(user_roles.c.user_id == str(user_id))
-            .where(Position.organization_id == str(organization_id))
-            .order_by(Position.priority.desc())
-            .limit(1)
+    async def _primary_position_ids(
+        self, organization_id: str, user_ids: List[str]
+    ) -> Dict[str, str]:
+        """Each member's highest-priority position id, by user id.
+
+        The one rule for which allowance applies, read by the issue check and
+        by the impact planner's warning. Equal priorities settle on the id, so
+        the two cannot pick differently.
+        """
+        rows = await self.db.execute(
+            select(User.id, Position.id)
+            .join(Position, member_holds_position())
+            .where(
+                User.id.in_(user_ids),
+                User.organization_id == organization_id,
+                Position.organization_id == organization_id,
+            )
+            .order_by(User.id, Position.priority.desc(), Position.id)
         )
-        row = result.scalar_one_or_none()
-        return UUID(row) if row else None
+        primary: Dict[str, str] = {}
+        for uid, position_id in rows.all():
+            primary.setdefault(uid, position_id)
+        return primary
 
     async def _enforce_issuance_allowance(
         self, user_id, category_id, organization_id, quantity: int
@@ -11375,8 +11394,8 @@ class InventoryService:
         missing = item_ids - known
         if missing:
             raise ValueError(
-                f"{len(missing)} item(s) in this delivery are not in your "
-                f"inventory and were not received"
+                f"{counted(len(missing), 'item in this delivery is', 'items in this delivery are')} not in your "
+                "inventory and not received"
             )
         if required_item_types is not None and not await self._items_in_domain_locked(
             known, organization_id, required_item_types
@@ -14338,7 +14357,7 @@ class InventoryService:
     async def _member_position_slugs(
         self, organization_id: UUID | str, user: User
     ) -> Set[str]:
-        """The caller's position slugs, resolved once per request."""
+        """The caller's position slugs, their rank's included, once per request."""
         cached = self._position_slug_cache
         if cached is not None and cached[0] == str(user.id):
             return cached[1]
@@ -14346,9 +14365,9 @@ class InventoryService:
             (
                 await self.db.execute(
                     select(Position.slug)
-                    .join(user_positions, Position.id == user_positions.c.position_id)
+                    .join(User, member_holds_position())
                     .where(
-                        user_positions.c.user_id == str(user.id),
+                        User.id == str(user.id),
                         Position.organization_id == str(organization_id),
                     )
                 )
@@ -15283,21 +15302,7 @@ class InventoryService:
         if not allowances:
             return set()
 
-        # Resolve the same single highest-priority position used by issuance
-        # enforcement. Ordering lets setdefault retain only that first role.
-        primary_positions: Dict[str, str] = {}
-        for uid, pid in (
-            await self.db.execute(
-                select(user_positions.c.user_id, user_positions.c.position_id)
-                .join(Position, Position.id == user_positions.c.position_id)
-                .where(
-                    user_positions.c.user_id.in_(user_ids),
-                    Position.organization_id == organization_id,
-                )
-                .order_by(user_positions.c.user_id, Position.priority.desc())
-            )
-        ).all():
-            primary_positions.setdefault(uid, pid)
+        primary_positions = await self._primary_position_ids(organization_id, user_ids)
 
         role_allowances = {a.role_id: a for a in allowances if a.role_id}
         org_wide = next((a for a in allowances if not a.role_id), None)
@@ -15428,7 +15433,9 @@ class InventoryService:
             query = query.where(User.station.in_(stations))
         if position_ids:
             pos_ids = [str(pid) for pid in position_ids]
-            query = query.where(User.positions.any(Position.id.in_(pos_ids)))
+            query = query.where(
+                exists().where(Position.id.in_(pos_ids), member_holds_position())
+            )
 
         query = query.order_by(User.last_name, User.first_name)
         users = (await self.db.execute(query)).scalars().all()

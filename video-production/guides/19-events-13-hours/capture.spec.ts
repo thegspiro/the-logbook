@@ -17,7 +17,6 @@ import {
   on,
   openEvent,
   scene,
-  toast,
   toastsGone,
   type,
 } from '../19-events-01-job/department';
@@ -130,7 +129,7 @@ test(`capture ${ID}`, async ({ page }) => {
         await choose(page, source, 'event_type:social');
         await choose(page, into, volunteer.id);
         await tap(page, add);
-        await toast(page, 'Insufficient permissions').waitFor();
+        await page.getByRole('alert').filter({ hasText: 'Insufficient permissions' }).waitFor();
         expect(dept.mappings).toHaveLength(4);
       },
       async () => {

@@ -128,6 +128,7 @@ from app.services.knowledge_test_questions import (
     snapshot_entry,
 )
 from app.services.program_milestones import process_user as process_milestones_for_user
+from app.utils.counted import counted
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import KNOWLEDGE_TEST_EVIDENCE, lock_organization_scope
 from app.utils.safe_formula import FormulaError
@@ -1461,7 +1462,7 @@ async def upload_evidence(
             raise _conflict("A locked answer cannot be changed")
         limit = int((question.get("config") or {}).get("max_files") or 1)
         if len(answers.get(question_id) or []) >= limit:
-            raise _bad(f"This question takes at most {limit} file(s)")
+            raise _bad(f"This question takes at most {counted(limit, 'file')}")
         return attempt, test, question
 
     attempt, test, question = await _checked()
@@ -1744,7 +1745,9 @@ async def review_attempt(
     if finalizing:
         waiting = pending_count(results)
         if waiting:
-            raise _conflict(f"{waiting} answer(s) still need a grade")
+            raise _conflict(
+                f"{counted(waiting, 'answer still needs', 'answers still need')} a grade"
+            )
         attempt.reviewed_by = str(current_user.id)
         attempt.reviewed_at = _now()
     if finalizing or (final and data.grades):

@@ -94,6 +94,7 @@ from app.services.pending_file_deletions import (
 )
 from app.services.prospect_assignment_service import ProspectAssignmentService
 from app.services.prospect_reference_service import reference_check_progress
+from app.utils.counted import counted
 from app.utils.held_positions import held_position_slugs
 from app.utils.membership import (
     ADMINISTRATIVE_RANK_MESSAGE,
@@ -1201,8 +1202,9 @@ class MembershipPipelineService:
         active_count = active_count_result.scalar() or 0
         if active_count > 0:
             raise ValueError(
-                f"Cannot delete pipeline — {active_count} active/on-hold "
-                f"prospect(s) are still assigned to it. Move or resolve "
+                "Cannot delete pipeline — "
+                f"{counted(active_count, 'active or on-hold prospect is', 'active or on-hold prospects are')} "
+                f"still assigned to it. Move or resolve "
                 f"them before deleting."
             )
 
@@ -2807,12 +2809,12 @@ class MembershipPipelineService:
             recorded = progress["recorded_count"]
             if recorded < required_count:
                 raise ValueError(
-                    f"This step requires interviews by at least {required_count} "
-                    f"different member(s); only {recorded} recorded."
+                    f"This step requires interviews by at least "
+                    f"{counted(required_count, 'member', 'different members')}; only {recorded} recorded."
                 )
             if progress["recommendation_met"] is False:
                 raise ValueError(
-                    f"This step requires {required_count} interviewer(s) with a "
+                    f"This step requires {counted(required_count, 'interviewer')} with a "
                     f"'{_recommendation_label(progress['required_recommendation'])}' "
                     f"recommendation or better; only "
                     f"{progress['recommended_count']} so far."
@@ -2890,8 +2892,8 @@ class MembershipPipelineService:
             standing = await reference_check_progress(self.db, prospect, step)
             if standing["required_before_advance"] and not standing["complete"]:
                 raise ValueError(
-                    f"This step requires at least {standing['required_count']} "
-                    f"reference(s); only {standing['answered_count']} recorded "
+                    f"This step requires at least "
+                    f"{counted(standing['required_count'], 'reference')}; only {standing['answered_count']} recorded "
                     "with an outcome."
                 )
             # An unfavorable reference is for a person to weigh, so it stops

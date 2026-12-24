@@ -63,6 +63,7 @@ from app.services.historical_import_service import (
     _member_views,
 )
 from app.services.historical_staffing_service import HistoricalStaffingService
+from app.utils.counted import counted
 
 _LEDGER_CHUNK = 1_000
 _FLUSH_EVERY = 200
@@ -893,7 +894,7 @@ class HistoricalStaffingCommitService:
         unresolved = [r for r in resolutions.values() if r.ref is None]
         if unresolved:
             raise HistoricalImportNotReady(
-                f"{len(unresolved)} member(s) in the roster still need a decision."
+                f"{counted(len(unresolved), 'member in the roster still needs', 'members in the roster still need')} a decision."
             )
 
         org_id = record.organization_id

@@ -208,8 +208,8 @@ or Maybe. Short 8FY covers "Mandatory for" on a training event.]**
 
 **[PRODUCTION NOTE — 2026-12-21. `04-chief-12-templates` already shows creating a
 template from scratch and the outreach starters, so this episode stays on choosing
-between the three. When a template is picked from the Events page's ⋯ menu, let it
-load before typing: anything typed first is lost.]**
+between the three. A template picked from the Events page's ⋯ menu shows
+"Loading the template..." until the form is ready.]**
 
 ---
 
@@ -227,7 +227,7 @@ load before typing: anything typed first is lost.]**
 
 **[SCREEN: The start date, a Tuesday, highlighted beside the Repeats choice.]**
 
-> "Check your start date. The date you picked is always the first event, even when it doesn't match the pattern. If you want Tuesdays, start on a Tuesday."
+> "Check your start date. A weekly event repeats on the day you pick here, so if you want Tuesdays, start on a Tuesday. With a pattern like the second Monday, it starts on the first one that fits."
 
 ### HOW LONG, AND WHAT TO SKIP (0:30 – 0:55)
 
@@ -249,10 +249,11 @@ load before typing: anything typed first is lost.]**
 
 **[SCREEN: The Messages tab on the next work night, an Announcement: "Starting January 12, work night begins at 6 PM."]**
 
-> "If you move the time for the whole series, tell people. Change one event, and The Logbook notifies the members who said they're coming. Change the rest of the series, and it doesn't. Open the next one, go to Messages, and send an announcement to all members."
+> "If you move the time for the whole series, The Logbook tells the members who said they're coming. They get one message with all their dates, not one for every week. Anybody who never answered isn't told, though. For them, open the next date, go to Messages, and send an announcement to all members."
 
-**[PRODUCTION NOTE — 2026-12-21. The owner has decided that a series edit will send
-one notice per member; it is not built yet. When it ships, cut TELL PEOPLE. Drills
+**[PRODUCTION NOTE — 2026-12-24. A series edit sends one notice per member, to
+members who answered Going or Maybe or are on a waitlist. An announcement still
+reaches everybody else. Drills
 that give training credit are Training events, so the example here is a work night. A
 Training series asks for the scope on its last step, and belongs to Scripts 5 and 16.]**
 
@@ -346,13 +347,13 @@ organizer's own view of the same event.]**
 
 > "Flexible opens an hour before the start, and closes when the event ends. That's right for almost everything. Strict only works while the event is running. Window lets you set the minutes before and after, for when people check in on their way out."
 
-### PRINT IT OR PUT IT ON A SCREEN (0:25 – 0:50)
+### PUT IT ON A SCREEN (0:25 – 0:50)
 
 **[SCREEN: The event page → More → View QR Code. The page before check-in opens, with its placeholder. Then the same page with the code showing.]**
 
 > "To get the code, open the event, then More, then View QR Code. If you look early, the code isn't there yet. That's on purpose, so nobody scans it on Tuesday for a Thursday meeting."
 
-> "Leave that page open on a tablet by the door, and the code shows up when check-in opens. Or print it once it appears, and tape it where people walk in."
+> "Leave that page open on a tablet by the door, and the code shows up when check-in opens. You can't print this one. It changes every minute, so nobody can check in from home with a photo of it."
 
 **[CALLOUT: "No code yet? It appears when check-in opens."]**
 
@@ -372,9 +373,11 @@ organizer's own view of the same event.]**
 
 **[SCREEN: Allow guest (non-member) sign-in, unticked on a business meeting, then ticked on an open house.]**
 
-> "That code is for members. Visitors need a different one, which you turn on with Allow guest sign-in. Save that for open houses and public events, and leave it off for meetings and drills."
+> "That code is for members. Visitors need a different one, which you turn on with Allow guest sign-in. That one doesn't change, so you can print it. Save it for open houses and public events, and leave it off for meetings and drills."
 
-**[PRODUCTION NOTE — 2026-12-21. Use a decoy QR code. The guest code is filmed in full
+**[PRODUCTION NOTE — 2026-12-24. The code changes every minute and each one is
+accepted for two to three minutes. Checking in needs a scan, here or from **Check
+In** on the event page. Use a decoy QR code. The guest code is filmed in full
 in `04-chief-21-guest-qr`. Flexible and Window events also accept a member up to an
 hour before the window opens, with a "bit early" notice, so do not say nobody can
 check in before it opens. NFC tags and ID cards are in Script 3 and Shorts 8AJ and
@@ -424,9 +427,8 @@ check in before it opens. NFC tags and ID cards are in Script 3 and Shorts 8AJ a
 
 > "And print the roster before you start, in case the internet goes down. If it does, mark people off by hand, have anybody who isn't on it sign the bottom, and check them all in afterward. Nobody loses credit because the wifi quit."
 
-**[PRODUCTION NOTE — 2026-12-21. Do not press **Add All Eligible as Going** on camera.
-It changes the answer of members who already replied, and the owner has decided it
-should skip them; that is not built yet. `04-chief-13-monitoring` shows the
+**[PRODUCTION NOTE — 2026-12-24. **Add All Eligible as Going** leaves members who
+already replied as they are. `04-chief-13-monitoring` shows the
 dashboard at length.]**
 
 ---
@@ -471,11 +473,11 @@ dashboard at length.]**
 
 **[SCREEN: More → Cancel Entire Series, with Only cancel future events ticked.]**
 
-> "For a series, Cancel Entire Series can keep the past and cancel what's ahead. That one doesn't notify anybody, even with the box ticked. Send an announcement first, from the Messages tab, while the event is still live."
+> "For a series, Cancel Entire Series can keep the past and cancel what's ahead. Tick Notify here too. Everyone who said they were coming gets one message with all their dates. Anybody who never answered isn't told, so send an announcement first, from the Messages tab, while the event is still live."
 
-**[PRODUCTION NOTE — 2026-12-21. The notice on a series cancellation is checked
-against the current code: the box is stored and nothing is sent. If that is fixed
-before filming, cut the last two sentences. A finalized event cannot be cancelled,
+**[PRODUCTION NOTE — 2026-12-24. The Notify box on a series cancellation starts
+out empty, and sends each member who answered Going or Maybe, or is on a waitlist,
+one notice listing their dates. A finalized event cannot be cancelled,
 postponed or deleted. Members who asked to be excused are asked again when the
 start moves (Short 8FK).]**
 
@@ -522,8 +524,8 @@ start moves (Short 8FK).]**
 > "After that, you can't change the attendance, and you can't unlock it. By default, only a chief or the president can reopen it, and they have to say why. You can still fix a typo in the title. But for the list, get it right before you press the button."
 
 **[PRODUCTION NOTE — 2026-12-21. Two things not to say. First, Record Times: a recorded
-actual start does not change anyone's credit yet, only the end does, so film the end
-time only. Second, on a Training event a training manager can also reopen attendance,
+actual start now moves the start of everyone's credit too, which the episode leaves
+out; film the end time only. Second, on a Training event a training manager can also reopen attendance,
 and credit goes to training records (Short 8BD). Applicants on a membership pipeline
 move on when the event is finalized (Short 8AT).]**
 
@@ -641,7 +643,7 @@ categories themselves must exist first, under Admin Hours.]**
 
 **[SCREEN: An event today: View QR Code, then Print Roster.]**
 
-> "On the day, three things. The code's on a screen or on the door. The roster's printed, in case the internet isn't on your side. And the organizer knows they're the organizer."
+> "On the day, three things. The code's on a screen by the door. The roster's printed, in case the internet isn't on your side. And the organizer knows they're the organizer."
 
 ### EVERY YEAR (0:50 – 1:05)
 
@@ -663,9 +665,8 @@ categories themselves must exist first, under Admin Hours.]**
 volunteer department, not something the application enforces. It does email the
 organizers when a series with an end date is within six months of its last
 occurrence. **Past Events** does not mark which events are still open, so the shot
-opens each one; do not say the list shows it. It also loads only the first 100 past
-events, oldest first, so film a demo department with fewer than 100; the owner has
-decided on newest first, which is not built yet.]**
+opens each one; do not say the list shows it. It loads 100 past events at a time,
+newest first.]**
 
 ---
 

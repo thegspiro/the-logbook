@@ -8,7 +8,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router';
 import { ArrowLeft, CheckCircle, Lock, Eye, EyeOff } from 'lucide-react';
 import { authService } from '../services/api';
-import { PASSWORD_CHECKLIST, validatePasswordStrength } from '../utils/passwordValidation';
+import { passwordChecklist, validatePasswordStrength } from '../utils/passwordValidation';
 import { getErrorMessage, toAppError } from '../utils/errorHandling';
 
 /**
@@ -375,8 +375,9 @@ export const ResetPasswordPage: React.FC = () => {
               <div className="mt-3 space-y-2">
                 <p className="text-theme-text-secondary text-xs font-medium">Password must contain:</p>
                 <ul className="space-y-1 text-xs">
-                  {PASSWORD_CHECKLIST.map(({ key, label }) => ({ label, valid: passwordValidation.checks[key] })).map(
-                    (check) => (
+                  {passwordChecklist(password)
+                    .map(({ key, label }) => ({ label, valid: passwordValidation.checks[key] }))
+                    .map((check) => (
                       <li key={check.label} className="flex items-center space-x-2">
                         {check.valid ? (
                           <CheckCircle
@@ -395,8 +396,7 @@ export const ResetPasswordPage: React.FC = () => {
                           {check.label}
                         </span>
                       </li>
-                    )
-                  )}
+                    ))}
                 </ul>
               </div>
             </div>

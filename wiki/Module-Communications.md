@@ -833,6 +833,12 @@ Migration `a27f674ca8d2` rewrites a stored row of those six types only when
 its subject and both bodies still match the previous default exactly; edited
 rows are untouched.
 
+**Counts that read right for one (2026-12-24).** Four defaults hedged a plural
+("1 item(s)"). **Member Dropped** and **Property Return Reminder** now give the
+number alone beside "Outstanding items"; the new-course notice and the
+open-ended leave digest put the count after the words it counts. Migration
+`f92154b774ce` carries this onto stored rows nobody edited.
+
 **Store plain text (#5213).** The ten **Store —** templates' plain-text part
 was one sentence ("Order ORD-2026-0042 has a balance of $53.00."), with no
 items, pay link or window details. Each computed `_html` variable now has a

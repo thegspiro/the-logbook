@@ -189,7 +189,7 @@ describe('TemplateFormModal equipment checklists', () => {
         initialData={{ ...emptyTemplateForm, name: 'Day Shift', equipment_check_template_ids: ['chk-1'] }}
       />
     );
-    expect(await screen.findByText(/1 checklist\(s\) configured/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 checklist configured/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Save Template' }));
 
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ equipment_check_template_ids: ['chk-1'] }));

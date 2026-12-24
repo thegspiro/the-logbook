@@ -106,6 +106,25 @@ describe('SystemsSection save payload', () => {
   });
 });
 
+describe('SystemsSection test frequency', () => {
+  beforeEach(() => {
+    getSystems.mockReset();
+    getSystems.mockResolvedValue([hvac]);
+  });
+
+  // It said "Enter the next test date yourself", and the form has no such field.
+  it('says the number schedules nothing, and points at no field the form lacks', async () => {
+    const user = userEvent.setup();
+    renderSection();
+    await screen.findByText('Main HVAC Unit');
+    await user.click(screen.getByRole('button', { name: /Add System/ }));
+
+    expect(screen.getByLabelText('Test Frequency (days)')).toHaveAccessibleDescription(
+      'For reference only. No test is scheduled from this.'
+    );
+  });
+});
+
 describe('SystemsSection removing a system', () => {
   // The endpoint archives; the dialog used to promise a permanent delete.
   beforeEach(() => {

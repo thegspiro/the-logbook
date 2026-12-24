@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router';
 import { Upload, Download, FileText, CheckCircle, AlertTriangle, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CSVMemberRow } from '../types/member';
-import { userService, roleService, organizationService } from '../services/api';
+import { userService, roleService, organizationService, ranksService } from '../services/api';
+import type { OperationalRankResponse } from '../services/api';
 import { canAssign, CANNOT_ASSIGN_REASON, mirrorsRank } from '../utils/positions';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { countOf } from '../utils/countOf';
+import { formatNumber } from '../utils/dateFormatting';
 import { buildCsv, downloadCsv } from '../utils/csv';
 import { displayNameOf } from '../utils/memberName';
 import { canonicalMemberStatus, isAdministrativeMember, memberClassAndStatusFor } from '../utils/membership';
@@ -141,6 +143,9 @@ const isTemplateExampleRow = (data: CSVMemberRow): boolean =>
   data.firstName.trim().toLowerCase() === TEMPLATE_EXAMPLE.firstName.toLowerCase() &&
   data.lastName.trim().toLowerCase() === TEMPLATE_EXAMPLE.lastName.toLowerCase() &&
   data.email.trim().toLowerCase() === TEMPLATE_EXAMPLE.email.toLowerCase();
+
+/** Rows shown in the preview table; a longer file says how many it holds. */
+const PREVIEW_ROWS = 5;
 
 /**
  * Only these three are enforced as hard requirements, because they are the only
@@ -631,6 +636,8 @@ const indexExistingMembers = (
  * `unassignableRoles` holds the positions the uploader may not give out. The
  * server refuses those and reports each attempt to the security log, so a file
  * naming one would raise an alert per row.
+ * `ranksByName` holds the ranks in use, under both code and name; a rank the
+ * uploader may not give out is refused here for the same reason.
  * `existing` is null when the roster could not be loaded, which likewise skips
  * the collision check rather than blocking the import on it.
  */
@@ -641,6 +648,7 @@ const runPreflight = (
   knownRoles: Set<string> | null,
   rankNamedRoles: Set<string>,
   unassignableRoles: Set<string>,
+  ranksByName: Map<string, OperationalRankResponse>,
   existing: ExistingMembers | null
 ): Preflight => {
   const dataRecords = records.slice(1).filter((record) => !isBlankRow(record.cells));
@@ -691,6 +699,13 @@ const runPreflight = (
     } else if (knownRoles && data.role && !knownRoles.has(data.role.toLowerCase())) {
       reasons.push(
         `role "${data.role}" does not match any role configured under Roles — create it there, or clear the role column and use rank instead`
+      );
+    }
+
+    const rank = data.rank ? ranksByName.get(data.rank.trim().toLowerCase()) : undefined;
+    if (rank && !canAssign(rank)) {
+      reasons.push(
+        `rank "${data.rank}" ${CANNOT_ASSIGN_REASON}, so you cannot give it to a member — clear the rank column and ask an administrator to set it`
       );
     }
 
@@ -755,6 +770,7 @@ const ImportMembers: React.FC = () => {
   const [validating, setValidating] = useState(false);
   const [preflight, setPreflight] = useState<Preflight | null>(null);
   const [roleIdsByName, setRoleIdsByName] = useState<Map<string, string>>(new Map());
+  const [ranksByName, setRanksByName] = useState<Map<string, OperationalRankResponse>>(new Map());
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   /**
@@ -922,6 +938,23 @@ const ImportMembers: React.FC = () => {
       }
       setRoleIdsByName(resolvedRoleIds);
 
+      // The server knows a rank by its code, while every screen shows its name.
+      // Names go in first, so a name that is also another rank's code reads as
+      // the code, which is how the server would read it.
+      const ladder = new Map<string, OperationalRankResponse>();
+      if (headers.includes('rank')) {
+        try {
+          const ranks = await ranksService.getRankLadder({ is_active: true });
+          ranks.forEach((rank) => ladder.set(rank.display_name.trim().toLowerCase(), rank));
+          ranks.forEach((rank) => ladder.set(rank.rank_code.trim().toLowerCase(), rank));
+        } catch (_error) {
+          toast('Could not load the ranks, so a rank you cannot give will only be caught during the import.', {
+            icon: '⚠️',
+          });
+        }
+      }
+      setRanksByName(ladder);
+
       // One request turns "Email already exists", discovered per row partway
       // through a write, into a reason naming the member it collides with.
       let existing: ExistingMembers | null = null;
@@ -940,18 +973,29 @@ const ImportMembers: React.FC = () => {
         );
       }
 
-      const report = runPreflight(records, headerRow, headers, knownRoles, rankNamedRoles, unassignableRoles, existing);
+      const report = runPreflight(
+        records,
+        headerRow,
+        headers,
+        knownRoles,
+        rankNamedRoles,
+        unassignableRoles,
+        ladder,
+        existing
+      );
       setPreflight(report);
 
       if (report.invalid.length === 0) {
         toast.success(`File checked: ${report.total} ${report.total === 1 ? 'member' : 'members'} ready to import.`);
       } else if (report.valid.length === 0) {
         toast.error(
-          `No rows can be imported — all ${report.total} have problems. Download the error report for the reason on each row.`
+          report.total === 1
+            ? 'No rows can be imported — the only row has a problem. Download the error report for the reason.'
+            : `No rows can be imported — all ${formatNumber(report.total)} have problems. Download the error report for the reason on each row.`
         );
       } else {
         toast(
-          `${report.valid.length} of ${report.total} rows are ready; ${report.invalid.length} will be skipped. Review the reasons below.`,
+          `${formatNumber(report.valid.length)} of ${countOf(report.total, 'row')} ${report.valid.length === 1 ? 'is' : 'are'} ready; ${formatNumber(report.invalid.length)} will be skipped. Review the reasons below.`,
           { icon: '⚠️', duration: 8000 }
         );
       }
@@ -1040,7 +1084,9 @@ const ImportMembers: React.FC = () => {
           // Pre-flight has already rejected a value outside MEMBERSHIP_TYPE_VALUES.
           // The explicit pair, when given, overrides the fused word.
           ...classificationFor(rowData),
-          ...(rowData.rank ? { rank: rowData.rank } : {}),
+          ...(rowData.rank
+            ? { rank: ranksByName.get(rowData.rank.trim().toLowerCase())?.rank_code ?? rowData.rank }
+            : {}),
           ...(rowData.station ? { station: rowData.station } : {}),
           ...(rowData.platoon ? { platoon: rowData.platoon } : {}),
           ...(rowData.street ? { address_street: rowData.street } : {}),
@@ -1263,8 +1309,9 @@ const ImportMembers: React.FC = () => {
             {preflight.valid.length > 0 && (
               <>
                 <p className="text-theme-text-secondary mb-4 text-sm">
-                  Showing the first {Math.min(5, preflight.valid.length)} of {preflight.valid.length} members that will
-                  be imported
+                  {preflight.valid.length <= PREVIEW_ROWS
+                    ? `Showing the ${countOf(preflight.valid.length, 'member')} that will be imported`
+                    : `Showing the first ${PREVIEW_ROWS} of ${countOf(preflight.valid.length, 'member')} that will be imported`}
                 </p>
 
                 <div className="rwd-table-container overflow-x-auto">
@@ -1289,7 +1336,7 @@ const ImportMembers: React.FC = () => {
                       </tr>
                     </thead>
                     <tbody className="divide-theme-surface-border divide-y">
-                      {preflight.valid.slice(0, 5).map(({ line, data }) => (
+                      {preflight.valid.slice(0, PREVIEW_ROWS).map(({ line, data }) => (
                         <tr key={line} className="hover:bg-theme-surface-secondary">
                           <td data-label="Name" className="rwd-table-lead text-theme-text-primary px-4 py-2">
                             {data.firstName} {data.lastName}

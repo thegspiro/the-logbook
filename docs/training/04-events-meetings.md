@@ -1618,7 +1618,8 @@ Edge cases:
 - **It undoes itself cleanly.** Pick Recruitment, change your mind, and the
   switches it set go back off. Switches you set yourself are untouched.
 - **Templates do not trigger it.** A template fills the form the same way an
-  edit does.
+  edit does, with the guest sign-in switches it was saved with. Turn them on
+  under **Check-in Settings** on the template.
 - On the **Past Events** tab, recruitment events are grouped with **Other**.
 - **It can open a volunteer signup sheet** _(2026-12-12)_, so members who
   staff the night are credited hours: see
@@ -2328,7 +2329,11 @@ credited automatically.
 <!-- /video -->
 
 A template saves the settings you use again and again — title, type,
-location, time, length, description and reminders.
+location, time, length, description and reminders. Since 2026-12-24 it also
+saves your own event category, which member types it is mandatory for, the RSVP
+answers offered, and whether guests can sign in and are added to the
+prospective members pipeline. Templates made before then have none of these
+set: open each one to choose them.
 
 **A Training template also saves the session's training details**
 _(2026-11-20)_: the course (from the Course Library, a one-off name and code,
@@ -2413,7 +2418,9 @@ which is not in your outreach roles.") and left out of the copy.
   event this saves its training details too. If they cannot be read, the
   template is not saved and a message says so; try again. On an outreach
   event it saves the signup sheet's roles, and on every event the event's
-  own length _(2026-12-11)_; or
+  own length _(2026-12-11)_. The dialog lists what a template does not keep:
+  the date, the RSVP deadline, the organizers, members invited or left out by
+  name, and attached files; or
 - on the Events page, open the **⋯** menu → **Event Templates** and select
   **Create Template**. With **Event Type** set to **Training**, a **Training
   Details** section offers the course, type, hours, lead instructor,
@@ -3808,7 +3815,7 @@ requirement is never less than one member. Before, it rounded down. Adopted minu
 recounted the next time its quorum is checked.
 
 _(2026-12-15)_ Each quorum check now also records the bar it was measured
-against: the number required and how it was worked out (for example "50.0% of
+against: the number required and how it was worked out (for example "50% of
 40 active members = 20 required"). Adopted minutes keep that bar with their
 result, and it is sealed into the approved version. Before, the result was
 kept but the number required was worked out again from today's member list,
@@ -4031,8 +4038,9 @@ fingerprint.
 department's signature slots sign them in the app. The slots default to a
 **Recording Secretary** and a **Presiding Officer**, both open to anyone who
 manages minutes; a settings administrator can rename them or name positions
-instead (up to six) under **Minutes → Settings → Signatures**. To sign, type your name as it
-stands on your account and confirm your password, so the signature belongs to a
+instead (up to six) under **Minutes → Settings → Signatures**. A member whose
+rank is the named position, such as the Chief, may sign too. To sign, type your
+name as it stands on your account and confirm your password, so the signature belongs to a
 person at the keyboard. An account that signs in only through single sign-on
 cannot sign. A slot is signed once, a person may sign more than one slot, and
 the person who circulated or adopted the minutes may sign too. A signature is

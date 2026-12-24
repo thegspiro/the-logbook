@@ -28,7 +28,7 @@ const DEFAULT_REQUIREMENTS: PasswordRequirements = {
   requireSpecial: true,
 };
 
-const PASSWORD_MAX_LENGTH = 128;
+export const PASSWORD_MAX_LENGTH = 128;
 
 // Common passwords to reject (subset - backend has full list)
 const COMMON_PASSWORDS = [
@@ -319,6 +319,7 @@ export function validatePasswordStrength(password: string) {
     special: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?~`]/.test(password),
     noSequence: password.length > 0 && !hasSequentialCharacters(password) && !hasKeyboardPattern(password),
     noRepeat: password.length > 0 && !hasRepeatedCharacters(password),
+    maxLength: password.length <= PASSWORD_MAX_LENGTH,
   };
 
   const isValid = Object.values(checks).every(Boolean);
@@ -347,3 +348,13 @@ export const PASSWORD_CHECKLIST: ReadonlyArray<{ key: PasswordCheckKey; label: s
   { key: 'noSequence', label: 'No runs like 123, abc or qwerty' },
   { key: 'noRepeat', label: 'No character three times in a row' },
 ];
+
+/**
+ * The rules to list for `password`. The upper limit joins them only once it is
+ * broken: almost nobody meets it, but without the line a longer password ticks
+ * every rule shown and is still refused.
+ */
+export function passwordChecklist(password: string): typeof PASSWORD_CHECKLIST {
+  if (password.length <= PASSWORD_MAX_LENGTH) return PASSWORD_CHECKLIST;
+  return [...PASSWORD_CHECKLIST, { key: 'maxLength', label: `No more than ${PASSWORD_MAX_LENGTH} characters` }];
+}

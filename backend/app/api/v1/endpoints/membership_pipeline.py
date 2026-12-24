@@ -147,6 +147,7 @@ from app.services.recruitment_pause_service import (
     release_held_in_background,
 )
 from app.utils import download_names
+from app.utils.counted import counted
 from app.utils.download_names import original_stem
 from app.utils.org_timezone import resolve_scheduling_timezone
 
@@ -1116,7 +1117,7 @@ async def purge_inactive_prospects(
     )
     return PurgeInactiveResponse(
         purged_count=count,
-        message=f"Purged {count} inactive application(s)",
+        message=f"Purged {counted(count, 'inactive application')}",
     )
 
 

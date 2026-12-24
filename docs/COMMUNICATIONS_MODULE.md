@@ -235,6 +235,8 @@ Message create, update, delete, and acknowledgment are audit-logged.
 - `20260720_0003_add_department_message_scheduled_at.py` — `scheduled_at` + index.
 - `20260720_0004_add_department_message_deleted_at.py` — `deleted_at` + expiry
   index (renumbered from `20260720_0001` in the duplicate-revision fix).
+- `20261222_2045_c6e80b4f1a97_message_clears_ack_requests_campaign_address.py` —
+  `cleared_at`, `previous_acknowledged_at` and `ack_requests`.
 
 ## Email templates & footers _(2026-08-10)_
 
@@ -360,6 +362,8 @@ questions keeps its single page.
   another box in the department. It **moves** the submission
   (`routed_from_box_id` records where it started), and only the destination's
   reviewers and watchers are told. A route to a closed box is ignored. A box
+  cannot route to itself, and one that requires anonymity cannot route to one
+  that refuses it (`app/services/suggestion_intake.py`). A box
   that requires anonymity keeps it wherever an answer sends the submission.
 - **Picks:** `GET /suggestions/pick-options?kind=member|apparatus` returns the
   whole list, as id and name only, and the browser filters it. It is never a
@@ -537,6 +541,8 @@ and vote on.
 | `1ae1ffbc445e` | Widens `notification_rules.trigger` and the two `template_type` enums with `suggestion_submitted`; creates `suggestion_box_watchers`                                    | Deletes rules and templates of that value, narrows the enums, drops the watchers table                               |
 | `3c918c06466d` | Seeds the `compliance_officer` system position and an inactive **Compliance** box reviewed by it into existing departments; keeps a department's own position or box    | Removes only unassigned seeded positions and seeded boxes that received nothing                                      |
 | `7d2b4e8a1c35` | Switches on each Compliance box still exactly as `3c918c06466d` seeded it (seeded name and description, no creator, never saved, has a reviewer); also merges two heads | Switches the same signature back off                                                                                 |
+| `778c3de73086` | Adds three nullable columns: `suggestion_boxes.intake_questions`, `suggestions.intake_answers` and `suggestions.routed_from_box_id` (`ON DELETE SET NULL`)              | Drops them: a routed suggestion stays in its box, but its answers and where it started are lost                      |
+| `4b7e1f0c9a2d` | Seeds a required concern-type question on Compliance boxes still unedited                                                                                               | Removes the question only where it is still the seeded one on an unedited box                                        |
 
 ## Member email policy _(2026-09-28)_
 
@@ -653,10 +659,3 @@ and what the shell does not reach in
 Member/officer how-to:
 [Documents, Forms & Communications → Department Messages](./training/07-documents-forms.md#department-messages).
 Wiki overview: [Communications module](../wiki/Module-Communications.md).
-
-## Suggestion box intake questions _(2026-10-11)_
-
-A suggestion box can carry `intake_questions`, asked before the title and details. Answers are stored in `suggestions.intake_answers` with their question labels so a destination's reviewers can read them. A question may depend on an earlier answer (the Forms module's branching rule), and a dropdown or single-choice option may route the submission to another box (`routed_from_box_id`, `ON DELETE SET NULL`). Routing is validated in `app/services/suggestion_intake.py`: same department, not the box itself, an anonymity-requiring box cannot route to one that refuses anonymity, and a route to a closed box is ignored. Only the destination's reviewers and watchers are told. Migration `778c3de73086` adds the three nullable columns; `4b7e1f0c9a2d` seeds a required concern-type question on unedited Compliance boxes (also applied to new departments by `seed_compliance_box`).
-
-- `20261222_2045_c6e80b4f1a97_message_clears_ack_requests_campaign_address.py` —
-  `cleared_at`, `previous_acknowledged_at` and `ack_requests`.

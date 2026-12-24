@@ -122,4 +122,28 @@ describe('templateToInitialData', () => {
     ).toBeUndefined();
     expect(templateToInitialData(template(), 'UTC').volunteer_setup_minutes).toBeUndefined();
   });
+
+  it('carries the category, member types, answers and guest sign-in it was saved with', () => {
+    const settings = {
+      custom_category: 'open_house',
+      is_mandatory: true,
+      mandatory_membership_types: ['senior'],
+      allowed_rsvp_statuses: ['going' as const, 'maybe' as const],
+      allow_guest_check_in: true,
+      guest_check_in_creates_prospect: true,
+    };
+    expect(templateToInitialData(template(settings), 'UTC')).toEqual(expect.objectContaining(settings));
+  });
+
+  it('opens a template that stored none of them on the event form defaults', () => {
+    const data = templateToInitialData(
+      template({ custom_category: null, mandatory_membership_types: null, allowed_rsvp_statuses: null }),
+      'UTC'
+    );
+    expect(data.custom_category).toBeUndefined();
+    expect(data.mandatory_membership_types).toBeUndefined();
+    expect(data.allowed_rsvp_statuses).toEqual(['going', 'not_going']);
+    expect(data.allow_guest_check_in).toBe(false);
+    expect(data.guest_check_in_creates_prospect).toBe(false);
+  });
 });

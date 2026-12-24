@@ -10,6 +10,7 @@ import { getErrorDetail, getErrorMessage } from '@/utils/errorHandling';
 import { useTimezone } from '../hooks/useTimezone';
 import { getTodayLocalDate } from '../utils/dateFormatting';
 import { useRanks } from '../hooks/useRanks';
+import { RankOptions } from '../components/RankOptions';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { useConnectedIntegrations } from '../hooks/useConnectedIntegrations';
 import { useFieldErrors, type FieldErrors, type FieldSpecs } from '../hooks/useFieldErrors';
@@ -18,7 +19,7 @@ import { DraftRestoredNotice } from '../components/ux/DraftRestoredNotice';
 import { useSessionDraft } from '../hooks/useSessionDraft';
 import { FIELD_ERROR_CLASS } from '../components/ux/FormField';
 import type { CreatedMember } from '../services/userServices';
-import { PASSWORD_CHECKLIST, validatePasswordStrength } from '../utils/passwordValidation';
+import { passwordChecklist, validatePasswordStrength } from '../utils/passwordValidation';
 import { ADMINISTRATIVE_RANK_HINT } from '../utils/membership';
 import { MemberClass, MemberStatus } from '../constants/enums';
 import { MemberClassificationFields } from '../components/members/MemberClassificationFields';
@@ -1014,7 +1015,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
 
               {useCustomPassword && (
                 <ul className="space-y-1 text-xs" aria-label="Password rules">
-                  {PASSWORD_CHECKLIST.map(({ key, label }) => {
+                  {passwordChecklist(initialPassword).map(({ key, label }) => {
                     const met = passwordChecks[key];
                     return (
                       <li key={key} className="flex items-center space-x-2">
@@ -1115,11 +1116,7 @@ const AddMember: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
                   disabled={isAdministrative}
                 >
                   <option value="">Select Rank</option>
-                  {rankOptions.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
+                  <RankOptions options={rankOptions} />
                 </select>
                 {/* Rank and Position share names (Chief, Captain) and both
                     carry access: a rank grants a few defaults of its own at

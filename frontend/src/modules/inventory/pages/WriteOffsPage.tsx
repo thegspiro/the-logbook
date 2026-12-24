@@ -21,6 +21,7 @@ import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serverFieldErrors';
 import toast from 'react-hot-toast';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
+import { countOf } from '@/utils/countOf';
 
 const WRITE_OFF_STATUS_LABELS: Readonly<Record<string, string>> = {
   pending: 'Pending',
@@ -323,9 +324,10 @@ const WriteOffsPage: React.FC = () => {
                         ? 'stolen'
                         : 'retired'}
                   </strong>
-                  . It will close {reviewModal.item.active_assignment_count || 0} active assignment(s),{' '}
-                  {reviewModal.item.active_checkout_count || 0} checkout(s), and{' '}
-                  {reviewModal.item.active_issuance_count || 0} issuance(s), and the item leaves the active inventory.
+                  . It will close {countOf(reviewModal.item.active_assignment_count || 0, 'active assignment')},{' '}
+                  {countOf(reviewModal.item.active_checkout_count || 0, 'checkout')}, and{' '}
+                  {countOf(reviewModal.item.active_issuance_count || 0, 'issuance')}, and the item leaves the active
+                  inventory.
                 </p>
                 {isOwnRequest && (
                   <p className="mt-2 font-semibold">

@@ -215,7 +215,7 @@ class TestBody:
         )
         body = report.build_body(data, NEW_YORK)
         assert "Brute force" in body
-        assert "1 high or critical alert(s) are still unresolved" in body
+        assert "1 high or critical alert is still unresolved" in body
         assert "<script" not in body
         assert data.needs_attention
 

@@ -93,7 +93,7 @@ class TestEqualPriorityTieBreak:
     def test_find_matching_profile_orders_an_unordered_list(self):
         newer = _profile("newer", created_at=_T, id_="0")
         older = _profile("older", created_at=_T - timedelta(days=1), id_="f")
-        assert _find_matching_profile(_member(), [newer, older]) is older
+        assert _find_matching_profile(_member(), [newer, older], {}) is older
 
     def test_missing_priority_reads_as_zero(self):
         bare = SimpleNamespace(name="bare")

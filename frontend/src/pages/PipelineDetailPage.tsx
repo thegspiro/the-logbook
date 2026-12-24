@@ -470,7 +470,7 @@ const EnrollModal: React.FC<{
         target_completion_date: targetDate || undefined,
       });
       if (result.success_count > 0) {
-        toast.success(`Enrolled ${result.success_count} member(s) in ${programName}`);
+        toast.success(`Enrolled ${countOf(result.success_count, 'member')} in ${programName}`);
       }
       // Eligibility is prechecked, but surface any residual per-member failures
       // (e.g. a race where state changed since the picker loaded).

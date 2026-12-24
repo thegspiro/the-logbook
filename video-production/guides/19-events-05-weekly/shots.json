@@ -27,7 +27,7 @@
     {
       "id": "start-date",
       "section": "The first date",
-      "say": "Check your start date. The date you picked is always the first event, even when it doesn't match the pattern. If you want Tuesdays, start on a Tuesday."
+      "say": "Check your start date. A weekly event repeats on the day you pick here, so if you want Tuesdays, start on a Tuesday. With a pattern like the second Monday, it starts on the first one that fits."
     },
     {
       "id": "how-long",
@@ -54,11 +54,12 @@
     {
       "id": "tell",
       "section": "Tell people",
-      "say": "If you move the time for the whole series, tell people. Change one event, and The Logbook notifies the members who said they're coming. Change the rest of the series, and it doesn't."
+      "say": "If you move the time for the whole series, The Logbook tells the members who said they're coming. They get one message with all their dates, not one for every week.",
+      "speak": "If you move the time for the whole series, The [[lˈɒɡ bˌʊk]] tells the members who said they're coming. They get one message with all their dates, not one for every week."
     },
     {
       "id": "announce",
-      "say": "Open the next one, go to Messages, and send an announcement to all members."
+      "say": "Anybody who never answered isn't told, though. For them, open the next date, go to Messages, and send an announcement to all members."
     }
   ]
 }

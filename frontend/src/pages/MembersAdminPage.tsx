@@ -34,7 +34,7 @@ import { userService, roleService } from '../services/api';
 import type { UserWithRoles, Role } from '../types/role';
 import { useAuthStore } from '../stores/authStore';
 import toast from 'react-hot-toast';
-import { PASSWORD_CHECKLIST, validatePasswordStrength } from '../utils/passwordValidation';
+import { passwordChecklist, validatePasswordStrength } from '../utils/passwordValidation';
 import {
   getActionFailureMessage,
   getErrorDetail,
@@ -998,7 +998,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
               />
               {resetNewPassword && (
                 <ul className="mt-2 space-y-1 text-xs" aria-label="Password rules">
-                  {PASSWORD_CHECKLIST.map(({ key, label }) => {
+                  {passwordChecklist(resetNewPassword).map(({ key, label }) => {
                     const met = resetPasswordChecks[key];
                     return (
                       <li key={key} className={met ? 'text-green-700 dark:text-green-300' : 'text-theme-text-muted'}>

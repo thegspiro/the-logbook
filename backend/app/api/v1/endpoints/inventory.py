@@ -230,6 +230,7 @@ from app.services.organization_service import OrganizationService
 from app.services.size_request_emails import send_size_request_emails
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import label_renderer
+from app.utils.counted import counted
 from app.utils.item_aliases import normalize_aliases
 from app.utils.model_updates import reject_null_for_required
 from app.utils.org_scoping import assert_in_org
@@ -2178,8 +2179,8 @@ async def import_items_csv(
         # whose vendor names need reporting.
         warnings.insert(
             0,
-            f"{len(shown)} vendor name(s) did not match a vendor on file and "
-            f"were left as free text: {listed}. Add them on the Vendors screen, "
+            f"{counted(len(shown), 'vendor name')} did not match a vendor on file and "
+            f"{'was' if len(shown) == 1 else 'were'} left as free text: {listed}. Add them on the Vendors screen, "
             f"or use Attach there to link every row already carrying the name.",
         )
 

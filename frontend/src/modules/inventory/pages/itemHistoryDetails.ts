@@ -45,7 +45,7 @@ export function formatHistoryDetails(details: Record<string, unknown> | null | u
         // this, because formatDate anchors it at UTC midnight and then shifts.
         else if (ISO_DATE.test(value)) text = formatCalendarDate(value);
         // Stored codes, not words anyone typed: "out_of_service", "permanent".
-        else if (/(condition|type)$/.test(key)) text = inventoryWord(value);
+        else if (/(condition|condition_after|type)$/.test(key)) text = inventoryWord(value);
         else text = value;
       } else text = JSON.stringify(value);
       if (text === '') return null;
