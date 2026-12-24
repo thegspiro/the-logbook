@@ -55,6 +55,10 @@ class RecordingApi:
         self.writes.append(("PUT", path, payload))
         return payload
 
+    def patch(self, path: str, payload: dict):
+        self.writes.append(("PATCH", path, payload))
+        return payload
+
     def payloads(self, path: str) -> list[dict]:
         return [p for verb, where, p in self.writes if verb == "POST" and where == path]
 
@@ -323,6 +327,47 @@ class ShiftExchanges(unittest.TestCase):
         assert [
             body for _verb, path, body in api.writes if path.endswith("/respond")
         ] == [{"accept": True}]
+
+
+class OutreachHistory(unittest.TestCase):
+    def test_a_later_run_keeps_the_crew_on_the_day_the_event_was_held(self) -> None:
+        # The app refuses attendance on any day but the event's own.
+        now = seed.datetime(2026, 12, 24, 12, tzinfo=seed.timezone.utc)
+        held_on = "2026-09-30T15:00:00Z"
+        api = RecordingApi(
+            {
+                "/auth/me": {"id": "u-admin", "organization_id": "org"},
+                "/users": [{"id": "u-crew", "username": "crew"}],
+                "/events?": [
+                    {
+                        "id": "assembly",
+                        "title": "Fire prevention assembly",
+                        "start_datetime": held_on,
+                    }
+                ],
+            }
+        )
+        history = [{"title": "Fire prevention assembly", "crew": 1, "at": 0.82}]
+
+        with (
+            mock.patch.object(seed, "NOW", now),
+            mock.patch.object(seed.Seeder, "OUTREACH_HISTORY", history),
+        ):
+            seeder(api).seed_outreach_history()
+
+        times = [body for _v, path, body in api.writes if path.endswith("/override")]
+        assert [
+            (
+                seed.parse_iso(body["override_check_in_at"]),
+                seed.parse_iso(body["override_check_out_at"]),
+            )
+            for body in times
+        ] == [
+            (
+                seed.parse_iso(held_on),
+                seed.parse_iso(held_on) + seed.timedelta(hours=1),
+            )
+        ]
 
 
 if __name__ == "__main__":

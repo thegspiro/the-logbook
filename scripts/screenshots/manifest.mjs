@@ -7865,19 +7865,19 @@ export const SHOTS = [
     doc: "13-medical-screening.md",
     line: 417,
     anchor: "13-51-requirement-cost-section.png",
-    alt: "Cost section of the screening requirement form: the note that Finance uses these prices to forecast screening costs and nothing is charged from them yet, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly",
+    alt: "Cost section of the screening requirement form: the note under the heading, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly",
     route: "/medical-screening",
     viewport: { width: 1440, height: 1500 },
-    expect: "Finance uses these prices to forecast screening costs.",
+    expect: "No one is billed from them.",
     prepare: async (page) => {
       await clickByName(/add requirement/i)(page);
       await page.locator("#req-cost").waitFor({ timeout: 10_000 });
       await page.locator("#req-cost").fill("150.00");
       await page.getByRole("button", { name: "Add a position price" }).click();
-      await page.getByLabel("Position 1", { exact: true }).fill("Firefighter");
+      await page.getByLabel("Position 1", { exact: true }).selectOption({ label: "Firefighter" });
       await page.getByLabel("Price for position 1", { exact: true }).fill("425.50");
       await page.getByRole("button", { name: "Add a position price" }).click();
-      await page.getByLabel("Position 2", { exact: true }).fill("EMT");
+      await page.getByLabel("Position 2", { exact: true }).selectOption({ label: "EMT" });
       await page.getByLabel("Price for position 2", { exact: true }).fill("185.00");
       await page.locator("#req-billing").selectOption("quarterly");
       await page.evaluate(() => document.activeElement?.blur());
@@ -15289,11 +15289,11 @@ export const SHOTS = [
     line: 145,
     anchor:
       "The onboarding progress indicator on a mid-flow step, showing the new",
-    alt: "The setup progress strip on step 3 — Step 3 of 11: Modules, with steps 1 and 2 ticked and the optional steps marked",
+    alt: "The setup progress strip on Step 4 of 12: Modules, with the step before it ticked and the optional steps marked",
     route: "/onboarding/modules",
     // Needs a live onboarding session, not just an empty database: a fresh
     // browser at /onboarding/modules has none, so the strip resets to "Step 1
-    // of 11" and the completed ticks the caption is about disappear.
+    // of 12" and the completed ticks the caption is about disappear.
     capturedElsewhere: "scripts/screenshots/wizard-walk.mjs",
   },
   {
@@ -15328,7 +15328,7 @@ export const SHOTS = [
     line: 166,
     anchor:
       "Step 5's membership tier ladder with one tier's rights open — the voting,",
-    alt: "Step 5's tier ladder with Active Member open — can vote, can hold office, the attendance threshold, and the automatic-advancement switch",
+    alt: "Step 5's tier ladder: the automatic-advancement switch, what happens when a former member rejoins, and Active Member open to show that it can hold elected office, with a pointer to Election Settings for voting",
     route: "/onboarding/positions",
     // Active Member deliberately, not the first tier: Probationary's rights
     // are all off at the shipped defaults, which photographs as a blank form.
@@ -18190,7 +18190,7 @@ export const SHOTS = [
     line: 894,
     anchor:
       "Screenshot of the Expiring on Apparatus page with the three summary pills",
-    alt: "Expiring on Apparatus: the summary pills, the 30/60/90 window, and three rows — one expiring, one reported used, one short of par",
+    alt: "Expiring on Apparatus: the summary pills, the 30, 60 and 90 day windows, the positions on the trucks that are expiring, reported used or short of par, and the stock room's expired, expiring and recalled lots beneath",
     route: "/inventory/admin/checklists/supply",
     fullPage: true,
     // "No stock" is the per-row label on the deliberately-unlinked traffic
@@ -21491,7 +21491,7 @@ export const SHOTS = [
     line: 38,
     anchor:
       "The Medical Screening landing page showing the three-tab navigation (Requirements, Records, Compliance)",
-    alt: "Medical Screening landing page with its four tabs: Requirements, Records, Compliance and Info Page",
+    alt: "Medical Screening landing page with a box for each of its four sections: Requirements, Records, Compliance and Info Page",
     route: "/medical-screening",
   },
 

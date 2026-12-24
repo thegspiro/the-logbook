@@ -3903,7 +3903,7 @@ have ready stock. A third, red pill — **_N_ need restock** — appears only wh
 something has no ready stock. If you never see it, there is nothing you have to
 order this week.
 
-![Expiring on Apparatus: the summary pills, the 30/60/90 window, and three rows — one expiring, one reported used, one short of par](./images/03-59-supply-worklist.png)
+![Expiring on Apparatus: the summary pills, the 30, 60 and 90 day windows, the positions on the trucks that are expiring, reported used or short of par, and the stock room's expired, expiring and recalled lots beneath](./images/03-59-supply-worklist.png)
 
 **Expired shelf stock is struck through and cannot be swapped.** Swapping it in
 would fail the item on the next check. It is also left out of the ready-stock
