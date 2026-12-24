@@ -134,7 +134,7 @@ const BudgetInfoCard: React.FC<BudgetInfoProps> = ({ budget, categoryName, actio
       )}
 
       {/* Amounts grid */}
-      <StatGrid columns={4} gap={4} className="mb-6">
+      <StatGrid columns={4} money gap={4} className="mb-6">
         <div>
           <p className="text-theme-text-secondary text-sm">{amended ? 'Current budget' : 'Budgeted'}</p>
           <p className="text-theme-text-primary text-xl font-bold">{formatCurrency(Number(budget.amountBudgeted))}</p>
