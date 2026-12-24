@@ -1019,7 +1019,7 @@ export const GrantDetailPage: React.FC = () => {
           </div>
 
           {/* Key stats */}
-          <StatGrid columns={4} gap={4} className="mt-6">
+          <StatGrid columns={4} money gap={4} className="mt-6">
             <div className="border-theme-surface-border bg-theme-surface-secondary rounded-lg border p-4">
               <div className="text-theme-text-secondary flex items-center gap-2 text-sm">
                 <DollarSign className="h-4 w-4" />

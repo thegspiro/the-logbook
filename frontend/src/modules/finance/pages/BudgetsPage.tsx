@@ -103,7 +103,7 @@ const SummaryCards: React.FC<SummaryCardsProps> = ({ budgets }) => {
   ];
 
   return (
-    <StatGrid columns={4}>
+    <StatGrid columns={4} money>
       {cards.map((c) => (
         <div key={c.label} className="card p-4">
           <p className="text-theme-text-secondary text-sm">{c.label}</p>
