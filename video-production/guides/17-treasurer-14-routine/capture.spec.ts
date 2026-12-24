@@ -122,6 +122,7 @@ dept.dues = (
   billingPeriod: '2026',
   userId,
   memberName,
+  billingPeriod: '2026',
   amountDue: '85.00',
   amountPaid: usd(paid),
   status: paid === 85 ? 'paid' : paid > 0 ? 'partial' : 'pending',

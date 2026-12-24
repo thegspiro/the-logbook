@@ -51,7 +51,7 @@
     {
       "id": "series",
       "section": "A whole series",
-      "say": "For a series, Cancel Entire Series can keep the past and cancel what's ahead. That one doesn't notify anybody, even with the box ticked. Send an announcement first, from the Messages tab, while the event is still live."
+      "say": "For a series, Cancel Entire Series can keep the past and cancel what's ahead. Tick Notify here too. Everyone who said they were coming gets one message with all their dates. Anybody who never answered isn't told, so send an announcement first, from the Messages tab, while the event is still live."
     }
   ]
 }

@@ -31,7 +31,7 @@
     },
     {
       "id": "shown",
-      "say": "Leave that page open on a tablet by the door, and the code shows up when check-in opens. Or print it once it appears, and tape it where people walk in."
+      "say": "Leave that page open on a tablet by the door, and the code shows up when check-in opens. You can't print this one. It changes every minute, so nobody can check in from home with a photo of it."
     },
     {
       "id": "member",
@@ -46,7 +46,7 @@
     {
       "id": "visitors",
       "section": "Visitors",
-      "say": "That code is for members. Visitors need a different one, which you turn on with Allow guest sign-in. Save that for open houses and public events, and leave it off for meetings and drills."
+      "say": "That code is for members. Visitors need a different one, which you turn on with Allow guest sign-in. That one doesn't change, so you can print it. Save it for open houses and public events, and leave it off for meetings and drills."
     }
   ]
 }
