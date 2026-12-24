@@ -608,6 +608,7 @@ PUT    /api/v1/users/me/consents/{consent_type}?granted= # Record a consent choi
 POST   /api/v1/users/{user_id}/anonymize                 # Irreversibly scrub a DEPARTED member's PII
 
 # Records retention (settings.manage OR organization.update_settings)
+GET    /api/v1/organization/settings/auth/server-status  # Which SSO providers the server is set up for (settings.manage)
 GET    /api/v1/organization/retention-policy             # Effective schedule per record class
 PUT    /api/v1/organization/retention-policy/{class}?days=   # Set retention; omit days for keep-forever
 ```

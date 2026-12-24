@@ -525,3 +525,28 @@ class AuthentikOAuthService:
                 return None, "domain_not_allowed"
 
         return await _link_existing_user(self.db, email, claims.get("sub"), "authentik")
+
+
+_SSO_SERVICES: dict[
+    str,
+    type[GoogleOAuthService]
+    | type[MicrosoftOAuthService]
+    | type[AuthentikOAuthService],
+] = {
+    "google": GoogleOAuthService,
+    "microsoft": MicrosoftOAuthService,
+    "authentik": AuthentikOAuthService,
+}
+
+
+def sso_provider_is_live(provider: str) -> bool:
+    """Whether the server can actually sign people in through *provider*.
+
+    A department choosing a provider in Settings is not enough: the client
+    credentials live in the server's environment. The sign-in buttons, the
+    forgot-password refusal and the status on the Authentication settings page
+    all key off this, so a provider chosen but never configured neither shows a
+    dead button nor takes password reset away.
+    """
+    service = _SSO_SERVICES.get(provider)
+    return bool(service and service.is_configured())

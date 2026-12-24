@@ -156,8 +156,9 @@ authorization-code flow in `services/oauth_service.py`.
 
 **The credentials come from the server's environment, not the Settings
 screen.** Settings → Authentication chooses which provider the login page
-offers; the client ID, secret and server URL fields there are kept for the
-department's records and read by nothing. A provider shows a button only when
+offers and shows whether this server is set up for it _(2026-12-24)_; the client
+ID, secret and server URL boxes it used to have were read by nothing and are
+gone. A provider shows a button only when
 the department chose it **and** the server is configured for it. Until then,
 members keep signing in with passwords and can reset them: forgot-password
 refers people to a provider only when that provider is actually live.

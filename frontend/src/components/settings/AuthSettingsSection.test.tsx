@@ -1,72 +1,96 @@
 /**
- * App review B21 pass 8 (ORU2-50): the sign-in settings' fields had visible
- * labels that named nothing, so a screen reader announced the client secret as
- * an unnamed password field and its show/hide button as an unnamed button.
+ * The sign-in settings choose a provider and report whether the server is set
+ * up for it. The credential boxes the page used to have were read by nothing
+ * (owner request, 2026-12-24): the server's environment holds the real ones.
  */
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+const mockGetAuthServerStatus = vi.fn();
+vi.mock('../../services/api', () => ({
+  organizationService: {
+    getAuthServerStatus: (...args: unknown[]) => mockGetAuthServerStatus(...args) as unknown,
+  },
+}));
 
 import AuthSettingsSection from './AuthSettingsSection';
-import type { AuthSettings } from '../../types/user';
 
-const renderSection = (authSettings: AuthSettings, authSecretVisible = false) =>
+const renderSection = (provider: string) =>
   render(
     <AuthSettingsSection
-      authSettings={authSettings}
+      authSettings={{ provider }}
       onAuthSettingsChange={vi.fn()}
       savingAuth={false}
-      authSecretVisible={authSecretVisible}
-      onToggleSecretVisible={vi.fn()}
       onSave={vi.fn()}
     />
   );
 
-describe('AuthSettingsSection — every field has a name', () => {
-  it('names the provider choice and marks the chosen one', () => {
-    renderSection({ provider: 'microsoft' });
+const SSO = [
+  ['google', 'Google', 'GOOGLE_REDIRECT_URI'],
+  ['microsoft', 'Microsoft', 'AZURE_AD_REDIRECT_URI'],
+  ['authentik', 'Authentik', 'AUTHENTIK_REDIRECT_URI'],
+] as const;
+
+describe('AuthSettingsSection', () => {
+  beforeEach(() => {
+    mockGetAuthServerStatus.mockReset();
+    mockGetAuthServerStatus.mockResolvedValue({ google: false, microsoft: false, authentik: false });
+  });
+
+  it('names the provider choice and marks the chosen one', async () => {
+    renderSection('microsoft');
     const group = screen.getByRole('group', { name: 'Authentication Provider' });
     expect(within(group).getByRole('button', { name: /Microsoft AD/, pressed: true })).toBeInTheDocument();
     expect(within(group).getByRole('button', { name: /Local Passwords/, pressed: false })).toBeInTheDocument();
+    expect(await screen.findByText(/not set up for Microsoft/)).toBeInTheDocument();
   });
 
   it('says what choosing a provider changes', () => {
     // It adds a sign-in button; passwords keep working. The screen said it
     // changed "how every member signs in", and its own note said otherwise.
-    renderSection({ provider: 'local' });
+    renderSection('local');
 
     expect(screen.queryByText(/changes how every member signs in/i)).not.toBeInTheDocument();
     expect(screen.getByText(/adds its button to the sign-in page/i)).toBeInTheDocument();
   });
 
-  it('names the Google fields and the secret toggle', () => {
-    renderSection({ provider: 'google' });
-    expect(screen.getByLabelText('Client ID')).toBeInTheDocument();
-    expect(screen.getByLabelText('Client Secret')).toHaveAttribute('type', 'password');
-    expect(screen.getByRole('button', { name: 'Show client secret' })).toBeInTheDocument();
+  it.each(SSO)('on %s, names the missing server settings and asks for no credentials', async (provider, name, env) => {
+    const others = { google: true, microsoft: true, authentik: true, [provider]: false };
+    mockGetAuthServerStatus.mockResolvedValue(others);
+    renderSection(provider);
+
+    expect(await screen.findByText(`The server is not set up for ${name} yet`)).toBeInTheDocument();
+    expect(screen.getByText(env)).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/secret/i)).not.toBeInTheDocument();
   });
 
-  it('names the Microsoft fields', () => {
-    renderSection({ provider: 'microsoft' });
-    expect(screen.getByLabelText('Tenant ID')).toBeInTheDocument();
-    expect(screen.getByLabelText('Client ID (Application ID)')).toBeInTheDocument();
-    expect(screen.getByLabelText('Client Secret')).toHaveAttribute('type', 'password');
+  it.each(SSO)('on %s, says so when the server is set up', async (provider, name, env) => {
+    const only = { google: false, microsoft: false, authentik: false, [provider]: true };
+    mockGetAuthServerStatus.mockResolvedValue(only);
+    renderSection(provider);
+
+    expect(await screen.findByText(`The server is set up for ${name}`)).toBeInTheDocument();
+    expect(screen.queryByText(env)).not.toBeInTheDocument();
   });
 
-  it('names the Authentik fields, and the toggle once the secret is shown', () => {
-    renderSection({ provider: 'authentik' }, true);
-    expect(screen.getByLabelText('Authentik Server URL')).toBeInTheDocument();
-    expect(screen.getByLabelText('Client ID')).toBeInTheDocument();
-    expect(screen.getByLabelText('Client Secret')).toHaveAttribute('type', 'text');
-    expect(screen.getByRole('button', { name: 'Hide client secret' })).toBeInTheDocument();
-  });
-});
+  it('does not report "not set up" when the check fails, and offers another try', async () => {
+    mockGetAuthServerStatus.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderSection('google');
 
-// A ~16px eye icon was the only way to check a pasted secret on a phone.
-describe('AuthSettingsSection — app review B21 pass 9: the secret toggle meets the touch minimum', () => {
-  it.each(['google', 'microsoft', 'authentik'] as const)('on %s', (provider) => {
-    renderSection({ provider });
-    expect(screen.getByRole('button', { name: 'Show client secret' })).toHaveClass('touch-target-phone');
-    expect(screen.getByLabelText('Client Secret')).toHaveClass('pr-12');
+    expect(await screen.findByText(/Could not check whether the server is set up for Google/)).toBeInTheDocument();
+    expect(screen.queryByText(/not set up for Google yet/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('The server is not set up for Google yet')).toBeInTheDocument();
+  });
+
+  it('checks nothing for local passwords', () => {
+    renderSection('local');
+    expect(mockGetAuthServerStatus).not.toHaveBeenCalled();
   });
 });

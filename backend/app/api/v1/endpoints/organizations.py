@@ -51,6 +51,7 @@ from app.models.passkey import UserPasskey
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, User
 from app.schemas.organization import (
     AppearanceSettings,
+    AuthServerStatus,
     AuthSettings,
     ContactInfoSettings,
     EmailConnectionTestResponse,
@@ -81,6 +82,7 @@ from app.services.member_shift_release_service import (
     release_seats_the_suspension_policy_forbids,
 )
 from app.services.mfa_policy import is_privileged
+from app.services.oauth_service import sso_provider_is_live
 from app.services.org_template_service import OrgTemplateService
 from app.services.organization_service import OrganizationService
 from app.services.upload_scanning import scan_and_validate_logo
@@ -924,6 +926,29 @@ async def deactivate_s3_file_storage(
     return await _deactivate(db, current_user)
 
 
+@router.get("/settings/auth/server-status", response_model=AuthServerStatus)
+async def get_auth_server_status(
+    current_user: User = Depends(
+        require_permission("settings.manage", "organization.update_settings")
+    ),
+):
+    """
+    Report which single sign-on providers this server is set up for
+
+    The credentials are server environment settings, so this answers with a
+    yes or no per provider and never with a value. Unlike the sign-in page's
+    `/auth/oauth-config` it does not depend on which provider is saved, so the
+    settings screen can say what choosing one would do before it is saved.
+
+    **Authentication and admin permission required**
+    """
+    return AuthServerStatus(
+        google=sso_provider_is_live("google"),
+        microsoft=sso_provider_is_live("microsoft"),
+        authentik=sso_provider_is_live("authentik"),
+    )
+
+
 @router.patch("/settings/auth", response_model=AuthSettings)
 async def update_auth_settings(
     auth_settings: AuthSettings,
@@ -943,10 +968,12 @@ async def update_auth_settings(
     """
     org_service = OrganizationService(db)
 
-    settings_dict = {"auth": auth_settings.model_dump(exclude_unset=False)}
+    # Only what was sent: the settings screen saves the provider alone, and
+    # dumping the unset credential fields as nulls would erase stored ones.
+    settings_dict = {"auth": auth_settings.model_dump(exclude_unset=True)}
 
     async with handle_service_errors("Failed to update auth settings"):
-        await org_service.update_organization_settings(
+        updated_settings = await org_service.update_organization_settings(
             current_user.organization_id, settings_dict
         )
 
@@ -957,7 +984,7 @@ async def update_auth_settings(
             severity="warning",
             event_data={
                 "settings_changed": ["auth"],
-                "auth_provider": auth_settings.provider,
+                "auth_provider": updated_settings.auth.provider,
             },
             user_id=str(current_user.id),
             username=current_user.username,
@@ -965,7 +992,7 @@ async def update_auth_settings(
 
         # Redact secrets in the response, matching the email/file-storage
         # siblings — never echo SSO client secrets back in a response body/log.
-        return auth_settings.redacted()
+        return updated_settings.auth.redacted()
 
 
 @router.patch("/settings/appearance", response_model=AppearanceSettings)
