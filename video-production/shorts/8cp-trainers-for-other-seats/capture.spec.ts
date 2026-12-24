@@ -31,9 +31,11 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  * asserted to PUT /scheduling/shift-settings with that one card added to
  * trainerQualifications and nothing else changed.
  *
- * Then Rescue 1's day shift three days out, with one of its two Rescue
- * Swimmer seats open. Ticking Rescue Swimmer training seat is asserted to PUT
- * .../training-seats with ["rescue_swimmer"]. From then the shift answers
+ * Then Rescue 1's day shift three days out: a crew of four on a rig that seats
+ * five, with one of its two Rescue Swimmer seats open. Ticking Rescue Swimmer
+ * training seat is asserted to PUT .../training-seats with that one position
+ * and no crew seat given up, because the trainee takes the spare seat
+ * (`spare_seats` 1, then 0). From then the shift answers
  * trainer_needed on the seat, as `_add_training_trainers` sets it for a seat
  * with a trainer card and no card holder in the real seat (Lee Nakamura, in
  * the other Rescue Swimmer seat, holds Rescue Swimmer but not the trainer
@@ -146,6 +148,9 @@ const USERS = PEOPLE.map((p) => ({
   platoon: null,
 }));
 
+/** Rescue 1 seats one more than its crew. */
+const SEATING_CAPACITY = 5;
+
 const SEATS = ['officer', 'driver', SEAT, SEAT].map((position) => ({
   position,
   required: true,
@@ -210,6 +215,7 @@ function trainingPositions() {
     return {
       position,
       seat: `training:${position}`,
+      in_place_of: null,
       trainer_needed: carded && !trainer,
       trainer_user_id: trainer ? trainer.person.id : null,
       trainer_name: trainer ? nameOf(trainer.person) : null,
@@ -233,6 +239,7 @@ function shiftOf() {
     positions: null,
     apparatus_positions: SEATS,
     training_positions: trainingPositions(),
+    spare_seats: SEATING_CAPACITY - SEATS.length - state.trainingSeats.length,
     min_staffing: 4,
     template_id: null,
     late_signup_until: null,
@@ -356,7 +363,7 @@ async function mock(page: Page) {
   await page.route(`**/api/v1/scheduling/shifts/${SHIFT_ID}/training-seats`, (route) => {
     const sent = body(route.request());
     state.seatBodies.push(sent);
-    state.trainingSeats = Array.isArray(sent.positions) ? sent.positions.map(String) : [];
+    state.trainingSeats = (sent.positions as { position: string }[]).map(({ position }) => position);
     return json(route, shiftOf());
   });
   await page.route(`**/api/v1/scheduling/shifts/${SHIFT_ID}/assignments`, (route) => {
@@ -477,7 +484,8 @@ test('capture 8cp-trainers-for-other-seats', async ({ page }) => {
       await page.waitForTimeout(700);
       await tap(page, box);
       await expect(box).toBeChecked();
-      expect(state.seatBodies).toEqual([{ positions: [SEAT] }]);
+      expect(state.seatBodies).toEqual([{ positions: [{ position: SEAT }] }]);
+      await expect(panel.getByText('Rescue Swimmer Candidate').first()).toBeVisible();
       await note.waitFor();
       await expect(seats.getByText('No designated trainer is in the Rescue Swimmer seat.')).toBeVisible();
       await centre(page, note);
