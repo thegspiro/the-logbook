@@ -66,7 +66,8 @@ async def _add(db, row):
 
 async def _org(db):
     slug = f"plan-{uuid.uuid4().hex[:8]}"
-    return await _add(db, Organization(name="Plan FD", slug=slug))
+    # UTC, so the department's today is the date.today() the lots expire around.
+    return await _add(db, Organization(name="Plan FD", slug=slug, timezone="UTC"))
 
 
 async def _user(db, org, first="Jordan"):
