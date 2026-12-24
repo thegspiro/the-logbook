@@ -50,9 +50,9 @@ New versions download in the background. See
 
 ## Installing on iPhone / iPad (Safari)
 
-On an iPhone or iPad, use **Safari**. On iOS 16.4 or later, Chrome, Firefox and
-Edge can also add a site to the home screen from their own Share menu, and the
-app's install hint shows in them too. The steps below are for Safari.
+On an iPhone or iPad, use **Safari**. Since iOS 16.4 some other browsers, such
+as Chrome, can also add a site to the home screen from their own Share menu, but
+the steps below, and the app's own install hint, are for Safari.
 
 1. Open **Safari** and go to your department's Logbook address.
 2. Sign in, to check the site loads correctly.
@@ -270,7 +270,7 @@ that entry. Quick Add has no forms of its own.
 | **Check into a shift** | Everyone, when Scheduling is turned on                 |
 | **Scan a member ID**   | Members who can view the member list or manage members |
 | **Log a shift report** | Officers who can manage training records               |
-| **Request equipment**  | Everyone, where the Inventory module is on             |
+| **Request equipment**  | Everyone, where the Inventory module is on              |
 | **Create an event**    | Officers who can manage all events                     |
 | **Add a member**       | Officers who can manage member profiles                |
 
