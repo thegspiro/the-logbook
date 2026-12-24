@@ -29,7 +29,7 @@
     {
       "id": "email",
       "section": "What happens then",
-      "say": "When it drops to that number, it goes in the daily low-stock email."
+      "say": "When it drops to that number, it's in the low-stock email the next morning, and again every week until somebody fixes it."
     },
     {
       "id": "link",

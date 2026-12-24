@@ -283,6 +283,8 @@ takes a different path:
    ```
 
    Then unset both and render with `make-short.sh`, which refuses a dry run.
+   A dry run writes over the frames in `build/<id>`, so to check a guide you
+   have already filmed, do it before filming or film that guide again.
 
 Episode 16 is worked from a phone. `lib/phone.ts` puts the application in a
 phone-width frame beside a drawing of the shelf, and stands in for the camera and

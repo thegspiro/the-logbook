@@ -379,9 +379,9 @@ the barcode way.]**
 > "If your department uses NFC tags, Shelf Audit does the same job with taps. It keeps a record of every audit, and you can put each shelf on a schedule."
 
 **[PRODUCTION NOTE — 2026-12-21. Check contents saves no record of the check. Shelf
-Audit does, but it needs NFC turned on, and tapping needs Chrome on Android. A change to
-a count leaves no history of who changed it or why; the owner has decided to add a stock
-movement record, and it is not built yet, so do not promise a trail.]**
+Audit does, but it needs NFC turned on, and tapping needs Chrome on Android. Since
+2026-12-23 every change to a count is kept under **Stock history** on the item's **Stock
+Lots** tab, with who made it.]**
 
 ---
 
@@ -405,11 +405,11 @@ movement record, and it is not built yet, so do not promise a trail.]**
 
 **[SCREEN: The Low Stock Alert email. Then the items list with "Showing only items at or below their reorder point".]**
 
-> "When it drops to that number, it goes in the daily low-stock email. The link in that email opens a list of just the things that are low. If you left the box empty, you'll never hear about that item."
+> "When it drops to that number, it's in the low-stock email the next morning, and again every week until somebody fixes it. The link in that email opens a list of just the things that are low. If you left the box empty, you'll never hear about that item."
 
 **[PRODUCTION NOTE — 2026-12-23. The low-stock email is no longer daily. It goes out the
-morning after another item runs low, and otherwise once a week. When this line is next
-recorded, say "the low-stock email" and leave out "daily".]**
+morning after another item runs low, and otherwise once a week. It always lists everything
+that is low.]**
 
 ### THE OTHER NUMBER (0:45 – 1:10)
 
@@ -425,7 +425,7 @@ recorded, say "the low-stock email" and leave out "daily".]**
 
 > "And expired stock counts as zero. If you have six boxes and they're all out of date, you have none. That's the honest answer."
 
-**[PRODUCTION NOTE — 2026-12-21. The daily email goes to the Quartermaster and EMS Supply
+**[PRODUCTION NOTE — 2026-12-21. The email goes to the Quartermaster and EMS Supply
 Officer positions first; see Episode 1. The email follows each item's **Reorder Point**.
 **Waiting for action** and the count on **Reorder Requests** follow each category's **Low
 Stock Threshold**. Only Pool items show a Reorder Point.]**
@@ -519,9 +519,8 @@ arrives as Pending. Finance is an optional module.]**
 intentional over-receipt**. A lot's date can be edited only from **Medical
 Supplies**; an item page's **Stock Lots** tab changes a lot's count and has no edit for
 its date, so take in anything else that expires with **Receive Stock**. Either route turns an item counted by quantity into one kept
-in lots, carrying the old count over as a lot. Short 8AC shows Receive Stock alone. A
-retried Receive Stock after a timeout can record the delivery twice; check the item's
-lots before sending it again.]**
+in lots, carrying the old count over as a lot. Short 8AC shows Receive Stock alone. Since
+2026-12-23, sending the same Receive Stock again after a timeout records it once.]**
 
 ---
 
@@ -640,15 +639,15 @@ still with a member cannot be returned to service until it is checked in or unas
 
 > "Then there's the Write-Offs page. When gear is turned in and it isn't worth fixing, whoever receives it can send it here for a decision. Read the reason, check what it's worth and who had it, and write a note. You can't skip the note. Then approve it, or deny it."
 
-> "Let somebody else approve the ones you sent in yourself. The Logbook doesn't stop you. Do it anyway. When you're the one who controls the stock, a second signature protects you."
+> "You can't approve one you sent in yourself. Somebody else has to sign it. When you're the one who controls the stock, a second signature protects you."
 
 **[CALLOUT: "Your write-off? Somebody else's signature."]**
 
 **[PRODUCTION NOTE — 2026-12-21. A write-off request can be raised only while receiving
 returned gear, by choosing **Write-off review**; there is no button for it on an item.
-The owner has decided that approving your own request and a second pending request will
-be refused, and that lost and stolen items will leave the totals. None of that is built
-yet, so today a lost or stolen item still counts in the headline figures.]**
+Approving your own request is refused, and so is a second pending request for the same
+item; denying your own is how you withdraw it. A lost or stolen item leaves the headline
+figures, and changing its status brings it back when it turns up.]**
 
 ---
 
@@ -690,8 +689,8 @@ yet, so today a lost or stolen item still counts in the headline figures.]**
 
 **[PRODUCTION NOTE — 2026-12-21. The weekly, monthly and yearly timings are advice, not
 something the application enforces. Export follows the current filters, and medical
-supplies are not in it; they export from their own page. Lost and stolen items are still
-in the list, so filter them out before calling it what the department owns.]**
+supplies are not in it; they export from their own page. Lost and stolen items are left
+out unless you filter for them.]**
 
 ---
 
