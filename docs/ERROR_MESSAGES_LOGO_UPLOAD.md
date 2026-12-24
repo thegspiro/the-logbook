@@ -5,11 +5,11 @@ Why a logo was refused and what to change. The rules are in
 
 ## Limits
 
-| Limit      | Value                                      |
-| ---------- | ------------------------------------------ |
-| Type       | PNG or JPEG, checked by content            |
-| File size  | Up to 5 MB in the wizard, 2 MB in Settings |
-| Dimensions | 16 to 4096 pixels on each side             |
+| Limit      | Value                           |
+| ---------- | ------------------------------- |
+| Type       | PNG or JPEG, checked by content |
+| File size  | Up to 5 MB                      |
+| Dimensions | 16 to 4096 pixels on each side  |
 
 A logo is checked by the same server code (`validate_logo_image`) in both places
 it can be set:
@@ -18,7 +18,7 @@ it can be set:
   chosen, and again by the server when the step is saved.
 - **Organization Settings → General → Profile.** Choosing a new logo saves it
   straight away. It is shown only after the server accepts it. This screen takes
-  files up to 2 MB. A logo stored before these checks existed is not re-checked
+  files up to 5 MB. A logo stored before these checks existed is not re-checked
   until it is changed, so the rest of the profile can still be saved.
 
 The accepted image is re-encoded before it is stored. Emails link to it rather
@@ -57,7 +57,7 @@ Each message starts with `Invalid image: `. They come from
 
 These can also appear:
 
-- `Logo must be under 2 MB`. Settings refused the file before sending it. Shrink
+- `Logo must be 5 MB or smaller`. Settings refused the file before sending it. Shrink
   or compress it.
 - `Upload the logo as a PNG or JPEG file rather than a link.` The logo sent to
   `PATCH /api/v1/organization/profile` was a web address. The server has to hold

@@ -404,16 +404,9 @@ position carrying permissions the person saving does not hold (the grant
 ceiling); positions the member already held are not re-checked. The baseline
 Member position can be removed only from an archived member.
 
-> **Open (ORU2-34).** The ceiling applies to giving a position, not to taking
-> one apart. `DELETE /roles/{id}` checks no ceiling, so a holder of
-> `positions.delete` can delete a custom position carrying permissions they
-> lack, removing it from every holder; removing a position from a member
-> (`DELETE /users/{id}/roles/{role_id}`, `PUT /users/{id}/roles`) checks none
-> either; and `PUT /roles/{id}` checks it only when the permission list
-> changes, so a more privileged custom position can be renamed or re-kinded.
-> The last-administrator guard still holds. Grant `positions.delete` only to
-> people trusted with every custom position. See "ORU2-34" in
-> `docs/KNOWN_LIMITATIONS.md`.
+The same ceiling applies to taking a position apart _(2026-12-22, ORU2-34)_:
+deleting a custom position, renaming it, or removing it from a member is
+refused when it carries permissions the person doing it does not hold.
 
 ### Editing positions
 

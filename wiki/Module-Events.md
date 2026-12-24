@@ -1772,8 +1772,9 @@ _(2026-12-16, #5320, EV2-93)_ `location_id` is watched as well as the typed
 `location` (`CHANGES_MEMBERS_ARE_TOLD_OF` in `endpoints/events.py`), so a
 move made with the location picker is a change; the changed fields are named
 in a fixed order ("title, start time, end time, location"), and no notice is
-sent while the event is a draft. A series edit (`update-future`) still sends
-nothing (EV2-94, open).
+sent while the event is a draft. A series edit (`update-future`) sends
+one bell entry and one email per member, naming the dates they answered for
+_(2026-12-22, EV2-94)_.
 Cancellation, postponement and change notices reach current members only
 (active or probationary, `EventService.current_member_ids`, 2026-11-30); a
 member who has left gets neither the bell entry nor the email. Both

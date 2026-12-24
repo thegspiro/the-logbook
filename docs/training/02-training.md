@@ -2831,7 +2831,7 @@ Withdrawing a submission archives its notifications.
 Notifications** has two checkboxes, and both now take effect. **Notify officer
 when a submission is created** controls the officers' prompts above, including
 the ones for crew training and for a decision being reversed. **Notify member
-when their submission is reviewed** controls the member's notices. Both are on
+when their submission is changed, sent back or not approved** controls the member's notices. Both are on
 until someone turns them off. Before, the boxes were saved but nothing read
 them, so the notifications went out whatever they said.
 
@@ -4934,8 +4934,9 @@ records:
 - **areas of strength** and **areas for improvement**;
 - an **officer narrative** — a free-form assessment;
 - **skills observed** — only when your department records skills on shift
-  reports (see the note below). Each skill can be scored 1 to 5: 1 = Needs
-  work, 2 = Developing, 3 = Competent, 4 = Proficient, 5 = Excellent. Scores
+  reports (see the note below). Each skill can be scored 1 to 5: 1 =
+  Unsatisfactory, 2 = Developing, 3 = Competent, 4 = Proficient, 5 = Exemplary,
+  or your department's own names for the scale. Scores
   feed the member's sign-offs and competency history;
 - **tasks performed**, each with a description and comment.
 
@@ -7705,10 +7706,9 @@ dialog says so with **Try again**.
   (**Download with a member’s figures?**), even if that member's preview
   failed to load.
 - Refreshing or closing the tab with an unsaved edit on **Details & matching**
-  now asks first. Following a link inside the app (the **Templates & periods**
-  link or the sidebar) still does not ask about any unsaved change, so save
-  first. The owner decided on 2026-12-16 that the builder's own links will
-  ask first; that is not built yet (RPT2-61 in `docs/KNOWN_LIMITATIONS.md`).
+  now asks first. _(2026-12-22)_ So do the links on the page itself, such as
+  **Templates & periods**. The sidebar still does not ask, so save before you
+  use it.
 
 _(2026-12-05)_ The preview PDF lets a section run on to the next page between
 two items, instead of moving the whole section and leaving most of a page

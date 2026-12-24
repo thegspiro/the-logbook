@@ -868,7 +868,7 @@ so web push to the member's registered devices comes along with no further work.
 
 In addition to formal psychomotor evaluations, skills can be observed and scored during regular shift duty via **Shift Completion Reports**:
 
-- Officers assign a **1-5 score** (Needs work → Excellent) to each observed skill when filing shift reports
+- Officers assign a **1-5 score** (Unsatisfactory → Exemplary, or your department's own names) to each observed skill when filing shift reports
 - If the observed skill name matches a `SkillEvaluation` record, the score creates/updates a `SkillCheckoff` record, feeding the trainee's competency score history
 - The **Skill Linkage Status** feature in Scheduling Settings shows green (linked) or amber (unlinked) indicators for each apparatus-type skill
 - This provides continuous skill assessment data between formal evaluations, building a richer competency profile

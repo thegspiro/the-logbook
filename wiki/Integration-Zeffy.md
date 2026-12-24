@@ -163,10 +163,9 @@ encrypted and is not returned by the payments list.
 - _(2026-12-22, GF2-27)_ The sync changes a Zeffy-created donation only when
   Zeffy's own figure for the payment changed, so a treasurer's hand edit stands
   until then. Before, it was put back within the hour.
-- _(GF2-28; owner decision 2026-12-16, not yet built: masked on anonymous
-  gifts for view-only callers, and the receipt URL no longer copied into
-  notes)_ The payments list returns the payer's name and receipt to
-  `fundraising.view` callers, including for gifts marked anonymous.
+- _(2026-12-22, GF2-28)_ The payments list hides the payer's name and receipt
+  on gifts marked anonymous from callers who hold only `fundraising.view`, and
+  the receipt address is no longer copied into the donation's notes.
 - _(2026-12-01, GF2-23)_ A donor is created in the same savepoint as its
   donation, so a payment that cannot be recorded (typically a retired linked
   campaign) leaves no donor behind on each hourly retry.

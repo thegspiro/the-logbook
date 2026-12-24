@@ -397,11 +397,9 @@ form never rewrites an evaluation in progress.
 **Leaving the builder with unsaved changes.** Refreshing the page or closing
 the tab asks first. _(2026-12-03)_ That now includes an unsaved edit on the
 **Details & matching** tab, which is saved with its own **Save details**
-button; a typed name used to be lost without a word. Following a link inside
-the app, such as the **Templates & periods** link above the form's name or
-the sidebar, does **not** ask, so
-save before you go (RPT2-61 in `docs/KNOWN_LIMITATIONS.md`, awaiting the
-owner's decision).
+button; a typed name used to be lost without a word. _(2026-12-22, RPT2-61)_
+The page's own links ask too, such as the **Templates & periods** link above
+the form's name. The sidebar does **not** ask, so save before you use it.
 
 ### 3. Open a review period
 
