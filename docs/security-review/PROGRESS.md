@@ -17,9 +17,58 @@ feature. The rotation cannot outrun its own review queue.
 ## Open PR
 
 **[PR #5745](https://github.com/thegspiro/the-logbook/pull/5745)** —
-`claude/security-review-equipment-check-shifts-p22`, open, CI green, waiting
-on a maintainer's direct merge (see note below — auto-merge could not be
-armed from this session).
+`claude/security-review-equipment-check-shifts-p22`, open, CI re-run in
+progress after a real (non-infra) failure found and fixed separately — see
+note below — waiting on a maintainer's direct merge once green (auto-merge
+could not be armed from this session).
+
+**Watchdog tend (2026-12-24, ~02:50 UTC):** scheduled "Security Session
+Running" routine check-in; `ListAgents` again found no reachable agents, so
+this ran from a fresh session rather than reaching
+`session_011T1ZyyLrD5HagusgK9uDw2` directly. Re-verified fresh: still only
+one open `claude/security-review-*` PR (#5745); the other two rotation
+branches are 0 commits ahead of `main`, confirming the ~01:42 note below.
+
+**This tend found a genuine failure, not the draft/ready flap or a stuck
+run.** Head `da4fb08c` (unchanged since the ~01:42 note) had a completed,
+red CI run: `Frontend Tests (2/2)` failed two assertions in
+`ShiftDetailPanel.review.test.tsx`'s crew-board suite
+(`does not call a shift short when only an optional seat is empty`,
+`calls it short when the required seat is the empty one`), both reported at
+~1030ms — just over testing-library's default 1000ms `findByText` timeout.
+Because GitHub tests a pull request as its merge with the base branch, and
+this PR's own diff touches only `docs/security-review/`, the failure could
+not belong to this PR's content; it had to be inherited from `main`. Ruled
+out the department-timezone date-boundary bug this same file was already
+hardened against (commit `cdb72b94`, read in full) by reproducing the CI
+run's exact failing hour locally with the wall clock moved there
+(`TZ=America/New_York CLOCK_SHIFT_AT=21:20`, via
+`vitest.clock-shift.config.ts`) — passed. The same two tests also passed
+5/5 in plain repeated local runs. The measured durations landing just past
+the default timeout, combined with CI's own log noting "`isolate: false`"
+would save ~235s across 955 per-file workers, point to CI-load contention
+on `main`, not a logic bug or a flaky-by-nature test.
+
+Fixed at the root — widened the two assertions' timeout to 5000ms, matching
+an existing precedent in this suite (`DocumentsPage.test.tsx`) — and opened
+[PR #5771](https://github.com/thegspiro/the-logbook/pull/5771) against
+`main` rather than folding it into this PR, since the bug predates and is
+independent of this review pass; mixing an unrelated `main` fix into a
+docs-only security-review PR would blur both. Re-ran the failed job on
+PR #5745's own CI (`rerun-failed-jobs`) so this PR is not left blocked on a
+fix landing on `main` first — the merge-with-base re-test means a green
+re-run here does not depend on #5771 merging. That re-run was still
+`in_progress` when this tend ended (~15 minutes is normal for this job); the
+next watchdog pass should check it fresh rather than trust this note. If it
+fails again with the *same* two assertions, the timeout fix did not reach
+this PR's merge commit yet or needs to be wider still; a different failure
+is a new, unrelated finding.
+
+**Did not touch draft/ready state** — `draft: false` already, unchanged by
+this tend — **and did not attempt auto-merge or merge.** PR #5745 still
+needs a maintainer's direct merge once its own CI is confirmed green;
+PR #5771 is a plain `main` fix and needs normal review/merge like any other
+PR, not folded into this rotation's own completion gate.
 
 **Correction (2026-12-24):** nothing was fighting over #5745. On 2026-12-23
 the owner chose to hold every open pull request as a draft and merge them in
