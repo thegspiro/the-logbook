@@ -370,5 +370,48 @@ class OutreachHistory(unittest.TestCase):
         ]
 
 
+class CancelledShifts(unittest.TestCase):
+    """The app takes neither attendance nor a call count on a cancelled shift."""
+
+    SHIFTS = [
+        {
+            "id": shift_id,
+            "shift_date": "2020-01-01",
+            "start_time": "2020-01-01T12:00:00Z",
+            "end_time": "2020-01-02T00:00:00Z",
+            "cancelled_at": cancelled_at,
+        }
+        for shift_id, cancelled_at in [
+            ("cancelled", "2019-12-31T00:00:00Z"),
+            ("worked", None),
+        ]
+    ]
+
+    def test_nobody_is_checked_in_to_one(self) -> None:
+        api = RecordingApi(
+            {
+                f"/scheduling/shifts/{shift['id']}/assignments": [{"user_id": "u-crew"}]
+                for shift in self.SHIFTS
+            }
+        )
+
+        seeder(api)._seed_shift_attendance(self.SHIFTS)
+
+        assert [path for _verb, path, _body in api.writes] == [
+            "/scheduling/shifts/worked/attendance"
+        ]
+
+    def test_no_calls_are_counted_against_one(self) -> None:
+        api = RecordingApi({"/scheduling/shifts?": self.SHIFTS})
+        runs = [{"fire": 1}]
+
+        with mock.patch.object(seed.Seeder, "COUNT_ONLY_RUNS", runs):
+            seeder(api)._record_count_only_calls()
+
+        assert [path for _verb, path, _body in api.writes] == [
+            "/scheduling/shifts/worked/closeout/calls"
+        ]
+
+
 if __name__ == "__main__":
     unittest.main()

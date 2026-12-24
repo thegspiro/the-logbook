@@ -834,7 +834,7 @@ if you unmark it later, so a link you have printed or shared keeps working.
   date the **Donors** choice was the one setting left out of the record; it
   is now written with the rest.)_
 
-![Campaign website settings show the amount and progress bar without identifying donors](./images/12-22-campaign-public-website.png)
+![Campaign website settings with the goal, the amount raised and a progress bar ticked, and Say nothing about donors chosen](./images/12-22-campaign-public-website.png)
 
 #### Approving donor names _(2026-12-06)_
 

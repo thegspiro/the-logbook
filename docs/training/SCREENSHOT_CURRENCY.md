@@ -1,5 +1,22 @@
 # Screenshot currency
 
+## Captured 2026-12-24, later: screens changed by that morning's merges
+
+On `main` at `962571bf`, after #5781, #5782, #5788 and #5793.
+
+- **Replaced:** `00-01-login-page`, `00-21-login-sso-options`,
+  `00-27-login-password-changed`, `04-197-event-form-who-can-see-it`,
+  `04-201-event-template-who-can-see-it`, `11-36-reimbursement-type-dialog`,
+  `12-22-campaign-public-website`, `19-41-my-admin-hours`.
+- **`00-21`** showed Google and Microsoft together. A department uses one
+  provider, so the picture and the text beside it now show one button.
+- **`12-22`** showed a progress bar with the goal hidden, which the app no
+  longer allows.
+- **Checked and unchanged:** `00-23-login-two-factor`,
+  `04-198-event-form-who-can-see-it-read-only`,
+  `11-37-reimbursement-request-blocked`,
+  `11-40-reimbursement-completion-claim`, `11-41-reimbursement-payouts`.
+
 ## Captured 2026-12-24: one pass over everything still waiting
 
 Taken after the thirteen combined batches landed, on `main` at `bd516557`.

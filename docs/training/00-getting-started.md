@@ -103,14 +103,14 @@ hold the next member's sign-in.
 
 Your department may let you sign in with your work Google or Microsoft account
 instead of a Logbook password. This is called _single sign-on_. If it is turned
-on, the sign-in page shows **Google** and/or **Microsoft** buttons under
-"Or continue with".
+on, the sign-in page shows a **Google** or a **Microsoft** button under
+"Or continue with". A department uses one or the other, so you see one button.
 
-1. Select **Google** or **Microsoft**.
+1. Select the **Google** or **Microsoft** button.
 2. Sign in on the Google or Microsoft page. Approve access if it asks.
 3. You come back to The Logbook and see your dashboard.
 
-![Login page with Google and Microsoft single sign-on choices](./images/00-21-login-sso-options.png)
+![The sign-in page of a department that uses Google: the username and password fields, then Or continue with above a Google button](./images/00-21-login-sso-options.png)
 
 **Your account must already exist.** Signing in with Google or Microsoft does
 not create a new Logbook account. The email address on your Google or
