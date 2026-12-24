@@ -268,10 +268,11 @@ class ChangedPathsAgainstARealRepository(unittest.TestCase):
 class ServiceImages(unittest.TestCase):
     """A job's service containers are pulled before its first step runs, so a
     registry that refuses the runner fails the job with no test started. Docker
-    Hub did that to every database job for hours on 2026-12-16: the hosted
-    runners pull without a login and share their addresses."""
+    Hub did that to every database job for hours on 2026-12-16, and Amazon ECR
+    Public to several from 2026-12-23: the hosted runners pull without a login
+    and share their addresses."""
 
-    MIRROR = "public.ecr.aws/docker/library/"
+    MIRROR = "mirror.gcr.io/library/"
     WORKFLOWS = Path(__file__).resolve().parent.parent / ".github" / "workflows"
 
     def test_the_database_matrix_pulls_from_the_mirror(self):
