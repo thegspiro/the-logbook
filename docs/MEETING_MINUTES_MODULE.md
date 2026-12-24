@@ -692,8 +692,8 @@ executive, whatever the minutes' type is now: the list leaves it out and the
 single read answers 404 (`MinutesRecordService._sealed_as_executive`, which
 reads the snapshot's `meeting_type` and fails closed on a snapshot it cannot
 read). Before, executive minutes reopened, retyped and approved again exposed
-version 1's closed-session record to every member. Whether the type may change
-at all once a version exists is open (MM7-8, `KNOWN_LIMITATIONS.md`).
+version 1's closed-session record to every member. _(2026-12-22, MM7-8)_ The meeting type
+is locked once any version of the minutes has been approved.
 
 ### Action items between meetings
 

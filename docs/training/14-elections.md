@@ -1513,12 +1513,11 @@ While the button reads **Recording…**, Escape does not close the dialog. If
 the record fails, the message lands where you can see it, rather than in a
 closed dialog that leaves you guessing whether the batch went in.
 
-> **Check it yourself (ELEC2-31, open): a retried batch can be recorded
-> twice.** If the record seemed to fail because the connection dropped, open
-> the **Paper-Ballot Batches** panel before you record the stack again. The
-> first try may have gone through. If the batch is there twice, select **Void
-> Batch** on one copy with a reason. (The owner decided on 2026-12-16 that a
-> resubmitted batch will be recorded once; not built yet.)
+> **A retried batch is recorded once.** If the record seemed to fail because the
+> connection dropped, select the button again in the same dialog: the first try
+> is recognized and not counted twice. If you closed the dialog, look in the
+> **Paper-Ballot Batches** panel before entering the stack again, because a new
+> entry counts as a new batch.
 
 Paper votes go into the ordinary counts, so the results show no separate
 "paper" figure. The **Paper-Ballot Batches** panel (below) keeps the itemized
@@ -1986,7 +1985,7 @@ same contest".
 second merge left "bob"'s votes counting for no one: they followed "bob" to
 "Bob B", which had left the results.
 
-> **Check it yourself (ELEC2-50, open):** a two-step merge made **before**
+> **Check it yourself (ELEC2-50):** a two-step merge made **before**
 > 2026-12-10 still loses the first variant's votes. Its count is left as it
 > was on purpose, because recounting would change a closed election's result,
 > and perhaps its winner, after it was filed with the minutes. If you merged

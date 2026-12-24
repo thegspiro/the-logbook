@@ -760,7 +760,7 @@ The top of the page shows cards:
 | **Assignment** | Who holds a tracked item, with **Assign Item** or **Unassign**           |
 
 With NFC tags switched on, quartermasters also see **NFC Tags** and **Last
-Seen (NFC)** cards (see [NFC Tags](#nfc-tags)).
+Seen** cards (see [NFC Tags](#nfc-tags)).
 
 Below the cards are tabs:
 
@@ -2954,7 +2954,7 @@ Open **inspections** are never offered here, because **Complete work** records
 no pass or fail. Use **Record inspection** for those.
 
 An item that is **In Maintenance** stays out of service until you choose
-**Return to service**. After you save, a **Work completed** box offers **Return
+**Return to service**. After you save, a **Return to service?** box offers **Return
 to service** or **Keep out of service**. If you recorded its condition as poor,
 damaged or out of service, it cannot be returned to service until a later
 inspection records a safe condition.
@@ -2970,7 +2970,7 @@ given the same item.
 
 An item that was never taken out of service, such as an Available coat that
 was cleaned, keeps its status. The form says "This will record the completed
-work." and no **Work completed** box appears _(2026-12-06)_. The same goes for
+work." and no **Return to service?** box appears _(2026-12-06)_. The same goes for
 a passed inspection: the box appears only when the item is still **In
 Maintenance** after the save.
 
@@ -4214,13 +4214,9 @@ at once.
 
 A lot with no lot number cannot be recalled.
 
-> **Check it yourself (EC2-39, decided, not yet built).** A recall follows the checklist item's
-> catalog link. Re-linking a truck position to a different catalog item while
-> lots are aboard drops a recall on the old item's lot from the recalled list,
-> and unlinking it drops the position from the medical expiring and recall
-> views altogether. Pull recalled units before changing a position's link.
-> The owner decided on 2026-12-15 that a recall will follow the lot's own
-> catalog item instead.
+> **A recall follows the lot itself** _(2026-12-22)_. Linking a truck position
+> to a different catalog item, or unlinking it, no longer hides the lots aboard
+> from the recalled list.
 
 ![The Recalled lots panel on the Medical Supplies Expiring tab: Nasal Cannula lot NC-2519, the date it was recalled, how many are still to pull and Lift recall](./images/05-144-recalled-lots-panel.png)
 

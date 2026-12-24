@@ -446,9 +446,9 @@ your department uses.
   has switched off (Training, Shift Scheduling or your issued equipment), it
   opens your notifications inbox instead.
 - **Scheduling Operations** (officers who manage scheduling, on the **My
-  Department** tab). Seven tiles: Today's Staffing, Future Coverage Gaps, Open
-  Slots, Pending Changes, Incomplete Closeouts, Workload Balance and Special
-  Operations. Select a tile to open the schedule already filtered to what it
+  Department** tab). Six tiles: Today's Staffing, Future Coverage Gaps, Open
+  Slots, Pending Changes, Incomplete Closeouts and Workload Balance.
+  Select a tile to open the schedule already filtered to what it
   counted. **Today’s Staffing** counts today only, and says **Today**; the
   others name their window, such as "14-day window".
 - **Operations panels** (on the **My Department** tab, each for the officers

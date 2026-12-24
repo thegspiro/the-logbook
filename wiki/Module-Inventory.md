@@ -150,10 +150,10 @@ every screen. Some screens still use older wording: the expanded row on
   is issued whole or not at all: each line runs in a savepoint and the kit
   commits once, so a required line that fails rolls back the lines before it
   (before, they stayed issued, and a retry issued them again). An optional
-  line that fails is rolled back alone and skipped. A required line with no
-  item (category-only, or its item deleted) is still skipped silently
-  (INV2-61; owner decision 2026-12-16, not yet built: ask for a pick at issue
-  time and refuse to finish until every required line has one)
+  line that fails is rolled back alone and skipped. For a required
+  line with no item (category-only, or its item deleted) the quartermaster picks
+  one at issue time, and the kit cannot finish until every required line has one
+  _(2026-12-22, INV2-61)_
 - **Bulk issuance** — one pool item issued to several members at once
   (`POST /items/{id}/bulk-issue`)
 - **Issuance Allowances** — `/inventory/admin/allowances` configures
@@ -682,11 +682,11 @@ resolves by apparatus.
   submit's does; before, `restock_reported_by` was left empty.
 - **Expiry at submit** is read from the earliest lot aboard
   (`_soonest_expiration`), not the item's own date column, for items that track
-  expiry. When no lot is aboard it falls back to the item's own
-  `expiration_date`, which is not kept in step with its lots: a lot used up or
-  corrected leaves a phantom date (EC2-38; decided 2026-12-15, not yet built: stop the fallback once any lot has existed). Recall is keyed on the item's
-  catalog link and lot number, so re-linking or unlinking a position with lots
-  aboard hides them from the recall views (EC2-39; decided 2026-12-15, not yet built: key recall on the lot's own catalog item).
+  expiry. The item's own
+  `expiration_date` is used only when no lot has ever been recorded there, so a
+  lot used up or corrected leaves no phantom date _(2026-12-22, EC2-38)_. Recall
+  follows the lot's own catalog item, so re-linking or unlinking a position
+  with lots aboard does not hide them _(2026-12-22, EC2-39)_.
 - **Incomplete is its own status** on the compliance tab ("Incomplete") and the
   check-detail PDF ("INCOMPLETE"); neither maps it to Fail.
 - **Navigation.** The checklists admin page links to **Fleet readiness** and
@@ -982,8 +982,7 @@ Open items, each tracked in
 - A reorder request made in the app cannot be received until an inventory
   item is linked to it.
 - A department on basic apparatus cannot pin a checklist to one unit.
-- A required kit line with no item is skipped and the kit reports success
-  (INV2-61; decided 2026-12-16, not yet built).
+
 - Two issues at once to one member, from different items in a category, can
   both pass the category allowance (INV2-62; accepted 2026-12-16 as a soft
   cap, no counter table).

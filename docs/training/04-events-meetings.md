@@ -2590,7 +2590,7 @@ the events list. On any occurrence's page:
 | Monthly by weekday, **5th**                 | Months with no fifth such weekday are skipped. _(2026-11-27)_ A series used to stop at the first two months in a row without one                                                                                                                                                                                                                                                                                                                                              |
 | Annually by weekday, **5th**                | Years whose month has no fifth such weekday are skipped. _(2026-12-15)_ A series used to stop at the first such year: "5th Friday of January" from 2027 to 2035 made one event                                                                                                                                                                                                                                                                                              |
 | Monthly or annual by weekday, **Last**      | Uses the last such weekday of the month, whether the month has four or five of them                                                                                                                                                                                                                                                                                                                                                                                           |
-| A start date the pattern does not fall on   | The start date is always the first event, and the pattern applies from the second. "Monthly, 2nd Tuesday" started on a Wednesday makes that Wednesday first. "Annually, 4th Monday of July" started in January makes the January date and then July of the **next** year, skipping this year's July. Nothing warns you, so pick a start date that fits the pattern. Which rule should apply is an owner decision (EV2-74 in [`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md)) |
+| A start date the pattern does not fall on   | _(2026-12-22)_ The start date means "no earlier than": the first event is the first date on or after it that fits the pattern. "Monthly, 2nd Tuesday" started on a Wednesday begins on the next 2nd Tuesday. "Annually, 4th Monday of July" started in January begins that July |
 | Monthly on the 31st                         | Falls on the last day of shorter months, and goes back to the 31st in longer ones. _(2026-11-27)_ A rolling series does too; its added months used to stay on the 28th after the first February                                                                                                                                                                                                                                                                               |
 | Annual event on 29 February                 | Falls on 28 February in other years, and goes back to the 29th in leap years                                                                                                                                                                                                                                                                                                                                                                                                  |
 | A series using a booked room                | Creating a series does not check the room for double-booking. Check the room's calendar yourself. A later "This and all future events" edit that moves the series or changes its room does check every occurrence it moves (2026-11-23)                                                                                                                                                                                                                                       |
@@ -2796,7 +2796,7 @@ show **Sign-ups need approval**. Members see **Ask for this seat** instead of
   being saved, the other seats' buttons are greyed out until it finishes.
 - Requests close when the night starts. **Ask for this seat** is no longer
   offered then, and a page left open from before the start is refused with
-  "This night has started, so seats can no longer be requested. Ask the
+  "This night has started, so seats can no longer be taken. Ask the
   coordinator to assign you."
 - **Approve** puts the member in the seat, marks them as going, and declines
   everyone else waiting on that seat. A Driver seat is checked against the
@@ -3190,9 +3190,12 @@ changes and cancellations** switch.
   location". Saving without changing any of these sends nothing.
 - No notice is sent while the event is a draft, because members cannot open
   it.
-- A "this and future events" edit of a series sends no notice at all. That is
-  an open item (EV2-94 in [`KNOWN_LIMITATIONS.md`](../KNOWN_LIMITATIONS.md)). To move an event that has
-already started taking check-ins, use
+- _(2026-12-22)_ A "this and future events" edit of a series sends each member
+  one bell entry and one email for the whole series, naming the dates they
+  answered for. Drafts, dates already over and members who declined are left
+  out.
+
+To move an event that has already started taking check-ins, use
 [Postpone](#postponing-an-event-to-a-new-time-2026-11-10) instead: it clears
 the attendance recorded for the old time.
 
@@ -4521,7 +4524,7 @@ still ask to be excused, is reminded 24 hours before requests for that meeting
 close, or within 15 minutes of a later decline while requests are still open:
 in the app and by email (headed **Waiver Reminder**, with the deadline, the
 waivers left when the policy sets a limit, and an **Ask to Be Excused**
-button to the meeting's page), once per meeting. Changing the answer, asking
+button to the meeting's page), once for each deadline. Changing the answer, asking
 to be excused, checking in, being excused by the Secretary or a leave that
 covers the meeting stops it; a member who never answered is not reminded.
 The email is an **Event reminders** email, which members can turn off under
@@ -4529,12 +4532,9 @@ The email is an **Event reminders** email, which members can turn off under
 reminder in the app stays. Nothing is sent while the department's meeting
 waiver policy is off. It never repeats the RSVP note.
 
-> **Check it yourself (MM7-10):** the reminder is sent once per member
-> per meeting, and not again if the meeting is later moved. A reminder sent
-> before a reschedule can therefore name the old deadline; the meeting's page
-> always shows the current one. The owner decided on 2026-12-16 that a
-> reschedule will send a fresh reminder with the new deadline; that is not
-> built yet.
+> **If the meeting moves** _(2026-12-22)_, its deadline moves too, and a fresh
+> reminder goes out with the new one, also to a member who chose not to ask the
+> first time.
 
 ![The meeting waiver reminder email shows the deadline in the subject and an Ask to Be Excused button](./images/04-139-meeting-decline-reminder-email.png)
 
