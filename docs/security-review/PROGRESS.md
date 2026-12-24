@@ -21,6 +21,12 @@ feature. The rotation cannot outrun its own review queue.
 on a maintainer's direct merge (see note below — auto-merge could not be
 armed from this session).
 
+**Correction (2026-12-24):** nothing was fighting over #5745. On 2026-12-23
+the owner chose to hold every open pull request as a draft and merge them in
+combined batches, so each `ready_for_review` below was turned back to a draft
+and its CI run cancelled. #5745 is carried in batch 12, and once that is on
+`main` the rotation can move on to Feature 15.
+
 **Watchdog tend (2026-12-24, ~01:42 UTC):** scheduled "Security Session
 Running" routine check-in, not the dedicated `/loop 30m` session
 (`session_011T1ZyyLrD5HagusgK9uDw2`) — `ListAgents` again found no reachable
