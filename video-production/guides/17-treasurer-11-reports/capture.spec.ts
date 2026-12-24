@@ -77,7 +77,6 @@ dept.dues = (
   billingPeriod: '2026',
   userId,
   memberName,
-  billingPeriod: '2026',
   amountDue: usd(amount),
   amountPaid: '0.00',
   status: 'overdue',

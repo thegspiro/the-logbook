@@ -54,7 +54,6 @@ const bill = (scheduleId: string): MemberDues[] =>
     billingPeriod: '2026',
     userId,
     memberName,
-    billingPeriod: '2026',
     amountDue: usd(DUES),
     amountPaid: '0.00',
     status: 'pending',
