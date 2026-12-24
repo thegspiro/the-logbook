@@ -251,6 +251,9 @@ async function mock(page: Page) {
   });
 
   await page.route('**/api/v1/admin-hours/categories**', (route) => json(route, CATEGORIES));
+  await page.route('**/api/v1/admin-hours/settings', (route) =>
+    json(route, { allowSelfApproval: false, resyncRequeueGrowthPercent: 25 })
+  );
   await page.route('**/api/v1/admin-hours/active-sessions**', (route) => json(route, []));
   await page.route('**/api/v1/admin-hours/pending-count**', (route) => json(route, { count: pendingEntries().length }));
   await page.route(

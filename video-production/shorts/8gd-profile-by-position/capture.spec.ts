@@ -227,7 +227,7 @@ test(`capture ${ID}`, async ({ page }) => {
 
   const operational = main.getByRole('article', { name: 'Operational Life Members' });
   const name = main.getByLabel('Profile Name');
-  const life = main.getByRole('button', { name: 'life', exact: true });
+  const life = main.getByRole('button', { name: 'Life', exact: true });
   const positions = main.getByRole('group', { name: 'Applies to Members Holding a Position' });
   const nonOp = positions.getByRole('checkbox', { name: 'Non-Operational Life Member' });
   const required = main.getByText('Required Training Requirements', { exact: true });
@@ -249,7 +249,7 @@ test(`capture ${ID}`, async ({ page }) => {
       await tap(page, main.getByRole('button', { name: 'Profiles', exact: true }));
       await operational.waitFor();
       await settle(page);
-      await expect(operational).toContainText('Types: life');
+      await expect(operational).toContainText('Types: Life');
       await expect(operational).not.toContainText('Positions:');
       await expect(operational).toContainText('Priority: 10');
     });
@@ -328,7 +328,7 @@ test(`capture ${ID}`, async ({ page }) => {
       await page.getByText('Profile created').first().waitFor();
       const card = main.getByRole('article', { name: 'Life Members (Non-Operational)' });
       await card.waitFor();
-      await expect(card).toContainText('Types: life');
+      await expect(card).toContainText('Types: Life');
       await expect(card).toContainText('Positions: Non-Operational Life Member');
       await expect(card).toContainText('Priority: 20');
       await centre(page, card);

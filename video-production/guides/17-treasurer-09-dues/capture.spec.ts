@@ -157,10 +157,14 @@ test('capture 17-treasurer-09-dues', async ({ page }) => {
       schedules.push(made);
       return made;
     },
+    'GET dues-schedules/:id/periods': () => [
+      { key: '2026', label: '2026', dueDate: '2026-03-31', membersBilled: dept.dues.length, suggested: true },
+      { key: '2027', label: '2027', dueDate: '2027-03-31', membersBilled: 0, suggested: false },
+    ],
     'POST dues-schedules/:id/generate': ({ params }) => {
       const made = bill(params.id ?? '').filter((d) => !dept.dues.some((have) => have.userId === d.userId));
       dept.dues.push(...made);
-      return { generated: made.length };
+      return { generated: made.length, exempt: 0 };
     },
     'PUT dues/:id': ({ params, body }) =>
       change(params.id, {
@@ -250,7 +254,8 @@ test('capture 17-treasurer-09-dues', async ({ page }) => {
       await expect(generate).toBeVisible();
       await ring(page, main.getByText('No dues records found'), 2600);
       await tap(page, generate);
-      await page.waitForTimeout(1400);
+      await expect(dialog.getByLabel('Period to bill')).toBeVisible();
+      await ring(page, dialog.getByLabel('Period to bill'), 1600);
       await tap(page, dialog.getByRole('button', { name: 'Generate dues' }));
       await expect(rowOf('Avery Collins')).toBeVisible();
       await centre(page, rowOf('Avery Collins'));

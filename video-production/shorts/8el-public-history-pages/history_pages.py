@@ -25,9 +25,9 @@ public is given the cleared copy its own service's ``_public_snapshot`` makes
 from those fields, as ``publish`` does; an edit made after that ("later") is
 applied to the live fields only, which is a change still waiting for the
 clearance list. A draft has no copy, and a withdrawn record (unpublished back
-to members) loses its copy, as ``unpublish`` does. The one database read the
-public service makes is answered from these rows by the same rule its query
-states: the organization's rows at the public level with a cleared copy.
+to members) loses its copy, as ``unpublish`` does. The public service's
+database reads are answered from these rows by the same rule its queries
+state: the organization's rows at the public level with a cleared copy.
 """
 
 import asyncio
@@ -37,7 +37,7 @@ import sys
 from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Callable
 
 # Run with -I, so the backend is put on the path here rather than by PYTHONPATH.
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "backend"))
@@ -145,29 +145,89 @@ def _build(spec: dict[str, Any]) -> Any:
 
 def _patch(switches: dict[str, bool], records: list[dict[str, Any]]) -> None:
     from app.models.history import PublicationLevel
+    from app.services import history_public_service as public_service
     from app.services.history_public_service import HistoryPublicService
 
     rows = [_build(spec) for spec in records]
 
-    async def settings(_self: Any, _org: str) -> Any:
-        return _settings(switches)
-
-    async def public(_self: Any, model: Any, organization_id: str, *_o: Any) -> Any:
-        # HistoryPublicService._public's WHERE clause, over these rows.
+    def public(name: str, organization_id: str) -> list[Any]:
+        # HistoryPublicService._is_public, over these rows.
         return [
             row
             for row in rows
-            if isinstance(row, model)
+            if isinstance(row, public_service._KINDS[name].model)
             and row.organization_id == str(organization_id)
             and row.publication_level == PublicationLevel.PUBLIC
             and row.public_snapshot is not None
         ]
 
+    async def settings(_self: Any, _org: str) -> Any:
+        return _settings(switches)
+
+    def add(service: Any, found: Any, name: str, keep: Callable[[Any], bool]) -> None:
+        if not service._may_load(found.settings, name):
+            return
+        kind = public_service._KINDS[name]
+        getattr(found, kind.attribute).update(
+            {
+                str(getattr(row, kind.key)): row
+                for row in public(name, found.settings.organization_id)
+                if keep(row)
+            }
+        )
+
+    async def load(self: Any, found: Any, name: str, *where: Any) -> None:
+        # The honor roll is the one caller that passes a condition here.
+        add(
+            self,
+            found,
+            name,
+            lambda row: not where
+            or row.public_snapshot.get("is_line_of_duty_death") is True,
+        )
+
+    async def load_ids(self: Any, found: Any, name: str, ids: Any) -> None:
+        wanted = {str(i) for i in ids if i}
+        kind = public_service._KINDS[name]
+        add(self, found, name, lambda row: str(getattr(row, kind.key)) in wanted)
+
+    # What each list the short opens is sorted by: its date, undated last,
+    # then its name.
+    order = {
+        public_service.TYPE_EVENTS: "start_date",
+        public_service.TYPE_PHOTOS: "taken_date",
+    }
+
+    async def one_page(
+        self: Any,
+        found: Any,
+        name: str,
+        _order_by: Any,
+        limit: int,
+        offset: int,
+        where: Any = None,
+    ) -> tuple[list[Any], int]:
+        if where is not None or name not in order:
+            raise NotImplementedError(f"{name} is not a list this short opens")
+        if not self._may_load(found.settings, name):
+            return [], 0
+        listed = sorted(
+            public(name, found.settings.organization_id),
+            key=lambda row: (
+                str(row.public_snapshot.get(order[name]) or "9999-12-31")[:10],
+                str(row.public_snapshot.get("title") or "").lower(),
+                row.id,
+            ),
+        )
+        return listed[offset : offset + limit], len(listed)
+
     async def no_titles(_self: Any, _org: str) -> dict[str, str]:
         return {}
 
     setattr(HistoryPublicService, "settings", settings)
-    setattr(HistoryPublicService, "_public", public)
+    setattr(HistoryPublicService, "_load", load)
+    setattr(HistoryPublicService, "_load_ids", load_ids)
+    setattr(HistoryPublicService, "_page", one_page)
     setattr(HistoryPublicService, "_title_names", no_titles)
 
 

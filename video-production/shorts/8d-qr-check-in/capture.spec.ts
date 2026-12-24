@@ -87,7 +87,11 @@ const eventRecord = (): Record<string, unknown> => {
   };
 };
 
-const qrData = () => {
+// What a scan of the code on the event's screen carries. The app's codes
+// change every minute and only the people running the event receive one.
+const SCANNED_CODE = 'code-on-the-screen';
+
+const qrData = (scanned: string | null) => {
   const e = eventRecord();
   return {
     event_id: EVENT_ID,
@@ -102,6 +106,8 @@ const qrData = () => {
     location: String(e.location ?? 'Station 1 Conference Room'),
     timezone: ZONE,
     user_checked_in_at: null,
+    check_in_code: scanned ? null : SCANNED_CODE,
+    check_in_pass: scanned === SCANNED_CODE ? 'pass-1' : null,
   };
 };
 
@@ -129,7 +135,8 @@ async function mockEvents(page: Page) {
           checked_in_count: 0,
           total_guests: 0,
         });
-      if (path === `/api/v1/events/${EVENT_ID}/qr-check-in-data`) return json(route, qrData());
+      if (path === `/api/v1/events/${EVENT_ID}/qr-check-in-data`)
+        return json(route, qrData(new URL(req.url()).searchParams.get('code')));
       if (path === `/api/v1/events/${EVENT_ID}/self-check-in` && req.method() === 'POST') {
         const now = NOW.toISOString();
         return json(route, {
@@ -210,7 +217,7 @@ test('capture 8d-qr-check-in', async ({ page }) => {
     await shot('member', async () => {
       // The scan itself happens on a phone camera; what the member sees next
       // is this page.
-      await page.goto(`/events/${EVENT_ID}/check-in`);
+      await page.goto(`/events/${EVENT_ID}/check-in?code=${SCANNED_CODE}`);
       await settle(page);
       await tap(page, page.getByRole('button', { name: 'Check In to This Event' }));
     });

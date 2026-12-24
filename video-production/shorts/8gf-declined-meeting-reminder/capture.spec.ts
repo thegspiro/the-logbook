@@ -467,7 +467,7 @@ test('capture 8gf-declined-meeting-reminder', async ({ page }) => {
       'This business meeting counts against you, and you have not asked to be excused from it.',
     `Requests for this business meeting close ${closes}. After that it counts as missed.`,
     'You have used 1 of 3 waivers (2 left).',
-    'If you can make it after all, update your RSVP instead. You will not be reminded about this business meeting again.',
+    'If you can make it after all, update your RSVP instead. You will not be reminded about this business meeting again unless its deadline changes.',
   ];
   const link = `${SHOWN_ORIGIN}/events/${EVENT_ID}`;
   expect(early).toBe(false);

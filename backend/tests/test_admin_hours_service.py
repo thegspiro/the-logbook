@@ -17,6 +17,11 @@ import pytest
 
 from app.models.admin_hours import AdminHoursEntryMethod, AdminHoursEntryStatus
 from app.services.admin_hours_service import AdminHoursService
+from app.services.training_waiver_service import (
+    SOURCE_LEAVE,
+    SOURCE_WAIVER,
+    WaiverPeriod,
+)
 
 
 def _one(obj):
@@ -1580,6 +1585,16 @@ def _config_result(config):
     return r
 
 
+@pytest.fixture(autouse=True)
+def leave_on_file(monkeypatch):
+    """The grader reads the member's leave through ``fetch_user_waivers``.
+    These tests answer ``db.execute`` by call position, so the read is
+    replaced: no leave unless a test names some."""
+    read = AsyncMock(return_value=[])
+    monkeypatch.setattr("app.services.admin_hours_service.fetch_user_waivers", read)
+    return read
+
+
 async def _run_compliance(year, frequency="annual", override=None, logged_minutes=0):
     config = SimpleNamespace(
         organization_id="org-1",
@@ -1840,3 +1855,110 @@ class TestQuarterlyComplianceRequestedYear:
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(pytest.main([__file__, "-v"]))
+
+
+def _leave(start, end, source=SOURCE_LEAVE, requirement_ids=None):
+    return WaiverPeriod(
+        start_date=start,
+        end_date=end,
+        source=source,
+        requirement_ids=requirement_ids,
+    )
+
+
+class TestLeaveLowersAnAdminHoursTarget:
+    """Owner decision 2026-12-24: a leave of absence lowers an admin hours
+    target the way it lowers a training one. The grader used to hold a member
+    back from a three-month leave to the whole year's hours."""
+
+    async def test_three_months_of_leave_take_a_quarter_off_the_year(
+        self, leave_on_file
+    ):
+        leave_on_file.return_value = [_leave(date(2026, 1, 1), date(2026, 3, 31))]
+        row = (await _run_compliance(2026, logged_minutes=7 * 60 + 30))[0]
+        assert row["required_hours"] == 7.5
+        assert row["base_required_hours"] == 10
+        assert row["waived_months"] == 3
+        assert row["excused"] is False
+        assert row["status"] == "compliant"
+
+    async def test_the_at_risk_share_is_of_the_lowered_target(self, leave_on_file):
+        # 4 of 10 is 40%, under the 75% threshold; 4 of the 5 owed is 80%.
+        leave_on_file.return_value = [_leave(date(2026, 7, 1), date(2026, 12, 31))]
+        row = (await _run_compliance(2026, logged_minutes=4 * 60))[0]
+        assert row["required_hours"] == 5.0
+        assert row["status"] == "at_risk"
+
+    async def test_a_year_on_leave_owes_nothing_and_is_met(self, leave_on_file):
+        leave_on_file.return_value = [_leave(date(2025, 11, 1), date(2027, 2, 1))]
+        row = (await _run_compliance(2026))[0]
+        assert row["required_hours"] == 0
+        assert row["excused"] is True
+        assert row["status"] == "compliant"
+
+    async def test_a_leave_in_another_year_changes_nothing(self, leave_on_file):
+        leave_on_file.return_value = [_leave(date(2025, 1, 1), date(2025, 12, 31))]
+        row = (await _run_compliance(2026))[0]
+        assert row["required_hours"] == 10
+        assert row["waived_months"] == 0
+        assert row["status"] == "non_compliant"
+
+    async def test_a_training_waiver_does_not_lower_it(self, leave_on_file):
+        leave_on_file.return_value = [
+            _leave(date(2026, 1, 1), date(2026, 6, 30), source=SOURCE_WAIVER)
+        ]
+        row = (await _run_compliance(2026))[0]
+        assert row["required_hours"] == 10
+        assert row["waived_months"] == 0
+
+    async def test_a_leave_narrowed_to_training_requirements_does_not(
+        self, leave_on_file
+    ):
+        leave_on_file.return_value = [
+            _leave(date(2026, 1, 1), date(2026, 6, 30), requirement_ids=["req-1"])
+        ]
+        row = (await _run_compliance(2026))[0]
+        assert row["required_hours"] == 10
+
+    async def test_a_quarterly_target_is_lowered_by_leave_in_its_quarter(
+        self, leave_on_file, monkeypatch
+    ):
+        monkeypatch.setattr(
+            "app.services.admin_hours_service.resolve_scheduling_timezone",
+            AsyncMock(return_value=ZoneInfo("UTC")),
+        )
+        today = datetime.now(timezone.utc).date()
+        first_month = ((today.month - 1) // 3) * 3 + 1
+        month_start = date(today.year, first_month, 1)
+        month_end = date(today.year, first_month + 1, 1) - timedelta(days=1)
+        leave_on_file.return_value = [_leave(month_start, month_end)]
+        row = (await _run_compliance(today.year, frequency="quarterly"))[0]
+        assert row["required_hours"] == 6.67
+        assert row["base_required_hours"] == 10
+        assert row["waived_months"] == 1
+
+    async def test_without_leave_the_target_is_the_figure_entered(self):
+        config = SimpleNamespace(
+            organization_id="org-1",
+            at_risk_threshold=75,
+            profiles=[_compliance_profile("annual", None)],
+        )
+        config.profiles[0].admin_hours_requirements[0]["required_hours"] = 7.125
+        calls = []
+
+        async def execute(stmt, *_a, **_kw):
+            calls.append(stmt)
+            if len(calls) == 1:
+                return _one(_compliance_user())
+            if len(calls) == 2:
+                return _config_result(config)
+            if len(calls) == 3:
+                return _one(_compliance_category())
+            return MagicMock(scalar=MagicMock(return_value=0))
+
+        db = MagicMock()
+        db.execute = execute
+        results = await AdminHoursService(db).get_user_hours_compliance(
+            organization_id="org-1", user_id="user-1", year=2026
+        )
+        assert results[0]["required_hours"] == 7.125

@@ -28,12 +28,12 @@
     {
       "id": "generate",
       "section": "Generate the dues",
-      "say": "Here's the step people miss. Creating the schedule doesn't bill anybody. Select it, and choose Generate dues. Now every member has a balance, and can see it under My Dues.",
-      "speak": "Here's the step people miss. Creating the sked-yool doesn't bill anybody. Select it, and choose Generate dues. Now every member has a balance, and can see it under My Dues."
+      "say": "Here's the step people miss. Creating the schedule doesn't bill anybody. Select it, choose Generate dues, and check the period it's billing. Now every member has a balance, and can see it under My Dues.",
+      "speak": "Here's the step people miss. Creating the sked-yool doesn't bill anybody. Select it, choose Generate dues, and check the period it's billing. Now every member has a balance, and can see it under My Dues."
     },
     {
       "id": "again",
-      "say": "If somebody joins in March, press it again. It adds the new people and leaves everyone else alone. But the next round doesn't come around by itself. When it's time to bill again, that's on you."
+      "say": "If somebody joins in March, bill the same period again. It adds the new people and leaves everyone else alone. But the next period doesn't bill itself. When it comes around, that's on you."
     },
     {
       "id": "payment",

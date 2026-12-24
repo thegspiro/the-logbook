@@ -415,9 +415,9 @@ test('capture 12e-proxy', async ({ page }) => {
       });
     });
     await shot('audit', async () => {
-      await seen(page.getByText('proxy_vote_double_attempt')).waitFor();
+      await seen(page.getByText('Proxy vote double attempt')).waitFor();
       await page.waitForTimeout(3000);
-      await centre(page, seen(page.getByText('proxy_authorization_revoked')));
+      await centre(page, seen(page.getByText('Proxy authorization revoked')));
       await page.waitForTimeout(1500);
     });
   });
