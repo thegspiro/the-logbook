@@ -222,6 +222,9 @@ def _type_response(
     payload.approval_chain_name = (
         request_type.approval_chain.name if request_type.approval_chain else None
     )
+    payload.training_course_name = (
+        request_type.training_course.name if request_type.training_course else None
+    )
     payload.request_count = (counts or {}).get(request_type.id, 0)
     return payload
 
@@ -294,9 +297,25 @@ def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
             else None
         ),
         repayment_settled_at=request.repayment_settled_at,
+        training_record_id=request.training_record_id,
         created_at=request.created_at,
         updated_at=request.updated_at,
     )
+
+
+def _training_course_name(request: ReimbursementRequest) -> Optional[str]:
+    """The course of the record approval started; before a decision, the
+    course the type will start, so the member knows what approval adds."""
+    if request.training_record is not None:
+        return request.training_record.course_name
+    awaiting = request.status in (
+        ReimbursementRequestStatus.DRAFT,
+        ReimbursementRequestStatus.PENDING_APPROVAL,
+    )
+    course = request.request_type.training_course if request.request_type else None
+    if awaiting and course is not None and course.active:
+        return course.name
+    return None
 
 
 async def _detail(
@@ -373,6 +392,7 @@ async def _detail(
     )
     if is_draft:
         payload.service_commitment = dict(terms) if terms else None
+    payload.training_course_name = _training_course_name(request)
     if request.commitment:
         tz = await resolve_scheduling_timezone(service.db, org_id)
         payload.commitment_starts_on = commitment_starts_on(request, tz)

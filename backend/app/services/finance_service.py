@@ -194,6 +194,7 @@ from app.services.reimbursement_request_payouts import (
     mark_unpaid,
     set_out_payouts,
 )
+from app.services.reimbursement_request_training import start_training
 from app.services.restricted_funds import (
     KIND_CHECK,
     KIND_EXPENSE,
@@ -6914,6 +6915,8 @@ class FinanceService:
             set_out_payouts(self.db, entity)
             # The claim's deadline is fixed now too, from the type's window.
             set_due_on(entity)
+            # The member's training page shows the course from now on.
+            await start_training(self.db, entity)
         elif entity_type == ApprovalEntityType.PURCHASE_REQUEST:
             if entity.cover_budget_id and entity.grant_budget_item_id:
                 # Money first, so a cover line without room refuses before

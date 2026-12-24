@@ -52,6 +52,7 @@ const api = vi.hoisted(() => ({
   payStageToVendor: vi.fn(),
   routePreview: vi.fn(),
   budgetOptions: vi.fn(),
+  listCourses: vi.fn(),
   navigate: vi.fn(),
 }));
 
@@ -89,6 +90,10 @@ vi.mock('../services/api', () => ({
   budgetCategoryService: { list: (...args: unknown[]) => api.listCategories(...args) as unknown },
   approvalChainService: { routePreview: vi.fn(), list: (...args: unknown[]) => api.listChains(...args) as unknown },
   approvalService: { manualApprove: vi.fn(), manualDeny: vi.fn() },
+}));
+
+vi.mock('@/services/trainingServices', () => ({
+  trainingService: { getCourses: (...args: unknown[]) => api.listCourses(...args) as unknown },
 }));
 
 vi.mock('react-router', async (importOriginal) => {
@@ -204,6 +209,7 @@ beforeEach(() => {
   auth.isActive = true;
   for (const mock of Object.values(api)) mock.mockReset();
   api.listTypes.mockResolvedValue([EMT]);
+  api.listCourses.mockResolvedValue([]);
   api.yearOptions.mockResolvedValue([{ id: 'fy-1', name: 'FY 2026', status: 'active' }]);
   api.routePreview.mockResolvedValue({ manual: true, steps: [], secondApproverRequired: false });
   api.budgetOptions.mockResolvedValue([]);
@@ -930,6 +936,51 @@ describe('the completion deadline', () => {
   });
 });
 
+describe('the training link', () => {
+  it('says before approval which course approval will schedule', async () => {
+    api.getRequest.mockResolvedValue(request({ status: 'pending_approval', trainingCourseName: 'EMT-Basic' }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText("Approval adds EMT-Basic to the member's training as scheduled.")
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'See my training' })).not.toBeInTheDocument();
+  });
+
+  it('sends the member to their training page once the record is started', async () => {
+    api.getRequest.mockResolvedValue(
+      request({ status: 'approved', trainingRecordId: 'tr-1', trainingCourseName: 'EMT-Basic' })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText(/EMT-Basic, scheduled on the member's training record/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See my training' })).toHaveAttribute('href', '/training/my-training');
+  });
+
+  it('gives a reviewer no link to the member training page', async () => {
+    api.getRequest.mockResolvedValue(
+      request({
+        status: 'approved',
+        requestedBy: 'u-bob',
+        trainingRecordId: 'tr-1',
+        trainingCourseName: 'EMT-Basic',
+      })
+    );
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText(/EMT-Basic, scheduled/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'See my training' })).not.toBeInTheDocument();
+  });
+
+  it('shows nothing for a type that starts no training', async () => {
+    api.getRequest.mockResolvedValue(request({ status: 'approved' }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(await screen.findByText('EMT-Basic course')).toBeInTheDocument();
+    expect(screen.queryByText('Training')).not.toBeInTheDocument();
+  });
+});
+
 describe('the repayment', () => {
   const left = (over: Partial<ReimbursementRequestRecord> = {}) =>
     request({
@@ -1151,6 +1202,60 @@ describe('the payouts', () => {
 });
 
 describe('the type dialog', () => {
+  it('sends the training course chosen, and None as null', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={EMT}
+          categories={[]}
+          chains={[]}
+          courses={[{ id: 'c-emt', name: 'EMT-Basic' }]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+        />
+      </ConfirmProvider>
+    );
+
+    const course = screen.getByLabelText('Training course');
+    await user.selectOptions(course, 'c-emt');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(api.updateType).toHaveBeenLastCalledWith('t-emt', expect.objectContaining({ trainingCourseId: 'c-emt' }));
+
+    await user.selectOptions(course, '');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
+    expect(api.updateType).toHaveBeenLastCalledWith('t-emt', expect.objectContaining({ trainingCourseId: null }));
+  });
+
+  it('keeps a stored course that is no longer listed, and sends it back', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog
+          existing={{ ...EMT, trainingCourseId: 'c-old', trainingCourseName: 'EMT-Basic 2019' }}
+          categories={[]}
+          chains={[]}
+          courses={[{ id: 'c-emt', name: 'EMT-Basic' }]}
+          onClose={vi.fn()}
+          onSaved={onSaved}
+        />
+      </ConfirmProvider>
+    );
+
+    const course = screen.getByLabelText('Training course');
+    expect(course).toHaveValue('c-old');
+    expect(within(course).getByRole('option', { name: /EMT-Basic 2019 \(turned off/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+    await waitFor(() => expect(onSaved).toHaveBeenCalled());
+    expect(api.updateType).toHaveBeenCalledWith('t-emt', expect.objectContaining({ trainingCourseId: 'c-old' }));
+  });
+
   it('sends the payout plan it lists, each share to two places', async () => {
     api.updateType.mockResolvedValue(EMT);
     const onSaved = vi.fn();
@@ -1595,6 +1700,28 @@ describe('the type settings page', () => {
     api.listCategories.mockResolvedValue([]);
     api.listChains.mockReset();
     api.listChains.mockResolvedValue([]);
+  });
+
+  it('lists the training course a type starts', async () => {
+    api.listTypes.mockResolvedValue([{ ...EMT, trainingCourseId: 'c-emt', trainingCourseName: 'EMT-Basic' }]);
+    renderPage();
+    expect(await screen.findByText('EMT-Basic')).toBeInTheDocument();
+    expect(screen.getByText('Starts training:')).toBeInTheDocument();
+    expect(api.listCourses).toHaveBeenCalledWith(true);
+  });
+
+  it('still allows editing when the training courses cannot be loaded', async () => {
+    api.listCourses.mockRejectedValue(Object.assign(new Error('Forbidden'), { response: { status: 403 } }));
+    const user = userEvent.setup();
+    renderPage();
+
+    const edit = await screen.findByRole('button', { name: 'Edit EMT school' });
+    await waitFor(() => expect(edit).toBeEnabled());
+    await user.click(edit);
+
+    expect(
+      await screen.findByText('The training courses could not be loaded, so none can be chosen now.')
+    ).toBeInTheDocument();
   });
 
   it('counts one month of membership as one month', async () => {

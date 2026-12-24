@@ -1409,6 +1409,22 @@ expectedOutstanding}`. A repayment needs an amount no more than what is
   - Downgrade of `dc096694675f` refuses once any member has agreed to a
     commitment, and of `1c5c29f79f15` once a departure or repayment is
     recorded (see `docs/UPGRADING.md`).
+- **Training link** (PR 5, `services/reimbursement_request_training.py`,
+  migration `abe8f723731a`): a type may name a training course
+  (`training_course_id`, org-scoped, must be active when chosen; one turned
+  off later stays named and starts nothing). Approval, inside the same
+  transaction as the hold and the payout stages, gives the member a
+  `scheduled` training record for it (course name, code and type, the
+  request's start date, 0 hours, created by the final approver) and stores it
+  as `reimbursement_requests.training_record_id`; a scheduled, unvoided record
+  the member already has for that course is adopted instead of a second.
+  The request never moves the record on: verifying the completion claim,
+  cancelling, lapsing or closing the request all leave it to the training
+  officer (owner decision 2026-12-16, accepted default: "a scheduled training
+  record"). Responses carry `training_course_id`/`training_course_name` on the
+  type, and `training_record_id` plus `training_course_name` (the record's
+  course, or before a decision the course approval will start) on a request.
+  Downgrade refuses once any request has started a record.
 - **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
   `GET /finance/reimbursement-types` (`finance.request`, `.view` or
   `.manage`), `POST`/`PUT`/`DELETE` (`finance.manage`; delete is 409 while
